@@ -19,6 +19,8 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Literal
 
+from backend.app.utils.datetime_utils import days_through
+
 SampleResolution = Literal["daily", "weekly", "monthly"]
 
 #: Why a ``sample_like`` cannot be followed (Z-29): the key names no item, two items share a key, the item named has a
@@ -61,7 +63,7 @@ def sample_dates(first: date, end: date, resolution: SampleResolution) -> list[d
     ``end`` — the points the compact chart draws. ``first`` is one of them only when it closes its bucket or is ``end``;
     the fill's first point travels apart (``sample_bounds``). Daily: every day."""
     if resolution == "daily":
-        return [first + timedelta(days=offset) for offset in range((end - first).days + 1)]
+        return days_through(first, end)
     dates: list[date] = []
     bucket_start, bucket_end = bucket_of(first, resolution)
     while bucket_start <= end:

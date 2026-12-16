@@ -15,7 +15,7 @@
     import {PieChart, AreaChart} from 'lucide-svelte';
 
     import type {AllocationHistoryDimensions, PortfolioSummary} from '$lib/stores/portfolio/portfolioStore.svelte';
-    import AllocationPieChart from '$lib/components/charts/AllocationPieChart.svelte';
+    import AllocationPieChart, {type SliceIdentity} from '$lib/components/charts/AllocationPieChart.svelte';
     import GeographyMap from '$lib/components/charts/GeographyMap.svelte';
     import AllocationHistoryChart from '$lib/features/dashboard/AllocationHistoryChart.svelte';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
@@ -45,9 +45,11 @@
         viewStorageKey?: string;
         /** Opens the Allocation tab of the portfolio view («Analyze →» beside the title). Only the Overview passes it: another panel shows no link. */
         onAnalyze?: () => void;
+        /** The asset pointed at elsewhere on the page: the pie by asset lights its slice. An asset with no slice changes nothing. */
+        pointed?: SliceIdentity | null;
     }
 
-    let {summary, loading, displayCurrency, brokerIds, currentLanguage, allocationHistory, onRequestAllocationHistory, lockedTab, viewStorageKey, onAnalyze}: Props = $props();
+    let {summary, loading, displayCurrency, brokerIds, currentLanguage, allocationHistory, onRequestAllocationHistory, lockedTab, viewStorageKey, onAnalyze, pointed = null}: Props = $props();
 
     /** The dimension tabs, each with the face of the same dimension in the Allocation tab (86 ICONE): its icon and its name. */
     const allocationTabs = [
@@ -228,7 +230,7 @@
                 </div>
             {:else if allocationTab === 'asset'}
                 <div class="absolute inset-0" data-testid="allocation-now-chart">
-                    <AllocationPieChart data={allocationByAsset} height="100%" mode="asset" colorRanks={assetColorRanks} legendPosition="bottom" currency={displayCurrency} />
+                    <AllocationPieChart data={allocationByAsset} height="100%" mode="asset" colorRanks={assetColorRanks} legendPosition="bottom" currency={displayCurrency} {pointed} />
                 </div>
             {:else}
                 <div class="absolute inset-0" data-testid="allocation-now-chart">

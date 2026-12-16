@@ -27,6 +27,7 @@ flowchart LR
     C --> D[004_release_1_2_0_schema]
     D --> E[005_release_1_3_0_schema]
     E --> F[006_release_1_4_0_schema]
+    F --> G[007_release_1_5_0_schema]
 ```
 
 | File | Revision id | Change |
@@ -37,6 +38,7 @@ flowchart LR
 | `004_release_1_2_0_schema.py` | `004_release_1_2_0_schema` | `assets.is_benchmark` and the two [onboarding progress tables](onboarding_tables.md) |
 | `005_release_1_3_0_schema.py` | `005_release_1_3_0_schema` | Release 1.3 in eight steps: see [below](#migration-005) |
 | `006_release_1_4_0_schema.py` | `006_release_1_4_0_schema` | Release 1.4: see [below](#migration-006) |
+| `007_release_1_5_0_schema.py` | `007_release_1_5_0_schema` | Release 1.5: see [below](#migration-007) |
 
 !!! warning "The revision id is the contract, not the filename"
 
@@ -152,8 +154,8 @@ Tests:
 
 ## 📦 `006_release_1_4_0_schema` {: #migration-006 }
 
-The release being prepared: every schema change of 1.4 edits this file. Each step has its own `_upgrade_<step>` and
-`_downgrade_<step>`, a section of the file's docstring, and a check before it acts.
+Release 1.4, inside the v1.4.0 tag: frozen. Each step has its own `_upgrade_<step>` and `_downgrade_<step>`, a section
+of the file's docstring, and a check before it acts.
 
 | Step | Change |
 |------|--------|
@@ -168,7 +170,17 @@ The downgrade goes back step by step. The operating profiles, the charge links, 
 lost. `classification_params` is added back empty and last among the columns of `assets`, then rebuilt from the last
 row of each voice.
 
+## 📦 `007_release_1_5_0_schema` {: #migration-007 }
+
+The release being prepared: every schema change of 1.5 edits this file, built as 006 is.
+
+| Step | Change |
+|------|--------|
+| `drop_adjusted_close` | `price_history.adjusted_close` is dropped: no provider wrote it and nothing read it |
+
+The downgrade adds `adjusted_close` back, empty and last among the columns of `price_history`.
+
 !!! warning "A development database does not get a step added later"
 
-    Alembic never runs a revision again. A database that reached `006_release_1_4_0_schema` before a step was added to
+    Alembic never runs a revision again. A database that reached `007_release_1_5_0_schema` before a step was added to
     the file does not get that step: rebuild it (`./dev.py db create-clean`) or bring it forward by hand.

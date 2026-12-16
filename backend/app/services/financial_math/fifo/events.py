@@ -17,6 +17,7 @@ from backend.app.services.financial_math.fifo.models import (
     RewardAllocation,
 )
 from backend.app.services.financial_math.splits import is_valid_split_ratio
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 
 # The phase of each event kind within one day (``FifoLotEngine._event_sort_key``): transfers at the start of the day,
 # then splits, then a reward merged into the lots (MERGED view, STK-3: first of the day's movements, on the lots held the
@@ -177,6 +178,8 @@ class FifoEventsMixin:
 
 
 def _unit_price(amount: Decimal, quantity: Decimal) -> Decimal:
+    """A trade's unit price on the quote's axis, base 1, from the one home (``unit_price_on_quote_axis``); a zero
+    quantity raises ``ValueError``, the error the FIFO replay reports."""
     if quantity == Decimal("0"):
         raise ValueError("Unit price requires non-zero quantity")
-    return abs(amount) / abs(quantity)
+    return unit_price_on_quote_axis(abs(quantity), abs(amount), None)

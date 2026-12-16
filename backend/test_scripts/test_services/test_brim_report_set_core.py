@@ -18,6 +18,10 @@ Covered:
 - D pairing: ``assign``, ``best_assignment``, ``pair_by_key`` (a pair only when it is certain, else the rows are
   listed as ambiguous), and ``pair_outcome_of`` (the right row decides what a pair imports);
 - E timeline: ``build_timeline``, ``zone``, ``Segment.zone``.
+- F the combined table, its mechanical half (D0-bis F2-5): the ``lf_*`` cells of a line (``lf_cells``), a row's
+  ``lf_source`` from its role (``SourcedRow``), the lines kept and sorted (``CombinedTableBuilder``), the rows no pair
+  holds (``paired_ids``), the outcome, zone and reason counts of the summary (``outcome_counts``), and the
+  ``empty_member`` and ``overlap_mismatch`` notices; the two plugins keep no copy of them.
 
 Pure: no database, no server, no network, no clock. A row of rule M is a tiny frozen dataclass with a ``day`` and a
 ``signature``; the files of B live in ``tmp_path``. No assertion counts anything the test did not build itself.
@@ -36,6 +40,11 @@ import pytest
 
 from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_report_set_core import RoleMerge, Segment
+from backend.app.services.brim_providers.broker_credit_agricole import _combined as ca_combined
+from backend.app.services.brim_providers.broker_credit_agricole import _rows as ca_rows
+from backend.app.services.brim_providers.broker_danske_bank import _common as danske_common
+from backend.app.services.brim_providers.broker_danske_bank import _rows as danske_rows
+from backend.app.services.brim_providers.broker_danske_bank import _table as danske_table
 
 # 2026-03-02 is a Monday: every date below is written as an offset from the Sunday before it, so a weekday is easy to read.
 _SUNDAY = date(2026, 3, 1)
@@ -1068,3 +1077,76 @@ class TestSegmentZone:
         segment = Segment(start=day(1), end=day(2), checkpoint=day(0), kind="gap")
         assert segment.window_end == date.min
         assert segment.border_end == date.min
+
+
+# =============================================================================
+# F · The combined table: what every set writes the same way (D0-bis F2-5)
+# =============================================================================
+
+
+class TestCombinedTableCommon:
+    def test_lf_cells_are_the_nine_columns_with_the_checkpoint_as_iso(self):
+        cells = core.lf_cells("truth_cash", zone="gap", reason="r", checkpoint=day(1), source="cash:3", match_key="k", value="1.00", currency="EUR", proof="p")
+        assert tuple(cells) == core.LF_COLUMNS
+        assert cells == {
+            "lf_row_kind": "truth_cash",
+            "lf_zone": "gap",
+            "lf_reason": "r",
+            "lf_checkpoint": day(1).isoformat(),
+            "lf_source": "cash:3",
+            "lf_match_key": "k",
+            "lf_value": "1.00",
+            "lf_currency": "EUR",
+            "lf_proof": "p",
+        }
+        assert core.lf_cells("pair") == {"lf_row_kind": "pair", **dict.fromkeys(core.LF_COLUMNS[1:], "")}
+
+    def test_a_sourced_row_names_its_role_and_place(self):
+        @dataclass
+        class _Row(core.SourcedRow):
+            ROLE = "cash"
+            file_index: int
+            file_count: int
+            row: int
+
+        assert _Row(1, 1, 7).source == "cash:7"
+        assert _Row(2, 3, 7).source == "cash#2:7"
+
+    def test_the_builder_keeps_the_lines_and_returns_them_by_key(self):
+        builder = core.CombinedTableBuilder()
+        builder._add((2, "b"), ["second"])
+        builder._add((1, "z"), ["first"])
+        assert builder._sorted_rows() == [["first"], ["second"]]
+
+    def test_paired_ids_are_the_rows_some_pair_holds(self):
+        left, right, alone = object(), object(), object()
+        ids = core.paired_ids([(left, right)])
+        assert id(left) in ids and id(right) in ids and id(alone) not in ids
+
+    def test_outcome_counts_skip_the_truth_lines_and_sort_their_keys(self):
+        lines = [((0,), ["pair", "", ""]), ((1,), ["excluded", "gap", "superseded"]), ((2,), ["excluded", "gap", "ambiguous"]), ((3,), ["truth_cash", "gap", "x"])]
+        counts = core.outcome_counts(lines, frozenset({"truth_cash"}))
+        assert counts == {"outcomes": {"excluded": 2, "pair": 1}, "zones": {"gap": 2, "none": 1}, "reasons": {"ambiguous": 1, "superseded": 1}}
+        assert list(counts["outcomes"]) == ["excluded", "pair"]
+
+    def test_an_empty_member_is_a_warning_per_file(self):
+        notices = core.empty_member_notices([("custody", [3, 0]), ("cash", [0])])
+        assert [(n.code, n.severity, n.context) for n in notices] == [
+            ("empty_member", "warning", {"role": "custody", "file": 2}),
+            ("empty_member", "warning", {"role": "cash", "file": 1}),
+        ]
+        assert notices[0].message == "A custody export has no rows"
+
+    def test_an_overlap_mismatch_names_the_days_and_the_file_kept(self):
+        notices = core.overlap_mismatch_notices({"cash": [day(1), day(3)], "custody": []}, kept="the newer export")
+        assert len(notices) == 1
+        assert notices[0].code == "overlap_mismatch" and notices[0].severity == "warning"
+        assert notices[0].context == {"role": "cash", "days": 2, "first": day(1).isoformat(), "last": day(3).isoformat()}
+        assert notices[0].message == "Two cash exports disagree on 2 day(s) they both cover: the newer export is used for those days"
+
+    def test_the_two_plugins_keep_no_copy_of_the_mechanical_half(self):
+        assert not hasattr(danske_common, "LF_COLUMNS") and not hasattr(ca_combined, "LF_COLUMNS"), "read core.LF_COLUMNS"
+        for row_class in (danske_rows._CustodyRow, danske_rows._CashRow, ca_rows.SecuritiesRow, ca_rows.AccountRow):
+            assert issubclass(row_class, core.SourcedRow) and "source" not in vars(row_class), row_class.__name__
+        for builder in (danske_table._TableBuilder, ca_combined.TableBuilder):
+            assert issubclass(builder, core.CombinedTableBuilder) and "_add" not in vars(builder), builder.__name__

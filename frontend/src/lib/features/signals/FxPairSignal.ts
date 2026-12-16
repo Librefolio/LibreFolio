@@ -36,14 +36,14 @@ export class FxPairSignal extends ChartSignal {
         const resolvedData = this.params._resolvedData as LineDataPoint[] | undefined;
         if (!resolvedData?.length || !baseData.length) return [];
 
-        const isInverted = Boolean(this.params._inverted);
-
+        // The data comes in the direction the signal shows (`_inverted`): its source read it, the backend's inverse the
+        // other way (DF-8h-7). Drawn as given, never divided here.
         const points: LineDataPoint[] = [];
         if (this.params._unionAxis === true) {
             // On a detail page the chart's axis is the union of its days and the pair's (Y2-CMP): the pair's own days, which the chart finds by date
             for (const point of resolvedData) {
                 const val = point.value;
-                if (val !== undefined && val !== null && val !== 0) points.push({date: point.date, value: isInverted ? 1 / val : val});
+                if (val !== undefined && val !== null && val !== 0) points.push({date: point.date, value: val});
             }
             return points;
         }
@@ -53,7 +53,7 @@ export class FxPairSignal extends ChartSignal {
         for (const bd of baseData) {
             const val = lookup.get(bd.date);
             if (val !== undefined && val !== null && val !== 0) {
-                points.push({date: bd.date, value: isInverted ? 1 / val : val});
+                points.push({date: bd.date, value: val});
             }
         }
 

@@ -107,7 +107,9 @@
         "ingressTimeout": "Tiempo límite de entrada de la solicitud",
         "responseReserve": "Reserva de tiempo para la respuesta",
         "requestTimeout": "Tiempo límite de la solicitud en el servidor",
-        "clientTimeout": "Tiempo límite del cliente de herramientas"
+        "clientTimeout": "Tiempo límite del cliente de herramientas",
+        "engineTimeout": "Tiempo máximo del motor",
+        "memoryLimit": "Memoria máxima por trabajo"
       },
       "reason": {
         "import_failed": "Falló la importación del plugin",
@@ -120,6 +122,12 @@
         "invalid_schema": "El esquema no se puede publicar",
         "invalid_operation_policy": "Política de operación no válida",
         "invalid_settings": "Declaración de ajustes no válida"
+      },
+      "operations": {
+        "title": "Operaciones ({count})",
+        "deterministic": "Determinista",
+        "yes": "Sí",
+        "no": "No"
       }
     },
     "version": "Versión",

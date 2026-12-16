@@ -1125,8 +1125,6 @@ test.describe('FX Detail Page', () => {
                             default_params: {},
                             input_requirements: {
                                 price_fields: ['close'],
-                                data_policy: 'strict_contiguous',
-                                minimum_coverage: 1,
                             },
                             output_specs: [
                                 {
@@ -2897,7 +2895,7 @@ test.describe('X-R16 FX detail: an invalid signal result keeps the rates and the
         icon: '📊',
         params_schema: {type: 'object', properties: {}},
         default_params: {},
-        input_requirements: {price_fields: ['close'], data_policy: 'strict_contiguous', minimum_coverage: 1},
+        input_requirements: {price_fields: ['close']},
         output_specs: [
             {
                 key: 'rsi',
@@ -3540,7 +3538,7 @@ test.describe('N64 FX detail: a signal result already answered is not asked agai
         icon: '📊',
         params_schema: {type: 'object', properties: {}},
         default_params: {},
-        input_requirements: {price_fields: ['close'], data_policy: 'strict_contiguous', minimum_coverage: 1},
+        input_requirements: {price_fields: ['close']},
         output_specs: [
             {
                 key: 'rsi',

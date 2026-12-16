@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from backend.app.schemas.brim import BRIMCombinedTable
 from backend.app.services.brim import brim_report_set_core as core
@@ -19,17 +18,7 @@ from backend.app.services.brim_providers.broker_danske_bank._rows import _CashRo
 
 
 def _line(kind: str, *, zone: str = "", reason: str = "", checkpoint: Optional[date] = None, source: str = "", match_key: str = "", value: str = "", currency: str = "", proof: str = "", custody: Optional[_CustodyRow] = None, cash: Optional[_CashRow] = None) -> List[str]:
-    values = {
-        "lf_row_kind": kind,
-        "lf_zone": zone,
-        "lf_reason": reason,
-        "lf_checkpoint": checkpoint.isoformat() if checkpoint else "",
-        "lf_source": source,
-        "lf_match_key": match_key,
-        "lf_value": value,
-        "lf_currency": currency,
-        "lf_proof": proof,
-    }
+    values = core.lf_cells(kind, zone=zone, reason=reason, checkpoint=checkpoint, source=source, match_key=match_key, value=value, currency=currency, proof=proof)
     for column in CUSTODY_COLUMNS:
         values[f"custody:{column}"] = custody.cells.get(column, "") if custody else ""
     for column in CASH_COLUMNS:
@@ -37,12 +26,12 @@ def _line(kind: str, *, zone: str = "", reason: str = "", checkpoint: Optional[d
     return [values[header] for header in COMBINED_HEADERS]
 
 
-class _TableBuilder:
+class _TableBuilder(core.CombinedTableBuilder):
     """Writes the analysis as the combined table: one line per source row, plus the truth rows."""
 
     def __init__(self, analysis: _Analysis):
+        super().__init__()
         self.analysis = analysis
-        self.lines: List[Tuple[Tuple[Any, ...], List[str]]] = []
         self.summary_checkpoints: List[Dict[str, Any]] = []
         self.summary_verifications: List[Dict[str, Any]] = []
 
@@ -51,11 +40,7 @@ class _TableBuilder:
         for segment in self.analysis.timeline:
             self._checkpoint_lines(segment)
         self._final_verification()
-        rows = [line for _, line in sorted(self.lines, key=lambda item: item[0])]
-        return BRIMCombinedTable(headers=list(COMBINED_HEADERS), rows=rows, summary=self._summary())
-
-    def _add(self, key: Tuple[Any, ...], line: List[str]) -> None:
-        self.lines.append((key, line))
+        return BRIMCombinedTable(headers=list(COMBINED_HEADERS), rows=self._sorted_rows(), summary=self._summary())
 
     def _data_lines(self) -> None:
         analysis = self.analysis
@@ -63,7 +48,7 @@ class _TableBuilder:
             key = core.data_key(cash.value, 0, custody.file_index, custody.row)
             match = core.match_key_text(cash.value, cash.amount, CURRENCY)
             self._add(key, _line("pair", zone=cash.outcome.zone, source=f"{custody.source} + {cash.source}", match_key=match, custody=custody, cash=cash))
-        paired = {id(row) for pair in analysis.pairs for row in pair}
+        paired = core.paired_ids(analysis.pairs)
         for row in [*analysis.custody, *(item for item in analysis.superseded if isinstance(item, _CustodyRow))]:
             if id(row) not in paired:
                 self._add(core.data_key(row.day, 0, row.file_index, row.row), self._custody_line(row))
@@ -141,22 +126,9 @@ class _TableBuilder:
 
     def _summary(self) -> Dict[str, Any]:
         analysis = self.analysis
-        kinds: Counter = Counter()
-        zones: Counter = Counter()
-        reasons: Counter = Counter()
-        for _, line in self.lines:
-            kind = line[0]
-            if kind in _TRUTH_KINDS:
-                continue
-            kinds[kind] += 1
-            zones[line[1] or "none"] += 1
-            if line[2]:
-                reasons[line[2]] += 1
         return {
             "rows": {"custody": sum(len(rows) for rows in analysis.custody_files), "cash": sum(len(rows) for rows in analysis.cash_files)},
-            "outcomes": dict(sorted(kinds.items())),
-            "zones": dict(sorted(zones.items())),
-            "reasons": dict(sorted(reasons.items())),
+            **core.outcome_counts(self.lines, _TRUTH_KINDS),
             "segments": [{"start": segment.start.isoformat(), "end": segment.end.isoformat()} for segment in analysis.timeline],
             "gaps": [{"start": gap.start.isoformat(), "end": gap.end.isoformat()} for gap in analysis.gaps()],
             "checkpoints": self.summary_checkpoints,

@@ -52,7 +52,7 @@
     "last_translated": "2026-12-04T15:09:27.145861+00:00"
   },
   "user/fx/detail/data-editor.en.md": {
-    "md5": "b5d7d428a2df3a12b6643c3d9ffc6fbf",
+    "md5": "6ba45f8fc80cb249863a82a0a7fb7be1",
     "langs_done": [
       "es",
       "fr",
@@ -70,7 +70,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 900.9,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -83,7 +83,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 728.9,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -96,7 +96,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 398.2,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -1822,7 +1822,7 @@
     }
   },
   "user/assets/detail/events.en.md": {
-    "md5": "075060981d5bb9f6f39b2b034d83c80b",
+    "md5": "e9b8f16029150ca48499bd8288e6dd0e",
     "langs_done": [
       "es",
       "fr",
@@ -1842,7 +1842,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 205.9,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1855,7 +1855,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 177.6,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1868,13 +1868,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 277.8,
-        "stamped_at": "2026-12-15T16:47:36.466670+00:00",
+        "stamped_at": "2026-12-15T19:58:50.936528+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/assets/detail/index.en.md": {
-    "md5": "350ab38a840c20493491e419ae5f58ef",
+    "md5": "f6b948f78a7f49369bce6e727b1fc96f",
     "langs_done": [
       "es",
       "fr",
@@ -1894,7 +1894,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 195.3,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:19:29.261457+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1907,7 +1907,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 295.4,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:19:29.261457+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1920,7 +1920,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 279.6,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:19:29.261457+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -2030,7 +2030,7 @@
     }
   },
   "user/assets/index.en.md": {
-    "md5": "f259cb92856b9ab887f2d7839940acf7",
+    "md5": "d95adc3edd51cbbbf626869f87393ebd",
     "langs_done": [
       "es",
       "fr",
@@ -2050,7 +2050,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 357.0,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -2063,7 +2063,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 362.1,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -2076,7 +2076,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.0,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18973,7 +18973,7 @@
     }
   },
   "user/assets/create-edit/provider.en.md": {
-    "md5": "bc7dce27db829c18350face2fd149399",
+    "md5": "17229289f1e780a75078e83e25c738ff",
     "langs_done": [
       "es",
       "fr",
@@ -18982,15 +18982,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-16T11:29:05.296803+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-16T11:29:05.296803+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-16T11:29:05.296803+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19180,7 +19180,7 @@
     }
   },
   "user/settings/about/diagnostics.en.md": {
-    "md5": "3fbbef1c4a8e0721c4488b5004e26002",
+    "md5": "f36b8375f34f9564f00801f8b8f78b5a",
     "langs_done": [
       "es",
       "fr",
@@ -19189,15 +19189,15 @@
     "last_translated": "2026-12-11T12:04:15.340462+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:04:15.340462+00:00",
+        "stamped_at": "2026-12-15T20:02:53.411992+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20008,7 +20008,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/portfolio-aggregation.en.md": {
-    "md5": "d0980dd36b2c953189c05f1bf1d6336c",
+    "md5": "a6368cdcfeea0f819d2cd8e9574df9da",
     "langs_done": [
       "es",
       "fr",
@@ -20017,15 +20017,15 @@
     "last_translated": "2026-12-11T12:06:22.912646+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:28:00.283846+00:00",
+        "stamped_at": "2026-12-15T19:49:36.842424+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -20100,11 +20100,11 @@
     }
   },
   "user/dashboard/positions/return-chart.en.md": {
-    "md5": "81daca54f05040373a24f5a4e922211c",
+    "md5": "70ad948adc75f2a241195ce1f1114630",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:06:55.546751+00:00",
     "analysis": "[{\"name\": \"Return of the positions\", \"keywords\": [\"financial return definition\", \"portfolio position return vs portfolio return\", \"LibreFolio dashboard positions return chart\"]}, {\"name\": \"positions\", \"keywords\": [\"position trading definition\", \"portfolio position vs holding\", \"financial instrument position\"]}, {\"name\": \"Dashboard\", \"keywords\": [\"dashboard UI definition\", \"portfolio dashboard\", \"LibreFolio dashboard tab\"]}, {\"name\": \"Table view / Map view\", \"keywords\": [\"table view map view toggle UI\", \"data visualization view modes\", \"LibreFolio dashboard views\"]}, {\"name\": \"tick box\", \"keywords\": [\"checkbox UI component\", \"tick box British English\", \"select row in table\"]}, {\"name\": \"Allocation\", \"keywords\": [\"asset allocation definition\", \"portfolio allocation pie chart\", \"allocation by asset\"]}, {\"name\": \"Analyze badge\", \"keywords\": [\"badge UI component\", \"analyze button\", \"link badge MkDocs Material\"]}, {\"name\": \"Asset dimension\", \"keywords\": [\"dimension in analytics\", \"asset dimension grouping\", \"allocation dimensions broker asset\"]}, {\"name\": \"portfolio line\", \"keywords\": [\"portfolio performance line chart\", \"benchmark line\", \"chart series legend\"]}, {\"name\": \"Abs / % / Rolling\", \"keywords\": [\"absolute return view\", \"percentage return base 100\", \"rolling return chart view toggle\"]}, {\"name\": \"profit or loss\", \"keywords\": [\"profit and loss P&L definition\", \"unrealized profit loss position\"]}, {\"name\": \"base 100\", \"keywords\": [\"base 100 index rebasing\", \"indexed performance chart\", \"base 100 return series\"]}, {\"name\": \"Rolling\", \"keywords\": [\"rolling window return\", \"rolling performance chart\", \"rolling period analysis\"]}, {\"name\": \"rolling window\", \"keywords\": [\"rolling window definition finance\", \"rolling 1 month 3 months 1 year window\", \"moving window returns\"]}, {\"name\": \"legend\", \"keywords\": [\"chart legend UI\", \"series toggle legend\", \"legend buttons chart\"]}, {\"name\": \"flag (marks a position that closed)\", \"keywords\": [\"closed position marker\", \"chart flag annotation\", \"position closed date\"]}, {\"name\": \"warning mark\", \"keywords\": [\"warning icon chart\", \"missing data marker\", \"data quality warning indicator\"]}, {\"name\": \"missing price or exchange rate\", \"keywords\": [\"missing market price\", \"exchange rate FX rate definition\", \"data gap price series\"]}, {\"name\": \"brokers\", \"keywords\": [\"broker definition finance\", \"multiple brokers same asset\", \"broker account portfolio\"]}, {\"name\": \"solid / dashed (line)\", \"keywords\": [\"solid line dashed line chart style\", \"line style distinction series\"]}, {\"name\": \"Global (vs broker)\", \"keywords\": [\"global view vs broker view\", \"aggregated portfolio view\", \"LibreFolio global broker\"]}, {\"name\": \"box that follows the cursor\", \"keywords\": [\"tooltip definition UI\", \"chart hover tooltip\", \"cursor follower tooltip\"]}, {\"name\": \"time-weighted return (TWRR)\", \"keywords\": [\"time-weighted rate of return TWRR formula\", \"TWRR vs money-weighted return\", \"portfolio performance measurement\"]}, {\"name\": \"capital they employed\", \"keywords\": [\"capital employed definition\", \"return on capital employed\", \"invested capital position\"]}, {\"name\": \"gap (in the line)\", \"keywords\": [\"gap in chart line\", \"missing data point chart\", \"TWRR undefined zero portfolio value\"]}, {\"name\": \"hover\", \"keywords\": [\"hover UI interaction\", \"mouse over tooltip\", \"hover button\"]}, {\"name\": \"turn the line off and on\", \"keywords\": [\"toggle series visibility\", \"show hide chart line\", \"legend toggle\"]}, {\"name\": \"Window row / Custom\", \"keywords\": [\"custom duration input\", \"window selector UI\", \"weeks months years duration picker\"]}, {\"name\": \"per asset\", \"keywords\": [\"per asset aggregation\", \"group by asset\", \"one line per asset\"]}, {\"name\": \"Holdings\", \"keywords\": [\"holdings definition portfolio\", \"holdings table\", \"positions vs holdings\"]}, {\"name\": \"earned (in the period)\", \"keywords\": [\"period return earned\", \"profit earned in period\", \"period performance per position\"]}, {\"name\": \"Abs\", \"keywords\": [\"absolute value chart mode\", \"absolute profit loss view\", \"abs abbreviation UI\"]}]",
@@ -20119,7 +20119,9 @@
         "critique": "<translation_critique>\n<improvements>\nStructure, heading IDs, links/anchors, the HTML screenshot block (including translated `alt`), admonitions, tables and emoji are all preserved correctly, and the UI labels that the source keeps in English (**Table**, **Portfolio**, **Period**, **Map**, **Abs**, **Rolling**, **Window**, **Custom**, **Analyze**, **Global**, **Asset**, page titles) are consistently left untranslated. The issues below are terminology and wording problems.\n\n1. **Glossary: dashboard → dashboard (lowercase).** The translation capitalizes the term twice: “Nella **Dashboard**, la vista **Table**…” and “il rendimento misurato dalla **Dashboard**”. The glossary mandates the lowercase form for the generic term. Correct to: “Nella dashboard, la vista **Table**…” and “il rendimento misurato dalla dashboard”. (If the project deliberately treats “Dashboard” as a proper page name, verify this against the rest of the Italian docs so the capitalization is at least consistent everywhere.)\n\n2. **Ambiguous referent and tautology in the “flag” bullet.** “**Un contrassegno** segna una posizione chiusa; la sua linea termina il giorno in cui è stata chiusa…” has two problems: “contrassegno…segna” is redundant, and “è stata chiusa” agrees grammatically with “linea” (feminine), so the reader may think the *line* was closed rather than the position. Correct to: “**Un contrassegno** indica una posizione chiusa; la sua linea termina il giorno in cui la posizione si è chiusa (passa il mouse sul pulsante per la data).”\n\n3. **Unidiomatic verb for the chart in the intro.** “la vista **Table** … mette una casella di spunta su ogni riga e, sotto la tabella, un grafico **Rendimento delle posizioni**” leaves “mette” governing both objects and reads awkwardly (“mette… un grafico”). Correct to: “la vista **Table** … aggiunge una casella di spunta a ogni riga e, sotto la tabella, mostra un grafico **Rendimento delle posizioni**”.\n\n4. **Vague phrase “torna automatica”.** “La tua scelta resta mentre cambi il periodo e torna automatica quando lasci la pagina” is elliptical (“resta” what?) and “torna automatica” does not clearly say what returns to automatic. Correct to: “La tua scelta resta valida anche quando cambi il periodo e torna alla modalità automatica quando lasci la pagina.”\n\n5. **“in denaro” is ambiguous for “in money”.** In the table: “Il profitto o la perdita della posizione in denaro” can be read as “in cash”, whereas the source contrasts a monetary amount with a percentage. Correct to: “Il profitto o la perdita della posizione in valore monetario, dall'inizio del periodo”.\n\n6. **“andamento” mistranslates “move” in the Rolling row.** “L'andamento del prezzo dell'asset su una finestra mobile” means “trend”, but the source describes the percentage change of the price over the window (as the Rolling section itself explains). Correct to: “La variazione del prezzo dell'asset su una finestra mobile (sotto)”.\n\n7. **“le due cose possono differire” is too vague.** The source “the two can differ” refers to the two returns. Correct to: “i due rendimenti possono differire, anche con tutte le posizioni spuntate”.\n\n8. **“che entra nel periodo” is slightly unnatural.** “La finestra è la più ampia tra 1 settimana, 1 mese, 3 mesi e 1 anno che entra nel periodo; 1 settimana quando il periodo è più breve.” Prefer: “…che rientra nel periodo; 1 settimana se il periodo è più breve.”\n\n9. **Optional precision in the legend bullet.** “cliccalo per nascondere e mostrare la linea” is acceptable, but the source’s toggle semantics (“turn the line off and on”) are rendered more precisely as “cliccalo per attivare o disattivare la linea”.\n\n10. **Optional idiomatic improvement in the example.** “il prezzo dell'asset era il 4 % più alto rispetto al 1° marzo” is understandable but heavier than necessary; “il prezzo dell'asset era superiore del 4 % rispetto al 1° marzo” is more idiomatic Italian financial prose. Similarly, “la torta di oggi” in the intro could be made explicit as “il grafico a torta di oggi” so that the following “la sua storia” clearly refers to the chart.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 276.7
+        "elapsed_s": 276.7,
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:06:55.546729+00:00",
@@ -20130,7 +20132,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Critical HTML breakage in the screenshot block.** The French version leaves the `<img>` tag unclosed and drops its `style` attribute and the closing `</div>`. The block currently ends at the `alt` attribute, so the screenshot container will render incorrectly. Restore the full structure, keeping the translated `alt` text:\n   ```html\n   <div class=\"screenshot-container\" style=\"max-width: 700px; margin: 1rem auto;\">\n       <img class=\"gallery-img\" data-category=\"dashboard\" data-name=\"positions-return-chart\" alt=\"Le graphique Rendement des positions avec deux positions cochées face à la ligne du portefeuille\"\n            style=\"width: 100%; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);\">\n   </div>\n   ```\n\n2. **Glossary violation: `dashboard` → `tableau de bord`.** The translation keeps `Dashboard` in English in two places: `Sur le Dashboard` and `que mesure le Dashboard`. Replace with `Sur le tableau de bord` and `que mesure le tableau de bord` (or `Tableau de bord` if it is being used as a capitalized UI page title, but keep it consistent).\n\n3. **Glossary violation: `holding` → `position`.** In the Related section, `**[Détentions](holdings.md)**` should be `**[Positions](holdings.md)**`. The URL must stay unchanged; only the human-readable label should follow the mandatory glossary mapping.\n\n4. **Ambiguous pronoun in the Rolling section.** `Elle est **par actif**` has no clear antecedent and is awkward in French. Replace with an explicit subject, for example: `Cette vue est **par actif**` or `Le mode **Rolling** est **par actif**`.\n\n5. **Minor technical-style improvement.** `Le gain ou la perte de la position en argent` is colloquial for “in money”; in financial documentation, prefer `en montant` or `en valeur monétaire`: `Le gain ou la perte de la position en montant, depuis le début de la période`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 339.2
+        "elapsed_s": 339.2,
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:06:55.546751+00:00",
@@ -20141,7 +20145,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory terminology fix — “Holdings”**: The Related section translates the link text as **Tenencias**, but the glossary mandates `holding → posición`. The document also uses “posiciones” consistently elsewhere. Change:\n  `- 📋 **[Tenencias](holdings.md)** — la tabla encima del gráfico`\n  to:\n  `- 📋 **[Posiciones](holdings.md)** — la tabla encima del gráfico`.\n  Keep the URL `holdings.md` unchanged.\n\n- **Clarity/precision — “The box that follows the cursor”**: “El cuadro que sigue al cursor” can be confused with “cuadro” meaning “chart” on a page about charts. A clearer rendering for an on-screen box is “El recuadro que sigue al cursor”. Change:\n  `**El cuadro que sigue al cursor** enumera...`\n  to:\n  `**El recuadro que sigue al cursor** enumera...`.\n\n- **Naturalness — “goes back to automatic”**: “vuelve a automático” is understandable but slightly awkward. Prefer “vuelve al modo automático”. Change:\n  `...y vuelve a automático cuando abandonas la página.`\n  to:\n  `...y vuelve al modo automático cuando abandonas la página.`\n\n- **Clarity — “those four and Custom”**: “esas cuatro y **Personalizada**” leaves the antecedent implicit and reads awkwardly after a mixed-gender list. Add “opciones” for clarity:\n  `La fila **Ventana** encima del gráfico ofrece esas cuatro y **Personalizada**: ...`\n  to:\n  `La fila **Ventana** encima del gráfico ofrece esas cuatro opciones y **Personalizada**: ...`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 466.3
+        "elapsed_s": 466.3,
+        "stamped_at": "2026-12-16T11:57:05.153412+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -21030,11 +21036,11 @@
     }
   },
   "user/transactions/relink-events.en.md": {
-    "md5": "e451a7968d4bb06b57f2aa423d82bb18",
+    "md5": "cb143438d2e81fba71cbadbd34fc1eb3",
     "langs_done": [
       "es",
-      "it",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T15:00:48.693882+00:00",
     "analysis": "[{\"name\": \"Relink events\", \"keywords\": [\"relink events feature name UI string portfolio tracker button\"]}, {\"name\": \"event\", \"keywords\": [\"financial event corporate action dividend announcement split provider event vs transaction\"]}, {\"name\": \"dividend\", \"keywords\": [\"dividend financial term stock payout translation\"]}, {\"name\": \"interest payment\", \"keywords\": [\"interest payment bond coupon financial term translation\"]}, {\"name\": \"adjustment\", \"keywords\": [\"price adjustment corporate action financial term vs generic change\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset instrument security portfolio translation not possession\"]}, {\"name\": \"transaction\", \"keywords\": [\"financial transaction booking portfolio tracker term\"]}, {\"name\": \"currency\", \"keywords\": [\"asset currency exchange currency financial term translation\"]}, {\"name\": \"broker\", \"keywords\": [\"broker brokerage account financial intermediary translation\"]}, {\"name\": \"Editor\", \"keywords\": [\"role permission level Editor viewer owner access rights UI label\"]}, {\"name\": \"Link\", \"keywords\": [\"link action button UI verb connect transaction to event\"]}, {\"name\": \"Link all\", \"keywords\": [\"link all bulk action button UI string\"]}, {\"name\": \"Create event\", \"keywords\": [\"create event button UI action modal\"]}, {\"name\": \"Create all\", \"keywords\": [\"create all bulk action button UI string\"]}, {\"name\": \"Choose event\", \"keywords\": [\"choose event pick from list UI action several events\"]}, {\"name\": \"Linked Event\", \"keywords\": [\"linked event field label transaction form UI string\"]}, {\"name\": \"split\", \"keywords\": [\"stock split share split corporate action financial term\"]}, {\"name\": \"price adjustment\", \"keywords\": [\"price adjustment corporate action financial term\"]}, {\"name\": \"matching type\", \"keywords\": [\"matching type event type compatibility rule dividend interest adjustment\"]}, {\"name\": \"toolbar\", \"keywords\": [\"toolbar UI element table actions translation\"]}, {\"name\": \"bar\", \"keywords\": [\"selection bar action bar above tables UI element floating bar\"]}, {\"name\": \"window\", \"keywords\": [\"modal window dialog UI term translation\"]}, {\"name\": \"row\", \"keywords\": [\"table row UI element list entry translation\"]}, {\"name\": \"filters\", \"keywords\": [\"filters UI filtering group rows translation\"]}, {\"name\": \"tick them\", \"keywords\": [\"tick checkbox select British English check mark rows\"]}, {\"name\": \"right-click\", \"keywords\": [\"right-click context menu mouse interaction UI term localization\"]}, {\"name\": \"press and hold\", \"keywords\": [\"press and hold long press touch mobile gesture UI\"]}, {\"name\": \"Esc\", \"keywords\": [\"Esc escape key keyboard shortcut keep untranslated\"]}, {\"name\": \"provider\", \"keywords\": [\"data provider API integration market data source financial app\"]}, {\"name\": \"booked\", \"keywords\": [\"booked recorded transaction accounting register verb not reserved\"]}, {\"name\": \"credited\", \"keywords\": [\"credited account dividend posting financial verb translation\"]}, {\"name\": \"movement\", \"keywords\": [\"movement date and movement transaction direction cash flow quantity ambiguous\"]}, {\"name\": \"single save\", \"keywords\": [\"single save atomic database write transaction persistence UI\"]}]",
@@ -21049,7 +21055,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologia obbligatoria:** `il dividendo annunciato dal fornitore` → `il dividendo annunciato dal provider`. Il glossario impone `provider → provider`; “fornitore” è una deviazione.\n- **Grammatica/genere:** `Un dividendo, un pagamento di interessi o un rettifica può essere collegato...` contiene `un rettifica` errato e una costruzione poco naturale con soggetti di genere diverso. Meglio riformulare: `È possibile collegare un dividendo, un pagamento di interessi o una rettifica all'**evento** dell'asset: ...` oppure `Un dividendo, un pagamento di interessi o una rettifica possono essere collegati...`.\n- **Terminologia obbligatoria:** `una rettifica con una rettifica di prezzo` → `una rettifica con una rettifica prezzo`. Il glossario specifica `price adjustment → rettifica prezzo`.\n- **Refuso:** `scegliilo tu stesso` → `sceglilo tu stesso`.\n- **Precisione semantica:** `dal più recente` è incompleto per `newest first`; usare `dal più recente al più vecchio` oppure `prima i più recenti`.\n- **Naturalezza:** `all'evento che potrebbe assumere` è poco idiomatico per `the event it could take`; preferire `all'evento che potrebbe ricevere` o `all'evento che le potrebbe essere collegato`.\n- **Chiarezza:** `quando il suo giorno ha poi esattamente un evento per essa` è troppo letterale. Meglio: `quando per quel giorno esiste poi esattamente un evento corrispondente` oppure `quando quel giorno ha poi esattamente un evento adatto`. Anche `Una riga che finisce con diversi eventi` può diventare `Una riga che si ritrova con più eventi`.\n- **Miglioramento facoltativo:** `sui broker in cui sei almeno Editor` può essere reso più preciso con `presso i broker in cui hai almeno il ruolo di Editor`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 145.6
+        "elapsed_s": 145.6,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T15:00:48.693882+00:00",
@@ -21060,7 +21068,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural defects were found: headings, emoji, the `{: #relink-events }` anchor, all links, HTML attributes, the table, admonitions and lists are preserved, and the `alt` text is translated. The remaining issues are terminology consistency, completeness/clarity, and a few semantic ambiguities.\n\n1. **Terminology (glossary) — \"Éditeur\"**: the glossary mandates `editor → éditeur`. The text says \"chez les courtiers où vous êtes au moins Éditeur\". If this is not the exact role label displayed in the app, use the glossary form: \"chez les courtiers où vous êtes au moins éditeur\" (or \"où vous avez au moins le rôle d'éditeur\"). All other glossary terms (actif, courtier, dividende, fournisseur, transaction, événement, ajustement, ajustement de prix, division) are used correctly.\n\n2. **Incomplete sentence — \"et indiquent combien\"**: in \"**Tout lier** et **Tout créer** agissent sur les lignes laissées par les filtres du groupe, et indiquent combien\", \"combien\" has no complement and is incomplete in written French. Correct to: \"agissent sur les lignes qui restent après les filtres du groupe et indiquent combien de lignes elles concernent\" (or \"et indiquent le nombre de lignes concernées\").\n\n3. **Ambiguous pronoun — \"lorsque changer la devise d'un actif le supprime\"**: \"le\" can be read as referring to \"actif\" (masculine), producing a nonsense meaning, whereas the English \"deletes it\" refers to the event. Make the referent explicit, e.g.: \"Une transaction perd son événement lorsque [le changement de devise d'un actif](../assets/create-edit/edit.md#changing-the-currency) supprime cet événement.\" (or \"lorsqu'on [change la devise d'un actif](...), l'événement est supprimé\").\n\n4. **Misplaced modifier — \"du plus récent au plus ancien\"**: in \"La fenêtre liste vos **dividendes, paiements d'intérêts et ajustements** qui ont un actif et aucun événement, chez les courtiers où vous êtes au moins Éditeur, du plus récent au plus ancien\", the final phrase is far from the list it modifies and can be misread as modifying \"courtiers\". Move it next to the verb: \"La fenêtre liste, du plus récent au plus ancien, vos **dividendes, paiements d'intérêts et ajustements** qui ont un actif et aucun événement, chez les courtiers où vous êtes au moins éditeur.\"\n\n5. **Awkward agreement/clarity — \"avec pour chacune le nombre de lignes qu'elle traite\"**: \"chacune\" has no explicit feminine antecedent and the word order is heavy. Correct to: \"chacune de ces actions indiquant le nombre de lignes qu'elle traite\" (or \"avec, pour chacune, le nombre de lignes concernées\").\n\n6. **Ambiguous \"enregistrement\" — \"en un seul enregistrement\"**: \"enregistrement\" can mean \"record\" as well as \"save\". The English \"in a single save\" refers to one save operation. Correct to: \"**Tout lier** lie ses lignes en une seule sauvegarde\" (or \"en une seule opération d'enregistrement\").\n\n7. **Awkward/ambiguous — \"une ligne n'est liée que si son jour compte alors exactement un événement pour elle\"**: \"pour elle\" is ambiguous and the clause is hard to parse. Correct to: \"une ligne n'est liée que si, à ce moment-là, son jour compte exactement un événement correspondant.\"\n\n8. **Colloquial/elliptical — \"Une ligne qui finit avec plusieurs attend **Choisir l'événement**.\"**: \"finit avec plusieurs\" is informal and elliptical. Correct to: \"Une ligne qui aboutit à plusieurs événements attend **Choisir l'événement**.\"\n\n9. **Awkward — \"les événements restent créés\"**: more natural and precise: \"les événements créés sont conservés\" (or \"les événements restent bien créés\").\n\n10. **Awkward — \"prêtes pour **Lier**\"**: correct to \"prêtes à être liées avec **Lier**\".\n\n11. **Colloquial/ambiguous — \"la barre passe en bas ; **Échap** y efface la sélection\"**: \"passe en bas\" is informal and \"y\" is ambiguous (the bottom? the window?). Correct to: \"la barre se déplace en bas de la fenêtre ; sur cette barre, **Échap** efface la sélection et laisse la fenêtre ouverte.\"\n\n12. **Clarify \"l'une\" — \"si l'une est refusée, aucune n'est liée\"**: add the partitive for clarity: \"si l'une d'elles est refusée, aucune n'est liée\" (or \"si une seule ligne est refusée, aucune n'est liée\").\n\n13. **Repetition — \"L'action de chaque ligne figure aussi dans le menu du clic droit sur la ligne\"**: \"ligne\" is repeated unnecessarily. Correct to: \"L'action de chaque ligne figure aussi dans le menu contextuel (clic droit)\".\n\n14. **Elliptical — \"propose celui à lier\"**: in \"**Relier les événements** trouve les transactions sans événement et propose celui à lier\", \"celui\" is understandable but heavy. Prefer: \"propose l'événement à lier\" (or \"propose celui à associer\").\n\n15. **Literal phrasing — \"qui ont un actif et aucun événement\"**: acceptable, but more natural in French documentation: \"qui portent sur un actif et n'ont aucun événement.\"\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 385.0
+        "elapsed_s": 385.0,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:22.656264+00:00",
@@ -21071,7 +21081,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory terminology fix:** `split` is left untranslated, but the glossary requires `split (corporate action) → desdoblamiento`. Correct both occurrences: `un split…` → `un desdoblamiento…`, and `un ajuste con un ajuste de precio o un split` → `un ajuste con un ajuste de precio o un desdoblamiento`.\n\n- **Ambiguous pronoun:** In `cuando cambiar la divisa de un activo lo elimina`, `lo` can refer to `activo` or `evento`. To match the source unambiguously, use `cuando cambiar la divisa de un activo elimina el evento`.\n\n- **Awkward literal phrasing in the info admonition:** `una fila se vincula solo cuando su día tiene entonces exactamente un evento para ella. Una fila que acaba con varios espera a **Elegir evento**` is unnatural. A clearer version is: `una fila solo se vincula si, después de la creación, ese día tiene exactamente un evento para esa fila. Una fila que acabe teniendo varios eventos esperará a **Elegir evento**`. Also, `los eventos siguen creados` can be improved to `los eventos permanecen creados`.\n\n- **Unnatural verb choice:** `cada fila empareja una transacción con el evento que podría tomar` uses `tomar` literally. Better: `con el evento que podría corresponderle` or `con el evento que podría recibir`.\n\n- **Ambiguous modifier:** In `en los brókers donde eres al menos Editor, los más recientes primero`, `los más recientes` is ambiguous because the nearest plural noun is `brókers`. Better: `... donde eres al menos Editor, con las transacciones más recientes primero` or `... ordenados de más reciente a más antiguo`.\n\n- **Scroll/Esc wording:** `Cuando desplazas la ventana hacia abajo` can mean physically moving the window rather than scrolling its content. Better: `Cuando te desplazas hacia abajo por la ventana` or `Cuando haces scroll hacia abajo en la ventana`. Likewise, `Esc allí borra la selección` is forced; use `allí, **Esc** borra la selección y deja la ventana abierta` or `al pulsar **Esc** allí, se borra la selección y la ventana permanece abierta`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 515.7
+        "elapsed_s": 515.7,
+        "stamped_at": "2026-12-15T19:58:47.928780+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -24026,11 +24038,11 @@
     }
   },
   "user/assets/detail/profile/enrichers.en.md": {
-    "md5": "b7739cb451160c2e5e65c72dcf2b2f17",
+    "md5": "f76eb6d18ac36046f31a18c795dbe7f2",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:11:59.176391+00:00",
     "analysis": "[{\"name\": \"enricher\", \"keywords\": [\"LibreFolio enricher\", \"asset data source\", \"profile enrichment\", \"provider integration\", \"terminology\"]}, {\"name\": \"asset\", \"keywords\": [\"financial asset\", \"security\", \"instrument\", \"portfolio asset\", \"not generic possession\"]}, {\"name\": \"profile\", \"keywords\": [\"asset profile\", \"instrument metadata\", \"financial profile\", \"not user profile\"]}, {\"name\": \"source\", \"keywords\": [\"data source\", \"enricher source\", \"price source\", \"provider distinction\"]}, {\"name\": \"Provider / Providers\", \"keywords\": [\"data provider\", \"API integration\", \"Ask Provider\", \"Active Providers\", \"LibreFolio provider\"]}, {\"name\": \"instance\", \"keywords\": [\"self-hosted instance\", \"LibreFolio deployment\", \"single installation\", \"administrator configuration\"]}, {\"name\": \"instrument\", \"keywords\": [\"financial instrument\", \"tradable instrument\", \"European market\", \"security\"]}, {\"name\": \"ETF / ETC\", \"keywords\": [\"exchange-traded fund\", \"exchange-traded commodity\", \"fund acronym\", \"keep abbreviation\"]}, {\"name\": \"annual cost\", \"keywords\": [\"fund annual cost\", \"expense ratio\", \"ongoing charges\", \"TER\", \"ETF cost\"]}, {\"name\": \"fund size\", \"keywords\": [\"assets under management\", \"AUM\", \"fund size\", \"ETF size\"]}, {\"name\": \"countries, sectors\", \"keywords\": [\"geographic exposure\", \"sector exposure\", \"fund allocation\", \"country breakdown\", \"sector breakdown\"]}, {\"name\": \"sector / industry\", \"keywords\": [\"sector vs industry\", \"GICS sector\", \"industry classification\", \"equity metadata\"]}, {\"name\": \"fund's structure\", \"keywords\": [\"fund structure\", \"ETF structure\", \"index fund\", \"legal structure\", \"fund characteristics\"]}, {\"name\": \"index\", \"keywords\": [\"benchmark index\", \"tracked index\", \"fund index\", \"ETF index\"]}, {\"name\": \"management company\", \"keywords\": [\"fund management company\", \"asset manager\", \"management company\", \"issuer distinction\"]}, {\"name\": \"replication\", \"keywords\": [\"physical replication\", \"synthetic replication\", \"ETF replication method\", \"fund replication\"]}, {\"name\": \"income treatment\", \"keywords\": [\"accumulating fund\", \"distributing fund\", \"income treatment\", \"distribution policy\"]}, {\"name\": \"domicile\", \"keywords\": [\"fund domicile\", \"legal domicile\", \"country of incorporation\", \"ETF domicile\"]}, {\"name\": \"Shares\", \"keywords\": [\"shares as equities\", \"stocks\", \"equity asset class\", \"not fund shares\"]}, {\"name\": \"market capitalisation\", \"keywords\": [\"market cap\", \"market capitalization\", \"equity valuation\", \"company size\"]}, {\"name\": \"inception date\", \"keywords\": [\"fund launch date\", \"inception date\", \"first block\", \"cryptocurrency genesis date\"]}, {\"name\": \"Bonds\", \"keywords\": [\"fixed income\", \"bonds\", \"debt securities\", \"bond asset class\"]}, {\"name\": \"coupons\", \"keywords\": [\"bond coupon\", \"coupon payments\", \"fixed income\", \"coupon rate\"]}, {\"name\": \"maturity\", \"keywords\": [\"bond maturity\", \"maturity date\", \"redemption date\", \"fixed income\"]}, {\"name\": \"yields\", \"keywords\": [\"bond yield\", \"yield to maturity\", \"current yield\", \"fixed income yield\"]}, {\"name\": \"modified duration\", \"keywords\": [\"modified duration\", \"bond sensitivity\", \"interest rate risk\", \"fixed income analytics\"]}, {\"name\": \"issuer\", \"keywords\": [\"bond issuer\", \"issuer entity\", \"issuer vs management company\", \"LEI\"]}, {\"name\": \"legal form\", \"keywords\": [\"legal form\", \"legal structure\", \"issuer legal form\", \"company type\"]}, {\"name\": \"LEI\", \"keywords\": [\"Legal Entity Identifier\", \"LEI code\", \"issuer identifier\", \"keep acronym\"]}, {\"name\": \"fixed coupon\", \"keywords\": [\"fixed-rate coupon\", \"fixed coupon bond\", \"coupon type\", \"fixed income\"]}, {\"name\": \"State guarantees it\", \"keywords\": [\"government guarantee\", \"sovereign guarantee\", \"state guarantee\", \"bond guarantee\"]}, {\"name\": \"accumulates or distributes\", \"keywords\": [\"accumulating fund\", \"distributing fund\", \"income treatment\", \"distribution policy\"]}, {\"name\": \"management fee\", \"keywords\": [\"fund management fee\", \"expense ratio\", \"ongoing charge\", \"fund costs\"]}, {\"name\": \"revenue and net income\", \"keywords\": [\"income statement\", \"revenue\", \"net income\", \"fiscal year financials\", \"company financials\"]}, {\"name\": \"last fiscal year\", \"keywords\": [\"fiscal year\", \"financial year\", \"last reported year\", \"annual report\"]}, {\"name\": \"cryptocurrencies\", \"keywords\": [\"crypto asset\", \"cryptocurrency\", \"CoinGecko\", \"digital asset\"]}, {\"name\": \"categories\", \"keywords\": [\"cryptocurrency categories\", \"crypto tags\", \"coin classification\", \"CoinGecko categories\"]}, {\"name\": \"API key\", \"keywords\": [\"API key\", \"CoinGecko API\", \"authentication\", \"keep API acronym\"]}, {\"name\": \"read / reads / reading\", \"keywords\": [\"data retrieval\", \"fetch profile\", \"enricher read\", \"leggere\", \"lettura\", \"scrape source\"]}, {\"name\": \"in order\", \"keywords\": [\"priority order\", \"ordered list\", \"sequence\", \"enricher priority\"]}, {\"name\": \"first enricher in the list that gives a value wins it\", \"keywords\": [\"priority rule\", \"first non-empty value\", \"fallback behavior\", \"enricher precedence\"]}, {\"name\": \"Weekly read\", \"keywords\": [\"weekly data refresh\", \"scheduled read\", \"enricher job\", \"UI label\"]}, {\"name\": \"Realign\", \"keywords\": [\"realign profile\", \"refresh profile\", \"LibreFolio action\", \"UI label\"]}, {\"name\": \"Profile tab\", \"keywords\": [\"asset profile tab\", \"UI tab\", \"profile page\", \"LibreFolio UI\"]}, {\"name\": \"Edit data (by hand)\", \"keywords\": [\"manual edit\", \"override data\", \"user-edited value\", \"profile editing\"]}, {\"name\": \"latest changes\", \"keywords\": [\"change history\", \"latest changes log\", \"profile history\", \"UI label\"]}, {\"name\": \"Ask Provider\", \"keywords\": [\"Ask Provider button\", \"provider query\", \"asset search\", \"UI label\"]}, {\"name\": \"Asset enrichers window\", \"keywords\": [\"asset enrichers dialog\", \"enricher configuration window\", \"UI title\"]}, {\"name\": \"Enrichers chosen\", \"keywords\": [\"selected enrichers\", \"enricher list\", \"ordered enrichers\", \"UI label\"]}, {\"name\": \"binding\", \"keywords\": [\"identifier binding\", \"asset-enricher binding\", \"source binding\", \"configuration link\"]}, {\"name\": \"Search on\", \"keywords\": [\"search on source\", \"enricher search\", \"UI label\", \"identifier lookup\"]}, {\"name\": \"Identifier type / Identifier\", \"keywords\": [\"ISIN\", \"ticker\", \"identifier field\", \"binding identifier\", \"UI field\"]}, {\"name\": \"Test the binding\", \"keywords\": [\"test binding\", \"validate identifier\", \"enricher test\", \"UI action\"]}, {\"name\": \"fixed\", \"keywords\": [\"read-only\", \"non-editable\", \"fixed identifier type\", \"not fixed income\"]}, {\"name\": \"Show the other enrichers\", \"keywords\": [\"available enrichers\", \"hidden enrichers\", \"enricher picker\", \"UI label\"]}, {\"name\": \"removed by you / does not cover this asset type\", \"keywords\": [\"enricher exclusion reason\", \"unsupported asset type\", \"removed enricher\", \"UI message\"]}, {\"name\": \"Use these enrichers\", \"keywords\": [\"apply enrichers\", \"confirm enricher list\", \"UI action\", \"save enrichers\"]}, {\"name\": \"Recognized on opening / recognition\", \"keywords\": [\"auto-recognition\", \"detect enrichers\", \"opening asset\", \"identifier recognition\"]}, {\"name\": \"price source\", \"keywords\": [\"price provider\", \"quote source\", \"Yahoo Finance symbol\", \"asset price source\"]}, {\"name\": \"know the asset / answered\", \"keywords\": [\"recognize asset\", \"enricher supports asset\", \"source response\", \"answered count\"]}, {\"name\": \"read on … / not found / no answer\", \"keywords\": [\"last read status\", \"enricher status\", \"not found\", \"no answer\", \"UI message\"]}, {\"name\": \"bound / default order\", \"keywords\": [\"already bound\", \"default enricher order\", \"automatic binding\", \"priority order\"]}, {\"name\": \"Not in the list\", \"keywords\": [\"available enrichers\", \"not selected\", \"enricher list section\", \"UI label\"]}, {\"name\": \"ticker / symbol\", \"keywords\": [\"ticker symbol\", \"exchange ticker\", \"price source symbol\", \"identifier distinction\"]}, {\"name\": \"listing\", \"keywords\": [\"exchange listing\", \"security listing\", \"multiple listings\", \"ticker ambiguity\"]}, {\"name\": \"Search online\", \"keywords\": [\"online search\", \"enricher search\", \"asset lookup\", \"UI label\"]}, {\"name\": \"Suggestions\", \"keywords\": [\"search suggestions\", \"asset name ISIN ticker\", \"autocomplete\", \"UI label\"]}, {\"name\": \"short pause\", \"keywords\": [\"debounce search\", \"delayed search\", \"type-ahead delay\", \"UI behavior\"]}, {\"name\": \"Enrichers pills\", \"keywords\": [\"pill UI\", \"chip UI\", \"enricher filter\", \"toggle pill\"]}, {\"name\": \"on/off switch\", \"keywords\": [\"toggle switch\", \"enable disable\", \"UI control\", \"enricher filter\"]}, {\"name\": \"ISIN only\", \"keywords\": [\"ISIN-only search\", \"ESMA lookup\", \"identifier restriction\", \"UI message\"]}, {\"name\": \"Add anyway\", \"keywords\": [\"confirm add\", \"ISIN mismatch\", \"duplicate identifier\", \"UI confirmation\"]}, {\"name\": \"suggested row\", \"keywords\": [\"suggested ISIN\", \"proposed row\", \"table suggestion\", \"non-overwriting proposal\"]}, {\"name\": \"At creation\", \"keywords\": [\"asset creation\", \"create asset form\", \"initial recognition\", \"enricher autodetect\"]}, {\"name\": \"Check or change\", \"keywords\": [\"review enrichers\", \"change enrichers\", \"UI action\", \"asset creation message\"]}, {\"name\": \"Turned off or not configured\", \"keywords\": [\"disabled enricher\", \"not configured\", \"administrator setting\", \"UI status\"]}, {\"name\": \"Active Providers\", \"keywords\": [\"Active Providers admin setting\", \"provider enablement\", \"Configuration Accounts and Asset Search\"]}, {\"name\": \"drawn off / not active on this instance / to configure\", \"keywords\": [\"disabled visual state\", \"inactive on instance\", \"needs configuration\", \"enricher status\"]}, {\"name\": \"Configure\", \"keywords\": [\"configure enricher\", \"settings dialog\", \"UI action\", \"provider settings\"]}, {\"name\": \"When the profile is read\", \"keywords\": [\"profile read schedule\", \"data refresh timing\", \"enricher execution\", \"section title\"]}, {\"name\": \"Once a week, on its own\", \"keywords\": [\"automatic weekly job\", \"scheduled refresh\", \"without user action\", \"scheduler\"]}, {\"name\": \"active asset\", \"keywords\": [\"active portfolio asset\", \"enabled asset\", \"asset status\", \"enricher scheduling\"]}, {\"name\": \"Market Data Scheduler\", \"keywords\": [\"market data scheduler\", \"admin scheduler\", \"weekly read time\", \"LibreFolio settings\"]}, {\"name\": \"busy\", \"keywords\": [\"in progress\", \"operation running\", \"UI state\", \"Realign busy\"]}, {\"name\": \"Sync All\", \"keywords\": [\"sync all assets\", \"bulk sync\", \"prices and enrichers\", \"UI action\"]}, {\"name\": \"Sync\", \"keywords\": [\"sync asset\", \"refresh data\", \"price sync\", \"enricher sync\", \"UI action\"]}, {\"name\": \"selected rows\", \"keywords\": [\"table selection\", \"bulk action\", \"selected assets\", \"UI concept\"]}, {\"name\": \"card / row\", \"keywords\": [\"asset card\", \"table row\", \"list item\", \"UI layout element\"]}, {\"name\": \"Overview\", \"keywords\": [\"asset overview tab\", \"UI tab\", \"summary page\", \"not profile tab\"]}, {\"name\": \"Prices\", \"keywords\": [\"price data\", \"quotes\", \"market prices\", \"UI tab or box label\"]}, {\"name\": \"full ISIN / complete ISIN / ISIN\", \"keywords\": [\"International Securities Identification Number\", \"complete identifier\", \"keep acronym\"]}, {\"name\": \"ESMA (FIRDS)\", \"keywords\": [\"European Securities and Markets Authority\", \"FIRDS register\", \"regulatory data source\", \"keep acronym\"]}, {\"name\": \"justETF, Yahoo Finance, Borsa Italiana, CoinGecko\", \"keywords\": [\"provider brand names\", \"do not translate\", \"financial data sources\", \"proper nouns\"]}, {\"name\": \"Create &amp; Edit\", \"keywords\": [\"Create and Edit section\", \"asset form documentation\", \"UI navigation label\"]}]",
@@ -24045,7 +24057,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologia obbligatoria (glossario) — “scheduler”**: la traduzione rende “Market Data Scheduler” con “Pianificazione dei dati di mercato” in due punti, ma il glossario impone `scheduler → scheduler`. Correggere entrambe le occorrenze in **Scheduler dei dati di mercato**, lasciando invariati i percorsi: `([Scheduler dei dati di mercato](../../../../admin/settings/scheduler.md#market-data-scheduler))` e, nei correlati, `**Scheduler dei dati di mercato** — Per gli amministratori...`.\n\n- **Struttura — conteggio dei grassetti**: il report automatico segnala `source=55`, `translated=56` (Δ+1). I mismatch di riga mostrati sono in gran parte dovuti al reflow dei paragrafi, ma il conteggio finale va riallineato: confrontare token per token tutte le coppie `**...**` e rimuovere il grassetto eccedente, senza introdurre enfasi non presente nel source. Dopo la correzione, rigenerare il diff.\n\n- **Grammatica — “per Cerca su ... e Prova il binding”**: in “Apri una riga (✏️, **Cambia il binding**) per **Cerca su** quella fonte, impostare ... e **Prova il binding**” la costruzione con “per” + etichetta UI non è grammaticale. Riscrivere mantenendo le etichette, per esempio: “Apri una riga (✏️, **Cambia il binding**), usa **Cerca su** per quella fonte, imposta a mano il **Tipo di identificativo** e l’**Identificativo**, quindi usa **Prova il binding**: la prova indica cosa ha trovato e cosa compilerebbe.”\n\n- **Fluidità — “il Sincronizza”**: “il **Sincronizza** delle righe selezionate” e “il **Sincronizza** della **Panoramica**” suonano innaturali perché “Sincronizza” è un’etichetta verbale. Meglio “il pulsante **Sincronizza**” (o “la funzione **Sincronizza**”) in entrambi i punti: “**Sincronizza tutto**, il pulsante **Sincronizza** delle righe selezionate e il pulsante **Sincronizza** di una scheda o di una riga...”; “il pulsante **Sincronizza** della **Panoramica** legge solo i prezzi.”\n\n- **Chiarezza sintattica — “dalla pagina ...”**: in “**Subito dopo un salvataggio** che crea ... , dalla pagina dell’asset o dalla pagina **Asset**” il complemento “dalla pagina” resta sospeso. Meglio legarlo a “salvataggio”: “**Subito dopo un salvataggio** che crea un asset con enricher, o che cambia gli enricher di un asset, avvenuto dalla pagina dell’asset o dalla pagina **Asset**.”\n\n- **Lessico — “ne aggiunge uno di nuovo”**: “**+** ne aggiunge uno di nuovo” rende male “adds one back”. Usare “**+** ne aggiunge uno all’elenco” oppure “**+** lo aggiunge di nuovo”.\n</improvements>\n</translation_critique>",
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=56 (Δ+1)\n  L3: src=1 trn=0\n    EN: An **enricher** is a source that reads an asset's profile from a website or a public register. LibreFolio ships five:\n    TR: \n  L4: src=0 trn=1\n    EN: \n    TR: Un **enricher** è una fonte che legge il profilo di un asset da un sito web o da un registro pubblico. LibreFolio ne inc\n  L13: src=1 trn=0\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: \n  L14: src=0 trn=1\n    EN: the list that gives a value wins it; if that source does not answer, the item goes to the next one.\n    TR: Un asset può avere più enricher, **in ordine**: l'ordine è la loro priorità. Per ogni voce vince il valore del primo enr\n  L32: src=2 trn=0\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: \n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: Nel modulo dell'asset ([Crea e modifica](../../create-edit/index.md)), il pulsante **Enricher** si trova accanto a **Chi\n  L34: src=0 trn=1\n    EN: \n    TR: riporta il numero di enricher scelti. Apre la finestra **Enricher dell'asset**:\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
         "structural_issues": 1,
-        "elapsed_s": 429.7
+        "elapsed_s": 429.7,
+        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:11:59.176371+00:00",
@@ -24058,7 +24072,9 @@
         "structural_issues": 0,
         "elapsed_s": 273.8,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=55, translated=57 (Δ+2)\n  L13: src=1 trn=2\n    EN: An asset can have several enrichers, **in order**: the order is their priority. For each item, the first enricher in\n    TR: Un actif peut avoir plusieurs enrichisseurs, **dans un ordre précis** : cet ordre **définit leur priorité**. Pour chaque\n  L29: src=0 trn=3\n    EN: \n    TR: Dans le formulaire de l'actif ([Créer et modifier](../../create-edit/index.md)), le bouton **Enrichisseurs** se trouve à\n  L31: src=0 trn=2\n    EN: \n    TR: - **Enrichisseurs choisis** — la liste, dans son ordre. Faites glisser une ligne pour la déplacer (flèches sur téléphone\n  L32: src=2 trn=5\n    EN: In the asset form ([Create & Edit](../../create-edit/index.md)), the **Enrichers** button sits beside **Ask Provider**, \n    TR: - Ouvrez une ligne (✏️, **Modifier la liaison**) pour **Rechercher sur** cette source, définir le **Type d'identifiant**\n  L33: src=1 trn=2\n    EN: number of enrichers chosen. It opens the **Asset enrichers** window:\n    TR: - **Afficher les autres enrichisseurs** liste ceux qui ne figurent pas dans la liste, avec la raison (*retiré par vous*,\n  L34: src=0 trn=1\n    EN: \n    TR: - **Utiliser ces enrichisseurs** renvoie la liste au formulaire de l'actif. Rien n'est enregistré tant que vous n'avez p\n  L35: src=2 trn=0\n    EN: - **Enrichers chosen** — the list, in its order. Drag a row to move it (arrows on a phone); **#1** is the first to be\n    TR: \n  L38: src=3 trn=0\n    EN: - Open a row (✏️, **Change the binding**) to **Search on** that source, set the **Identifier type** and the\n    TR: </div>\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🔌 Enrichers: where the data comes from {: #enrichers }\n    ## 🧩 Choose the enrichers {: #choose-enrichers }\n      ### 🔎 Recognized on opening {: #enrichers-recognize }\n      ### 🌐 Search online {: #enrichers-search-online }\n    ## 🕐 When the profile is read {: #when-read }\n    ## 🔗 Related",
-        "final_structural_issues": 1
+        "final_structural_issues": 1,
+        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:11:59.176391+00:00",
@@ -24069,7 +24085,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Required terminology fix:** `(**The Active Providers** en ...)` leaves a human-readable UI label in English and violates the mandatory glossary mapping `provider → proveedor`. Replace it with `(**Los proveedores activos** en ...)` or the exact Spanish UI label, e.g. `(**Proveedores activos** en ...)`.\n- **Semantic precision:** `ya que puede ser otro valor` translates “as it may be another listing.” In this context, “listing” means another quotation/listed instrument. Better: `ya que puede tratarse de otra cotización` or `ya que puede corresponder a otro instrumento cotizado`.\n- **Awkward repetition/grammar:** `para cada activo activo con al menos un enricher` is unnatural. Use `para cada activo con estado activo que tenga al menos un enricher` or `para cada activo habilitado con al menos un enricher`.\n- **Clarity and syntax:** `Justo después de guardar cuando se crea un activo...` needs a comma and clearer attachment of the page source. Better: `Justo después de guardar, cuando se crea un activo con enrichers o se cambian los enrichers de un activo, ya sea desde la página del activo o desde la página Activos.`\n- **Accuracy of “profile items”:** `rellena los datos vacíos del perfil del formulario` is less precise than “fills the empty profile items of the form.” Use `rellena los campos vacíos del perfil en el formulario`.\n- **Alt text readability:** `La ventana Enrichers del activo de un activo sin enrichers` repeats “activo” awkwardly. Use `La ventana Enrichers del activo para un activo sin enrichers`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 400.4
+        "elapsed_s": 400.4,
+        "stamped_at": "2026-12-16T12:08:01.722496+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

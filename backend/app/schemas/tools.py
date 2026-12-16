@@ -128,9 +128,10 @@ class ToolPlatformPolicy(ToolTransportModel):
 
 class ToolOperationPolicy(ToolTransportModel):
     operation: ToolCode
-    pure: Literal[True] = True
+    # CF-7a: `pure` and `deduplication` are fixed values: kept for the registry's checks, off the wire.
+    pure: Literal[True] = Field(default=True, exclude=True)
     deterministic: bool = True
-    deduplication: Literal["none"] = "none"
+    deduplication: Literal["none"] = Field(default="none", exclude=True)
     max_parameter_bytes: ToolPositiveInt = 131_072
     max_result_bytes: ToolPositiveInt = 262_144
     queue_timeout_ms: ToolPositiveInt = 5_000
@@ -287,13 +288,15 @@ class ToolItemMetrics(ToolTransportModel):
     execution_ms: ToolMilliseconds | None = None
     cleanup_ms: ToolMilliseconds | None = None
     total_ms: ToolMilliseconds | None = None
-    resources: ToolResourceMetrics | None = None
+    # CF-7a: the observed memory and the crash's exit status stay in the process (the executor's crash log reads them)
+    # and leave the wire, where nobody read them.
+    resources: ToolResourceMetrics | None = Field(default=None, exclude=True)
     # J-19: a crashed worker's own exit status, read before the cleanup that may signal it: an exit code, or the negative
     # number of the signal that ended it. Null for any other outcome, and for a crash seen while the worker still ran (the
     # pipe broke, or the protocol failed, with the child alive). A comment, not the class docstring: a multi-line docstring
     # becomes the OpenAPI description, which the client generator writes as a JS template literal without escaping its
     # backticks.
-    worker_exit_code: int | None = None
+    worker_exit_code: int | None = Field(default=None, exclude=True)
 
 
 class ToolBatchMetrics(ToolTransportModel):
@@ -333,7 +336,8 @@ class ToolComputeProgress(ToolTransportModel):
     phase: ToolProgressPhase
     step: Annotated[int, Field(strict=True, ge=1)] | None
     total: Annotated[int, Field(strict=True, ge=1)] | None
-    elapsed_ms: ToolMilliseconds
+    # CF-7a: off the wire, nobody read it. Optional: a client that validates a progress line must accept it without.
+    elapsed_ms: ToolMilliseconds | None = Field(default=None, exclude=True)
 
     @model_validator(mode="after")
     def step_within_total(self) -> Self:
@@ -406,7 +410,9 @@ class ToolPoolSnapshot(ToolTransportModel):
     degraded_lanes: Annotated[int, Field(strict=True, ge=0)]
     completed: Annotated[int, Field(strict=True, ge=0)]
     failed: Annotated[int, Field(strict=True, ge=0)]
-    resources: ToolPoolResourceReservation
+    # CF-7a: the pool's memory accounting stays in the process and leaves the wire, where nobody read it. Optional:
+    # the model reads back what it writes, and the wire has no such field.
+    resources: ToolPoolResourceReservation | None = Field(default=None, exclude=True)
 
 
 class ToolComputeStreamResult(ToolTransportModel):
@@ -426,5 +432,7 @@ class ToolDiagnosticsResponse(ToolTransportModel):
     policy: ToolPlatformPolicy
     loaded: list[ToolDescriptor]
     failures: list[ToolDiscoveryFailure]
-    capabilities: ToolResourceCapabilities
+    # CF-7a: the memory capability, its only field, leaves the wire (nobody read it); so does the object it leaves empty.
+    # Optional: the model reads back what it writes, and the wire has no such field.
+    capabilities: ToolResourceCapabilities | None = Field(default=None, exclude=True)
     pool: ToolPoolSnapshot

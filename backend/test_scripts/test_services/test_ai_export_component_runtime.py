@@ -23,7 +23,7 @@ import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from backend.app.schemas.portfolio.lots import LotsAnalysisResponse
+from backend.app.schemas.portfolio.lots import LotsAnalysisMethodsResponse
 from backend.app.schemas.prices import FAPriceQueryResult
 from backend.app.services.ai_export.components.envelope import (
     ComponentPayloadValidationError,
@@ -1235,7 +1235,7 @@ class TestDomainResourceContracts:
             PriceResultsResource.from_results((first, first.model_copy()))
 
     def test_lots_results_validate_mapping_identity(self):
-        response = LotsAnalysisResponse.model_construct(asset_id=7)
+        response = LotsAnalysisMethodsResponse.model_construct(asset_id=7)
 
         resource = LotsResultsResource.from_mapping({7: response})
 

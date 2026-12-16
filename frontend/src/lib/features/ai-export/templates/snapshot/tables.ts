@@ -48,6 +48,9 @@ export interface NullMeansNoneColumn {
  */
 export const NULL_MEANS_NONE_COLUMNS: readonly NullMeansNoneColumn[] = [
     {column: 'closing_date', means: 'an open lot: it has not closed'},
+    // EX-B1: a lot's closing date in each matching method
+    {column: 'closing_date.fifo', means: 'a lot open in FIFO: it has not closed'},
+    {column: 'closing_date.lifo', means: 'a lot open in LIFO: it has not closed'},
     {column: 'reason_code', means: 'a row with nothing to report'},
     {column: 'conversion_reason', means: 'an amount converted at a known rate: no gap to explain'},
     {column: 'component', table: 'OUTPUT DEFINITIONS', means: 'a scalar output, not one component of a band'},

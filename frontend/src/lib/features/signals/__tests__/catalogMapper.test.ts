@@ -33,8 +33,6 @@ function makeCatalog(signalCode: string, domains: Array<'asset' | 'fx'> = ['asse
         default_params: {period: 14},
         input_requirements: {
             price_fields: ['close'],
-            data_policy: 'strict_contiguous',
-            minimum_coverage: 1,
         },
         output_specs: [
             {

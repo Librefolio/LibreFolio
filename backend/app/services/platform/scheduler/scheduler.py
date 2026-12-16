@@ -45,7 +45,7 @@ from backend.app.services.platform.scheduler.run_lock import LOCK_WAIT_SECONDS, 
 from backend.app.services.platform.scheduler.settings import SchedulerSettings, load_scheduler_settings
 from backend.app.services.platform.scheduler.state import JobState, SchedulerState, load_state, save_state
 from backend.app.services.platform.sleep_wake.activity import current_activity
-from backend.app.utils.datetime_utils import zoneinfo_or_utc
+from backend.app.utils.datetime_utils import parse_utc_instant, zoneinfo_or_utc
 
 logger = structlog.get_logger(__name__)
 
@@ -277,15 +277,6 @@ def _as_utc(dt: datetime) -> datetime:
     return dt.astimezone(UTC)
 
 
-def _parse_last_run(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        return _as_utc(datetime.fromisoformat(value))
-    except (ValueError, TypeError):
-        return None
-
-
 def get_shutdown_event() -> asyncio.Event:
     """Get or create the shutdown event (singleton per process).
 
@@ -303,10 +294,10 @@ def _retry_rule(job: JobState, now: datetime) -> bool | None:
     False while ``next_attempt_at`` is ahead; True once ``retry_at`` has come; None when the regular rule decides.
     """
     now_utc = _as_utc(now)
-    next_attempt = _parse_last_run(job.next_attempt_at)
+    next_attempt = parse_utc_instant(job.next_attempt_at)
     if next_attempt is not None and now_utc < next_attempt:
         return False
-    retry_at = _parse_last_run(job.retry_at)
+    retry_at = parse_utc_instant(job.retry_at)
     if retry_at is not None and now_utc >= retry_at:
         return True
     return None
@@ -316,7 +307,7 @@ def _pending_retry_at(job: JobState, now: datetime) -> datetime | None:
     """For a job not due: the wait after a failure if still ahead, else a deferred retry still ahead, else None."""
     now_utc = _as_utc(now)
     for value in (job.next_attempt_at, job.retry_at):
-        moment = _parse_last_run(value)
+        moment = parse_utc_instant(value)
         if moment is not None and moment > now_utc:
             return moment
     return None
@@ -366,7 +357,7 @@ def due_history_sync(now: datetime, settings: SchedulerSettings, state: Schedule
     if retry is not None:
         return retry
     now_utc = _as_utc(now)
-    last_dt = _parse_last_run(state.history_sync.last_run_at)
+    last_dt = parse_utc_instant(state.history_sync.last_run_at)
     if last_dt is None:
         scheduler_tz = _scheduler_zoneinfo(settings.scheduler_timezone)
         today = now_utc.astimezone(scheduler_tz).date()
@@ -393,7 +384,7 @@ def due_profile_read(now: datetime, settings: SchedulerSettings, state: Schedule
     now_utc = _as_utc(now)
     scheduler_tz = _scheduler_zoneinfo(settings.scheduler_timezone)
     today = now_utc.astimezone(scheduler_tz).date()
-    last_dt = _parse_last_run(state.profile_read.last_run_at)
+    last_dt = parse_utc_instant(state.profile_read.last_run_at)
     if last_dt is None:
         return any(slot <= now_utc for slot in _slots_on(today, settings.profile_read_days, settings.profile_read_times, scheduler_tz))
     for days_back in range(MISSED_SLOT_LOOKBACK_DAYS + 1):
@@ -471,7 +462,7 @@ async def _run_job_body(job: _Job, reason: str, state: SchedulerState, settings:
         logger.exception("Scheduler job failed", job=job.name, reason=reason)
         duration_s = round(time_module.monotonic() - started, 2)
         failed = await _record_failure(job, state, settings, type(exc).__name__)
-        return JobOutcome(job.name, "error", started_at, duration_s, error=type(exc).__name__, retry_at=_parse_last_run(failed.next_attempt_at))
+        return JobOutcome(job.name, "error", started_at, duration_s, error=type(exc).__name__, retry_at=parse_utc_instant(failed.next_attempt_at))
     job_state = job.state_of(state)
     return JobOutcome(
         job.name,
@@ -482,7 +473,7 @@ async def _run_job_body(job: _Job, reason: str, state: SchedulerState, settings:
         job_state.last_items_err,
         job_state.last_error,
         job_state.last_items_deferred,
-        _parse_last_run(job_state.retry_at),
+        parse_utc_instant(job_state.retry_at),
     )
 
 

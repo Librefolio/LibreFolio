@@ -29,7 +29,7 @@ Abre **Diagnóstico de herramientas** para cargar una instantánea del proceso d
 - el **Ámbito de la instantánea** y el **identificador del proceso de la API**;
 - la **Instantánea del pool de ejecución**: si el pool está disponible, los trabajos activos, en cola, pendientes,
   completados y fallidos, y los carriles degradados;
-- las **Herramientas cargadas en este proceso de la API**, cada una con su nombre, código y versión de contrato, y
+- las **Herramientas cargadas en este proceso de la API**, cada una con su nombre, código y versión de contrato y, en un bloque plegable **Operaciones**, cada operación: si es determinista, su tiempo máximo del motor y su memoria máxima, en las unidades de los límites de la plataforma; y
   los **fallos de descubrimiento** que haya;
 - los **Límites efectivos de la plataforma**, en su propia sección plegable.
 

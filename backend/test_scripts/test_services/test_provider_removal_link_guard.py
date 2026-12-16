@@ -136,7 +136,7 @@ PLAN = "scheduled_investment"
 #: The route under test, as the app mounts it.
 REMOVE_PATH = "/api/v1/assets/provider"
 #: Today's answer for each asset of a removal that goes through, whether it held an assignment or not.
-REMOVED = {"success": True, "deleted_count": 1, "message": "Provider removed"}
+REMOVED = {"success": True, "message": "Provider removed"}
 #: The unit's assets by role.
 ASSET_TYPES = {"market": AssetType.STOCK, "plan": AssetType.BOND, "bare": AssetType.STOCK}
 #: What an answer carrying the SQL text holds, read case-insensitively: none belongs to an answer of the removal.
@@ -511,7 +511,7 @@ async def _assert_nothing_written(owned: _Owned, before: _State, refused: _Refus
 
 def _assert_answered_as_today(answer: object, asset_ids: list[int], story: str) -> None:
     """The answer of a removal that goes through, as today: each asset of the request in its order, a success,
-    ``deleted_count`` 1, "Provider removed"; ``success_count`` their number; no error."""
+    "Provider removed"; ``success_count`` their number; no error."""
     expected = {"results": [{"asset_id": asset_id, **REMOVED} for asset_id in asset_ids], "success_count": len(asset_ids), "errors": []}
     assert answer == expected, f"{story} answered {answer}: expected {expected}, as today"
 
@@ -675,7 +675,7 @@ async def test_removing_a_provider_unlinks_the_transactions_linked_to_its_divide
     Contract: the market provider's DIVIDEND (day 20) is linked to a DIVIDEND on broker A; beside it a PRICE_ADJUSTMENT
     linked to nothing, a price of the market asset, and a manual DIVIDEND (day 35) linked to a DIVIDEND on broker A. Removing
     the market asset's provider, through the service without a caller or the route as user A: answered as before (a
-    success, ``deleted_count`` 1, "Provider removed"); the assignment gone with its two events (the cascade); the DIVIDEND
+    success, "Provider removed"); the assignment gone with its two events (the cascade); the DIVIDEND
     transaction still there, its ``asset_event_id`` NULL, every other column as it was; the price kept; the manual event
     and its transaction as they were, still linked.
     """
@@ -1075,7 +1075,7 @@ async def test_guard_an_asset_without_an_assignment_is_answered_as_today(owned, 
     """Guard: green today and after. The bare asset has no assignment, and a manual DIVIDEND linked to a DIVIDEND on
     broker A; the market provider's DIVIDEND is linked to nothing. Removing the providers of both, the bare asset first,
     through the service without a caller or the route as user A: no error, both answered as today (a success,
-    ``deleted_count`` 1 and "Provider removed", the bare asset's too); the market asset's assignment gone with its
+    "Provider removed", the bare asset's too); the market asset's assignment gone with its
     DIVIDEND; the bare asset still without one, its event and transaction as they were."""
     manual = await _event(owned.bare_asset_id, MANUAL_DAY, AssetEventType.DIVIDEND, "0.45", notes="manual")
     manual_on_a = await _income(owned.bare_asset_id, owned.broker_a_id, TransactionType.DIVIDEND, MANUAL_DAY, "4.50", event_id=manual)

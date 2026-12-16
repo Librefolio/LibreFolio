@@ -4,6 +4,9 @@ The developer's decision (18/11/2026): for the voices the catalogue marks «chan
 size, market cap, gross and net yield, modified duration, accrued interest), «now» is **stale** when its last
 confirmation is more than ``STALE_AFTER_DAYS`` (30) days old. Pinned here:
 
+0. PF-M1 (plan PF): a value by hand can be dated in the past («true from…»), so its confirmation is the day it was
+   **written** (``created_at``, in the scheduler's time zone), never before its ``read_on``: a value dated three months ago
+   and written today is not stale. A value from before the profile (``legacy``: one copy, all at once) keeps counting from its day.
 1. **The last confirmation** of a voice's «now» row is, for the source that wrote it, the day that source last gave the
    voice (``asset_enrichers.state[source]["confirmed"][key]``, a UTC ISO moment, read as a day in the scheduler's time
    zone); never before the row's own ``read_on``. A value written by hand, a source that never gave the voice, or a
@@ -135,12 +138,52 @@ async def test_another_source_confirming_the_voice_is_not_the_rows_confirmation(
 
 async def test_a_value_written_by_hand_thirty_one_days_ago_is_stale(engine: AsyncEngine) -> None:
     asset_id = await _asset(engine)
-    await _row(engine, asset_id, "fund_size", {"amount": "1000000", "currency": "EUR"}, "user", TODAY - timedelta(days=31))
+    # Written the day it is true from (PF-M1: for a value by hand the day it was written counts, so the seed says it)
+    await _hand_row_written_on(engine, asset_id, TODAY - timedelta(days=31), TODAY - timedelta(days=31))
     await _state(engine, asset_id, {SOURCE: _entry({"fund_size": TODAY})})
 
     result = await _freshness(engine, asset_id)
 
     assert result["fund_size"] == freshness.VoiceFreshness(confirmed_on=TODAY - timedelta(days=31), stale=True, opened_on=TODAY - timedelta(days=31)), "by hand: only the row's day counts"
+
+
+async def _hand_row_written_on(engine: AsyncEngine, asset_id: int, read_on: date, written_on: date, source: str = "user", key: str = "fund_size", raw: Any = None) -> None:
+    """A row by hand whose day (``read_on``) and whose writing (``created_at``) are two different days (PF-M1)."""
+    async with AsyncSession(engine) as session:
+        value = json.dumps(normalize_value(key, {"amount": "1000000", "currency": "EUR"} if raw is None else raw))
+        session.add(AssetProfileUpdate(asset_id=asset_id, key=key, value=value, source=source, read_on=read_on, created_at=datetime.combine(written_on, time(10, 0), tzinfo=UTC)))
+        await session.commit()
+
+
+async def test_a_value_by_hand_dated_in_the_past_and_written_today_is_not_stale(engine: AsyncEngine) -> None:
+    """PF-M1: «true from three months ago», written today. For a value by hand the confirmation is the day it was **written**,
+    never its ``read_on``: else a dated value would be born stale. ``opened_on`` stays the day it is true from."""
+    asset_id = await _asset(engine)
+    await _hand_row_written_on(engine, asset_id, TODAY - timedelta(days=90), TODAY)
+
+    result = await _freshness(engine, asset_id)
+
+    assert result["fund_size"] == freshness.VoiceFreshness(confirmed_on=TODAY, stale=False, opened_on=TODAY - timedelta(days=90)), result
+
+
+async def test_a_value_by_hand_written_thirty_one_days_ago_is_stale_whatever_its_day(engine: AsyncEngine) -> None:
+    """The writing counts in both directions: written 31 days ago, true from 90 days ago → stale since the writing."""
+    asset_id = await _asset(engine)
+    await _hand_row_written_on(engine, asset_id, TODAY - timedelta(days=90), TODAY - timedelta(days=31))
+
+    result = await _freshness(engine, asset_id)
+
+    assert result["fund_size"] == freshness.VoiceFreshness(confirmed_on=TODAY - timedelta(days=31), stale=True, opened_on=TODAY - timedelta(days=90)), result
+
+
+async def test_a_value_from_before_the_profile_still_counts_from_its_day(engine: AsyncEngine) -> None:
+    """The copy made by the migration was written all at once: its ``created_at`` says nothing about the datum."""
+    asset_id = await _asset(engine)
+    await _hand_row_written_on(engine, asset_id, TODAY - timedelta(days=90), TODAY, source="legacy")
+
+    result = await _freshness(engine, asset_id)
+
+    assert result["fund_size"].confirmed_on == TODAY - timedelta(days=90) and result["fund_size"].stale is True, result
 
 
 async def test_a_state_written_before_the_confirmations_counts_from_the_row(engine: AsyncEngine) -> None:
@@ -168,7 +211,7 @@ async def test_the_now_row_is_the_last_one(engine: AsyncEngine) -> None:
     """Two rows of the voice: the confirmation is the later one's."""
     asset_id = await _asset(engine)
     await _row(engine, asset_id, "yield_net", "0.031", SOURCE, TODAY - timedelta(days=90))
-    await _row(engine, asset_id, "yield_net", "0.029", "user", TODAY - timedelta(days=10))
+    await _hand_row_written_on(engine, asset_id, TODAY - timedelta(days=10), TODAY - timedelta(days=10), key="yield_net", raw="0.029")
 
     result = await _freshness(engine, asset_id)
 

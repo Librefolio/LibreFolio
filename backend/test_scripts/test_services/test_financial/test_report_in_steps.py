@@ -308,11 +308,12 @@ def scenario(request, tmp_path_factory) -> _Scenario:
 
 
 def _norm(value):
-    """A comparable form: Decimals by ``as_tuple`` (exponent included), models by their dump, containers recursively."""
+    """A comparable form: Decimals by ``as_tuple`` (exponent included), models by every field they hold (those off the
+    wire too), containers recursively."""
     if isinstance(value, Decimal):
         return ("D", value.as_tuple())
     if isinstance(value, BaseModel):
-        return _norm(value.model_dump())
+        return {name: _norm(getattr(value, name)) for name in type(value).model_fields}
     if isinstance(value, dict):
         return {key: _norm(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -321,8 +322,8 @@ def _norm(value):
 
 
 def _point_values(point) -> dict:
-    """A point's values, every field but date/through."""
-    return {key: _norm(item) for key, item in point.model_dump().items() if key not in SPAN_FIELDS}
+    """A point's values, every field it holds (those off the wire too) but date/through."""
+    return {name: _norm(getattr(point, name)) for name in type(point).model_fields if name not in SPAN_FIELDS}
 
 
 def _money(amount: Decimal) -> Currency:
@@ -715,7 +716,8 @@ class TestMwrrLine:
         dumped = scenario.report.model_dump(mode="json")
         assert all("mwrr_annualized" not in row and "mwrr_cumulative" not in row for row in dumped["history"])
         assert dumped.get("mwrr_line"), "the JSON has no mwrr_line"
-        assert all(set(row) == {"date", "annualized", "cumulative"} for row in dumped["mwrr_line"]), "mwrr_line rows"
+        # The line's annualized rate stays on the point, off the wire (CF-5b): no client draws it
+        assert all(set(row) == {"date", "cumulative"} for row in dumped["mwrr_line"]), "mwrr_line rows"
 
 
 # =============================================================================

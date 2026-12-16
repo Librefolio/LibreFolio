@@ -17,10 +17,8 @@ that reads it, called only for the ticket of a restart not expired: no other cal
 nor log that it cannot (B-41).
 """
 
-import contextlib
 import hashlib
 import hmac
-import os
 import re
 import secrets
 import threading
@@ -35,6 +33,7 @@ from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
 from backend.app.schemas.backup import RestoreOutcome
 from backend.app.services.platform.instance_backup.paths import BackupPathError, is_plain_dir, outcome_ticket_path, read_regular_file, restore_dir
+from backend.app.utils.runtime.durable_files import write_private_atomic
 
 if TYPE_CHECKING:
     from backend.app.services.platform.instance_backup.apply import RestoreState
@@ -46,7 +45,6 @@ OUTCOME_TICKET_TTL = timedelta(hours=1)
 
 #: What ``secrets.token_urlsafe(32)`` gives: 43 characters of the URL-safe base64 alphabet.
 _TICKET = re.compile(r"[A-Za-z0-9_-]{43}")
-_PARTIAL_SUFFIX = ".part"
 #: The ticket file is a few hundred bytes: a larger one is not ours.
 _MAX_RECORD_BYTES = 4096
 _IN_PROGRESS = frozenset({"applying", "applied", "rolling_back"})
@@ -76,16 +74,6 @@ def _now() -> datetime:
 
 def _digest(ticket: str) -> str:
     return hashlib.sha256(ticket.encode("ascii")).hexdigest()
-
-
-def _fsync_dir(folder: Path) -> None:
-    """Make the rename inside ``folder`` durable; nothing where the file system cannot."""
-    with contextlib.suppress(OSError):
-        fd = os.open(folder, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
 
 def _report(data_dir: Path, event: str, error: str | None = None) -> None:
@@ -119,16 +107,7 @@ def issue_ticket(stage_id: str, *, data_dir: Path | None = None, now: datetime |
     ticket = secrets.token_urlsafe(32)
     record = OutcomeTicket(sha256=_digest(ticket), stage_id=stage_id, issued_at=now, expires_at=now + OUTCOME_TICKET_TTL)
     target = outcome_ticket_path(data_dir)
-    partial = target.with_name(target.name + _PARTIAL_SUFFIX)
-    fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        os.fchmod(handle.fileno(), 0o600)
-        handle.write(record.model_dump_json(indent=2))
-        handle.write("\n")
-        handle.flush()
-        os.fsync(handle.fileno())
-    os.replace(partial, target)
-    _fsync_dir(folder)
+    write_private_atomic(target, record.model_dump_json(indent=2) + "\n")
     _forget(data_dir)
     logger.info("Restore outcome ticket issued", stage_id=stage_id, expires_at=record.expires_at.isoformat())
     return ticket

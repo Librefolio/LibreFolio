@@ -186,7 +186,10 @@
           "file": "{count, plural, one {# dal file} other {# dal file}}",
           "emptied": "{count, plural, one {# lasciata vuota} other {# lasciate vuote}}"
         },
-        "panelEntries": "{count, plural, =0 {nessuna voce} one {# voce} other {# voci}}"
+        "panelEntries": "{count, plural, =0 {nessuna voce} one {# voce} other {# voci}}",
+        "columnSince": "Vero dal",
+        "sinceHint": "«Vero dal» vuoto vuol dire oggi. Un valore preso da una fonte non ha la casella: vale dal giorno della lettura.",
+        "issueFuture": "Il giorno non può essere dopo oggi"
       },
       "tab": {
         "notAvailable": "non disponibile",
@@ -214,7 +217,7 @@
       "changes": {
         "title": "Ultime variazioni",
         "columns": {
-          "when": "Quando",
+          "when": "Vero dal",
           "voice": "Dato",
           "what": "Cosa è cambiato",
           "who": "Chi",
@@ -244,9 +247,12 @@
           "byHand": "Corretto a mano",
           "backFromHand": "Tornato al valore di {source}: il {date} {name} l’aveva corretto a mano",
           "newSourceDate": "Dati del {date} (prima, del {previousDate})",
-          "refilled": "Valore di nuovo presente"
+          "refilled": "Valore di nuovo presente",
+          "confirmed": "Confermato da {source}"
         },
-        "moreEntries": "{count, plural, one {e un altro} other {e altri #}}"
+        "moreEntries": "{count, plural, one {e un altro} other {e altri #}}",
+        "correct": "Correggi",
+        "writtenOn": "Scritto a mano il {date}"
       },
       "history": {
         "byHand": "scritto a mano",
@@ -307,6 +313,16 @@
         "older": "Versione precedente",
         "newer": "Versione successiva",
         "who": "Scritto da"
+      },
+      "correct": {
+        "value": "Valore",
+        "sinceHint": "Il giorno da cui il valore è vero. Non oltre oggi.",
+        "sourceRowNote": "La riga di {source} resta com’è: la correzione è una riga nuova scritta a mano, che quel giorno vince.",
+        "scheduleReadOnly": "Qui cambia solo il giorno. Per scrivere un altro piano, usa «{action}».",
+        "saved": "Riga corretta",
+        "failed": "La correzione non è stata salvata",
+        "sinceInvalid": "Quel giorno non si può usare: è dopo oggi",
+        "valueInvalid": "Questo valore non si può salvare"
       },
       "coupons": {
         "title": "Cedole",
