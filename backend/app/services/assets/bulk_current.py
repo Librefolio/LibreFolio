@@ -47,6 +47,7 @@ from backend.app.schemas.prices import FACurrentValue, FACurrentValueRequest
 from backend.app.services.assets import core
 from backend.app.services.assets.base import AssetRateLimitedError, AssetSourceError, AssetSourceProvider
 from backend.app.services.assets.price_store import storable_current_value, unstorable_quote_reason
+from backend.app.utils.sql_chunks import chunks
 
 logger = structlog.get_logger(__name__)
 
@@ -199,8 +200,7 @@ async def _read_group(group_key: GroupKey, provider: AssetSourceProvider, entrie
         seconds = core.current_cache_ttl(provider)
         notes: dict[tuple, str] = {}
         try:
-            for start in range(0, len(entries), most):
-                chunk = entries[start : start + most]
+            for chunk in chunks(entries, most):
                 items = [FACurrentValueRequest(key=str(index), identifier=entry.identifier, identifier_type=entry.identifier_type, provider_params=entry.provider_params) for index, entry in enumerate(chunk)]
                 async with semaphore:
                     answer = await core.call_provider(provider, lambda items=items: provider.get_current_values_bulk(items), timeout=BULK_CURRENT_TIMEOUT, scope=scope)
