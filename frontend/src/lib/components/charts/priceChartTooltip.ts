@@ -102,7 +102,7 @@ export function describeTooltipPeriod(date: string, currentResolution: ChartReso
 /** The tooltip header of the line charts. */
 export function buildTooltipHeader(date: string, currentResolution: ChartResolution, t: PriceTooltipTranslate, bucketInfo?: BucketInfo): string {
     const {span, title, note} = describeTooltipPeriod(date, currentResolution, t, bucketInfo);
-    return `<strong ${span}>${title}</strong>` + (note === null ? '' : `<br/><span style="font-size:11px;opacity:0.8">${note}</span>`);
+    return `<strong ${span}>${title}</strong>` + (note === null ? '' : `<br/><span style="font-size:11px;opacity:0.8">${escapeHtml(note)}</span>`);
 }
 
 /** What the rows of an axis tooltip need to know of the overlays: the helper series of the bands, which have no row, and each signal's axis with its name. */
