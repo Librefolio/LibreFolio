@@ -33,6 +33,7 @@ describe('fxConversionHelper', () => {
         const data = buildFxTooltipData(info, {
             date: '2024-01-01',
             rate: 0,
+            inverseRate: null,
             backwardFillInfo: {actualRateDate: '2023-12-29', daysBack: 3},
         });
 
@@ -54,6 +55,7 @@ describe('fxConversionHelper', () => {
         const data = buildFxTooltipData(info, {
             date: '2024-01-01',
             rate: null,
+            inverseRate: null,
             backwardFillInfo: {actualRateDate: '2023-12-29', daysBack: 3},
         });
 
@@ -232,7 +234,7 @@ describe('fxConversionHelper — no market rate, no spread (DF-6)', () => {
         const info = computeFxConversionInfo(-100, 'USD', 90, 'EUR');
         if (!info) throw new Error('Expected non-null FX conversion info');
 
-        const data = buildFxTooltipData(info, {date: '2024-01-01', rate, backwardFillInfo: null});
+        const data = buildFxTooltipData(info, {date: '2024-01-01', rate, inverseRate: null, backwardFillInfo: null});
 
         expect(data).toMatchObject({marketRate: null, spread: null});
     });
