@@ -6045,7 +6045,7 @@
     }
   },
   "user/settings/preferences.en.md": {
-    "md5": "2058a97f167b2eb7bd6924f9ae8b2086",
+    "md5": "764d5397e3c3444296af4b35f1c96017",
     "langs_done": [
       "es",
       "fr",
@@ -6065,7 +6065,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 2244.1,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-16T13:09:35.944430+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -6080,7 +6080,7 @@
         "elapsed_s": 274.5,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=93, translated=94 (Δ+1)\n  L36: src=1 trn=2\n    EN: Pick a category in the sidebar — on a phone, in the **Category** menu — to show only its settings;\n    TR: Choisissez une catégorie dans la barre latérale — sur un téléphone, dans le menu **Catégorie** — pour n'afficher que ses\n  L37: src=1 trn=0\n    EN: **All Settings** shows everything.\n    TR: \n  L40: src=0 trn=4\n    EN: \n    TR: Les menus de devises du **Tableau de bord** et d'une page d'actif sont plus courts que **Devise par défaut** : ils ne pr\n  L41: src=4 trn=0\n    EN: The currency menus of the **Dashboard** and of an asset page are shorter than **Default Currency**: they offer only the \n    TR: \n  L46: src=0 trn=4\n    EN: \n    TR: - Modifiez un champ : il affiche **Enregistrer** et **Annuler** ; l'en-tête propose **Tout enregistrer** et **Tout annul\n  L47: src=4 trn=0\n    EN: - Change a field and it shows **Save** and **Undo**; the header offers **Save All** and **Undo All**\n    TR: pour tous les champs modifiés.\n  L48: src=0 trn=1\n    EN: for every changed field.\n    TR: - Lorsqu'une valeur enregistrée diffère de la **valeur par défaut de l'instance** (définie par votre administrateur dans\n  L51: src=1 trn=0\n    EN: puts the default back in the field, ready to save. **Reset All to Defaults** does it for every\n    TR: champ.\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 🎛️ User Preferences\n    ## 💾 Saving, Undo, Reset\n    ## 🧭 Onboarding and guides {: #onboarding-and-guides }\n      ### 🔁 Replay a guide\n    ## 🙈 Privacy mode {: #privacy-mode }\n      ### 🔒 What is hidden\n      ### 👀 What stays visible\n      ### 🌐 Where the setting is kept\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-16T13:09:35.944430+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -6093,7 +6093,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 509.3,
-        "stamped_at": "2026-12-11T11:59:49.079181+00:00",
+        "stamped_at": "2026-12-16T13:09:35.944430+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23342,10 +23342,10 @@
     }
   },
   "user/dashboard/positions/lots.en.md": {
-    "md5": "f0f7b95bf8a7be1ce301e15d5370ca09",
+    "md5": "6d054d44800bf2f259954e6aa80ada29",
     "langs_done": [
-      "fr",
       "es",
+      "fr",
       "it"
     ],
     "last_translated": "2026-12-11T14:58:47.549073+00:00",
@@ -23361,7 +23361,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Semantic inversion**: “quale lotto ha chiuso ciascuna vendita” means “which lot closed each sale”, but in the source the sale closes the lot. Correct to “quale lotto ciascuna vendita ha chiuso” or “quale lotto è stato chiuso da ciascuna vendita”.\n- **Glossary violation — purchase cost**: “un costo di acquisto” must be translated as “un valore di acquisto” per the mandatory mapping `purchase cost → valore di acquisto`.\n- **Glossary violation — card**: “card KPI” must be “schede KPI” per the mandatory mapping `card → scheda`.\n- **Glossary violation — data-quality banner**: “banner Qualità dei dati” must be “banner di qualità dei dati” per the mandatory mapping `data-quality banner → banner di qualità dei dati`.\n- **Glossary/case consistency — dashboard**: both “nella Dashboard” and “della Dashboard” should be lowercase: “nella dashboard” and “della dashboard”, per the mapping `dashboard → dashboard`.\n- **Clarity — chip clause**: “con un chip per ogni lotto interessato che ne individua la bolla” is ambiguous because “che” can attach to “lotto”. Rephrase as “con, per ogni lotto interessato, un chip che ne individua la bolla”.\n- **Clarity — Full broker amounts**: “Importi broker completi” is unnatural and ambiguous; better “Importi del broker non ripartiti” or “Importi completi del broker”.\n- **Minor Italian usage**: “oppure con il clic destro” is awkward; prefer “oppure facendo clic con il tasto destro”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 229.9
+        "elapsed_s": 229.9,
+        "stamped_at": "2026-12-16T13:09:32.738912+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:28.875016+00:00",
@@ -23372,7 +23374,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Terminologie obligatoire — « Holdings » non traduit.** Le glossaire impose `holding → position`. Corriger les deux occurrences : « contrairement aux cartes KPI et à Holdings » → « contrairement aux cartes KPI et aux Positions » ; et « **[Holdings](holdings.md)** » → « **[Positions](holdings.md)** ».\n- **Terminologie obligatoire — « custody » rendu par « garde ».** Dans le texte alternatif : « les barres de durée de vie et de garde des lots en dessous » → « les barres de durée de vie et de conservation des lots ci-dessous ». Le glossaire impose `custody → conservation`.\n- **Terminologie obligatoire — « Data Quality banner ».** « la [bannière Qualité des données](../index.md#data-quality-banner) » → « la [bannière de qualité des données](../index.md#data-quality-banner) », conformément à `data-quality banner → bannière de qualité des données`.\n- **Accord grammatical.** « **Ouverts / Clôturés**, sur la chronologie, filtre tous les blocs. » Le sujet pluriel ne s’accorde pas avec le verbe singulier. Reformuler ainsi : « Le filtre **Ouverts / Clôturés**, sur la chronologie, s’applique à tous les blocs. »\n- **Fidélité sémantique — « Full broker amounts ».** « Montants bruts du courtier » peut évoquer des montants bruts de frais ou d’impôts. Ici, il s’agit des montants complets, sans application de votre quote-part. Préférer : « **Montants complets du courtier** ».\n- **Clarté — « conserve le sien ».** Dans « Une récompense sans lot à rejoindre conserve le sien », le référent est compréhensible mais peut être rendu plus explicite : « Une récompense sans lot à rejoindre conserve son propre lot, à un coût nul, avec une note. »\n- **Localisation des développés d’acronymes.** « **FIFO** (First-In, First-Out) » et « **LIFO** (Last-In, First-Out) » laissent l’explication en anglais. Préférer « **FIFO** (Premier entré, premier sorti) » et « **LIFO** (Dernier entré, premier sorti) », en conservant les sigles.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 580.0
+        "elapsed_s": 580.0,
+        "stamped_at": "2026-12-16T13:09:32.738912+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:28.875042+00:00",
@@ -23383,7 +23387,9 @@
         "critique": "<translation_critique>\n<improvements>\nStructural check: no issues found; headings, links, anchors, admonition syntax, HTML attributes, and emoji match the source.\n\n1. **Mandatory glossary mapping: `Dashboard` → `panel`.** The translation leaves `Dashboard` in English in two places. Replace:\n   - “tu filtro de bróker en el Dashboard” → “tu filtro de bróker en el panel”\n   - “los botones del Dashboard” → “los botones del panel”\n\n2. **Mandatory glossary mapping: `Data Quality banner` → `banner de calidad de datos`.** The translation uses title case, but the glossary specifies lowercase. Correct:\n   - “el [banner de Calidad de Datos](../index.md#data-quality-banner)” → “el [banner de calidad de datos](../index.md#data-quality-banner)”\n\n3. **Semantic ambiguity: “conserva el suyo”.** In “Una recompensa sin lote al que unirse conserva el suyo”, “el suyo” is unclear; it should explicitly refer to the reward’s own lot. Suggested correction:\n   - “Una recompensa sin lote al que unirse conserva su propio lote, con un coste de cero y una nota.”\n   This also removes the awkward “con… con…” repetition.\n\n4. **Consistency with selection terminology.** In the selection paragraph, “elegidos” is understandable but less precise than “seleccionados”, especially since the paragraph is about “selección”. Suggested correction:\n   - “los lotes que hayas elegido siguen elegidos” → “los lotes que hayas seleccionado siguen seleccionados”\n   - “si no hay ninguno elegido” → “si no hay ninguno seleccionado”\n\n5. **Minor naturalness: “el banner nombra esos días”.** This is a literal rendering of “names those days”. More idiomatic:\n   - “el banner menciona esos días” or “el banner indica esos días”.\n\n6. **Minor precision: “el propio bróker en su página”.** To match “on its own page” more exactly:\n   - “el propio bróker en su propia página”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 393.1
+        "elapsed_s": 393.1,
+        "stamped_at": "2026-12-16T13:09:32.738912+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

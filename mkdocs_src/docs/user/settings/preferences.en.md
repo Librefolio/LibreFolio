@@ -168,7 +168,7 @@ never gives away the order of magnitude. It covers:
 - **[Positions](../dashboard/positions/index.md)** and
   **[FIFO Lots Analysis](../dashboard/positions/lots.md)** — every amount except the
   prices per unit, in the tables, the Lot Detail modal and the charts, and the quantities you hold
-  (the Holdings **Qty** column, the lot quantities). A partly closed lot shows its open share, for
+  (the Portfolio **Qty** column, the lot quantities). A partly closed lot shows its open share, for
   example `••• (60%)`.
 - **Transactions** — the cash amount of every transaction.
 - **[PAC allocator](../tools/pac-allocator/result.md)** — every amount and
