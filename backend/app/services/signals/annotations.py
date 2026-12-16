@@ -491,7 +491,8 @@ def attach_annotations(
             annotations = []
 
         # CF-7a: rebuilt from the object, never its wire form, which no longer holds `risk_metadata` and the warm-up and
-        # availability facts that stay in the process.
+        # availability facts that stay in the process; `data_quality` rides along as the object it is, since its dump
+        # leaves out what is off the wire (CF-5a) and adds the computed status, which the report refuses as an input.
         result_by_instance[target] = rebuilt(
             result,
             annotations=sorted([*result.annotations, *annotations], key=lambda item: item.date),

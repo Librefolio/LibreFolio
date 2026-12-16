@@ -28,14 +28,15 @@ class PortfolioReportMetadata(StrictModel):
 
     broker_ids: Optional[List[int]] = None
     target_currency: str
-    requested_date_from: Optional[date_type] = None
-    requested_date_to: Optional[date_type] = None
+    # CF-5a: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    requested_date_from: Optional[date_type] = Field(None, exclude=True)
+    requested_date_to: Optional[date_type] = Field(None, exclude=True)
     computed_date_from: Optional[date_type] = None
     computed_date_to: Optional[date_type] = None
     generated_at: date_type
-    allocation_dimensions: List[str] = Field(default_factory=lambda: ["type", "sector", "geography"])
-    group_by: Literal["broker", "asset"] = Field("broker", description="How the rows of the positions are grouped: one per asset and broker, or one per asset summed over its brokers")
-    included_features: List[str] = Field(default_factory=list)
+    allocation_dimensions: List[str] = Field(default_factory=lambda: ["type", "sector", "geography"], exclude=True)
+    group_by: Literal["broker", "asset"] = Field("broker", description="How the rows of the positions are grouped: one per asset and broker, or one per asset summed over its brokers", exclude=True)
+    included_features: List[str] = Field(default_factory=list, exclude=True)
 
 
 class PortfolioReportQuery(StrictModel):

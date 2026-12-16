@@ -1,7 +1,7 @@
 {
   "allocation": {
     "tab": "Allocazione",
-    "heading": "Dove sono esposto, guardando solo una parte?",
+    "heading": "Dove sono esposto?",
     "loading": "Carico l'allocazione…",
     "failed": "Non sono riuscito a caricare l'allocazione.",
     "empty": "In questo periodo non c'è nulla in portafoglio.",
