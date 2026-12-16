@@ -314,6 +314,8 @@ function sentRequest(method: string, url: string): InternalAxiosRequestConfig {
 function answered(status: number, body: unknown, options: {method?: string; url?: string; headers?: Record<string, string>} = {}): AxiosError {
     const config = sentRequest(options.method ?? 'post', options.url ?? `/api/v1/h60/probe?token=${SECRET.queryToken}#${SECRET.fragment}`);
     const headers = AxiosHeaders.from({'content-type': 'application/json', 'set-cookie': [`lf_session=${SECRET.setCookie}`], 'x-libre-canary': SECRET.responseHeader, ...options.headers});
+    // Assigned again as written: AxiosHeaders drops line breaks itself (axios 1.13 kept them), and the line-break case must reach the code under test.
+    Object.assign(headers, options.headers);
     const response = {status, statusText: String(status), headers, config, request: {}, data: body} as AxiosResponse;
     return new AxiosError(`${SECRET.message} ${status}`, status >= 500 ? AxiosError.ERR_BAD_RESPONSE : AxiosError.ERR_BAD_REQUEST, config, {}, response);
 }
