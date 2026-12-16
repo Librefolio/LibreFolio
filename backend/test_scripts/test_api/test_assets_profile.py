@@ -550,7 +550,9 @@ async def test_a_change_names_its_author_and_the_row_before_it(test_server):
 
             by_hand, after = items[yields[2]], items[yields[3]]
             assert by_hand["user_name"] == username, f"the author by name: {by_hand}"
-            assert not {"user_id", "created_at", "previous_user_id"} & set(by_hand), f"off the wire: nobody reads them: {by_hand}"
+            assert not {"user_id", "previous_user_id"} & set(by_hand), f"off the wire: nobody reads them: {by_hand}"
+            # With its offset: the generated client refuses a naive time.
+            assert datetime.fromisoformat(by_hand["created_at"]).tzinfo is not None, f"the day it was written, for the note: {by_hand}"
             assert "@" not in str(by_hand["user_name"]), "never the email"
             assert (after["user_name"], after["previous_source"], after["previous_user_name"], after["previous_read_on"]) == (None, USER, username, YIELD_ROWS[2][2].isoformat()), f"the row before it: {after}"
             first = items[ter_first]
