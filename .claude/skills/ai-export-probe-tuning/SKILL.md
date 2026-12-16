@@ -113,6 +113,8 @@ using them.
 
 ## Database and Security
 
+Creating, using and deleting the copy of the real data: skill `real-data-copy`, the one home of that procedure.
+
 1. Use a copied database and a local diagnostic API.
 2. Do not intentionally write to the production source.
 3. Hash the source SQLite family before and after.
