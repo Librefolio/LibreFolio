@@ -113,9 +113,9 @@ masks the amount. The `Plain` variants, used in tooltips and lists, carry none.
   (`REAL_SIGNIFICANT_DIGITS`), rounded half-even at the 15th past them (the amount or unit price of
   `form/txTradeAmount.ts`);
 - `roundToSignificantDigits(value)`: the same rounding for a decimal, with a `rounded` flag (the CSV import, the WAC
-  preview, the Bulk cost basis);
-- `inverseToSignificantDigits(value)`: `1 / value`, the same way (an imported FX rate read the other way round,
-  `FxDataEditorSection`).
+  preview, the Bulk cost basis).
+
+No helper inverts an FX rate: the other direction of a pair is the backend's `inverse_rate` (DF-8h-7).
 
 ### 🧩 Domain Helpers
 
