@@ -46,7 +46,10 @@ vi.mock('$lib/stores/reference/currencyStore', () => ({
 }));
 
 import type {ComponentProps} from 'svelte';
-import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_ as t} from '$lib/i18n';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {RenderedSignal} from '$lib/features/signals';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {DEFAULT_CHART_SETTINGS, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
@@ -246,5 +249,34 @@ describe('AssetCard — its buttons name themselves (85 BTN-5c)', () => {
 
         expect(onsync).not.toHaveBeenCalled();
         expect(navigation.goto).not.toHaveBeenCalled();
+    });
+});
+
+describe('AssetCard — the day the change is measured from (CF-2)', () => {
+    it('publishes the day on the change and names it in its tooltip', async () => {
+        const {card} = mount({deltaPercent: 5, deltaAbs: 4.76, deltaSince: '2024-06-28'});
+        const delta = within(card).getByTestId('asset-range-delta');
+        expect(delta).toHaveAttribute('data-reference-date', '2024-06-28');
+        await fireEvent.mouseEnter(delta.closest('.tooltip-wrapper') as HTMLElement);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(get(t)('assets.rangeChangeSince', {values: {date: formatDay('2024-06-28')}}));
+    });
+
+    it('leaves a click on the change to the card, which opens the asset', async () => {
+        const {card} = mount({deltaPercent: 5, deltaAbs: 4.76, deltaSince: '2024-06-28'});
+        await fireEvent.click(within(card).getByTestId('asset-range-delta'));
+        expect(navigation.goto).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no tooltip around nothing: a day with no change to show', () => {
+        const without = mount({deltaPercent: null, deltaAbs: null}).card.querySelectorAll('.tooltip-wrapper').length;
+        cleanup();
+        const {card} = mount({deltaPercent: null, deltaAbs: null, deltaSince: '2024-06-28'});
+        expect(within(card).queryByTestId('asset-range-delta')).toBeNull();
+        expect(card.querySelectorAll('.tooltip-wrapper')).toHaveLength(without);
+    });
+
+    it('draws no tooltip without a day', () => {
+        const delta = within(mount({deltaPercent: 5, deltaAbs: 4.76}).card).getByTestId('asset-range-delta');
+        expect(delta).not.toHaveAttribute('data-reference-date');
     });
 });

@@ -394,13 +394,14 @@
                     }
                     ranges.push(rangeStart === rangeEnd ? {start: rangeStart} : {start: rangeStart, end: rangeEnd});
 
-                    await zodiosApi.delete_prices_bulk_api_v1_assets_prices_delete([
+                    const deleted = await zodiosApi.delete_prices_bulk_api_v1_assets_prices_delete([
                         {
                             asset_id: targetAssetId,
                             date_ranges: ranges,
                         },
                     ]);
-                    counts.pricesDeleted = deletePrices.length;
+                    // The server's count of the rows it removed, not the number of rows marked (CF-2)
+                    counts.pricesDeleted = deleted.results.find((item) => item.asset_id === targetAssetId)?.deleted_count ?? 0;
                 }
 
                 counts.pricesSkipped = invalidCount;
