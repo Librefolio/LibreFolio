@@ -17,7 +17,6 @@
     import SimulationHorizonField from '../../SimulationHorizonField.svelte';
     import SimulationProvenance from '../SimulationProvenance.svelte';
     import {buildSimulationProvenance} from '../simulationProvenance';
-    import {buildDriftUncertainty} from './driftUncertainty';
     import {clampHistoryPeriod, historyAvailable, initialHistoryPeriod, type HistoryWindow} from './simulationHistory';
     import {DEFAULT_SIMULATION_MODE, SIMULATION_MODES, simulationModeSpec, type SimulationMode} from './simulationModes';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -97,16 +96,16 @@
     /**
      * What the band leaves out: that the drift it rests on is itself an estimate.
      *
-     * The arithmetic lives in a sibling module, like the modes and the provenance
-     * beside it, because it is the part worth asserting on directly.
+     * The interval applied to the median, and whether it is wider than the band, are the backend's; an answer
+     * without the whole of it says nothing.
      */
-    let driftUncertainty = $derived(
-        buildDriftUncertainty({
-            driftUncertaintyFactor: output?.drift_uncertainty_factor,
-            driftUncertaintyObservations: output?.drift_uncertainty_observations,
-            terminal,
-        }),
-    );
+    let driftUncertainty = $derived.by(() => {
+        const count = output?.drift_uncertainty_observations;
+        const low = output?.drift_uncertainty_low;
+        const high = output?.drift_uncertainty_high;
+        if (count == null || low == null || high == null) return null;
+        return {observations: count, low, high, exceedsBand: output?.drift_uncertainty_exceeds_band === true};
+    });
 
     /**
      * The history the simulation was estimated on (RN-16, developer's Q4 c): its own — all the common history, the most
