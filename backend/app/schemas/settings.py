@@ -100,8 +100,8 @@ class OnboardingStepProgressItem(BaseModel):
     update_available: bool
     created_at: UTCDateTime
     updated_at: UTCDateTime
-    completed_at: Optional[UTCDateTime] = None
-    skipped_at: Optional[UTCDateTime] = None
+    completed_at: Optional[UTCDateTime] = Field(None, exclude=True)  # CF-7b: off the wire, kept in the process
+    skipped_at: Optional[UTCDateTime] = Field(None, exclude=True)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -116,8 +116,8 @@ class OnboardingProgressItem(BaseModel):
     update_available: bool = Field(..., description="A newer flow version is available for optional replay")
     created_at: UTCDateTime
     updated_at: UTCDateTime
-    completed_at: Optional[UTCDateTime] = None
-    skipped_at: Optional[UTCDateTime] = None
+    completed_at: Optional[UTCDateTime] = Field(None, exclude=True)  # CF-7b: off the wire, kept in the process
+    skipped_at: Optional[UTCDateTime] = Field(None, exclude=True)
     steps: Optional[list[OnboardingStepProgressItem]] = None
 
     model_config = ConfigDict(extra="forbid")
@@ -171,7 +171,7 @@ class GlobalSettingRead(BaseModel):
     value_type: str = Field(..., description="Value type: string, int, bool, json")
     description: Optional[str] = Field(None, description="Human-readable description")
     updated_at: Optional[UTCDateTime] = Field(None, description="Last update timestamp")
-    updated_by: Optional[int] = Field(None, description="User ID who last updated")
+    updated_by: Optional[int] = Field(None, exclude=True)  # CF-7b: off the wire, kept in the process
 
     model_config = {"from_attributes": True}
 
@@ -212,11 +212,12 @@ class SchedulerJobStateInfo(BaseModel):
     """Last-execution info for a single scheduler job."""
 
     last_run_at: Optional[str] = Field(None, description="ISO-8601 datetime (with timezone) of the last run")
-    last_duration_s: Optional[float] = Field(None, description="Duration of the last run, in seconds")
+    # CF-7b: the duration and the counts of the last run are off the wire: the log shows each run's.
+    last_duration_s: Optional[float] = Field(None, exclude=True)
     last_status: Optional[str] = Field(None, description="Outcome of the last run: ok, partial, or error")
-    last_items_ok: int = Field(..., description="Items processed successfully in the last run")
-    last_items_err: int = Field(..., description="Items that failed in the last run")
-    last_items_deferred: int = Field(0, description="Items a provider's pause after too many requests deferred in the last run: neither ok nor failed")
+    last_items_ok: int = Field(..., exclude=True)
+    last_items_err: int = Field(..., exclude=True)
+    last_items_deferred: int = Field(0, exclude=True)
     retry_at: Optional[str] = Field(None, description="ISO-8601 datetime when the deferred items are retried, before the regular round; null when none")
     consecutive_failures: int = Field(0, description="Runs in a row that raised")
     next_attempt_at: Optional[str] = Field(None, description="ISO-8601 datetime before which the job does not run again after a run that raised; null when none")
@@ -236,7 +237,7 @@ class SchedulerStateResponse(BaseModel):
 class SchedulerLogCurrentPriceItem(BaseModel):
     """Per-asset result inside a current-price refresh log entry."""
 
-    asset_id: int
+    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
     name: str
     ok: bool
     icon_url: Optional[str] = None
@@ -248,7 +249,7 @@ class SchedulerLogCurrentPriceItem(BaseModel):
 class SchedulerLogHistoryAssetItem(BaseModel):
     """Per-asset result inside a history-sync log entry."""
 
-    asset_id: int
+    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
     name: str
     status: str
     icon_url: Optional[str] = None
@@ -322,7 +323,7 @@ class SchedulerLogHistorySyncEntry(BaseModel):
 class SchedulerLogProfileReadItem(BaseModel):
     """One asset of a profile-read log entry: how its enrichers' read went."""
 
-    asset_id: int
+    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
     name: str
     status: Literal["ok", "error", "deferred"] = Field(..., description="deferred: an enricher refused for too many requests")
     voices_written: int = Field(0, description="Profile voices written for the asset")
