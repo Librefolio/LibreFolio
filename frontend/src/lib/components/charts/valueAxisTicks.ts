@@ -10,11 +10,22 @@
  * `%` axes are outside both.
  */
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {formatFixed} from '$lib/utils/core/formatFixed';
 import {maskFormattedNumber} from '$lib/utils/privacy/maskable';
 
 /** A tick of a public figure, such as a unit price. A negative zero prints `0`. */
 export function formatAxisNumber(value: number, locale: string | string[] = uiLocale()): string {
     return new Intl.NumberFormat(locale, {notation: 'compact', maximumSignificantDigits: 15}).format(value === 0 ? 0 : value);
+}
+
+/**
+ * A tick of a price axis (asset price, exchange rate): from a thousand on, the compact form above; below it, two
+ * decimals, and up to four under one.
+ */
+export function formatPriceAxisTick(value: number): string {
+    if (Math.abs(value) >= 1000) return formatAxisNumber(value);
+    if (Math.abs(value) >= 1) return formatFixed(value, 2);
+    return formatFixed(value, 4, {trim: true});
 }
 
 /**

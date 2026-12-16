@@ -34,7 +34,8 @@
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom, ZOOM_LABEL_SETTLE_MS} from './responsiveXAxis';
     import {respaceCategoryLabels} from './zoomedAxisLabels';
     import {clearTimer} from '$lib/utils/core/clearTimer';
-    import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatPriceAxisTick} from './valueAxisTicks';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
@@ -745,13 +746,7 @@
                             show: showYAxis,
                             color: neutrals.priceAxis.label,
                             fontSize: compact && showMiniAxis ? 9 : 11,
-                            formatter: isPercentage
-                                ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-                                : (v: number) => {
-                                      if (Math.abs(v) >= 1000) return `${formatFixed(v / 1000, 1)}k`;
-                                      if (Math.abs(v) >= 1) return formatFixed(v, 2);
-                                      return formatFixed(v, 4, {trim: true});
-                                  },
+                            formatter: isPercentage ? (v: number) => formatPercent(v, {digits: 1, signed: false}) : formatPriceAxisTick,
                         },
                         splitLine: {
                             show: showGridLines && showYAxis,

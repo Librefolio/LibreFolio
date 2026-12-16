@@ -12,6 +12,7 @@ import type {ECharts} from 'echarts';
 import {buildBandSeries, buildBarSeries, buildSignalReferencePrimitives, COLORS} from './lineChartHelpers';
 import {toRgba} from '$lib/theme/colorAlpha';
 import {formatFixed} from '$lib/utils/core/formatFixed';
+import {formatPriceAxisTick} from './valueAxisTicks';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 
@@ -89,13 +90,7 @@ export function buildPriceYAxis(config: YAxisConfig, colors: ChartColors, opts: 
         axisLabel: {
             color: colors.label,
             fontSize: 14,
-            formatter: isPercentage
-                ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-                : (v: number) => {
-                      if (Math.abs(v) >= 1000) return `${formatFixed(v / 1000, 1)}k`;
-                      if (Math.abs(v) >= 1) return formatFixed(v, 2);
-                      return formatFixed(v, 4, {trim: true});
-                  },
+            formatter: isPercentage ? (v: number) => formatPercent(v, {digits: 1, signed: false}) : formatPriceAxisTick,
         },
         splitLine: {
             show: showGridLines,

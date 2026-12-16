@@ -10,7 +10,7 @@ import '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {formatAxisAmount, formatAxisNumber, hideRawEdgeLabels, type AxisBound} from '../valueAxisTicks';
+import {formatAxisAmount, formatAxisNumber, formatPriceAxisTick, hideRawEdgeLabels, type AxisBound} from '../valueAxisTicks';
 
 /** The compact suffixes and separators come from ICU: the oracle is the same `Intl` call the rule names. */
 const exactCompact = (value: number, locale: string | string[]) => new Intl.NumberFormat(locale, {notation: 'compact', maximumSignificantDigits: 15}).format(value);
@@ -41,6 +41,32 @@ describe('formatAxisNumber', () => {
 
     it.each(['en', 'it', 'fr', 'es'])('writes the short form of %s', (locale) => {
         for (const value of [1250, 55588, 2_500_000, -1250]) expect(formatAxisNumber(value, locale)).toBe(exactCompact(value, locale));
+    });
+});
+
+describe('formatPriceAxisTick — a price or exchange-rate axis', () => {
+    async function uiLanguage(lang: 'en' | 'it'): Promise<void> {
+        currentLanguage.set(lang);
+        await waitLocale(lang);
+    }
+
+    afterEach(async () => uiLanguage('en'));
+
+    it('writes a thousand and above as the language writes it compact, not with a hand-written k', async () => {
+        await uiLanguage('it');
+        for (const value of [1000, 2500, -12_345, 2_500_000]) expect(formatPriceAxisTick(value)).toBe(exactCompact(value, uiLocale()));
+        expect(formatPriceAxisTick(2_500_000)).not.toContain('k');
+    });
+
+    it('keeps two decimals from one, and up to four under it', async () => {
+        await uiLanguage('en');
+        expect([999.999, 12.5, -1, 0.5, 0.12345, 0].map(formatPriceAxisTick)).toEqual(['1,000.00', '12.50', '-1.00', '0.5', '0.1235', '0']);
+    });
+
+    it('is not told apart by the index ECharts passes as a second argument', async () => {
+        await uiLanguage('en');
+        const asEcharts = formatPriceAxisTick as (value: number, index: number) => string;
+        expect(asEcharts(2500, 3)).toBe(exactCompact(2500, uiLocale()));
     });
 });
 
