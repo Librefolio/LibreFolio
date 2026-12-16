@@ -388,6 +388,10 @@ class RiskComparisonOutput(StrictModel):
     # risk-free rate and target return, as the portfolio's KPI is.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     # CF-6c: the window of the pairs every figure above is read on, from the first pair's span start to the last
     # pair, and each side's return over it: their gap is `active_return`. Then the same pairs year by year:
     # compounded, a side's bars give its return over the window.
