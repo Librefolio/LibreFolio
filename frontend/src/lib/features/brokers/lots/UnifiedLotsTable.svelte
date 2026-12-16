@@ -65,7 +65,7 @@
     }
 
     function getBrokerName(brokerId: number | null | undefined): string {
-        return resolveBrokerName(brokerId ?? null, brokers, {missing: label('brokers.lots.inTransit', 'In transit')});
+        return resolveBrokerName(brokerId ?? null, brokers, {missing: label('brokers.lots.states.IN_TRANSIT', 'In transit')});
     }
 
     const cells = createLotCells({
@@ -85,7 +85,7 @@
 
     // 86, D-22: the rewards that entered each lot (the rows count them), and below the lots whose list is open
     let entriesByLot = $derived(rewardEntriesByLot(lotEvents, safeDecimal));
-    let rows = $derived(buildLotRows(lots, {brokerName: getBrokerName, inTransitLabel: () => label('brokers.lots.inTransit', 'In transit'), entriesByLot}));
+    let rows = $derived(buildLotRows(lots, {brokerName: getBrokerName, inTransitLabel: () => label('brokers.lots.states.IN_TRANSIT', 'In transit'), entriesByLot}));
 
     // STK-2c: the reward lots of one broker as one row, open or closed (rewardLotGroups.ts). Without groups the table
     // is exactly what it was: the rows as given, sorted by the table itself.
@@ -136,7 +136,7 @@
         })),
         {
             value: IN_TRANSIT_FILTER_VALUE,
-            label: label('brokers.lots.inTransit', 'In transit'),
+            label: label('brokers.lots.states.IN_TRANSIT', 'In transit'),
         },
     ]);
 
