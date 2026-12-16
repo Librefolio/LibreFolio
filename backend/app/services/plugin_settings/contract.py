@@ -147,3 +147,11 @@ class PluginSettingsMixin:
     def bind_settings(self, bound: BoundSettings) -> None:
         """Called by the core on a new instance, before the call: never by a plugin."""
         self._lf_bound_settings = bound
+
+
+def settings_cache_part(provider: object) -> str:
+    """The part of a cache key that depends on a provider's settings: empty when it declares none.
+
+    One rule for every plugin family whose answers are cached (asset sources, FX): equal settings, equal key.
+    """
+    return provider.settings.fingerprint if isinstance(provider, PluginSettingsMixin) else ""

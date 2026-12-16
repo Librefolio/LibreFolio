@@ -23,7 +23,8 @@ from datetime import timedelta
 
 from backend.app.logging_config import get_logger
 from backend.app.services.fx.base import FXRateProvider
-from backend.app.services.fx.runtime import call_fx_provider, settings_cache_part
+from backend.app.services.fx.runtime import call_fx_provider
+from backend.app.services.plugin_settings.contract import settings_cache_part
 from backend.app.utils.runtime.cache import get_ttl_cache
 
 logger = get_logger(__name__)

@@ -38,10 +38,10 @@ from sqlmodel import delete, select
 from backend.app.db.models import FxConversionRoute, FxRate
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.refresh import SyncStatus
-from backend.app.services.fx import runtime as fx_runtime
 from backend.app.services.fx import sync as fx_service
 from backend.app.services.fx.sync import _is_date_within_sync_range, ensure_rates_multi_source, sync_pairs_bulk
 from backend.app.services.fx_providers.mockfx.plugin import MOCKFX_FIXED_RATE, MockFXProvider
+from backend.app.services.plugin_settings.contract import settings_cache_part
 from backend.test_scripts.test_utils import print_section, print_success
 
 # The two pairs this file works on, and the only rows it is entitled to remove.
@@ -231,7 +231,7 @@ class TestSyncPairsBulk:
 
         monkeypatch.setattr(fx_service.FXProviderRegistry, "get_provider_instance", get_provider)
         # Provider, currencies and range; since CP10 a 4th element closes the key, the provider's settings fingerprint
-        # (fx/runtime.settings_cache_part). It is built after each sync: ``provider`` is the very object
+        # (plugin_settings/contract.settings_cache_part). It is built after each sync: ``provider`` is the very object
         # configure_instance binds, since the patched lookup hands it out.
         cache_key = ("MOCKFX", frozenset({"GBP", "JPY"}), (start_date, end_date))
 
@@ -242,7 +242,7 @@ class TestSyncPairsBulk:
 
                 for expected_changes in (2, 0):
                     response = await sync_pairs_bulk(session, pairs=["GBP-JPY"], date_range=(start_date, end_date))
-                    full_key = cache_key + (fx_runtime.settings_cache_part(provider),)
+                    full_key = cache_key + (settings_cache_part(provider),)
                     assert full_key[3], "MOCKFX declares settings: the key's 4th element is their fingerprint, never empty"
                     result = next(item for item in response.results if item.pair == "GBP-JPY")
                     assert response.success_count == 1
