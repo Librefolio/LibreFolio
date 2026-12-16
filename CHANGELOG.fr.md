@@ -7,6 +7,16 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Ajouté
+
+#### 🧬 Profil de l'actif et enrichisseurs
+
+- **« Vrai depuis » et « Corriger » dans le profil de l'actif** : une valeur saisie à la main dans « Modifier les données » peut dire à partir de quel jour elle est vraie (pas au-delà d'aujourd'hui), et l'historique comme le portefeuille la lisent depuis ce jour. Dans l'historique d'une donnée, le menu d'une ligne a « Corriger », qui change sa valeur ou son jour ; une ligne lue d'une source reste telle quelle, et la correction est écrite à côté, ce jour-là. Une source qui répète une valeur saisie à la main est notée « Confirmé par … ».
+
+---
+
 ## [1.4.0] - 2026-12-14
 
 **LibreFolio 1.4 « Navigator »** est la version de ce que vous possédez : ce qu'il y a dans chaque actif, comment votre portefeuille est réparti et comment le ramener là où vous le voulez.

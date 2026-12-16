@@ -7,6 +7,16 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 ---
 
+## [Unreleased]
+
+### ✨ Añadido
+
+#### 🧬 Perfil del activo y enriquecedores
+
+- **«Cierto desde» y «Corregir» en el perfil del activo**: un valor escrito a mano en «Editar los datos» puede decir desde qué día es cierto (no posterior a hoy), y el historial y la cartera lo leen desde ese día. En el historial de un dato, el menú de una fila tiene «Corregir», que cambia su valor o su día; una fila leída de una fuente queda como está, y la corrección se escribe a su lado, ese día. Una fuente que repite un valor escrito a mano se anota «Confirmado por …».
+
+---
+
 ## [1.4.0] - 2026-12-14
 
 **LibreFolio 1.4 «Navigator»** es la versión de lo que posees: qué hay dentro de cada activo, cómo está repartida tu cartera y cómo devolverla a donde quieres.
