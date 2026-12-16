@@ -79,6 +79,11 @@ zero silently** — hence the dedicated coverage test.
   `mkdocs_src/docs/developer/architecture/database/column_types.md#timestamps` «Timestamps»
 - **Daily-point policy**: one record per day for prices and FX rates
 - **Foreign keys**: enforced with `PRAGMA foreign_keys=ON`
+- **Models = migrations**: every real install is created by the migrations, so a model declares what they create:
+  the declared type (an enum with `sa_type=Enum(X, length=…)`), `ON DELETE` (`Field(foreign_key=…, ondelete=…)`), every
+  CHECK, and the server default (`sa_column_kwargs={"server_default": text("0")}`). The test suites build their
+  databases with `create_all`: a drift tests them against a schema no install has. `db models-match-migrations`
+  compares every table both ways and goes red on any drift
 - **Currency validation**: via `Currency.validate_code()` from schemas
 
 ## Alembic Migrations
