@@ -37,8 +37,9 @@
  * Lot N64b adds the same cache for the comparison series the two pages load for their asset-comparison signals
  * (`comparisonSeriesAnswers`, keyed by `comparisonAnswerKey(` and filed under `comparisonAnswerGenerations(`, never
  * when `comparisonAnswerIsCacheable(` says a conversion failed): the last part of the file («N64b wiring») reads from the
- * two sources that `maybeLoadComparison` asks it unless the load is forced and fills it, that the asset page's sync and
- * refresh points call `clearAssetPageAnswers(` instead of emptying only the chart answers, and that the FX page's
+ * the loader the two pages share (`features/signals/comparisonLoader.svelte.ts`) that `maybeLoadComparison` asks it unless
+ * the load is forced and fills it, from each page that its `maybeLoadComparison` is that loader's, that the asset page's sync
+ * and refresh points call `clearAssetPageAnswers(` instead of emptying only the chart answers, and that the FX page's
  * `runSyncAsset` empties the comparison cache.
  *
  * A comparison's fallback name is a catalogue message (`ChartSignal.text`), which throws before svelte-i18n is
@@ -960,8 +961,11 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
  * A saved `fx-pair` signal draws from the FX store, which a detail page filled only in its Sync and Refresh handlers: on a
  * clean load, or on a pair just chosen, the store was empty and the signal card said «no data» (Y-41). The pages now load
  * the pairs of their signals (`ensureSignalFxPairs(`, `lib/features/signals/comparisonSeries.ts`) when they open, when the period
- * changes and when the signals change, through a page function `loadSignalFxPairs(`. Read from the sources like the
- * wiring above: what the line shows is pinned by the pages' E2E (`Y-41`).
+ * changes and when the signals change, through `loadSignalFxPairs(`. That function and `maybeLoadComparison(` are the
+ * loader's the two pages share (`lib/features/signals/comparisonLoader.svelte.ts`): the triggers are read from each page,
+ * the function from the loader, and the link between them from the page (the FX page through its adapter,
+ * `fxDetailComparisons.svelte.ts`). Read from the sources like the wiring above: what the line shows is pinned by the
+ * pages' E2E (`Y-41`).
  */
 const Y41_PAGES = [
     {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'setPrimaryMode']},
@@ -1003,11 +1007,64 @@ function signalFxPairProblems(source: string, triggers: readonly string[]): stri
     return problems;
 }
 
+/** The comparison loader the two detail pages share, and the FX page's adapter over it. */
+const COMPARISON_LOADER = new URL('../comparisonLoader.svelte.ts', import.meta.url);
+const FX_COMPARISONS = new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url);
+
+/** How each page gets its loader, and the adapter between the two when there is one. */
+const LOADER_LINKS = {
+    'asset detail': {factory: 'createComparisonLoader', from: '$lib/features/signals/comparisonLoader.svelte', adapter: null},
+    'FX detail': {factory: 'createFxDetailComparisons', from: '$lib/features/fx/detail/fxDetailComparisons.svelte', adapter: FX_COMPARISONS},
+} as const;
+
+const SHARED_LOADS = ['maybeLoadComparison', 'loadSignalFxPairs'] as const;
+
+/** What keeps a source from having loads of its own beside the shared loader's: a function or a helper import. */
+function ownLoadProblems(code: string): string[] {
+    const problems: string[] = SHARED_LOADS.filter((name) => new RegExp(`\\bfunction\\s+${name}\\s*\\(`).test(code)).map((name) => `declares its own function ${name}(`);
+    if (importsValue(code, 'ensureSignalFxPairs', '$lib/features/signals/comparisonSeries')) problems.push('imports ensureSignalFxPairs itself');
+    return problems;
+}
+
+/** What keeps a page's `maybeLoadComparison` and `loadSignalFxPairs` from being the ones `factory` hands it. */
+function pageLinkProblems(source: string, factory: string, from: string): string[] {
+    const code = withoutComments(source);
+    const problems = ownLoadProblems(code);
+    if (!importsValue(code, factory, from)) problems.push(`${factory} is not imported as a value from ${from}`);
+    const held = new RegExp(`\\bconst\\s+([\\w$]+)\\s*=\\s*${factory}\\s*\\(`).exec(code)?.[1];
+    if (!held) return [...problems, `${factory}( is never called`];
+    const taken = (new RegExp(`\\bconst\\s*\\{([^}]*)\\}\\s*=\\s*${held}(?![\\w$])`).exec(code)?.[1] ?? '').split(',').map((name) => name.trim());
+    return [...problems, ...SHARED_LOADS.filter((name) => !taken.includes(name)).map((name) => `${name} is not taken from ${held}`)];
+}
+
+/** What keeps the FX adapter from handing its page the shared loader's own two loads. */
+function adapterLinkProblems(source: string): string[] {
+    const code = withoutComments(source);
+    const problems = ownLoadProblems(code);
+    if (!importsValue(code, 'createComparisonLoader', '$lib/features/signals/comparisonLoader.svelte')) problems.push('createComparisonLoader is not imported as a value from $lib/features/signals/comparisonLoader.svelte');
+    const held = /\bconst\s+([\w$]+)\s*=\s*createComparisonLoader\s*\(/.exec(code)?.[1];
+    if (!held) return [...problems, 'createComparisonLoader( is never called'];
+    return [...problems, ...SHARED_LOADS.filter((name) => !new RegExp(`(?<![\\w$.])${name}\\s*:\\s*${held}\\s*\\.\\s*${name}(?![\\w$])`).test(code)).map((name) => `${name} handed to the page is not ${held}.${name}`)];
+}
+
+/** What keeps a detail page off the shared loader: the page's link, and its adapter's when it has one. */
+function loaderLinkProblems(page: keyof typeof LOADER_LINKS, path: URL): string[] {
+    const {factory, from, adapter} = LOADER_LINKS[page];
+    return [...pageLinkProblems(readFileSync(path, 'utf8'), factory, from), ...(adapter ? adapterLinkProblems(readFileSync(adapter, 'utf8')) : [])];
+}
+
 const listedY41 = (page: string, problems: readonly string[]): string => ['', `The ${page} page does not load the pairs of its fx-pair signals (Y-41). ${problems.length} finding(s):`, '', ...problems, ''].join('\n  ');
 
 describe('Y-41 wiring, read from the two detail pages’ sources', () => {
     it.each(Y41_PAGES)('the $page page loads the pairs of its fx-pair signals when it opens, when the period changes and when the signals change', ({page, path, triggers}) => {
-        const problems = signalFxPairProblems(detailPageSource(path), triggers);
+        // The page first: its triggers are the functions read. `loadSignalFxPairs` itself is the loader's.
+        const problems = signalFxPairProblems([detailPageSource(path), readFileSync(COMPARISON_LOADER, 'utf8')].join('\n'), triggers);
+
+        expect(problems, listedY41(page, problems)).toEqual([]);
+    });
+
+    it.each(Y41_PAGES)('the $page page takes loadSignalFxPairs and maybeLoadComparison from the shared comparison loader, and keeps none of its own', ({page, path}) => {
+        const problems = loaderLinkProblems(page, path);
 
         expect(problems, listedY41(page, problems)).toEqual([]);
     });
@@ -1027,6 +1084,29 @@ describe('Y-41 wiring, read from the two detail pages’ sources', () => {
             expect(signalFxPairProblems('', [])).toEqual(['ensureSignalFxPairs is not imported as a value from $lib/features/signals/comparisonSeries', 'function loadSignalFxPairs( is not declared']);
         });
 
+        const PAGE_LINKED = ["import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';", 'const comparisons = createComparisonLoader({signals: () => signals});', 'const {maybeLoadComparison, loadSignalFxPairs} = comparisons;'].join('\n');
+        const pageLink = (source: string) => pageLinkProblems(source, 'createComparisonLoader', '$lib/features/signals/comparisonLoader.svelte');
+
+        it('passes a page that creates the loader and takes both loads from it, and fails one that does not', () => {
+            expect(pageLink(PAGE_LINKED)).toEqual([]);
+            expect(pageLink(PAGE_LINKED.replace('import {', 'import type {'))).toEqual(['createComparisonLoader is not imported as a value from $lib/features/signals/comparisonLoader.svelte']);
+            expect(pageLink(PAGE_LINKED.replace('const comparisons', '// const comparisons'))).toEqual(['createComparisonLoader( is never called']);
+            expect(pageLink(PAGE_LINKED.replace('maybeLoadComparison, loadSignalFxPairs', 'maybeLoadComparison'))).toEqual(['loadSignalFxPairs is not taken from comparisons']);
+            expect(pageLink(PAGE_LINKED.replace('} = comparisons;', '} = comparisonsOfAnother;'))).toEqual(['maybeLoadComparison is not taken from comparisons', 'loadSignalFxPairs is not taken from comparisons']);
+            expect(pageLink(`${PAGE_LINKED}\nasync function loadSignalFxPairs() {}`)).toEqual(['declares its own function loadSignalFxPairs(']);
+            expect(pageLink(`${PAGE_LINKED}\nimport {ensureSignalFxPairs} from '$lib/features/signals/comparisonSeries';`)).toEqual(['imports ensureSignalFxPairs itself']);
+        });
+
+        const ADAPTER = ["import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';", 'const loader = createComparisonLoader({signals});', 'return {maybeLoadComparison: loader.maybeLoadComparison, loadSignalFxPairs: loader.loadSignalFxPairs};'].join('\n');
+
+        it('passes an adapter that hands on the loader’s own loads, and fails one that does not', () => {
+            expect(adapterLinkProblems(ADAPTER)).toEqual([]);
+            expect(adapterLinkProblems(ADAPTER.replace('const loader = createComparisonLoader({signals});', ''))).toEqual(['createComparisonLoader( is never called']);
+            expect(adapterLinkProblems(ADAPTER.replace('loadSignalFxPairs: loader.loadSignalFxPairs', 'loadSignalFxPairs: async () => {}'))).toEqual(['loadSignalFxPairs handed to the page is not loader.loadSignalFxPairs']);
+            expect(adapterLinkProblems(ADAPTER.replace('maybeLoadComparison: loader.maybeLoadComparison', 'maybeLoadComparison: loader.invalidate'))).toEqual(['maybeLoadComparison handed to the page is not loader.maybeLoadComparison']);
+            expect(adapterLinkProblems(`${ADAPTER}\nfunction maybeLoadComparison() {}`)).toEqual(['declares its own function maybeLoadComparison(']);
+        });
+
         it('reads a function body with nested braces up to its own closing brace', () => {
             const code = 'function a() { if (x) { y(); } }\nfunction b() { loadSignalFxPairs(); }';
 
@@ -1038,9 +1118,10 @@ describe('Y-41 wiring, read from the two detail pages’ sources', () => {
 });
 
 /**
- * Lot N64b: the comparison series, cached like the chart answers. Read from the two sources, as the blocks above:
- * - in `maybeLoadComparison(`: the key of the request, the generations of the stores it reads, a `get` that a forced
- *   load does not make (`!force` before it), a `set` and the check that the answer may be kept;
+ * Lot N64b: the comparison series, cached like the chart answers. Read from the sources, as the blocks above:
+ * - in `maybeLoadComparison(`, the shared loader's: the key of the request, the generations of the stores it reads, a `get`
+ *   that a forced load does not make (`!force` before it), a `set` and the check that the answer may be kept; each page's
+ *   `maybeLoadComparison` is that one (the link read above, `loaderLinkProblems`);
  * - the asset page's sync and refresh points empty both of its caches (`clearAssetPageAnswers(`), not only the chart
  *   answers; the FX page's `runSyncAsset(` empties the comparison cache, as the sync may have changed the prices.
  * A form here is a floor, not a proof: that a hit answers and a miss asks is the cache's own tests and the pages' E2E.
@@ -1093,7 +1174,7 @@ const listedN64b = (page: string, what: string, problems: readonly string[]): st
 
 describe('N64b wiring, the comparison series cache read from the two detail pages’ sources', () => {
     it.each(N64B_PAGES)('the $page page asks the comparison cache unless the load is forced, and fills it with answers that may be kept', ({page, path}) => {
-        const problems = comparisonCacheProblems(detailPageSource(path));
+        const problems = [...loaderLinkProblems(page, path), ...comparisonCacheProblems(readFileSync(COMPARISON_LOADER, 'utf8'))];
 
         expect(problems, listedN64b(page, 'does not cache its comparison series: in maybeLoadComparison key the request, read the store generations, ask comparisonSeriesAnswers.get( only when not forced, and file with .set( what comparisonAnswerIsCacheable( accepts', problems)).toEqual([]);
     });
