@@ -7,6 +7,8 @@ description: >
   "be brief", or invokes /caveman. Also auto-triggers when token efficiency is requested.
 ---
 
+> **Modified locally — never refresh it with `skills update`.** `skills-lock.json` still names its upstream (`JuliusBrussee/caveman`), but this copy carries LibreFolio's own rules; an update would overwrite them.
+
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
 ## Persistence
