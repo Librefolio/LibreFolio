@@ -132,7 +132,7 @@ class LotsAnalysisLoadingMixin:
         history, the rows of every broker the user can see. A scope with no broker or no transaction answers at once
         with the empty response, one empty block per matching method asked.
         """
-        target_currency = target_currency or await self._get_base_currency(user_id)
+        target_currency = target_currency or await get_effective_base_currency(self.db, user_id)
         # R13-SEC7-1: the histories walk every day to actual_to, so it ends by latest_range_end()
         actual_to = min(date_to or date_type.today(), latest_range_end())
         asset = await self.db.get(Asset, asset_id)
@@ -337,10 +337,6 @@ class LotsAnalysisLoadingMixin:
             reward_allocation=reward_allocation,
             ownership_shares=await self._get_ownership_shares(user_id, scope_broker_ids) if apply_ownership_share else None,
         )
-
-    async def _get_base_currency(self, user_id: int) -> str:
-        """Effective base currency: per-user setting, global default, EUR (P0-1)."""
-        return await get_effective_base_currency(self.db, user_id)
 
     async def _get_scope_broker_ids(self, user_id: int, broker_ids: list[int] | None) -> list[int]:
         stmt = select(BrokerUserAccess.broker_id).where(BrokerUserAccess.user_id == user_id)

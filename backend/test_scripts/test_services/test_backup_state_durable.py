@@ -33,7 +33,7 @@ from pathlib import Path
 import pytest
 
 from backend.app.services.platform import instance_key
-from backend.app.services.platform.instance_backup import archive, envelope, jobs, outcome, restore_jobs
+from backend.app.services.platform.instance_backup import apply, archive, envelope, jobs, outcome, restore_jobs
 from backend.app.services.platform.instance_backup.paths import STATE_FILE, check_state_path, checks_dir, ensure_private_dir
 from backend.app.services.platform.instance_backup.staging import new_stage_id
 from backend.app.utils.runtime import durable_files
@@ -145,10 +145,39 @@ def test_the_restore_outcome_ticket_is_written_by_the_common_writer(tmp_path, ca
     print_success("outcome ticket: fsync file → replace → fsync folder")
 
 
+def test_the_restore_state_is_written_by_the_common_writer_with_the_same_text(tmp_path, calls, monkeypatch):
+    """(c) ``apply._write_state``: through ``write_private_atomic``, the state as indented JSON and a newline (the text it
+    always wrote), ``0600``, synced before and after its rename."""
+    print_section("H2-1: the restore state written durably")
+    root = tmp_path / "instance"
+    root.mkdir()
+    from backend.app.services.platform.instance_backup.paths import restore_dir, restore_state_path  # noqa: PLC0415 — beside its only use
+
+    ensure_private_dir(restore_dir(root), root)
+    now = datetime(2026, 1, 2, tzinfo=UTC)
+    state = apply.RestoreState(status="pending", stage_id=new_stage_id(), data_dir=str(root), confirmed_at=now, confirmed_by="cli", confirmed_via="cli", backup_created_at=now, backup_app_version="v0.0.0-d0bis", action="same")
+    written: list[Path] = []
+    real_writer = durable_files.write_private_atomic
+
+    def spy(target: Path, text: str) -> None:
+        written.append(target)
+        real_writer(target, text)
+
+    monkeypatch.setattr(apply, "write_private_atomic", spy, raising=False)
+    apply._write_state(root, state)
+
+    target = restore_state_path(root)
+    assert written == [target], f"written by the common writer: {written}"
+    assert target.read_text("utf-8") == state.model_dump_json(indent=2) + "\n", "the same text as before"
+    assert calls == [("fsync", "file"), ("replace", target.name), ("fsync", "folder")], f"the file synced, renamed, then its folder: {calls}"
+    assert stat.S_IMODE(target.stat().st_mode) == 0o600
+    print_success("restore state: write_private_atomic, same text, fsync file → replace → fsync folder")
+
+
 @pytest.mark.parametrize(
     ("module", "name"),
-    [(outcome, "_fsync_dir"), (archive, "_fsync"), (envelope, "_sync_folder"), (instance_key, "_sync_directory")],
-    ids=["outcome", "archive", "envelope", "instance-key"],
+    [(outcome, "_fsync_dir"), (archive, "_fsync"), (envelope, "_sync_folder"), (instance_key, "_sync_directory"), (apply, "_fsync_dir"), (apply, "_PARTIAL_SUFFIX")],
+    ids=["outcome", "archive", "envelope", "instance-key", "apply", "apply-part-suffix"],
 )
 def test_no_module_keeps_a_folder_sync_of_its_own(module, name):
     """(c) One folder sync: ``durable_files.fsync_dir``. A copy of it, under any name, is a second place to fix."""
