@@ -152,7 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
 - Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
-- **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed.
+- **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
 
 #### 🧮 Lots analysis
 

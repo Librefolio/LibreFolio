@@ -152,7 +152,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del par de cambio**: abrir otro par muestra sus propios proveedores, el historial «Todo» y la vista guardada, y cierra el editor de datos, o el editor de tipos abierto del par anterior.
 - Eliminación de varios pares de cambio a la vez: cuando uno fallaba, la lista podía quitar el par equivocado hasta la siguiente recarga; ahora quita exactamente los que se eliminaron.
 - El tooltip de la conversión FX muestra «—» en lugar de un diferencial del 0 % cuando no hay un tipo de mercado disponible.
-- **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación.
+- **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación, o el de los nuevos importes cuando cambias uno.
 
 #### 🧮 Análisis de lotes
 

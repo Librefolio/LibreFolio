@@ -24,6 +24,8 @@
  *   parsedPairRate         the rate the parse computed for a pair (`pair_rates`, DF-8h-8), found by its
  *                          `link_uuid`: only when its currencies are the cell's From and To, never inverted;
  *                          null otherwise. The chip is `FxImpliedRateBadge` (H2-4).
+ *   keepsParsedAmount      a leg still holds the amount the parse read: same currency, same amount
+ *                          without its sign, compared as exact decimals; false when either is missing.
  *
  * The rows are plain objects of the `MergedTx` shape, modelled on the English sample's parse (merged
  * indices as the E2E run reads them): three INTEREST (0–2), the conversion without an Order Id
@@ -37,7 +39,7 @@ import type {TransactionCreateItem} from '$lib/types';
 import type {MergedTx} from './importTypes';
 import {completePairsOnly, freshLinkFor, linkedPairs, pairKey, setPairSelected} from './importPairs';
 import {renderFromToHtml} from '../fromToCellHtml';
-import {parsedPairRate, type ParsedPairRate} from './pairCellHtml';
+import {keepsParsedAmount, parsedPairRate, type ParsedPairRate} from './pairCellHtml';
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -454,5 +456,20 @@ describe('parsedPairRate', () => {
     it('is null without pair_rates (a parse that failed, an older answer)', () => {
         expect(parsedPairRate(undefined, 'link-no-order', 'USD', 'EUR')).toBeNull();
         expect(parsedPairRate([], 'link-no-order', 'USD', 'EUR')).toBeNull();
+    });
+});
+
+describe('keepsParsedAmount', () => {
+    it.each([
+        {why: 'the same amount', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.08'}, keeps: true},
+        {why: 'the same value written otherwise', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.080'}, keeps: true},
+        {why: 'a sign a retype changed', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '4.08'}, keeps: true},
+        {why: 'a number from the parse', parsed: {code: 'EUR', amount: 3.49}, current: {code: 'EUR', amount: '3.49'}, keeps: true},
+        {why: 'an amount split into a trade and its charges', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.00'}, keeps: false},
+        {why: 'another currency', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'EUR', amount: '-4.08'}, keeps: false},
+        {why: 'no reading of the parse', parsed: null, current: {code: 'USD', amount: '-4.08'}, keeps: false},
+        {why: 'no cash in the table', parsed: {code: 'USD', amount: '-4.08'}, current: null, keeps: false},
+    ])('$why → $keeps', ({parsed, current, keeps}) => {
+        expect(keepsParsedAmount(parsed, current)).toBe(keeps);
     });
 });
