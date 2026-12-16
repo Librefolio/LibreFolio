@@ -43,7 +43,7 @@ from backend.app.services.email.delivery import EmailError, EmailRateLimitedErro
 from backend.app.services.email.flows import account_language, link_ttl, require_email
 from backend.app.services.email.links import email_link, links_state, require_links
 from backend.app.services.email.messages import build_verification
-from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 
 logger = structlog.get_logger(__name__)
@@ -214,7 +214,7 @@ async def _emailed_in_last_hour(session: AsyncSession, user_id: int, now: dateti
         AccountToken.email.is_not(None),  # type: ignore[union-attr]
         AccountToken.created_at > now - timedelta(hours=1),
     )
-    return [ensure_utc(value) for value in (await session.execute(statement)).scalars().all()]
+    return list((await session.execute(statement)).scalars().all())
 
 
 def _per_account_retry_after(created: list[datetime], now: datetime) -> float | None:

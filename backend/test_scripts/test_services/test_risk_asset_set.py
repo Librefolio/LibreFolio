@@ -1401,7 +1401,8 @@ def test_asset_set_comparison_accepting_a_selected_reference_is_a_new_algorithm_
 
     That answer was 1.1.0. 1.2.0 (k6, 06/10/2026) adds the reference's own Sharpe and Sortino.
     """
-    assert AssetSetComparisonAnalytic.algorithm_version == "1.2.0"
+    # F-6 of 1.5: 1.3.0, the payload adds the slope of the line through the reference.
+    assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
 
 
 def test_asset_set_comparison_reports_an_undefined_beta_as_undefined():
@@ -1540,10 +1541,12 @@ def test_asset_set_comparison_rates_move_the_reference_ratios_and_leave_the_item
     charged = AssetSetComparisonAnalytic().compute(AssetSetComparisonAnalytic.validate_params({"comparison_asset_id": REFERENCE_ASSET_ID, "risk_free_annual_rate": 0.03, "target_annual_return": 0.05}), context).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"comparison_sharpe", "comparison_sortino"}
+    ratios = {"comparison_sharpe", "comparison_sortino", "capital_market_line_slope"}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
     assert charged.comparison_sharpe != pytest.approx(implicit.comparison_sharpe, rel=1e-6)
     assert charged.comparison_sortino != pytest.approx(implicit.comparison_sortino, rel=1e-6)
+    # F-6 of 1.5: the line through the reference starts at the rate, so its slope falls by rf / volatility.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.comparison_volatility, abs=1e-12)
     # The per-asset row gains no field: the ratios are the reference's, not the selection's.
     assert set(RiskAssetSetComparisonItem.model_fields) == {"asset_id", "active_return", "tracking_error", "information_ratio", "correlation", "beta"}
 

@@ -26,6 +26,7 @@ from backend.app.services.risk.metrics import (
     annualized_sharpe,
     annualized_sortino,
     annualized_volatility,
+    capital_market_line_slope,
     comparison_summary,
 )
 from backend.app.services.risk.registry import RiskAnalyticRegistry
@@ -107,7 +108,9 @@ class AssetSetComparisonAnalytic(RiskAnalytic):
     analytic_code = "asset_set_comparison"
     # 1.2.0 — the payload adds the reference's own Sharpe and Sortino, charged the rate and the
     # target the request gives (both 0 by default). The other numbers are unchanged.
-    algorithm_version = "1.2.0"
+    # 1.3.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the reference's
+    # `capital_market_line_slope`, the line the page drew through it.
+    algorithm_version = "1.3.0"
     name_i18n_key = "risk.analytics.assetSetComparison.name"
     description_i18n_key = "risk.analytics.assetSetComparison.description"
     output_kind = RiskOutputKind.COMPARISON_SET
@@ -163,6 +166,8 @@ class AssetSetComparisonAnalytic(RiskAnalytic):
                 )
             )
 
+        reference_volatility = annualized_volatility(reference_returns, annualization)
+        reference_return = annualized_expected_return(reference_returns, annualization)
         comparison_sharpe = annualized_sharpe(reference_returns, annualization, annual_risk_free_rate=params.risk_free_annual_rate)
         comparison_sortino = annualized_sortino(reference_returns, annualization, annual_target_return=params.target_annual_return)
 
@@ -208,8 +213,9 @@ class AssetSetComparisonAnalytic(RiskAnalytic):
             output=RiskAssetSetComparisonOutput(
                 comparison_asset_id=params.comparison_asset_id,
                 observations=observations,
-                comparison_volatility=annualized_volatility(reference_returns, annualization),
-                comparison_expected_annual_return=annualized_expected_return(reference_returns, annualization),
+                comparison_volatility=reference_volatility,
+                comparison_expected_annual_return=reference_return,
+                capital_market_line_slope=capital_market_line_slope(reference_return, reference_volatility, params.risk_free_annual_rate),
                 comparison_sharpe=comparison_sharpe,
                 comparison_sortino=comparison_sortino,
                 items=items,

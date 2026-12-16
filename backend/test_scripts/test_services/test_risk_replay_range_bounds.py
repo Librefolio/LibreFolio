@@ -530,7 +530,8 @@ async def test_r7_bounding_the_replay_window_is_a_new_algorithm_version(private_
         "replayed": _replayed(result),
         "algorithm_version": None if result.metadata is None else result.metadata.algorithm_version,
     }
-    assert observed == {"replayed": [asset_a], "algorithm_version": "3.0.1"}, _today_reading(result)
+    # F-6 of 1.5 bumps it again, to 3.1.0: the payload adds the bucket weights and the excluded weight's total.
+    assert observed == {"replayed": [asset_a], "algorithm_version": "3.1.0"}, _today_reading(result)
 
 
 # --------------------------------------------------------------------------- #
