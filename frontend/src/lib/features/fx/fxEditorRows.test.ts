@@ -92,6 +92,24 @@ describe('fxUpsertItems — each row with its own pair, the rate as decimal text
         expect(items).toEqual([]);
         expect(invalid).toBe(5);
     });
+
+    it('sends a rate above 0 past the decimal bound as it is written: the server refuses it and names the day (X-R46)', () => {
+        // 1E-101 is below the smallest rate the column keeps; its exponent is past the bound the editor expands
+        // (MAX_DECIMAL_EXPONENT). Left out here, the save would never tell which day was refused.
+        const direction = fxDirectionLabel('EUR', 'USD');
+        const {items, invalid} = fxUpsertItems([row('2026-03-02', {rate: 1e-101, direction}, 'appended'), row('2026-03-03', {rate: '1e-101', direction}), row('2026-03-04', {rate: '2E+150', direction})]);
+
+        expect(items.map((item) => item.rate)).toEqual(['1e-101', '1e-101', '2E+150']);
+        expect(invalid).toBe(0);
+    });
+
+    it('still leaves out a rate past the bound that is not above 0', () => {
+        const direction = fxDirectionLabel('EUR', 'USD');
+        const {items, invalid} = fxUpsertItems([row('2026-03-02', {rate: '0e-101', direction}), row('2026-03-03', {rate: '-1e-101', direction})]);
+
+        expect(items).toEqual([]);
+        expect(invalid).toBe(2);
+    });
 });
 
 describe('fxPreviewPoints — the chart draws only the pending rows written its way', () => {
