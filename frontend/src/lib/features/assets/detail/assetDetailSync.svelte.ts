@@ -10,6 +10,7 @@
  * @module features/assets/detail/assetDetailSync
  */
 
+import {pairSlug} from '$lib/utils/sync/syncRange';
 import {get} from 'svelte/store';
 import {_ as t} from '$lib/i18n';
 import {zodiosApi} from '$lib/api';
@@ -97,7 +98,7 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
         const comparisonAsset = input.allAssets.find((asset) => asset.id === assetId);
         const requiredFxSlugs = collectConfiguredComparisonFxSlugs(comparisonAsset?.currency, requestedDisplayCurrency, input.comparisonEvents.get(assetId) ?? [], input.allConfiguredFxSlugs);
         const requestedMainAssetCurrency = input.assetInfo?.currency;
-        const mainConversionFxSlug = requestedMainAssetCurrency && requestedDisplayCurrency && requestedMainAssetCurrency !== requestedDisplayCurrency ? [requestedMainAssetCurrency, requestedDisplayCurrency].sort((left, right) => left.localeCompare(right)).join('-') : null;
+        const mainConversionFxSlug = requestedMainAssetCurrency && requestedDisplayCurrency ? pairSlug(`${requestedMainAssetCurrency}-${requestedDisplayCurrency}`) : null;
         const current = () =>
             input.pageAlive &&
             input.pageAssetId === pageAssetId &&
