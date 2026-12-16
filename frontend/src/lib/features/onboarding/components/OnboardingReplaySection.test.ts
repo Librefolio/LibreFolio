@@ -130,8 +130,6 @@ function progressItem(over: Partial<OnboardingProgressItem> & {flow: OnboardingF
         update_available: false,
         created_at: '2024-01-01T00:00:00Z',
         updated_at: '2024-01-01T00:00:00Z',
-        completed_at: null,
-        skipped_at: null,
         ...over,
     };
 }
@@ -145,8 +143,6 @@ function stepProgressItem(stepId: string, status: OnboardingStepProgressItem['st
         update_available: false,
         created_at: '2024-01-01T00:00:00Z',
         updated_at: '2024-01-01T00:00:00Z',
-        completed_at: status === 'completed' ? '2024-01-01T00:00:00Z' : null,
-        skipped_at: status === 'skipped' ? '2024-01-01T00:00:00Z' : null,
     };
 }
 

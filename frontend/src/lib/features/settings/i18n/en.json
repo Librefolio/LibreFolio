@@ -178,7 +178,8 @@
           "configure": "Configure…",
           "configSummary": "Every {freq}min · {times} · {days}",
           "retryAt": "Paused items retried at {time}",
-          "nextAttemptAt": "Failed: next attempt at {time}"
+          "nextAttemptAt": "Failed: next attempt at {time}",
+          "consecutiveFailures": "{count, plural, one {# failed run} other {# failed runs in a row}}"
         },
         "timezone": "Timezone",
         "timezoneChangeWarning": "Changing the timezone keeps these clock times and weekdays unchanged, but changes the actual UTC execution instant.",
