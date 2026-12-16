@@ -361,7 +361,7 @@ def test_drawdown_summary_registers_canonical_capabilities():
     )
     assert DrawdownSummaryAnalytic.supported_modes == (RiskMode.HISTORICAL,)
     assert DrawdownSummaryAnalytic.min_observations == 2
-    assert DrawdownSummaryAnalytic.catalog_definition().name_i18n_key == "risk.analytics.drawdownSummary.name"
+    assert DrawdownSummaryAnalytic.name_i18n_key == "risk.analytics.drawdownSummary.name"
 
 
 def test_drawdown_summary_asset_scope_uses_price_only_basis():
@@ -644,7 +644,7 @@ def test_asset_risk_return_registers_canonical_capabilities():
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
     assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 and 1.5.0 the line's slope
-    assert AssetRiskReturnAnalytic.catalog_definition().name_i18n_key == "risk.analytics.assetRiskReturn.name"
+    assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
 def _asset_scope_risk_return_context(returns: list[float]) -> RiskExecutionContext:

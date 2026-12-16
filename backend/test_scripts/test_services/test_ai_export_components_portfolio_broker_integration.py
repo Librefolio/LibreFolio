@@ -365,7 +365,7 @@ def _lots_response(asset_id: int, lots: list[LotSummarySchema]) -> LotsAnalysisR
         asset_id=asset_id,
         target_currency=CURRENCY,
         calculation_status="COMPLETE",
-        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY], generated_at=date(2026, 1, 20)),
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
         lots=list(lots),
     )
 

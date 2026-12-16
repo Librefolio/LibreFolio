@@ -385,8 +385,7 @@ async def load_asset_classifications(
 
 
 def geography_group_members() -> dict[str, frozenset[str]]:
-    catalog = get_loaded_risk_scenario_catalog()
-    return {group.id: frozenset(group.members) for group in catalog.geography_groups}
+    return get_loaded_risk_scenario_catalog().geography_members()
 
 
 async def prepare_asset_series(

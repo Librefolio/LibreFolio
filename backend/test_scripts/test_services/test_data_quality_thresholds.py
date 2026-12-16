@@ -157,8 +157,6 @@ def test_the_portfolio_reads_the_shared_dust_threshold_under_its_old_name():
 @pytest.mark.parametrize("analytic", FLOOR_ANALYTICS, ids=lambda analytic: analytic.analytic_code)
 def test_the_statistical_analytics_share_the_project_observation_floor(analytic):
     assert analytic.min_observations == RISK_MIN_OBSERVATIONS
-    # The catalogue publishes the same floor, so the frontend reads it from one place too.
-    assert analytic.catalog_definition().min_observations == RISK_MIN_OBSERVATIONS
 
 
 def test_correlation_pairs_default_to_the_project_observation_floor():

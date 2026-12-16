@@ -181,6 +181,7 @@ if TYPE_CHECKING:
         SignalValueSource,
         SignalWarmupMetadata,
         SignalWarmupRequirement,
+        SignalWarmupRequirementSummary,
     )
     from backend.app.schemas.signals.outputs import SignalAreaSeries, SignalAxisSpec, SignalBandPoint, SignalBandSeries, SignalBarSeries, SignalLineSeries, SignalOutputSpec, SignalReferenceLevel, SignalSeries, SignalValuePoint, SignalValueRegion
     from backend.app.schemas.signals.result import SignalAiDescription, SignalAiEventDescription, SignalAiOutputDescription, SignalAvailability, SignalCatalogDefinition, SignalCatalogResponse, SignalComputation, SignalError, SignalInputCoverage, SignalRequest, SignalResult, SignalWarning
@@ -372,6 +373,7 @@ __all__ = [  # noqa: RUF022 — grouped by domain with section comments; sorting
     "SignalSourceCapability",
     "SignalVolumeKind",
     "SignalWarmupRequirement",
+    "SignalWarmupRequirementSummary",
     "SignalWarmupMetadata",
     "SignalInputRequirements",
     "SignalAxisSpec",
@@ -642,6 +644,7 @@ _EXPORT_GROUPS = {
         "SignalValueSource",
         "SignalWarmupMetadata",
         "SignalWarmupRequirement",
+        "SignalWarmupRequirementSummary",
     ),
     "signals.base": (
         "SignalDecimal",

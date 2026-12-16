@@ -230,14 +230,9 @@ class RiskAnalytic(ABC):
         """Build the static schema-driven catalog entry."""
         return RiskCatalogDefinition(
             analytic_code=cls.analytic_code,
-            name_i18n_key=cls.name_i18n_key,
-            description_i18n_key=cls.description_i18n_key,
-            output_kind=cls.output_kind,
             supported_scopes=list(cls.supported_scopes),
             supported_modes=list(cls.supported_modes),
             parameters_schema=to_jsonable_python(cls.params_model.model_json_schema()),
-            min_observations=cls.min_observations,
-            algorithm_version=cls.algorithm_version,
         )
 
     @classmethod

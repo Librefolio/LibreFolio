@@ -477,7 +477,6 @@ class LotsAnalysisLoadingMixin:
                 requested_date_to=requested_date_to,
                 computed_date_from=computed_date_from,
                 computed_date_to=computed_date_to,
-                generated_at=date_type.today(),
             ),
             methods={method: LotsMethodAnalysis(calculation_status=status, data_quality=DataQualityReport(issues=[])) for method in matching_methods},
         )

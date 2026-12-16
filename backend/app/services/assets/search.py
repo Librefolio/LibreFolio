@@ -252,7 +252,6 @@ class AssetSearchService:
         if not valid_providers:
             return FAProviderSearchResponse(
                 query=query,
-                total_results=0,
                 results=[],
                 providers_queried=[],
                 providers_with_errors=[],
@@ -364,7 +363,6 @@ class AssetSearchService:
 
         return FAProviderSearchResponse(
             query=query,
-            total_results=len(results),
             results=results,
             providers_queried=providers_queried,
             providers_with_errors=providers_with_errors,

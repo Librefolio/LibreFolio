@@ -342,7 +342,9 @@ class FAProviderRemovalResult(BaseDeleteResult):
     model_config = ConfigDict(extra="forbid")
 
     asset_id: int = Field(..., description="Asset ID")
-    deleted_count: int = Field(..., ge=0, exclude=True, description="Number of assignments removed: always 0 or 1")
+    # CF-7a-bis: off the wire since CF-2, and optional so the model reads back its answer. It stays on the model only
+    # because `BaseDeleteResult` declares it for every delete result; nothing reads it.
+    deleted_count: int | None = Field(default=None, ge=0, exclude=True, description="Number of assignments removed: always 0 or 1")
     # Inherits from BaseDeleteResult:
     # - success: bool
     # - message: Optional[str]
@@ -371,7 +373,7 @@ class FAProviderImpactRequest(StrictModel):
 class FAProviderImpactSplit(StrictModel):
     """A SPLIT the change would delete while incoming adjustments linked to it have no purchase cost (the hard refusal)."""
 
-    event_id: int = Field(..., exclude=True)
+    event_id: int | None = Field(default=None, exclude=True)
     date: str = Field(..., description="Event date (ISO)")
     transaction_ids: List[int] = Field(..., description="The adjustments the caller can see")
     hidden_transactions_count: int = Field(..., description="The adjustments on brokers the caller has no access to")
@@ -540,7 +542,6 @@ class FAProviderSearchResponse(StrictModel):
     """
 
     query: str = Field(..., description="Original search query")
-    total_results: int = Field(..., exclude=True, description="Total number of results across all providers")
     results: List[FAProviderSearchResultItem] = Field(..., description="Search results")
     providers_queried: List[str] = Field(..., description="Provider codes that were queried")
     providers_with_errors: List[str] = Field(default_factory=list, description="Providers that returned errors")

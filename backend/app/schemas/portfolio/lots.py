@@ -398,7 +398,6 @@ class LotsAnalysisMetadata(StrictModel):
     requested_date_to: Optional[date_type] = Field(None, exclude=True)
     computed_date_from: Optional[date_type] = None
     computed_date_to: Optional[date_type] = None
-    generated_at: date_type = Field(..., exclude=True)
 
 
 class RewardLotGroupSchema(StrictModel):

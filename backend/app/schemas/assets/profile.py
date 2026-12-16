@@ -306,7 +306,7 @@ class FAProfileForgetResult(BaseDeleteResult):
     model_config = ConfigDict(extra="forbid")
 
     asset_id: int
-    deleted_count: int = Field(..., ge=0, exclude=True, description="Number of rows forgotten (summed in ``total_deleted``)")
+    deleted_count: int | None = Field(default=None, ge=0, exclude=True, description="Number of rows forgotten (summed in ``total_deleted``)")
 
 
 class FAProfileForgetResponse(BaseBulkDeleteResponse[FAProfileForgetResult]):
