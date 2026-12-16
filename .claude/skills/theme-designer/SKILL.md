@@ -81,8 +81,9 @@ sequenceDiagram
   break.
 - **Every code explained once.** A plan or a message to the developer explains each id or short name (a lot, a
   decision, a library, a tool) the first time it appears, in plain words.
-- **UI changes start from today's screens**: an HTML mockup at three widths, reusing the system components, the
-  smallest change that does the job (skill `design-system`).
+- **UI changes start from today's screens**: an HTML mockup at three widths, made of the app's own pieces (colour
+  roles, our components, lucide icons, ECharts for charts), the smallest change that does the job: skill
+  `design-system`, «Mockups».
 - **Read before designing**: `wiki-search` for the domain, the journal's phase files, the code in read-only.
 
 ## 3. READY: the lots the designer hands over
