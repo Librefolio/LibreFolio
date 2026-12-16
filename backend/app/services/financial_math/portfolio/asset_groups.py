@@ -30,20 +30,13 @@ from backend.app.services.financial_math.portfolio.contributions import (
     window_start,
 )
 from backend.app.services.financial_math.returns import cumulative_to_annualized, gain_loss_ratio, holding_day_change_percent, net_holding_return
-from backend.app.services.financial_math.weights import sum_or_none
+from backend.app.services.financial_math.weights import sum_absent_as_zero, sum_or_none
 
 _ZERO = Decimal("0")
 
 # From the most to the least reliable way a holding is valued: a group takes its least reliable member's, so the row
 # keeps the warning one of its brokers carries.
 _VALUATION_ORDER = ("MARKET_PRICE", "LAST_TRADE_PRICE", "ESTIMATED_AT_COST", "MISSING")
-
-
-def _sum_present(values: Iterable[Decimal | None]) -> Decimal | None:
-    """Σ of the values that are there, for the parts a row leaves None when it has none (realized, income, fees); None when
-    no member has any, as a row says it."""
-    present = [value for value in values if value]
-    return sum(present, _ZERO) if present else None
 
 
 def _earliest(days: Iterable[date_type | None]) -> date_type | None:
@@ -282,9 +275,10 @@ def group_contributions(members: Sequence[ContributionFacts], *, date_from: date
     end_value = sum_or_none(member.end_value for member in members)
     unrealized_delta = sum_or_none(member.unrealized_delta for member in members)
     period_pnl = sum_or_none(member.period_pnl for member in members)
-    realized = _sum_present(member.realized for member in members)
-    income = _sum_present(member.income for member in members)
-    fees = _sum_present(member.fees for member in members)
+    # Absent means none (a row leaves them None, never 0): zero in the sum, None when no member has any
+    realized = sum_absent_as_zero(member.realized for member in members)
+    income = sum_absent_as_zero(member.income for member in members)
+    fees = sum_absent_as_zero(member.fees for member in members)
     held_at_end = [member for member in members if member.held_at_end]
     end_cost = sum_or_none(member.end_cost for member in held_at_end) if held_at_end else None
     is_fully_sold = all(member.is_fully_sold for member in members)
