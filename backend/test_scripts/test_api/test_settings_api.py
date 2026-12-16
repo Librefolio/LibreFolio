@@ -578,8 +578,8 @@ class TestOnboardingProgressApi:
             item = resp.json()
             assert item["flow"] == "welcome"
             assert item["status"] == "completed"
-            assert set(item) == ONBOARDING_ITEM_KEYS | {"completed_at"}
-            assert item["completed_at"] is not None
+            assert set(item) == ONBOARDING_ITEM_KEYS
+            assert "completed_at" not in item, "CF-7b: the time stays in the database, off the wire"
             assert "skipped_at" not in item
             assert "steps" not in item
             assert item["update_available"] is False
@@ -611,8 +611,8 @@ class TestOnboardingProgressApi:
             item = resp.json()
             assert item["flow"] == "import_guide"
             assert item["status"] == "skipped"
-            assert set(item) == ONBOARDING_ITEM_KEYS | {"skipped_at"}
-            assert item["skipped_at"] is not None
+            assert set(item) == ONBOARDING_ITEM_KEYS
+            assert "skipped_at" not in item, "CF-7b: the time stays in the database, off the wire"
             assert "completed_at" not in item
             assert "steps" not in item
             persisted = await _get_onboarding_flows(client)
@@ -675,8 +675,8 @@ class TestOnboardingProgressApi:
                 assert tuple(step["step_id"] for step in first_item["steps"]) == ONBOARDING_STEPS["import_guide"]
                 first_steps = {step["step_id"]: step for step in first_item["steps"]}
                 assert first_steps["import.upload"]["status"] == "completed"
-                assert first_steps["import.upload"]["completed_at"] is not None
-                assert set(first_steps["import.upload"]) == ONBOARDING_STEP_ITEM_KEYS | {"completed_at"}
+                assert first_steps["import.upload"]["status"] == "completed"
+                assert set(first_steps["import.upload"]) == ONBOARDING_STEP_ITEM_KEYS
                 assert all(first_steps[step_id]["status"] == "pending" for step_id in ONBOARDING_STEPS["import_guide"] if step_id != "import.upload")
                 assert all(set(first_steps[step_id]) == ONBOARDING_STEP_ITEM_KEYS for step_id in ONBOARDING_STEPS["import_guide"] if step_id != "import.upload")
 
@@ -695,8 +695,8 @@ class TestOnboardingProgressApi:
                         assert item["status"] == "pending"
 
                 assert item["status"] == "completed"
-                assert set(item) == ONBOARDING_ITEM_KEYS | {"completed_at", "steps"}
-                assert item["completed_at"] is not None
+                assert set(item) == ONBOARDING_ITEM_KEYS | {"steps"}
+                assert "completed_at" not in item, "CF-7b: the time stays in the database, off the wire"
                 assert "skipped_at" not in item
                 terminal_steps = {step["step_id"]: step for step in item["steps"]}
                 assert terminal_steps["import.upload"]["status"] == "completed"
@@ -734,7 +734,7 @@ class TestOnboardingProgressApi:
 
                 assert item is not None
                 assert item["status"] == "skipped"
-                assert item["skipped_at"] is not None
+                assert "skipped_at" not in item, "CF-7b: the time stays in the database, off the wire"
                 assert "completed_at" not in item
                 assert {step["step_id"]: step["status"] for step in item["steps"]} == dict.fromkeys(ONBOARDING_STEPS["transaction_bulk_guide"], "skipped")
             finally:
@@ -784,7 +784,7 @@ class TestOnboardingProgressApi:
     @pytest.mark.asyncio
     async def test_skip_then_explicit_complete_transition_allowed(self, test_server):
         """ONB-006: replay-like skipped→completed explicit transition is allowed and
-        clears skipped_at (never both timestamps set)."""
+        clears skipped_at (never both timestamps set; the times are pinned by the service tests, off the wire since CF-7b)."""
         print_section("ONB-006: skip then explicit complete - Replay-like transition")
 
         async with httpx.AsyncClient() as client:
@@ -801,7 +801,7 @@ class TestOnboardingProgressApi:
             assert complete_resp.status_code == 200
             item = complete_resp.json()
             assert item["status"] == "completed"
-            assert item["completed_at"] is not None
+            assert "completed_at" not in item, "CF-7b: the time stays in the database, off the wire"
             assert "skipped_at" not in item
 
         print_success("✓ Explicit skip→complete transition applied")
@@ -883,7 +883,7 @@ class TestOnboardingWelcomeAtomicApi:
             item = resp.json()
             assert item["flow"] == "welcome"
             assert item["status"] == "completed"
-            assert item["completed_at"] is not None
+            assert "completed_at" not in item, "CF-7b: the time stays in the database, off the wire"
             assert "skipped_at" not in item
 
             settings_resp = await client.get(f"{API_BASE}/settings/user", timeout=TIMEOUT)
@@ -1016,8 +1016,8 @@ NO_SESSION_ANSWER = {"detail": "Not authenticated"}
 FORGED_SESSION_ANSWER = {"detail": "Session expired or invalid"}
 #: A protected route of this file's own: the reference for the answer every protected route gives.
 PROTECTED_REFERENCE = f"{API_BASE}/settings/user"
-#: Every field of a global setting, as GET /settings/global lists it.
-GLOBAL_SETTING_FIELDS = set(GlobalSettingRead.model_fields)
+#: Every field of a global setting, as GET /settings/global lists it: the model's, but those off the wire (CF-7b: updated_by).
+GLOBAL_SETTING_FIELDS = {name for name, field in GlobalSettingRead.model_fields.items() if not field.exclude}
 
 
 async def _get(url: str, headers: dict[str, str] | None = None) -> httpx.Response:

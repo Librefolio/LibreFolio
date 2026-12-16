@@ -172,6 +172,8 @@ head_archive = cases.head_archive
 older_archive = cases.older_archive
 
 API = "/api/v1/backup/restore"
+#: The report's fields a response carries: every field but those off the wire (CF-7b, ``Field(exclude=True)``).
+WIRE_REPORT_FIELDS = {name for name, field in RestoreStageReport.model_fields.items() if not field.exclude}
 UPLOAD = f"{API}/upload"
 STAGE = f"{API}/stage"
 STAGE_ITEM = f"{STAGE}/{{stage_id}}"
@@ -957,18 +959,20 @@ async def test_a_check_runs_on_a_copy_and_reports_what_a_restore_would_do(instan
     state = response.json()
     assert (state["stage_id"], state["status"], state["phase"], state["error_code"], state["created_at"]) == (stage_id, "done", None, None, first["created_at"]), f"done: {state}"
     report = state["report"]
-    assert report is not None and set(report) == set(RestoreStageReport.model_fields), f"a done check carries its report, every field: {report}"
-    assert (report["backup_app_version"], report["backup_origin"], report["backup_revision"]) == (cases.APP_VERSION, "cli", cases.HEAD), f"the backup, as its manifest says: {report}"
+    assert report is not None and set(report) == WIRE_REPORT_FIELDS, f"a done check carries its report, every field the page reads: {report}"
+    # CF-7b: the backup's origin and revisions and the broken-reference counts stay in the staged report, off the wire.
+    staged = read_report(root, stage_id)
+    assert report["backup_app_version"] == cases.APP_VERSION, f"the backup, as its manifest says: {report}"
+    assert (staged.backup.origin, staged.backup.alembic_revision) == ("cli", cases.HEAD), f"the backup, as its manifest says: {staged.backup}"
     assert moment(report["backup_created_at"]) == manifest.created_at, f"when it was made: {report['backup_created_at']}"
-    assert (report["app_version"], report["head_revision"]) == (cases.APP_VERSION, cases.HEAD), f"this LibreFolio: {report['app_version']}, {report['head_revision']}"
+    assert (report["app_version"], staged.head_revision) == (cases.APP_VERSION, cases.HEAD), f"this LibreFolio: {report['app_version']}, {staged.head_revision}"
     assert (report["action"], report["migrations"], report["post_migration_fixes"]) == ("same", [], []), f"at the head: nothing to upgrade: {report['action']}, {report['migrations']}"
     assert report["tables"] == {name: {"before": rows, "after": rows} for name, rows in manifest.database.tables.items()}, f"every table, its rows unchanged: {report['tables']}"
     sizes = (report["files"], report["files_size"], report["database_size"], report["instance_key_included"])
     assert sizes == (len(cases.FILES), sum(map(len, cases.FILES.values())), manifest.files[0].size, False), f"the files and the database: {sizes}"
-    assert (report["foreign_key_violations_before"], report["foreign_key_violations_after"]) == (0, 0), "no broken reference"
+    assert (staged.foreign_key_violations_before, staged.foreign_key_violations_after) == (0, 0), "no broken reference"
     verdict = (report["administrators"], report["warnings"], report["blockers"], report["restorable"])
     assert verdict == (cases.ADMINISTRATORS, as_read_by_admin(), [], True), f"the administrators one signs in with afterwards; nothing to warn but the accounts, nothing blocking: {verdict}"
-    staged = read_report(root, stage_id)
     expires = moment(report["expires_at"])
     assert expires == staged.expires_at, f"the copy expires when staging says: {expires} != {staged.expires_at}"
     assert moment(state["created_at"]) <= expires - STAGE_LIFETIME <= moment(state["finished_at"]), "24 hours after the check, which ran between its creation and its end"
@@ -998,12 +1002,13 @@ async def test_an_older_backup_reports_its_upgrade_its_migrations_and_its_warnin
     state = await ended(older_archive.path.read_bytes())
     report = state["report"]
     assert state["status"] == "done" and report is not None, f"done, with its report: {state}"
-    assert (report["action"], report["backup_revision"], report["head_revision"]) == ("upgrade", cases.OLDER, cases.HEAD), f"an upgrade, from {cases.OLDER}: {report['action']}"
+    staged = read_report(instance.root, state["stage_id"])
+    assert (report["action"], staged.backup.alembic_revision, staged.head_revision) == ("upgrade", cases.OLDER, cases.HEAD), f"an upgrade, from {cases.OLDER}: {report['action']}"
     assert report["migrations"] == [{"revision": migration.revision, "message": migration.message} for migration in cases.AFTER_OLDER], f"the migrations after the backup's revision, oldest first: {report['migrations']}"
     assert (report["warnings"], report["blockers"], report["restorable"]) == (as_read_by_admin("rows_changed", "foreign_key_violations_added"), [], True), f"warned, not blocked: {report['warnings']}"
-    counts = (report["foreign_key_violations_before"], report["foreign_key_violations_after"], report["tables"]["user_settings"])
+    counts = (staged.foreign_key_violations_before, staged.foreign_key_violations_after, report["tables"]["user_settings"])
     assert counts == (0, 1, {"before": 0, "after": 1}), f"the broken reference the upgrade added: {counts}"
-    assert report["post_migration_fixes"] == read_report(instance.root, state["stage_id"]).post_migration_fixes, "the post-migration fixes, as staging reports them"
+    assert report["post_migration_fixes"] == staged.post_migration_fixes, "the post-migration fixes, as staging reports them"
 
 
 @pytest.mark.asyncio

@@ -350,7 +350,8 @@ class TestFileStorage:
             data = response.json()
             assert data["preview_type"] == "table"
             assert data["filename"] == "preview.csv"
-            assert data["csv_delimiter"] == ","
+            # CF-7b: the delimiter is off the wire; the row split on "," below is what it decided.
+            assert "csv_delimiter" not in data
             assert data["table_rows"][1] == ["2025-01-01", "DEPOSIT", "0", "1000.00", "EUR", "Test deposit"]
             assert "download=false" in data["source_url"]
 
