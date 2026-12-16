@@ -33,6 +33,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Cupones en el perfil de un bono**: la tarjeta «Cupones» muestra el próximo cupón (su día y los días que faltan), la regla del título, un gráfico del tipo y de los cupones y la tabla de los días de pago por 100 de nominal, desde el inicio del periodo de la página hasta el vencimiento. Un clic en un cupón del gráfico elige su fila, y un clic en una fila elige su cupón; sin datos suficientes, la tarjeta dice qué falta y abre «Editar los datos».
 - **Clasificación en el tiempo**: la tarjeta Clasificación tiene un panel «Versiones en el tiempo», y un selector «‹ datos al … ›» sustituye al desplegable para pasar de una versión a otra.
+- **«Cierto desde» y «Corregir» en el perfil del activo**: un valor escrito a mano en «Editar los datos» puede decir desde qué día es cierto (no posterior a hoy), y el historial y la cartera lo leen desde ese día. En el historial de un dato, el menú de una fila tiene «Corregir», que cambia su valor o su día; una fila leída de una fuente queda como está, y la corrección se escribe a su lado, ese día. Una fuente que repite un valor escrito a mano se anota «Confirmado por …».
+- **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
 
 #### 📉 Análisis de riesgos
 

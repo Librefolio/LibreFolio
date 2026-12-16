@@ -23,6 +23,7 @@ schemas are in ``backend/app/schemas/prices.py``.
 # Postpones evaluation of type hints to improve imports and performance. Also avoid circular import issues.
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
 from typing import Any, Dict, List, Optional
 
@@ -77,6 +78,7 @@ class FAAssetCreateItem(StrictModel):
     # the sectors are its voices (the old ``classification_params`` is refused since D7a)
     enrichers: Optional[Dict[str, FAEnricherBinding]] = Field(None, description="Enricher code → binding; the order of the keys is the priority")
     profile: Optional[Dict[str, Any]] = Field(None, description="Profile voice → value written by hand (null: left empty on purpose)")
+    profile_since: Optional[Dict[str, date]] = Field(None, description="Profile voice → the day the value written by hand is true from (not in the future; only for a voice of profile given by hand, never one taken from a source); a voice without a day takes today")
 
     # Identifier fields (one per IdentifierType) - optional
     identifier_isin: Optional[str] = Field(None, max_length=12, description="ISIN code (12 chars)")
@@ -309,6 +311,7 @@ class FAAssetPatchItem(StrictModel):
     quote_base_quantity: Optional[int] = Field(None, description="Update quote base quantity")
     enrichers: Optional[Dict[str, FAEnricherBinding]] = Field(None, description="Replace the enricher bindings (code → binding, the order is the priority); null or {} clears them; absent = unchanged")
     profile: Optional[Dict[str, Any]] = Field(None, description="Profile voices written by hand: a value writes it, null leaves it empty on purpose, an absent voice is untouched")
+    profile_since: Optional[Dict[str, date]] = Field(None, description="Profile voice → the day the value written by hand is true from (not in the future; only for a voice of profile given by hand, never one taken from a source); a voice without a day takes today")
     active: Optional[bool] = Field(None, description="Update active status")
     is_benchmark: Optional[bool] = Field(None, description="Update benchmark availability")
     user_url: Optional[str] = Field(None, description="Update user-defined URL (None = clear)")
@@ -398,6 +401,7 @@ class FAAssetPatchCode(StrEnum):
     PATCH_FAILED = "patchFailed"
     PROFILE_VALUE_INVALID = "profileValueInvalid"
     PROFILE_SOURCE_CHANGED = "profileSourceChanged"
+    PROFILE_SINCE_INVALID = "profileSinceInvalid"
 
 
 class FAAssetPatchIssue(StrictModel):
@@ -407,7 +411,7 @@ class FAAssetPatchIssue(StrictModel):
     index: int = Field(..., ge=0, description="Position of the item in the request list")
     code: FAAssetPatchCode = Field(..., description="Code the frontend translates")
     message: str = Field(..., description="English description, for logs and API clients")
-    params: Optional[Dict[str, Any]] = Field(None, description="Values for the translated message (indexWithTransactions: tx_count; assetNameTaken: name; assetFamilyChange: from, to)")
+    params: Optional[Dict[str, Any]] = Field(None, description="Values for the translated message (indexWithTransactions: tx_count; assetNameTaken: name; assetFamilyChange: from, to; profileSinceInvalid: voice, reason = future | no_value | from_source)")
     field: Optional[str] = Field(None, description="Patch field that caused it (e.g. 'asset_type'), None when the whole item is concerned")
 
 

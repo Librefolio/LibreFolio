@@ -1,10 +1,11 @@
-"""Asset profile endpoints (``/assets/profile``, plan 68 §3.5): read it, its catalogue, forget rows; ask the enrichers.
+"""Asset profile endpoints (``/assets/profile``, plan 68 §3.5): read it, its catalogue, forget or correct rows; ask the enrichers.
 
 The profile is written through ``POST`` and ``PATCH /assets`` (one door to write). Here:
 
 - ``query`` reads voices as steps in a date range, and a page of changes (D1);
 - ``catalogue`` lists the voices, for the forms (D1);
 - ``DELETE`` forgets rows («Dimentica»), all or nothing, guarded by the ``as_of`` of the read the page shows (D1);
+- ``PATCH`` corrects a row («Correggi»): its value, the day it is true from, or both, with the same guard (PF-M1);
 - ``ask`` reads the enrichers without saving, ``refresh`` («Aggiorna») saves as the weekly read does (B5a).
 """
 
@@ -26,6 +27,9 @@ from backend.app.schemas.assets.profile import (
     FAProfileCatalogueResponse,
     FAProfileChange,
     FAProfileChangesPage,
+    FAProfileCorrectItem,
+    FAProfileCorrectResponse,
+    FAProfileCorrectResult,
     FAProfileForgetItem,
     FAProfileForgetResponse,
     FAProfileForgetResult,
@@ -37,9 +41,9 @@ from backend.app.schemas.assets.profile import (
     FAProfileRefreshResult,
     FAProfileStepPoint,
 )
-from backend.app.services.assets.profile.catalogue import CATALOGUE
+from backend.app.services.assets.profile.catalogue import CATALOGUE, ProfileValueError
 from backend.app.services.assets.profile.freshness import VoiceFreshness, holding_now, voice_freshness
-from backend.app.services.assets.profile.store import CHANGES_PAGE_SIZE, ProfileChangesPage, ProfileStep, ProfileUpdatesNewer, ProfileUpdatesNotFound, forget_updates, profile_today, read_steps, recent_changes
+from backend.app.services.assets.profile.store import CHANGES_PAGE_SIZE, KEEP, ProfileChangesPage, ProfileStep, ProfileStoreError, ProfileUpdatesNewer, ProfileUpdatesNotFound, correct_update, forget_updates, profile_today, read_steps, recent_changes
 from backend.app.services.enrichers.bindings import load_enrichers
 from backend.app.services.enrichers.refresh import ReadOutcome, refresh_assets
 from backend.app.services.enrichers.refresh import ask_profile as read_and_merge
@@ -56,6 +60,10 @@ PROFILE_VOICE_UNKNOWN = "PROFILE_VOICE_UNKNOWN"
 PROFILE_UPDATES_NOT_FOUND = "PROFILE_UPDATES_NOT_FOUND"
 #: Rows asked to be forgotten that were written after the read the page shows (409: the page reloads).
 PROFILE_UPDATES_NEWER = "PROFILE_UPDATES_NEWER"
+#: The day a corrected value is true from is in the future (422).
+PROFILE_SINCE_INVALID = "PROFILE_SINCE_INVALID"
+#: The value of a correction is one the voice refuses (422).
+PROFILE_VALUE_INVALID = "PROFILE_VALUE_INVALID"
 
 
 def _read_outcome(outcome: ReadOutcome) -> FAProfileReadOutcome:
@@ -216,6 +224,42 @@ async def query_profile(items: List[FAProfileQueryItem], session: AsyncSession =
             changes = await _changes_page(session, page, item.changes.page, CHANGES_PAGE_SIZE)
         results.append(FAProfileQueryResult(asset_id=item.asset_id, voices=voices, changes=changes))
     return FAProfileQueryResponse(as_of=as_of, items=results)
+
+
+@profile_router.patch("/profile", response_model=FAProfileCorrectResponse, tags=["FA Profile"])
+async def correct_profile(items: List[FAProfileCorrectItem], session: AsyncSession = Depends(get_session_generator), current_user: User = Depends(get_current_user)) -> FAProfileCorrectResponse:
+    """«Correggi»: change the value of a row, the day it is true from, or both; the answer says the row the value is in now.
+
+    A row by hand (or from before the profile) is corrected in place, in the user's name; a new day writes it again, so it
+    is the last one of its day (its id changes). A row of a source is never touched: a row by hand is written beside it,
+    the same day (or the day given). All or nothing over the whole request, with the guard of ``DELETE``: a row that is not
+    its asset's (404 ``PROFILE_UPDATES_NOT_FOUND``) or written after the item's ``as_of`` (409 ``PROFILE_UPDATES_NEWER``:
+    the page reloads); a day in the future (422 ``PROFILE_SINCE_INVALID``); a value the voice refuses (422
+    ``PROFILE_VALUE_INVALID``). At most ``MAX_BULK_WRITE_ITEMS`` items (422 ``bulk_too_many_items``).
+    """
+    if len(items) > MAX_BULK_WRITE_ITEMS:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=bulk_too_many_items_detail(len(items), MAX_BULK_WRITE_ITEMS))
+    await session.commit()  # the login check's read transaction: the write below must not upgrade a stale snapshot
+    results: List[FAProfileCorrectResult] = []
+    today = await profile_today(session)
+    current_item: FAProfileCorrectItem | None = None
+    try:
+        for item in items:
+            current_item = item
+            row = await correct_update(session, item.asset_id, item.update_id, value=item.value if "value" in item.model_fields_set else KEEP, since=item.since, user_id=current_user.id, today=today, as_of=item.as_of)
+            results.append(FAProfileCorrectResult(asset_id=item.asset_id, update_id=item.update_id, row_id=row.id, read_on=row.read_on, source=row.source))
+    except (ProfileUpdatesNotFound, ProfileUpdatesNewer) as error:
+        await session.rollback()
+        newer = isinstance(error, ProfileUpdatesNewer)
+        detail = {"error_code": PROFILE_UPDATES_NEWER if newer else PROFILE_UPDATES_NOT_FOUND, "message": str(error), "asset_id": error.asset_id, "update_ids": list(error.update_ids)}
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT if newer else status.HTTP_404_NOT_FOUND, detail=detail) from error
+    except (ProfileStoreError, ProfileValueError) as error:
+        await session.rollback()
+        is_value = isinstance(error, ProfileValueError)
+        detail = {"error_code": PROFILE_VALUE_INVALID if is_value else PROFILE_SINCE_INVALID, "message": error.reason if is_value else str(error), "asset_id": current_item.asset_id if current_item else None, "update_ids": [current_item.update_id] if current_item else []}
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=detail) from error
+    await session.commit()
+    return FAProfileCorrectResponse(results=results, success_count=len(results))
 
 
 @profile_router.delete("/profile", response_model=FAProfileForgetResponse, tags=["FA Profile"])
