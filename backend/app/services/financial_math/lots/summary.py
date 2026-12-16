@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from backend.app.services.financial_math.fifo.models import FifoLot, LotState
 from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
+from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.returns import cumulative_to_annualized, price_return
 from backend.app.services.financial_math.valuation import compute_holding_value
 
@@ -96,7 +97,8 @@ def lot_summary_figures(
 
     With a market price the open quantity is valued at it (``MARKET_PRICE``); without one, in estimated mode, an open
     LONG lot is valued at its residual cost and its market P&L is 0 (``ESTIMATED_AT_COST``). Total P&L = market P&L +
-    realized + income; net = total − fees − taxes; the returns divide by the lot's cost, and the net return is annualized
+    realized + income, a market P&L below ``native_cash.CONVERSION_DUST`` being 0 (the rest of the closures'
+    divisions); net = total − fees − taxes; the returns divide by the lot's cost, and the net return is annualized
     over the lot's life (to its closing date, else to ``analysis_end``).
 
     EX-L1: a lot whose cost is not known (``LotCostBasis.UNKNOWN``) keeps its value and has no P&L and no ratio; a free
@@ -113,6 +115,10 @@ def lot_summary_figures(
                 pnl = None  # a LONG lot's P&L needs its cost; its value does not
         if pnl is not None and realized_pnl is not None:
             market_pnl = pnl - realized_pnl
+            if abs(market_pnl) < CONVERSION_DUST:
+                # The rest of the closures' Decimal divisions (each closes cost × qty / original qty), ±1e-26 on a lot
+                # whose unrealized result is nil: 0, never a figure the export carries to the prompt (EX-T).
+                market_pnl = _ZERO
         relative_return = price_return(reference_unit_price, latest_market_price)
     elif estimated_mode and lot.direction == "LONG" and lot.original_quantity != 0 and original_cost is not None:
         value_source = "ESTIMATED_AT_COST"
