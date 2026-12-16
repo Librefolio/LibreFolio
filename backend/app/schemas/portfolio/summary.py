@@ -184,11 +184,13 @@ class BrokerBreakdown(StrictModel):
 
 
 class HoldingGroupGainLoss(StrictModel):
-    """Unrealized gain or loss of a group of holdings: one broker's, or one asset type's at one broker; with group_by=asset,
-    one asset type's over every broker (broker_id None)."""
+    """Value, NAV weight and unrealized gain or loss of a group of holdings: one broker's, or one asset type's at one
+    broker; with group_by=asset, one asset type's over every broker (broker_id None)."""
 
     broker_id: Optional[int] = Field(None, description="The broker of the group; None for an asset type over every broker (group_by=asset)")
     asset_type: Optional[str] = Field(None, description="Asset type of the group, as the holdings report it; None for the broker's whole group")
+    current_value: Optional[Currency] = Field(None, description="Sum of current_value over the group's holdings with a known value, as the NAV counts them; None when none has one")
+    nav_weight_percent: Optional[SafeDecimal] = Field(None, description="current_value / NAV × 100, rounded to 0.01, as a holding's nav_weight_percent; None without a value or on a NAV at or below zero")
     gain_loss: Optional[Currency] = Field(None, description="Sum of gain_loss over the group's holdings whose current_value and gain_loss are both known; None when none is")
     gain_loss_percent: Optional[SafeDecimal] = Field(
         None,
