@@ -46,8 +46,8 @@ from backend.app.schemas.risk.outputs import (
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskHistoricalReplayAudit, RiskHistoricalReplayExcludedAsset, RiskHistoricalReplayProxyAsset, RiskResultMetadata
 from backend.app.schemas.risk.scenarios import (
     RISK_SCENARIO_OFFICIAL_LANGUAGES,
-    RiskHistoricalReplayScenario,
-    RiskHypotheticalShockScenario,
+    RiskHistoricalReplayScenarioFile,
+    RiskHypotheticalShockScenarioFile,
     RiskScenarioDimension,
     RiskScenarioLocalizedText,
     RiskScenarioMissingHistoryPolicy,
@@ -660,7 +660,7 @@ def test_risk_result_contract_enforces_status_and_var_tail_ordering():
 
 
 def test_risk_scenario_schemas_keep_localization_and_tags_typed():
-    scenario = RiskHistoricalReplayScenario.model_validate(
+    scenario = RiskHistoricalReplayScenarioFile.model_validate(
         {
             "schema_version": 1,
             "id": "host_replay",
@@ -680,7 +680,7 @@ def test_risk_scenario_schemas_keep_localization_and_tags_typed():
     assert RiskScenarioLocalizedText.model_validate({"es": "Solo español"}).resolve("de") == "Solo español"
 
     with pytest.raises(ValidationError, match="lowercase ASCII"):
-        RiskHistoricalReplayScenario.model_validate(
+        RiskHistoricalReplayScenarioFile.model_validate(
             {
                 **scenario.model_dump(mode="json"),
                 "tags": ["Not_Canonical"],
@@ -703,9 +703,9 @@ def test_hypothetical_scenario_requires_other_for_sector_and_geography():
     }
 
     with pytest.raises(ValidationError, match="require an Other bucket"):
-        RiskHypotheticalShockScenario.model_validate(payload)
+        RiskHypotheticalShockScenarioFile.model_validate(payload)
 
-    scenario = RiskHypotheticalShockScenario.model_validate(
+    scenario = RiskHypotheticalShockScenarioFile.model_validate(
         {
             **payload,
             "defaults": {
@@ -2112,9 +2112,13 @@ def test_var_outputs_state_the_observations_their_calendar_horizon_compounded(mo
 @pytest.mark.parametrize(("model", "payload"), _var_outputs())
 def test_var_outputs_require_at_least_one_horizon_observation(model, payload):
     missing = {key: value for key, value in payload.items() if key != "horizon_observations"}
-    with pytest.raises(ValidationError) as absent:
-        model(**missing)
-    assert [(error["loc"], error["type"]) for error in absent.value.errors()] == [(("horizon_observations",), "missing")]
+    if model is RiskVarCvarOutput:
+        with pytest.raises(ValidationError) as absent:
+            model(**missing)
+        assert [(error["loc"], error["type"]) for error in absent.value.errors()] == [(("horizon_observations",), "missing")]
+    else:
+        # CF-7a-bis: off the wire on the set's output, so it reads back without it; the analytic always sets it.
+        assert model(**missing).horizon_observations is None
 
     for invalid in (0, -21):
         with pytest.raises(ValidationError) as below:
