@@ -99,11 +99,16 @@ CF5B_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
     DepositHistorySeries: ("missing_fx_pairs",),
     PositionSeriesPoint: ("base", "cost_basis", "valuation_source"),
     PositionSeries: ("first_date", "held_at_end", "held_at_start", "last_date"),
-    PositionsSeriesResponse: ("date_from", "date_to", "missing_fx_pairs"),
+    PositionsSeriesResponse: ("missing_fx_pairs",),
     LotValueHistoryPoint: ("net_pnl",),
     LotReturnHistoryPoint: ("reference_price_source",),
     LotsMethodAnalysis: ("asset_orphan_fees", "asset_orphan_income", "asset_orphan_taxes", "economic_allocation_groups"),
-    LotsAnalysisMetadata: ("generated_at", "requested_date_from", "requested_date_to", "reward_allocation"),
+    LotsAnalysisMetadata: ("requested_date_from", "requested_date_to", "reward_allocation"),
+}
+# CF-7a-bis: off the wire since CF-5b, and nothing in the process read them: they left the model.
+CF5B_FIELDS_REMOVED: dict[type, tuple[str, ...]] = {
+    PositionsSeriesResponse: ("date_from", "date_to"),
+    LotsAnalysisMetadata: ("generated_at",),
 }
 
 # Only ever inside `economic_allocation_groups`, which leaves: no route reaches them any more.
@@ -202,22 +207,25 @@ def test_the_history_series_and_lots_contract_publishes_no_field_without_a_reade
     reachable = _reachable_schemas(document)
 
     inventory = [(model, field) for model, fields in CF5B_FIELDS_OFF_THE_WIRE.items() for field in fields]
-    assert len(inventory) == 31
+    assert len(inventory) == 28
     for model, field in inventory:
         assert field in model.model_fields, (model.__name__, field)
         published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
         assert field not in published, (model.__name__, field)
+    for model, fields in CF5B_FIELDS_REMOVED.items():
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert not set(fields) & (set(model.model_fields) | set(published)), (model.__name__, fields)
     assert not {model.__name__ for model in CF5B_UNREACHABLE} & reachable
     for model, fields in CF5B_FIELDS_KEPT.items():
         assert model.__name__ in reachable, model.__name__
         assert set(fields) <= set(components[model.__name__]["properties"]), (model.__name__, set(fields) - set(components[model.__name__]["properties"]))
 
 
-def test_a_positions_series_answer_keeps_its_window_on_the_object_only():
-    """The window is required on the object, which the service builds; the answer leaves it out, with the raw pairs."""
+def test_a_positions_series_answer_keeps_its_raw_pairs_on_the_object_only():
+    """The answer's window is `range` alone (CF-7a-bis took the two echoes off the model); the raw pairs stay on the object."""
     point = PositionSeriesPoint(date=date(2026, 3, 2), through=date(2026, 3, 2), quantity=Decimal("2"), market_value=Decimal("20"), cost_basis=Decimal("18"), pnl=Decimal("2"), base=Decimal("18"), pnl_percent=Decimal("0.1111"), valuation_source="MARKET_PRICE")
     window = DateSpan(start=date(2026, 3, 1), end=date(2026, 3, 2))
-    response = PositionsSeriesResponse(currency="EUR", date_from=window.start, date_to=window.end, range=window, missing_fx_pairs=["EUR/USD"])
+    response = PositionsSeriesResponse(currency="EUR", range=window, missing_fx_pairs=["EUR/USD"])
 
     wire_point = point.model_dump(mode="json")
     wire = response.model_dump(mode="json")
@@ -226,7 +234,7 @@ def test_a_positions_series_answer_keeps_its_window_on_the_object_only():
     assert (wire_point["quantity"], wire_point["pnl"]) == ("2", "2")
     assert not {"date_from", "date_to", "missing_fx_pairs"} & set(wire), wire
     assert wire["range"] == {"start": "2026-03-01", "end": "2026-03-02"}
-    assert (point.cost_basis, response.date_from, response.missing_fx_pairs) == (Decimal("18"), date(2026, 3, 1), ["EUR/USD"])
+    assert (point.cost_basis, response.missing_fx_pairs) == (Decimal("18"), ["EUR/USD"])
 
 
 # CF-5b, part B: no client asks for these three analyses (the panel reads EVENT_HISTORY and MARKET_PRICE_HISTORY), so

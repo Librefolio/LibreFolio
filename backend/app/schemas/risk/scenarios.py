@@ -152,10 +152,12 @@ class RiskHypotheticalShockLimits(StrictModel):
 
 
 class RiskScenarioBase(StrictModel):
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION] = Field(exclude=True)
+    # A scenario as the catalogue answers it. Its YAML file also carries `schema_version` (and, for a hypothetical
+    # shock, `allowed_dimensions`): only the file models below hold them (CF-7a-bis, B1). A comment, not a docstring:
+    # the docstring would become the published schema's description.
     id: str = Field(..., min_length=1, max_length=80)
     kind: RiskScenarioKind
+    # CF-6a: no client reads the `exclude=True` fields of a scenario, so they stay in memory for the backend and off the wire.
     tags: List[str] = Field(default_factory=list, max_length=12, exclude=True)
     name: RiskScenarioLocalizedText
     description: RiskScenarioLocalizedText
@@ -196,11 +198,33 @@ class RiskHistoricalReplayScenario(RiskScenarioBase):
 
 class RiskHypotheticalShockScenario(RiskScenarioBase):
     kind: Literal[RiskScenarioKind.HYPOTHETICAL_SHOCK] = Field(json_schema_extra={"enum": ["hypothetical_shock"]})
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    allowed_dimensions: List[RiskScenarioDimension] = Field(..., min_length=1, max_length=3, exclude=True)
     defaults: RiskHypotheticalShockDefaults
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
     editable: RiskHypotheticalShockEditable = Field(default_factory=RiskHypotheticalShockEditable, exclude=True)
     limits: RiskHypotheticalShockLimits = Field(default_factory=RiskHypotheticalShockLimits, exclude=True)
+
+
+RiskScenarioDefinition = Annotated[
+    Union[
+        RiskHistoricalReplayScenario,
+        RiskHypotheticalShockScenario,
+    ],
+    Field(discriminator="kind"),
+]
+
+
+class RiskHistoricalReplayScenarioFile(RiskHistoricalReplayScenario):
+    """A historical replay as its YAML file declares it: the catalogue's model plus the file's format version."""
+
+    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION]
+
+
+class RiskHypotheticalShockScenarioFile(RiskHypotheticalShockScenario):
+    """A hypothetical shock as its YAML file declares it: the catalogue's model plus the format version and the
+    dimensions the shock may be applied on, which the file's checks read."""
+
+    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION]
+    allowed_dimensions: List[RiskScenarioDimension] = Field(..., min_length=1, max_length=3)
 
     @field_validator("allowed_dimensions")
     @classmethod
@@ -210,7 +234,7 @@ class RiskHypotheticalShockScenario(RiskScenarioBase):
         return value
 
     @model_validator(mode="after")
-    def validate_hypothetical_defaults(self) -> RiskHypotheticalShockScenario:
+    def validate_hypothetical_defaults(self) -> RiskHypotheticalShockScenarioFile:
         if self.defaults.dimension not in self.allowed_dimensions:
             raise ValueError("default dimension must be listed in allowed_dimensions")
         if any(dimension in {RiskScenarioDimension.SECTOR, RiskScenarioDimension.GEOGRAPHY} for dimension in self.allowed_dimensions) and "Other" not in self.defaults.bucket_shocks:
@@ -225,35 +249,39 @@ class RiskHypotheticalShockScenario(RiskScenarioBase):
         return self
 
 
-RiskScenarioDefinition = Annotated[
+#: A scenario as its YAML file declares it; the catalogue answers its projection, a :data:`RiskScenarioDefinition`.
+RiskScenarioFileDefinition = Annotated[
     Union[
-        RiskHistoricalReplayScenario,
-        RiskHypotheticalShockScenario,
+        RiskHistoricalReplayScenarioFile,
+        RiskHypotheticalShockScenarioFile,
     ],
     Field(discriminator="kind"),
 ]
 
 
 class RiskScenarioCatalogEntry(StrictModel):
+    # CF-7a-bis: the YAML file's path is the loaded catalogue's (`LoadedRiskScenarioEntry.source_file`), not the answer's.
     source: RiskScenarioSource
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    source_file: str = Field(exclude=True)
     scenario: RiskScenarioDefinition
 
 
 class RiskScenarioCatalogWarning(StrictModel):
+    # CF-7a-bis: the rejected file's path is the loaded catalogue's (`RiskScenarioCatalogFileWarning`), not the answer's.
     code: str = Field(..., min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    source_file: str = Field(exclude=True)
     message: str
 
 
+class RiskScenarioCatalogFileWarning(RiskScenarioCatalogWarning):
+    """A warning as the loaded catalogue holds it: the answer's model plus the path of the file it is about."""
+
+    source_file: str
+
+
 class RiskGeographyGroupDefinition(StrictModel):
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION] = Field(exclude=True)
+    # A geography group as the catalogue answers it: its id and name. Its file's format version and member countries
+    # are the file model's (`RiskGeographyGroupFile`, CF-7a-bis, B1); the backend reads the members from there.
     id: str = Field(..., min_length=1, max_length=80)
     name: RiskScenarioLocalizedText
-    members: List[str] = Field(..., min_length=1, max_length=300, exclude=True)
 
     @field_validator("id")
     @classmethod
@@ -261,6 +289,14 @@ class RiskGeographyGroupDefinition(StrictModel):
         if value != value.strip() or value != value.lower() or not _SLUG_PATTERN.fullmatch(value):
             raise ValueError("geography group id must be a lowercase ASCII snake-case slug")
         return value
+
+
+class RiskGeographyGroupFile(RiskGeographyGroupDefinition):
+    """A geography group as its YAML file declares it: the catalogue's model plus the format version and the member
+    countries (ISO-3166 alpha-3)."""
+
+    schema_version: Literal[RISK_SCENARIO_SCHEMA_VERSION]
+    members: List[str] = Field(..., min_length=1, max_length=300)
 
     @field_validator("members")
     @classmethod
@@ -291,8 +327,7 @@ class RiskScenarioCatalogStatus(StrictModel):
 class RiskScenarioCatalogResponse(StrictModel):
     items: List[RiskScenarioCatalogEntry] = Field(default_factory=list)
     geography_groups: List[RiskGeographyGroupDefinition] = Field(default_factory=list)
-    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    status: RiskScenarioCatalogStatus = Field(exclude=True)
+    # CF-7a-bis: the load status is the loaded catalogue's (`LoadedRiskScenarioCatalog.status`), not the answer's.
     warnings: List[RiskScenarioCatalogWarning] = Field(default_factory=list)
 
 
@@ -300,14 +335,19 @@ __all__ = [
     "RISK_SCENARIO_OFFICIAL_LANGUAGES",
     "RISK_SCENARIO_SCHEMA_VERSION",
     "RiskGeographyGroupDefinition",
+    "RiskGeographyGroupFile",
     "RiskHistoricalReplayScenario",
+    "RiskHistoricalReplayScenarioFile",
     "RiskHypotheticalShockScenario",
+    "RiskHypotheticalShockScenarioFile",
     "RiskScenarioCatalogEntry",
+    "RiskScenarioCatalogFileWarning",
     "RiskScenarioCatalogResponse",
     "RiskScenarioCatalogStatus",
     "RiskScenarioCatalogWarning",
     "RiskScenarioDefinition",
     "RiskScenarioDimension",
+    "RiskScenarioFileDefinition",
     "RiskScenarioKind",
     "RiskScenarioLocalizedText",
     "RiskScenarioMissingHistoryPolicy",

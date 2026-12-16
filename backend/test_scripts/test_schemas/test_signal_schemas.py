@@ -33,6 +33,7 @@ from backend.app.schemas.signals.inputs import (
     SignalValueSource,
     SignalWarmupMetadata,
     SignalWarmupRequirement,
+    SignalWarmupRequirementSummary,
 )
 from backend.app.schemas.signals.outputs import (
     SignalAreaSeries,
@@ -1508,7 +1509,7 @@ def _raw_availability(
 def _raw_warmup(complete: bool = True) -> _RawPayload:
     # complete=False need NOT imply used_points < total_points in the baseline.
     return {
-        "requirement": {"minimum_points": 2, "stabilization_points": 1, "total_points": 3},
+        "requirement": {"minimum_points": 2, "total_points": 3},
         "loaded_points": 3,
         "used_points": 3,
         "complete": complete,
@@ -2004,7 +2005,7 @@ class TestResultRawBoundaries:
         payload = _raw_result()
         payload["availability"]["required_points"] = 0
         payload["warmup"].update(
-            requirement={"minimum_points": 0, "stabilization_points": 0, "total_points": 0},
+            requirement={"minimum_points": 0, "total_points": 0},
             loaded_points=0,
             used_points=0,
         )
@@ -2404,6 +2405,20 @@ def test_result_risk_metadata_and_warmup_details_leave_the_wire():
     assert {"used_points"} <= set(wire["warmup"]) and {"minimum_points", "total_points"} <= set(wire["warmup"]["requirement"])
 
 
+def test_a_result_answers_the_plugin_requirement_by_its_two_counts_and_reads_back():
+    """CF-7a-bis, B1: the planner's fields are the plugin's model only; the answer's warm-up has no such field, and its
+    wire form reads back into the same model."""
+    warmup = make_warmup()
+
+    assert type(warmup.requirement) is SignalWarmupRequirementSummary
+    assert set(SignalWarmupRequirementSummary.model_fields) == {"minimum_points", "total_points"}
+    assert (warmup.requirement.minimum_points, warmup.requirement.total_points) == (2, 3)
+    assert SignalWarmupMetadata.model_validate(warmup.model_dump(mode="json")).requirement == warmup.requirement
+    # The plugin's model keeps every field required, on the object.
+    with pytest.raises(ValidationError):
+        SignalWarmupRequirement(minimum_points=2, total_points=3)
+
+
 def test_service_rebuild_keeps_what_left_the_wire():
 
     result = _cf7a_risk_result()
@@ -2412,7 +2427,7 @@ def test_service_rebuild_keeps_what_left_the_wire():
 
     assert changed.risk_metadata == result.risk_metadata
     assert changed.warmup is not None and changed.warmup.loaded_points == result.warmup.loaded_points
-    assert changed.warmup.requirement.stabilization_points == result.warmup.requirement.stabilization_points
+    assert changed.warmup.requirement == result.warmup.requirement
     assert changed.warnings[-1] == warning
     with pytest.raises(ValidationError, match="must be provided together"):
         rebuilt(result, data_quality=None)
@@ -2423,7 +2438,7 @@ def test_service_rebuild_keeps_what_left_the_wire():
     [
         (SignalResult, CF7A_RESULT_REMOVED),
         (SignalWarmupMetadata, CF7A_WARMUP_REMOVED),
-        (SignalWarmupRequirement, CF7A_REQUIREMENT_REMOVED),
+        (SignalWarmupRequirementSummary, CF7A_REQUIREMENT_REMOVED),
         (SignalAvailability, {"domain_compatible", "can_compute", "warmup_complete", "partial_coverage_used"}),
         (SignalInputCoverage, {"contiguous_points", "observed_points", "backfilled_points", "internal_gap_count", "event_type_counts", "last_available_date"}),
     ],

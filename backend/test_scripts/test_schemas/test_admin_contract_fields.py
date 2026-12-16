@@ -48,6 +48,9 @@ OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
     EmailInstanceConfig: ("available",),
     PriceRefreshResponse: ("reason", "job", "since", "last_finished_at"),
     FilePreviewResponse: ("csv_delimiter",),
+}
+# CF-7a-bis: off the wire since CF-7b, and nothing in the process read it: it left the model.
+REMOVED: dict[type, tuple[str, ...]] = {
     CurrencyListResponse: ("language",),
 }
 KEPT: dict[type, tuple[str, ...]] = {
@@ -99,6 +102,14 @@ def test_the_fields_nobody_reads_are_not_in_the_document(components):
         published = _published(components, model)
         for field in fields:
             assert field in model.model_fields, (model.__name__, field)
+            assert field not in published, (model.__name__, field)
+
+
+def test_the_removed_fields_are_neither_in_the_model_nor_in_the_document(components):
+    for model, fields in REMOVED.items():
+        published = _published(components, model)
+        for field in fields:
+            assert field not in model.model_fields, (model.__name__, field)
             assert field not in published, (model.__name__, field)
 
 

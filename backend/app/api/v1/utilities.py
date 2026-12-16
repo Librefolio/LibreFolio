@@ -163,15 +163,14 @@ async def list_currencies(language: str = Query("en", description="Language for 
         {"code": "EUR", "name": "Euro", "symbol": "€"},
         ...
       ],
-      "count": 182,
-      "language": "it"
+      "count": 182
     }
     ```
     """
     currencies_data = list_currencies_util(language)
     currencies = [CurrencyListItem(**c) for c in currencies_data]
 
-    return CurrencyListResponse(items=currencies, language=language)
+    return CurrencyListResponse(items=currencies)
 
 
 #: The longest value the suggestion reads (E-19b1): every ISO 4217 name (at most 65 characters) fits, with room.

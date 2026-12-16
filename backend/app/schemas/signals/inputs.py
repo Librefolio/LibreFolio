@@ -108,17 +108,19 @@ class SignalExecutionContext(SignalModel):
 
 
 class SignalWarmupRequirement(SignalModel):
+    """What a plugin's ``warmup_requirement`` declares, read by the planner. It is not an answer's model: a result
+    carries :class:`SignalWarmupRequirementSummary`, without the planner's fields (CF-7a-bis, B1)."""
+
     minimum_points: int = Field(..., ge=0, description="Minimum input units needed to produce the first valid output")
-    # CF-7a: `stabilization_points`, `normalized_tolerance` and `full_history` are the planner's, off the wire.
-    stabilization_points: int = Field(..., ge=0, exclude=True, description="Additional pre-visible units required for numerical stabilization")
+    stabilization_points: int = Field(..., ge=0, description="Additional pre-visible units required for numerical stabilization")
     total_points: int = Field(..., ge=0, description="Total input units requested before the visible range")
-    normalized_tolerance: Optional[FiniteFloat] = Field(None, gt=0, exclude=True)
+    normalized_tolerance: Optional[FiniteFloat] = Field(None, gt=0)
     # E1: indicators with unlimited memory (e.g. underwater drawdown — the
     # relevant peak may sit ANYWHERE in the past) cannot name a finite warm-up.
     # When True the fetch path loads from the beginning of the available
     # history instead of `total_points`-derived days, and the visible-range
     # slicing still happens after the computation.
-    full_history: bool = Field(False, exclude=True, description="Load the entire available history before the visible range")
+    full_history: bool = Field(False, description="Load the entire available history before the visible range")
 
     @model_validator(mode="after")
     def validate_total(self) -> SignalWarmupRequirement:
@@ -127,15 +129,30 @@ class SignalWarmupRequirement(SignalModel):
         return self
 
 
+class SignalWarmupRequirementSummary(SignalModel):
+    # The warm-up a result answers: the two counts the chart reads. The planner's fields (`stabilization_points`,
+    # `normalized_tolerance`, `full_history`) stay on the plugin's `SignalWarmupRequirement` (CF-7a, CF-7a-bis B1).
+    minimum_points: int = Field(..., ge=0, description="Minimum input units needed to produce the first valid output")
+    total_points: int = Field(..., ge=0, description="Total input units requested before the visible range")
+
+
 class SignalWarmupMetadata(SignalModel):
-    requirement: SignalWarmupRequirement
-    loaded_points: int = Field(..., ge=0, exclude=True, description="Total price or event units loaded for the computation")
+    requirement: SignalWarmupRequirementSummary
+    loaded_points: int | None = Field(default=None, ge=0, exclude=True, description="Total price or event units loaded for the computation")
     used_points: int = Field(..., ge=0, description="Contiguous units before requested_start used as warm-up")
     complete: bool = Field(..., description="True when used_points satisfies total_points")
 
+    @field_validator("requirement", mode="before")
+    @classmethod
+    def summarize_requirement(cls, value: Any) -> Any:
+        """The plugin's requirement, as the planner holds it, is answered by its two counts."""
+        if isinstance(value, SignalWarmupRequirement):
+            return SignalWarmupRequirementSummary(minimum_points=value.minimum_points, total_points=value.total_points)
+        return value
+
     @model_validator(mode="after")
     def validate_counts(self) -> SignalWarmupMetadata:
-        if self.used_points > self.loaded_points:
+        if self.loaded_points is not None and self.used_points > self.loaded_points:  # CF-7a-bis: absent on the wire
             raise ValueError("used_points cannot exceed loaded_points")
         if self.complete and self.used_points < self.requirement.total_points:
             raise ValueError("complete warm-up requires used_points >= total_points")

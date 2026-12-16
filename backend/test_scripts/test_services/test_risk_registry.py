@@ -64,7 +64,7 @@ def test_register_risk_analytic_and_publish_catalog():
     assert InlineRiskRegistry.get_plugin(" DECORATED_RISK ") is DecoratedRisk
     definition = InlineRiskRegistry.list_definitions()[0]
     assert definition.analytic_code == "decorated_risk"
-    assert definition.output_kind == RiskOutputKind.KPI
+    assert DecoratedRisk.output_kind == RiskOutputKind.KPI  # CF-7a-bis: the class declares it; the catalog entry no longer carries it
     assert definition.supported_scopes == [RiskScopeKind.PORTFOLIO]
     assert definition.parameters_schema["properties"]["risk_free_annual_rate"]["default"] == 0
 

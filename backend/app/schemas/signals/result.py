@@ -49,12 +49,12 @@ class SignalInputCoverage(SignalModel):
     # process and leave the wire; the chart reads the rest (`signalProblem.ts`).
     requested_points: int = Field(..., ge=0)
     available_points: int = Field(..., ge=0)
-    contiguous_points: int = Field(..., ge=0, exclude=True)
-    observed_points: int = Field(..., ge=0, exclude=True)
-    backfilled_points: int = Field(..., ge=0, exclude=True)
+    contiguous_points: int | None = Field(default=None, ge=0, exclude=True)
+    observed_points: int | None = Field(default=None, ge=0, exclude=True)
+    backfilled_points: int | None = Field(default=None, ge=0, exclude=True)
     missing_points: int = Field(..., ge=0)
     max_consecutive_missing_points: int = Field(0, ge=0)
-    internal_gap_count: int = Field(..., ge=0, exclude=True)
+    internal_gap_count: int | None = Field(default=None, ge=0, exclude=True)
     coverage_ratio: FiniteFloat = Field(..., ge=0, le=1)
     field_coverage: Dict[SignalPriceField, FiniteFloat] = Field(default_factory=dict)
     event_type_counts: Dict[str, NonNegativeInt] = Field(default_factory=dict, exclude=True)
@@ -65,17 +65,20 @@ class SignalInputCoverage(SignalModel):
     def validate_coverage(self) -> SignalInputCoverage:  # noqa: C901 — flat invariant raises, no nested logic
         if self.available_points > self.requested_points:
             raise ValueError("available_points cannot exceed requested_points")
-        if self.contiguous_points > self.available_points:
+        # CF-7a-bis: the four counts of the service are absent when the answer is read back from the wire; the
+        # service always sets them, and checks them then.
+        counted = None not in (self.contiguous_points, self.observed_points, self.backfilled_points, self.internal_gap_count)
+        if counted and self.contiguous_points > self.available_points:
             raise ValueError("contiguous_points cannot exceed available_points")
-        if self.observed_points + self.backfilled_points != self.available_points:
+        if counted and self.observed_points + self.backfilled_points != self.available_points:
             raise ValueError("observed_points + backfilled_points must equal available_points")
         if self.missing_points != self.requested_points - self.available_points:
             raise ValueError("missing_points must equal requested_points - available_points")
         if self.max_consecutive_missing_points > self.missing_points:
             raise ValueError("max_consecutive_missing_points cannot exceed missing_points")
-        if self.internal_gap_count > self.missing_points:
+        if counted and self.internal_gap_count > self.missing_points:
             raise ValueError("internal_gap_count cannot exceed missing_points")
-        if self.missing_points == 0 and self.contiguous_points != self.available_points:
+        if counted and self.missing_points == 0 and self.contiguous_points != self.available_points:
             raise ValueError("full coverage requires contiguous_points == available_points")
         expected_ratio = self.available_points / self.requested_points if self.requested_points else 0.0
         if not math.isclose(self.coverage_ratio, expected_ratio, rel_tol=0.0, abs_tol=1e-12):
@@ -83,7 +86,8 @@ class SignalInputCoverage(SignalModel):
         for field, ratio in self.field_coverage.items():
             if ratio < 0 or ratio > 1:
                 raise ValueError(f"field coverage for {field.value} must be between 0 and 1")
-        if (self.first_available_date is None) != (self.last_available_date is None):
+        # CF-7a-bis: `last_available_date` is off the wire, so a coverage read back from it has the first date alone.
+        if self.first_available_date is None and self.last_available_date is not None:
             raise ValueError("first_available_date and last_available_date must be provided together")
         if self.first_available_date is not None and self.last_available_date is not None and self.first_available_date > self.last_available_date:
             raise ValueError("first_available_date must not be after last_available_date")
@@ -94,13 +98,13 @@ class SignalInputCoverage(SignalModel):
 
 class SignalAvailability(SignalModel):
     # CF-7a: the service's own flags stay in the process and leave the wire; `reason_code` says it to the reader.
-    domain_compatible: bool = Field(..., exclude=True)
-    can_compute: bool = Field(..., exclude=True)
+    domain_compatible: bool | None = Field(default=None, exclude=True)
+    can_compute: bool | None = Field(default=None, exclude=True)
     missing_price_fields: List[SignalPriceField] = Field(default_factory=list)
     missing_event_types: List[str] = Field(default_factory=list)
     input_coverage: SignalInputCoverage
     required_points: int = Field(..., ge=0)
-    warmup_complete: bool = Field(..., exclude=True)
+    warmup_complete: bool | None = Field(default=None, exclude=True)
     partial_coverage_used: bool = Field(False, exclude=True)
     reason_code: Optional[SignalAvailabilityReason] = None
 
@@ -108,6 +112,8 @@ class SignalAvailability(SignalModel):
     def validate_availability(self) -> SignalAvailability:
         _ensure_unique(self.missing_price_fields, "missing_price_fields")
         _ensure_unique(self.missing_event_types, "missing_event_types")
+        if self.can_compute is None:
+            return self  # CF-7a-bis: read back from the wire, where the service's flags are absent; `reason_code` stays
         if self.can_compute and not self.domain_compatible:
             raise ValueError("an incompatible domain cannot be computable")
         if self.can_compute and (self.missing_price_fields or self.missing_event_types):
@@ -435,8 +441,14 @@ class _ResultPredicateRule:
 _ResultRule = Union[_ResultPresenceRule, _ResultPredicateRule]
 
 
+def _read_back(availability: SignalAvailability) -> bool:
+    """CF-7a-bis: an availability read back from the wire, where the service's flags (`can_compute`, `warmup_complete`,
+    `partial_coverage_used`) are absent. The rules that need them hold for the object the service built."""
+    return availability.can_compute is None
+
+
 def _has_computable_input(result: SignalResult) -> bool:
-    return result.availability is not None and result.availability.can_compute
+    return result.availability is not None and (_read_back(result.availability) or result.availability.can_compute)
 
 
 def _has_noncomputable_input(result: SignalResult) -> bool:
@@ -459,7 +471,7 @@ def _has_no_missing_output_values(result: SignalResult) -> bool:
 def _has_justified_partial_state(result: SignalResult) -> bool:
     availability = result.availability
     warmup = result.warmup
-    return availability is not None and warmup is not None and (not warmup.complete or availability.partial_coverage_used or availability.reason_code == SignalAvailabilityReason.PARTIAL_UNDEFINED_METRIC)
+    return availability is not None and warmup is not None and (_read_back(availability) or not warmup.complete or availability.partial_coverage_used or availability.reason_code == SignalAvailabilityReason.PARTIAL_UNDEFINED_METRIC)
 
 
 def _has_matching_required_points(result: SignalResult) -> bool:
@@ -471,7 +483,7 @@ def _has_matching_required_points(result: SignalResult) -> bool:
 def _has_matching_warmup_completion(result: SignalResult) -> bool:
     availability = result.availability
     warmup = result.warmup
-    return availability is not None and warmup is not None and availability.warmup_complete == warmup.complete
+    return availability is not None and warmup is not None and (availability.warmup_complete is None or availability.warmup_complete == warmup.complete)
 
 
 def _has_paired_risk_context(result: SignalResult) -> bool:

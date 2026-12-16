@@ -27,8 +27,8 @@ THE PARITY BATTERY (PARITY: green today and after the cure — the guarantee). E
 session, every ``LotAnalysisType`` requested: A as it is; B with ``lots_analysis_inputs.FxRateResolver`` (where
 ``_load_inputs`` builds it) and ``lots_analysis_service.collect_fx_needs`` replaced by the LEGACY copies below (today's
 code, copied verbatim from HEAD 8eebaa637, asking ``convert_bulk`` for one unit per need), undone before the comparison.
-Today A is B; after the cure B is today's computation. The two answers dump to the same JSON (``model_dump(mode="json")``)
-but for ``calculation_metadata.generated_at``; a difference is reported by its first path. Not vacuous: ``_assert_not_vacuous``, the
+Today A is B; after the cure B is today's computation. The two answers dump to the same JSON (``model_dump(mode="json")``),
+every field compared; a difference is reported by its first path. Not vacuous: ``_assert_not_vacuous``, the
 book's own ``check`` on its whole window in its first scope, and — for every book with a foreign currency — B must have
 asked ``convert_bulk`` for something there.
 

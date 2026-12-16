@@ -286,7 +286,7 @@ class RestoreOwnerChoice(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    required: bool = Field(exclude=True)  # CF-7b: off the wire, kept in the process
+    required: bool | None = Field(default=None, exclude=True)  # CF-7b: off the wire, kept in the process
     owner_email: str
     forced_user_id: int | None
     candidates: list[RestoreOwnerCandidate]
@@ -300,17 +300,17 @@ class RestoreStageReport(BaseModel):
     backup_created_at: datetime
     backup_app_version: str
     # CF-7b: off the admin's wire, kept in the process for the hosting panel's view (`PanelRestoreStageReport.of`).
-    backup_origin: Literal["ui", "cli", "panel"] = Field(exclude=True)
-    backup_revision: str = Field(exclude=True)
+    backup_origin: Literal["ui", "cli", "panel"] | None = Field(default=None, exclude=True)
+    backup_revision: str | None = Field(default=None, exclude=True)
     app_version: str
-    head_revision: str = Field(exclude=True)
+    head_revision: str | None = Field(default=None, exclude=True)
     action: Literal["same", "upgrade"]
     migrations: list[RestoreMigration]
     post_migration_fixes: list[str]
     tables: dict[str, RestoreTableRows]
     # CF-7b: off the wire, the warnings `foreign_key_violations`/`_added` already say it.
-    foreign_key_violations_before: int = Field(ge=0, exclude=True)
-    foreign_key_violations_after: int = Field(ge=0, exclude=True)
+    foreign_key_violations_before: int | None = Field(default=None, ge=0, exclude=True)
+    foreign_key_violations_after: int | None = Field(default=None, ge=0, exclude=True)
     files: int = Field(ge=0)
     files_size: int = Field(ge=0)
     database_size: int = Field(ge=0)
