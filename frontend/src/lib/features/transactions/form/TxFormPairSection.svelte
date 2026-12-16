@@ -5,6 +5,7 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {ArrowRight, ArrowDown} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -163,7 +164,7 @@
                             if (el instanceof HTMLImageElement) el.style.display = 'none';
                         }}
                     />
-                    <span class="font-medium">{$t(`transactions.types.${draft.type}`) || draft.type}</span>
+                    <span class="font-medium">{transactionTypeName($t, draft.type)}</span>
                 </div>
             {:else}
                 <TransactionTypeSearchSelect value={draft.type} onchange={(v) => setType(v)} disabled={isReadonly} types={allowedTypes} compact testid="tx-form-type" />
