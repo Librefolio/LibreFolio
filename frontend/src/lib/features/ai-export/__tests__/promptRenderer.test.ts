@@ -542,7 +542,7 @@ describe('AI Export prompt renderer — Export Data closes on a trusted instruct
     }
 
     it('AF-03: no dataset renders the instructions of an analysis (guard)', () => {
-        const instructionSections = ['task', 'rules_of_reasoning', 'how_to_answer', 'ground_rules', 'analysis_objective', 'shared_verification_instructions', 'response_contract', 'answer_focus'];
+        const instructionSections = ['task', 'rules_of_reasoning', 'how_to_answer', 'ground_rules'];
         const renders = AI_EXPORT_DATASET_IDS.map((id) => ({id, diagnostics: render(selectionFixture('dataset', id), markKey)}));
 
         // Presence barrier: each render carries its legal notice, the trusted section both variants share ...

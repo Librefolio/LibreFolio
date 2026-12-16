@@ -1,43 +1,18 @@
 import type {AiExportAnalysisId} from '../catalog/shared';
 
-export interface AiExportResponseContractSection {
-    readonly title: string;
-    readonly requirements: readonly string[];
-}
-
-interface AiExportResponseContractIdentity {
+/**
+ * An analysis's response contract: its identity, which the backend handshake protects, and its usual follow-up
+ * questions, which «How to Answer» offers at the end of the first reply (plan 78, L1).
+ */
+export interface AiExportResponseContractTemplate {
     readonly id: string;
     readonly version: 1;
     readonly analysisId: AiExportAnalysisId;
-}
-
-/** Today's shape: the sections the answer must follow, in order. */
-export interface AiExportSectionsResponseContract extends AiExportResponseContractIdentity {
-    readonly shape: 'sections';
-    readonly sections: readonly AiExportResponseContractSection[];
-}
-
-/**
- * The new shape (plan 78, L1): no sections any more. The contract keeps its identity (the backend handshake protects it)
- * and carries the analysis's usual follow-up questions, which «How to Answer» offers at the end of the first reply.
- */
-export interface AiExportFollowUpsResponseContract extends AiExportResponseContractIdentity {
-    readonly shape: 'follow_ups';
     readonly followUps: string;
 }
 
-export type AiExportResponseContractTemplate = AiExportSectionsResponseContract | AiExportFollowUpsResponseContract;
-
-function section(title: string, ...requirements: readonly string[]): AiExportResponseContractSection {
-    return {title, requirements};
-}
-
-function contract(analysisId: AiExportAnalysisId, sections: readonly AiExportResponseContractSection[]): AiExportSectionsResponseContract {
-    return {id: `${analysisId}.response`, version: 1, analysisId, shape: 'sections', sections};
-}
-
-function followUps(analysisId: AiExportAnalysisId, line: string): AiExportFollowUpsResponseContract {
-    return {id: `${analysisId}.response`, version: 1, analysisId, shape: 'follow_ups', followUps: line};
+function followUps(analysisId: AiExportAnalysisId, line: string): AiExportResponseContractTemplate {
+    return {id: `${analysisId}.response`, version: 1, analysisId, followUps: line};
 }
 
 /** The market-driver analyses' usual follow-ups: version 7 of `78_aiExportPrompts/bozze-AIX.md`, copied as written. */
@@ -72,25 +47,6 @@ const BROKER_REVIEW_FOLLOW_UPS =
 
 const POSITION_REVIEW_FOLLOW_UPS =
     "Usual follow-ups for this analysis: the lots one by one, in the order a sale would take them; the tax side of a sale under the user's regime; the position broker by broker; the holding's market state in detail (with the market data LibreFolio can add); what the holding's profile adds or overlaps with the rest of the portfolio; the income received, item by item.";
-
-const facts = section('Key Facts', 'Cite only the supplied facts your conclusions rely on, briefly, with their units, currencies, signs, dates, periods, scope, coverage, and data-quality limits where they matter. Do not restate or summarize the rest of the Snapshot Data.');
-const evidence = section('Evidence and Interpretation', 'Connect conclusions to supplied evidence. Separate observation, calculation, interpretation, assumption, and uncertainty; never invent missing evidence.');
-const limits = section('Assumptions, Limits, and Questions', 'List material data gaps, assumptions, unresolved user inputs, and interpretation limits. Ask only questions that could change the result.');
-const scenarioThesis = section(
-    'Scenario Thesis',
-    'This section is mandatory for this task. Give every material scenario an explicit conditional thesis with horizon, supplied evidence, assumptions, expected mechanism, trade-offs, trigger conditions, invalidation conditions, and missing user decisions.',
-    'Keep theses conditional. Do not present a forecast, promise, recommendation, legal conclusion, or automatic action.',
-);
-const externalContext = section(
-    'External Context',
-    'When external research is used, keep it separate from LibreFolio facts and provide publisher, title, URL, publication date, access date, source type, and source-quality assessment.',
-    'If web access is unavailable, state that clearly and never fabricate a citation, date, URL, or current event.',
-);
-const drawdownContext = section(
-    'Drawdown Context',
-    'Use only supplied current and maximum peak-relative drawdown, episode dates, recovery status, recovered or remaining-to-peak percentages, duration, calculation basis, coverage, and data-quality status.',
-    'Never infer a missing Risk metric from Drawdown. Drawdown is historical and not by itself a forecast, buy/sell signal, volatility measure, Sharpe ratio, VaR, or broader Risk metric.',
-);
 
 /** The fiscal lots' usual follow-ups (78 L5a): version 1 of `78_aiExportPrompts/bozze-AIX.md` §5a, copied as written; both domains. */
 const FISCAL_LOTS_FOLLOW_UPS =
