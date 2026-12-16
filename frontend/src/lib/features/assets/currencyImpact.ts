@@ -14,6 +14,7 @@
  */
 
 import {zodiosApi} from '$lib/api';
+import {recordOrEmpty} from '$lib/utils/core/guards';
 
 export interface CurrencyChangeImpact {
     assetId: number;
@@ -34,10 +35,6 @@ export interface CurrencyChangeImpact {
     newest: string;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-}
-
 /** A count from the server: a finite non-negative number, else 0. */
 function count(value: unknown): number {
     const n = typeof value === 'number' ? value : NaN;
@@ -50,7 +47,7 @@ function day(value: unknown): string {
 
 /** The dry run for one asset. Rejects with the request's own error when it fails. */
 export async function loadCurrencyChangeImpact(assetId: number, from: string, to: string): Promise<CurrencyChangeImpact> {
-    const answer = asRecord(await zodiosApi.market_data_summary_api_v1_assets__asset_id__market_data_summary_get({params: {asset_id: assetId}}));
+    const answer = recordOrEmpty(await zodiosApi.market_data_summary_api_v1_assets__asset_id__market_data_summary_get({params: {asset_id: assetId}}));
     return {
         assetId,
         from,

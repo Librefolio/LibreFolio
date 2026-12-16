@@ -138,7 +138,7 @@ so an unrelated edit above a site does not turn the gate red. Each entry carries
 What the gate cannot see:
 
 1. **Money without a currency token**: axis ticks and labels, such as the value axis of the lot comparison chart
-   (`formatAxisAmount` in `lib/features/brokers/lots/lotComparisonChartHelpers.ts`). Only their own tests protect them.
+   (`formatAxisAmount` in `lib/components/charts/valueAxisTicks.ts`). Only their own tests protect them.
 2. **A `public` marking.** `{sensitivity: 'public'}` sits on a `SAFE_CALL` line and is never a hit, and a `public`
    entry is not re-examined. Only the tests of that site protect the decision: for the Positions price and average
    cost, the privacy block of `ExposureTable.test.ts`.
@@ -197,8 +197,8 @@ called again:
 Both effects also read `void uiLocale();`, so a language switch redraws the chart as a toggle does
 ([Numbers, amounts and dates](../../i18n/numbers-and-dates.md#ui-locale-reactivity)).
 
-Keep the formatter a pure exported helper, as `formatAxisAmount` and `formatAxisCurrency` in
-`lotComparisonChartHelpers.ts` are, so a unit test can pin it; the effect wiring is only exercised by a test that
+Keep the formatter a pure exported helper, as `formatAxisAmount` (`valueAxisTicks.ts`) and `formatAxisCurrency`
+(`lotComparisonChartHelpers.ts`) are, so a unit test can pin it; the effect wiring is only exercised by a test that
 mounts the chart.
 
 ---

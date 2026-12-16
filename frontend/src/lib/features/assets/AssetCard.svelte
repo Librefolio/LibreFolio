@@ -28,7 +28,7 @@
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
@@ -268,13 +268,13 @@
             <span class="text-xs text-lf-muted">{asset.currency}</span>
             {#snippet rangeDelta()}
                 {#if cardViewMode === 'absolute' && deltaAbs !== null}
-                    <span class="text-sm font-medium {deltaAbs >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince}>
+                    <span class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince}>
                         {deltaAbs >= 0 ? '▲' : '▼'}
                         {formatPrice(deltaAbs, {signed: true})}
                         {asset.currency}
                     </span>
                 {:else if deltaPercent !== null}
-                    <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince}>
+                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince}>
                         {deltaPercent >= 0 ? '▲' : '▼'}
                         {formatPercent(Number(deltaPercent))}
                     </span>

@@ -308,6 +308,19 @@ def daily_risk_free_rate(annual_rate: float, periods_per_year: float) -> float:
     return math.expm1(math.log1p(annual_rate) / positive_annualization_factor(periods_per_year))
 
 
+def capital_market_line_slope(expected_annual_return: float | None, volatility: float | None, annual_risk_free_rate: float) -> float | None:
+    """The slope of the line from ``(0, rf)`` through a risk/return point: ``(expected return − rf) / volatility``.
+
+    The Capital Market Line of the risk/return plot, anchored on one point (the benchmark, else the portfolio). Its
+    intercept is the annual rate itself, so this is not :func:`annualized_sharpe`, which charges the rate per
+    observation and crosses the return axis at ``f × expm1(log1p(rf) / f)``. None without both coordinates, and at a
+    volatility ≤ 0: a point without risk has no line through it.
+    """
+    if expected_annual_return is None or volatility is None or not volatility > 0:
+        return None
+    return (expected_annual_return - annual_risk_free_rate) / volatility
+
+
 def annualized_sharpe(
     returns: Sequence[float],
     annualization_factor: float,
@@ -1336,6 +1349,7 @@ __all__ = [
     "best_horizon_window",
     "beta",
     "calendar_year_returns",
+    "capital_market_line_slope",
     "comparison_summary",
     "compounded_return",
     "correlation_matrix",

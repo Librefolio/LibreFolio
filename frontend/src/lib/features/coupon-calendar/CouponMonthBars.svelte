@@ -29,7 +29,7 @@
     import {attachChartReady} from '$lib/utils/chartReady';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {maskable} from '$lib/utils/privacy/maskable';
+    import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
     import {nextMonthPick, type MonthBar} from './couponMonthBars';
 
     interface Props {
@@ -95,10 +95,6 @@
         return formatCurrencyAmountPlain(amount, currency, {sensitivity: 'personal'});
     }
 
-    function axisMoney(value: number): string {
-        return maskable(new Intl.NumberFormat(uiLocale(), {notation: 'compact', maximumFractionDigits: 1}).format(value), 'personal');
-    }
-
     /** An axis label from the category's own value (`YYYY-MM`): with a zoom, ECharts' index counts from the window. */
     function monthLabel(key: string): string {
         const [year, month] = key.split('-').map(Number);
@@ -150,7 +146,7 @@
                 yAxis: {
                     type: 'value',
                     splitLine: {lineStyle: {color: neutrals.dashboard.gridLine}},
-                    axisLabel: {color: neutrals.timeline.axisLabel, formatter: (value: number) => axisMoney(value)},
+                    axisLabel: {color: neutrals.timeline.axisLabel, formatter: (value: number) => formatAxisAmount(value)},
                 },
                 dataZoom: buildDataZoom([0]).map((zoom) => ({...zoom, filterMode: 'none', startValue: win.first, endValue: win.last})),
                 tooltip: {

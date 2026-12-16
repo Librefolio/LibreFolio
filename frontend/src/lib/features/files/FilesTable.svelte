@@ -9,6 +9,7 @@
   - Use onFiltersChange to sync filter changes back to URL
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, onMount, untrack} from 'svelte';
     import {t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
@@ -25,7 +26,7 @@
     import {brokerStoreVersion, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
     import {getBrokerColor} from '$lib/utils/broker/brokerColors';
     import {getBrokerIconCandidates} from '$lib/utils/broker/brokerHelpers';
-    import {canPreviewFileData} from '$lib/utils/files/filePreview';
+    import {canPreviewFileData, imagePreviewUrl, isImageMime} from '$lib/utils/files/filePreview';
     import {getCachedPreview} from '$lib/stores/files/imagePreviewCache';
     import {initialAvatarDataUrl} from '$lib/utils/files/initialAvatar';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
@@ -277,14 +278,11 @@
     }
 
     function isImageFile(file: FileData): boolean {
-        if (type !== 'static') return false;
-        const f = file as UploadedFile;
-        return f.mime_type?.startsWith('image/') ?? false;
+        return type === 'static' && isImageMime((file as UploadedFile).mime_type);
     }
 
     function getPreviewUrl(file: FileData): string {
-        const f = file as UploadedFile;
-        return `${f.url}?img_preview=48x48`;
+        return imagePreviewUrl(file as UploadedFile, '48x48');
     }
 
     function getFileIcon(file: FileData) {
@@ -353,8 +351,7 @@
         // 'error' is a common concept, use common.error
         if (status === 'error') return $t('common.error');
         const key = `fileStatus.${status}`;
-        const translated = $t(key);
-        return translated !== key ? translated : status.charAt(0).toUpperCase() + status.slice(1);
+        return translateOr($t, key, status.charAt(0).toUpperCase() + status.slice(1));
     }
 
     function getBadgeVariant(status: string): 'default' | 'success' | 'warning' | 'error' | 'info' {

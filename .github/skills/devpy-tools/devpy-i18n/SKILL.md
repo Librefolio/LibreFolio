@@ -92,14 +92,11 @@ any other form. Prettier is configured to agree with it byte-for-byte on the sou
 - `frontend/.prettierrc` has a `*.json` override setting `tabWidth: 2` (the global
   `tabWidth` is 4, which is correct for `.ts`/`.svelte` but wrong for these files).
 - `frontend/package.json` includes `json` in the `format`/`format:check` globs, so
-  `./dev.py front format` and `./dev.py front check` actually cover the locale sources.
+  `./dev.py front format` and `./dev.py front format --check` actually cover the locale sources.
   (`src/lib/api/openapi.json` and the generated `src/lib/i18n/*.json` are excluded via `.prettierignore`.)
 
-**Why this matters**: before this alignment, `.json` was not in the format glob at all,
-so the locale files were never checked by Prettier. Anyone editing them by hand — rather
-than through `./dev.py i18n` — introduced a different indentation, and the next tool run
-reformatted the whole file, producing a ~5 700-line diff *per language* for a change of a
-few keys. Aligning Prettier to the tool means both paths converge on one form.
+**Why**: a file in another form is reformatted whole by the next tool run, a diff of thousands of lines per language
+for a change of a few keys.
 
 **Never hand-reindent these files.** Use `./dev.py i18n add/remove`, or
 `./dev.py front format`; both now produce identical bytes. After any change, sanity-check
@@ -134,17 +131,16 @@ whether its text happens to match another key elsewhere:
 `settings.global.scheduler.historyDays*` (day-of-week lookup), `importWizard.confidence.*`,
 `importWizard.confidenceTip.*`, `importWizard.fileStatus.*`, `fileStatus.*`, `dataQuality.cta.*`,
 `auth.passwordStrength.*` (incl. `.rules.*`), `providerErrors.*` (backend error codes),
-`aiExport.additionalData.reason.*` (backend f-string, `ai_export/analyses/catalog.py:77`).
+`aiExport.additionalData.reason.*` (backend f-string, `_suggest` in `ai_export/analyses/catalog.py`).
 
 `chartSettings.signals.*` is **not** a dynamic prefix any more: its keys are literals in
-`lib/features/signals/registry.ts` (`displayNameKey`), plus the `Full` suffix appended at
-`ChartSignalsSection.svelte:142` (`` `${definition.displayNameKey}Full` ``). Merge one only by updating
+`lib/features/signals/registry.ts` (`displayNameKey`), plus the `Full` suffix appended in
+`ChartSignalsSection.svelte` (`` `${definition.displayNameKey}Full` ``). Merge one only by updating
 the registry. The `*Abbr` keys had no reader and were removed in the Release 2 audit.
 
 **Partially-protected namespaces — do NOT blanket-protect the whole prefix, only these specific keys**
-(discovered during round 2 of the 2026-07 campaign; the audit tool's dynamic-prefix detector flags the
-*whole* bare namespace as "potentially used" if even ONE key under it is referenced dynamically, which
-is overly conservative for merge purposes — verify per-key with grep, don't assume):
+(the audit's dynamic-prefix detector flags the *whole* bare namespace as "potentially used" if even ONE key under it
+is referenced dynamically, which is overly conservative for merge purposes — verify per-key with grep):
 - `importWizard.*` bare namespace: only the step titles are truly dynamic —
   `step1Title`, `step2Title`, `step3Title`, `step4Title`, `stepAssetsTitle`, `stepDuplicatesTitle`,
   `stepFixTitle` and `reportSet.gapFix.stepTitle`, read as `` $t(`importWizard.${step.titleKey}`) `` over the
@@ -198,13 +194,11 @@ What counts as evidence:
   nowhere leaves the key not verified, and a template without a dotted literal head has no shape.
 - **Backend f-string families** (`f"aiExport.additionalData.reason.{reason}"`) and suffixes
   (`` `${displayNameKey}Full` ``).
-- A backend family whose namespace exists but holds no key is listed under 👻 (today:
-  `tools.allocation.constraints.` ← `pac_allocator/evaluation/references.py:52`, a field nobody reads).
+- A backend family whose namespace exists but holds no key is listed under 👻.
 - A key that only **unreferenced sources** keep alive is listed under 📦, with the verdict it would get
   without them. A source is unreferenced when no SvelteKit entry (route files, hooks, service worker)
   reaches it through static or dynamic imports. Informational: decide whether the source is dead, then
-  remove it with its keys (`AgeLabel.svelte` and its five `planner.age.*` keys went this way). Today
-  `onboardingTourSurfaces.svelte.ts` and `stores/core/EditBuffer.ts` are unreferenced but read no key.
+  remove it with its keys (`AgeLabel.svelte` and its five `planner.age.*` keys went this way).
 
 Known limit: the backend vocabulary is shared by every family, so a common word ("assets") can still
 make a dead key look used under a family (`…planner.result.sections.assets` was removed by hand). And
@@ -214,6 +208,12 @@ If you introduce a NEW backend-driven key mechanism, make sure the key is a lite
 dotted f-string head: then the audit sees it with no tool change.
 
 ## Rules for New Keys
+
+**When (developer decision, 24/11/2026):** a new UI key is added **translated in all four languages (EN/IT/FR/ES) in
+the same lot** that needs it — a missing FR/ES key is a defect of that lot, not end-of-release debt (`./dev.py i18n
+check` and `catalogIcuLocale.test.ts` must stay green on the integration branch). What waits for the end of the release
+is only the **i18n audit** (unused keys, duplicates, clean-up) and the **documentation** translation (MkDocs pages, Aphra
+pipeline). Do not confuse the two.
 
 0. **Let the tool place it**: `./dev.py i18n where <key>` names the source a new key goes to, and `./dev.py i18n add`
    writes it there. A plugin's own texts go in its fragment (`--into <family>/<plugin>`): under a branch only plugins
@@ -257,38 +257,12 @@ Consolidate under `common.*` only when **meaning, context AND value match in all
 
 **Signal name and long name:**
 - `chartSettings.signals.<signal>` / `<signal>Full` — short name vs long name of a local signal; the
-  `Full` key is read by suffix (`ChartSignalsSection.svelte:142`). Backend plugins carry their own
+  `Full` key is read by suffix (`ChartSignalsSection.svelte`). Backend plugins carry their own
   `signals.<plugin>.{name,output}`, often identical ("EMA"/"EMA"): metadata emitted by the backend, keep.
 
-**Discovered during 2026-07 cleanup campaign (do NOT re-consolidate):**
-- `transactions.promote.fieldTags` vs `transactions.fields.tags` / `transactions.form.tags` — promote-merge UI field label vs generic field/form label; `transactions.fields.*` is dynamic-prefix protected anyway.
-- `transactions.linkTooltip.generic` vs `transactions.types.CASH_TRANSFER` — generic tooltip copy vs the actual transaction-type label (dynamic-prefix protected).
-- `assets.confirm.confirmChange` vs `assets.confirm.identifierChanged` — generic confirm-change prompt vs a specific "identifier changed" warning; same FR text today but distinct triggers.
-- `transactions.form.costBasis` vs `transactions.fields.cost_basis_override` — display label vs the dynamic-prefix-protected editable field label.
-- `assetDetail.eventType.SPLIT` vs `assets.schedule.split` — corporate-action event type (dynamic-prefix protected) vs a scheduler action verb.
-- `transactions.form.transferCashTitle` ("Wire Transfer") vs `transactions.types.CASH_TRANSFER` ("Cash Transfer") — modal title vs transaction-type label; kept separate pending a possible future copy-consistency pass (not a merge candidate as-is).
+The full lists of the past campaigns (2026-07, its round 2, the Release 2 audit) moved to the developer journal,
+`Release_2/Phase_1.5/00_coordination/audit-skill-20261216/R15-SK-devpy-i18n-storico.md`. Before merging a pair,
+check it against the rule above in all four languages: a pair kept apart on purpose fails it.
 
-**New canonical `common.*` keys created by the 2026-07 merge pass** (prefer these over creating new feature-namespaced duplicates): `common.broker`, `common.provider`, `common.providers`, `common.active`, `common.from`, `common.to`, `common.tags`, `common.preview`, `common.import`, `common.rowN`, `common.saveCancelled`, `common.assets`, `common.addRow`, `common.clearSelection`, `common.syncFxRates`, `common.linkedEvent`, `common.currentPrice`, `common.resetAllChanges`, `common.apply`, `common.deselectAll`, `common.discardImport` (in addition to the pre-existing `common.description`, `common.type`, `common.date`, `common.status`, `common.error`, `common.cancel`, `common.resetAll` — note `common.resetAll` means "Reset All **to Defaults**" (settings-specific) and is NOT the same as `common.resetAllChanges` = plain "Reset All" button, don't conflate them). `common.seeAll` and `common.recentTransactions` lost their last reader and were removed in the Release 2 audit: re-add them only with a caller.
-
-**Round 2 additional accepted-duplicates (kept separate on purpose):**
-- `dashboard.capitalBaseline` / `.capitalBaselineTooltip` / `dashboard.netDepositedCapital` — legend label vs tooltip-line label vs a distinct net-deposited metric; same text today but different UI roles, may diverge later (same pattern as signal name/abbr).
-- `assets.distribution.total` vs `assets.probe.totalTime` — distribution sum vs a diagnostics execution-time display; coincidentally both render "Total" today.
-- `assets.schedule.currency` vs `settings.categoryCurrency` — investment-schedule form field label vs a settings-tab category name; both happen to use the ES "Moneda" wording today but serve different UI roles.
-- `assets.sync.assetsCount` (lowercase "assets", used inline like "12 assets") vs `common.assets` (Title-case "Assets", section/page heading) — casing carries grammatical meaning (mid-sentence count vs heading), not a mergeable pair despite case-insensitive match.
-- `importWizard.sourceFile` ("File") vs `uploads.file` ("file") — same case-sensitivity distinction as above.
-
-**Release 2 audit (2026-10) — condensed, prefer the surviving keys:**
-- `uploads.previewZoomIn` / `.previewZoomOut` → `uploads.zoomIn` / `.zoomOut` (file preview and image cropper);
-- `uploads.size` → `uploads.fileSize` (asset picker, file table, file edit modal);
-- `assetDetail.editorTip{Desktop,Mobile}` and `fxDetail.editorTip{Desktop,Mobile}` → `dataEditor.editorTip{Desktop,Mobile}`
-  (the same data-editor tip on the asset and FX pages);
-- `brokers.lots.modal.{currentValue,fifoPnl,openQuantity,openReturn,originalQuantity,totalPnl}` and
-  `brokers.lots.tooltip.totalPnl` → `brokers.lots.{…}` (one lot field, one label, in the custody modal,
-  the lots table and the chart tooltips).
-
-Of the 112 groups identical in all four languages, the rest were kept on purpose: backend signal-plugin
-metadata (`signals.<plugin>.{name,output}`, «Overbought»/«Oversold»/«Neutral» per plugin), the PAC
-planner's per-module namespaces, generic words in different roles («Period», «Type», «Status», «Price»),
-and the `risk.*` and `dashboard.*` groups, kept separate while those areas were under active work.
-(`dashboard.holdings` vs `dashboard.positions` no longer applies: `dashboard.holdings` had no reader
-and was removed.)
+**`common.resetAll` is not `common.resetAllChanges`:** «Reset All **to Defaults**» (settings) against the plain «Reset
+All» button. Prefer an existing `common.*` key over a new feature-namespaced duplicate: `./dev.py i18n search` finds it.

@@ -51,6 +51,7 @@ from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostProvenance, Y
 from backend.app.services.ai_export.components.fx_core import FX_CORE_COMPONENTS
 from backend.app.services.ai_export.components.fx_payloads import (
     FxExposureBaseQuotePayload,
+    FxExposureConversion,
     FxExposureConversionBasis,
     FxExposureKind,
     FxExposureLinkage,
@@ -1330,3 +1331,91 @@ class TestSignalCoveragePartialReasons:
         assert entity["partial_reasons"] == {}
         for row in envelope.payload["signals"]:
             assert row["partial_reasons"] == {}
+
+
+# =============================================================================
+# _position_row_conversion - the rate a position's two measures imply (DF-8h-8)
+# =============================================================================
+
+
+class TestPositionRowImpliedRate:
+    """A position row claims the resolved rate only when its two measures imply it (DF-8h-8, answer of EX, 16/12).
+
+    `native_amount` (quantity x price, in the position's currency) and `target_amount` (`current_value`, in the report's
+    currency) measure one position twice: both positive for a long position, both negative for a short one. Their rate
+    is `fx_rates.implied_rate`, `|target| / |native|` at 15 significant digits, read only when the two are non-zero and
+    have one sign. Opposite signs are incoherent data: the row stays ENGINE_VALUATION, even where `|target| / |native|`
+    would reconcile. Pure: no database, no session.
+    """
+
+    DAY = date(2025, 6, 2)
+
+    def _resolved(self, rate: str) -> fx_core_module._ExposureConversion:
+        metadata = FxExposureConversion(
+            basis=FxExposureConversionBasis.RESOLVED_RATE,
+            direction=FxRateDirection.DIRECT,
+            requested_date=self.DAY,
+            effective_date=self.DAY,
+            is_backward_filled=False,
+        )
+        return fx_core_module._ExposureConversion(rate_per_unit=Decimal(rate), metadata=metadata, source="ECB")
+
+    def _candidate(self, native: str | None, target: str) -> fx_core_module._PositionCandidate:
+        return fx_core_module._PositionCandidate(
+            linked_currency="USD",
+            linkage=FxExposureLinkage.TRADING_CURRENCY,
+            native_amount=None if native is None else Decimal(native),
+            target_amount=Decimal(target),
+            valuation_source=None,
+            asset_id=1,
+            broker_id=1,
+        )
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [("100", "108.5"), ("-100", "-108.5")],
+        ids=["long position", "short position"],
+    )
+    def test_one_sign_reconciles_as_resolved_rate(self, native: str, target: str):
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.RESOLVED_RATE
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [("-100", "108.5"), ("100", "-108.5")],
+        ids=["native negative", "target negative"],
+    )
+    def test_opposite_signs_stay_engine_valuation_even_when_the_magnitudes_reconcile(self, native: str, target: str):
+        # Premise: the magnitudes alone would reconcile with the resolved rate.
+        assert abs(Decimal(target)) / abs(Decimal(native)) == Decimal("1.085")
+
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.ENGINE_VALUATION
+        assert conversion.direction is None
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [(None, "108.5"), ("0", "108.5"), ("100", "0")],
+        ids=["native unknown", "native zero", "target zero"],
+    )
+    def test_no_rate_without_two_non_zero_measures(self, native: str | None, target: str):
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.ENGINE_VALUATION
+
+    def test_reads_the_rate_through_fx_rates_implied_rate(self, monkeypatch):
+        """One home for the quotient (financial-math rule): fx_core asks `implied_rate`, never divides itself."""
+        calls: list[tuple[Decimal, Decimal]] = []
+
+        def _spy(amount_from: Decimal, amount_to: Decimal) -> Decimal | None:
+            calls.append((amount_from, amount_to))
+            return Decimal("1.085")
+
+        monkeypatch.setattr(fx_core_module, "implied_rate", _spy)
+
+        conversion = fx_core_module._position_row_conversion(self._candidate("100", "108.5"), self._resolved("1.085"))
+
+        assert calls == [(Decimal("100"), Decimal("108.5"))]
+        assert conversion.basis is FxExposureConversionBasis.RESOLVED_RATE

@@ -73,7 +73,8 @@
       "unknown": "Ce lien n'est pas valide.",
       "missing": "Ce lien est incomplet : ouvrez-le à nouveau depuis le message que vous avez reçu.",
       "checkFailed": "Impossible de vérifier le lien. Réessayez dans un instant.",
-      "askAdmin": "Demandez un nouveau lien à un administrateur."
+      "askAdmin": "Demandez un nouveau lien à un administrateur.",
+      "expiresAt": "Ce lien expire le {date}"
     },
     "resetPassword": {
       "title": "Choisissez un nouveau mot de passe",

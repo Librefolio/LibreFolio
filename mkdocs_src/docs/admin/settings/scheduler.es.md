@@ -44,7 +44,7 @@ Mantén al menos una hora y un día, para la sincronización del historial y par
 
 La fila muestra la última actualización del precio actual, con un punto para su resultado.
 
-Mientras hay un reintento pendiente, una línea adicional indica su hora: **Falló: siguiente intento a las …** después de una actualización que no pudo terminar; de lo contrario, **Elementos pausados reintentados a las …** para los precios aplazados porque su proveedor estaba en pausa.
+Mientras hay un reintento pendiente, una línea adicional indica su hora: **Falló: siguiente intento a las …** después de una actualización que no pudo terminar; de lo contrario, **Elementos pausados reintentados a las …** para los precios aplazados porque su proveedor estaba en pausa. Tras varias actualizaciones seguidas que no pudieron terminar, una línea roja indica cuántas: **3 ejecuciones fallidas seguidas**.
 Haz clic en la fila (o en **Detalles…**): se abre el **Log de ejecución del planificador**.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
@@ -53,5 +53,5 @@ Haz clic en la fila (o en **Detalles…**): se abre el **Log de ejecución del p
 
 - Cada entrada es una ejecución: tarea (la lectura semanal es **Lectura del perfil**), hora, duración y cuántos elementos se completaron correctamente. 🟢 **OK**: todos, o nada que hacer; 🟡 **Parcial**: algunos fallaron o se aplazaron porque su proveedor se pausó tras demasiadas solicitudes; 🔴 **Error**: ninguno se completó correctamente y ninguno se aplazó.
 - Haz clic en una entrada: cada activo o par FX, su proveedor y los precios modificados (**Delta**). Pasa el cursor sobre un error para leerlo completo; haz doble clic (mantén pulsado en un teléfono) para copiarlo.
-- Un elemento aplazado muestra un icono de pausa y **Aplazado: proveedor en pausa**: pasa el cursor sobre la etiqueta para leer el mensaje del proveedor. La entrada cuenta los elementos aplazados con ⏸, junto a ✓ y ✗ (por ejemplo, `3/5 ✓ · 1 ⏸ · 1 ✗`), y **Reintentar a las** en la cabecera indica la hora del reintento.
+- Un elemento aplazado muestra un icono de pausa y **Aplazado: proveedor en pausa**: pasa el cursor sobre la etiqueta para leer el mensaje del proveedor. La entrada cuenta los elementos aplazados con ⏸, junto a ✓ y ✗ (por ejemplo, `3/5 ✓ · 1 ⏸ · 1 ✗`), y **Reintento a las** en la cabecera indica la hora del reintento. Un elemento aplazado cuyo proveedor indicó cuánto esperar también da su propia hora, **Reintento a las …**, junto a **Aplazado**.
 - Filtra por tarea, estado o período, desde la última hora hasta los últimos 30 días. Solo se conservan las ejecuciones más recientes.

@@ -45,7 +45,9 @@ analytic never opens a session or fetches prices.
 8. **Common financial math comes from its one home.** Series statistics belong to
    `risk/metrics.py`; returns, annualization, FX conversion, average cost and valuation come
    from `backend/app/services/financial_math/` and the map in
-   `.github/instructions/backend.instructions.md`, never from a local copy.
+   `.claude/rules/backend.md`, never from a local copy.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 
@@ -70,7 +72,7 @@ This skill is intentionally **high-level and durable**. For the precise, current
 - **Risk Engine** — `mkdocs_src/docs/developer/backend/risk/architecture/`: "The Plugin Contract" (`plugin_contract.md`) and
   "Adding a Risk Analytic" (`adding_an_analytic.md`, with the test map `#tests`)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
-- **Instructions** — `.github/instructions/backend-risk.instructions.md`
+- **Instructions** — `.claude/rules/backend-risk.md`
 - **Reference code** — `backend/app/services/risk/base.py`, `risk/analytic_helpers.py`, and
   analytics such as `risk_plugins/historical_kpi/plugin.py` and `risk_plugins/correlation/plugin.py`.
 

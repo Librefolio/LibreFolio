@@ -31,7 +31,7 @@ import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBann
 import {compactDecimalText, formatFixed} from '$lib/utils/core/formatFixed';
 import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {riskFreeParameters} from './riskFreeRate';
+import {annualRiskFreeRate, riskFreeParameters} from './riskFreeRate';
 
 /**
  * The scenario description in the user's current language. A scenario carries a
@@ -357,7 +357,8 @@ export function buildBaseAnalytics(mode: RiskMode, ctx: BaseAnalyticsContext): R
                 // KPI already in it is on that same calendar and is read instead: the union stays byte for byte.
                 if (!paidLevels) add('asset_set_kpi', riskFreeParameters(ctx.appliedRiskFreePercent), ASSET_SET_MOVE_KPI_INSTANCE);
             }
-            if (paidLevels) add('asset_set_risk_return');
+            // The rate of the line through a selected benchmark: the rate alone, a target is refused here (422).
+            if (paidLevels) add('asset_set_risk_return', {risk_free_annual_rate: annualRiskFreeRate(ctx.appliedRiskFreePercent)});
             // 🔴 The benchmark rides in **this** request, not in one of its own.
             //
             // `RiskAssetSetComparisonOutput` publishes the reference's own

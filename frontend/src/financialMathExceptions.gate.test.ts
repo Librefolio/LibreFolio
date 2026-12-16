@@ -32,6 +32,10 @@
  *   - the value proposed for «Create event» from a dividend or an interest (PF-E1 of release 1.5, `eventValue.ts`): the income
  *     ÷ the quantity held at the start of the day × the quote base, both sent by the backend, so the field fills as the
  *     window opens (developer decision of 15/12/2026).
+ *   - the charts' change from a base (`changePct.ts`): the series already on screen, re-read when the user switches view, zooms
+ *     or moves the ruler.
+ *   - the weights of a distribution (F-2, `distributionWeights.ts`): the percentage the user types in a countries or
+ *     sectors panel as its share, and the check that they make 100 %, as they type.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -132,6 +136,8 @@ const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
 const SPLIT_CHARGES = 'src/lib/features/transactions/import/splitRowCharges.ts';
 const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
 const EVENT_VALUE = 'src/lib/features/transactions/events/eventValue.ts';
+const CHANGE_PCT = 'src/lib/utils/core/changePct.ts';
+const DISTRIBUTION_WEIGHTS = 'src/lib/utils/core/distributionWeights.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -166,7 +172,9 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
         annualizes: false,
         measure: 'PF-E1 of release 1.5 (developer, 15/12/2026), the «Create event» window: the value proposed for a new dividend or interest event, the income ÷ the quantity held at the start of the day × the quote base, both sent by the backend, so the field fills as the window opens',
     },
+    {file: DISTRIBUTION_WEIGHTS, annualizes: false, measure: "F-2, a distribution's weights: the percentage the user types as its share, and the check that they make 100 %, while they type"},
     {file: FX_CONVERSION, annualizes: false, measure: "DEC-4 of release 1.5, the FX_CONVERSION pair's tooltip: the implied rate from the two amounts the user types, and its spread from the market rate on the page"},
+    {file: CHANGE_PCT, annualizes: false, measure: "the charts' change from a base: the series on screen re-read when the user switches view, zooms or moves the ruler"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));

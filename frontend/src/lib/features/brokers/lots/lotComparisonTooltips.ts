@@ -11,7 +11,7 @@ import {CHART_GAIN_LOSS, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
-import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {dayOfAxisValue} from '$lib/utils/stepSeries';
 import {findPointAtOrBefore, lotColor as sharedLotColor, lotIdFromSeriesId, parseTimeMs, pointKey, seriesValue, tooltipBucketInfo, tooltipRawDate, tooltipTimestamp, tooltipXValue} from './lotComparisonChartHelpers';
@@ -19,9 +19,6 @@ import {returnValueForLotAt, type LotComparisonView} from './lotComparisonData';
 import {buildIncomeEventTooltip as buildSharedIncomeEventTooltip, LOT_INCOME_MARKER_SERIES_ID, type LotIncomeEvent} from './lotIncomeMarkers';
 import type {LotTranslate} from './lotChartShared';
 import {aggregateReturnColor, AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID, returnSeriesName} from './lotComparisonSeries';
-
-/** This chart's numbers are already percentages, hence scale 1 (the default). */
-const formatPercent = (value: number): string => sharedFormatPercent(value);
 
 function returnTooltipLotId(param: any, view: LotComparisonView): number | null {
     const {visibleLots} = view;
@@ -144,7 +141,7 @@ export function buildReturnTooltip(params: any[], view: LotComparisonView): stri
             const color = typeof param.color === 'string' ? param.color : lotColor(lot.lotId);
             const returnPoint = findPointAtOrBefore(returnPointsByLotId.get(lot.lotId) ?? [], paramTimestamp);
             const valuePoint = findPointAtOrBefore(valuePointsByLotId.get(lot.lotId) ?? [], paramTimestamp);
-            if (returnUnit === 'pct' && (!returnPoint || returnPoint.totalReturn == null)) return null;
+            if (returnUnit === 'pct' && (!returnPoint || returnPoint.totalReturnPct == null)) return null;
             if (returnUnit === 'abs' && !valuePoint) return null;
 
             const pointDate = (returnUnit === 'pct' ? returnPoint?.date : valuePoint?.date) ?? String(tooltipXValue(param));
@@ -153,8 +150,8 @@ export function buildReturnTooltip(params: any[], view: LotComparisonView): stri
             const headlineValue = returnDisplayValue(value, view);
             const rows: string[] = [buildTooltipRow(escapeHtml(headlineLabel), escapeHtml(headlineValue), color)];
 
-            if (returnPoint?.relativeReturn != null) {
-                rows.push(buildTooltipRow(escapeHtml(modeLabels.openReturn), escapeHtml(formatPercent(returnPoint.relativeReturn * 100))));
+            if (returnPoint?.relativeReturnPct != null) {
+                rows.push(buildTooltipRow(escapeHtml(modeLabels.openReturn), escapeHtml(formatPercent(returnPoint.relativeReturnPct))));
             }
             if (exactValuePoint) {
                 rows.push(buildTooltipRow(escapeHtml(modeLabels.residualValue), escapeHtml(formatCurrencyAmountPlain(exactValuePoint.openValue, currency))));

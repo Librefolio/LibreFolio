@@ -33,6 +33,7 @@
   - Asset Detail Page (metadata section, sector distribution)
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
@@ -76,6 +77,15 @@
         assetType?: string | null;
     }
 
+    /** A family of asset types with the figures the backend sums for it. */
+    export interface AllocationFamily {
+        /** The family as the backend keys it (`ETF`, `CROWDFUND`, `Liquidity`). */
+        name: string;
+        /** Its share in percent; `null` when the slices have none. */
+        value: number | null;
+        amount: number | null;
+    }
+
     interface Props {
         /** Allocation data array from backend AllocationItem[] */
         data: AllocationEntry[];
@@ -93,6 +103,11 @@
         legendPosition?: 'auto' | 'bottom';
         /** Currency code for absolute amount formatting */
         currency?: string;
+        /**
+         * 'type' mode: the families' figures (`allocation_by_type_family`), read by the inner ring and by a member's family
+         * line. A family the list does not name shows «—»; the pie never sums the members.
+         */
+        families?: AllocationFamily[];
         /** A slice the caller points at, by what it is: the entry's `name` as sent and, in 'asset' mode, its id. */
         pointed?: SliceIdentity | null;
         /**
@@ -116,7 +131,7 @@
         filler?: boolean;
     }
 
-    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick}: Props = $props();
+    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick, families}: Props = $props();
 
     // =========================================================================
     // State
@@ -201,6 +216,7 @@
         // re-fired when the parent rebuilt the slices. Same defect that made
         // SemiDonutChart render blank — see its $effect for the reference fix.
         void data.map((slice) => ({...slice}));
+        void families?.map((family) => ({...family}));
         // Labels and amounts are written in the interface locale: a language switch redraws them (M-18).
         void uiLocale();
         // The sector names carry their emoji, which arrive with the sector store: a new list redraws them.
@@ -326,7 +342,7 @@
                 displayName = entry.name;
             } else if (mode === 'sector') {
                 const i18nKey = `sectors.${sectorI18nKey(entry.name)}`;
-                const translated = tr(i18nKey) !== i18nKey ? tr(i18nKey) : entry.name.replace(/_/g, ' ');
+                const translated = translateOr(tr, i18nKey, entry.name.replace(/_/g, ' '));
                 const emoji = getSectorEmoji(entry.name);
                 displayName = emoji ? `${emoji} ${translated}` : translated;
             } else {
@@ -334,8 +350,7 @@
                 // singular "asset.types.X" key does not exist, so this translation was
                 // silently failing and falling back to the raw untranslated type string.
                 const typeKey = `assets.types.${entry.name.toUpperCase()}`;
-                const translated = tr(typeKey);
-                displayName = translated !== typeKey ? translated : entry.name;
+                displayName = translateOr(tr, typeKey, entry.name);
             }
             return {name: displayName, value: entry.value, amount: entry.amount, rawName: entry.name, assetId: entry.id ?? null, iconUrl: entry.iconUrl ?? null, assetType: entry.assetType ?? null};
         });
@@ -382,19 +397,25 @@
 
         const typeLabel = (key: string) => {
             const i18nKey = `assets.types.${key.toUpperCase()}`;
-            const translated = tr(i18nKey);
-            return translated !== i18nKey ? translated : key;
+            return translateOr(tr, i18nKey, key);
         };
         // Percentages arrive with two decimals; a family's sum must not surface as
         // 3.5299999%, and a member and its family are always shown at the same precision.
         const roundedPercent = (value: number) => Math.round(value * 100) / 100;
+        // The families are keyed without case, as the rings file them: the backend writes `Liquidity`, the arc `LIQUIDITY`.
+        const familyByKey = new Map((families ?? []).map((family) => [family.name.toUpperCase(), family]));
+        const familyFigures = (primary: string) => {
+            const family = familyByKey.get(primary.toUpperCase());
+            return {share: family?.value ?? null, amount: family?.amount ?? null};
+        };
         const ringData = rings
             ? buildAllocationRingData(layout!, {
+                  familyFigures,
                   familyLabel: typeLabel,
                   memberLabel: (item) => item.name,
                   // $t, not the tr alias: the i18n audit only sees $t( and t( call sites.
                   genericCaption: (family) => $t('dashboard.allocationGeneric', {values: {type: family}}),
-                  amountOf: (item) => item.amount ?? 0,
+                  amountOf: (item) => item.amount,
                   round: roundedPercent,
               })
             : null;
@@ -602,7 +623,8 @@
             // The data item carries its own amount. With two rings a family and its pure
             // member share a display name ("Bonds") but not an amount, so a lookup by
             // name would give the family's arc the member's figure or vice versa.
-            const absAmount = typeof params.data?.amount === 'number' ? params.data.amount : amountByName[params.name];
+            // A family arc with no figure says `null`: never the amount of the member that shares its name.
+            const absAmount = params.data?.amount !== undefined ? params.data.amount : amountByName[params.name];
             const amountLine = absAmount != null && absAmount > 0 ? `<br/><span style="font-size:11px;opacity:0.8">${escapeHtml(formatCurrencyAmountPlain(absAmount, currency, {showSign: false}))}</span>` : '';
             if (mode === 'type') {
                 // Bugfix: same as above — use the raw backend type from the data item
@@ -633,14 +655,17 @@
                 let parentLine = '';
                 if (showParent && primaryKey) {
                     const parentI18nKey = `assets.types.${primaryKey}`;
-                    const parentTranslated = tr(parentI18nKey);
-                    const parentLabel = parentTranslated !== parentI18nKey ? parentTranslated : primaryKey;
+                    const parentLabel = translateOr(tr, parentI18nKey, primaryKey);
                     // Same precision as the member's own figure: two decimals beside one read
                     // as two different quantities (review of R12, 24/09/2026).
-                    const parentTotal = roundedPercent(params.data?.primaryTotal ?? 0);
-                    parentLine = `<br/><span style="font-size:11px;opacity:0.7">↳ ${escapeHtml(parentLabel)} ${formatPercent(parentTotal, {digits: 2, signed: false, trim: true})}</span>`;
+                    const parentTotal: number | null = params.data?.primaryTotal ?? null;
+                    const parentShare = parentTotal === null ? '—' : formatPercent(roundedPercent(parentTotal), {digits: 2, signed: false, trim: true});
+                    parentLine = `<br/><span style="font-size:11px;opacity:0.7">↳ ${escapeHtml(parentLabel)} ${parentShare}</span>`;
                 }
-                const nameLine = `${escapeHtml(String(translated))}: ${formatPercent(Number(params.value), {digits: 2, signed: false, trim: true})}${amountLine}${parentLine}`;
+                // A ring's arc says its own share; `value` is its angle, which on a family arc is the members' sum.
+                const ownShare: number | null = params.data?.share !== undefined ? params.data.share : Number(params.value);
+                const ownPercent = ownShare === null ? '—' : formatPercent(ownShare, {digits: 2, signed: false, trim: true});
+                const nameLine = `${escapeHtml(String(translated))}: ${ownPercent}${amountLine}${parentLine}`;
                 return hasBadge ? `${badgeLine}${nameLine}` : `${iconHtml}${nameLine}`;
             }
             if (mode === 'asset') {

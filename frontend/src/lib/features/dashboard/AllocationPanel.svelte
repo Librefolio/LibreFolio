@@ -8,6 +8,7 @@
   Broker detail share the same keys, like PositionsPanel.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import LinkBadge from '$lib/components/ui/display/LinkBadge.svelte';
     import TweenedValue from '$lib/components/ui/TweenedValue.svelte';
     import {onMount, untrack} from 'svelte';
@@ -22,6 +23,7 @@
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {assetColorRanks as rankAssets} from './positionsSeries';
     import {sectorI18nKey} from '$lib/utils/assetTypes';
+    import {safeDecimal} from '$lib/types';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import {DIMENSION_FACE, type DimensionFace} from '$lib/features/allocation/dimensionFace';
@@ -103,10 +105,10 @@
         if (tab === 'asset') return name;
         if (tab === 'sector') {
             const key = `sectors.${sectorI18nKey(name)}`;
-            return $_(key) !== key ? $_(key) : name.replace(/_/g, ' ');
+            return translateOr($_, key, name.replace(/_/g, ' '));
         }
         const key = `assets.types.${name.toUpperCase()}`;
-        return $_(key) !== key ? $_(key) : name;
+        return translateOr($_, key, name);
     }
 
     /** The cash the backend reports in a list when it is below zero: an overdraft the pie cannot draw (decision 49). */
@@ -139,6 +141,8 @@
 
     const allocationHistoryLoading = $derived(loading && !allocationHistory);
     const allocationByType = $derived(toAllocEntries(summary?.allocation_by_type as any));
+    // The families' figures are the backend's (M2-7). A cached answer without the list leaves them unsaid, never summed here.
+    const allocationFamilies = $derived((summary?.allocation_by_type_family ?? []).map((family) => ({name: family.name, value: safeDecimal(family.value), amount: safeDecimal(family.amount)})));
     const allocationBySector = $derived(toAllocEntries(summary?.allocation_by_sector as any));
     const allocationByGeo = $derived(toAllocEntries(summary?.allocation_by_geography as any));
     // The asset dimension (Y5-2, #48): today's weight per asset, and its history with the assets that left the portfolio.
@@ -222,7 +226,7 @@
                 </div>
             {:else if allocationTab === 'type'}
                 <div class="absolute inset-0" data-testid="allocation-now-chart">
-                    <AllocationPieChart data={allocationByType} height="100%" mode="type" legendPosition="bottom" currency={displayCurrency} />
+                    <AllocationPieChart data={allocationByType} families={allocationFamilies} height="100%" mode="type" legendPosition="bottom" currency={displayCurrency} />
                 </div>
             {:else if allocationTab === 'sector'}
                 <div class="absolute inset-0" data-testid="allocation-now-chart">

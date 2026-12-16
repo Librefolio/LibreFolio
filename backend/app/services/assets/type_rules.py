@@ -55,6 +55,17 @@ def asset_type_family(asset_type: AssetType | str) -> AssetType:
     return value
 
 
+def asset_type_family_name(name: str) -> str:
+    """The family of a slice's name, a string in and out: ETF_STOCK -> ETF, STOCK -> STOCK.
+
+    The allocation names its slices with stored types and with the replay's «Liquidity» and «Unknown»: a name that is
+    not a type is its own family, never an error (the frontend's ``assetTypeFamily`` does the same).
+    """
+    if name not in AssetType._value2member_map_:
+        return name
+    return asset_type_family(name).value
+
+
 def asset_type_content(asset_type: str) -> str:
     """The type of what ``asset_type`` holds: ETF_STOCK -> STOCK, ETF_MONETARY -> ETF_MONETARY, ETF -> ETF.
 

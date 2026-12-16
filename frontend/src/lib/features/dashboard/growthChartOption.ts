@@ -9,9 +9,8 @@ import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartC
 import {buildTooltipTheme, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
 import type {buildResponsiveXAxisPolicy} from '$lib/components/charts/responsiveXAxis';
 import {chartNeutrals} from '$lib/theme/chartTheme';
-import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatPercent} from '$lib/utils/core/formatPercent';
-import {maskFormattedNumber} from '$lib/utils/privacy/maskable';
+import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
 import {buildGrowthTooltip, type GrowthTooltipView} from './growthChartTooltip';
 import {PNL_REFERENCE_SERIES_NAME, type GrowthMode, type PnlSubmode} from './growthChartSeries';
 import {incomeAxisMin} from './growthIncomeAxis';
@@ -55,20 +54,7 @@ export function buildGrowthFullOption(view: GrowthOptionView): echarts.EChartsOp
     // Income draws bars, which stand on zero; every other view draws a line or candles.
     const incomeBars = viewMode === 'pnl' && pnlSubmode === 'income';
 
-    const formatTick =
-        viewMode === 'pct'
-            ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-            : (v: number) => {
-                  // D18: the scaled value prints exactly, so two ticks never share a label
-                  // (`5.5k`, `1.25M`) and a whole one has no decimals (`2k`, `1M`). D23: the
-                  // digits and the minus come from the locale; a negative zero prints `0`.
-                  // D8: the sign stays outside the mask, the k/M suffix inside it: `•••k`
-                  // would still disclose the order of magnitude.
-                  const abs = Math.abs(v);
-                  const [scale, suffix]: [number, string] = abs >= 1_000_000 ? [1_000_000, 'M'] : abs >= 1_000 ? [1_000, 'k'] : [1, ''];
-                  const scaled = v === 0 ? 0 : v / scale;
-                  return maskFormattedNumber(`${scaled.toLocaleString(uiLocale(), {maximumSignificantDigits: 15})}${suffix}`);
-              };
+    const formatTick = viewMode === 'pct' ? (v: number) => formatPercent(v, {digits: 1, signed: false}) : (v: number) => formatAxisAmount(v);
     // Tick 0 is the computed lower edge, which D25 hides with `showMinLabel: false`. But
     // `containLabel` still measures the hidden label, and D18 prints that raw edge in full
     // (`55,588k`), so the plot moved right by the width of a label nobody sees (developer

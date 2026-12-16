@@ -136,6 +136,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
+    "backend/test_scripts/test_services/test_risk_derived_figures.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
@@ -1511,6 +1512,16 @@ def services_brim_gap_fix(verbose: bool = False, test_names: list = None) -> boo
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_gap_fix.py", test_names)
     return run_command(cmd, "BRIM gap-fix tests", verbose=verbose)
+
+
+def services_brim_pair_rates(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the implied rate of each linked From/To pair of a parse (DF-8h-8)."""
+    print_section("Services: BRIM Pair Rates")
+    print_info("Testing: backend/app/services/brim/pair_rates.py (pair_rates_of) + BRIMPairRate in backend/app/schemas/brim.py")
+    print_info("Tests: From is the paying leg, 15 significant digits half-even, no entry without a two-leg pair of two currencies, order, plain decimal text")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_pair_rates.py", test_names)
+    return run_command(cmd, "BRIM pair rates tests", verbose=verbose)
 
 
 def services_brim_linked_charges(verbose: bool = False, test_names: list = None) -> bool:
@@ -4097,7 +4108,7 @@ Note: No backend server required.
         name="Account Deletion Preview",
         desc="preview_user_deletion = what delete_user deletes (sole owner, two owners, owner over editor and viewer, editor/viewer only, inactive co-owner, mixed, no broker), transaction counts, transfers_unpaired both directions, writes nothing; delete_account: report files once after the commit, off the loop, not when nothing is deleted, nothing on failure; account_protection None",
         # PURE: every database is a private file under tmp_path, copied from one taken to head by the real migrations in a
-        # child process (create_all lacks the ON DELETE CASCADE of broker_user_access that delete_user relies on); no session
+        # child process (the schema production has, with the ON DELETE CASCADE that delete_user relies on); no session
         # on the lane DB, no server. The BRIM report directory is moved under tmp_path and the report cleanup replaced with
         # monkeypatch, in this process only.
         isolation="pure",
@@ -4184,6 +4195,15 @@ Note: No backend server required.
     add_test(cat, "brim-provider-base", services_brim_provider_base, name="BRIM Provider Base", desc="Abstract base defaults + text-encoding fallback")
     add_test(cat, "brim-report-sets", services_brim_report_sets, name="BRIM Report Sets", desc="Report-set schemas, contract defaults, combined-file storage")
     add_test(cat, "brim-gap-fix", services_brim_gap_fix, name="BRIM Gap-fix", desc="Gap-fix: bank truth points vs LibreFolio state, proposals and verifications")
+    add_test(
+        cat,
+        "brim-pair-rates",
+        services_brim_pair_rates,
+        name="BRIM Pair Rates",
+        desc="DF-8h-8: the implied rate of each linked From/To pair of a parse (pair_rates_of), From the paying leg, 15 significant digits",
+        # PURE: built TXCreateItem only; no database, no server.
+        isolation="pure",
+    )
     add_test(
         cat,
         "brim-report-set-core",

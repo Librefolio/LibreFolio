@@ -15,18 +15,23 @@ description: "Use this skill when the user needs to build, serve, or deploy MkDo
 ./dev.py mkdocs check-links           # Validate cross-boundary links (frontend/backend → docs)
 ```
 
+A full build takes about 2 min and 550 MB. With several sessions on one machine, docs runs take their own lock through
+`~/.cache/librefolio-test-tmp/docs.sh` (one at a time), not the heavy lock of the test suites; the gallery stays on the
+heavy one, `~/.cache/librefolio-test-tmp/heavy.sh`. Never a bare `flock`.
+
 ## Gallery Screenshots
 
-Generate automatic screenshots for documentation (light/dark × desktop/mobile × 4 languages):
+Generate automatic screenshots for documentation (light/dark × desktop/mobile × 4 languages). On the shared machine
+the gallery runs under `heavy.sh` with `-w 3` at most: the default, 60 % of the CPUs, is for a machine of its own
+(skill `testing-frontend`, «Shared machine»).
 
 ```bash
-./dev.py mkdocs gallery                          # Full gallery generation (browser workers: 60% of the CPUs); PNGs are then converted to WebP
+./dev.py mkdocs gallery -w 3                     # Full gallery generation; PNGs are then converted to WebP
 ./dev.py mkdocs gallery -l                       # List available test names
 ./dev.py mkdocs gallery -f "assets"              # Filter by name
 ./dev.py mkdocs gallery --desktop-only           # Only desktop viewport
 ./dev.py mkdocs gallery --mobile-only            # Only mobile viewport
 ./dev.py mkdocs gallery --no-populate            # Skip DB population (faster re-runs)
-./dev.py mkdocs gallery -w 8                     # Custom worker count
 ./dev.py mkdocs gallery --force                  # Kill zombie processes on test port
 ./dev.py mkdocs gallery --headed                 # Visible browser (debugging)
 ./dev.py mkdocs gallery --test-port 8099         # Custom port
@@ -92,6 +97,17 @@ Failed tests:
 ./dev.py mkdocs translate-inspect --critique --file directa   # Filter artifacts (--analysis/--critique/--diff, --file, --lang)
 ```
 
+### Workers: as many as the jobs that can run at once (developer decision, 10/12/2026)
+
+Set `--workers` to the largest number of jobs the run can have in flight, never a small fixed number:
+
+- **pages**: pages × languages (e.g. 60 pages into IT, FR, ES → `--workers 180`);
+- **CHANGELOG**: its pieces, which the dry-run prints («52 piece(s)» → `--workers 52`).
+
+Why: every job is an asynchronous call that waits on the provider's queue. A worker spends its time waiting, not
+computing, so few workers only make the jobs queue behind each other locally. The run lasts about as long as its
+slowest job, not the sum of the jobs. A 429 from the provider is handled by the runner (it waits 90 s and retries).
+
 ### Debt triage before translating (standard flow)
 
 Before the user launches the pipeline, triage the debt so the LLM only pays for real
@@ -113,12 +129,9 @@ counts alone: classify from the actual git diff of the EN page.
 - **Large drift** (new sections, rewrites, or stale prose under intact structure):
   leave for the pipeline.
 
-Split report goes to the user before the pipeline run; after it, re-run the two
-commands and fix residual discrepancies, stamping what's clean. **Then build and read
-the log** (`./dev.py mkdocs build`): strict mode surfaces broken in-page anchors and
-links the validators miss — zero new WARNING/ERROR lines is the bar before the round
-is done. When a page is linked cross-language, prefer shared explicit anchors
-(`{: #name }` on the heading in all four languages) over localized slugs.
+Split report goes to the user before the pipeline run; after it, the closing checks below. When a page is linked
+cross-language, prefer shared explicit anchors (`{: #name }` on the heading in all four languages) over localized
+slugs.
 
 ### Manual Edits → Stamp (avoid re-translation)
 
@@ -145,18 +158,41 @@ paths, code that differs by more than comments, nested admonitions and `{: #id }
 French and Spanish equal to English make the four languages equivalent. Then
 `translate-stamp` the `.en.md`: the translations are real, not debt.
 
+### Closing checks: the same as the release pipeline (developer decision, 12/12/2026)
+
+Any work that touches a translation (a pipeline run, a hand edit in IT/FR/ES, a CHANGELOG line, a page moved or
+split) ends with **every** docs check of `.github/workflows/release.yml`, not only the ones the task seems to need.
+On `dev` these steps only soft-fail (the nightly stays green and lists them in «Soft-failed steps»); on the release
+tag they stop it. Each must pass:
+
+```bash
+./dev.py mkdocs translate-diff --issues-only                  # rc 0: bold markers, math, headings… counted per page
+./dev.py mkdocs translate-validate --hide-localized           # 0 errors (warnings: no new ones)
+V=$(grep -m1 -oE '^## \[[0-9][^]]*' CHANGELOG.md | sed 's/^## \[//')     # newest numbered chapter, if any
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized   # 0 errors
+GITHUB_REF=refs/tags/v$V ./dev.py mkdocs translate-diff --issues-only    # rc 0 as if tagged
+./dev.py mkdocs check-links                                   # rc 0
+./dev.py mkdocs build                                         # strict, rc 0, no new WARNING lines
+```
+
+- `translate-diff` and `translate-validate` catch different things: validate can be clean while diff finds a page
+  with one `**` or one formula more or less than English. Run both.
+- **As if tagged**: without a tag the newest CHANGELOG chapter is «open» and its anomalies are information only
+  (`ℹ️ … open chapter`); the tag turns them into errors. The nightly checks only `translate-validate` that way, so the
+  `translate-diff` line above is the one that finds them before the release.
+- Fix a structural difference in the translation, never in the English page, and keep the translated wording. A
+  difference the English page needs is a new English edit, with its own translation and stamp.
+- Read the build's log: strict mode surfaces broken in-page anchors and links the validators miss.
+- Long commands go under `~/.cache/librefolio-test-tmp/docs.sh` (the docs lock).
+
 ### Translation Architecture
 - Strategy: `mkdocs-static-i18n` with suffix (`index.en.md`, `index.it.md`)
 - LLM: Aphra workflow (Analyze → Translate → Critique → Refine)
 - EN-only section: `Developer Manual`
 - Cache: `.translate-hashes.json` (MD5-based skip)
 
-## Documentation Style Rules
+## Documentation Style
 
-- **Admonitions**: ALWAYS insert empty line between `!!!`/`???` and body (Prettier-safe)
-- **Emoji in headings**: H1-H3 always have 1 emoji
-- **Diagrams**: Mermaid inline (no PNG); Mermaid and its ELK layout (`layout: elk`) are served from the site's own pinned copies (`./dev.py cache js`)
-- **Language**: Write in English (translations via pipeline)
-
-See `.github/instructions/mkdocs.instructions.md` for full style guide.
-
+How a page reads and the MkDocs mechanics (admonitions with their mandatory empty line, one emoji per H1–H3, Mermaid
+inline with the ELK layout, English first): skill `docs-style`, which the rule `.github/instructions/mkdocs.instructions.md` loads on the
+docs pages.

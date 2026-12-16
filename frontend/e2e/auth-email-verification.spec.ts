@@ -174,7 +174,7 @@ async function expectOptionSavedOff(page: Page): Promise<void> {
 async function expectServed(instance: InstanceEmailStub, email: InstanceEmail): Promise<void> {
     await expect.poll(() => instance.answered, {timeout: LOAD_MS}).toBeGreaterThan(0);
     expect(instance.problems, 'the simulated GET /system/instance answered as asked').toEqual([]);
-    const asAsked = instance.served.every((served) => served.available === email.available && served.links === email.links);
+    const asAsked = instance.served.every((served) => served.links === email.links);
     expect(asAsked, `every read said email ${JSON.stringify(email)}`).toBe(true);
 }
 
@@ -327,7 +327,7 @@ test.describe('Email verification — sign-up and sign-in, on simulated answers'
 
 test.describe('Email verification — the switch in Settings › Admin', () => {
     test('EVE-E-04: email.links false — the «require email verification» switch is disabled, by the email gate alone', async ({page}) => {
-        const email: InstanceEmail = {available: true, links: false};
+        const email: InstanceEmail = {links: false};
         const instance = await serveInstanceEmail(page, email);
         try {
             const option = await openAdminUnlocked(page);
@@ -340,7 +340,7 @@ test.describe('Email verification — the switch in Settings › Admin', () => {
     });
 
     test('EVE-E-05: email.links true — the switch is usable', async ({page}) => {
-        const email: InstanceEmail = {available: true, links: true};
+        const email: InstanceEmail = {links: true};
         const instance = await serveInstanceEmail(page, email);
         try {
             const option = await openAdminUnlocked(page);

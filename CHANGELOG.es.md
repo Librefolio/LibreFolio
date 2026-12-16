@@ -44,12 +44,15 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### ⚙️ Ajustes, plugins y cuentas
 
 - El panel de compartir del bróker muestra el correo de cada persona con acceso, con un enlace para escribirle y un botón para copiarlo.
+- Ajustes: el estado de la tarea de precios indica cuántas ejecuciones seguidas han fallado, y en el registro del planificador cada elemento en pausa indica cuándo se reintentará («Reintento a las …»).
+- Las páginas de invitación, de restablecimiento de la contraseña y de primera configuración indican cuándo caduca su enlace.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
 - Un archivo `SECURITY.md` explica cómo informar de una vulnerabilidad; los informes se analizan lo antes posible.
 - La guía tiene una página de Privacidad: sin analítica ni cookies, y la lista de lo que la guía guarda en tu navegador.
 - Para los proveedores de alojamiento: el panel de alojamiento ahora informa del espacio ocupado por las copias de seguridad, el espacio contado en el límite de almacenamiento, cuándo cambiaron los datos por última vez y si el enlace de recuperación del propietario se envió por correo.
+- Copias de seguridad: una copia sellada indica cuántas personas pueden abrirla («Sellada · la pueden abrir 2 personas»).
 
 ### 🔄 Cambios
 
@@ -71,6 +74,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: los avisos y las filas por corregir de los archivos de Crédit Agricole nombran el valor, y se muestran, junto con los títulos, columnas y comentarios de las tablas de evidencia que construyen los importadores, en tu idioma; los importes que contienen se ocultan con la privacidad. Un aviso guardado al que le falta un detalle muestra la frase del importador en lugar de una plantilla incompleta.
 - Asistente de importación: para los archivos de Crédit Agricole importados sin la exportación de la cuenta, una fila y su pata de liquidez se marcan juntas, y las operaciones de los días ya importados con la cuenta se listan como ya presentes en LibreFolio y no se vuelven a ofrecer.
 - Asistente de importación: las tablas de revisión y de duplicados muestran cantidades e importes en forma compacta (se copia el valor entero); la ventana de comparación y los detalles de la corrección de huecos muestran cada cifra.
+- **Vista previa de la importación**: el tipo implícito de un cambio de divisa tiene el mismo tooltip que en el formulario de la transacción y el editor masivo: el tipo de mercado del día, pedido al abrirse el tooltip, y el diferencial respecto a él.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -82,6 +86,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🪙 Recompensas en especie (staking, airdrops)
 
 - Una recompensa (staking, airdrop) ahora puede tener impuestos y comisiones vinculados, como un dividendo: van adonde va el ingreso de la recompensa — los lotes mantenidos el día anterior, o el lote propio de la recompensa si no hay ninguno; con las recompensas fusionadas en los lotes, los lotes que tomaron sus unidades.
+
+#### 📊 Panel y Asignación
+
+- En la asignación por tipo, el porcentaje de una familia se toma sobre el total de la familia, así que puede diferir en 0,01 de la suma de sus partes (66,67 % en lugar de 66,66 %).
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -95,12 +103,18 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🧮 Análisis de lotes
 
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
+- La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
 
 #### 🖥️ Interfaz y accesibilidad
 
 - El recuadro de eventos en un gráfico lista todos los eventos del día, con el importe por N unidades.
 - Los gráficos y el selector de eventos usan los mismos emojis de eventos que el resto de la aplicación.
 - Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
+- Una variación, una ganancia o una rentabilidad exactamente igual a cero se muestra ahora en un color neutro, ni verde ni rojo, en tablas, listas y tarjetas.
+
+#### 📈 Gráficos
+
+- Los ejes de los gráficos escriben los importes con sus cifras exactas, en la forma corta de su idioma, y el valor irregular del borde de un eje ya no lleva etiqueta. Los ejes de precios y de tipos de cambio, y el volumen en la información de las velas, escriben los miles y más con todas sus cifras y el sufijo corto de su idioma.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -137,6 +151,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La sincronización de los tipos de cambio que faltan desde un formulario de transacción ahora pide cada par de divisas una sola vez, lo escriba como lo escriba el servidor.
 - Nuevo bróker: la fecha de apertura propuesta es tu día local, también justo después de medianoche; la página de un bróker ya no muestra la fecha de apertura un día antes al oeste de Greenwich.
 - Selector de eventos programados: una ventana de fechas a caballo de un cambio de hora ya no pierde un día en un extremo.
+- Editor Bulk: un importe pagado largo o muy pequeño conserva todas sus cifras.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -145,6 +160,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📊 Panel y Asignación
 
 - Las velas de pérdidas y ganancias del fin de semana ya no dependen de un activo que todavía no posees.
+- Panel › Tus posiciones › Mapa: el valor y el peso en el NAV de un bróker o de un tipo de activo son ahora los totales de la cartera — el peso ya no es una suma de porcentajes redondeados, y se cuenta una posición con valor negativo.
 
 #### 📦 Activos: lista, búsqueda y edición
 
@@ -159,6 +175,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del par de cambio**: abrir otro par muestra sus propios proveedores, el historial «Todo» y la vista guardada, y cierra el editor de datos, o el editor de tipos abierto del par anterior.
 - Eliminación de varios pares de cambio a la vez: cuando uno fallaba, la lista podía quitar el par equivocado hasta la siguiente recarga; ahora quita exactamente los que se eliminaron.
 - El tooltip de la conversión FX muestra «—» en lugar de un diferencial del 0 % cuando no hay un tipo de mercado disponible.
+- **El tipo implícito de un cambio de divisa conserva todas sus cifras.** En el formulario de la transacción y el editor masivo se calcula de forma exacta a partir de los dos importes (un tipo de 0.0000412 ya no se lee 0.0000), y la vista previa de la importación muestra el tipo calculado por la propia importación, o el de los nuevos importes cuando cambias uno.
 
 #### 🧮 Análisis de lotes
 
@@ -166,6 +183,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de lotes: para los activos cotizados por más de una unidad (como los bonos cotizados por 100 de nominal), los precios de compra, venta y split en los tooltips del gráfico de precios, el precio de apertura en el tooltip del gráfico de custodia, el precio de apertura de la tabla de lotes y los precios de apertura y cierre del detalle del lote ahora se leen en la misma escala que el precio de mercado. En modo privacidad el gráfico de custodia muestra el precio de apertura de un lote, como las demás vistas de lotes; valor y coste siguen ocultos.
 - Lotes: un dividendo o interés pagado después de vender toda la posición va a los lotes que tenías el último día, en lugar de quedar sin asignar con un aviso, cuando se paga en los 90 días siguientes a ese día; los impuestos y comisiones que le pertenecen lo siguen.
 - Análisis de lotes: los tooltips del gráfico del WAC muestran las mismas cantidades y el mismo coste unitario que la tabla de lotes, también tras transferencias y splits entre varios brókeres.
+
+#### 📉 Análisis de riesgos
+
+- Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
 
 #### 🤖 Exportación IA
 
@@ -179,6 +200,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🗂️ Archivos y almacenamiento
 
 - Un archivo de precios, eventos o tipos de cambio descargado justo después de medianoche ya no se nombra con la fecha del día anterior.
+- Página Archivos y archivos importados de un bróker: una vista previa que falla ahora lo indica en su idioma.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
@@ -187,6 +209,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🐳 Docker, copias de seguridad y documentación
 
 - Un corte de luz durante una copia de seguridad o una comprobación de restauración ya no deja su estado de progreso vacío o escrito a medias.
+- Un servidor arrancado con varios workers sobre una base de datos nueva ya no se detiene solo un minuto después: un worker crea la base de datos y los demás lo esperan.
 
 ### ⚠️ Cambios incompatibles
 
@@ -214,6 +237,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Procedencia del Yield on Cost (informe de la cartera): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` y `YieldOnCostFxProvenance.requested_date` ya no existen.
 - `POST /api/v1/portfolio/lots/analysis` rechaza `CUSTODY_HISTORY`, `PRICE_HISTORY` y `PERFORMANCE_HISTORY` con un 422, y su respuesta ya no tiene `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` da cada fila de custodia en `lot_events`; `MARKET_PRICE_HISTORY` da la línea de precio del activo.
 - API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
+- Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
 
 ## [1.4.0] - 2026-12-14
 

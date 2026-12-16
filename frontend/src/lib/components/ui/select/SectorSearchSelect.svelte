@@ -12,6 +12,7 @@
   - Includes "Other" from backend (include_other: true)
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import {ensureSectorsLoaded, getSectorEmoji} from '$lib/stores/reference/sectorStore';
     import {getSectorKeysList, sectorI18nKey} from '$lib/utils/assetTypes';
@@ -69,8 +70,7 @@
     let sectorOptions = $derived.by<SelectOption[]>(() => {
         return filteredKeys.map((k) => {
             const i18nKey = `sectors.${sectorI18nKey(k)}`;
-            const localized = $t(i18nKey);
-            const name = localized !== i18nKey ? localized : k;
+            const name = translateOr($t, i18nKey, k);
             const emoji = getSectorEmoji(k);
             const label = emoji ? `${emoji} ${name}` : name;
             return {

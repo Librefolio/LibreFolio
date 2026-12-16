@@ -26,7 +26,7 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     import {buildAssetSetMoveRows, type AssetSetMoveColumn, type AssetSetMoveRow} from './assetSetLevels';
     import {assetNameColumn, figureCell} from './assetSetTable';
@@ -69,8 +69,7 @@
 
     /** The gain tone for a rise, the loss tone for a fall, none for a zero: one sentiment per sign, never one asset against another. */
     function tone(fraction: number): string {
-        if (fraction === 0) return 'tabular-nums text-lf-secondary';
-        return `tabular-nums ${fraction < 0 ? SIGN_TEXT.riskTable.loss : SIGN_TEXT.riskTable.gain}`;
+        return `tabular-nums ${signTone(fraction, 'riskTable')}`;
     }
 
     /** A value column's width: its title's, measured in the reader's language — the twin's rule, shared. */

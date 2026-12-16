@@ -26,6 +26,7 @@ from backend.app.services.brim.brim_parse_pool import parse_file_offloaded
 from backend.app.services.brim.brim_provider import BRIMCannotParseError, BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.candidates import search_asset_candidates_bulk
 from backend.app.services.brim.duplicates import detect_tx_duplicates
+from backend.app.services.brim.pair_rates import pair_rates_of
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.plugin_settings.runtime import bound_settings_for
 
@@ -201,6 +202,7 @@ async def parse_file(
             history_start=history_start,
             represented_indexes=represented,
             neutral_leg_of=parse_output.neutral_leg_of,
+            pair_rates=pair_rates_of(transactions),
         )
 
         # Cache the parse result in file metadata for later retrieval.

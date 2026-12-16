@@ -21,6 +21,7 @@
  *
  * @module features/assets/profile/profileEditState
  */
+import {weightText} from '$lib/utils/core/distributionWeights';
 import {canonicalDecimal, canonicalInput, compareDecimal, fractionToPercent, percentToFraction} from '$lib/utils/core/exactDecimal';
 import type {ProfileVoice} from './profileStore';
 
@@ -230,7 +231,7 @@ function valueIssue(row: EditRow, voice: ProfileVoice): RowIssue | null {
 
 /** A panel's weights (fractions, as `DistributionEditor` gives them) as a pending change in decimal text. */
 export function pendingFromPanel(key: string, weights: Record<string, number>, origin: ChangeOrigin): PendingVoice {
-    const value = Object.fromEntries(Object.entries(weights).map(([name, weight]) => [name, canonicalDecimal(weight.toFixed(4)) ?? '0']));
+    const value = Object.fromEntries(Object.entries(weights).map(([name, weight]) => [name, canonicalDecimal(weightText(weight)) ?? '0']));
     return {key, kind: 'value', value, origin};
 }
 

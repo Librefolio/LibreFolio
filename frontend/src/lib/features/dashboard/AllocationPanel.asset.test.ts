@@ -269,3 +269,29 @@ describe('AllocationPanel — the asset tab, History view (Y5-2)', () => {
         expect(ranksOf(props)).toEqual(EXPECTED_RANKS);
     });
 });
+
+// =============================================================================
+// The type tab (M2-7): the families' figures travel with the slices
+// =============================================================================
+
+describe("AllocationPanel — the type pie gets the backend's families", () => {
+    /** Mounts the panel on its default tab, «type», with `summary`, and returns what the pie was given as families. */
+    async function familiesFor(summary: PortfolioSummary): Promise<unknown> {
+        render(AllocationPanel, {summary, loading: false, displayCurrency: 'EUR', brokerIds: undefined, currentLanguage: 'en', allocationHistory: HISTORY_DIMENSIONS, onRequestAllocationHistory: vi.fn(async () => {})});
+        await waitFor(() => expect(pie().mode).toBe('type'));
+        return pie().families;
+    }
+
+    it('reads `allocation_by_type_family`, a share the backend did not give staying null', async () => {
+        const summary = {...summaryWith([]), allocation_by_type_family: [item('ETF', '66.67', '7000.00', null), {name: 'STOCK', value: null, amount: '0.00'}]} as unknown as PortfolioSummary;
+
+        expect(await familiesFor(summary)).toEqual([
+            {name: 'ETF', value: 66.67, amount: 7000},
+            {name: 'STOCK', value: null, amount: 0},
+        ]);
+    });
+
+    it('gives an empty list, never nothing, for a cached answer without the field: the pie must not sum', async () => {
+        expect(await familiesFor(summaryWith([]))).toEqual([]);
+    });
+});

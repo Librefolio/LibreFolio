@@ -10,6 +10,7 @@
   Pattern: Svelte 5 Runes, Tailwind CSS 4, colour roles only.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {ExternalLink, IdCard} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
 
@@ -24,8 +25,7 @@
 
     /** A voice by its label; one the catalogue does not list (a broker file's) by its key. */
     function voiceLabel(key: string): string {
-        const label = $t(`assets.profile.voices.${key}`);
-        return label === `assets.profile.voices.${key}` ? key : label;
+        return translateOr($t, `assets.profile.voices.${key}`, key);
     }
 
     function open() {

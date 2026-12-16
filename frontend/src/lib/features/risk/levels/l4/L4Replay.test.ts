@@ -1351,6 +1351,7 @@ describe('L4Replay — the assets left out, as badges (D376)', () => {
                 {asset_id: 12, reason: 'starts_after_window_start', weight: 0.5},
                 {asset_id: 13, reason: 'no_prices_in_window', weight: 0.25},
             ],
+            excluded_weight_total: 0.75,
         });
         mount('portfolio', result);
         const exclusions = exclusionsOf(result);
@@ -1402,6 +1403,7 @@ describe('L4Replay — nothing left to replay', () => {
                 {asset_id: 12, reason: 'starts_after_window_start', weight: 0.5},
                 {asset_id: 13, reason: 'no_prices_in_window', weight: 0.25},
             ],
+            excluded_weight_total: 0.75,
             suggested_range: {start: SUGGESTED.start, end: SUGGESTED.end},
             suggested_range_recovers: [12],
         });

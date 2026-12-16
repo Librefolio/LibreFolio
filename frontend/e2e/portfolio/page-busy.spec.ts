@@ -311,10 +311,6 @@ async function openTransactions(page: Page): Promise<Locator> {
 /** `GET /api/v1/system/price-refresh` (backend/app/schemas/sleep_wake.py, PriceRefreshResponse). */
 interface CatchUpStatus {
     state: 'idle' | 'starting' | 'running';
-    reason: 'startup' | 'return' | 'wake' | null;
-    job: string | null;
-    since: string | null;
-    last_finished_at: string | null;
     last_refreshed: boolean;
 }
 
@@ -328,12 +324,12 @@ interface CatchUp {
 
 /** A catch-up running its live-price job. */
 function catchUpRunning(): CatchUpStatus {
-    return {state: 'running', reason: 'return', job: 'current_price', since: new Date().toISOString(), last_finished_at: null, last_refreshed: false};
+    return {state: 'running', last_refreshed: false};
 }
 
 /** The catch-up is over and updated something: the answer on which the tracker sends `{kind: 'prices'}`. */
 function catchUpOverWithUpdates(): CatchUpStatus {
-    return {state: 'idle', reason: null, job: null, since: null, last_finished_at: new Date().toISOString(), last_refreshed: true};
+    return {state: 'idle', last_refreshed: true};
 }
 
 /** Not passed on: what described the real body in transit (`route.fetch()` hands it over decoded), and any real catch-up header. */

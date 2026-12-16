@@ -7,8 +7,8 @@ import {describe, expect, it} from 'vitest';
 import {buildLotComparisonLabels} from './lotComparisonLabels';
 import {incomeEventColor, type LotIncomeKind} from './lotComparisonChartHelpers';
 import {buildIncomeEventTooltip as comparisonTooltip} from './lotComparisonTooltips';
-import type {LotIncomeEvent} from './lotIncomeMarkers';
-import {attachIncomeMarkers} from './lotWacSeries';
+import {attachIncomeMarkers, type LotIncomeEvent} from './lotIncomeMarkers';
+import {buildIncomeMarkerSeries} from './lotWacSeries';
 import {buildIncomeEventTooltip as wacTooltip} from './lotWacTooltips';
 
 // «Broker» and «Amount» are the shared words of `common` since K7a L6 (they were duplicates in four languages).
@@ -45,8 +45,8 @@ function wacMarkers(events: LotIncomeEvent[], isDark: boolean): any {
         priceLookupPoints: [{date: '2024-03-10', absolute: 101.5}],
         openingUnitPriceByLot: new Map<number, number>(),
         incomeTooltip: () => '',
-    } as unknown as Parameters<typeof attachIncomeMarkers>[1];
-    return attachIncomeMarkers([], view)[0];
+    } as unknown as Parameters<typeof buildIncomeMarkerSeries>[0];
+    return attachIncomeMarkers([], buildIncomeMarkerSeries(view))[0];
 }
 
 describe('the income marker tooltip, WAC and comparison', () => {

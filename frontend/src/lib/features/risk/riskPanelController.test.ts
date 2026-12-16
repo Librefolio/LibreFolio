@@ -1535,7 +1535,8 @@ describe('riskPanelController', () => {
                         {instance_id: 'base-historical-asset_set_var', analytic_code: 'asset_set_var', parameters: {confidence_level: 0.95, horizon_days: 1}},
                         {instance_id: 'base-historical-asset_set_var-monthly', analytic_code: 'asset_set_var', parameters: {confidence_level: 0.95, horizon_days: 30}},
                         {instance_id: 'base-historical-asset_set_drawdown', analytic_code: 'asset_set_drawdown', parameters: {}},
-                        {instance_id: 'base-historical-asset_set_risk_return', analytic_code: 'asset_set_risk_return', parameters: {}},
+                        // F-6: the rate of the line through a selected benchmark, and the rate alone.
+                        {instance_id: 'base-historical-asset_set_risk_return', analytic_code: 'asset_set_risk_return', parameters: {risk_free_annual_rate: 0}},
                         // k6 (06/10): the reference's own Sharpe and Sortino are charged the KPI's rate (0% here) and target.
                         {instance_id: 'base-historical-asset_set_comparison', analytic_code: 'asset_set_comparison', parameters: {comparison_asset_id: 47, risk_free_annual_rate: 0, target_annual_return: 0}},
                     ],
@@ -1562,7 +1563,7 @@ describe('riskPanelController', () => {
 
             expect(assetSetAnalyticsAsked(), "the paid option never reached L3°'s request").toEqual([
                 ['base-historical-asset_set_kpi', {risk_free_annual_rate: 0, target_annual_return: 0}],
-                ['base-historical-asset_set_risk_return', {}],
+                ['base-historical-asset_set_risk_return', {risk_free_annual_rate: 0}],
                 ['base-historical-asset_set_comparison', {comparison_asset_id: BENCHMARK, risk_free_annual_rate: 0, target_annual_return: 0}],
             ]);
         });

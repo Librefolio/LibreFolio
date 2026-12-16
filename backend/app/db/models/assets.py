@@ -12,6 +12,7 @@ from pydantic import field_validator
 from sqlalchemy import (
     JSON,
     Column,
+    Enum,
     ForeignKey,
     Index,
     Integer,
@@ -20,12 +21,25 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.ext.compiler import compiles
 from sqlmodel import Field, SQLModel
 
 from backend.app.db.models.enums import AssetType, ProviderInputType, _validate_currency_field
 from backend.app.db.utc_datetime import UtcDateTime
 from backend.app.utils.asset.identifier import normalize_other_identifiers
 from backend.app.utils.datetime_utils import utcnow
+
+
+class _JsonList(JSON):
+    """JSON in and out, as ``JSON``; declared ``VARCHAR(100)``, as ``001_initial`` creates ``assets.identifier_other``."""
+
+    cache_ok = True
+
+
+@compiles(_JsonList, "sqlite")
+def _compile_json_list(_type: _JsonList, _compiler: Any, **_kw: Any) -> str:
+    return "VARCHAR(100)"
+
 
 # ============================================================================
 # ASSET MODELS
@@ -71,12 +85,13 @@ class Asset(SQLModel, table=True):
     currency: str = Field(nullable=False, description="Asset original currency")  # ISO 4217
     icon_url: Optional[str] = Field(default=None, description="URL to asset icon (local or remote)")
 
-    asset_type: AssetType = Field(default=AssetType.OTHER)
-    quote_base_quantity: Optional[int] = Field(default=1, description="How many units the raw market quote refers to (e.g. 100 for bonds quoted on base 100)")
+    asset_type: AssetType = Field(default=AssetType.OTHER, sa_type=Enum(AssetType, length=32))  # VARCHAR(32), as 001 declares it
+    quote_base_quantity: Optional[int] = Field(default=1, sa_column_kwargs={"server_default": text("1")}, description="How many units the raw market quote refers to (e.g. 100 for bonds quoted on base 100)")
 
     active: bool = Field(default=True)
     is_benchmark: bool = Field(
         default=False,
+        sa_column_kwargs={"server_default": text("0")},
         description="Asset is offered as a comparison benchmark in risk and chart selectors. Shared across users; independent from asset_type, so any asset can serve as a benchmark and INDEX assets are not forced to",
     )
     user_url: Optional[str] = Field(default=None, description="User-defined URL (notes, external dashboard, etc.)")
@@ -89,7 +104,7 @@ class Asset(SQLModel, table=True):
     identifier_sedol: Optional[str] = Field(default=None, max_length=7, description="SEDOL code (7 chars)")
     identifier_figi: Optional[str] = Field(default=None, max_length=12, description="FIGI code (12 chars)")
     identifier_uuid: Optional[str] = Field(default=None, max_length=36, description="UUID for custom assets")
-    identifier_other: Optional[List[str]] = Field(default=None, sa_column=Column(JSON), description="JSON list of other/soft identifiers (technical codes without a dedicated column + soft broker labels); additive across imports")
+    identifier_other: Optional[List[str]] = Field(default=None, sa_column=Column(_JsonList), description="JSON list of other/soft identifiers (technical codes without a dedicated column + soft broker labels); additive across imports")
 
     created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
     updated_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
@@ -173,6 +188,7 @@ class AssetProviderAssignment(SQLModel, table=True):
 
     asset_id: int = Field(
         foreign_key="assets.id",
+        ondelete="CASCADE",
         nullable=False,
         unique=True,
         description="Asset ID (1-to-1 relationship)",
@@ -187,7 +203,7 @@ class AssetProviderAssignment(SQLModel, table=True):
         nullable=True,
         description="Asset identifier for this provider (ticker, ISIN, UUID, URL, etc.). NULL for AUTO_GENERATED providers.",
     )
-    identifier_type: ProviderInputType = Field(nullable=False, description="Provider input type (TICKER, ISIN, URL, AUTO_GENERATED, COINGECKO_ID)")
+    identifier_type: ProviderInputType = Field(sa_type=Enum(ProviderInputType, length=20), nullable=False, description="Provider input type (TICKER, ISIN, URL, AUTO_GENERATED, COINGECKO_ID)")
     provider_params: Optional[str] = Field(
         default=None,
         sa_column=Column(Text),

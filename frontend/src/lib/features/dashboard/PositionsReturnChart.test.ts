@@ -603,6 +603,26 @@ describe('PositionsReturnChart — the Rolling view (FB-15)', () => {
         expect(screen.getByTestId('positions-return-chart')).toHaveAttribute('data-view', 'rolling');
     });
 
+    it('blanks a value-axis edge taken from the data in the Abs view only (D25)', async () => {
+        type ValueAxis = {min: (extent: {min: number; max: number}) => number; axisLabel: {formatter: (value: number) => string}};
+        const axisOf = () =>
+            [...chartInstances]
+                .reverse()
+                .flatMap((chart) => [...chart.setOptionCalls].reverse())
+                .find((call) => call.option.yAxis)?.option.yAxis as ValueAxis;
+        const extent = {min: -123.456789, max: 987.654321};
+
+        const {view} = await mountReady({view: 'absolute', lines: [line('12-3', [1, 2, 3])]});
+        const money = axisOf();
+        expect(money.axisLabel.formatter(money.min(extent))).toBe('');
+        expect(money.axisLabel.formatter(500)).not.toBe('');
+        view.unmount();
+
+        await mountReady({view: 'rolling', lines: [line('12-3', [1, 2, 3])]});
+        const percent = axisOf();
+        expect(percent.axisLabel.formatter(percent.min(extent))).toContain('%');
+    });
+
     it('draws the percentage points as they are, with the reference at 0', async () => {
         await mountReady({view: 'rolling', lines: [line('12-3', [1.5, -2, 4])]});
         const byId = new Map(lineSeries(['12-3']).map((s) => [s.id as string, s]));

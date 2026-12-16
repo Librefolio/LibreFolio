@@ -4,15 +4,16 @@ description: "Run ruff lint + black format on a specific backend Python file"
 
 # Lint & Format a Single File
 
-Use the `lint-format` skill for rules and pitfalls.
+Use the `lint-format-backend` skill for rules and pitfalls. Outputs go to `~/.cache/librefolio-test-tmp/lint/`
+(never `/tmp`, which is a RAM disk).
 
 ## Steps
 
-1. Run ruff on the file, saving output to `/tmp/ruff_out.txt`:
+1. Run ruff on the file, saving output to `~/.cache/librefolio-test-tmp/lint/ruff_out.txt`:
    ```
-   python -m ruff check <file> > /tmp/ruff_out.txt 2>&1
+   python -m ruff check <file> > ~/.cache/librefolio-test-tmp/lint/ruff_out.txt 2>&1
    ```
-2. Read `/tmp/ruff_out.txt` and analyze the errors
+2. Read `~/.cache/librefolio-test-tmp/lint/ruff_out.txt` and analyze the errors
 3. Apply safe auto-fixes:
    ```
    python -m ruff check <file> --fix
@@ -24,7 +25,7 @@ Use the `lint-format` skill for rules and pitfalls.
    ```
 6. Re-verify ruff (black may reformat lines that re-trigger issues):
    ```
-   python -m ruff check <file> > /tmp/ruff_verify.txt 2>&1
+   python -m ruff check <file> > ~/.cache/librefolio-test-tmp/lint/ruff_verify.txt 2>&1
    ```
 7. Verify Python syntax:
    ```

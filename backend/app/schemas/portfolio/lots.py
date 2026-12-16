@@ -33,6 +33,9 @@ LotNetMetricsStatus = Literal["AVAILABLE", "UNAVAILABLE"]
 
 
 LotValueSource = Literal["MARKET_PRICE", "ESTIMATED_AT_COST"]
+#: The lots the Lots table's «Open | Closed» toggle leaves in view: every lot, those with a quantity still open (or in
+#: the OPEN state), the others.
+LotVisibility = Literal["ALL", "OPEN", "CLOSED"]
 
 
 class LotAnalysisType(StrEnum):
@@ -140,6 +143,10 @@ class LotSummarySchema(StrictModel):
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot, target_currency (positive magnitude); None when a TAX pool reaching the lot cannot be valued in target_currency.")
     net_total_pnl: Optional[SafeDecimal] = Field(None, description="total_pnl - allocated_fees - allocated_taxes, in target_currency.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="net_total_pnl / opening_value, when opening_value > 0.")
+    total_unit_value: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's value per unit with all its P&L: opening_unit_price × (1 + total_return), i.e. (original_cost + total_pnl) / original_quantity, per single unit in target_currency like opening_unit_price — the height of the lot's bubble on the price chart. None when either is unknown.",
+    )
     net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="AVAILABLE when net metrics are reliable; UNAVAILABLE when the lot belongs to a degraded economic pool.")
 
     @field_validator("currency")
@@ -389,6 +396,30 @@ class LotsAnalysisMetadata(StrictModel):
     generated_at: date_type = Field(..., exclude=True)
 
 
+class RewardLotGroupSchema(StrictModel):
+    """The REWARD lots of one broker as one row of the Lots table (two at least), in one variant of the «Open | Closed»
+    toggle: the lots, their column sums and the returns of those sums. Amounts in target_currency; an amount is None
+    as soon as one lot's is, since a partial sum would read as the total."""
+
+    opening_broker_id: int
+    visibility: LotVisibility = Field(..., description="The lots of the toggle this group is read from: ALL, OPEN or CLOSED.")
+    lot_ids: List[int] = Field(..., description="The group's lots in the table's order: opening date, then lot id.")
+    first_date: date_type = Field(..., description="The opening date of the group's first lot.")
+    last_date: date_type = Field(..., description="The opening date of the group's last lot.")
+    original_quantity: SafeDecimal = Field(..., description="Σ original_quantity.")
+    open_quantity: SafeDecimal = Field(..., description="Σ open_quantity.")
+    original_cost: Optional[SafeDecimal] = Field(None, description="Σ original_cost, the opening value.")
+    open_value: Optional[SafeDecimal] = Field(None, description="Σ open_value.")
+    asset_income: Optional[SafeDecimal] = Field(None, description="Σ asset_income.")
+    total_pnl: Optional[SafeDecimal] = Field(None, description="Σ total_pnl.")
+    total_return: Optional[SafeDecimal] = Field(None, description="Σ total_pnl / Σ original_cost, when that cost is above zero.")
+    allocated_fees: Optional[SafeDecimal] = Field(None, description="Σ allocated_fees.")
+    allocated_taxes: Optional[SafeDecimal] = Field(None, description="Σ allocated_taxes.")
+    net_total_pnl: Optional[SafeDecimal] = Field(None, description="Σ net_total_pnl.")
+    net_total_return: Optional[SafeDecimal] = Field(None, description="Σ net_total_pnl / Σ original_cost, when that cost is above zero.")
+    net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="UNAVAILABLE when one of the group's lots is.")
+
+
 class LotsAnalysisCommon(StrictModel):
     """The parts of a lots analysis that the matching method does not change (project 69, D11): the scope, the window
     and the three replay-free analyses (market price line, average-cost lines). Sections are None unless requested."""
@@ -431,6 +462,10 @@ class LotsMethodAnalysis(StrictModel):
     income_events: Optional[List[LotIncomeEventSchema]] = Field(
         None,
         description="INCOME_EVENTS payload — asset-linked DIVIDEND/INTEREST allocated to LONG lots, for chart markers.",
+    )
+    reward_lot_groups: Optional[List[RewardLotGroupSchema]] = Field(
+        None,
+        description="With LOT_SUMMARY: the REWARD lots of each broker that has two at least, as one row of the Lots table, in the three variants of the «Open | Closed» toggle (by broker, then ALL, OPEN, CLOSED).",
     )
     # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
     economic_allocation_groups: Optional[List[EconomicAllocationGroupSchema]] = Field(

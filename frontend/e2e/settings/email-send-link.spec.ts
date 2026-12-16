@@ -302,7 +302,7 @@ test.setTimeout(180_000);
 test.describe('«Send by email» in the share dialogs — links ready', () => {
     test('ESL-E-01: an invitation — prefilled with its address; on the instance’s language posts {purpose, token, to} and no language; «sent» with the address and the language answered, and the event', async ({page, owned}) => {
         const email = owned.inviteAddress('sent');
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateLinkServer(page, sentAnswer('invite', email));
         try {
             await openUsersTab(page);
@@ -336,7 +336,7 @@ test.describe('«Send by email» in the share dialogs — links ready', () => {
 
     test('ESL-E-02: a reset link — no address to type nor language to choose, the account’s own address said; posts {purpose, token} without to or language; «sent», and the event', async ({page, owned}) => {
         const account = await owned.register('reset');
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateLinkServer(page, sentAnswer('password_reset', account.email));
         try {
             await openUsersTab(page);
@@ -368,7 +368,7 @@ test.describe('«Send by email» in the share dialogs — links ready', () => {
 
     test('ESL-E-03: a 429 EMAIL_RATE_LIMITED — «failed», the wait recorded in the event, the action still offered', async ({page, owned}) => {
         const email = owned.inviteAddress('limit');
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateLinkServer(page, {
             status: 429,
             headers: {'Retry-After': '1800'},
@@ -397,7 +397,7 @@ test.describe('«Send by email» in the share dialogs — links ready', () => {
 
     test('ESL-E-05: an invitation in Italiano — chosen in its language select; posts exactly {purpose, token, to, language: it}; «sent» in the language answered, and the event', async ({page, owned}) => {
         const email = owned.inviteAddress('lang');
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateLinkServer(page, sentAnswer('invite', email));
         try {
             await openUsersTab(page);
@@ -440,7 +440,7 @@ test.describe('«Send by email» in the share dialogs — links ready', () => {
 test.describe('«Send by email» in the share dialogs — links not ready', () => {
     test('ESL-E-04: email available but no links — the link step is drawn, its copy button and actions row there, and no «send by email»', async ({page, owned}) => {
         const email = owned.inviteAddress('hidden');
-        const instance = await serveInstanceEmail(page, {available: true, links: false});
+        const instance = await serveInstanceEmail(page, {links: false});
         try {
             await openUsersTab(page);
             const {dialog, share} = await inviteThroughDialog(page, email);

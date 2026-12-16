@@ -130,6 +130,13 @@
         await load();
     }
 
+    /** The kind's label; a sealed backup also says how many people's keys open it (CF-7b, `sealed_recipients`). */
+    function kindText(row: InstanceBackupEntry): string {
+        const kind = backupKind(row);
+        const recipients = row.sealed_recipients?.length ?? 0;
+        return kind === 'sealed' && recipients > 0 ? $_('backup.list.kind.sealedFor', {values: {count: recipients}}) : $_(`backup.list.kind.${kind}`);
+    }
+
     const columns: ColumnDef<InstanceBackupEntry>[] = [
         {
             id: 'date',
@@ -151,7 +158,7 @@
         {
             id: 'kind',
             header: () => $_('backup.list.columns.kind'),
-            cell: (row) => ({type: 'badge', text: $_(`backup.list.kind.${backupKind(row)}`), variant: backupKind(row) === 'clear' ? 'warning' : 'info'}),
+            cell: (row) => ({type: 'badge', text: kindText(row), variant: backupKind(row) === 'clear' ? 'warning' : 'info'}),
             type: 'enum',
             enumOptions: (['clear', 'password', 'sealed'] as const).map((kind) => ({value: kind, label: $_(`backup.list.kind.${kind}`)})),
             width: 150,

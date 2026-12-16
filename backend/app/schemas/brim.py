@@ -836,6 +836,20 @@ class BRIMGapFixResponse(StrictModel):
     verifications: List[BRIMGapFixVerificationResult] = Field(default_factory=list, description="Verification results, in date order")
 
 
+class BRIMPairRate(StrictModel):
+    """The rate a linked From/To pair of the parse implies (DF-8h-8), for the import wizard to show beside its two legs.
+
+    A pair is two legs under one ``link_uuid`` within the file; «From» is the leg that pays, and when both pay or both
+    receive, the first one (the wizard's ``linkedPairs`` rule). The wizard shows the rate only on a cell whose two
+    currencies are these, never inverted.
+    """
+
+    link_uuid: str = Field(..., description="The link_uuid of the pair's two legs")
+    from_currency: str = Field(..., description="Currency of the leg that pays (the first leg when both pay or both receive)")
+    to_currency: str = Field(..., description="Currency of the other leg")
+    implied_rate: SafeDecimal = Field(..., description="|to| / |from|, at 15 significant digits half-even (fx_rates.implied_rate)")
+
+
 class BRIMParseResponse(StrictModel):
     """
     Response from parsing a broker report file.
@@ -868,6 +882,7 @@ class BRIMParseResponse(StrictModel):
     history_start: Optional[date] = Field(default=None, description="Report sets: first day of the broker history already in LibreFolio; earlier rows are already represented")
     represented_indexes: List[int] = Field(default_factory=list, description="Report sets: indexes of the transactions made without the account export that fall on days an earlier import already holds with it (visible, never selected)")
     neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Report sets: index of a neutral cash leg -> index of the transaction it belongs to, so the wizard selects and unselects the two together")
+    pair_rates: List[BRIMPairRate] = Field(default_factory=list, description="The rate each linked From/To pair implies, one entry per pair (DF-8h-8); empty without pairs")
 
     @field_validator("warnings", mode="before")
     @classmethod

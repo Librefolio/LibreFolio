@@ -158,7 +158,7 @@ ne trahit jamais l'ordre de grandeur. Cela couvre :
 - **[Positions](../dashboard/positions/index.md)** et
   **[Analyse des lots FIFO](../dashboard/positions/lots.md)** — tous les montants sauf les
   prix unitaires, dans les tableaux, la modale de détail du lot et les graphiques, ainsi que les quantités que vous détenez
-  (la colonne **Qty** de la table Positions, les quantités des lots). Un lot partiellement clôturé affiche sa part ouverte, par
+  (la colonne **Qty** de la vue Portefeuille, les quantités des lots). Un lot partiellement clôturé affiche sa part ouverte, par
   exemple `••• (60%)`.
 - **Transactions** — le montant monétaire de chaque transaction.
 - **[Allocateur PAC](../tools/pac-allocator/result.md)** — tous les montants et

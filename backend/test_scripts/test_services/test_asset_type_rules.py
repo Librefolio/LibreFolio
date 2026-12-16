@@ -11,6 +11,8 @@ The family of an asset type and the INDEX rule live in one pure module. Pure: no
 (e) Lane 80, lot ALF-B1b: ``asset_type_content`` — what a type holds, the class the «Allocazione» tab filters by — is the
     frontend's ``PRIMARY_TYPE_MAP`` (``frontend/src/lib/utils/assetTypes.ts``, read as text: the map is parsed, never
     copied here); ``ETF_MONETARY``, the generic ``ETF``, the replay's «Unknown» and any other value are their own.
+(f) ``asset_type_family_name`` — the family of a slice's name, the allocation pie's inner ring — is the frontend's
+    ``ASSET_TYPE_FAMILY`` (same file, parsed the same way); «Liquidity», «Unknown» and any other value are their own.
 """
 
 import re
@@ -24,6 +26,7 @@ from backend.app.services.assets.type_rules import (
     TypeChangeVerdict,
     asset_type_content,
     asset_type_family,
+    asset_type_family_name,
     classify_type_change,
     family_changed,
     type_allows_transactions,
@@ -127,3 +130,34 @@ def test_a_type_without_a_subtype_holds_itself(value):
     """``ETF_MONETARY`` has no base type, ``ETF`` is the mixed residual, «Unknown» is the replay's name for an asset
     with no type: each is its own content, and no value raises."""
     assert asset_type_content(value) == value
+
+
+# ----------------------------------------------------------------------------
+# (f) The family of a slice's name, against the frontend's map
+# ----------------------------------------------------------------------------
+
+
+def _frontend_family_map() -> dict[str, str]:
+    """``ASSET_TYPE_FAMILY``'s entries, parsed from the TypeScript source."""
+    source = ASSET_TYPES_TS.read_text(encoding="utf-8")
+    block = re.search(r"export const ASSET_TYPE_FAMILY: Readonly<Record<string, string>> = \{(?P<body>[^}]*)\};", source)
+    assert block is not None, f"ASSET_TYPE_FAMILY not found in {ASSET_TYPES_TS}"
+    entries = dict(re.findall(r"^\s*([A-Z_]+):\s*'([A-Z_]+)',?\s*$", block.group("body"), flags=re.MULTILINE))
+    assert entries, "precondition: the map has entries"
+    return entries
+
+
+@pytest.mark.parametrize("asset_type", list(AssetType))
+def test_every_member_has_the_frontends_family(asset_type):
+    assert asset_type_family_name(asset_type.value) == _frontend_family_map().get(asset_type.value, asset_type.value)
+
+
+@pytest.mark.parametrize("asset_type", list(AssetType))
+def test_the_family_name_is_the_family(asset_type):
+    assert asset_type_family_name(asset_type.value) == asset_type_family(asset_type).value
+
+
+@pytest.mark.parametrize("value", ["Liquidity", "Unknown", "NOT_A_TYPE", "ETF_NOT_A_TYPE"])
+def test_a_name_that_is_not_a_type_is_its_own_family(value):
+    """The replay's «Liquidity» and «Unknown», and any other value, are their own family, and no value raises."""
+    assert asset_type_family_name(value) == value

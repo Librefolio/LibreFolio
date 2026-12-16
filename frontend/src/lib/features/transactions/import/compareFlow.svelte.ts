@@ -3,6 +3,7 @@
  * bulk editor, and a parsed row against the transaction the archive already holds. The wizard keeps the duplicate state and
  * the names of brokers, assets and files; this module builds the columns and holds what the modal shows.
  */
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {zodiosApi} from '$lib/api';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import type {CompareCell, CompareColumn, CompareField} from '$lib/features/transactions/import/TransactionCompareModal.svelte';
@@ -46,7 +47,7 @@ export function createCompareFlow({t, getSourceFileName, getBrokerIdForTx, getBr
         const assetName = getAssetDisplayName(src.assetId);
         return {
             date: {display: src.date || '—', cmp: src.date},
-            type: src.type ? {display: compareTypeCellHtml(src.type, t(`transactions.types.${src.type}`) || src.type), cmp: src.type, html: true} : {display: '—', cmp: ''},
+            type: src.type ? {display: compareTypeCellHtml(src.type, transactionTypeName(t, src.type)), cmp: src.type, html: true} : {display: '—', cmp: ''},
             amount: amountCell,
             broker: src.brokerId != null ? {display: getBrokerName(src.brokerId), cmp: String(src.brokerId)} : {display: '—', cmp: ''},
             asset: {display: assetName, cmp: `${src.assetId ?? ''}|${assetName.toLowerCase()}`},

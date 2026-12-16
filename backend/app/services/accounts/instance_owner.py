@@ -187,7 +187,7 @@ async def _issue_link(session: AsyncSession, owner_id: int, variable: str, now: 
     waiting = _carrying(links, variable)
     if waiting is not None:
         # Read before the rollback: it expires the row, and an async session cannot reload it
-        expires_at = ensure_utc(waiting.expires_at)
+        expires_at = waiting.expires_at
         await session.rollback()
         return OwnerSyncResult(OwnerSyncAction.WAITING, user_id=owner_id, expires_at=expires_at)
     if await _address_taken(session, variable, owner_id):
@@ -223,7 +223,7 @@ async def run_owner_sync(session: AsyncSession, *, now: Optional[datetime] = Non
         return OwnerSyncResult(OwnerSyncAction.BLOCKED, user_id=owner_id)
     waiting = _carrying(await _live_links(session, owner_id, moment), variable)
     if waiting is not None:
-        return OwnerSyncResult(OwnerSyncAction.WAITING, user_id=owner_id, expires_at=ensure_utc(waiting.expires_at))
+        return OwnerSyncResult(OwnerSyncAction.WAITING, user_id=owner_id, expires_at=waiting.expires_at)
     return await _issue_link(session, owner_id, variable, moment)
 
 
@@ -556,7 +556,7 @@ async def assign_owner_and_send_reset(session: AsyncSession, user_id: int, *, no
     await user_service.end_sessions(session, user)
     await _neutralise_tokens(session, user_id, moment)
     issued = await user_service.create_password_reset(session, user, now=moment, email=owner_email)
-    token, token_id, expires_at = issued.token, issued.record.id, ensure_utc(issued.record.expires_at)
+    token, token_id, expires_at = issued.token, issued.record.id, issued.record.expires_at
     await session.commit()
     user_service.note_recorded_owner(user_id)
     logger.info("Instance owner assigned after a restore, reset link issued", user_id=user_id, token_id=token_id)

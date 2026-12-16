@@ -1252,12 +1252,12 @@ describe('AssetSetRiskReturnSection — a column sorts by the figure it draws', 
 
 describe('AssetSetRiskReturnSection — the scatter', () => {
     // RN-21: the line through the benchmark starts at the rate the answers were charged, not at 0 nor at the field.
-    it('starts the line at the rate the comparison was charged', () => {
-        const charged = {...COMPARISON, metadata: {risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+    it('hands the reference the line of the comparison it is placed from', () => {
+        const charged = {...COMPARISON, output: {...(COMPARISON.output as object), capital_market_line_slope: 0.31}, metadata: {risk_free: {annual_rate: 0.025, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
         mountWith({...WITH_BENCHMARK, comparison: charged});
 
         const [mount] = scatterMounts();
-        expect(mount.live.riskFreeRate).toBe(0.025);
+        expect((mount.live.points as readonly {role?: string; line?: unknown}[]).find((point) => point.role === 'benchmark')?.line).toEqual({riskFreeRate: 0.025, slope: 0.31});
     });
 
     it("labels its vertical axis with the lab's own key, risk.assetSet.levels.l3.axisReturn", () => {

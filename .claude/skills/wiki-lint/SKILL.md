@@ -13,8 +13,11 @@ description: "Use this skill (historian agent) when the user wants to health-che
 
 ### Step 1 — Read GRAPH_REPORT (Graphify Analysis)
 
+Run every command of this skill from the main checkout: the graph is not versioned, so a worktree has none
+(`wiki-file`, «Shared rules for every wiki writer»).
+
 ```bash
-cat "$(git rev-parse --show-toplevel)"/LibreFolio_devWiki/graphify-out/GRAPH_REPORT.md
+./dev.py graph report
 ```
 
 Extract from the report:
@@ -26,56 +29,50 @@ Extract from the report:
 ### Step 2 — Check Graph Coverage vs Wiki Pages
 
 ```bash
-cd "$(git rev-parse --show-toplevel)/LibreFolio_devWiki"
+cd LibreFolio_devWiki
 $(cat graphify-out/.graphify_python) -c "
 import json
-import networkx as nx
 from networkx.readwrite import json_graph
 from pathlib import Path
 
-data = json.loads(Path('graphify-out/graph.json').read_text())
-G = json_graph.node_link_graph(data, edges='links')
-
-# Find nodes with high degree but no wiki page (only from roadmap/mkdocs)
-high_degree = [(G.degree(n), n, G.nodes[n]) for n in G.nodes() if G.degree(n) >= 5]
-high_degree.sort(reverse=True)
-print('High-degree nodes without wiki pages:')
-for deg, nid, d in high_degree[:20]:
-    src = d.get('source_file', '')
-    if 'wiki/' not in src:
-        print(f'  [{deg}] {d.get(\"label\", nid)} — {src}')
+G = json_graph.node_link_graph(json.loads(Path('graphify-out/graph.json').read_text()), edges='links')
+# Doc nodes only: code nodes are functions and classes, and imports carry no source_file
+docs = [(G.degree(n), n, d) for n, d in G.nodes(data=True)
+        if d.get('file_type') in ('document', 'concept', 'rationale') and d.get('source_file')
+        and 'LibreFolio_devWiki/wiki/' not in d['source_file']]
+docs.sort(reverse=True)
+print('High-degree doc nodes outside the wiki:')
+for deg, nid, d in docs[:20]:
+    print(f'  [{deg}] {d.get(\"label\", nid)} — {d.get(\"source_file\", \"\")}')
 "
 ```
 
-High-degree non-wiki nodes are candidates for new wiki pages.
+High-degree doc nodes outside the wiki (MkDocs pages, concepts) are candidates for new wiki pages.
 
 ### Step 3 — Traditional File Checks
 
 #### Check 1 — Orphan Pages
 Pages with no inbound `[[link]]` from any other wiki page.
 ```bash
-cd "$(git rev-parse --show-toplevel)/LibreFolio_devWiki"
-for f in wiki/**/*.md; do
-  slug=$(basename "$f" .md)
-  count=$(grep -rl "\[\[$slug\]\]" wiki/ 2>/dev/null | wc -l)
-  if [ "$count" -eq 0 ]; then echo "ORPHAN: $f"; fi
+cd LibreFolio_devWiki
+find wiki -name '*.md' | while read -r f; do
+  link=${f#wiki/}; link=${link%.md}            # links are [[category/slug]]
+  grep -rqF "[[$link]]" wiki/ index.md --exclude="$(basename "$f")" || echo "ORPHAN: $f"
 done
 ```
 
 #### Check 2 — Drift Detection
-Read `raw/ingest-registry.md`. For each row:
-```bash
-git --no-pager diff {hash} HEAD -- {source-path}
-```
+Read `raw/ingest-registry.md`. For each row, diff the source in the repository it lives in (a journal source in the
+journal: `wiki-file`, «Shared rules for every wiki writer», «Drift of an ingested source»).
 Flag sources with >5 lines changed as "possibly stale — re-ingest recommended".
 
 #### Check 3 — Index Drift
 Files in `wiki/` not listed in `index.md`, or index rows pointing to non-existent files:
 ```bash
 # Files not in index
-for f in wiki/**/*.md; do
-  slug=$(basename "$f" .md)
-  grep -q "$slug" index.md || echo "NOT IN INDEX: $f"
+find wiki -name '*.md' | while read -r f; do
+  link=${f#wiki/}; link=${link%.md}
+  grep -qF "[[$link]]" index.md || echo "NOT IN INDEX: $f"
 done
 ```
 
@@ -86,10 +83,9 @@ For edges with confidence ≤ 0.7, verify they are plausible or flag for correct
 #### Check 5 — Concept Debt (from Graph)
 Terms recurring in 3+ wiki pages that have no `wiki/concepts/` page:
 ```bash
-cd "$(git rev-parse --show-toplevel)/LibreFolio_devWiki"
+cd LibreFolio_devWiki
 $(cat graphify-out/.graphify_python) -c "
 import json
-import networkx as nx
 from networkx.readwrite import json_graph
 from pathlib import Path
 from collections import Counter
@@ -146,7 +142,7 @@ Entity/concept names appearing as plain text instead of `[[links]]` in pages tha
 
 ### Step 5 — Execute Repairs (if user confirms)
 Fix top-priority issues: resolve contradictions, create missing concept pages, fix index drift, add links.
-After repairs, run the graphify `--update` pipeline (see `wiki-file` Step 6: repository root, `GRAPHIFY_OUT=LibreFolio_devWiki/graphify-out`) to incorporate changed pages; code-only changes need just `./dev.py graph update`.
+After repairs, run the checks and the graph update of `wiki-file`, «Shared rules for every wiki writer».
 
 ### Step 6 — Log the Lint Pass
 ```markdown

@@ -41,13 +41,15 @@ receives a different one.
 - Both amounts are typed as magnitudes; the signs are applied when the payload is built.
 - The swap arrow (`tx-form-dual-swap`) exchanges the amounts and the dates of the two legs and keeps the broker.
 - Once both amounts are set in two different currencies, a badge (`tx-form-fx-info`) shows the implied rate
-  (To ÷ From).
+  (To ÷ From), exact on the amounts typed, 15 significant digits, four decimals at least (`computeFxConversionInfo`).
 - Its tooltip shows the market rate on the From date (`lookupFxRate` from `fxStoreRegistry`); ⚠️ marks a market rate
   carried over from an earlier day.
+- The badge is `features/fx/FxImpliedRateBadge.svelte`, shared with the bulk editor's merge suggestion and the import
+  preview.
 
 !!! example "Selling 1,000 EUR for 1,100 USD"
 
-    From *1000 EUR*, To *1100 USD*: the badge reads an implied rate of 1.1. The payload sends −1000 EUR on the From
+    From *1000 EUR*, To *1100 USD*: the badge reads an implied rate of 1.1000. The payload sends −1000 EUR on the From
     leg and +1100 USD on the To leg.
 
 ---

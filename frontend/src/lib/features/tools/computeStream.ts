@@ -11,6 +11,7 @@ import type {z} from 'zod';
 import {apiRequestHeaders, observeFetchAnswer} from '$lib/api';
 import {toolTransportSchemas} from '$lib/api/generated-tools';
 import {ToolClientError} from './contracts';
+import {isRecord} from '$lib/utils/core/guards';
 
 export const TOOL_COMPUTE_STREAM_PATH = '/api/v1/tools/compute/stream';
 
@@ -60,10 +61,6 @@ function parseLine(line: string): unknown {
     } catch {
         throw new ToolClientError('protocol', 'invalid_response');
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 async function readRefusal(response: Response): Promise<unknown> {
