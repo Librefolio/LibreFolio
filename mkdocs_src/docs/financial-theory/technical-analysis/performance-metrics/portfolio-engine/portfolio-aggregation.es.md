@@ -42,7 +42,7 @@ El motor informa de dos cifras no realizadas:
 
 | Cifra | Definición | Dónde aparece |
 |--------|-----------|----------------|
-| P&L no realizado de la cartera | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, incluidos los valores en tránsito | `unrealized_gain_loss` del resumen y de los puntos de historial del informe de cartera (`POST /portfolio/report`) y de los resúmenes de cartera y de bróker de la exportación IA; [Valor contable — P&L no realizado](book-value.md) |
+| P&L no realizado de la cartera | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, incluidos los valores en tránsito | `unrealized_gain_loss` del resumen del informe de cartera (`POST /portfolio/report`) y de los resúmenes de cartera y de bróker de la exportación IA; [Valor contable — P&L no realizado](book-value.md) |
 | P&L no realizado del periodo | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ en cada límite del periodo, solo posiciones mantenidas | `period_unrealized_gain_loss_delta` y su desglose por moneda; la **variación no realizada** del panel; el $\Delta\mathrm{UGL}$ de [P&L período](period-pnl/index.md) y las filas por posición de [§7](period-contribution.md#7-period-contribution) |
 
 Solo difieren por los valores en tránsito: en un día en que no viaja ninguno, son iguales. Un valor en tránsito en un límite del periodo está en el NAV, y por tanto en el P&L período, pero no en el estado de ninguna posición: su parte del resultado está en el residuo de [§7](period-contribution.md#7-period-contribution), no en $\Delta\mathrm{UGL}$.
