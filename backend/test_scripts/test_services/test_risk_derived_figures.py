@@ -66,6 +66,7 @@ from backend.app.services.risk.base import RiskAssetClassification, RiskUnavaila
 from backend.app.services.risk.metrics import annualized_sharpe
 from backend.app.services.risk.quant import estimation
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic, AssetRiskReturnParams
+from backend.app.services.risk_plugins.asset_set_comparison.plugin import AssetSetComparisonAnalytic, AssetSetComparisonParams
 from backend.app.services.risk_plugins.comparison.plugin import ComparisonAnalytic
 from backend.app.services.risk_plugins.risk_contribution.plugin import RiskContributionAnalytic, RiskContributionParams
 from backend.app.services.risk_plugins.simulation import plugin as simulation_plugin
@@ -81,6 +82,7 @@ from backend.test_scripts.test_services.test_risk_analytics import (
     replay,
     replay_context,
 )
+from backend.test_scripts.test_services.test_risk_asset_set import CHOPPY, CHOPPY_ASSET_ID, REFERENCE, REFERENCE_ASSET_ID, STEADY, STEADY_ASSET_ID, asset_set_context
 
 
 def _contribution(**changes):
@@ -307,11 +309,25 @@ class TestCapitalMarketLineSlope:
         assert output.capital_market_line_slope != pytest.approx(output.comparison_sharpe, abs=1e-12), "not the Sharpe ratio"
         assert "capital_market_line_slope" in output.model_dump(mode="json")
 
+    def test_the_benchmark_of_the_lab_carries_the_slope_of_the_line_through_it(self):
+        """``asset_set_comparison``: the reference beside a selection, the line at its own rate through its dot."""
+        rate = 0.03
+        context = asset_set_context({CHOPPY_ASSET_ID: CHOPPY, STEADY_ASSET_ID: STEADY, REFERENCE_ASSET_ID: REFERENCE}, scope_asset_ids=(CHOPPY_ASSET_ID, STEADY_ASSET_ID))
+        result = AssetSetComparisonAnalytic().compute(AssetSetComparisonParams(comparison_asset_id=REFERENCE_ASSET_ID, risk_free_annual_rate=rate), context)
+        output = result.output
+        assert result.risk_free.annual_rate == rate, "precondition: the result echoes the rate it was charged"
+        assert output.comparison_volatility > 0, "precondition: a reference with risk"
+        assert output.capital_market_line_slope == (output.comparison_expected_annual_return - rate) / output.comparison_volatility
+        assert rate + output.capital_market_line_slope * output.comparison_volatility == pytest.approx(output.comparison_expected_annual_return, abs=1e-15)
+        assert output.capital_market_line_slope != pytest.approx(output.comparison_sharpe, abs=1e-12), "not the Sharpe ratio"
+        assert "capital_market_line_slope" in output.model_dump(mode="json")
+
 
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
     assert AssetRiskReturnAnalytic.algorithm_version == "1.4.0"
     assert ComparisonAnalytic.algorithm_version == "1.4.0"
+    assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
     assert simulation_plugin.SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
     assert StressAnalytic.algorithm_version == "3.1.0"
     assert RiskContributionAnalytic.algorithm_version == "1.5.0"
