@@ -60,7 +60,9 @@ beforeAll(async () => {
 
 beforeEach(() => {
     lookup.mockReset();
-    lookup.mockResolvedValue({date: '2026-03-02', rate: 0.85, backwardFillInfo: null});
+    // A constant, not a literal in the call: a field the point's type may not list yet is not an excess property.
+    const point = {date: '2026-03-02', rate: 0.85, inverseRate: null, backwardFillInfo: null};
+    lookup.mockResolvedValue(point);
 });
 
 describe('the cash cell of a converted pair', () => {
