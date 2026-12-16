@@ -66,6 +66,7 @@ from backend.app.services.brim_providers.broker_credit_agricole._rows import (
     read_account,
     read_securities,
 )
+from backend.app.utils.datetime_utils import days_through
 from backend.app.utils.day_spans import merged_spans
 
 __all__ = ["Analysis", "describe_member", "describe_set", "detect_role"]
@@ -587,7 +588,7 @@ class Analysis:
             truth = self._truth("opening", computed)
             truth.computed_from = opening.as_of
             first = self.opening_eve + timedelta(days=1)
-            truth.uncovered = [first + timedelta(days=offset) for offset in range((opening.as_of - first).days + 1) if not self._covered(first + timedelta(days=offset))]
+            truth.uncovered = [day for day in days_through(first, opening.as_of) if not self._covered(day)]
             found = [Checkpoint("opening", truth, self._opening_positions(computed.as_of))]
         else:
             stated = self._opening_day(opening)
@@ -659,15 +660,8 @@ class Analysis:
         return [hole.days for hole in self.holes]
 
     def set_notices(self) -> List[BRIMNotice]:
-        notices: List[BRIMNotice] = []
-        for role, files in ((ROLE_SECURITIES, self.securities_files), (ROLE_ACCOUNT, self.account_files)):
-            for index, file in enumerate(files, start=1):
-                if not file.rows:
-                    notices.append(BRIMNotice(severity="warning", code="empty_member", message=f"A {role} export has no rows", context={"role": role, "file": index}))
-        for role, days in self.mismatch.items():
-            if days:
-                message = f"Two {role} exports disagree on {len(days)} day(s) they both cover: the export with more rows is used for those days"
-                notices.append(BRIMNotice(severity="warning", code="overlap_mismatch", message=message, context={"role": role, "days": len(days), "first": days[0].isoformat(), "last": days[-1].isoformat()}))
+        notices = core.empty_member_notices([(ROLE_SECURITIES, [len(file.rows) for file in self.securities_files]), (ROLE_ACCOUNT, [len(file.rows) for file in self.account_files])])
+        notices.extend(core.overlap_mismatch_notices(self.mismatch, kept="the export with more rows"))
         for hole in self.holes:
             message = f"No account export covers {hole.days.start.isoformat()} to {hole.days.end.isoformat()}: the bank's balances differ by {core.money(hole.residual)} over that period. Export the account movements for it if the bank still has them"
             corrected = hole in self.corrected_holes
