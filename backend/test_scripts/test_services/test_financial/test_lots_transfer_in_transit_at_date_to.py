@@ -9,8 +9,7 @@ on that day (departure ≤ ``date_to`` < arrival) loses its arriving leg, the en
 (``FifoLotEngine._resolve_transfer_pair``) and answers TRANSFER_PAIR_MISSING — FAILED — even over both brokers of the pair
 (``broker_ids`` None or [A, B]), where J-10's boundary reading does not apply: the partner sits INSIDE the scope. The
 engine's transit window is [min(dates), max(dates)), so a pair whose receiving leg is dated before its giving leg is cut
-the same way. The PERFORMANCE_HISTORY re-run over the accessible brokers (``broker_ids`` given, more brokers accessible)
-has the same cut.
+the same way.
 
 THE RULE (coordinator, 17/10; as the Dashboard, which loads the whole pair and keeps the units in transit from departure
 to arrival). The service loads, by id, the partner legs of the in-scope TRANSFER rows that sit at an in-scope broker and
@@ -18,7 +17,7 @@ are dated after ``date_to``, and hands them to the ENGINE ONLY — never to the 
 conversions read —; the engine replays until ``date_to`` (``replay_until``): the arrival after ``date_to`` is dropped and
 the units stay IN_TRANSIT (``end_date`` None) on ``date_to``. With a single-broker scope and the partner outside it,
 J-10's boundary reading still applies (``test_lots_transfer_scope_boundary.py``, R11): unchanged. An open transit has
-no arrival, in the events nor in the custody history (T1–T3): today ``LotsAnalysisService._build_transfer_rows`` writes,
+no arrival in the events (T1–T3): today ``LotsAnalysisService._build_transfer_rows`` writes,
 for a transit fragment without an end, a TRANSFER_ARRIVE on its departure day (``fragment.end_date if … else
 fragment.start_date``), so dropping the engine's event alone leaves that row.
 
@@ -54,20 +53,16 @@ from backend.test_scripts.test_services._scope_boundary_books import (
     L2_DATE_TO,
     L2_DEPARTURE_DAY,
     LedgerL2,
-    grant_owner,
-    new_user,
     seed_l2,
 )
 
 D = Decimal
 SUMMARY = LotAnalysisType.LOT_SUMMARY
 EVENTS = LotAnalysisType.EVENT_HISTORY
-CUSTODY = LotAnalysisType.CUSTODY_HISTORY
 GANTT = LotAnalysisType.GANTT_TOPOLOGY
-PERFORMANCE = LotAnalysisType.PERFORMANCE_HISTORY
 BROKER_WAC = LotAnalysisType.BROKER_WAC_HISTORY
 CUMULATIVE_WAC = LotAnalysisType.CUMULATIVE_WAC_HISTORY
-_READING = [SUMMARY, EVENTS, CUSTODY, GANTT]
+_READING = [SUMMARY, EVENTS, GANTT]
 # T3: the receiving leg is dated before the giving one; the transit window opens on 11 Jan and closes on 15 Jan.
 T3_IN_DAY = date(2025, 1, 11)
 T3_OUT_DAY = date(2025, 1, 15)
@@ -107,11 +102,11 @@ def _issue_codes(result: LotsAnalysisResponse) -> list[str]:
 
 
 def _dated_after(result: LotsAnalysisResponse, day: date) -> list[tuple]:
-    """Every row of the response dated after ``day``: lots, events, custody rows, Gantt segments and history points."""
+    """Every row of the response dated after ``day``: lots, events, Gantt segments and history points."""
     rows: list[tuple] = []
     for lot in result.lots or []:
         rows.extend(("lot", lot.lot_id, name, value) for name, value in (("opening_date", lot.opening_date), ("closing_date", lot.closing_date)) if value is not None and value > day)
-    for name in ("lot_events", "custody_history", "value_history", "return_history", "price_history", "broker_wac_history", "cumulative_wac_history", "performance_history", "income_events"):
+    for name in ("lot_events", "value_history", "return_history", "market_price_history", "broker_wac_history", "cumulative_wac_history", "income_events"):
         rows.extend((name, getattr(row, "kind", None), row.date) for row in getattr(result, name) or [] if row.date > day)
     for segment in result.gantt_segments or []:
         if segment.start_date > day or (segment.end_date is not None and segment.end_date > day):
@@ -120,7 +115,7 @@ def _dated_after(result: LotsAnalysisResponse, day: date) -> list[tuple]:
 
 
 def _reading(result: LotsAnalysisResponse, *, date_to: date) -> dict:
-    """What a reader of the asset sees: status, issues, lots (custody included), Gantt, events, custody history."""
+    """What a reader of the asset sees: status, issues, lots (custody included), Gantt, events."""
     return {
         "status": result.calculation_status,
         "issue codes": _issue_codes(result),
@@ -145,7 +140,6 @@ def _reading(result: LotsAnalysisResponse, *, date_to: date) -> dict:
         ),
         # (date, kind, source, destination)
         "events": [(event.date, str(event.kind), event.source_broker_id, event.destination_broker_id) for event in result.lot_events or []],
-        "custody history": [(event.date, str(event.kind)) for event in result.custody_history or []],
         "dated after date_to": _dated_after(result, date_to),
     }
 
@@ -172,7 +166,6 @@ def _in_transit(book: LedgerL2, *, departs_on: date, open_value: str) -> dict:
         ],
         "gantt": [("BROKER", a, None, None, D("10"), L2_BUY_DAY, departs_on), ("IN_TRANSIT", None, a, b, D("10"), departs_on, None)],
         "events": [(L2_BUY_DAY, "BUY", None, None), (departs_on, "TRANSFER_DEPART", a, b)],
-        "custody history": [(L2_BUY_DAY, "BUY"), (departs_on, "TRANSFER_DEPART")],
         "dated after date_to": [],
     }
 
@@ -187,11 +180,11 @@ async def test_t1_a_transfer_in_transit_on_date_to_stays_in_transit_over_every_b
     """T1 — U without a filter (A and B): the pair departed on 12 Jan and arrives on 16 Jan, after ``date_to``, 14 Jan.
     COMPLETE, no issue; one lot, A's BUY: 10 open, nothing realized, worth 10 × 130 = 1300; its whole quantity IN_TRANSIT
     from A to B (one current custody slice, no broker; the Gantt's A segment ends on 12 Jan, the transit one is open);
-    TRANSFER_DEPART on 12 Jan and no TRANSFER_ARRIVE, in the events and in the custody history; nothing after 14 Jan.
+    TRANSFER_DEPART on 12 Jan and no TRANSFER_ARRIVE in the events; nothing after 14 Jan.
 
     Today: FAILED, issue codes [TRANSFER_PAIR_MISSING]; the BUY lot still open with its 10 units, nothing realized, worth
-    1300, states [LONG, OPEN], custody one BROKER slice of 10 at A; one Gantt segment at A from 10 Jan, open; events and
-    custody history only the BUY of 10 Jan; nothing dated after 14 Jan.
+    1300, states [LONG, OPEN], custody one BROKER slice of 10 at A; one Gantt segment at A from 10 Jan, open; events only
+    the BUY of 10 Jan; nothing dated after 14 Jan.
     """
     book = await seed_l2(session)
 
@@ -206,7 +199,7 @@ async def test_t2_the_same_with_both_brokers_named(session):
 
     Today: the same as T1's — FAILED, issue codes [TRANSFER_PAIR_MISSING]; the BUY lot still open with its 10 units,
     nothing realized, worth 1300, states [LONG, OPEN], custody one BROKER slice of 10 at A; one Gantt segment at A from
-    10 Jan, open; events and custody history only the BUY of 10 Jan.
+    10 Jan, open; events only the BUY of 10 Jan.
     """
     book = await seed_l2(session)
 
@@ -230,40 +223,6 @@ async def test_t3_a_receiving_leg_dated_before_the_giving_one_is_in_transit_from
     result = await _analysis(session, book.owner, book.asset, broker_ids=None, analyses=_READING, date_to=T3_DATE_TO)
 
     assert _reading(result, date_to=T3_DATE_TO) == _in_transit(book, departs_on=T3_IN_DAY, open_value="1250")
-
-
-# --------------------------------------------------------------------------- #
-# T4: PERFORMANCE_HISTORY — the owner's re-run = the co-owner's boundary reading
-# --------------------------------------------------------------------------- #
-
-
-def _series(result: LotsAnalysisResponse) -> list[tuple]:
-    return [(point.date, point.roi, point.twrr) for point in daily_points(result.performance_history)]
-
-
-@pytest.mark.asyncio
-async def test_t4_the_owner_filtering_the_sender_reads_the_performance_of_the_co_owner_who_sees_it_alone(session):
-    """T4 — PERFORMANCE_HISTORY on 14 Jan. U filters A (``broker_ids=[A]``) but can access B, so the service re-runs the
-    FIFO over A and B; with the late leg paired the units leave A on 12 Jan and the external-transfer branch moves their
-    market value out (10 × 120). W, OWNER of A only, reads every broker it sees — A — so J-10's boundary reading moves the
-    same value out on the same day. The two series must be the same: same dates, every ``roi`` and ``twrr`` equal. W's is
-    the reference (its analysis COMPLETE, its series with values — the precondition, green today).
-
-    Today: the re-run cannot pair the transfer (B's leg cut at 14 Jan), so U's units never leave A: U reads roi 0.2, 0.25,
-    0.3 and twrr 0.2, 0.25, 0.3 from 12 to 14 Jan, where W reads roi 0, 0, 0 and twrr 0.2, 0.2, 0.2 (10 and 11 Jan agree).
-    """
-    book = await seed_l2(session)
-    co_owner = await new_user(session, "co_owner_of_a")
-    await grant_owner(session, book.broker_a, co_owner)
-
-    owners_result = await _analysis(session, book.owner, book.asset, broker_ids=[book.broker_a.id], analyses=[PERFORMANCE])
-    co_owners_result = await _analysis(session, co_owner, book.asset, broker_ids=None, analyses=[PERFORMANCE])
-    owners, co_owners = _series(owners_result), _series(co_owners_result)
-
-    # Precondition, green today: the reference is a COMPLETE analysis whose series has values.
-    assert co_owners_result.calculation_status == "COMPLETE", _issue_codes(co_owners_result)
-    assert any(roi is not None for _day, roi, _twrr in co_owners) and any(twrr is not None for _day, _roi, twrr in co_owners), co_owners
-    assert owners == co_owners, f"owner    {owners}\nco-owner {co_owners}"
 
 
 # --------------------------------------------------------------------------- #
@@ -303,7 +262,6 @@ async def test_t5_guard_read_after_the_arrival_the_transfer_has_arrived(session)
             ("BROKER", b, None, None, D("10"), L2_ARRIVAL_DAY, None),
         ],
         "events": [(L2_BUY_DAY, "BUY", None, None), (L2_DEPARTURE_DAY, "TRANSFER_DEPART", a, b), (L2_ARRIVAL_DAY, "TRANSFER_ARRIVE", a, b)],
-        "custody history": [(L2_BUY_DAY, "BUY"), (L2_DEPARTURE_DAY, "TRANSFER_DEPART"), (L2_ARRIVAL_DAY, "TRANSFER_ARRIVE")],
         "dated after date_to": [],
     }
 
@@ -355,10 +313,10 @@ def _leg_columns(leg: Transaction) -> dict:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("scope", ["every-broker", "the-sender-with-the-accessible-re-run"])
+@pytest.mark.parametrize("scope", ["every-broker", "the-sender"])
 async def test_t7_guard_the_analysis_writes_nothing_and_ends_on_date_to(session, scope):
-    """T7 — GUARD (green today and after): U asks for every analysis on 14 Jan — over every broker, and filtering A,
-    which adds the PERFORMANCE_HISTORY re-run over A and B. The ORM rows are never touched (both legs' columns as
+    """T7 — GUARD (green today and after): U asks for every analysis on 14 Jan — over every broker, and filtering A.
+    The ORM rows are never touched (both legs' columns as
     written, nothing dirty or new in the session), the metadata still ends on 14 Jan (requested and computed, the
     computed range from 10 Jan), and no row of the response is dated after 14 Jan.
     """

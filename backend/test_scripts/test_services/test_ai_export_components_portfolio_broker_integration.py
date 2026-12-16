@@ -110,6 +110,7 @@ from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.signals.service import SignalService
+from backend.test_scripts.test_services._lot_methods_fakes import both_methods
 
 _OWNED_BROKERS: tuple[int, ...] = (1, 2)
 """78 L10b: the brokers a whole-scope test reads, named (an empty scope means no broker)."""
@@ -393,7 +394,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
 
     async def _fake_get_lots_analysis(self, **kwargs):  # noqa: ARG001
         calls.append(1)
-        return responses_by_asset[kwargs["asset_id"]]
+        return both_methods(responses_by_asset[kwargs["asset_id"]])
 
     async def _fake_discover(session, scope):  # noqa: ARG001
         return set(asset_ids if asset_ids is not None else responses_by_asset)
@@ -401,7 +402,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
     async def _fake_resolve_accessible_broker_ids(session, user_id):  # noqa: ARG001
         return []
 
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis", _fake_get_lots_analysis)
+    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _fake_get_lots_analysis)
     monkeypatch.setattr(shared_payloads, "discover_transacted_asset_ids", _fake_discover)
     monkeypatch.setattr(shared_payloads, "resolve_accessible_broker_ids", _fake_resolve_accessible_broker_ids)
     return calls
@@ -1259,7 +1260,7 @@ class TestOptionalDatasetSemantics:
         async def _boom_lots(self, **kwargs):  # noqa: ARG001
             raise RuntimeError("fifo engine unavailable")
 
-        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis", _boom_lots)
+        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _boom_lots)
 
         dataset_registry = build_portfolio_broker_dataset_registry()
         analysis_registry = build_portfolio_broker_analysis_registry(dataset_registry)
@@ -1378,13 +1379,15 @@ class TestPeriodAwareFifoCutoff:
         context = _full_context(scope, _make_async_session())
 
         envelope = await context.resolve("portfolio.fifo_lots", required=True)
-        # `FifoLotRow` deliberately has no `lot_id` field - rows are identified
+        # `PairedFifoLotRow` deliberately has no `lot_id` field - rows are identified
         # here by (asset_id, closing_date) instead: closing_date=None is the
         # always-eligible open lot, the two closed dates are the before-/after-
-        # cutoff pair from `_fifo_lots_by_asset`.
+        # cutoff pair from `_fifo_lots_by_asset`. The fake reads the same lots in
+        # FIFO and LIFO (`both_methods`), so each closing date pair has equal sides.
         rows_by_asset: dict[int, set[str | None]] = {}
         for row in envelope.payload["lots"]:
-            rows_by_asset.setdefault(row["asset_id"], set()).add(row["closing_date"])
+            assert row["closing_date"]["fifo"] == row["closing_date"]["lifo"], row["closing_date"]
+            rows_by_asset.setdefault(row["asset_id"], set()).add(row["closing_date"]["fifo"])
 
         for asset_id in _HELD_ASSET_IDS:
             closing_dates = rows_by_asset[asset_id]

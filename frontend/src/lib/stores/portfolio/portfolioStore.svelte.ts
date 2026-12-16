@@ -36,7 +36,7 @@ export type PortfolioSummary = NonNullable<RawSummary> extends infer S ? (S exte
 export type PortfolioRange = {start: string; end: string};
 
 /** A point of the history's MWRR line (the report's `mwrr_line`): a true value on its day, not a step. */
-export type PortfolioMwrrLinePoint = {date: string; annualized?: string | null; cumulative?: string | null};
+export type PortfolioMwrrLinePoint = {date: string; cumulative?: string | null};
 
 // History point type — define inline (generated type is not exported). One point per stretch without news (D-P4): it
 // holds from `date` to `through`, both included; the history's MWRR is the report's `mwrr_line`, not a field of the point.
@@ -45,21 +45,14 @@ export type PortfolioHistoryPoint = {
     through: string;
     cash_value: {code: string; amount: string};
     market_value: {code: string; amount: string};
-    broker_nav_value?: {code: string; amount: string} | null;
     in_transit_cash_value?: {code: string; amount: string} | null;
-    in_transit_asset_market_value?: {code: string; amount: string} | null;
-    in_transit_market_value?: {code: string; amount: string} | null;
     nav_value: {code: string; amount: string};
     open_cost_basis?: {code: string; amount: string} | null;
-    in_transit_asset_cost_basis?: {code: string; amount: string} | null;
-    in_transit_book_value?: {code: string; amount: string} | null;
-    book_value?: {code: string; amount: string} | null;
     capital_baseline: {code: string; amount: string};
     book_asset_like: {code: string; amount: string};
     cash_from_contributed_capital: {code: string; amount: string};
     cash_from_generated_returns: {code: string; amount: string};
     total_pnl: {code: string; amount: string};
-    unrealized_gain_loss?: {code: string; amount: string} | null;
     twrr?: string | null;
     roi?: string | null;
 };
@@ -107,7 +100,6 @@ export type PortfolioIncomeHistoryPoint = {
 
 export type PortfolioIncomeHistorySeries = {
     points: PortfolioIncomeHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // Signed FEE+TAX cost history types — define inline, mirroring the pattern above.
@@ -119,7 +111,6 @@ export type PortfolioCostHistoryPoint = {
 
 export type PortfolioCostHistorySeries = {
     points: PortfolioCostHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // DEPOSIT history types — define inline, mirroring the pattern above. Batch 2:
@@ -131,7 +122,6 @@ export type PortfolioDepositHistoryPoint = {
 
 export type PortfolioDepositHistorySeries = {
     points: PortfolioDepositHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // New-vs-reinvested BUY funding split types — define inline, mirroring the pattern

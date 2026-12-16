@@ -31,6 +31,7 @@ from backend.app.services.platform.scheduler.joblog import (
     build_profile_read_entry,
 )
 from backend.app.services.platform.scheduler.state import JobState, SchedulerState
+from backend.app.utils.datetime_utils import parse_utc_instant
 
 logger = structlog.get_logger(__name__)
 
@@ -309,21 +310,11 @@ async def run_history_sync(state: SchedulerState, horizon_days: int = 14) -> Non
 
 def _profile_read_round(previous: JobState, now: datetime) -> tuple[bool, datetime]:
     """Whether this run is the retry of a round (its ``retry_at`` has come), and when that round started."""
-    retry_at = _parse_iso(previous.retry_at)
-    started = _parse_iso(previous.round_started_at)
+    retry_at = parse_utc_instant(previous.retry_at)
+    started = parse_utc_instant(previous.round_started_at)
     if retry_at is not None and started is not None and now >= retry_at:
         return True, started
     return False, now
-
-
-def _parse_iso(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        moment = datetime.fromisoformat(value)
-    except (TypeError, ValueError):
-        return None
-    return moment if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 async def run_profile_read(state: SchedulerState, settings: object = None) -> None:

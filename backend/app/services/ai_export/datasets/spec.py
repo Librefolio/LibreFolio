@@ -201,6 +201,11 @@ class DatasetRegistry:
         self._specs: MappingProxyType[str, DatasetSpec] = MappingProxyType(ordered)
         self._component_registry = component_registry
 
+    @property
+    def component_registry(self) -> ComponentRegistry:
+        """The components these datasets were validated against."""
+        return self._component_registry
+
     def __contains__(self, dataset_id: str) -> bool:
         return dataset_id in self._specs
 

@@ -41,6 +41,7 @@ from pydantic import Field
 
 from backend.app.schemas.common import Currency, CurrencyCode, DateRangeModel, SafeDecimal, StrictModel
 from backend.app.schemas.portfolio.lots import LotAnalysisStatus
+from backend.app.services.ai_export.components.payloads.lot_methods import MethodPair
 
 
 class AssetComponentModel(StrictModel):
@@ -395,7 +396,7 @@ class AssetBrokerPosition(AssetComponentModel):
     quantity: SafeDecimal
     valuation_source: AssetPositionValuationSource | None = None
     wac_per_unit: SafeDecimal | None = None
-    unit_price: SafeDecimal | None = None
+    unit_price: SafeDecimal | None = None  # the price as quoted, per the asset's quote_base_quantity units (EX-B2)
     current_value: SafeDecimal | None = None
     unrealized_gain_loss: SafeDecimal | None = None
     unrealized_gain_loss_percent: SafeDecimal | None = None
@@ -465,9 +466,9 @@ class AssetBrokerCostValuePl(AssetComponentModel):
 class AssetCostValuePlPayload(AssetComponentModel):
     """`asset.cost_value_pl` payload: WAC vs current valuation, per broker and aggregated.
 
-    `cost_basis = wac_per_unit * quantity`, a plain multiplication - not a
-    duplicate of any engine-owned formula (`PortfolioHolding` has no direct
-    `cost_basis` field, only `wac_per_unit`). Every per-broker row is always
+    `cost_basis` is the engine's (`PortfolioHolding.cost_basis`, EX-B4), never
+    `wac_per_unit * quantity`: 100 over 3 units stays 100; None when the cost is
+    incomplete (a missing FX rate, a lot without a cost). Every per-broker row is always
     retained (see `coverage.total_broker_count`); aggregate totals sum only
     the "valued" subset - rows carrying `cost_basis`, `current_value` AND
     `unrealized_gain_loss` (the engine's own `gain_loss`, never recomputed
@@ -554,10 +555,11 @@ class AssetLotCustodyRow(AssetComponentModel):
 
 
 class AssetLotDetailRow(AssetComponentModel):
-    """One lot with a prompt-local audit reference, never a database identifier.
+    """One lot in both matching methods (EX-B1), with a prompt-local audit reference, never a database identifier.
 
-    An amount that cannot be valued in the target currency (a missing FX rate) is `None`,
-    never zero and never the unconverted native amount.
+    The fields no method can change appear once (`ASSET_LOT_COMMON_FIELDS`); every other field is a FIFO/LIFO pair.
+    An amount that cannot be valued in the target currency (a missing FX rate) is `None` on its side, never zero and
+    never the unconverted native amount.
     """
 
     lot_ref: str
@@ -566,14 +568,6 @@ class AssetLotDetailRow(AssetComponentModel):
     opening_unit_price: SafeDecimal | None
     original_quantity: SafeDecimal
     original_cost: SafeDecimal | None
-    open_quantity: SafeDecimal
-    realized_quantity: SafeDecimal
-    cumulative_proceeds: SafeDecimal | None
-    realized_pnl: SafeDecimal | None
-    open_value: SafeDecimal | None = None
-    unrealized_pnl: SafeDecimal | None = None
-    total_pnl: SafeDecimal | None = None
-    net_total_pnl: SafeDecimal | None = None
     # F6 — market context at lot open: the reference unit price at opening_date
     # (a lot opened by a BUY: its own price; by an ADJUSTMENT: the home's mark on
     # that day — a market quote or a BUY/SELL price, carried forward — else its own
@@ -583,14 +577,38 @@ class AssetLotDetailRow(AssetComponentModel):
     opening_reference_unit_price: SafeDecimal | None = None
     opening_reference_price_source: str | None = None
     opening_market_value: SafeDecimal | None = None
-    income: SafeDecimal | None
-    allocated_fees: SafeDecimal | None
-    allocated_taxes: SafeDecimal | None
-    value_source: str | None = None
-    net_metrics_status: str
-    states: tuple[str, ...] = ()
-    closing_date: Date | None = None
-    current_custody: tuple[AssetLotCustodyRow, ...] = ()
+    open_quantity: MethodPair[SafeDecimal]
+    realized_quantity: MethodPair[SafeDecimal]
+    cumulative_proceeds: MethodPair[SafeDecimal | None]
+    realized_pnl: MethodPair[SafeDecimal | None]
+    open_value: MethodPair[SafeDecimal | None]
+    unrealized_pnl: MethodPair[SafeDecimal | None]
+    total_pnl: MethodPair[SafeDecimal | None]
+    net_total_pnl: MethodPair[SafeDecimal | None]
+    income: MethodPair[SafeDecimal | None]
+    allocated_fees: MethodPair[SafeDecimal | None]
+    allocated_taxes: MethodPair[SafeDecimal | None]
+    value_source: MethodPair[str | None]
+    net_metrics_status: MethodPair[str]
+    states: MethodPair[tuple[str, ...]]
+    closing_date: MethodPair[Date | None]
+    current_custody: MethodPair[tuple[AssetLotCustodyRow, ...]]
+
+
+ASSET_LOT_COMMON_FIELDS: frozenset[str] = frozenset(
+    {
+        "lot_ref",
+        "opening_broker_id",
+        "opening_date",
+        "opening_unit_price",
+        "original_quantity",
+        "original_cost",
+        "opening_reference_unit_price",
+        "opening_reference_price_source",
+        "opening_market_value",
+    }
+)
+"""The fields of an `asset.lot_detail` row that no matching method can change: the lot is born the same in both."""
 
 
 class AssetLotDetailPayload(AssetComponentModel):
@@ -616,23 +634,34 @@ class AssetLotDetailPayload(AssetComponentModel):
     every row, so the count is the trace that those amounts are unavailable.
 
     `lot_reconstruction_status` is the status of the lots analysis (COMPLETE,
-    DEGRADED, FAILED) and `failure_codes` the sorted unique codes that failed
-    it. A FAILED reconstruction exports no lot: every lot figure of its replay
-    would be wrong (J-12, N81).
+    DEGRADED, FAILED), the worst of its matching methods, and `failure_codes`
+    the sorted unique codes that failed either. A FAILED reconstruction exports
+    no lot: every lot figure of its replay would be wrong (J-12, N81).
+
+    Each lot gives both matching methods, FIFO and LIFO, named in
+    `matching_methods` (EX-B1). A lot closed before the period in both methods
+    stays out; closed in one method only, it stays in.
     """
 
     asset_id: int
     period: DateRangeModel
     target_currency: CurrencyCode
+    matching_methods: tuple[str, ...]
     cost_allocation_semantics: str
     lot_reconstruction_status: LotAnalysisStatus
     failure_codes: tuple[str, ...] = ()
     lots: tuple[AssetLotDetailRow, ...] = ()
+    # 66 M3 (EX-B3): what the asset recorded when no lot was open to carry it, in each method (`ORPHAN_AMOUNT_FIELDS`);
+    # a side is null when its pool has no rate; the whole field is null when the reconstruction FAILED.
+    orphan_income: MethodPair[SafeDecimal | None] | None = None
+    orphan_fees: MethodPair[SafeDecimal | None] | None = None
+    orphan_taxes: MethodPair[SafeDecimal | None] | None = None
     omitted_degraded_lot_count: int = 0
     unavailable_amount_lot_count: int = Field(..., ge=0)
 
 
 __all__ = [
+    "ASSET_LOT_COMMON_FIELDS",
     "AssetAggregateCoverage",
     "AssetBrokerCostValuePl",
     "AssetBrokerPeriodPerformance",

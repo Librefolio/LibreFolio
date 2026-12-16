@@ -1,6 +1,7 @@
 // Public field names, ratio percentages and generic leaf values.
 import {normalizeJsonSafeValue} from '../../serialization';
 import {type EntityDirectory, assetRef, brokerRef, eventEntityRef} from './entityDirectory';
+import {isMethodPair, methodPairCells} from './methodPairs';
 import {decimalTimesOneHundred, formatPromptNumberWithDiagnostics} from './numbers';
 import {scalar} from './tables';
 import {type JsonRecord, type MutableSnapshotFormatDiagnostics, type PromptNumberSemantics, isRecord} from './types';
@@ -195,6 +196,17 @@ export function publicStructuredValue(value: unknown, path: string, directory: E
     return genericLeaf(path, value, directory, diagnostics);
 }
 
+/** One side of a FIFO/LIFO pair at `path`, printed as the field itself would print (EX-B1, `methodPairs.ts`). */
+export function methodPairSide(path: string, value: unknown, directory: EntityDirectory, diagnostics: MutableSnapshotFormatDiagnostics): string {
+    if (Array.isArray(value) || isRecord(value)) return JSON.stringify(normalizeJsonSafeValue(publicStructuredValue(value, path, directory, diagnostics)));
+    return genericLeaf(path, value, directory, diagnostics);
+}
+
+/** The `[column, cell]` pairs of a FIFO/LIFO pair at `path`: `<field>.code`, `<field>.fifo`, `<field>.lifo`. */
+export function genericMethodPairCells(path: string, pair: JsonRecord, directory: EntityDirectory, diagnostics: MutableSnapshotFormatDiagnostics): Array<[string, string]> {
+    return methodPairCells(path, pair, (sidePath, value) => methodPairSide(sidePath, value, directory, diagnostics), genericFieldName);
+}
+
 export function flattenGenericRow(value: JsonRecord, directory: EntityDirectory, diagnostics: MutableSnapshotFormatDiagnostics): Map<string, string> {
     const flattened = new Map<string, string>();
     const visit = (record: JsonRecord, prefix: string): void => {
@@ -202,7 +214,8 @@ export function flattenGenericRow(value: JsonRecord, directory: EntityDirectory,
         for (const [key, nested] of Object.entries(record)) {
             if (DIRECTORY_IDENTITY_FIELDS.has(key)) continue;
             const path = prefix ? `${prefix}.${key}` : key;
-            if (isRecord(nested)) visit(nested, path);
+            if (isMethodPair(nested)) for (const [column, cell] of genericMethodPairCells(path, nested, directory, diagnostics)) flattened.set(column, cell);
+            else if (isRecord(nested)) visit(nested, path);
             else {
                 const semantics = key === 'amount' && currencyCode && isMonetaryResidualPath(prefix) ? {monetaryResidualCurrency: currencyCode} : {};
                 flattened.set(genericFieldName(path), Array.isArray(nested) ? JSON.stringify(normalizeJsonSafeValue(publicStructuredValue(nested, path, directory, diagnostics))) : genericLeaf(path, nested, directory, diagnostics, semantics));

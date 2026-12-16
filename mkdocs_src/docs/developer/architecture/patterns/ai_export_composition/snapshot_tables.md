@@ -98,6 +98,13 @@ The FIFO summaries (`portfolio.fifo_summary`, `broker.fifo_summary`) are strict 
   `total_residual_cost_basis`.
 - Only the market-value totals — open value, unrealized P&L, potential gain and loss — sum the valued open lots, whose
   open value and unrealized P&L are both known. All four sum that same set, the one `valued_open_lot_count` counts.
+- **Orphan amounts** (66 M3). A fee, tax or income recorded on an asset when no lot was open to carry it is in no lot
+  row. The Asset's summary row gives it as `orphan_fees`, `orphan_taxes` and `orphan_income`, a FIFO/LIFO pair read
+  from the lots analysis (`asset_orphan_*`), over the asset's whole history as the lot amounts are; `null` when its
+  pool has no rate, never 0. `asset.lot_detail` gives the same three pairs, `null` whole when the reconstruction
+  FAILED. One sentence says what they are, `ORPHAN_AMOUNTS_SEMANTICS` (`payloads/lot_methods.py`), at the end of each
+  payload's `cost_allocation_semantics`. Example: an asset sold whole on 3 January, then a fee of 4 € on 5 January:
+  `orphan_fees` 4 €, its lot row's fees unchanged.
 - Their coverage is stated in `value_coverage_status`, `valued_open_lot_count` and `unavailable_open_lot_count`.
 
 ## 🧱 Failed Lot Reconstructions
@@ -119,6 +126,38 @@ The codes are those of the analysis' issues that carry `fails_analysis` (`analys
 [A Failed Reconstruction](../../../backend/transactions/lots_analysis_service/pipeline.md#failed-reconstruction)). The compact
 renderer prints the failed Asset by its prompt ref, in the Broker FIFO components from version 3, the Portfolio ones
 from version 4 and `asset.lot_detail` from version 5.
+
+## ⚖️ FIFO and LIFO Side by Side {: #fifo-and-lifo-side-by-side }
+
+Which matching method the user's tax rules use depends on their country, so the lot components give both. In
+`portfolio.fifo_summary` and `portfolio.fifo_lots` from version 5, `broker.fifo_summary` and `broker.fifo_lots` from
+version 4 and `asset.lot_detail` from version 6:
+
+- **One row per lot**, identified by the purchase that opened it. `matching_methods` names the methods given
+  (`FIFO`, `LIFO`). No tax regime is in the data: the analysis asks the user.
+- **Pairs.** What does not depend on the method (the opening, the original quantity and cost) appears once. A field a
+  method can change is a pair `{fifo, lifo}`; in the multi-Asset components an amount is `{code, fifo, lifo}`, its
+  currency once.
+- **Columns.** The renderer (`templates/snapshot/methodPairs.ts`) prints a pair as adjacent columns
+  `<field>.code`, `<field>.fifo`, `<field>.lifo`; each side prints as the field itself would, so `broker_ids` reads
+  `broker_refs.fifo` and `broker_refs.lifo`, never database ids.
+- **`=`.** A lifo cell that prints the same value as its fifo cell prints `=`, and one line of the format preamble,
+  `method_pairs=…`, explains it when a lot component is in the snapshot. A `null` side stays `null`: an unknown value is
+  never `=`. The payload keeps both values; `=` is presentation only.
+
+Example, 10 units bought at 100, 10 at 120, 10 sold at 130:
+
+| lot_ref | open_quantity.fifo | open_quantity.lifo | realized_pnl.fifo | realized_pnl.lifo |
+|---|---|---|---|---|
+| L1 | 0 | 10 | 300 | 0 |
+| L2 | 10 | 0 | 0 | 100 |
+
+An Asset never sold has the same lots in both methods, so its lifo cells read `=`.
+
+- **Which lots.** A lot closed before the period in both methods stays out; closed before it in one method only, it
+  stays in. So the FIFO side can show a lot that FIFO closed before the period, beside its open LIFO side.
+- **Failures.** An Asset is `FAILED` when either method fails, or when the two methods do not give the same lots
+  (`LOT_SET_MISMATCH`); its failure codes are those of both methods.
 
 ## 🚫 Assets Without a Price Series
 
@@ -162,6 +201,37 @@ generic renderer, with its raw values and no meaning invented.
   as an unknown code does.
 - **Versions.** `COMPACT_COMPONENT_VERSIONS` lists versions 1 and 2 of the three price components and of
   `fx.rate_ohlc`; a section with no reason code and no gap renders exactly as its version 1.
+
+## 🎯 Technical Coverage, One Row per Asset
+
+`portfolio.technical_coverage` and `broker.technical_coverage` print their SUMMARY as it is, then `entities` with one
+row per asset (`templates/snapshot/coverage.ts`):
+
+| entity_ref | coverage | reason | available_start | available_end | observation_count | staleness_days |
+|---|---|---|---|---|---|---|
+| A1 | complete | | 2026/01/02 | 2026/12/14 | 250 | 0 |
+| A2 | partial | incomplete_warmup 12/20; insufficient_history 2/20 | 2026/01/02 | 2026/12/14 | 250 | 0 |
+
+- **`coverage`.** `none` when no signal was included, `partial` when one is partial or omitted, `complete` otherwise.
+- **`reason`.** Each partial reason, then each omission reason, as `<code> <count>/<requested>`, where `<requested>` is
+  the number of signal instances asked for that asset; empty for a complete asset.
+- **One place per asset.** An asset in `excluded_current_entities` is not repeated in `entities`.
+- **No `signals` table.** The count of each instance over the universe is left out. The single-entity coverage of
+  an asset or an FX pair keeps its `signals` table: there it is the detail of that one entity.
+
+The payload and the component version do not change: this is presentation only. At Compact, the `compact_signal_set`
+line of `portfolio.technical_indicators` and `broker.technical_indicators` says so: for the instances it does not list,
+the coverage gives each asset's coverage, not each instance's status.
+
+## 📖 One Legend for Event Descriptions
+
+In `portfolio.asset_market_context` and `broker.asset_market_context`, the `latest_events` rows leave out
+`semantic_description`, which repeats its signal's text on every row. Right after them, `latest_events_legend` gives
+one row per event `key`, with its description, sorted by key (`templates/snapshot/marketContext.ts`).
+
+- **The join.** `key` is a column the event rows already carry, so a reader joins the two tables without guessing.
+- **One key, two texts.** If one key had two descriptions the legend could not stand for them: the rows keep their
+  descriptions and no legend is printed. So does a section with no event.
 
 ## ⚖️ Reconciliation
 

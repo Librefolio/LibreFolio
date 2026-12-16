@@ -55,8 +55,8 @@ day only the event dates can name).
   None after), only the end of the days at cost does.
 - ``transfer-in-transit`` — EUR; U owns A and B, V owns B. Mondays closed, 8 Jan – 25 Mar 2024. A buys 10 at 100 on Mon
   8 Jan and sends them on Wed 7 Feb; B receives them on Tue 13 Feb at a cost basis of 100 (in transit 7–12 Feb), sells
-  4 at 115 on Wed 6 Mar, cashes a DIVIDEND of 12 on Wed 20 Mar. Read to Fri 29 Mar. U filtering A or B: the
-  performance re-runs over A and B (the brokers U can see); V reads B at its edge.
+  4 at 115 on Wed 6 Mar, cashes a DIVIDEND of 12 on Wed 20 Mar. Read to Fri 29 Mar. U reads A or B alone; V
+  reads B at its edge.
 - ``l1-boundary``, ``l2-in-transit-at-date-to`` — ledgers L1 (read 16 Jan 2025) and L2 (in transit on 14 Jan 2025) of
   ``_scope_boundary_books.py``, read by U over each broker alone; L1 also by V, an owner of B only. L2 is not read with
   B alone: B has no row by 14 Jan (its leg is dated the 16th), so that answer is empty.
@@ -67,7 +67,7 @@ day only the event dates can name).
   back), SELL 3 at 106 on Wed 28 Feb (short again, still open). Mondays closed. Read to Fri 29 Mar.
 - ``unknown-pools`` — EUR, VND without a rate or a route (owned). BUY 10 at 100 on Mon 8 Jan 2024; a DIVIDEND of 80 VND
   on Wed 24 Jan (the lot's income withheld from that day); BUY 5 for 2 600 000 VND on Wed 7 Feb (its cost and its mark
-  have no rate: the performance is invalid from that day, no market price until Monday's close); SELL 2 for 230 000 VND
+  have no rate: no market price until Monday's close); SELL 2 for 230 000 VND
   on Wed 6 Mar (proceeds without a rate: the first lot's values stop the day before); a DIVIDEND of 20 EUR on Wed 13 Mar.
   Mondays closed. Read to Fri 29 Mar.
 - ``failed`` — EUR; U owns A (no shorting) and B. A buys 5 (Mon 8 Jan 2024), cashes 10 (Wed 10 Jan) and sells 8 (Wed 17
@@ -150,16 +150,14 @@ from backend.test_scripts.test_services._scope_boundary_books import (
 
 EUR = "EUR"
 ALL_ANALYSES = list(LotAnalysisType)
-# The seven history sections, each with the field that keys its rows (None: one line for the whole scope). Since J5-5 a
+# The five history sections, each with the field that keys its rows (None: one line for the whole scope). Since J5-5 a
 # row is a STEP (``date`` .. ``through``), not a day; the change days fill them.
 STEP_KEYS: dict[str, str | None] = {
     "value_history": "lot_id",
     "return_history": "lot_id",
-    "price_history": "lot_id",
     "market_price_history": None,
     "broker_wac_history": "broker_id",
     "cumulative_wac_history": None,
-    "performance_history": None,
 }
 DAILY_SECTIONS = tuple(STEP_KEYS)
 # The per-day steps the reds count, on the module that calls them (histories.py reads both through its globals).
@@ -803,8 +801,8 @@ async def test_red_the_1900_lot_is_a_few_steps(session):
 
 @pytest.mark.asyncio
 async def test_red_the_service_asks_for_the_change_days_once(session, monkeypatch):
-    """RED until L1a. The 1900 book read over its last 30 days, every analysis, over every broker (no performance
-    re-run): ``lots_analysis_service.lot_change_days`` is called exactly once — one set of change days for every
+    """RED until L1a. The 1900 book read over its last 30 days, every analysis, over every broker:
+    ``lots_analysis_service.lot_change_days`` is called exactly once — one set of change days for every
     builder. It is wrapped where the service reads it (``raising=False``), the wrapper answering what the original
     answers.
 
@@ -980,10 +978,10 @@ def test_guard_a_key_is_checked_on_its_own_rows():
     """GUARD. Two lots whose steps touch in time but not in key are not compared; one lot's two equal touching steps are."""
     lot_1, lot_2 = {"lot_id": 1, "market_price": "1", "currency": "EUR", "estimated": False}, {"lot_id": 2, "market_price": "1", "currency": "EUR", "estimated": False}
     fine = [{**lot_1, "date": "2024-01-01", "through": "2024-01-05"}, {**lot_2, "date": "2024-01-06", "through": "2024-01-07"}]
-    assert_step_shape({"range": _RANGE, "price_history": fine}, expected_range=_RANGE, label="two lots")
+    assert_step_shape({"range": _RANGE, "value_history": fine}, expected_range=_RANGE, label="two lots")
     split = [{**lot_1, "date": "2024-01-01", "through": "2024-01-05"}, {**lot_1, "date": "2024-01-06", "through": "2024-01-07"}]
     with pytest.raises(AssertionError, match="identical values"):
-        assert_step_shape({"range": _RANGE, "price_history": split}, expected_range=_RANGE, label="one lot")
+        assert_step_shape({"range": _RANGE, "value_history": split}, expected_range=_RANGE, label="one lot")
 
 
 STEP_CHECK_CASES = [case for case in PARITY_CASES if case.values[1] != "empty"]
@@ -1024,8 +1022,8 @@ async def test_guard_the_step_checker_accepts_the_real_books_as_steps(session, s
 async def test_red_a_price_representation_change_is_a_step_boundary(session):
     """RED until J5-5. Book ``representation`` over its whole life: the lot's mark reads ``110`` (estimated) until Sun 7
     Apr 2024 and ``110.000000`` (a close, not estimated) from Mon 8 Apr, a day with no transaction and a price of the
-    same value. The price lines of the lot and of the asset have a step ending 7 Apr and another starting 8 Apr, and the
-    lot's value line a step starting 8 Apr: the day only the price's representation can name must stay a boundary after
+    same value. The asset's price line has a step ending 7 Apr and another starting 8 Apr, and the lot's value line a
+    step starting 8 Apr: the day only the price's representation can name must stay a boundary after
     the cure, however it chooses its candidate days.
 
     Today: the rows carry no ``through`` — «row has no through».
@@ -1037,7 +1035,7 @@ async def test_red_a_price_representation_change_is_a_step_boundary(session):
 
     payload = result.model_dump(mode="json")
     last_estimated, first_close = (REPRESENTATION_CLOSE_DAY - timedelta(days=1)).isoformat(), REPRESENTATION_CLOSE_DAY.isoformat()
-    for section, key_name in (("price_history", "lot_id"), ("market_price_history", None), ("value_history", "lot_id")):
+    for section, key_name in (("market_price_history", None), ("value_history", "lot_id")):
         rows = [row for row in payload[section] if key_name is None or row[key_name] == lot_id]
         assert all("through" in row for row in rows), f"{section}: row has no `through` (the series is still one row per day)"
         ending = [row for row in rows if row["through"] == last_estimated]

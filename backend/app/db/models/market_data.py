@@ -57,7 +57,6 @@ class PriceHistory(SQLModel, table=True):
     low: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
     close: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
     volume: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 0)))
-    adjusted_close: Optional[Decimal] = Field(default=None, sa_column=Column(RealDecimal(24, 12)))
 
     currency: str = Field(nullable=False)  # ISO 4217
     source_plugin_key: str = Field(nullable=False)

@@ -19,9 +19,6 @@ absolute quantity — is a boundary leg, read through a detached copy (the ORM r
 - OUT: an ADJUSTMENT-out at the market of its own day (the lots' unified price resolver, per unit): the scope realizes
   market − FIFO cost, the closure is an ADJUSTMENT_OUT. With no observation on or before that day each unit leaves at
   its own FIFO cost (realized 0);
-- PERFORMANCE_HISTORY: the leg moves its market value of the day across the scope, as the external-transfer branch of
-  the accessible re-run does (``financial_math/lots/histories.py``), so a co-owner who sees one broker gets the series
-  of the owner who filters it.
 A pair that does not pair back stays FAILED (GUARD R8), an internal pair stays a real transfer (GUARDS R3, R10), and the
 ORM rows stay as they are (GUARD R9).
 
@@ -50,7 +47,6 @@ from backend.app.db.models import Asset, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResponse
 from backend.app.services.portfolio.lots_analysis_service import get_lots_analysis
-from backend.test_scripts.test_services._lots_steps import daily_points
 from backend.test_scripts.test_services._scope_boundary_books import (
     L1_ARRIVAL_DAY,
     L1_BUY_DAY,
@@ -71,7 +67,6 @@ from backend.test_scripts.test_services._scope_boundary_books import (
 D = Decimal
 SUMMARY = LotAnalysisType.LOT_SUMMARY
 EVENTS = LotAnalysisType.EVENT_HISTORY
-PERFORMANCE = LotAnalysisType.PERFORMANCE_HISTORY
 _CLOSURE_KINDS = {"SELL", "ADJUSTMENT_OUT"}
 _TRANSFER_KINDS = {"TRANSFER_DEPART", "TRANSFER_ARRIVE"}
 _ADJUSTMENT_KINDS = {"ADJUSTMENT_IN", "ADJUSTMENT_OUT"}
@@ -137,10 +132,6 @@ def _closures(result: LotsAnalysisResponse) -> list[dict]:
 
 def _event_kinds(result: LotsAnalysisResponse) -> set[str]:
     return {str(event.kind) for event in result.lot_events or []}
-
-
-def _series(result: LotsAnalysisResponse) -> list[tuple]:
-    return [(point.date, point.roi, point.twrr) for point in daily_points(result.performance_history)]
 
 
 # --------------------------------------------------------------------------- #
@@ -309,38 +300,6 @@ async def test_r5_a_co_owner_who_sees_only_the_sender_reads_what_the_owner_filte
         "lots": _lots(result, *_SENDER_FIELDS),
         "closures": _closures(result),
     } == _sender_reading(book)
-
-
-# --------------------------------------------------------------------------- #
-# R6: PERFORMANCE_HISTORY of the co-owner = the owner's filtered series
-# --------------------------------------------------------------------------- #
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("side", ["receiver", "sender"])
-async def test_r6_a_co_owner_who_sees_one_broker_reads_the_performance_of_the_owner_filtering_it(session, side):
-    """R6 — PERFORMANCE_HISTORY: a boundary leg moves its market value of the day across the scope (IN money in, OUT
-    money out), as the external-transfer branch does. U filtering one broker goes through that branch today: U can
-    access both, so the service re-runs the FIFO over A and B and books the pair at market (receiver: −1300 on 13 Jan;
-    sender: +1300 on 12 Jan). The co-owner who sees only that broker reads the boundary leg and must get the very same
-    series — same dates, every ``roi`` and ``twrr`` equal.
-
-    Today: the series differ. Receiver: the co-owner's analysis is FAILED with no lot and no flow, so every point is
-    None, while U's reads roi 0, 0.076923, 0.285714, 0.285714 and twrr None, 0.076923, 0.153846, 0.153846 from 13 to
-    16 Jan. Sender: the co-owner's lot never leaves A (TRANSFER_PAIR_MISSING), so from 12 Jan its roi and twrr follow
-    the price — 0.3, 0.3, 0.4, 0.5, 0.5 — where U's roi is 0 and its twrr stays 0.3.
-    """
-    book = await seed_l1(session)
-    broker = book.broker_b if side == "receiver" else book.broker_a
-    co_owner = await new_user(session, f"co_owner_{side}")
-    await grant_owner(session, broker, co_owner)
-
-    owners = _series(await _analysis(session, book.owner, book.asset, broker_ids=[broker.id], analyses=[PERFORMANCE]))
-    co_owners = _series(await _analysis(session, co_owner, book.asset, broker_ids=None, analyses=[PERFORMANCE]))
-
-    # Precondition, green today: the reference series has values, so the comparison is never between two empty series.
-    assert any(roi is not None for _day, roi, _twrr in owners) and any(twrr is not None for _day, _roi, twrr in owners), owners
-    assert co_owners == owners, f"co-owner {co_owners}\nowner    {owners}"
 
 
 # --------------------------------------------------------------------------- #
@@ -601,17 +560,14 @@ async def test_r12_a_legacy_arrival_without_cost_is_degraded_not_failed(session)
 # views print «Adjustment In/Out». J-48 adds a label, never a kind: ``LotTimelineEventSchema.scope_boundary``,
 # ``Optional[Literal["IN", "OUT"]] = None``, set from ``ScopeBoundaryReading.legs`` on the rows built from a TRANSFER leg
 # read at the scope's edge:
-# - "IN" on the arriving leg's opening row (ADJUSTMENT_IN, ``transaction_id`` the leg), in ``lot_events`` and in
-#   ``custody_history`` alike;
-# - "OUT" on every closure of the departing leg (ADJUSTMENT_OUT, ``transaction_id`` the leg), in ``lot_events`` only: the
-#   custody keeps no closure;
+# - "IN" on the arriving leg's opening row (ADJUSTMENT_IN, ``transaction_id`` the leg), in ``lot_events``;
+# - "OUT" on every closure of the departing leg (ADJUSTMENT_OUT, ``transaction_id`` the leg), in ``lot_events``;
 # - None on every other row, the closures of a lot an arriving leg opened included.
 # The economics stay on ``kind``; the partner broker is never named (R13-SEC7). The label is read through
 # ``model_dump()``: until the cure the field does not exist, and a red must fail on its value, never on an AttributeError.
 
 from backend.app.schemas.portfolio.lots import LotTimelineEventSchema
 
-CUSTODY = LotAnalysisType.CUSTODY_HISTORY
 _BROKER_FIELDS = ("broker_id", "source_broker_id", "destination_broker_id")
 
 
@@ -621,9 +577,8 @@ def _scope_boundary(row: LotTimelineEventSchema) -> str | None:
 
 
 def _histories(result: LotsAnalysisResponse) -> dict[str, list[LotTimelineEventSchema]]:
-    """The two histories made of timeline rows, by name: ``lot_events``, every kind; ``custody_history``, BUY,
-    ADJUSTMENT_IN and the transfer kinds — no closure. Empty when not asked for."""
-    return {"lot_events": list(result.lot_events or []), "custody_history": list(result.custody_history or [])}
+    """The history made of timeline rows, by name: ``lot_events``, every kind. Empty when not asked for."""
+    return {"lot_events": list(result.lot_events or [])}
 
 
 def _overview(histories: dict[str, list[LotTimelineEventSchema]]) -> dict[str, list[tuple]]:
@@ -654,19 +609,19 @@ _ARRIVAL_LABELLED_IN = {"the leg's rows": {("ADJUSTMENT_IN", "IN")}, "other labe
 async def test_j48_r1_the_owner_filtering_the_receiver_reads_the_arrival_labelled_in(session):
     """RED until J-48's cure. R1 — IN: U filters B (``broker_ids=[B]``), so B's leg, whose partner sits at A outside the
     scope, reads as an ADJUSTMENT-in (J-10's R1). Its opening row — ``transaction_id`` B's leg — is labelled
-    ``scope_boundary="IN"`` in ``lot_events`` and in ``custody_history`` alike, and keeps the kind ADJUSTMENT_IN. No other
+    ``scope_boundary="IN"`` in ``lot_events``, and keeps the kind ADJUSTMENT_IN. No other
     row carries a label, the sale that closes 4 of that lot (``lot_id`` B's leg too) included.
 
-    Today: the field does not exist — the row reads ``("ADJUSTMENT_IN", None)`` in both histories.
+    Today: the field does not exist — the row reads ``("ADJUSTMENT_IN", None)``.
     """
     book = await seed_l1(session)
 
-    result = await _analysis(session, book.owner, book.asset, broker_ids=[book.broker_b.id], analyses=[CUSTODY, EVENTS])
+    result = await _analysis(session, book.owner, book.asset, broker_ids=[book.broker_b.id], analyses=[EVENTS])
 
     histories = _histories(result)
-    # Precondition, green today (J-10's R1): B's leg opens a lot of its own, shown in both histories.
+    # Precondition, green today (J-10's R1): B's leg opens a lot of its own, shown in the history.
     assert all(any(row.transaction_id == book.in_leg.id for row in rows) for rows in histories.values()), _overview(histories)
-    assert {name: _leg_reading(rows, book.in_leg.id) for name, rows in histories.items()} == {"lot_events": _ARRIVAL_LABELLED_IN, "custody_history": _ARRIVAL_LABELLED_IN}
+    assert {name: _leg_reading(rows, book.in_leg.id) for name, rows in histories.items()} == {"lot_events": _ARRIVAL_LABELLED_IN}
 
 
 @pytest.mark.asyncio
@@ -674,8 +629,7 @@ async def test_j48_r2_the_owner_filtering_the_sender_reads_the_departure_labelle
     """RED until J-48's cure. R2 — OUT: U filters A (``broker_ids=[A]``), so A's leg, whose partner sits at B outside the
     scope, reads as an ADJUSTMENT-out at the market of 12 Jan (J-10's R2). Every row of that leg in ``lot_events`` — the
     closures it makes, ``transaction_id`` A's leg — is labelled ``scope_boundary="OUT"`` and keeps the kind
-    ADJUSTMENT_OUT; the BUY that opened the lot carries no label. (``custody_history`` keeps no closure: a departure
-    shows in ``lot_events`` only.)
+    ADJUSTMENT_OUT; the BUY that opened the lot carries no label.
 
     Today: the field does not exist — the closure reads ``("ADJUSTMENT_OUT", None)``.
     """
@@ -721,18 +675,18 @@ async def test_j48_r4_a_co_owner_who_sees_only_the_receiver_reads_the_arrival_la
     broker it sees (``broker_ids=None``): B. R1's label: B's leg's opening row is ``scope_boundary="IN"`` in both
     histories, of kind ADJUSTMENT_IN; no other row carries a label.
 
-    Today: the field does not exist — the row reads ``("ADJUSTMENT_IN", None)`` in both histories.
+    Today: the field does not exist — the row reads ``("ADJUSTMENT_IN", None)``.
     """
     book = await seed_l1(session)
     co_owner = await new_user(session, "co_owner_of_b")
     await grant_owner(session, book.broker_b, co_owner)
 
-    result = await _analysis(session, co_owner, book.asset, broker_ids=None, analyses=[CUSTODY, EVENTS])
+    result = await _analysis(session, co_owner, book.asset, broker_ids=None, analyses=[EVENTS])
 
     histories = _histories(result)
-    # Precondition, green today (J-10's R4): B's leg opens a lot of its own, shown in both histories.
+    # Precondition, green today (J-10's R4): B's leg opens a lot of its own, shown in the history.
     assert all(any(row.transaction_id == book.in_leg.id for row in rows) for rows in histories.values()), _overview(histories)
-    assert {name: _leg_reading(rows, book.in_leg.id) for name, rows in histories.items()} == {"lot_events": _ARRIVAL_LABELLED_IN, "custody_history": _ARRIVAL_LABELLED_IN}
+    assert {name: _leg_reading(rows, book.in_leg.id) for name, rows in histories.items()} == {"lot_events": _ARRIVAL_LABELLED_IN}
 
 
 _A_TIMELINE_ROW = {"lot_id": 1, "date": L1_ARRIVAL_DAY, "kind": "ADJUSTMENT_IN", "transaction_id": 1, "quantity": D("10")}
@@ -774,15 +728,15 @@ async def test_j48_c1_control_a_transfer_inside_the_scope_labels_no_row(session)
     real transfer — TRANSFER_DEPART and TRANSFER_ARRIVE in both histories (J-10's R3). No row carries a label."""
     book = await seed_l1(session)
 
-    result = await _analysis(session, book.owner, book.asset, broker_ids=None, analyses=[CUSTODY, EVENTS])
+    result = await _analysis(session, book.owner, book.asset, broker_ids=None, analyses=[EVENTS])
 
     histories = _histories(result)
     assert {
         "transfer kinds": {name: sorted({str(row.kind) for row in rows} & _TRANSFER_KINDS) for name, rows in histories.items()},
         "labelled rows": {name: _labelled(rows) for name, rows in histories.items()},
     } == {
-        "transfer kinds": {"lot_events": ["TRANSFER_ARRIVE", "TRANSFER_DEPART"], "custody_history": ["TRANSFER_ARRIVE", "TRANSFER_DEPART"]},
-        "labelled rows": {"lot_events": [], "custody_history": []},
+        "transfer kinds": {"lot_events": ["TRANSFER_ARRIVE", "TRANSFER_DEPART"]},
+        "labelled rows": {"lot_events": []},
     }
 
 
@@ -802,7 +756,7 @@ async def test_j48_c2_control_an_ordinary_adjustment_carries_no_label(session):
     session.add_all([buy, adjustment_in, adjustment_out])
     await session.flush()
 
-    result = await _analysis(session, owner, asset, broker_ids=None, analyses=[CUSTODY, EVENTS])
+    result = await _analysis(session, owner, asset, broker_ids=None, analyses=[EVENTS])
 
     histories = _histories(result)
     assert {
@@ -810,9 +764,9 @@ async def test_j48_c2_control_an_ordinary_adjustment_carries_no_label(session):
         "the adjustment out": _labels(histories["lot_events"], adjustment_out.id),
         "labelled rows": {name: _labelled(rows) for name, rows in histories.items()},
     } == {
-        "the adjustment in": {"lot_events": {("ADJUSTMENT_IN", None)}, "custody_history": {("ADJUSTMENT_IN", None)}},
+        "the adjustment in": {"lot_events": {("ADJUSTMENT_IN", None)}},
         "the adjustment out": {("ADJUSTMENT_OUT", None)},
-        "labelled rows": {"lot_events": [], "custody_history": []},
+        "labelled rows": {"lot_events": []},
     }
 
 
@@ -826,7 +780,7 @@ async def test_j48_c3_control_no_row_names_the_partner_broker(session, side):
     book = await seed_l1(session)
     scope = book.broker_b if side == "receiver" else book.broker_a
 
-    result = await _analysis(session, book.owner, book.asset, broker_ids=[scope.id], analyses=[CUSTODY, EVENTS])
+    result = await _analysis(session, book.owner, book.asset, broker_ids=[scope.id], analyses=[EVENTS])
 
     histories = _histories(result)
     named = {name: {getattr(row, field) for row in rows for field in _BROKER_FIELDS} - {None} for name, rows in histories.items()}
@@ -834,6 +788,6 @@ async def test_j48_c3_control_no_row_names_the_partner_broker(session, side):
         "rows": {name: bool(rows) for name, rows in histories.items()},
         "brokers named outside the scope": {name: sorted(brokers - {scope.id}) for name, brokers in named.items()},
     } == {
-        "rows": {"lot_events": True, "custody_history": True},
-        "brokers named outside the scope": {"lot_events": [], "custody_history": []},
+        "rows": {"lot_events": True},
+        "brokers named outside the scope": {"lot_events": []},
     }
