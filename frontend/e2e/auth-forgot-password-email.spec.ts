@@ -124,7 +124,7 @@ test.setTimeout(90_000);
 test.describe('«Forgot password» by email — links ready', () => {
     test('FPE-E-01: the form in the warning’s place, no server command; an accepted request starts a wait a reload keeps; a username and a name no account has get the same accepted notice, each sent once, trimmed', async ({page}) => {
         const nobody = `zq_nobody_${uniqueSuffix()}`;
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateForgotServer(page, ACCEPTED);
         try {
             await openForgotCard(page);
@@ -182,7 +182,7 @@ test.describe('«Forgot password» by email — links ready', () => {
     });
 
     test('FPE-E-02: a 429 EMAIL_RATE_LIMITED — «failed», the wait in the event; the field keeps what was typed and the form may ask again', async ({page}) => {
-        const instance = await serveInstanceEmail(page, {available: true, links: true});
+        const instance = await serveInstanceEmail(page, {links: true});
         const server = await simulateForgotServer(page, {
             status: 429,
             headers: {'Retry-After': '840'},
@@ -218,7 +218,7 @@ test.describe('«Forgot password» by email — links ready', () => {
 
 test.describe('«Forgot password» by email — links not ready', () => {
     test('FPE-E-03: email available but no links — the warning in the form’s place; the commands and «back to login» there; nothing asked', async ({page}) => {
-        const instance = await serveInstanceEmail(page, {available: true, links: false});
+        const instance = await serveInstanceEmail(page, {links: false});
         const server = await simulateForgotServer(page, ACCEPTED);
         try {
             await openForgotCard(page);

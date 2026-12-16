@@ -108,7 +108,9 @@ Under test: ``backend/app/api/v1/backup/restore.py`` (the routes), ``restore_job
     no ticket, no restart, no signal; nothing written, removed or replaced, here or where a link points. (a)'s state
     file that is a link is refused so too (it was replaced before B-33), the link and its target as they were.
 (k) Lot L3-2 (contract L3 §5): ``RestoreStatus`` gains ``confirmed_via`` (``admin``, ``cli`` or ``panel``; null
-    without a restore), in ``GET /status`` and in the confirmation's answer. The administrators' route confirms via
+    without a restore), in ``GET /status`` and in the confirmation's answer — since CF-7b on the object only, off the
+    administrator's answer (the panel still shows it), so these tests read it through ``restore._status_view`` of the
+    state the route reads. The administrators' route confirms via
     ``admin`` — an administrator whose username is literally ``cli`` or ``panel`` too —, written in ``restore.json``.
     ``GET /status`` reads each value as recorded, and a state written before L3-2 (no key) as ``cli`` when
     ``confirmed_by`` is ``cli``, ``admin`` otherwise. Written RED: ``STATUS_FIELDS`` holds ``confirmed_via``, so every
@@ -213,7 +215,7 @@ B3_ADMIN = SimpleNamespace(id=7, username="b3-admin", is_superuser=True)
 #: Every field of ``RestoreStatus`` (``extra="forbid"``): an answer has these and no other.
 #: Lot B5-1 (o) keeps ``RestoreStatus`` as it was: what became of the owner's account is told by ``dev.py backup pending``
 #: on the server only (workstream H's panel status is built from this model, closed, so a field here would reach it).
-STATUS_FIELDS = {"state", "stage_id", "confirmed_at", "confirmed_by", "confirmed_via", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "upload_limit_mb"}
+STATUS_FIELDS = {"state", "stage_id", "confirmed_at", "confirmed_by", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "upload_limit_mb"}
 ACTIVE = ["pending", "applying", "applied", "rolling_back"]
 TERMINAL = ["committed", "rolled_back"]
 #: The state ``GET /status`` answers for each phase on disk.
@@ -1512,7 +1514,7 @@ def test_openapi_documents_the_four_routes_their_answers_and_codes():
     drop = document["paths"][api.STAGE_ITEM]["delete"]["responses"].get("409", {}).get("description", "")
     assert "restore_pending" in drop, f"the drop of a check documents restore_pending: {drop!r}"
     schema = document["components"]["schemas"]["RestoreStatus"]
-    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 12 fields, upload_limit_mb and confirmed_via (L3-2) included: {sorted(schema['properties'])}"
+    assert set(schema["properties"]) == STATUS_FIELDS, f"RestoreStatus has its 11 fields, upload_limit_mb included, confirmed_via (L3-2) kept off the answer since CF-7b: {sorted(schema['properties'])}"
     waiting = schema["properties"]["waiting"]
     reasons = {value for option in waiting.get("anyOf", [waiting]) for value in option.get("enum", [])}
     assert reasons == set(WAIT_REASONS), f"RestoreStatus.waiting lists exactly the four reasons, instance_blocked included (§11): {waiting}"
@@ -2363,19 +2365,20 @@ def write_recorded_state(root: Path, stage_id: str, *, confirmed_by: str, confir
 @pytest.mark.asyncio
 @pytest.mark.parametrize("user", [B3_ADMIN, ADMIN_NAMED_CLI, ADMIN_NAMED_PANEL], ids=["b3-admin", "named-cli", "named-panel"])
 async def test_the_administrators_route_confirms_via_admin_whatever_the_username(instance, head_archive, user):
-    """(k) L3-2: a confirmation through ``POST /backup/restore/stage/{id}/confirm`` answers ``confirmed_via`` ``admin``
-    and ``confirmed_by`` the username, writes ``admin`` in ``restore.json``, and ``GET /status`` says the same — for an
+    """(k) L3-2: a confirmation through ``POST /backup/restore/stage/{id}/confirm`` answers ``confirmed_by`` the username
+    (``confirmed_via`` off the answer since CF-7b), writes ``admin`` in ``restore.json``, and the status the route builds says ``admin`` — for an
     administrator literally named ``cli`` or ``panel`` too."""
     print_section(f"(k) L3-2 confirmed_via, {user.username}")
     stage_id = await checked(head_archive)
     response = await confirm(stage_id, user=user)
     assert response.status_code == 202, f"precondition: confirmed: {api.shown(response)}"
     body = response.json()
-    assert (body["confirmed_by"], body.get("confirmed_via", "<missing>")) == (user.username, "admin"), f"confirmed by {user.username}, via admin: {body}"
+    assert body["confirmed_by"] == user.username and "confirmed_via" not in body, f"confirmed by {user.username}, confirmed_via off the answer (CF-7b): {body}"
     written = json.loads(state_path(instance.root).read_text(encoding="utf-8")).get("confirmed_via", "<missing>")
     assert written == "admin", f"restore.json says via admin: {written!r}"
     status = await restore_status()
-    assert status.json().get("confirmed_via", "<missing>") == "admin", f"GET /status says via admin: {status.json()}"
+    assert "confirmed_via" not in status.json(), f"GET /status: confirmed_via off the answer (CF-7b): {status.json()}"
+    assert restore._status_view(restore.read_restore(instance.root)).confirmed_via == "admin", "the status the route builds says via admin"
     print_success(f"{user.username}: via admin")
 
 
@@ -2394,22 +2397,24 @@ RECORDED_VIA = [
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("confirmed_by", "recorded", "answered"), RECORDED_VIA)
 async def test_the_status_says_confirmed_via_as_recorded(instance, confirmed_by, recorded, answered):
-    """(k) L3-2: ``GET /status`` answers ``confirmed_via`` as ``restore.json`` records it; a state written before L3-2
+    """(k) L3-2: the status ``GET /status`` builds has ``confirmed_via`` as ``restore.json`` records it (off the answer since CF-7b); a state written before L3-2
     (no key) answers ``cli`` when ``confirmed_by`` is ``cli``, ``admin`` otherwise. ``confirmed_by`` as recorded."""
     write_recorded_state(instance.root, api.UNKNOWN_ID, confirmed_by=confirmed_by, confirmed_via=recorded)
     response = await restore_status()
     assert response.status_code == 200, api.shown(response)
     body = response.json()
-    assert (body["state"], body["confirmed_by"], body.get("confirmed_via", "<missing>")) == ("pending", confirmed_by, answered), f"{confirmed_by!r}/{recorded!r}: via {answered}: {body}"
+    assert (body["state"], body["confirmed_by"], "confirmed_via" in body) == ("pending", confirmed_by, False), f"{confirmed_by!r}/{recorded!r}: pending, confirmed_via off the answer (CF-7b): {body}"
+    assert restore._status_view(restore.read_restore(instance.root)).confirmed_via == answered, f"{confirmed_by!r}/{recorded!r}: the status the route builds says via {answered}"
     print_success(f"{confirmed_by!r}, recorded {recorded!r}: via {answered}")
 
 
 @pytest.mark.asyncio
 async def test_without_a_restore_confirmed_via_is_null(instance):
-    """(k) L3-2: ``none`` answers ``confirmed_via`` null, present."""
+    """(k) L3-2: ``none`` builds ``confirmed_via`` null; since CF-7b it is off the answer."""
     response = await restore_status()
     body = response.json()
-    assert (response.status_code, body["state"], body.get("confirmed_via", "<missing>")) == (200, "none", None), f"none: confirmed_via null: {body}"
+    assert (response.status_code, body["state"], "confirmed_via" in body) == (200, "none", False), f"none, confirmed_via off the answer (CF-7b): {body}"
+    assert restore._status_view(None).confirmed_via is None, "none: the status the route builds has confirmed_via null"
 
 
 # =============================================================================
@@ -2653,8 +2658,8 @@ async def test_the_managed_report_offers_the_owner_s_choice(instance, owner_arch
         {"user_id": accounts[name]["user_id"], "username": name, "email": accounts[name]["email"], "owner_email": name == "owen_user", "administrator": name != "owen_user", "is_superuser": accounts[name]["is_superuser"], "is_active": accounts[name]["is_active"]}
         for name in cases.CANDIDATES_WITH_OWNER
     ]
-    expected = {"required": True, "owner_email": configured_owner_email(), "forced_user_id": accounts["owen_user"]["user_id"], "candidates": expected_candidates}
-    assert choice == expected, f"the owner's choice: {choice}"
+    expected = {"owner_email": configured_owner_email(), "forced_user_id": accounts["owen_user"]["user_id"], "candidates": expected_candidates}
+    assert choice == expected, f"the owner's choice, ``required`` off the answer since CF-7b (a choice offered is a choice required): {choice}"
     print_success(f"forced {choice['forced_user_id']}, {len(choice['candidates'])} candidates")
 
 
@@ -2667,7 +2672,7 @@ async def test_a_managed_report_without_an_owner_s_email_holder_forces_nobody(in
     report = (await api.poll(stage_id, user=B3_ADMIN)).json()["report"]
     assert "owner_choice" in report, f"[new] B5-1: the report has no owner_choice yet: {sorted(report)}"
     choice = report["owner_choice"]
-    assert (choice["required"], choice["forced_user_id"]) == (True, None), f"required, nobody forced: {choice}"
+    assert ("required" in choice, choice["forced_user_id"]) == (False, None), f"nobody forced, required off the answer (CF-7b): {choice}"
     assert [(candidate["username"], candidate["owner_email"], candidate["administrator"]) for candidate in choice["candidates"]] == [(name, False, True) for name in cases.ADMINISTRATORS], f"the active administrators: {choice['candidates']}"
     assert all(set(candidate) == VIEW_CANDIDATE_FIELDS for candidate in choice["candidates"]), f"each candidate has exactly {sorted(VIEW_CANDIDATE_FIELDS)}: {choice['candidates']}"
     print_success("nobody forced")

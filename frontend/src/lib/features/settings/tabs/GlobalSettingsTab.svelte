@@ -786,6 +786,12 @@
                                             {$_('settings.global.scheduler.status.neverRun')}
                                         {/if}
                                     </p>
+                                    {#if (schedulerState?.current_price?.consecutive_failures ?? 0) > 0}
+                                        <!-- CF-7b: how many runs in a row raised, as the backend counts them (`consecutive_failures`). -->
+                                        <p class="text-xs text-lf-danger mt-0.5" data-testid="scheduler-status-failures" data-count={schedulerState.current_price.consecutive_failures}>
+                                            {$_('settings.global.scheduler.status.consecutiveFailures', {values: {count: schedulerState.current_price.consecutive_failures}})}
+                                        </p>
+                                    {/if}
                                     {#if schedulerRetry}
                                         <p class="text-xs text-lf-warning mt-0.5" data-testid="scheduler-status-retry" data-kind={schedulerRetry.kind}>
                                             {$_(schedulerRetry.kind === 'failure' ? 'settings.global.scheduler.status.nextAttemptAt' : 'settings.global.scheduler.status.retryAt', {values: {time: schedulerRetry.at.toLocaleString(uiLocale())}})}

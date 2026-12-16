@@ -115,25 +115,21 @@ web app is served from the same origin, so it reads the header without any CORS 
   ([After a 4xx](../../frontend/components/features/live-ticker/price-refresh.md#price-refresh-4xx)).
 - **A user's request** for the activity record: while the web app asks, the idle suspension sees a user.
 
+The answer carries the two fields the web app reads:
+
 | Field | What it holds |
 |---|---|
 | `state` | `idle`, `starting` or `running` |
-| `reason` | Why the pending catch-up runs: `startup`, `return` or `wake`; `null` when idle |
-| `job` | The job running now, `current_price` or `history_sync`; only while `running` |
-| `since` | When the pending catch-up began, in UTC; `null` when idle |
-| `last_finished_at` | When the last catch-up that ran a job ended, in UTC; `null` before the first |
-| `last_refreshed` | Whether that catch-up brought at least one item up to date |
+| `last_refreshed` | Whether the last catch-up that ran a job brought at least one item up to date |
 
-The last two describe the last catch-up that ran a job, also while another one is pending: the web app reads them once
-the answer is `idle`. An answer during the history sync of a return:
+`last_refreshed` describes the last catch-up that ran a job, also while another one is pending: the web app reads it
+once the answer is `idle`. The model keeps the tracker's other fields — `reason`, `job`, `since`, `last_finished_at` —
+in the process, off the answer (`Field(exclude=True)`, release 1.5): no page reads them. An answer during the history
+sync of a return, after a catch-up that refreshed:
 
 ```json
 {
   "state": "running",
-  "reason": "return",
-  "job": "history_sync",
-  "since": "2026-10-16T07:12:03.120044Z",
-  "last_finished_at": "2026-10-16T05:00:14.611230Z",
   "last_refreshed": true
 }
 ```

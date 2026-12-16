@@ -1485,11 +1485,7 @@ describe('GlobalSettingsTab — the price job’s pending retry on the status ro
     /** A job's state as the route answers it with lot Z7b's fields: it ran at 09:50, and `pending` says what waits. */
     const jobState = ({next_attempt_at, retry_at}: Pending) => ({
         last_run_at: '2026-06-08T09:50:00+00:00',
-        last_duration_s: 2.5,
         last_status: next_attempt_at ? 'error' : retry_at ? 'partial' : 'ok',
-        last_items_ok: 3,
-        last_items_err: 0,
-        last_items_deferred: retry_at ? 2 : 0,
         retry_at,
         consecutive_failures: next_attempt_at ? 1 : 0,
         next_attempt_at,
@@ -1553,6 +1549,46 @@ describe('GlobalSettingsTab — the price job’s pending retry on the status ro
 
         await waitFor(() => expect(statusRow(), 'premise: the scheduler state has landed').toHaveTextContent(LAST_RUN));
         expect(screen.queryAllByTestId('scheduler-status-retry')).toHaveLength(0);
+    });
+});
+
+describe('GlobalSettingsTab — how many price runs in a row raised (CF-7b)', () => {
+    const ITEMS = [setting('session_ttl_hours', '24', 'int')];
+    const LAST_RUN = 'settings.global.scheduler.status.lastRun';
+
+    /** A job's state: it ran at 09:50, raised `failures` times in a row (0: its last run went through). */
+    const jobState = (failures: number) => ({
+        last_run_at: '2026-06-08T09:50:00+00:00',
+        last_status: failures > 0 ? 'error' : 'ok',
+        retry_at: null,
+        consecutive_failures: failures,
+        next_attempt_at: null,
+    });
+
+    const statusRow = () => screen.getByTestId('scheduler-status-row');
+
+    async function mountFailures(price: number, history = 0): Promise<void> {
+        axiosGet.mockResolvedValue({data: {server_tz: 'UTC', server_now_utc: '10:00', scheduler_timezone: 'UTC', current_price: jobState(price), history_sync: jobState(history)}} as never);
+        await mount(ITEMS);
+        await waitFor(() => expect(statusRow(), 'premise: the scheduler state has landed').toHaveTextContent(LAST_RUN));
+    }
+
+    it('the status row says how many price runs in a row raised, with the backend’s count', async () => {
+        await mountFailures(3);
+
+        const shown = within(statusRow()).getAllByTestId('scheduler-status-failures');
+        expect(shown, 'one count on the status row').toHaveLength(1);
+        expect(shown[0]).toHaveAttribute('data-count', '3');
+        expect(screen.getAllByTestId('scheduler-status-failures'), 'nowhere else on the tab').toHaveLength(1);
+    });
+
+    it.each([
+        ['a price job whose last run went through', 0, 0],
+        ['only the history job raising', 0, 4],
+    ])('%s → no count', async (_case, price, history) => {
+        await mountFailures(price, history);
+
+        expect(screen.queryAllByTestId('scheduler-status-failures')).toHaveLength(0);
     });
 });
 

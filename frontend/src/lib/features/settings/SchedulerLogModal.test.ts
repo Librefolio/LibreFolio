@@ -70,8 +70,8 @@ function priceRun(over: Entry = {}): Entry {
         status: 'ok',
         summary: {ok: 2, err: 0},
         items: [
-            {asset_id: 1, name: 'Apple', ok: true},
-            {asset_id: 2, name: 'Nvidia', ok: true},
+            {name: 'Apple', ok: true},
+            {name: 'Nvidia', ok: true},
         ],
         ...over,
     };
@@ -85,7 +85,7 @@ function historyRun(over: Entry = {}): Entry {
         duration_s: 65,
         status: 'ok',
         summary: {assets_ok: 1, assets_err: 0, fx_ok: 1, fx_err: 0},
-        assets: [{asset_id: 1, name: 'Apple', status: 'ok', provider: 'yahoo', prices_changed: 3}],
+        assets: [{name: 'Apple', status: 'ok', provider: 'yahoo', prices_changed: 3}],
         fx: [{pair: 'EUR/USD', base: 'EUR', quote: 'USD', status: 'ok', provider: 'ecb', points_changed: 5}],
         ...over,
     };
@@ -278,7 +278,7 @@ describe('the time window it asks the backend for', () => {
 });
 
 describe('filtering what came back', () => {
-    const mixed = () => [priceRun(), historyRun(), priceRun({ts: '2026-01-15T10:00:00Z', status: 'error', summary: {ok: 0, err: 1}, items: [{asset_id: 3, name: 'Broken', ok: false, error: 'boom'}]})];
+    const mixed = () => [priceRun(), historyRun(), priceRun({ts: '2026-01-15T10:00:00Z', status: 'error', summary: {ok: 0, err: 1}, items: [{name: 'Broken', ok: false, error: 'boom'}]})];
 
     it('shows everything by default', async () => {
         await mountWith(mixed());
@@ -412,8 +412,8 @@ describe('the preview of what was touched', () => {
         await mountWith([
             priceRun({
                 items: [
-                    {asset_id: 1, name: 'Apple', ok: true},
-                    {asset_id: 2, name: 'Nvidia', ok: true},
+                    {name: 'Apple', ok: true},
+                    {name: 'Nvidia', ok: true},
                 ],
             }),
         ]);
@@ -422,7 +422,7 @@ describe('the preview of what was touched', () => {
     });
 
     it('counts the rest once there are too many', async () => {
-        await mountWith([priceRun({items: ['Apple', 'Nvidia', 'Tesla', 'Meta', 'Amazon'].map((name, i) => ({asset_id: i, name, ok: true}))})]);
+        await mountWith([priceRun({items: ['Apple', 'Nvidia', 'Tesla', 'Meta', 'Amazon'].map((name) => ({name, ok: true}))})]);
 
         expect(row('current_price')).toHaveTextContent('Apple, Nvidia, Tesla (+2)');
     });
@@ -430,7 +430,7 @@ describe('the preview of what was touched', () => {
     it('draws assets and FX pairs from the same list', async () => {
         await mountWith([
             historyRun({
-                assets: [{asset_id: 1, name: 'Apple', status: 'ok'}],
+                assets: [{name: 'Apple', status: 'ok'}],
                 fx: [{pair: 'EUR/USD', status: 'ok'}],
             }),
         ]);
@@ -441,7 +441,7 @@ describe('the preview of what was touched', () => {
     it('stands in for a nameless asset and a nameless pair', async () => {
         await mountWith([
             historyRun({
-                assets: [{asset_id: 1, status: 'ok'}],
+                assets: [{status: 'ok'}],
                 fx: [{status: 'ok'}],
             }),
         ]);
@@ -614,8 +614,8 @@ describe('the price-run detail table', () => {
 
     it('lists every item by name', async () => {
         const detail = await openPriceDetail([
-            {asset_id: 1, name: 'Apple', ok: true},
-            {asset_id: 2, name: 'Nvidia', ok: false, error: 'quote unavailable'},
+            {name: 'Apple', ok: true},
+            {name: 'Nvidia', ok: false, error: 'quote unavailable'},
         ]);
 
         expect(detail).toHaveTextContent('Apple');
@@ -623,20 +623,20 @@ describe('the price-run detail table', () => {
     });
 
     it('shows the reason a fetch failed', async () => {
-        const detail = await openPriceDetail([{asset_id: 2, name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
+        const detail = await openPriceDetail([{name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
 
         expect(detail).toHaveTextContent('— quote unavailable');
     });
 
     it('does not tick a failed item just because it has no error message', async () => {
-        const detail = await openPriceDetail([{asset_id: 2, name: 'Nvidia', ok: false}]);
+        const detail = await openPriceDetail([{name: 'Nvidia', ok: false}]);
 
         expect(detail).toHaveTextContent('—');
         expect(detail).not.toHaveTextContent('✓');
     });
 
     it('copies the message on a double click', async () => {
-        const detail = await openPriceDetail([{asset_id: 2, name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
+        const detail = await openPriceDetail([{name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
 
         await fireEvent.dblClick(within(detail).getByText(/quote unavailable/));
 
@@ -645,7 +645,7 @@ describe('the price-run detail table', () => {
     });
 
     it('copies after a long press on a touch screen', async () => {
-        const detail = await openPriceDetail([{asset_id: 2, name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
+        const detail = await openPriceDetail([{name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
         const cell = within(detail).getByText(/quote unavailable/);
         vi.useFakeTimers();
 
@@ -658,7 +658,7 @@ describe('the price-run detail table', () => {
     });
 
     it('cancels the long press when the finger leaves early', async () => {
-        const detail = await openPriceDetail([{asset_id: 2, name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
+        const detail = await openPriceDetail([{name: 'Nvidia', ok: false, error: 'quote unavailable'}]);
         const cell = within(detail).getByText(/quote unavailable/);
         vi.useFakeTimers();
 
@@ -680,7 +680,7 @@ describe('the history-run detail table', () => {
 
     it('shows how many prices and how many events changed', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'ok', prices_changed: 4, events_changed: 2}],
+            assets: [{name: 'Apple', status: 'ok', prices_changed: 4, events_changed: 2}],
             fx: [],
         });
 
@@ -690,7 +690,7 @@ describe('the history-run detail table', () => {
 
     it('falls back to the raw point count when neither prices nor events moved', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'ok', prices_changed: 0, events_changed: 0, points_changed: 7}],
+            assets: [{name: 'Apple', status: 'ok', prices_changed: 0, events_changed: 0, points_changed: 7}],
             fx: [],
         });
 
@@ -699,7 +699,7 @@ describe('the history-run detail table', () => {
 
     it('says nothing about deltas when the point count is absent too', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'ok'}],
+            assets: [{name: 'Apple', status: 'ok'}],
             fx: [],
         });
 
@@ -709,7 +709,7 @@ describe('the history-run detail table', () => {
 
     it('shows no delta at all for an asset that failed', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'error', points_changed: 9, errors: ['rate limited']}],
+            assets: [{name: 'Apple', status: 'error', points_changed: 9, errors: ['rate limited']}],
             fx: [],
         });
 
@@ -719,7 +719,7 @@ describe('the history-run detail table', () => {
 
     it('shows only the first of several errors on the row', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'error', errors: ['rate limited', 'and then it gave up']}],
+            assets: [{name: 'Apple', status: 'error', errors: ['rate limited', 'and then it gave up']}],
             fx: [],
         });
 
@@ -729,7 +729,7 @@ describe('the history-run detail table', () => {
 
     it('copies every error, not just the visible one', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'error', errors: ['rate limited', 'and then it gave up']}],
+            assets: [{name: 'Apple', status: 'error', errors: ['rate limited', 'and then it gave up']}],
             fx: [],
         });
 
@@ -741,8 +741,8 @@ describe('the history-run detail table', () => {
     it('shows the provider that served the asset, with and without an icon', async () => {
         const detail = await openHistoryDetail({
             assets: [
-                {asset_id: 1, name: 'Apple', status: 'ok', provider: 'yahoo'},
-                {asset_id: 2, name: 'Bond', status: 'ok', provider: 'borsa'},
+                {name: 'Apple', status: 'ok', provider: 'yahoo'},
+                {name: 'Bond', status: 'ok', provider: 'borsa'},
             ],
             fx: [],
         });
@@ -756,7 +756,7 @@ describe('the history-run detail table', () => {
 
     it('shows the asset icon when the log carried one', async () => {
         const detail = await openHistoryDetail({
-            assets: [{asset_id: 1, name: 'Apple', status: 'ok', icon_url: 'https://icons.test/apple.png'}],
+            assets: [{name: 'Apple', status: 'ok', icon_url: 'https://icons.test/apple.png'}],
             fx: [],
         });
 
@@ -896,10 +896,10 @@ function deferredPriceRun(over: Entry = {}): Entry {
         summary: {ok: 1, err: 1, deferred: 2},
         retry_at: RETRY_AT,
         items: [
-            answered({asset_id: 1, name: 'Apple', ok: true}),
-            answered({asset_id: 2, name: 'Nvidia', ok: false, deferred: true, retry_after: 120, error: 'too many requests'}),
-            answered({asset_id: 3, name: 'Meta', ok: false, deferred: true, error: 'too many requests'}),
-            answered({asset_id: 4, name: 'Tesla', ok: false, error: 'quote unavailable'}),
+            answered({name: 'Apple', ok: true}),
+            answered({name: 'Nvidia', ok: false, deferred: true, retry_after: 120, error: 'too many requests'}),
+            answered({name: 'Meta', ok: false, deferred: true, error: 'too many requests'}),
+            answered({name: 'Tesla', ok: false, error: 'quote unavailable'}),
         ],
         ...over,
     });
@@ -912,9 +912,9 @@ function deferredHistoryRun(over: Entry = {}): Entry {
         summary: {assets_ok: 1, assets_err: 0, assets_deferred: 2, fx_ok: 1, fx_err: 0, fx_deferred: 1},
         retry_at: RETRY_AT,
         assets: [
-            answered({asset_id: 1, name: 'Microsoft', status: 'ok', provider: 'yahoo', prices_changed: 3, events_changed: 0}),
-            answered({asset_id: 2, name: 'Bond', status: 'failed', deferred: true, retry_after: 300, errors: ['too many requests'], prices_changed: 0, events_changed: 0}),
-            answered({asset_id: 3, name: 'Amazon', status: 'ok', deferred: true, provider: 'yahoo', errors: ['too many requests'], prices_changed: 2, events_changed: 0}),
+            answered({name: 'Microsoft', status: 'ok', provider: 'yahoo', prices_changed: 3, events_changed: 0}),
+            answered({name: 'Bond', status: 'failed', deferred: true, retry_after: 300, errors: ['too many requests'], prices_changed: 0, events_changed: 0}),
+            answered({name: 'Amazon', status: 'ok', deferred: true, provider: 'yahoo', errors: ['too many requests'], prices_changed: 2, events_changed: 0}),
         ],
         fx: [answered({pair: 'EUR/USD', base: 'EUR', quote: 'USD', status: 'ok', provider: 'ecb', points_changed: 4}), answered({pair: 'GBP/USD', base: 'GBP', quote: 'USD', status: 'failed', deferred: true, retry_after: 45, errors: ['too many requests'], points_changed: 0})],
         ...over,
@@ -1010,6 +1010,37 @@ describe('Z7c-2 — deferred history items', () => {
     });
 });
 
+/** The retry times of the items inside `element`: the instant each one publishes, by item name. */
+function itemRetries(detail: HTMLElement, names: string[]): Record<string, string | null> {
+    return Object.fromEntries(names.map((name) => [name, within(itemRow(detail, name)).queryByTestId('scheduler-log-item-retry-at')?.getAttribute('data-retry-at') ?? null]));
+}
+
+describe('CF-7b — when each deferred item is retried', () => {
+    it('a deferred price item with a pause says when: the run’s time plus its retry_after; none without one, none on the others', async () => {
+        await mountWith([deferredPriceRun()]);
+
+        const detail = await openDetail('current_price');
+
+        // ts 08:00:00, Nvidia paused 120 s → 08:02:00; Meta deferred with no pause; Apple and Tesla not deferred.
+        expect(itemRetries(detail, ['Apple', 'Nvidia', 'Meta', 'Tesla'])).toEqual({Apple: null, Nvidia: '2026-01-15T08:02:00.000Z', Meta: null, Tesla: null});
+    });
+
+    it('a deferred asset or pair of a history run says when, from the same run’s time', async () => {
+        await mountWith([deferredHistoryRun()]);
+
+        const detail = await openDetail('history_sync');
+
+        // ts 09:00:00: Bond 300 s → 09:05:00, GBP/USD 45 s → 09:00:45; Amazon deferred with no pause.
+        expect(itemRetries(detail, ['Microsoft', 'Bond', 'Amazon', 'EUR/USD', 'GBP/USD'])).toEqual({
+            Microsoft: null,
+            Bond: '2026-01-15T09:05:00.000Z',
+            Amazon: null,
+            'EUR/USD': null,
+            'GBP/USD': '2026-01-15T09:00:45.000Z',
+        });
+    });
+});
+
 describe('Z7c-2 — when the deferred items are retried', () => {
     const shapes: [string, Entry, string][] = [
         ['a price run (clickable header)', deferredPriceRun(), 'true'],
@@ -1040,9 +1071,9 @@ describe('Z7c-2 — the summary counts the deferred items apart', () => {
     it('a price run: ⏸ and how many were deferred', async () => {
         // ok 3, err 2, deferred 4: the other numbers the summary could print — 3, 2, 5, and with the deferred 6, 7, 9 — are never a 4.
         const items = [
-            ...['Apple', 'Nvidia', 'Intel'].map((name, i) => answered({asset_id: i + 1, name, ok: true})),
-            ...['Tesla', 'Oracle'].map((name, i) => answered({asset_id: i + 10, name, ok: false, error: 'quote unavailable'})),
-            ...['Meta', 'Amazon', 'Adobe', 'Cisco'].map((name, i) => answered({asset_id: i + 20, name, ok: false, deferred: true, retry_after: 120, error: 'too many requests'})),
+            ...['Apple', 'Nvidia', 'Intel'].map((name) => answered({name, ok: true})),
+            ...['Tesla', 'Oracle'].map((name) => answered({name, ok: false, error: 'quote unavailable'})),
+            ...['Meta', 'Amazon', 'Adobe', 'Cisco'].map((name) => answered({name, ok: false, deferred: true, retry_after: 120, error: 'too many requests'})),
         ];
         await mountWith([priceRun({status: 'partial', summary: {ok: 3, err: 2, deferred: 4}, retry_at: RETRY_AT, items})]);
 
@@ -1054,11 +1085,7 @@ describe('Z7c-2 — the summary counts the deferred items apart', () => {
 
     it('a history run that deferred assets: ⏸ and how many', async () => {
         // assets 1 ok, 1 failed, 5 deferred; FX 2 ok: every sum of the other counts is at most 4, so a 5 is the deferred count.
-        const assets = [
-            answered({asset_id: 1, name: 'Microsoft', status: 'ok'}),
-            answered({asset_id: 2, name: 'Tesla', status: 'failed', errors: ['no data']}),
-            ...['Bond', 'Amazon', 'Cisco', 'Adobe', 'Intel'].map((name, i) => answered({asset_id: i + 10, name, status: 'failed', deferred: true, errors: ['too many requests']})),
-        ];
+        const assets = [answered({name: 'Microsoft', status: 'ok'}), answered({name: 'Tesla', status: 'failed', errors: ['no data']}), ...['Bond', 'Amazon', 'Cisco', 'Adobe', 'Intel'].map((name) => answered({name, status: 'failed', deferred: true, errors: ['too many requests']}))];
         const fx = ['EUR/USD', 'EUR/GBP'].map((pair) => answered({pair, status: 'ok'}));
         await mountWith([historyRun({status: 'partial', summary: {assets_ok: 1, assets_err: 1, assets_deferred: 5, fx_ok: 2, fx_err: 0, fx_deferred: 0}, retry_at: RETRY_AT, assets, fx})]);
 
@@ -1070,7 +1097,7 @@ describe('Z7c-2 — the summary counts the deferred items apart', () => {
 
     it('a history run that deferred FX pairs: ⏸ and how many', async () => {
         // assets 2 ok; FX 1 ok, 1 failed, 5 deferred: every sum of the other counts is at most 4, so a 5 is the deferred count.
-        const assets = ['Microsoft', 'Apple'].map((name, i) => answered({asset_id: i + 1, name, status: 'ok'}));
+        const assets = ['Microsoft', 'Apple'].map((name) => answered({name, status: 'ok'}));
         const fx = [
             answered({pair: 'EUR/USD', status: 'ok'}),
             answered({pair: 'EUR/JPY', status: 'failed', errors: ['no route']}),
@@ -1087,13 +1114,13 @@ describe('Z7c-2 — the summary counts the deferred items apart', () => {
 
 describe('Z7c-2 — a run with nothing deferred renders as before', () => {
     const priceItems = [
-        {asset_id: 1, name: 'Apple', ok: true},
-        {asset_id: 2, name: 'Nvidia', ok: true},
-        {asset_id: 3, name: 'Tesla', ok: false, error: 'quote unavailable'},
+        {name: 'Apple', ok: true},
+        {name: 'Nvidia', ok: true},
+        {name: 'Tesla', ok: false, error: 'quote unavailable'},
     ];
     const assets = [
-        {asset_id: 1, name: 'Microsoft', status: 'ok', provider: 'yahoo', prices_changed: 3},
-        {asset_id: 2, name: 'Bond', status: 'error', errors: ['no data']},
+        {name: 'Microsoft', status: 'ok', provider: 'yahoo', prices_changed: 3},
+        {name: 'Bond', status: 'error', errors: ['no data']},
     ];
     const fx = [
         {pair: 'EUR/USD', base: 'EUR', quote: 'USD', status: 'ok', provider: 'ecb', points_changed: 5},
@@ -1159,10 +1186,10 @@ function profileRun(over: Entry = {}): Entry {
         summary: {ok: 2, err: 1, deferred: 1},
         retry_at: null,
         items: [
-            {asset_id: 1, name: 'Apple', status: 'ok', voices_written: 7, error: null},
-            {asset_id: 2, name: 'Vanguard', status: 'ok', voices_written: 0, error: null},
-            {asset_id: 3, name: 'Bond', status: 'error', voices_written: 0, error: 'enricher timed out'},
-            {asset_id: 4, name: 'Nvidia', status: 'deferred', voices_written: 0, error: 'too many requests'},
+            {name: 'Apple', status: 'ok', voices_written: 7, error: null},
+            {name: 'Vanguard', status: 'ok', voices_written: 0, error: null},
+            {name: 'Bond', status: 'error', voices_written: 0, error: 'enricher timed out'},
+            {name: 'Nvidia', status: 'deferred', voices_written: 0, error: 'too many requests'},
         ],
         ...over,
     };

@@ -61,7 +61,7 @@ class EmailInstanceConfig(StrictModel):
     # One-line docstring on purpose: the API client generator writes a multi-line description as a template literal
     # without escaping its backticks. The default is the instance without email: an answer built without this part
     # says that nothing can be sent.
-    available: bool = Field(default=False, description="Whether this instance can send emails now: an SMTP server is set and every LIBREFOLIO_SMTP_* variable can be used")
+    available: bool = Field(default=False, exclude=True)  # CF-7b: off the wire; whether an SMTP server is set and usable, which `links` already implies
     links: bool = Field(default=False, description="Whether emails with a link can go out now: email is available and LIBREFOLIO_PUBLIC_URL is set")
 
 

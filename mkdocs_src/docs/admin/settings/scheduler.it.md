@@ -44,7 +44,7 @@ Mantieni almeno un orario e un giorno, per la sincronizzazione dello storico e p
 
 La riga mostra l'ultimo aggiornamento del prezzo corrente, con un punto per il suo risultato.
 
-Mentre è in attesa un nuovo tentativo, una riga aggiuntiva ne indica l'orario: **Non riuscito: prossimo tentativo alle …** dopo un aggiornamento che non è riuscito a completarsi, altrimenti **Elementi in pausa ritentati alle …** per i prezzi rinviati perché il loro provider era in pausa.
+Mentre è in attesa un nuovo tentativo, una riga aggiuntiva ne indica l'orario: **Non riuscito: prossimo tentativo alle …** dopo un aggiornamento che non è riuscito a completarsi, altrimenti **Elementi in pausa ritentati alle …** per i prezzi rinviati perché il loro provider era in pausa. Dopo più aggiornamenti di fila non riusciti, una riga rossa dice quanti: **3 giri falliti di fila**.
 Fai clic sulla riga (o su **Dettagli…**): si apre il **Log di esecuzione dello scheduler**.
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
@@ -53,5 +53,5 @@ Fai clic sulla riga (o su **Dettagli…**): si apre il **Log di esecuzione dello
 
 - Ogni voce è un'esecuzione: job (la lettura settimanale è **Lettura profilo**), orario, durata e quanti elementi sono riusciti. 🟢 **OK**: tutti, o nulla da fare; 🟡 **Parziale**: alcuni non sono riusciti, oppure sono stati rinviati perché il loro provider si è messo in pausa dopo troppe richieste; 🔴 **Errore**: nessuno è riuscito e nessuno è stato rinviato.
 - Fai clic su una voce: ogni asset o coppia FX, il suo provider e i prezzi modificati (**Delta**). Passa il mouse su un errore per leggerlo per intero; fai doppio clic (pressione prolungata su un telefono) per copiarlo.
-- Un elemento rinviato mostra un'icona di pausa e **Rinviato: provider in pausa**: passa il mouse sull'etichetta per leggere il messaggio del provider. La voce conta gli elementi rinviati con ⏸, accanto a ✓ e ✗ (ad esempio `3/5 ✓ · 1 ⏸ · 1 ✗`), e **Riprova alle** nell'intestazione indica l'orario del nuovo tentativo.
+- Un elemento rinviato mostra un'icona di pausa e **Rinviato: provider in pausa**: passa il mouse sull'etichetta per leggere il messaggio del provider. La voce conta gli elementi rinviati con ⏸, accanto a ✓ e ✗ (ad esempio `3/5 ✓ · 1 ⏸ · 1 ✗`), e **Nuovo tentativo alle** nell'intestazione indica l'orario del nuovo tentativo. Un elemento rinviato il cui provider ha detto quanto aspettare indica anche il proprio orario, **Nuovo tentativo alle …**, accanto a **Rinviato**.
 - Filtra per job, stato o periodo, dall'ultima ora agli ultimi 30 giorni. Vengono conservate solo le esecuzioni più recenti.
