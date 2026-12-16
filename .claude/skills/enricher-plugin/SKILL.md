@@ -66,6 +66,8 @@ the merge of several sources, **not** the scheduler and **not** the cache: those
     «Riconosci», search and test before it calls the plugin, and refuses them when a limit of the group is full. Code the
     two plugins share lives in a core package of its own, never in one of the plugins.
 
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
+
 ## 🛠️ Rough shape of the work
 
 1. Create `backend/app/services/enricher_providers/my_source/` with `__init__.py` (docstring only) and `plugin.py`,
@@ -94,7 +96,7 @@ read the developer guide**, which is the source of truth:
   `NOT_CONFIGURED`: `runtime.md`; secrets: `secrets.md`)
 - **Reference code** — `backend/app/services/enrichers/` (`base.py` the contract, `registry.py`, `usable.py`,
   `bindings.py`, `recognize.py`, `refresh.py`), and the plugins `mockenrich/`, `justetf/`, `yahoo_finance/`,
-  `borsa_italiana/` (with its `params_schema` and `i18n/`), `esma_firds/` and `coingecko/` (one asset type, an account
+  `borsa_italiana/` (with its `params_schema` and `i18n/`), `esma/` and `coingecko/` (one asset type, an account
   shared with the price provider) in `backend/app/services/enricher_providers/`.
 
 Do not rely on this page for method signatures or exact conventions — they can change; the developer guide is kept up to
