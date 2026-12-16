@@ -236,9 +236,10 @@ class XTBBrokerProvider(BRIMProvider):
             )
 
         sheet = book.rows(wb.CASH_SHEET)
-        start = wb.find_header(sheet, wb.CASH_REQUIRED)
+        # exact, every row: XTB nests one label inside another (wb.HEADER_MATCH, "Time" in "Open time")
+        start = io.find_header_row(sheet, wb.CASH_REQUIRED, **wb.HEADER_MATCH)
         assert start is not None  # is_xtb_workbook found it
-        columns = wb.column_index(sheet[start])
+        columns = io.label_index(sheet[start])
         headers = [wb.cell_text(cell) for cell in sheet[start]]
         rows: List[_Row] = []
         for line, raw in enumerate(sheet[start + 1 :], start=start + 2):

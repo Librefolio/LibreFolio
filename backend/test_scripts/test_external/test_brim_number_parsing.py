@@ -25,11 +25,9 @@ import pytest
 
 from backend.app.services.brim_providers import _brim_io
 from backend.app.services.brim_providers.broker_avanza import plugin as avanza
-from backend.app.services.brim_providers.broker_bitvavo import plugin as bitvavo
 from backend.app.services.brim_providers.broker_bux import plugin as bux
 from backend.app.services.brim_providers.broker_coinbase import plugin as coinbase
 from backend.app.services.brim_providers.broker_cointracking import plugin as cointracking
-from backend.app.services.brim_providers.broker_cryptocom import plugin as cryptocom
 from backend.app.services.brim_providers.broker_danske_bank import plugin as danske_bank
 from backend.app.services.brim_providers.broker_delta import plugin as delta
 from backend.app.services.brim_providers.broker_directa import plugin as directa
@@ -44,7 +42,6 @@ from backend.app.services.brim_providers.broker_investengine import plugin as in
 from backend.app.services.brim_providers.broker_investimental import plugin as investimental
 from backend.app.services.brim_providers.broker_parqet import plugin as parqet
 from backend.app.services.brim_providers.broker_rabobank import plugin as rabobank
-from backend.app.services.brim_providers.broker_relai import plugin as relai
 from backend.app.services.brim_providers.broker_revolut import plugin as revolut
 from backend.app.services.brim_providers.broker_saxo import plugin as saxo
 from backend.app.services.brim_providers.broker_schwab import plugin as schwab
@@ -59,11 +56,11 @@ from backend.app.services.brim_providers.broker_xtb import plugin as xtb
 # currency is pinned by the tuple tables below.
 PARSERS = {
     "avanza": avanza._parse_avanza_number,
-    "bitvavo": bitvavo._parse_decimal,
+    "bitvavo": _brim_io.to_decimal_symbols,
     "bux": bux._parse_bux_number,
     "coinbase": coinbase._parse_coinbase_amount,
     "cointracking": cointracking._parse_cointracking_number,
-    "cryptocom": cryptocom._parse_decimal,
+    "cryptocom": _brim_io.to_decimal_symbols,
     "danske_bank": danske_bank._to_decimal,
     "delta": delta._parse_delta_number,
     "directa": directa._parse_directa_number,
@@ -78,7 +75,7 @@ PARSERS = {
     "investimental": investimental._parse_investimental_number,
     "parqet": parqet._parse_parqet_number,
     "rabobank": rabobank._parse_rabobank_number,
-    "relai": relai._parse_decimal,
+    "relai": _brim_io.to_decimal_symbols,
     "revolut_amount": lambda text: revolut._parse_revolut_amount(text)[0],
     "revolut_quantity": revolut._parse_revolut_quantity,
     "revolut_money": lambda text: revolut._parse_revolut_money_with_currency(text)[0],
