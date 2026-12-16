@@ -138,7 +138,7 @@ def test_price_column_precision():
     """Test get_price_column_precision() helper."""
     print_section("Test 1: Price Column Precision")
 
-    columns = ["open", "high", "low", "close", "adjusted_close"]
+    columns = ["open", "high", "low", "close"]
     for col in columns:
         precision, scale = get_model_column_precision(PriceHistory, col)
         # Detailed logging per case (C-97a: the price columns are RealDecimal(24, 12))

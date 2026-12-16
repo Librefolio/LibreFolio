@@ -34,6 +34,7 @@ Every action is run as `./dev.py test db <action>`. The registry is in `scripts/
 | `migration-006-call-counters` | Migration 006, plugin call counters step |
 | `migration-006-charge-links` | Migration 006, charge links step (`transactions.parent_transaction_id`) |
 | `migration-006-broker-profile` | Migration 006, broker operating profile step (`brokers.operating_profile`) |
+| `migration-007-adjusted-close` | Migration 007, drop of `price_history.adjusted_close` |
 | `session-pragmas` | SQLite session pragmas set on every engine (`db/session.py`) |
 | `asset-merge` | Folds a duplicate asset into another (FK migration policies) |
 | `numeric-truncation` | Numeric column precision behavior |
