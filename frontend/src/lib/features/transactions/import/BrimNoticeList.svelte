@@ -104,7 +104,12 @@
                     >
                 {/if}
                 {#each notice.evidence ?? [] as evidence}
-                    <BrimEvidenceTable evidence={{...evidence, title: evidence.title || $t('importWizard.evidenceRowsTitle'), comment: resolveBrimEvidenceComment(notice, evidence.comment, $t)}} tone={severity} collapsible={collapsibleEvidence} {onGotoRow} />
+                    <BrimEvidenceTable
+                        evidence={{...evidence, title: evidence.title || $t('importWizard.evidenceRowsTitle'), comment: resolveBrimEvidenceComment(notice, evidence.comment, $t, (evidence as {comment_code?: string | null}).comment_code)}}
+                        tone={severity}
+                        collapsible={collapsibleEvidence}
+                        {onGotoRow}
+                    />
                 {/each}
             </div>
         </li>

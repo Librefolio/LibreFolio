@@ -24,7 +24,7 @@
  * C-97c-3 (the last describe): a quote keeps its significant digits — the
  * table's Last Price column, the card's live price and its absolute Δ.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 
 vi.mock('$lib/api', () => ({
     zodiosApi: new Proxy(
@@ -315,7 +315,9 @@ describe('AssetTable — the Δ period columns are labelled from the catalogues 
 });
 
 /**
- * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits.
+ * C-97c-3 (decision D-C97c-1 of the coordinator, 17/10): a price on screen keeps its significant digits. DF-8h-3
+ * (15/12/2026) re-pins the table's column: a table is compact (2 decimals, or 2 significant digits under 1) and «Copy»
+ * keeps the whole quote; the card keeps C-97c-3's form. The history below is C-97c-3's.
  *
  * The asset list writes a quote with two fixed decimals in three places: the table's Last Price column
  * (`formatCurrencyAmountHtml(price, row.currency, {sensitivity: 'public'})`), the card's live price
@@ -386,11 +388,14 @@ describe('AssetTable and AssetCard — a price keeps its significant digits (C-9
         expect(uiLocale(), 'control: an English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
     });
 
-    it('the Last Price column: 0.0000034573 USD reads 0.000003457 and 1.234 USD reads 1.234, not 0.00 and 1.23', async () => {
+    it('DF-8h-3: the Last Price column is compact — 0.0000034573 USD reads 0.0000035, 1.234 USD 1.23 — and copies the whole quote', async () => {
         await mountTable([quoted(61, 0.0000034573), quoted(62, 1.234)]);
+        const copyOf = (id: number) => rowEl(id).querySelector('td[data-column-id="lastPrice"] [data-copy-text]')?.getAttribute('data-copy-text') ?? null;
 
-        expect.soft(lastPriceOf(61), 'a quote of 0.0000034573 USD (today 0.00)').toMatch(numberToken('0.000003457'));
-        expect.soft(lastPriceOf(62), 'a quote of 1.234 USD (today 1.23)').toMatch(numberToken('1.234'));
+        expect.soft(lastPriceOf(61), 'a quote of 0.0000034573 USD: its first 2 significant digits, never 0.00').toMatch(numberToken('0.0000035'));
+        expect.soft(copyOf(61)).toBe('0.0000034573');
+        expect.soft(lastPriceOf(62), 'a quote of 1.234 USD: 2 decimals').toMatch(numberToken('1.23'));
+        expect.soft(copyOf(62)).toBe('1.234');
     });
 
     it('guard: the Last Price column still reads 123.45 for 123.45 USD', async () => {
@@ -414,6 +419,32 @@ describe('AssetTable and AssetCard — a price keeps its significant digits (C-9
         expect.soft(absoluteDeltaOf(83, 1.5), 'a Δ of 1.5').toMatch(numberToken('+1.50'));
         expect.soft(absoluteDeltaOf(84, -12.5), 'a Δ of -12.5').toMatch(numberToken('-12.50'));
         expect.soft(absoluteDeltaOf(85, 0), 'a Δ of 0, no sign').toMatch(numberToken('0.00'));
+    });
+});
+
+describe('AssetTable — the quote base quantity, in the locale and lined up (DF-8h-4b, DF-8h-6b)', () => {
+    it('1000 and 1.5 read 1,000.0 and 1.5 in English: grouped, the decimals of the page', async () => {
+        // The column is hidden by default: shown through a saved choice, as `a reader with saved column choices` does.
+        const stored = new Map<string, string>([[getUserStorageKey('dataTable_df8h-qb_columnVisibilityOverrides'), JSON.stringify({quoteBaseQuantity: true})]]);
+        vi.stubGlobal('localStorage', {getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, String(v)), removeItem: (k: string) => void stored.delete(k), clear: () => stored.clear()});
+        onTestFinished(() => {
+            vi.unstubAllGlobals();
+        });
+        render(AssetTable, {
+            data: [
+                {...row(91, 0, 'analysis'), quote_base_quantity: 1000},
+                {...row(92, 0, 'analysis'), quote_base_quantity: 1.5},
+            ],
+            storageKey: 'df8h-qb',
+        });
+        const cellOf = async (id: number) =>
+            waitFor(() => {
+                const cell = rowEl(id).querySelector<HTMLElement>('td[data-column-id="quoteBaseQuantity"]');
+                if (!cell) throw new Error(`row ${id} has no quote base cell`);
+                return (cell.textContent ?? '').trim();
+            });
+        expect(await cellOf(91)).toBe('1,000.0');
+        expect(await cellOf(92)).toBe('1.5');
     });
 });
 

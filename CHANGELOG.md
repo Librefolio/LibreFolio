@@ -9,13 +9,201 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**LibreFolio 1.5** so far cleans up and splits much of the codebase, and brings the Crédit Agricole securities history, coupon calendars in bond profiles and on the Dashboard, risk figures against a benchmark, compact numbers in tables, and a lighter contract with response fields no screen reads removed. Importers now leave out a row they cannot read safely and tell you, with a link to report it.
+
 ### ✨ Added
+
+#### 📥 Broker imports
+
+- **Generic CSV**: fees and taxes can be imported already linked to their operation, from `fee` and `tax` columns or from rows tied by `ref` and `parent_ref`. If your file already has a column named `fee` or `tax`, it is now read: check that `amount` does not include it.
+- **Generic CSV**: a currency exchange in two rows, tags, cost basis and the asset by ISIN, symbol or name are now imported.
+- Trade Republic: crypto staking rewards in the Transaction export are imported as rewards, valued at the price in the file.
+- **Crédit Agricole**: the securities history before your account export is now imported (purchases, coupons, redemptions), with matching deposits and withdrawals so the cash never goes below zero; a securities export alone is accepted too. The starting balance is computed also over days no account export covers. A later import does not offer again the rows already imported with the account, and the legs of a row without account are selected together with it.
+- Import wizard: when every row is dated before the broker's opening, or before the start of its history, the reason is shown beside the Import button.
+
+#### 🪙 Rewards in kind (staking, airdrops)
+
+- The fee or tax of a reward is linked to it when importing: Trade Republic (tax «Staking Reward for…» to that day's reward), Coinbase (fee to the reward of its row) and Generic CSV (fee/tax columns or `parent_ref` to a reward), and in any import where the fee is on the reward's own row.
+
+#### 📊 Dashboard and Allocation
+
+- **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile.
 
 #### 🧬 Asset profile and enrichers
 
+- **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
+- **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
 - **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
 
----
+#### 📉 Risk Analysis
+
+- With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
+- **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
+
+#### ⚙️ Settings, plugins and accounts
+
+- The broker sharing panel shows the email of everyone who has access, with a link to write to them and a button to copy it.
+
+#### 🐳 Docker, backups and documentation
+
+- A `SECURITY.md` explains how to report a vulnerability; reports are analysed as soon as possible.
+- The guide has a Privacy page: no analytics and no cookies, and the list of what the guide keeps in your browser.
+- For hosting providers: the hosting panel now reports the space kept by backups, the space counted against the storage limit, when data last changed, and whether the owner's recovery link was emailed.
+
+### 🔄 Changed
+
+#### 📥 Broker imports
+
+- **Beta importers**: a row they cannot import safely is left out with a warning that invites you to open an issue and help make the importer stable.
+- eToro: an overnight fee and the UK stamp duty (SDRT) are linked to the buy of their position, and the overnight fee now belongs to that instrument; a withdrawal fee is linked to its withdrawal. Amounts do not change; rows already imported are not linked.
+- **Danske Bank**: the importer's notes about what was imported, left out or still to fill in are written in English instead of Finnish, and they and their comments (rows left out, matches, deferred cash, demergers) are shown in the interface's language; in new imports the fee of a split is described in English (Fee: …).
+- Avanza: a fee given back by the file is imported as interest («Fee refund»), like XTB and Trade Republic do with a tax given back.
+- Revolut: the rows the import leaves out (for example crypto Send and Receive) are listed in one warning with a link to open an issue on GitHub, instead of one line per row.
+- Crypto.com: transfers between your App wallet and the Exchange, and lockups, are left out without a warning. Swaps, exchanges, deposits, card top-ups and unknown rows are listed in one warning with a link to open an issue.
+- CoinTracking: the rows left out are listed in one warning with a link to open an issue, instead of one line per row and a summary.
+- Investimental: cancelled, rejected, expired and never executed orders are left out without a warning. An order that cannot be read is listed in one warning with a link to open an issue. The notes on imported orders are in your language.
+- Intesa Sanpaolo: every import message is in your language, no longer in Italian.
+- Avanza, BUX, Freetrade and Coinbase: a row with an amount and no currency is left out with a warning, instead of being read in a guessed currency.
+- Generic CSV: the rows it leaves out (an empty date or type, a type it does not know, a row it cannot read) and the «no valid transactions» warning are now shown in your language; so is XTB's «no valid transactions».
+- Import: the suggested split ratio is now the exact one the file implies; change it to the company's announced ratio if needed.
+- Import wizard: notices from more brokers (Schwab, Cointracking, Delta, Crypto.com, Investimental, Intesa, Credit Agricole, Avanza) and the generic CSV costs are translated; amounts in them are hidden under privacy. A report set with an optional export (for example the Credit Agricole account) offers an «Add this export» button.
+- Import wizard: the notices and fix-flagged rows of Crédit Agricole files name the security, and they, with the titles, columns and comments of the evidence tables the importers build, are shown in your language; amounts in them are hidden under privacy. A stored notice that lacks a detail shows the importer's own sentence instead of an unfinished template.
+- Import wizard: for Crédit Agricole files imported without the account export, a row and its cash leg are ticked together, and operations on days already imported with the account are listed as already in LibreFolio and not offered again.
+- Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
+
+#### 🧾 Transactions and linked charges
+
+- **Quantities, amounts, prices and events keep every decimal**, up to 15 significant digits (before: 6 to 12 decimals, the rest cut off or refused). A fee of 0.02600996 is saved whole. In the transaction form and the event and data editors up to 15 significant digits are accepted; a pasted value with more digits is rounded to the 15th and counted in the status bar. In imports, a value in the file with more than 15 significant digits is rounded to the 15th digit, and a warning lists the rows concerned.
+- **Tables show numbers compact**: 2 decimals, or the first 2 significant digits of a smaller number (0.026 for 0.02600996), with the whole value in «Copy cell» and «Copy rows»; the decimals of a column line up on the visible page. Details, tooltips, import notices (crypto fees too) and edit fields show every digit, never an exponent, and a scheduled event's value is saved exactly as typed. In the lots charts the unit price is compact, the split ratio exact.
+- Average cost preview: the days without an exchange rate are written as ranges (3 – 5 Mar 2026) instead of one date each.
+- Bulk editor: interest and maturity events show the same icons as the rest of the app.
+
+#### 🪙 Rewards in kind (staking, airdrops)
+
+- A reward (staking, airdrop) can now have linked taxes and fees, like a dividend: they go where the reward's income goes — the lots held the day before, or the reward's own lot when there are none; with rewards merged into the lots, the lots that took its units.
+
+#### 💱 Exchange rates
+
+- A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
+- The empty exchange-rate list now uses the same sage colours as the empty assets list.
+
+#### 🧮 Lots analysis
+
+- Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
+
+#### 🖥️ Interface and accessibility
+
+- The event box on a chart lists every event of the day, with the amount per N units.
+- Charts and the event picker use the same event emoji as the rest of the app.
+
+#### 🗂️ Files and storage
+
+- The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
+
+#### 🐳 Docker, backups and documentation
+
+- The guide no longer loads Google Fonts, and the coffee button is served by the guide itself.
+
+### 🐛 Fixed
+
+#### 📥 Broker imports
+
+- **Trade Republic and Revolut imports**: a number written with both a comma and a dot (`1,234.56` or `1.234,56`) is read as written. Before, some files gave 1.23456 instead of 1234.56.
+- **Broker imports (🧪 Beta)**: interest charged by Swissquote or Avanza is a Fee, not interest received; a BUX or Freetrade dividend withheld in full is imported with its tax; a sale that cost more than it brought in keeps the total of the file (Avanza, Swissquote, Bitvavo); a Schwab dividend with no ticker no longer brings an empty asset.
+- Avanza, Swissquote, BUX and Bitvavo: a row whose amount has the wrong sign, not explained by its fees, is no longer imported; it is listed in a warning with a link to open an issue.
+- Coinbase: a Convert row (one coin swapped for another) is no longer imported as a buy; it is listed in a warning with a link to open an issue.
+- Saxo: a trade whose price is in a different currency from the instrument's is now left out with a warning, instead of being booked in the instrument's currency. The rows left out are listed in one warning with a link to open an issue.
+- Delta: a trade of one coin for another is no longer half-imported as an adjustment of the coin bought or sold. It is left out with its fee and listed in a warning with a link to open an issue. Rows imported by an earlier version stay as they are.
+- **Crédit Agricole**: account movements before the first stated balance no longer make the import fail; the starting balance is computed, with a warning to check it.
+- Crédit Agricole: a purchase made just before your account export starts, or inside a gap between two account exports, and paid just after, no longer leaves your cash negative for a few days: the correction now falls on the purchase day.
+- Import wizard: undoing a fix after going back and merging the files again no longer restores a row from the previous merge.
+- Import wizard: the table headers and the «upload failed» and «preview failed» messages are now translated.
+- The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
+- Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
+
+#### 🧾 Transactions and linked charges
+
+- Bulk editor: the FX sync button works again for rows dated within the last week.
+- Bulk editor: event dates no longer show the previous day west of Greenwich, and a tag containing text such as `&amp;` is shown exactly as typed.
+- Transaction form: a cost basis typed as a total can be saved; a transaction opened from the Bulk editor shows its own average cost; the charges badge lines up with the type icon.
+- The Bulk editor's cost column now shows the same total as the cost preview of the form, including when the quantity is typed with a decimal comma.
+- Syncing the missing FX rates from a transaction form now asks for each currency pair once, however the server spells it.
+- New broker: the proposed opening date is your local day, also just after midnight; a broker's page no longer shows the opening date one day early west of Greenwich.
+- Scheduled event picker: a date window across a daylight-saving change no longer loses a day at one end.
+
+#### 🪙 Rewards in kind (staking, airdrops)
+
+- A tax not linked to anything, on the day a reward (staking, airdrop) arrives or the day after, is a tax on that reward: it goes on the lots that earn the reward, instead of on a trade of that day or of staying without a lot.
+
+#### 📊 Dashboard and Allocation
+
+- The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
+
+#### 📦 Assets: list, search and editing
+
+- Scheduled investment plans: a rate with more than two decimals is no longer rounded at each save.
+- Assets: east of Greenwich, the prices in asset windows now run up to your own day.
+- The Assets list keeps its search and filters when you come back from a detail page and after a reload.
+- **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
+- Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
+
+#### 💱 Exchange rates
+
+- **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
+- Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
+- The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
+
+#### 🧮 Lots analysis
+
+- The lots analysis no longer fails when an asset is bought and transferred out the same day.
+- Lots analysis: for assets quoted per more than one unit (such as bonds quoted per 100 nominal), the purchase, sale and split prices in the price chart's tooltips, the opening price in the custody chart's tooltip, the lots table's opening price and the lot detail's opening and closing prices now read on the same scale as the market price. In privacy mode the custody chart shows a lot's opening price, as the other lot views do; value and cost stay hidden.
+- Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
+- Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
+
+#### 🤖 AI Export
+
+- AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
+
+#### 📈 Charts
+
+- Percentage view: a chart whose first value is 0 no longer shows raw values on the % axis; candles and signals leave a gap, as the price line already did.
+
+#### 🗂️ Files and storage
+
+- A price, event or exchange-rate file downloaded just after midnight is no longer named with the previous day's date.
+
+#### ⚙️ Settings, plugins and accounts
+
+- The welcome page and the intro tour no longer follow a crafted return link to another site.
+
+#### 🐳 Docker, backups and documentation
+
+- A power cut during a backup or a restore check no longer leaves its progress state empty or half written.
+
+### ⚠️ Breaking changes
+
+#### 📥 Broker imports
+
+- **Bitvavo, Coinbase and Charles Schwab imports (🧪 Beta)**: the amount of an operation no longer includes its fee, which was also imported as a separate Fee row and counted twice; the fee is now linked to its operation. If you imported one of these files before, delete those transactions and import the file again.
+- **Avanza, Swissquote, BUX and Freetrade imports (🧪 Beta)**: a courtage, a cost or a dividend tax shown by the file is now a Fee or Tax row of its own, linked to its operation, and the amount of the operation no longer includes it (Avanza rows in SEK; Swissquote buys, sells, deposits and withdrawals; BUX and Freetrade dividends). Your cash was right. To get the new rows for files you already imported, delete those transactions and import the files again: importing them again without deleting adds those operations a second time.
+- **Swissquote and Avanza (🧪 Beta)**: charged interest saved as interest received, and a sale that cost more than it brought in, stay as they are; importing the file again adds the right rows beside them. Delete those transactions first, then import again.
+- **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
+- **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
+
+#### 🛠️ Server, API and command line
+
+- Every on/off setting now reads the same values as on: `1`, `true`, `on` or `yes`, in any case, spaces around ignored. `LIBREFOLIO_TEST_MODE`, `LIBREFOLIO_DISABLE_DONATION_POPUP` and `LIBREFOLIO_DISABLE_WHATS_NEW` set to `on`, or with spaces around, are now on; a scheduler switch stored as `1`, `yes` or `on` now turns the scheduler on.
+- Transactions API: the validation code `decimalPlacesExceeded` is gone (no value is refused for its decimal places any more), and an event's refusal details lose `max_decimal_places`.
+- `GET /api/v1/transactions/types` no longer carries `validation_codes`, nor the `split_into` and `pair_field_constraints` of each type.
+- Cost-preview answers (`wac_results` and the preview) no longer carry `asset_price`, `asset_price_stale`, `asset_price_missing`.
+- `POST /api/v1/risk/query` no longer returns fields no screen reads: in `RiskContributionItem`, `marginal_contribution` and `component_contribution`; in `RiskStressOutput`, `replay_range`; in `RiskStressImpact`, `return_source_asset_id` and `metadata_fallback`; in `RiskStressBucketAudit`, `candidate_bucket_ids`, `bucket_shock` and `shock_contribution`; in `RiskStressConfiguredBucketImpact`, `applied_asset_count` and `asset_exposure_total`; in `RiskComparisonOutput`, `series`; `horizon_days` in `RiskVarCvarOutput`, `RiskAssetSetVarCvarOutput` (and `horizon_observations`) and `RiskSimulationOutput` (and `terminal_volatility`); in `RiskAssetSetDrawdownOutput`, `available_start`, `available_end` and `calculation_basis`; in `RiskWarning`, `degrades_result`; in `metadata.historical_replay_audit`, `proxy_count`, `excluded_count`, `missing_history_policy` and `proxy_series_usage`. The calculation is unchanged.
+- `GET /api/v1/risk/scenario-catalog` no longer returns `status`; entries and warnings lose `source_file`; scenarios lose `schema_version`, `tags`, `editable` and `limits` (a shock also `allowed_dimensions`) and the replay default `missing_history_policy`; geographic groups lose `members` and `schema_version`.
+- `GET /api/v1/risk/catalog` no longer returns `name_i18n_key`, `description_i18n_key`, `output_kind`, `parameters_schema`, `min_observations` and `algorithm_version`.
+- `DataQualityReport` (portfolio report): `missing_price_assets`, `missing_fx_pairs`, `stale_prices`, `incomplete_nav_ranges`, `incomplete_book_value_ranges`, `incomplete_allocation_ranges`, `incomplete_valuation_ranges`, `carried_forward_price_asset_ids`, `carried_forward_fx_pairs`, `unresolved_fx_pairs`, `unusable_assets`, `in_transit_cost_basis_warnings`, `share_mismatch_warnings` and `warnings` are gone; the problems stay in `issues`, and the status in `data_quality_status`.
+- `PortfolioSummary` (portfolio report): `broker_nav_value`, `in_transit_market_value`, `in_transit_book_value`, `book_value`, `period_unrealized_gain_loss_start`, `period_unrealized_gain_loss_end`, `mwrr_period_days`, `missing_fx_pairs` and `missing_price_assets` are gone.
+- `PortfolioHolding` (portfolio report): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` and `price_change_1d` are gone.
+- `PortfolioReportMetadata` (portfolio report): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` and `included_features` are gone.
+- Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
 
 ## [1.4.0] - 2026-12-14
 

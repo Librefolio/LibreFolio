@@ -28,7 +28,7 @@
     import CurrencyCode from '../shared/CurrencyCode.svelte';
     import MarqueeName from '../shared/MarqueeName.svelte';
     import PlannerBrokerIcon from '../shared/PlannerBrokerIcon.svelte';
-    import {formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, formatSolverNumber} from '../format';
+    import {exactMoneyCopyText, formatExactMoneyPlain, formatExactPercent, formatPlannerMoneyPlain, formatSolverNumber, solverNumberCopyText} from '../format';
     import {BADGE, ICON_BUBBLE, STEP_NUMBER} from '../ui';
     import {UNAVAILABLE_FALLBACKS, weightWidth} from './model';
     import {instructionText, priceText} from './text';
@@ -86,7 +86,7 @@
 {:else if cell.type === 'money'}
     <span class="tabular-nums" data-testid={cell.testid}>{formatPlannerMoneyPlain(cell.amount, cell.currency, {digits: cell.digits, signed: cell.signed})}</span>
 {:else if cell.type === 'exactMoney'}
-    <span class="tabular-nums" data-testid={cell.testid}>{formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})}</span>
+    <span class="tabular-nums" data-testid={cell.testid} data-copy-text={exactMoneyCopyText(cell.money, {digits: cell.digits, signed: cell.signed}) ?? undefined}>{formatExactMoneyPlain(cell.money, {digits: cell.digits, signed: cell.signed})}</span>
 {:else if cell.type === 'price'}
     <span class="tabular-nums">{priceText(cell.price, $t, cell.digits)}</span>
 {:else if cell.type === 'instruction'}
@@ -100,5 +100,5 @@
         <MarqueeName text={cell.text} />
     </span>
 {:else}
-    <span class="tabular-nums" data-testid={cell.testid}>{formatSolverNumber(cell.value, cell.unit, cell.digits)}</span>
+    <span class="tabular-nums" data-testid={cell.testid} data-copy-text={solverNumberCopyText(cell.value, cell.unit, cell.digits) ?? undefined}>{formatSolverNumber(cell.value, cell.unit, cell.digits)}</span>
 {/if}

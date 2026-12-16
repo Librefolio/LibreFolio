@@ -323,6 +323,13 @@
         "failed": "La corrección no se ha guardado",
         "sinceInvalid": "Ese día no se puede usar: es posterior a hoy",
         "valueInvalid": "Este valor no se puede guardar"
+      },
+      "coupons": {
+        "title": "Cupones",
+        "missing": "El calendario no se puede calcular: falta {voices}.",
+        "amountsMissing": "Los importes por 100 no se conocen: falta {voices}.",
+        "referenceNote": "El periodo termina el {date}: «próximo» y los días se cuentan desde ahí, como si fuera hoy. Un cupón ya pagado sigue «pagado».",
+        "loadFailed": "No se ha podido leer el calendario de cupones."
       }
     }
   }

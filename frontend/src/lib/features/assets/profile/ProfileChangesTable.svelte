@@ -27,6 +27,7 @@
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {ensureSectorsLoaded} from '$lib/stores/reference/sectorStore';
     import {type BulkAction, type ColumnDef, ConfirmModal, DataTable, type RowAction} from '$lib/components/table';
+    import type {CellContext} from '$lib/components/table/types';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWhat from './ProfileChangeWhat.svelte';
@@ -38,7 +39,7 @@
     import {mapEntryLine} from './profileMapEntry';
     import {profileSourceName, type ProfileSource} from './profileSources';
     import type {ProfileStep, ProfileVoice} from './profileStore';
-    import {formatProfileDay, formatProfileValue, type ProfileFormatContext} from './profileTabState';
+    import {formatProfileDay, formatProfileValue, profileAlignText, profileValueCopy, type ProfileFormatContext} from './profileTabState';
 
     /** The server's page of changes (`CHANGES_PAGE_SIZE`). */
     const PAGE_SIZE = 20;
@@ -106,8 +107,9 @@
         return profileSourceName(code, (key) => $t(key), sources);
     }
 
-    function parts(change: ProfileChange) {
-        const format = context;
+    /** «Prima», «Dopo» and the note, the values as a table writes them (DF-8h-2): compact, lined up with `alignTo`. */
+    function parts(change: ProfileChange, alignTo?: number) {
+        const format: ProfileFormatContext = {...context, mode: 'table', alignTo};
         return changeParts(change, voices[change.key], {
             translate: (key, values) => $t(key, {values}),
             format: (voice, value) => formatProfileValue(voice, value, format),
@@ -142,12 +144,26 @@
         return () => query.removeEventListener('change', follow);
     });
 
-    function whatCell(row: ProfileChange) {
+    /** DF-8h-2: the whole value of one side of a change, when the table shows it compact; null otherwise. */
+    function sideCopy(row: ProfileChange, side: 'before' | 'after'): string | null {
+        const voice = voices[row.key];
+        if (!voice || (side === 'before' && !row.has_previous)) return null;
+        return profileValueCopy(voice, side === 'before' ? row.previous : row.value, context);
+    }
+
+    /** DF-8h-4b: the decimal text one side of a change lines up in its column (a number or an amount). */
+    function sideAlign(row: ProfileChange, side: 'before' | 'after'): string | null {
+        const voice = voices[row.key];
+        if (!voice || (side === 'before' && !row.has_previous)) return null;
+        return profileAlignText(voice, side === 'before' ? row.previous : row.value);
+    }
+
+    function whatCell(row: ProfileChange, ctx?: CellContext) {
         const detail = compact
             ? {when: formatProfileDay(row.read_on, context.locale), voice: showVoice ? $t(`assets.profile.voices.${row.key}`) : undefined, voiceKey: row.key, source: row.source, name: author(row), avatarUrl: text(row.user_avatar_url), icon: sources[row.source]?.icon ?? null}
             : null;
         const chart = charted(row) ? {open: !!charts[row.id], toggle: () => (charts = {...charts, [row.id]: !charts[row.id]})} : null;
-        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row), changeId: row.id, compact: detail, chart}};
+        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row, ctx?.fractionDigits), changeId: row.id, compact: detail, chart, beforeCopy: sideCopy(row, 'before'), afterCopy: sideCopy(row, 'after')}};
     }
 
     const columns: ColumnDef<ProfileChange>[] = $derived.by(() => {
@@ -167,8 +183,17 @@
             });
         }
         list.push(
-            {id: 'before', header: () => $t('assets.profile.changes.columns.before'), type: 'text', sortable: false, filterable: false, ...value, cell: (row) => ({type: 'custom', component: ProfileChangeBefore, props: {before: parts(row).before, changeId: row.id}})},
-            {id: 'after', header: () => $t('assets.profile.changes.columns.after'), type: 'text', sortable: false, filterable: false, ...value, cell: whatCell},
+            {
+                id: 'before',
+                header: () => $t('assets.profile.changes.columns.before'),
+                type: 'text',
+                sortable: false,
+                filterable: false,
+                ...value,
+                alignDecimals: (row) => sideAlign(row, 'before'),
+                cell: (row, ctx) => ({type: 'custom', component: ProfileChangeBefore, props: {before: parts(row, ctx?.fractionDigits).before, changeId: row.id, copyText: sideCopy(row, 'before')}}),
+            },
+            {id: 'after', header: () => $t('assets.profile.changes.columns.after'), type: 'text', sortable: false, filterable: false, ...value, alignDecimals: (row) => sideAlign(row, 'after'), cell: whatCell},
         );
         list.push({
             id: 'who',

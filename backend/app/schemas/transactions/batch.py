@@ -109,7 +109,7 @@ class TXValidationCode(StrEnum):
     """Centralized validation error codes for transaction operations.
 
     Frontend maps these to i18n keys via `transactions.errors.{code}`.
-    Exposed in GET /transactions/types → validation_codes.
+    Kept in ``VALIDATION_CODE_METADATA`` (the response of GET /transactions/types does not carry the list).
     """
 
     BALANCE_ASSET_NEGATIVE = "balanceAssetNegative"

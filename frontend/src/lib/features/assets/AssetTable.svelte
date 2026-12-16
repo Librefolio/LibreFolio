@@ -18,12 +18,13 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {assetProviderBadgeHtml, assetProvidersVersion, ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
     import {assetTypeBadgeHtml, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {publishAssetTableOrder, type AssetPanelId} from './assetBrowse';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
-    import {formatFixed, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {alignedMinFraction, floatDecimalText, formatFixed} from '$lib/utils/core/formatFixed';
+    import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {SIGN_TEXT, marketDeltaClass} from '$lib/theme/toneClasses';
     import {ASSET_LIST_RISK_COLUMNS, type AssetListRiskColumn, type AssetListRiskFigures} from '$lib/features/risk/assetListRisk';
@@ -183,6 +184,11 @@
         return `<span class="font-mono tabular-nums text-lf-primary" data-testid="asset-risk-cell" data-column="${column}" data-state="value" data-value="${value}">${escapeHtml(riskFigureText(column, value))}</span>`;
     }
 
+    /** The decimal text of an asset's quote base quantity: 1 when it has none. */
+    function quoteBaseText(row: AssetRow): string {
+        return floatDecimalText(row.quote_base_quantity ?? 1) ?? '1';
+    }
+
     function riskColumns(): ColumnDef<AssetRow>[] {
         if (!riskFigures) return [];
         return ASSET_LIST_RISK_COLUMNS.map((column, index) => ({
@@ -282,9 +288,9 @@
                     // A market quote is the same figure for every user and reveals
                     // nothing about this one's holdings. No masked amount shares the
                     // row, so nothing can be reconstructed from it here.
-                    // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-                    const {min, max} = priceFractionDigits(price);
-                    const inner = formatCurrencyAmountHtml(price, row.currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+                    // DF-8h-3: compact — 2 decimals, or the first 2 significant digits of a price under 1, never 0.00 — from the
+                    // double's decimal text; «Copy» takes the whole quote.
+                    const inner = formatCompactCurrencyAmountHtml(floatDecimalText(price) ?? String(price), row.currency, {sensitivity: 'public'});
                     return {
                         type: 'html',
                         html: `<span class="font-mono transition-colors duration-300 ${colorCls}">${inner}</span>`,
@@ -351,7 +357,14 @@
                 id: 'quoteBaseQuantity',
                 header: () => $t('assets.table.quoteBaseQuantity'),
                 headerTooltip: () => $t('assets.modal.quoteBaseTooltip'),
-                cell: (row) => ({type: 'html', html: `<span class="font-mono tabular-nums">${row.quote_base_quantity ?? 1}</span>`}),
+                // DF-8h-6b: in the interface locale, compact, its whole value to copy; DF-8h-4b: the decimals of the page.
+                // A quote base describes the asset, not a holding: never masked.
+                cell: (row, ctx) => {
+                    const text = quoteBaseText(row);
+                    const minFraction = ctx === undefined ? 0 : alignedMinFraction(text, ctx.fractionDigits);
+                    return {type: 'html', html: `<span class="font-mono tabular-nums">${formatCompactQuantityHtml(text, {minFraction})}</span>`};
+                },
+                alignDecimals: (row) => quoteBaseText(row),
                 type: 'number',
                 getValue: (row) => row.quote_base_quantity ?? 1,
                 width: 100,

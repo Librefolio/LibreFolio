@@ -172,16 +172,16 @@ def _has_tag(tags: Optional[str], tag: str) -> bool:
     return tag in {part.strip() for part in (tags or "").split(",")}
 
 
-async def _tagged_rows(session: AsyncSession, *, broker_id: int, history_tag: str) -> List[Tuple[date, Optional[str]]]:
-    """(date, tags) of every broker transaction carrying ``history_tag`` as an exact tag."""
-    stmt = select(Transaction.date, Transaction.tags).where(Transaction.broker_id == broker_id, Transaction.tags.contains(history_tag))
+async def _tagged_rows(session: AsyncSession, *, broker_id: int, history_tag: str) -> List[Tuple[date, Optional[str], Decimal]]:
+    """(date, tags, cash amount) of every broker transaction carrying ``history_tag`` as an exact tag."""
+    stmt = select(Transaction.date, Transaction.tags, Transaction.amount).where(Transaction.broker_id == broker_id, Transaction.tags.contains(history_tag))
     rows = (await session.execute(stmt)).all()
-    return [(tx_date, tags) for tx_date, tags in rows if _has_tag(tags, history_tag)]
+    return [(tx_date, tags, amount) for tx_date, tags, amount in rows if _has_tag(tags, history_tag)]
 
 
 async def _tagged_dates(session: AsyncSession, *, broker_id: int, history_tag: str) -> List[Tuple[date, bool]]:
     """(date, is gap-fix) of every broker transaction carrying ``history_tag`` as an exact tag."""
-    return [(tx_date, _has_tag(tags, GAP_FIX_TAG)) for tx_date, tags in await _tagged_rows(session, broker_id=broker_id, history_tag=history_tag)]
+    return [(tx_date, _has_tag(tags, GAP_FIX_TAG)) for tx_date, tags, _amount in await _tagged_rows(session, broker_id=broker_id, history_tag=history_tag)]
 
 
 async def no_account_dates(session: AsyncSession, *, broker_id: int, plugin: BRIMProvider) -> List[date]:
@@ -342,13 +342,15 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
         holding = [(start, end) for start, end in _cash_periods(plugin, coverage_by_role) if any(start <= day <= end for day in no_account_dates)]
         if holding:
             count = sum(1 for day in no_account_dates if any(start <= day <= end for start, end in holding))
+            period_start = min(start for start, _ in holding).isoformat()
+            period_end = max(end for _, end in holding).isoformat()
             warnings.append(
                 _notice(
                     "covers_no_account_rows",
-                    f"{count} rows imported without an account export fall in this period: delete them and import again",
+                    f"{count} {'row imported' if count == 1 else 'rows imported'} without an account export {'falls' if count == 1 else 'fall'} in the period {period_start} – {period_end}. Delete this broker's transactions and import all its files again together.",
                     count=count,
-                    start=min(start for start, _ in holding).isoformat(),
-                    end=max(end for _, end in holding).isoformat(),
+                    start=period_start,
+                    end=period_end,
                 )
             )
 
@@ -542,7 +544,8 @@ async def represented_indexes(session: AsyncSession, *, broker_id: int, plugin: 
     """Indexes of the parsed transactions made without an account export on days an earlier import already holds with it.
 
     L is the last day of the saved history that the account backed: the most recent saved transaction of the plugin that
-    does not carry its ``no_account_tag`` (a gap-fix correction counts). Rows of the new parse made from rows with no account
+    moves cash and does not carry its ``no_account_tag`` (a gap-fix correction counts; a succession, an ``ADJUSTMENT`` with no
+    cash, does not: it says nothing about the account). Rows of the new parse made from rows with no account
     export and dated up to L are already represented: the wizard shows them and never selects them. Without a saved history,
     with a history that no account ever backed (rows after L fall to the duplicate search), or for a plugin with no such tag,
     nothing is listed. The rows stay in ``output`` so the indexes of todos and links do not move.
@@ -550,7 +553,7 @@ async def represented_indexes(session: AsyncSession, *, broker_id: int, plugin: 
     tag = plugin.no_account_tag
     if not tag:
         return []
-    last_backed = max((tx_date for tx_date, tags in await _tagged_rows(session, broker_id=broker_id, history_tag=plugin.history_tag) if not _has_tag(tags, tag)), default=None)
+    last_backed = max((tx_date for tx_date, tags, amount in await _tagged_rows(session, broker_id=broker_id, history_tag=plugin.history_tag) if amount and not _has_tag(tags, tag)), default=None)
     if last_backed is None:
         return []
     return [index for index, tx in enumerate(output.transactions) if tx.date <= last_backed and tag in (tx.tags or [])]

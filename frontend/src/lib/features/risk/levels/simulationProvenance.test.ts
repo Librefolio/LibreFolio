@@ -47,7 +47,6 @@ const BOOTSTRAP_OUTPUT = {
     process: 'block_bootstrap',
     regime: 'none',
     sampling_method: 'mc',
-    horizon_days: 365,
     path_count: 8192,
     block_length_days: 20,
     drift_estimator: 'empirical_resampled',
@@ -62,7 +61,6 @@ const BOOTSTRAP_OUTPUT = {
         {day: 365, p05: -0.28, p50: 0.05, p95: 0.41},
     ],
     terminal_mean_return: 0.05,
-    terminal_volatility: 0.19,
     probability_of_loss: 0.37,
 };
 

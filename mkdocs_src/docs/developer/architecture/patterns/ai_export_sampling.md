@@ -419,9 +419,8 @@ Focused market-context components select **at most one latest event per
 This is distinct from the technical event policy above, whose recent window and
 minimum count depend on detail. The permanent density probe
 therefore tracks these event families **separately**: `detailed_event_rows`
-(complete-policy events), `context_event_rows`, `latest_event_rows` with
-`latest_event_category_count`, and the Portfolio Description
-`event_digest_group_count` / `event_digest_underlying_event_count`.
+(complete-policy events), `context_event_rows`, and `latest_event_rows` with
+`latest_event_category_count`.
 
 ### 💱 FX Observed Range Position {: #fx-observed-range-position }
 

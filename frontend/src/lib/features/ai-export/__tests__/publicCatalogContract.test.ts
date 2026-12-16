@@ -96,9 +96,9 @@ describe('AI Export V1 public rendering', () => {
         const rendered = renderSnapshotDataText(
             [
                 {
-                    component_id: 'fx.conversion_timing_context',
+                    component_id: 'fx.timing_context',
                     component_version: 1,
-                    schema_id: 'fx.conversion_timing_context',
+                    schema_id: 'fx.timing_context',
                     schema_version: 1,
                     payload: {
                         observed_range: {
@@ -128,9 +128,9 @@ describe('AI Export V1 public rendering', () => {
         const rendered = renderSnapshotDataText(
             [
                 {
-                    component_id: 'broker.cost_efficiency_evidence',
+                    component_id: 'broker.cost_efficiency',
                     component_version: 1,
-                    schema_id: 'broker.cost_efficiency_evidence',
+                    schema_id: 'broker.cost_efficiency',
                     schema_version: 1,
                     payload: {
                         fees_to_turnover_ratio: {status: 'recorded', value_ratio: 0.0125, reason_code: null},

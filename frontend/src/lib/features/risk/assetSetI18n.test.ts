@@ -260,8 +260,8 @@ describe('asset-set i18n — L3° describes the line exactly when it draws one',
     /** Two selected assets, both measured; `referenceId` marks the one that is the benchmark itself. */
     function labRows(referenceId: number | null): AssetSetPaidRow[] {
         return [
-            {assetId: 1, name: 'a', volatility: 0.2, expectedReturn: 0.1, sharpe: 0.4, sortino: 0.6, beta: null, correlation: null, isReference: referenceId === 1},
-            {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: 0.3, sortino: 0.5, beta: null, correlation: null, isReference: referenceId === 2},
+            {assetId: 1, name: 'a', volatility: 0.2, expectedReturn: 0.1, sharpe: 0.4, sortino: 0.6, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 1},
+            {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: 0.3, sortino: 0.5, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 2},
         ];
     }
 

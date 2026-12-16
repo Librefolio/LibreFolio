@@ -104,7 +104,11 @@ class CreditAgricoleBrokerProvider(BRIMProvider):
         # 2.0.0 — a report-set plugin: the securities and the account exports are imported together, each fact once, with the cash
         #         of the account; a file read alone raises BRIMSetRequiredError (up to 1.5.0 each was imported on its own).
         # 2.1.0 — a coupon's withholding, its detach fee and the capital gain of a sale are linked to their one parent (project 66, P2b).
-        return "2.1.0"
+        # 2.2.0 — the securities rows before the account export are imported with their own cash and a neutral leg (point B), the account
+        #         export is optional, the opening balance of a CSV that starts early is computed, and a later import reads the rows it
+        #         already holds (`no_account_cover`). The history before the first account export now comes: delete the broker's rows and
+        #         import again to get it.
+        return "2.2.0"
 
     @property
     def test_file_pattern(self) -> Optional[str]:

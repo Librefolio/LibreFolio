@@ -1,5 +1,6 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
+    import type {Snippet} from 'svelte';
     import type DataTable from '$lib/components/table/DataTable.svelte';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
@@ -49,9 +50,11 @@
         loading?: boolean;
         /** The table's instance, for the column menu the panel draws beside the level's manual icon. */
         tableRef?: DataTable<RiskReturnRow>;
+        /** CF-6c: drawn between the table and the scatter — the yearly bars, which the panel owns (they ask the engine). */
+        afterTable?: Snippet;
     }
 
-    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable()}: Props = $props();
+    let {historicalResults, currentResults = [], comparisonResult, benchmarkName = null, assetNames = {}, assetIcons = new Map(), loading = false, tableRef = $bindable(), afterTable}: Props = $props();
     let wave = $derived(selectKpiWave(currentResults, historicalResults));
     // RN-18b: the row names the perimeter its figures have — today's holdings when the current-composition KPI came back,
     // the plain «Portfolio» when L3 fell back to the history (the title says which).
@@ -131,6 +134,7 @@
             riskFreeRate={lineRate}
             {outside}
             bind:tableRef
+            {afterTable}
         />
     {/if}
 </div>

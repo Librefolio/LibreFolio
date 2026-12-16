@@ -130,14 +130,15 @@ class RiskCatalogDefinition(StrictModel):
     """Static definition published by one RiskAnalytic plugin."""
 
     analytic_code: str = Field(..., min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")
-    name_i18n_key: str = Field(..., min_length=1)
-    description_i18n_key: str = Field(..., min_length=1)
-    output_kind: RiskOutputKind
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    name_i18n_key: str = Field(..., min_length=1, exclude=True)
+    description_i18n_key: str = Field(..., min_length=1, exclude=True)
+    output_kind: RiskOutputKind = Field(exclude=True)
     supported_scopes: List[RiskScopeKind] = Field(..., min_length=1)
     supported_modes: List[RiskMode] = Field(..., min_length=1)
-    parameters_schema: Dict[str, JsonValue] = Field(default_factory=dict)
-    min_observations: PositiveInt
-    algorithm_version: str = Field(..., min_length=1)
+    parameters_schema: Dict[str, JsonValue] = Field(default_factory=dict, exclude=True)
+    min_observations: PositiveInt = Field(exclude=True)
+    algorithm_version: str = Field(..., min_length=1, exclude=True)
 
     @field_validator("supported_scopes", "supported_modes")
     @classmethod

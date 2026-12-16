@@ -161,7 +161,7 @@ YOC distinguishes a valid absence of income from a calculation that cannot be tr
 
 | State | Meaning | Holdings cell |
 |---|---|---|
-| **Available** | At least one qualifying income transaction exists, every required input is valid, and the signed income per unit $g_{a,b,T}$ is zero or more. The result is positive when $g_{a,b,T}>0$; it is exactly zero when $g_{a,b,T}=0$ — for example when every qualifying row is recorded at amount zero, or a correction exactly offsets the income. Provenance marks that exact-zero case with `net_zero=true`. No minimum pair age applies. | Percentage with two decimals: for example, `2.50%` or `0.00%`. |
+| **Available** | At least one qualifying income transaction exists, every required input is valid, and the signed income per unit $g_{a,b,T}$ is zero or more. The result is positive when $g_{a,b,T}>0$; it is exactly zero when $g_{a,b,T}=0$ — for example when every qualifying row is recorded at amount zero, or a correction exactly offsets the income. No minimum pair age applies. | Percentage with two decimals: for example, `2.50%` or `0.00%`. |
 | **No income** | No qualifying income row exists in the window, and the pair has a full 365-date ledger history. The API value is zero, but this state is distinct from an available zero. | `-` with explanatory tooltip and no warning icon. |
 | **Unavailable** | The no-income pair is too young, a required ledger/calculation input failed validation, or corrections leave the income per unit below zero. Its value is `null` and its reason identifies the cause. | `-` with an info icon and custom reason tooltip. |
 
@@ -187,7 +187,7 @@ The calculation fails closed for any of these conditions:
 
 One bad required input makes the entire pair unavailable. There is no partial sum, asset-event substitute, provider-income fallback, or current-quantity approximation.
 
-A negative income is not a bad input, but it leaves no yield to show. When every input is valid and $g_{a,b,T}<0$ — the corrections recorded in the window exceed its income — the pair is unavailable with reason `negative_net_income`, and the Holdings tooltip reads *Corrections exceed the income of the last year.* Its provenance keeps the negative income per unit (`gross_income_per_unit`). A sum of exactly zero is not this case: it stays available at `0.00%`, with `net_zero=true`.
+A negative income is not a bad input, but it leaves no yield to show. When every input is valid and $g_{a,b,T}<0$ — the corrections recorded in the window exceed its income — the pair is unavailable with reason `negative_net_income`, and the Holdings tooltip reads *Corrections exceed the income of the last year.* Its provenance keeps the negative income per unit (`gross_income_per_unit`). A sum of exactly zero is not this case: it stays available at `0.00%`.
 
 ---
 
@@ -202,7 +202,7 @@ YOC appears in the shared **Holdings** table used by both the Dashboard Position
 - visible by default immediately beside **Annualized**;
 - available values, including exact zero, are fixed to two decimal places;
 - positive values have no leading `+`;
-- an available zero appears as `0.00%` and has `net_zero=true` in its provenance;
+- an available zero appears as `0.00%`;
 - a normal no-income dash has no warning icon;
 - an unavailable dash has an info icon whose tooltip explains the specific reason and available provenance;
 - show/hide choices are shared between Dashboard and broker views and persist across sessions.

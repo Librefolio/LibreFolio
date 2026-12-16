@@ -306,6 +306,45 @@ describe('a value as the tab writes it', () => {
         expect(text).not.toContain('•');
     });
 
+    it('DF-8h-2: a number keeps every digit, through its text, never a double (no cap at six decimals)', () => {
+        expect(tab.formatProfileValue(byKey('modified_duration'), '1.123456789', context)).toBe('1,123456789 anni');
+        expect(tab.formatProfileValue(byKey('modified_duration'), '12345678901.123456789', context)).toBe('12.345.678.901,123456789 anni');
+    });
+
+    it('DF-8h-2: an amount keeps every digit it has, no zeros added: 55 200 000 000,5 is not 55 200 000 001', () => {
+        const half = tab.formatProfileValue(byKey('fund_size'), {amount: '55200000000.5', currency: 'EUR'}, context);
+        expect(half).toContain('55.200.000.000,5');
+        const whole = tab.formatProfileValue(byKey('fund_size'), {amount: '55200000000', currency: 'EUR'}, context);
+        expect(whole).toContain('55.200.000.000');
+        expect(whole).not.toContain('55.200.000.000,');
+    });
+
+    it('DF-8h-2: in a table a number and an amount are compact; the detail keeps every digit', () => {
+        const table = {...context, mode: 'table' as const};
+        expect(tab.formatProfileValue(byKey('modified_duration'), '1.123456789', table)).toBe('1,12 anni');
+        expect(tab.formatProfileValue(byKey('fund_size'), {amount: '12345.6789', currency: 'EUR'}, table)).toContain('12.345,68');
+        expect(tab.formatProfileValue(byKey('fund_size'), {amount: '12345.6789', currency: 'EUR'}, context)).toContain('12.345,6789');
+    });
+
+    it('DF-8h-2: in a table, aligned to its column (alignTo), a number of 1 or more pads; one under 1 keeps its own form', () => {
+        const aligned = {...context, mode: 'table' as const, alignTo: 2};
+        expect(tab.formatProfileValue(byKey('modified_duration'), '1.5', aligned)).toBe('1,50 anni');
+        expect(tab.formatProfileValue(byKey('modified_duration'), '0.5', aligned)).toBe('0,5 anni');
+    });
+
+    it('DF-8h-2: profileValueCopy gives the whole value when the table drops digits, null otherwise', () => {
+        expect(tab.profileValueCopy(byKey('modified_duration'), '1.123456789', context)).toBe('1,123456789 anni');
+        expect(tab.profileValueCopy(byKey('modified_duration'), '1.5', context)).toBeNull();
+        expect(tab.profileValueCopy(byKey('fund_domicile'), 'IRL', context)).toBeNull();
+    });
+
+    it('DF-8h-2: profileAlignText is the decimal text of a number or an amount, null for any other shape', () => {
+        expect(tab.profileAlignText(byKey('modified_duration'), '1.5')).toBe('1.5');
+        expect(tab.profileAlignText(byKey('fund_size'), {amount: '10', currency: 'EUR'})).toBe('10');
+        expect(tab.profileAlignText(byKey('ter'), '0.0014')).toBeNull();
+        expect(tab.profileAlignText(byKey('fund_domicile'), 'IRL')).toBeNull();
+    });
+
     it('writes the one sector of a company map by its label', () => {
         expect(tab.formatProfileValue(byKey('sector'), {Technology: '1'}, context)).toBe('Tecnologia');
     });

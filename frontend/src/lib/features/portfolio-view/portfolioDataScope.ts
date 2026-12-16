@@ -62,7 +62,7 @@ export function mainReportCall(scope: PortfolioScope, {wantsBrokerPnlHistory}: {
         includeBreakdown: false,
         includeHistory: true,
         includeAllocationHistory: true,
-        options: {includeBrokerPnlHistory: wantsBrokerPnlHistory, includeIncomeHistory: true, includeCostHistory: true, includeDepositHistory: true, includeAcquisitionFunding: true, ...share(scope)},
+        options: {includeBrokerPnlHistory: wantsBrokerPnlHistory, includeIncomeHistory: true, includeCostHistory: true, includeDepositHistory: true, includeAcquisitionFunding: true, includeCouponCalendar: true, ...share(scope)},
     });
 }
 

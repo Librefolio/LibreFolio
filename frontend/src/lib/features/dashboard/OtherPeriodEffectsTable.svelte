@@ -12,7 +12,7 @@
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
+    import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
     import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {PositionsContribution} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -158,7 +158,8 @@
                 const value = row.periodPnl;
                 if (value == null) return {type: 'html' as const, html: `<span class="font-medium tabular-nums ${amountColorClass(value)}">${escapeHtml(formatAmount(value))}</span>`};
                 const showSign = value !== 0;
-                return {type: 'custom' as const, component: TweenedCell, props: {value, format: (shown: number) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), jumpKey: displayCurrency, class: `font-medium tabular-nums ${amountColorClass(value)}`}};
+                // DF-8h-5: compact frames, the currency apart, the whole value to copy.
+                return tweenedAmountCell(value, displayCurrency, {showSign}, `font-medium ${amountColorClass(value)}`);
             },
         },
         {

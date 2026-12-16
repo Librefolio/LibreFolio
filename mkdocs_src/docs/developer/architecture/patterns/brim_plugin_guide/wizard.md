@@ -57,7 +57,7 @@ warnings.append(
   type=type))` (the row is imported) and the whole-file `no_valid_transactions`. The text stays the English fallback; the
   wizard looks up `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one
   wording across plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type);
-  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`) unless a
+  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`, `delta_abs`) unless a
   `currency` goes with them. Values are `int`, `bool` or `str`; `report_issue` and `beta` are never passed by hand.
 
 ---
@@ -315,6 +315,7 @@ extracted_assets[asset_id].notices.append(
     BRIMAssetNotice(
         kind=io.MATURITY_NOTICE_KIND,          # "maturity_suspected"
         reason="Rilevata almeno una transazione di scadenza/rimborso.",
+        reason_code=io.MATURITY_REASON_CODE,   # "maturity_detected"
         transaction_indexes=[tx_index],
     )
 )
@@ -323,6 +324,9 @@ extracted_assets[asset_id].notices.append(
 - `BRIMAssetMapping.notices` carries them to the frontend. The asset-create modal groups them by `kind` into amber
   banners and de-duplicates identical `reason` texts: the same notice from three files is one bullet.
 - Informational only: they never change import behaviour.
+- `reason_code` is the stable code of the motivation: the wizard shows its own translation of the code and falls back to
+  `reason`, in the file's language (rule [Warning language](import_rules.md#warning-language)), when it has none. A notice
+  without a code (`None`) shows `reason`. `attach_maturity_notices` sets it.
 - The `kind` needs an i18n label under `assets.modal.importNotices.kind.*`. An unknown `kind` falls back to the generic
   label, so a new category degrades instead of breaking.
 

@@ -107,11 +107,11 @@ def _service(seen: list) -> AiExportSnapshotService:
         period_behavior=PeriodBehavior.WINDOWED,
     )
     dataset = DatasetSpec(
-        dataset_id="portfolio.overview",
+        dataset_id="portfolio.overview_and_history",
         version=1,
         domain=Domain.PORTFOLIO,
-        display_i18n_key="aiExport.dataset.portfolio.overview.display",
-        description_i18n_key="aiExport.dataset.portfolio.overview.description",
+        display_i18n_key="aiExport.dataset.portfolio.overview_and_history.display",
+        description_i18n_key="aiExport.dataset.portfolio.overview_and_history.description",
         icon="database",
         applicability_code="always_applicable",
         applicable_pages=(Domain.PORTFOLIO.value,),
@@ -136,7 +136,7 @@ def _service(seen: list) -> AiExportSnapshotService:
 def _request(start: date, end: date) -> AiExportPortfolioSnapshotRequest:
     return AiExportPortfolioSnapshotRequest(
         domain="portfolio",
-        selection=AiExportDatasetSelection(kind="dataset", id="portfolio.overview", version=1),
+        selection=AiExportDatasetSelection(kind="dataset", id="portfolio.overview_and_history", version=1),
         detail_level=AiExportDetailLevel.STANDARD,
         period={"start": start, "end": end},
         target_currency="EUR",

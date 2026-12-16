@@ -290,10 +290,13 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
 
 **Errors.**
 
-- An exception raised for a row — an empty date, an unknown type, a currency code that fails the ISO 4217 check —
-  becomes the warning `Row N: <message>` (the header is row 1) and the row is skipped. A `CodedRowRefusal` (a pair
-  between two brokers, an `FX_CONVERSION` with no `link`, an unreadable `cost_basis`, an unknown mode) becomes a
-  coded notice, worded by the wizard as `importWizard.brimNotice.<code>`.
+- A row the plugin refuses becomes a coded notice, worded by the wizard as `importWizard.brimNotice.<code>`, and the
+  row is skipped (the header is row 1). A `CodedRowRefusal` names its own reason: an empty date (`generic_date_empty`),
+  an empty type (`generic_type_empty`), an unknown type (`generic_type_unknown`), a pair between two brokers, an
+  `FX_CONVERSION` with no `link`, an unreadable `cost_basis`, an unknown mode. Any other exception raised for a row,
+  such as a currency code that fails the ISO 4217 check, is `generic_row_refused`, with the reason as its `value` (a
+  schema error gives its own sentences). No notice is plain text, and none is a `RowSkips` notice: the user writes
+  this file, so there is no broker format to report.
 - A non-empty date that no format of the chosen `date_order` reads raises `UnreadableDateError` and becomes a
   structured `BRIMNotice` with code `date_unreadable` (the row is skipped too). Only the first 20 such rows
   (`MAX_UNREADABLE_DATE_NOTICES`) get their own notice; one `date_unreadable_more` notice then counts the rest.
@@ -303,7 +306,7 @@ only when both `date` and `type` are mapped, so the wizard offers the plugin onl
   the review.
 - The `EUR` default applies only when no `currency` column is mapped: with the column present, an empty cell on a
   row with an `amount` fails the ISO 4217 check, so that row is skipped.
-- A file that yields no transaction adds the warning `No valid transactions found in file`.
+- A file that yields no transaction adds the shared notice `no_valid_transactions` («No valid transactions found in file»).
 
 ### 📐 3. The "Gold Standard" Example
 

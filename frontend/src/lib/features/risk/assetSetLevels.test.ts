@@ -115,7 +115,7 @@ function varItem(assetId: number, valueAtRisk: number, conditionalValueAtRisk: n
 
 /** The one-day tail. 502 daily observations over the window below. */
 function dailyVar(items: Payload[], overrides: Payload = {}): RiskAnalyticResult {
-    return ok('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, horizon_days: 1, horizon_observations: 1, observations: 502, items, ...overrides}, ASSET_SET_DAILY_VAR_INSTANCE);
+    return ok('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, observations: 502, items, ...overrides}, ASSET_SET_DAILY_VAR_INSTANCE);
 }
 
 /**
@@ -127,7 +127,7 @@ function dailyVar(items: Payload[], overrides: Payload = {}): RiskAnalyticResult
  * observations, so 502 − 20 = 482.
  */
 function monthlyVar(items: Payload[]): RiskAnalyticResult {
-    return ok('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, horizon_days: 30, horizon_observations: 21, observations: 482, items}, ASSET_SET_MONTHLY_VAR_INSTANCE);
+    return ok('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, observations: 482, items}, ASSET_SET_MONTHLY_VAR_INSTANCE);
 }
 
 /**
@@ -197,7 +197,7 @@ function neverFell(assetId: number): Payload {
 }
 
 function drawdownResult(items: Payload[], overrides: Payload = {}): RiskAnalyticResult {
-    return ok('asset_set_drawdown', {kind: 'drawdown_set', available_start: '2023-01-02', available_end: '2025-01-31', calculation_basis: 'price_only_close', return_basis: 'price_only', items, ...overrides});
+    return ok('asset_set_drawdown', {kind: 'drawdown_set', return_basis: 'price_only', items, ...overrides});
 }
 
 /**
@@ -245,7 +245,7 @@ function rowFor<T extends {assetId: number}>(rows: readonly T[], assetId: number
 
 /** A row with both coordinates, for the cases a payload would only obscure. Not the reference unless a case says so. */
 function paidRow(overrides: Partial<AssetSetPaidRow> = {}): AssetSetPaidRow {
-    return {assetId: 7, name: 'Vanguard FTSE All-World', volatility: 0.21, expectedReturn: 0.094, sharpe: 0.62, sortino: 0.81, beta: null, correlation: null, isReference: false, ...overrides};
+    return {assetId: 7, name: 'Vanguard FTSE All-World', volatility: 0.21, expectedReturn: 0.094, sharpe: 0.62, sortino: 0.81, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: false, ...overrides};
 }
 
 /** Whether a result's output satisfies the generated comparison schema — the parse every reader of it goes through. */
@@ -258,13 +258,7 @@ describe('buildAssetSetHurtRows', () => {
         // A partial answer covering two of the three assets, and a drawdown
         // covering only the third: between them no single asset is described by
         // both, which is what makes the join visible.
-        const rows = buildAssetSetHurtRows(
-            SELECTION,
-            LABELS,
-            partial('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, horizon_days: 1, horizon_observations: 1, observations: 502, items: [varItem(7, 0.021, 0.031), varItem(12, 0.009, 0.013)]}, ASSET_SET_DAILY_VAR_INSTANCE),
-            null,
-            drawdownResult([openFall(3)]),
-        );
+        const rows = buildAssetSetHurtRows(SELECTION, LABELS, partial('asset_set_var', {kind: 'var_cvar_set', confidence_level: 0.95, observations: 502, items: [varItem(7, 0.021, 0.031), varItem(12, 0.009, 0.013)]}, ASSET_SET_DAILY_VAR_INSTANCE), null, drawdownResult([openFall(3)]));
 
         expect(rows.map((row) => row.assetId)).toEqual([7, 3, 12]);
         expect(rowFor(rows, 7).badDay).toBe(0.031);
@@ -289,6 +283,7 @@ describe('buildAssetSetHurtRows', () => {
             worstFallPeriod: null,
             worstMonth: null,
             recovery: null,
+            recoveryDate: null,
             currentFall: null,
             toPeak: null,
         });
@@ -387,6 +382,13 @@ describe('buildAssetSetHurtRows', () => {
         expect(rows.map((row) => row.recovery)).toEqual(['recovered', 'open', 'no_drawdown']);
     });
 
+    it('names the day a recovered fall got back to its peak, and no day for one still open (CF-6b)', () => {
+        const rows = buildAssetSetHurtRows([7, 3], LABELS, null, null, drawdownResult([recoveredFall(7), openFall(3)]));
+
+        expect(rowFor(rows, 7).recoveryDate, 'the recovered fall: its recovery day as the backend sent it').toBe('2024-05-15');
+        expect(rowFor(rows, 3).recoveryDate, 'an open fall has no recovery day, so no line').toBeNull();
+    });
+
     it('names an asset the label map does not carry as #id, never as a blank', () => {
         const rows = buildAssetSetHurtRows(SELECTION, labels({7: 'Vanguard FTSE All-World'}), null, null, null);
 
@@ -406,7 +408,7 @@ describe('buildAssetSetHurtRows', () => {
         // `confidence_level` is required, so this object is not a VaR answer at
         // all — the zod parse rejects it and the level renders empty cells. What
         // it must not do is throw on the way, or read `items` anyway.
-        const malformed = ok('asset_set_var', {kind: 'var_cvar_set', horizon_days: 1, observations: 502, items: [varItem(7, 0.021, 0.031)]}, ASSET_SET_DAILY_VAR_INSTANCE);
+        const malformed = ok('asset_set_var', {kind: 'var_cvar_set', observations: 502, items: [varItem(7, 0.021, 0.031)]}, ASSET_SET_DAILY_VAR_INSTANCE);
 
         expect(() => buildAssetSetHurtRows(SELECTION, LABELS, malformed, null, null)).not.toThrow();
         expect(rowFor(buildAssetSetHurtRows(SELECTION, LABELS, malformed, null, null), 7).badDay).toBeNull();
@@ -417,7 +419,7 @@ describe('buildAssetSetHurtRows', () => {
         // to: `unavailable` and `failed` may not carry an output at all. What is
         // pinned here is the consequence — a `partial` result *does* carry one
         // and is read, which is the same rule `RiskResultFrame` renders by.
-        const rows = buildAssetSetHurtRows([7], LABELS, null, null, partial('asset_set_drawdown', {kind: 'drawdown_set', available_start: '2023-01-02', available_end: '2025-01-31', calculation_basis: 'price_only_close', return_basis: 'price_only', items: [openFall(7)]}));
+        const rows = buildAssetSetHurtRows([7], LABELS, null, null, partial('asset_set_drawdown', {kind: 'drawdown_set', return_basis: 'price_only', items: [openFall(7)]}));
 
         expect(rowFor(rows, 7).worstFall).toBe(-0.4);
     });
@@ -428,6 +430,14 @@ describe('buildAssetSetHurtRows', () => {
 });
 
 describe('buildAssetSetPaidRows', () => {
+    it('carries each asset’s difference, tracking error and information ratio against the benchmark (CF-6b)', () => {
+        const rows = buildAssetSetPaidRows([7, 12], LABELS, null, null, comparisonResult([comparisonItem(7), comparisonItem(12, {information_ratio: null})]));
+
+        expect(rowFor(rows, 7)).toMatchObject({activeReturn: 0.013, trackingError: 0.052, informationRatio: 0.25});
+        expect(rowFor(rows, 12).informationRatio, 'a ratio the engine left unmeasured stays null: never derived here').toBeNull();
+        expect(buildAssetSetPaidRows([7], LABELS, null, null, null)[0], 'no benchmark, no relative measure').toMatchObject({activeReturn: null, trackingError: null, informationRatio: null});
+    });
+
     it('gives every selected asset a row, with null cells for the ones nobody measured', () => {
         // 🔴 The same rule as L1°, enforced on a different set of analytics.
         const rows = buildAssetSetPaidRows(SELECTION, LABELS, returnResult([returnItem(7, 0.21, 0.094)]), kpiResult([kpiItem(7)]), comparisonResult([comparisonItem(7)]));
@@ -442,6 +452,9 @@ describe('buildAssetSetPaidRows', () => {
             sortino: null,
             beta: null,
             correlation: null,
+            activeReturn: null,
+            trackingError: null,
+            informationRatio: null,
             isReference: false,
         });
         expect(rowFor(rows, 7).sharpe).toBe(0.62);
@@ -549,7 +562,7 @@ describe('buildAssetSetPaidRows', () => {
         // Barrier: the comparison was read — the others carry their beta and correlation from its items.
         expect(rowFor(rows, 7)).toMatchObject({beta: 0.32, correlation: 0.52});
         expect(rowFor(rows, 12)).toMatchObject({beta: 0.07, correlation: 0.42});
-        expect(rowFor(rows, 3)).toEqual({assetId: 3, name: 'iShares Core MSCI EM IMI', volatility: 0.34, expectedReturn: -0.052, sharpe: -0.15, sortino: -0.21, beta: null, correlation: null, isReference: true});
+        expect(rowFor(rows, 3)).toEqual({assetId: 3, name: 'iShares Core MSCI EM IMI', volatility: 0.34, expectedReturn: -0.052, sharpe: -0.15, sortino: -0.21, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: true});
     });
 });
 
@@ -895,6 +908,9 @@ describe('withBenchmarkRow', () => {
             sortino: -0.21,
             beta: null,
             correlation: null,
+            activeReturn: null,
+            trackingError: null,
+            informationRatio: null,
             isReference: true,
             role: 'benchmark',
         });
@@ -916,7 +932,10 @@ describe('withBenchmarkRow', () => {
 
         const result = withBenchmarkRow(rows, OUTSIDE);
 
-        expect(result, 'the rows as they came, then the benchmark’s, added last').toEqual([...before, {assetId: BENCHMARK_ID, name: 'MSCI ACWI', role: 'benchmark', added: true, isReference: true, volatility: 0.142, expectedReturn: 0.081, sharpe: 0.57, sortino: 0.83, beta: null, correlation: null}]);
+        expect(result, 'the rows as they came, then the benchmark’s, added last').toEqual([
+            ...before,
+            {assetId: BENCHMARK_ID, name: 'MSCI ACWI', role: 'benchmark', added: true, isReference: true, volatility: 0.142, expectedReturn: 0.081, sharpe: 0.57, sortino: 0.83, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null},
+        ]);
         expect(marked(result), 'one row added for the benchmark, and no asset row marked').toEqual([`${BENCHMARK_ID}:benchmark:true`]);
         expect(rows, 'the rows handed in were modified — a row pushed onto them would reach the chart as an asset').toEqual(before);
     });
@@ -942,7 +961,7 @@ describe('the widened optional numerics', () => {
      * different reasons — which is the whole reason to write them separately.
      */
     it('unwraps an output that arrived wrapped in a list', () => {
-        const wrapped = ok('asset_set_var', [{kind: 'var_cvar_set', confidence_level: 0.95, horizon_days: 1, horizon_observations: 1, observations: 502, items: [varItem(7, 0.021, 0.031)]}], ASSET_SET_DAILY_VAR_INSTANCE);
+        const wrapped = ok('asset_set_var', [{kind: 'var_cvar_set', confidence_level: 0.95, observations: 502, items: [varItem(7, 0.021, 0.031)]}], ASSET_SET_DAILY_VAR_INSTANCE);
 
         expect(rowFor(buildAssetSetHurtRows([7], LABELS, wrapped, null, null), 7).badDay).toBe(0.031);
     });
@@ -1346,9 +1365,9 @@ describe('buildAssetSetMoveRows', () => {
     it('names the reason of a blank on the cell, from the warning that names the asset (Q20)', () => {
         const falling = {...MOVE_SHAPE, best_realization: null, best_realization_date: null, mean_positive_return: null, longest_positive_run_observations: null, longest_positive_run_start_date: null, longest_positive_run_end_date: null, positive_observation_share: 0};
         const warnings = [
-            {code: 'best_realization_undefined', message: 'x', degrades_result: false, message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [7]}},
-            {code: 'omega_undefined', message: 'x', degrades_result: false, message_i18n_key: 'risk.warnings.omega_undefined_assets', details: {asset_ids: [3]}},
-            {code: 'extreme_day_ratio_undefined', message: 'x', degrades_result: false, message_i18n_key: 'risk.warnings.extreme_day_ratio_undefined_assets', details: {asset_ids: [3]}},
+            {code: 'best_realization_undefined', message: 'x', message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [7]}},
+            {code: 'omega_undefined', message: 'x', message_i18n_key: 'risk.warnings.omega_undefined_assets', details: {asset_ids: [3]}},
+            {code: 'extreme_day_ratio_undefined', message: 'x', message_i18n_key: 'risk.warnings.extreme_day_ratio_undefined_assets', details: {asset_ids: [3]}},
         ];
         const rows = buildAssetSetMoveRows([7, 3], LABELS, moveKpi([kpiItem(7, falling), kpiItem(3, {...MOVE_SHAPE, omega_ratio: null, extreme_day_ratio: null})], warnings), null, null);
 

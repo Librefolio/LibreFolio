@@ -323,6 +323,13 @@
         "failed": "La correzione non è stata salvata",
         "sinceInvalid": "Quel giorno non si può usare: è dopo oggi",
         "valueInvalid": "Questo valore non si può salvare"
+      },
+      "coupons": {
+        "title": "Cedole",
+        "missing": "Il calendario non si può contare: manca {voices}.",
+        "amountsMissing": "Gli importi per 100 non sono noti: manca {voices}.",
+        "referenceNote": "Il periodo finisce il {date}: «prossima» e i giorni si contano da lì, come se fosse oggi. Una cedola già pagata resta «pagata».",
+        "loadFailed": "Non è stato possibile leggere il calendario delle cedole."
       }
     }
   }

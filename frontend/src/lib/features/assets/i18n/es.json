@@ -211,6 +211,9 @@
         "kind": {
           "maturity_suspected": "Posible valor vencido o reembolsado",
           "generic": "Aviso de importación"
+        },
+        "reasons": {
+          "maturity_detected": "Se ha detectado al menos una operación de vencimiento o reembolso en el archivo (por ejemplo «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
         }
       },
       "providerIncomplete": "Ha cambiado el proveedor pero ha dejado el identificador vacío. Complete el identificador (o marque «Sin proveedor») antes de guardar.",
@@ -327,7 +330,8 @@
       "late": "Mora",
       "graceSummary": "(+{days} d de gracia → ∞)",
       "gracePeriodTitle": "Interés de mora — Periodo de gracia",
-      "graceTotalDays": "Días totales:"
+      "graceTotalDays": "Días totales:",
+      "eventValueSignificantDigits": "Como máximo {max} cifras significativas"
     },
     "probe": {
       "history": "Historial",

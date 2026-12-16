@@ -323,6 +323,13 @@
         "failed": "The correction was not saved",
         "sinceInvalid": "That day cannot be used: it is after today",
         "valueInvalid": "This value cannot be saved"
+      },
+      "coupons": {
+        "title": "Coupons",
+        "missing": "The calendar cannot be counted: {voices} missing.",
+        "amountsMissing": "The amounts per 100 are not known: {voices} missing.",
+        "referenceNote": "The period ends on {date}: «next» and the days are counted from there, as if it were today. A coupon already paid stays «paid».",
+        "loadFailed": "The coupon calendar could not be read."
       }
     }
   }

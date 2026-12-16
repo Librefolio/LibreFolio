@@ -93,6 +93,7 @@ import {isPrivacyEnabled, setPrivacyEnabled, togglePrivacy} from '$lib/stores/ap
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {compactDecimalText, formatCompactDecimal} from '$lib/utils/core/formatFixed';
+import {formatDayRange} from '$lib/utils/core/formatAxisDate';
 import {formatCompactCurrencyAmountPlain, formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import WacPreviewSection from './WacPreviewSection.svelte';
@@ -598,5 +599,20 @@ describe('WacPreviewSection — the label and the suggested toggle explain (85 B
         toggle.dispatchEvent(enter);
         expect((await screen.findByTestId('tooltip-content', {}, {timeout: 3_000})).textContent).toBe(hint);
         expect(screen.queryByTestId(`${TESTID}-qualifying-table`), 'a rest does not toggle').toBeNull();
+    });
+});
+
+describe('WacPreviewSection — the days without an FX rate are written as ranges', () => {
+    it('shows the ranges of a missing pair after the pair, and not the single dates', async () => {
+        const result = {
+            wac: null,
+            qualifying_txs: [],
+            missing_pairs: [{pair: 'USD/EUR', dates: ['2026-03-03', '2026-03-04', '2026-03-05'], ranges: [{start: '2026-03-03', end: '2026-03-05'}]}],
+        };
+        render(WacPreviewSection, {value: null, onChange: vi.fn(), mode: 'auto', testid: TESTID, externalResult: result});
+        const box = await screen.findByTestId(`${TESTID}-missing-pairs`);
+        const text = norm(box.textContent);
+        expect(text).toContain(norm(formatDayRange('2026-03-03', '2026-03-05')));
+        expect(text).not.toContain('2026-03-04');
     });
 });

@@ -4,6 +4,7 @@
 import type {ColumnDef, EnumOption} from '$lib/components/table/types';
 import type {LotCells} from './unifiedLotsCells';
 import {PRIMARY_STATE_ORDER, type DisplayRow} from './unifiedLotsRows';
+import {lotQuantityAlignTexts} from './unifiedLotsTableHelpers';
 
 interface LotColumnsInput {
     cells: LotCells;
@@ -22,7 +23,7 @@ interface LotColumnsInput {
 
 export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[] {
     const {label} = input;
-    const {directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell} = input.cells;
+    const {directionLabel, groupHeadCell, rewardEntryCell, openingDateCell, statusCell, quantityCell, quantityAlignTexts, quantityValueCell, currencyCell, unitPriceCell, signedAmountCell, signedPercentCell, netAmountCell, netReturnCell, custodyCell, directionCell} = input.cells;
     return [
         {
             id: 'opening-date',
@@ -152,7 +153,9 @@ export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[]
         {
             id: 'open-quantity',
             header: () => label('brokers.lots.openQuantity', 'Open Quantity'),
-            cell: (row) => quantityCell(row),
+            cell: (row, ctx) => quantityCell(row, ctx),
+            // DF-8h-4b: the numbers of 1 or more on the page show as many decimals as the longest of them, 2 at most.
+            alignDecimals: quantityAlignTexts,
             type: 'number',
             align: 'right',
             width: 150,
@@ -215,7 +218,8 @@ export function buildLotColumns(input: LotColumnsInput): ColumnDef<DisplayRow>[]
         {
             id: 'original-quantity',
             header: () => label('brokers.lots.originalQuantity', 'Original Quantity'),
-            cell: (row) => quantityValueCell(row.quantityOriginal),
+            cell: (row, ctx) => quantityValueCell(row.quantityOriginal, ctx),
+            alignDecimals: (row) => lotQuantityAlignTexts(row.quantityOriginal),
             type: 'number',
             align: 'right',
             width: 160,
