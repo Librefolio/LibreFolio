@@ -64,6 +64,12 @@ A component shows figures; it computes almost none of them.
   - a new file starts with no legacy class and no colour literal, unless it lives under `lib/theme/**` (R3).
 - **A table entry that needs a role which does not exist yet:** ask for it as «Asking for a new role» says.
 
+The «Owner» column names the half of the colour system a file belongs to, after the two workstreams of the 1.3 colour
+programme that built them: **T** (tokens and theme: the roles, `tokens.css`, the class tables, the gates) and **DV**
+(the chart colours: categories, palettes, the ECharts colours). Both workstreams are closed; the column tells whose
+decisions a change follows (T: the roles, a new one is the developer's; DV: the designer's chart lists), and «T and DV»
+means a helper both halves read.
+
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
 | `tokens.css` | The 138 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 134 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
@@ -327,7 +333,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `Button` or directly where a component cannot reach. Its colours are literals of roles; a state's colours come from
   `BUTTON_TONES` and `STATUS_TONES.bannerChip` of `lib/theme/toneClasses.ts`, imported, never copied. `class` on a
   `Button` carries size and position only: a colour there is refused by the button gate, because the colour gate cannot
-  see a class passed as a property. The behaviour and the gate: `frontend.instructions.md`, «Buttons».
+  see a class passed as a property. The behaviour and the gate: `.claude/rules/frontend.md`, «Buttons».
 - **The variants**, by what the button does:
 
   | `variant` | Roles | When |
@@ -575,7 +581,7 @@ colour backlog. When she answers, the answer becomes a row of «Decisions» and,
 - The skill [`designer-lab-apply`](../designer-lab-apply/SKILL.md): the Designer Lab (debug builds) tunes the roles
   live; an export of it is applied with that skill.
 - The skill `modern-web-guidance`: a browser feature in place of hand-written code, inside our shared component.
-- `.github/instructions/frontend.instructions.md`, «Design System»; the gates `src/themeRoles.gate.test.ts`,
+- `.claude/rules/frontend.md`, «Design System»; the gates `src/themeRoles.gate.test.ts`,
   `src/themeTokens.gate.test.ts`, `src/themeColorMeta.gate.test.ts`, `src/themeComponentTokens.gate.test.ts`,
   `src/themeModeReads.gate.test.ts`.
 - devWiki: [`decisions/colour-factorisation-at-pixel-parity`](../../../LibreFolio_devWiki/wiki/decisions/colour-factorisation-at-pixel-parity.md),
