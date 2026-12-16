@@ -16,7 +16,7 @@ Contract:
   ``type``, ``status`` in {``unique``, ``none``, ``several``}, ``candidates`` (a list of the existing
   ``TXEventSuggestCandidate``).
 - Candidates: the rule of ``TransactionEventSuggestionsMixin.suggest_events_bulk``: same asset,
-  SAME DATE (no window), the event type that corresponds (DIVIDEND -> DIVIDEND, INTEREST -> INTEREST, ADJUSTMENT ->
+  SAME DATE (no window), the event type that corresponds (DIVIDEND -> DIVIDEND, INTEREST -> INTEREST or MATURITY_SETTLEMENT, ADJUSTMENT ->
   PRICE_ADJUSTMENT or SPLIT). ``unique`` = exactly one candidate, ``none`` = zero, ``several`` = more than one, all listed.
 - The endpoint writes nothing and never links by itself. Linking is the existing batch update
   (``POST /transactions/commit`` with ``updates: [{id, asset_event_id}]``, ``asset_event_id`` > 0).
@@ -50,7 +50,7 @@ TIMEOUT = 30
 ENDPOINT = f"{API_BASE}/transactions/event-reconciliation"
 WIDE_RANGE = {"start": "2000-01-01", "end": (date.today() + timedelta(days=365)).isoformat()}
 ITEM_KEYS = ["amount", "asset_id", "broker_id", "candidates", "currency", "date", "quantity", "status", "transaction_id", "type"]
-CANDIDATE_KEYS = ["asset_id", "currency", "date", "distance_days", "id", "is_auto", "type", "value"]
+CANDIDATE_KEYS = ["asset_id", "currency", "date", "id", "is_auto", "type", "value"]
 
 
 @pytest.fixture(scope="module")
@@ -272,7 +272,7 @@ async def test_each_compatible_type_gets_its_unique_candidate_of_the_matching_ty
         assert _candidate_ids(item) == [event_id], f"{kind} transaction {tx_id}: expected the one event {event_id}, got {item['candidates']}"
         candidate = item["candidates"][0]
         assert sorted(candidate) == CANDIDATE_KEYS, f"candidate keys: {sorted(candidate)}"
-        assert (candidate["asset_id"], candidate["date"], candidate["distance_days"], candidate["is_auto"]) == (asset_id, day.isoformat(), 0, False), candidate
+        assert (candidate["asset_id"], candidate["date"], candidate["is_auto"]) == (asset_id, day.isoformat(), False), candidate
     assert items[adjustment_tx]["candidates"][0]["type"] == "PRICE_ADJUSTMENT"
     # FB-19: the item carries the transaction's own cash and quantity, so that the window can suggest the value of the event it
     # offers to create (the form suggests the cash too). The helper books a dividend and an interest of 5 USD, an adjustment of 5 units
@@ -280,6 +280,33 @@ async def test_each_compatible_type_gets_its_unique_candidate_of_the_matching_ty
         item = items[tx_id]
         assert (Decimal(str(item["amount"])), item["currency"], Decimal(str(item["quantity"]))) == (Decimal(amount), currency, Decimal(quantity)), item
     print_success("DIVIDEND/INTEREST/ADJUSTMENT: unique, right type, exact keys, the transaction's cash and quantity")
+
+
+@pytest.mark.asyncio
+async def test_interest_maps_to_interest_or_maturity_settlement(world):
+    """The event table lets an INTEREST link an INTEREST or a MATURITY_SETTLEMENT (``compatible_tx_types``), never a DIVIDEND.
+    One day with a MATURITY_SETTLEMENT only (``unique``), one with an INTEREST and a MATURITY_SETTLEMENT (``several``: both
+    listed), one with a DIVIDEND only (``none``)."""
+    print_section("Reconciliation: INTEREST mapping, maturity settlement")
+    user = await world.actor()
+    asset_id = await _asset(world, user)
+    broker_id = await _broker(user)
+    days = [date(2026, 7, 1) + timedelta(days=i) for i in range(3)]
+    maturity_only = await _event(user, asset_id, days[0], "MATURITY_SETTLEMENT")
+    both_interest = await _event(user, asset_id, days[1], "INTEREST")
+    both_maturity = await _event(user, asset_id, days[1], "MATURITY_SETTLEMENT")
+    await _event(user, asset_id, days[2], "DIVIDEND")
+    txs = await _commit(user, [_create_item(broker_id, asset_id, "INTEREST", day) for day in days])
+
+    items = _mine(await _reconciliation(user), txs)
+
+    assert set(items) == set(txs), sorted(items)
+    maturity_item, several_item, none_item = (items[tx] for tx in txs)
+    assert (maturity_item["status"], _candidate_ids(maturity_item), maturity_item["candidates"][0]["type"]) == ("unique", [maturity_only], "MATURITY_SETTLEMENT"), maturity_item
+    assert several_item["status"] == "several" and _candidate_ids(several_item) == sorted([both_interest, both_maturity]), several_item
+    assert {c["type"] for c in several_item["candidates"]} == {"INTEREST", "MATURITY_SETTLEMENT"}, several_item
+    assert (none_item["status"], none_item["candidates"]) == ("none", []), f"a DIVIDEND event is no candidate of an INTEREST: {none_item}"
+    print_success("INTEREST: INTEREST / MATURITY_SETTLEMENT candidates, several lists both, DIVIDEND excluded")
 
 
 @pytest.mark.asyncio

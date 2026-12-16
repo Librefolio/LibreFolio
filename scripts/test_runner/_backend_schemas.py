@@ -251,7 +251,7 @@ Tests for Pydantic/SQLModel schema validation:
         "tx-contract-fields",
         schemas_tx_contract_fields,
         name="Transaction Contract Fields",
-        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price is off the wire; distance_days, compatible_tx_types and ranges stay",
+        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price are off the wire, distance_days is gone; compatible_tx_types and ranges stay and the suggestions read the event table",
         # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
     )
     add_test(cat, "brokers", schemas_brokers, name="Broker Schemas", desc="BRCreateItem, BRReadItem")
