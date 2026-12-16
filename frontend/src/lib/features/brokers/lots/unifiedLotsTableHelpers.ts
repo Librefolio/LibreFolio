@@ -11,7 +11,7 @@
  * the component: their output is styling, not logic, and asserting on it would
  * couple the tests to the theme.
  *
- * Two formatters are not pure: `formatLotQuantityMasked` and `formatLotQuantityCell`
+ * Three formatters are not pure: `formatLotQuantityMasked`, `lotQuantityHtml` and `formatLotQuantityCellHtml`
  * read the privacy flag (decision D5′), so their output follows the toggle. They are
  * here anyway, because the rule they carry — partial lots keep their open share under
  * privacy — is logic worth a unit test.
@@ -25,10 +25,13 @@
  * @module brokers/lots/unifiedLotsTableHelpers
  */
 
+import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {alignedMinFraction, floatDecimalText, formatCompactDecimal, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {decimalDigitCounts, NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
 import {maskableQuantity, PRIVACY_PLACEHOLDER, shouldMaskAmount} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {LOT_QUANTITY_FRACTION_DIGITS} from './lotChartShared';
 
 /** Every state a FIFO lot can carry. */
 export type LotState = 'OPEN' | 'PARTIALLY_CLOSED' | 'CLOSED' | 'DISTRIBUTED' | 'IN_TRANSIT' | 'DEGRADED';
@@ -62,39 +65,85 @@ export function filterStates(stateList: readonly string[]): LotState[] {
 }
 
 /**
- * Format a quantity with up to ten fraction digits, the ten a quantity keeps (C-97a, C-97c), or an em dash when absent.
- * Through Intl on the number, so a 10-satoshi lot reads `0.0000001`, never `1e-7`: every lot view writes its
- * quantities here (the table, the WAC chart, the custody modal).
- * `locale` is exposed for deterministic tests; it defaults to the interface locale
- * (`uiLocale()`, M-18), so the table, which passes none, follows the interface.
+ * DF-8h-4: the one formatter of the lots' quantities — the table, the custody modal, the WAC and Gantt charts. `mode` says
+ * which form: `'table'`, compact (DF-8: 2 significant digits past the leading zeros, half-up on the text, trailing zeros
+ * down to `minFraction`, 0 by default); `'detail'`, every digit. No cap: the ten decimals of C-97a/c are gone.
  */
-export function formatLotQuantity(value: number | null, locale: string = uiLocale()): string {
-    return value == null ? '—' : value.toLocaleString(locale, {minimumFractionDigits: 0, maximumFractionDigits: LOT_QUANTITY_FRACTION_DIGITS});
+export type LotQuantityMode = 'table' | 'detail';
+
+export interface LotQuantityOptions {
+    /** The interface locale by default (`uiLocale()`, M-18); exposed for deterministic tests. */
+    locale?: string;
+    /** The fewest decimals: 0 for a quantity (the default). */
+    minFraction?: number;
+    /**
+     * DF-8h-4b: the decimals of the cell's aligned column on its page (`CellContext.fractionDigits`). Given, it decides
+     * the fewest decimals of each number (`alignedMinFraction`: the column's for a number of 1 or more, its own below 1).
+     */
+    alignTo?: number;
 }
 
 /**
- * A lot quantity as the table renders it: masked under privacy (decision D5′ — a quantity
- * next to a price is what the user owns), and still an em dash when absent, because masking
- * an absence would claim a quantity the lot does not have.
+ * The decimal text a lot quantity stands for: a backend string as it is (every digit it has), a double through
+ * `floatDecimalText` (no exponent, no float noise past its 15th significant digit). Null when absent or not a number.
  */
-export function formatLotQuantityMasked(value: number | null, locale: string = uiLocale()): string {
-    return value == null ? '—' : maskableQuantity(formatLotQuantity(value, locale));
+export function lotQuantityText(value: number | string | null | undefined): string | null {
+    if (value == null) return null;
+    if (typeof value === 'number') return floatDecimalText(value);
+    const text = value.trim();
+    return decimalDigitCounts(text) === null ? null : text;
+}
+
+/** A lot quantity in `mode`'s form, or an em dash when absent. */
+export function formatLotQuantity(value: number | string | null | undefined, mode: LotQuantityMode, {locale = uiLocale(), minFraction = 0}: LotQuantityOptions = {}): string {
+    const text = lotQuantityText(value);
+    if (text === null) return '—';
+    return mode === 'table' ? formatCompactDecimal(text, {minFraction, locale}) : formatExactDecimal(text, {minFrac: minFraction, maxFrac: NO_DECIMAL_CAP, locale});
 }
 
 /**
- * The quantity cell of a lot row: the open quantity, or `open / original` for a partially
- * closed lot.
+ * A lot quantity masked under privacy (decision D5′ — a quantity next to a price is what the user owns), and still an em
+ * dash when absent, because masking an absence would claim a quantity the lot does not have.
+ */
+export function formatLotQuantityMasked(value: number | string | null | undefined, mode: LotQuantityMode, opts: LotQuantityOptions = {}): string {
+    const text = formatLotQuantity(value, mode, opts);
+    return text === '—' ? text : maskableQuantity(text);
+}
+
+/**
+ * A lot quantity as a table cell's HTML: compact, masked under privacy (D5′), the whole value in `data-copy-text` when
+ * digits were dropped and privacy does not hide it (DF-8h-0). An em dash when absent.
+ */
+export function lotQuantityHtml(value: number | string | null | undefined, {locale = uiLocale(), minFraction = 0, alignTo}: LotQuantityOptions = {}): string {
+    const text = lotQuantityText(value);
+    if (text === null) return '—';
+    return formatCompactQuantityHtml(text, {masked: true, minFraction: alignTo === undefined ? minFraction : alignedMinFraction(text, alignTo), locale});
+}
+
+/**
+ * DF-8h-4b: the decimal texts a lot quantity cell lines up with its column — none while privacy masks it, since a masked
+ * number does not count. `values` are the numbers the cell shows.
+ */
+export function lotQuantityAlignTexts(...values: Array<number | string | null | undefined>): string[] | null {
+    if (shouldMaskAmount()) return null;
+    const texts = values.map(lotQuantityText).filter((text): text is string => text !== null);
+    return texts.length > 0 ? texts : null;
+}
+
+/**
+ * The quantity cell of a lot row, as HTML: the open quantity, or `open / original` for a partially closed lot — each
+ * number in its own span, each with its own copy text.
  *
  * Under privacy a partially closed lot keeps its reading key as the open share — `••• (60%)`
  * (decision Q8). Telling a partial lot from a whole one was the reason D5 kept quantities
  * visible; the share discloses no quantity, and percentages stay visible by D6. Without an
  * original to divide by, the cell is the placeholder alone.
  */
-export function formatLotQuantityCell(open: number | null, original: number | null, partial: boolean, locale: string = uiLocale()): string {
-    if (!partial) return formatLotQuantityMasked(open, locale);
-    if (!shouldMaskAmount()) return `${formatLotQuantity(open, locale)} / ${formatLotQuantity(original, locale)}`;
+export function formatLotQuantityCellHtml(open: number | null, original: number | null, partial: boolean, opts: LotQuantityOptions = {}): string {
+    if (!partial) return lotQuantityHtml(open, opts);
+    if (!shouldMaskAmount()) return `${lotQuantityHtml(open, opts)} / ${lotQuantityHtml(original, opts)}`;
     const share = ratioOrNull(open, original);
-    return share == null ? PRIVACY_PLACEHOLDER : `${PRIVACY_PLACEHOLDER} (${formatPercent(share, {scale: 100, signed: false, digits: 0})})`;
+    return escapeHtml(share == null ? PRIVACY_PLACEHOLDER : `${PRIVACY_PLACEHOLDER} (${formatPercent(share, {scale: 100, signed: false, digits: 0})})`);
 }
 
 /** Whether two id lists hold the same set (order-independent, no duplicates assumed). */

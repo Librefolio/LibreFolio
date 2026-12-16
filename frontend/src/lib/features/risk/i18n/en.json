@@ -128,6 +128,7 @@
           "title": "How much did each of these hurt?",
           "description": "For each selected asset, how much it lost at the worst moments of the period: the bad day, the bad month, the deepest fall, and how far it still stands below its peak.",
           "lastedDays": "lasted {days} d",
+          "recoveredOn": "recovered on {day}",
           "columns": {
             "badDay": "Bad day",
             "badMonth": "Bad month",
@@ -155,6 +156,9 @@
             "sharpe": "How much average annual return for each unit of volatility: the pay for the risk taken, rises and falls alike.",
             "beta": "How much the asset moved when the benchmark moved: 1 means as much, 2 twice as much, 0 independently of it.",
             "correlation": "How closely the asset and the benchmark moved together, from −1 (always opposite) to +1 (always together).",
+            "activeReturn": "The asset's compounded return over the period minus the benchmark's, in percentage points: not annualised.",
+            "trackingError": "How far the asset's returns drift from the benchmark's, day by day: the dispersion of the difference, annualised.",
+            "informationRatio": "The average difference from the benchmark divided by its dispersion, annualised: how regular the gap was. A dash when the gap never varied.",
             "sharpeWithRate": "How much average annual return above the risk-free rate for each unit of volatility: the pay for the risk taken, rises and falls alike.",
             "sortinoWithRate": "How much average annual return above the risk-free rate for each unit of swing below that rate: it looks at the falls under the rate only, not at the rises."
           },
@@ -432,6 +436,7 @@
         "when": "When",
         "since": "Since",
         "duration": "Duration",
+        "recoveredOn": "Recovered on",
         "daysCount": "{days, plural, one {# day} other {# days}}",
         "sameFallToday": "{amount} · the same fall, on today's value"
       },
@@ -475,6 +480,10 @@
         "sharpe": "Sharpe",
         "volatility": "Volatility",
         "beta": "Beta",
+        "activeReturn": "Difference",
+        "trackingError": "Tracking error",
+        "informationRatio": "Information ratio",
+        "activeDocs": "What the difference, the tracking error and the information ratio measure",
         "benchmark": "Compared with",
         "perimeter": {
           "current_composition": "on the current composition",
@@ -515,6 +524,21 @@
           "notHeld": "Not in the portfolio: the benchmark is shown for comparison.",
           "expectedReturnShort": "Ann. return",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portfolio {portfolio}, benchmark {benchmark} over the period",
+          "trackingHint": "the yearly gap from the benchmark usually swings by about {spread}",
+          "paid": "straying from the benchmark has paid off",
+          "notPaid": "straying from the benchmark has not paid off",
+          "caption": "From {start} to {end}, on the current composition"
+        },
+        "bars": {
+          "title": "Return by year: the portfolio and the benchmarks",
+          "legend": "Series of the chart",
+          "portfolio": "Portfolio",
+          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars use the current composition, like the rest of this section, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
+          "partial": "from {start} to {end}",
+          "unavailable": "Cannot be measured over this period"
         }
       },
       "l4": {

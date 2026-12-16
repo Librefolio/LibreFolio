@@ -2638,7 +2638,10 @@ nav:
                   - 📥 Import Wizard:
                       - Overview: developer/frontend/components/features/import-wizard.md
                       - Broker Mismatch: developer/frontend/components/features/import-wizard/broker-mismatch.md
+                      - Where the State Lives: developer/frontend/components/features/import-wizard/modules.md
                       - Step Components: developer/frontend/components/features/import-wizard/step-components.md
+                      - Notices and Evidence Tables: developer/frontend/components/features/import-wizard/notices.md
+                      - Rows the Review Does Not Offer: developer/frontend/components/features/import-wizard/review-rows.md
                       - Report Sets: developer/frontend/components/features/import-wizard/report-sets.md
                       - Report Set Card: developer/frontend/components/features/import-wizard/report-set-card.md
                       - How a Set Is Read: developer/frontend/components/features/import-wizard/set-reading.md

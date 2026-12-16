@@ -23,7 +23,7 @@
     import type {ColumnDef} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import type {DraftFidelity} from '../draft.svelte';
-    import {formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
+    import {exactMoneyCompactCopyText, formatExactMoneyCompact, formatExactMoneyPlain} from '../format';
     import type {PlannerPreview, PreviewMoney} from '../preview.svelte';
     import {acceptableCostTable, referenceMisplaced, type AcceptableCostRow} from '../acceptableCost';
     import {fidelityName} from '../strategyText';
@@ -116,15 +116,28 @@
         return widest;
     }
 
-    function cellHtml(row: Row, level: Level | 'misplaced', amount: PreviewMoney | null): string {
+    /**
+     * The cell's text as HTML: the figure in its own span, with its whole value in `data-copy-text` when the two digits
+     * dropped some (DF-8h-0), so «Copy cell» keeps the words around it and copies the amount whole.
+     */
+    function cellContentHtml(level: Level | 'misplaced', amount: PreviewMoney | null): string {
         const text = cellText(level, amount);
+        const copy = amount ? exactMoneyCompactCopyText(amount) : null;
+        if (!amount || copy === null) return escapeHtml(text);
+        const figure = formatExactMoneyCompact(amount);
+        const at = text.indexOf(figure);
+        if (at < 0) return escapeHtml(text);
+        return `${escapeHtml(text.slice(0, at))}<span data-copy-text="${escapeHtml(copy)}">${escapeHtml(figure)}</span>${escapeHtml(text.slice(at + figure.length))}`;
+    }
+
+    function cellHtml(row: Row, level: Level | 'misplaced', amount: PreviewMoney | null): string {
         const reference = level === 'misplaced' && row.row.reference ? ` <span class="${BADGE.neutral}">${escapeHtml($t(`${T}.reference`))}</span>` : '';
         // The «Custom» column stands out only while it is the choice; kept for comparison (TL-1), it reads as a level.
         const highlight = level === 'custom' && customChosen;
         const tone = stale ? 'text-lf-muted' : level === 'misplaced' || highlight ? 'text-lf-primary' : 'text-lf-secondary';
         // G6-2: the «Custom» column in the chosen cards' shade, bold, as the mockup.
         const shade = highlight ? ' rounded-md bg-lf-selected px-2 py-0.5 font-semibold' : '';
-        return `<span class="whitespace-nowrap tabular-nums ${tone}${shade}" data-testid="${testId('fidelity-cell', profile)}" data-level="${level}" data-row="${row.index}" data-reference="${row.row.reference ? 'true' : 'false'}" data-highlight="${highlight ? 'true' : 'false'}">${escapeHtml(text)}${reference}</span>`;
+        return `<span class="whitespace-nowrap tabular-nums ${tone}${shade}" data-testid="${testId('fidelity-cell', profile)}" data-level="${level}" data-row="${row.index}" data-reference="${row.row.reference ? 'true' : 'false'}" data-highlight="${highlight ? 'true' : 'false'}">${cellContentHtml(level, amount)}${reference}</span>`;
     }
 
     function levelHeader(level: Level): string {

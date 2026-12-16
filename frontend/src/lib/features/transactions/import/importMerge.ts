@@ -20,6 +20,7 @@ import {isFakeAssetId, FAKE_ASSET_ID_BASE} from '$lib/features/transactions/impo
 import {CONF_ORDER, type DuplicateStatus, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
 import {duplicateStatusAllowsAutoSelect} from '$lib/features/transactions/import/importDedup';
 import {withPreFloorDateTodo} from '$lib/features/transactions/preFloorDate';
+import {alignNeutralLegs, neutralLegPartners} from './importNeutralLegs';
 
 /** The parse-result fields the merge reads — reduced to what the loop touches. */
 export interface MergeSourceResult {
@@ -143,7 +144,9 @@ export function buildMergedTransactions(parseResults: MergeSourceResult[], broke
             const beforeOpening = openedAt != null && String(tx.date ?? '') !== '' && String(tx.date ?? '') < openedAt;
             // A report set's rows before H0 are already represented in LibreFolio: never selected.
             const historyStart = resp.history_start ? String(resp.history_start).slice(0, 10) : null;
-            const beforeHistory = historyStart !== null && String(tx.date ?? '') !== '' && String(tx.date ?? '').slice(0, 10) < historyStart;
+            // Rows the parse lists as made without an account export on a day already imported with it: the same.
+            const represented = (resp as {represented_indexes?: unknown}).represented_indexes;
+            const beforeHistory = (historyStart !== null && String(tx.date ?? '') !== '' && String(tx.date ?? '').slice(0, 10) < historyStart) || (Array.isArray(represented) && represented.includes(txIdx));
 
             // Clone so re-mapping the fake asset id never mutates the stored parse result
             // (mergeAllTransactions may run again after a broker/opening edit).
@@ -169,7 +172,7 @@ export function buildMergedTransactions(parseResults: MergeSourceResult[], broke
                             selectionOrigin: 'automatic',
                             txCount: 0,
                             sourceFiles: [],
-                            notices: ((mapping.notices ?? []) as Array<{kind?: string; reason?: string}>).map((n) => ({kind: String(n.kind ?? ''), reason: String(n.reason ?? '')})),
+                            notices: ((mapping.notices ?? []) as Array<{kind?: string; reason?: string; reason_code?: string | null}>).map((n) => ({kind: String(n.kind ?? ''), reason: String(n.reason ?? ''), ...(n.reason_code ? {reason_code: String(n.reason_code)} : {})})),
                             groupIsins: [],
                             groupSymbols: [],
                             groupNames: [],
@@ -187,6 +190,7 @@ export function buildMergedTransactions(parseResults: MergeSourceResult[], broke
             txArr.push({
                 index: globalIndex++,
                 sourceFileId: result.fileId,
+                sourceIndex: txIdx,
                 tx: txClone,
                 selected: !beforeOpening && !beforeHistory && duplicateStatusAllowsAutoSelect(dupStatus),
                 duplicateStatus: dupStatus,
@@ -197,5 +201,6 @@ export function buildMergedTransactions(parseResults: MergeSourceResult[], broke
         }
     }
 
-    return {txArr, assetMap, fileIdOfFake, fakeRemapByFile};
+    // IP-4: a row and its neutral leg start selected together or not at all.
+    return {txArr: alignNeutralLegs(txArr, neutralLegPartners(txArr, parseResults)), assetMap, fileIdOfFake, fakeRemapByFile};
 }

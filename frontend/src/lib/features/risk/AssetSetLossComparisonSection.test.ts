@@ -104,7 +104,7 @@ import fr from '$lib/i18n/fr.json';
 import es from '$lib/i18n/es.json';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import AssetSetLossComparisonSection from './AssetSetLossComparisonSection.svelte';
-import {formatDayRange} from '$lib/utils/core/formatAxisDate';
+import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
 import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
 
 type VarCvarOutput = z.infer<typeof schemas.RiskAssetSetVarCvarOutput>;
@@ -179,8 +179,6 @@ function ok(instanceId: string, analyticCode: string, output: VarCvarOutput | Dr
 const DAILY_VAR = ok('invented-daily-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 1,
-    horizon_observations: 1,
     observations: 752,
     items: [
         {asset_id: OPEN_ASSET, value_at_risk: 0.031, conditional_value_at_risk: 0.046},
@@ -190,8 +188,6 @@ const DAILY_VAR = ok('invented-daily-var', 'asset_set_var', {
 const MONTHLY_VAR = ok('invented-monthly-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 732,
     items: [
         {asset_id: OPEN_ASSET, value_at_risk: 0.118, conditional_value_at_risk: 0.171},
@@ -201,9 +197,6 @@ const MONTHLY_VAR = ok('invented-monthly-var', 'asset_set_var', {
 // Listed against the selection's order, so a row can only find its episode by `asset_id`.
 const DRAWDOWN = ok('invented-drawdown', 'asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: WINDOW_START,
-    available_end: WINDOW_END,
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [RECOVERED_EPISODE, OPEN_EPISODE],
 });
@@ -355,8 +348,6 @@ const SORT_ICONS: ReadonlyMap<number, string> = new Map([
 const SORT_DAILY_VAR = ok('invented-sort-daily-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 1,
-    horizon_observations: 1,
     observations: 752,
     items: [
         {asset_id: 61, value_at_risk: 0.007, conditional_value_at_risk: 0.01},
@@ -367,8 +358,6 @@ const SORT_DAILY_VAR = ok('invented-sort-daily-var', 'asset_set_var', {
 const SORT_MONTHLY_VAR = ok('invented-sort-monthly-var', 'asset_set_var', {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 732,
     items: [
         {asset_id: 61, value_at_risk: 0.083, conditional_value_at_risk: 0.12},
@@ -439,9 +428,6 @@ const SORT_SHALLOW_RECOVERED: DrawdownItem = {
 // Listed against the selection's order, so a row can only find its episode by `asset_id`.
 const SORT_DRAWDOWN = ok('invented-sort-drawdown', 'asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: WINDOW_START,
-    available_end: WINDOW_END,
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [SORT_SHALLOW_RECOVERED, SORT_DEEP_OPEN, SORT_MIDDLE_OPEN],
 });
@@ -578,10 +564,10 @@ function marqueeOf(cell: HTMLElement): HTMLElement {
     return spans[0];
 }
 
-/** What a value cell draws as its figure, its sub-lines set aside: the worst fall's duration and period, the worst month's days (F-6). */
+/** What a value cell draws as its figure, its sub-lines set aside: the worst fall's duration, period and recovery day (F-6, CF-6b), the worst month's days. */
 function figureText(cell: HTMLElement): string {
     const copy = cell.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll('[data-testid="risk-asset-set-l1-worstFall-days"], [data-testid="risk-asset-set-l1-worstFall-period"], [data-testid$="-detail"]').forEach((node) => node.remove());
+    copy.querySelectorAll('[data-testid="risk-asset-set-l1-worstFall-days"], [data-testid="risk-asset-set-l1-worstFall-period"], [data-testid="risk-asset-set-l1-worstFall-recovered"], [data-testid$="-detail"]').forEach((node) => node.remove());
     return normalize(copy.textContent);
 }
 
@@ -852,8 +838,6 @@ describe('AssetSetLossComparisonSection — which stretch the figure is about (F
     const WITH_WINDOW = ok('invented-monthly-var-window', 'asset_set_var', {
         kind: 'var_cvar_set',
         confidence_level: 0.95,
-        horizon_days: 30,
-        horizon_observations: 21,
         observations: 732,
         items: [
             {asset_id: OPEN_ASSET, value_at_risk: 0.118, conditional_value_at_risk: 0.171, worst_horizon: {compounded_return: -0.213, start_date: '2025-03-03', end_date: '2025-04-01'}},
@@ -871,6 +855,16 @@ describe('AssetSetLossComparisonSection — which stretch the figure is about (F
         expect(within(open).getByTestId('risk-asset-set-l1-badMonth-detail').textContent).toContain(formatDayRange('2025-03-03', '2025-04-01'));
         // The figure itself is the average, untouched by the detail beside it.
         expect(figureText(within(open).getByTestId('risk-asset-set-l1-badMonth'))).toBe('\u221217.1%');
+    });
+
+    it('names the day a recovered fall got back to its peak, and says nothing of the kind under a fall still open (CF-6b)', () => {
+        mountWith({assetIds: SELECTION, assetLabels: LABELS, assetIcons: ICONS, dailyVar: DAILY_VAR, monthlyVar: WITH_WINDOW, drawdown: DRAWDOWN});
+
+        const recovered = within(within(rowOf(RECOVERED_ASSET)).getByTestId('risk-asset-set-l1-worstFall')).getByTestId('risk-asset-set-l1-worstFall-recovered');
+        // The day as the language writes it, inside the catalogue's sentence — never the ISO date as it comes.
+        expect(recovered.textContent).toBe(get(_)('risk.assetSet.levels.l1.recoveredOn', {values: {day: formatDay('2023-05-02')}}));
+        expect(recovered.textContent).not.toContain('2023-05-02');
+        expect(within(within(rowOf(OPEN_ASSET)).getByTestId('risk-asset-set-l1-worstFall')).queryByTestId('risk-asset-set-l1-worstFall-recovered'), 'an open fall has no recovery day').toBeNull();
     });
 
     it('says nothing under a monthly figure whose payload names no window', () => {

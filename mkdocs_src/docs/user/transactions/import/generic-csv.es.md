@@ -47,9 +47,10 @@ por sus nombres: no hay que asignar nada manualmente.
   un signo incorrecto aparecen como problemas de validación. Corrígelas en el archivo y vuelve a subirlo.
 - **El espacio de trabajo masivo pide un coste en una fila `ADJUSTMENT`**: introduce el coste de **una** unidad,
   no el valor total de la posición. Solo lo pide una fila que añade unidades: una que quita
-  unidades (una cantidad negativa) no tiene valor.
+  unidades (una cantidad negativa) no tiene valor. Escríbelo en el archivo con la
+  [columna `cost_basis`](#cost-basis) y la pregunta no aparece.
 - **El espacio de trabajo masivo pide un valor en una fila `REWARD`**: introduce el valor de **una** unidad el día en que
-  la recibiste, no el total. El archivo no tiene una columna para ello, así que toda recompensa lo pide.
+  la recibiste, no el total. Escríbelo en el archivo con la columna `cost_basis` para evitar la pregunta.
 
 ### 📅 Formato de fecha {: #day-month-order }
 
@@ -88,6 +89,103 @@ vigésima fila de este tipo, una sola nota contabiliza las restantes.
 
 ---
 
+## 💸 Comisiones e impuestos {: #fees-and-taxes }
+
+Una comisión o un impuesto puede llegar ya [vinculado](../form.md#linked-charges) a su operación, de dos maneras.
+
+### ➕ En dos columnas más
+
+Escribe el coste en la columna `fee` o `tax` de la fila de la operación, y deja `amount` solo para la operación.
+
+```csv
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
+```
+
+La compra recibe una **Comisión** de 2,00 EUR y un **Impuesto** de 1,00 EUR, el dividendo un **Impuesto** de 5,20 EUR, cada uno con la fecha,
+la moneda y el instrumento de la fila. Un signo menos en estas dos columnas no cambia nada: siempre son costes.
+
+!!! warning "No cuentes un coste dos veces"
+
+    `amount` no debe incluir la comisión ni el impuesto. Si tu total los incluye, réstalos primero.
+
+### 🔗 En filas propias
+
+Para un coste con otra fecha u otra moneda, escribe su propia fila `fee` o `tax`. Dale un nombre a la operación en la
+columna `ref`, y escribe el mismo nombre en la columna `parent_ref` del coste.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+??? info "Un coste que queda solo"
+
+    Un coste se importa sin vincular cuando su `parent_ref` no nombra ninguna fila o nombra dos, una fila que no puede tener costes, o una
+    fila con otro instrumento. El paso **Analizar** te avisa con el número de fila.
+
+    También te avisa cuando una celda `fee` o `tax` no es un número, y cuando una fila `fee` o `tax` rellena esas
+    dos columnas: ahí no se leen.
+
+---
+
+## 💱 Cambio de divisa {: #currency-exchange }
+
+Un cambio de divisa son dos filas de tipo `FX_CONVERSION`: el dinero que sale y el dinero que llega. Dale
+a ambas el mismo texto en la columna `link`, el que quieras.
+
+```csv
+date,type,amount,currency,link,description
+2025-01-03,FX_CONVERSION,-1000.00,EUR,fx-1,Euros sold
+2025-01-03,FX_CONVERSION,1090.00,USD,fx-1,Dollars bought
+```
+
+Las dos filas pueden estar lejos una de otra en el archivo. Un `link` que nombra una fila, o tres, no importa ninguna de ellas y lo dice
+en el paso **Analizar**, con las filas que encontró.
+
+??? info "Una comisión en un cambio de divisa"
+
+    Una comisión por el cambio es una fila `FEE` propia, importada sin vincular: un cargo no puede pertenecer a una de las dos
+    filas de una pareja. Un `parent_ref` que nombra una fila así recibe el mismo aviso que cualquier coste que queda solo.
+
+---
+
+## 🧩 Más columnas {: #more-columns }
+
+Todas son opcionales, y solo se lee su nombre exacto: no hay nombres alternativos.
+
+### 🏷️ Etiquetas {: #tags }
+
+Escribe las etiquetas de una fila en `tags`, separadas por `|` (una coma también sirve): `growth|us`. Van después de las dos que LibreFolio
+añade siempre, `import` y `csv`, y la comisión o el impuesto escritos en las columnas `fee` y `tax` de la fila también las llevan.
+
+### 📈 Coste de adquisición {: #cost-basis }
+
+Para un `ADJUSTMENT` que añade unidades, o un `REWARD`, escribe el coste de **una** unidad en `cost_basis`: la pregunta del
+espacio de trabajo masivo no aparece. Su moneda es `cost_basis_currency`, o el `currency` de la propia fila cuando está vacío.
+Un coste de `0` es un coste: un regalo recibido a 0.
+
+`cost_basis_mode` está vacío o es `manual` para conservar el coste que escribiste. Con `auto` o `auto-detail` LibreFolio calcula el
+coste por sí mismo al guardar. Cualquier otra palabra deja la fila fuera, y también un `cost_basis` que no sea un número.
+
+### 🔎 El activo en tres columnas {: #asset-columns }
+
+`asset` adivina si su texto es un ISIN, un símbolo o un nombre. Cuando sabes cuál es, dilo:
+`asset_isin`, `asset_symbol` y `asset_name` rellenan cada campo tal como está escrito, así que `VWCE.DE` sigue siendo un símbolo. Las filas con el mismo
+ISIN, o si no el mismo símbolo, o si no el mismo nombre, son un solo activo.
+
+!!! example "Un archivo con las columnas nuevas"
+
+    ```csv
+    date,type,quantity,amount,currency,asset_isin,asset_symbol,asset_name,tags,cost_basis,cost_basis_currency
+    2025-01-10,BUY,10,-1500.00,USD,US0378331005,AAPL,Apple Inc.,growth|us,,
+    2025-02-01,ADJUSTMENT,5,,EUR,,VWCE.DE,Vanguard FTSE All-World,gift,40.00,EUR
+    ```
+
+---
+
 ## 🔄 Convertir un informe personalizado
 
 Si tus datos provienen de otra herramienta, un script breve puede convertirlos en un CSV genérico. La
@@ -110,18 +208,29 @@ Estas son las columnas que LibreFolio reconoce en un archivo CSV genérico. Los 
 | **`currency`** | Opcional (por defecto, EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Código de divisa ISO 4217. EUR solo se aplica cuando el archivo no tiene columna de divisa: si la tiene, rellénala en cada fila con un `amount`, o esa fila se omite. |
 | **`asset`** | Obligatoria para BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una cadena de texto con un nombre coherente para activos no cotizados |
 | **`description`** | Opcional | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Notas de texto libre |
+| **`fee`** | Opcional | — | Una comisión pagada por la operación de la fila ([Comisiones e impuestos](#fees-and-taxes)) |
+| **`tax`** | Opcional | — | Un impuesto pagado por la operación de la fila |
+| **`ref`** | Opcional | — | Un nombre que le das a una operación |
+| **`parent_ref`** | Opcional | — | En una fila `fee` o `tax`: el `ref` de su operación |
+| **`link`** | En `FX_CONVERSION` | — | El mismo texto en las dos filas de un [cambio de divisa](#currency-exchange) |
+| **`tags`** | Opcional | — | [Etiquetas](#tags) de la fila, separadas por `\|` |
+| **`cost_basis`** | Opcional | — | El coste de una unidad de un `ADJUSTMENT` entrante o de un `REWARD` ([Coste de adquisición](#cost-basis)) |
+| **`cost_basis_currency`** | Opcional | — | Su moneda; el `currency` de la fila cuando está vacío |
+| **`cost_basis_mode`** | Opcional | — | `auto`, `auto-detail` o `manual` |
+| **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Opcional | — | Los identificadores del activo, [leídos tal como están escritos](#asset-columns) |
 
 ### 🏷️ Valores válidos de `type`
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`
 
 Un `REWARD` es una recompensa recibida en unidades de un activo (staking, airdrop): una `quantity` positiva, sin `amount`. También
 se lee como `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `premio`.
 
-!!! warning "No admitidos: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
+!!! warning "No admitidos: TRANSFER y CASH_TRANSFER"
 
-    Estos necesitan dos filas vinculadas, algo que un CSV no puede expresar: esas filas se omiten con una advertencia.
-    Introdúcelas manualmente desde la página Transacciones o usa el propio importador de tu bróker.
+    Cada uno es una pareja de filas entre dos brókers, y un archivo es de un solo bróker: esas filas se dejan fuera con una advertencia.
+    Importa los dos lados como filas sueltas, una en cada bróker (`ADJUSTMENT`, o `WITHDRAWAL` y `DEPOSIT`), y vincúlalas
+    después con las sugerencias del espacio de trabajo masivo.
 
 ---
 

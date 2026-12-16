@@ -47,7 +47,8 @@ const NOTICE: BrimNotice = {
 
 const AMOUNT = `${en(15114.05)} € 🇪🇺 EUR`;
 const MASKED_AMOUNT = `${PRIVACY_PLACEHOLDER} € 🇪🇺 EUR`;
-const PRICE = `${en(151.1405, 2, 2)} € 🇪🇺 EUR`;
+// DF-8h-5b: a message is a detail — the price with every digit it has (151.1405), not cut to 4 significant digits.
+const PRICE = `${en(151.1405, 2, 4)} € 🇪🇺 EUR`;
 
 function message(): string {
     const items = screen.getAllByTestId('brim-notice-message');

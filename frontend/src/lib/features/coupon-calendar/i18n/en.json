@@ -1,0 +1,113 @@
+{
+  "couponCalendar": {
+    "next": "Next coupon",
+    "per100": "Per 100 of nominal",
+    "toBeFixed": "to be fixed",
+    "nextPill": "next",
+    "days": {
+      "future": "{count, plural, one {in # day} other {in # days}}",
+      "past": "{count, plural, one {# day ago} other {# days ago}}",
+      "today": "today",
+      "thatDay": "that day"
+    },
+    "meta": {
+      "interestStart": "Interest from",
+      "maturity": "Maturity",
+      "frequency": "Frequency",
+      "type": "Type",
+      "dayCount": "Day count"
+    },
+    "lanes": {
+      "plan": "Rate",
+      "coupons": "Coupons"
+    },
+    "rate": "{rate} a year",
+    "from": "From",
+    "to": "To",
+    "columns": {
+      "date": "Date",
+      "days": "Days",
+      "period": "Period",
+      "per100": "Per 100",
+      "state": "State"
+    },
+    "parts": {
+      "coupon": "coupon",
+      "loyalty_bonus": "loyalty bonus"
+    },
+    "state": {
+      "paid": "paid",
+      "expected": "expected",
+      "dateOnly": "date only"
+    },
+    "tick": {
+      "coupon": "Coupon of {date}",
+      "maturity": "Maturity, {date}",
+      "redemption": "Redemption per 100",
+      "notKnown": "not known"
+    },
+    "legend": {
+      "paid": "paid",
+      "expected": "expected",
+      "unknown": "to be fixed",
+      "maturity": "maturity",
+      "period": "the page's period",
+      "click": "click a tick: highlights its row"
+    },
+    "zeroCoupon": "No coupons: only the redemption at maturity, on {date}.",
+    "empty": "No coupon from {date} on.",
+    "mine": {
+      "title": "Coupon calendar",
+      "form": {
+        "label": "Calendar form",
+        "months": "By month",
+        "bonds": "By bond"
+      },
+      "refNote": "«Next», the days and the 12 months are counted from {date}. The state is what is known today: coupons already collected show as collected.",
+      "collected": "Collected in the period",
+      "notRecordedCount": "{count, plural, one {# not recorded} other {# not recorded}}",
+      "next12": "Expected in the next 12 months, gross",
+      "alreadyCollected": "already collected:",
+      "toBeFixedCount": "{count, plural, one {# coupon still to be fixed} other {# coupons still to be fixed}}",
+      "tableTitle": "Coupons from {date} to maturity",
+      "columns": {
+        "bond": "Bond",
+        "nominal": "Your nominal",
+        "expected": "Expected, gross",
+        "collected": "Collected"
+      },
+      "net": "net",
+      "state": {
+        "collected": "collected",
+        "notRecorded": "not recorded",
+        "expected": "expected",
+        "dateOnly": "date only"
+      },
+      "legend": {
+        "collected": "collected",
+        "expected": "expected",
+        "unknown": "a coupon still to be fixed",
+        "notRecorded": "not recorded",
+        "held": "while you hold it",
+        "clickMonth": "click a month: its rows are highlighted",
+        "clickTick": "click a tick: its row is highlighted"
+      },
+      "tip": {
+        "collected": "Collected",
+        "expected": "Expected",
+        "toBeFixed": "To be fixed",
+        "otherCurrencies": "From other currencies: {collected} collected, {expected} expected",
+        "heldFrom": "Yours from {from}",
+        "heldSpan": "Yours from {from} to {to}",
+        "nominal": "Nominal",
+        "notHeld": "not yours on that day"
+      },
+      "without": "no calendar; missing: {missing}",
+      "amountsMissing": "your amounts can't be counted; missing: {missing}",
+      "nominalVoice": "the quantity as a nominal",
+      "profileLink": "Open the profile",
+      "unmatched": "{count, plural, one {# interest income found no coupon} other {# interest incomes found no coupon}}",
+      "fxMissing": "Exchange rates missing for {pairs}: the coupons that need them are left out of the totals."
+    }
+  }
+}

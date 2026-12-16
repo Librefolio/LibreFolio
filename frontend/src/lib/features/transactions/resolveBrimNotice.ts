@@ -30,7 +30,7 @@ type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => strin
  * The figures of a notice, by the NAME of their param (66 IMP-AMT): a plugin sends them as plain decimals
  * (`"5.000000"`), and the wording used to show them so. Written by the shared `formatMessageFigures`
  * (`utils/currency/messageFigures`), never read from a value's look:
- *   - an amount in the context's `currency` (`amount`, `cash`, `charges`, `nominale`, `delta`): money, `personal`;
+ *   - an amount in the context's `currency` (`amount`, `cash`, `charges`, `nominale`, `delta`, `delta_abs`): money, `personal`;
  *   - a unit price in `currency` (`price`): `public`;
  *   - units of an asset (`quantity`, `added_quantity`): the locale number, never masked (the transactions are
  *     visible under privacy).
@@ -43,14 +43,15 @@ const BRIM_FIGURES: MessageFigures = {
     charges: {kind: 'money', currency: 'currency'},
     nominale: {kind: 'money', currency: 'currency'},
     delta: {kind: 'money', currency: 'currency'},
+    delta_abs: {kind: 'money', currency: 'currency'},
     price: {kind: 'price', currency: 'currency'},
     quantity: {kind: 'quantity'},
     added_quantity: {kind: 'quantity'},
 };
 
 /**
- * A money figure of a todo, shown on its own: written with its ISO currency, a non-ISO one (a crypto ticker) after the
- * number, masked under privacy; null without a plain decimal or a currency.
+ * A money figure of a todo, shown on its own: every digit, with its currency (a crypto ticker too, DF-8h-5b); a code of
+ * another shape after the number; masked under privacy; null without a plain decimal or a currency.
  */
 export function formatBrimMoney(value: unknown, currency: unknown): string | null {
     return formatMoneyFigureAnyCurrency(value, currency);

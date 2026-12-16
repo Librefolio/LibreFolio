@@ -6,9 +6,8 @@
  *   - `reward_without_units` rides its money as `amount` + `currency` in the context, so `brimNoticeValues` formats it as
  *     money and the wizard hides it under privacy; the currency stays. The amount's digits are in the text with privacy off
  *     and gone with it on, the placeholder is there;
- *   - `crypto_fee_as_adjustment` names no amount: its currency is a crypto ticker, and the money figure takes a three-letter
- *     ticker for an ISO code and writes two decimals (0.0001234 BTC would read «0.00 BTC»). The wording keeps the row and the
- *     ticker; the figure is on the row it names.
+ *   - `crypto_fee_as_adjustment` names its fee (DF-8h-5b): every digit, in the crypto ticker it was paid in, masked under
+ *     privacy with the ticker kept.
  * Proved on the real wordings of the catalogue source (never frozen here).
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`, in the Vitest list of `front_utility_unit` (action `core-unit`).
@@ -76,11 +75,25 @@ describe('crypto_fee_as_adjustment', () => {
         expect(resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t)).not.toBe('plugin fallback text');
     });
 
-    it.each([false, true])('writes no figure of the fee, privacy %s, and keeps the ticker', (privacy) => {
-        setPrivacyEnabled(privacy);
+    it('shows the fee, every digit, with its ticker (DF-8h-5b)', () => {
+        const shown = resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t);
+        expect(shown).toContain('0.0001234');
+        expect(shown).not.toContain('0.00 ');
+        expect(shown).toContain('BTC');
+    });
+
+    it.each(['en', 'it', 'fr', 'es'])('the %s wording names the fee as {amount}, and no {currency} after it', (lang) => {
+        const source = JSON.parse(readFileSync(new URL(`./import/i18n/${lang}.json`, import.meta.url), 'utf8'));
+        const text = String(source?.importWizard?.brimNotice?.crypto_fee_as_adjustment ?? '');
+        expect(text).toContain('{amount}');
+        expect(text).not.toContain('{currency}');
+    });
+
+    it('hides the fee under privacy and keeps its ticker', () => {
+        setPrivacyEnabled(true);
         const shown = resolveBrimNoticeMessage(notice('crypto_fee_as_adjustment', context), t);
         expect(shown).not.toContain('0.0001234');
-        expect(shown).not.toContain('0.00 ');
+        expect(shown).toContain(PRIVACY_PLACEHOLDER);
         expect(shown).toContain('BTC');
     });
 });
@@ -150,7 +163,7 @@ describe('ca_account_trade_unresolved names the security and its candidates wher
 describe('the bundled-amount comments (picked by comment_code) follow privacy', () => {
     const todo = {
         reasonCode: 'ca_account_trade_bundled_amount',
-        context: {causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '1234.56', nominale: '1000', delta: '-234.56', currency: 'EUR', nominale_row: 7},
+        context: {causale: 'PROBE', row: 3, name: 'Probe Bond', isin: 'IT0000000000', cash: '1234.56', nominale: '1000', delta: '-234.56', delta_abs: '234.56', currency: 'EUR', nominale_row: 7},
         evidence: [{title: 'Riga di acquisto', headers: [], rows: [], comment: 'plugin text', comment_code: 'bundled_buy_difference'}],
     } as unknown as Parameters<typeof resolveBrimTodoEvidence>[0];
 
@@ -158,6 +171,13 @@ describe('the bundled-amount comments (picked by comment_code) follow privacy', 
         const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
         expect(comment).toContain('1,234.56');
         expect(comment).toContain('row 7');
+    });
+
+    it('writes the difference without a sign, as money', () => {
+        const comment = String(resolveBrimTodoEvidence(todo, t)[0].comment);
+        expect(comment).toContain('234.56');
+        expect(comment).not.toContain('-234.56');
+        expect(comment).not.toContain('delta_abs');
     });
 
     it('hides them with privacy on, and keeps the row number', () => {

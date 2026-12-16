@@ -168,10 +168,17 @@ point **moves to the eve `E` of the first covered day** and its cash is worked o
 - A securities row dated on `E` is a [row with no account export](#outcomes) unless an account file declares a period
   that contains `E`.
 
-!!! info "A known limit"
+!!! info "A pair that straddles the opening"
 
-    A pair dated by its securities row **before** `E` and booked by the bank **after** it sits on the ledger before the
-    correction does: its cash is negative until `E`. Every opening has this limit, the stated one too.
+    A pair dated by its securities row **before** the opening and booked by the bank **after** it sits on the ledger before the
+    correction does, so the cash (or the title, for a sale) would be negative until the correction. The opening, the stated one
+    and the computed one, therefore moves back to the **oldest securities date of those pairs** (`_opening_day`): same balance,
+    in flight counted on the new day, positions up to and including it. The pairs recorded after the new day are ordinary rows
+    after the opening. Nothing moves when an account row falls between the two days (the stated balance is not the one of the
+    earlier day).
+
+    The correction of a **hole** moves the same way (a pair purchased in the hole, paid after it), with one more condition: the
+    new day must be after the last day the previous account file covers (its closing balance is a verification), else nothing moves.
 
 ---
 

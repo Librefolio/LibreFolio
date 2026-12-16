@@ -126,6 +126,14 @@ describe('formatTxQuantityHtml — compact in the table, whole in the copies (DF
         expect(formatTxQuantityHtml(qty)).toBe('—');
     });
 
+    it('DF-8h-4b: aligned to its column, a quantity of 1 or more pads to the column’s decimals; under 1 keeps its own', async () => {
+        await uiLanguage('en');
+        const aligned = formatTxQuantityHtml as unknown as (qty: string, opts: {alignTo?: number}) => string;
+        expect(aligned('10', {alignTo: 1})).toBe('<span class="tx-quantity">+10.0</span> 📈');
+        expect(aligned('-3', {alignTo: 2})).toBe('<span class="tx-quantity">-3.00</span> 📉');
+        expect(aligned('0.5', {alignTo: 2})).toBe('<span class="tx-quantity">+0.5</span> 📈');
+    });
+
     it('Italian UI: the compact and the whole value in Italian notation', async () => {
         await uiLanguage('it');
         expect(formatTxQuantityHtml('-12345.678')).toBe(`<span class="tx-quantity" data-copy-text="-${intlExact('it', '12345.678')}">-${intlExact('it', '12345.68')}</span> 📉`);

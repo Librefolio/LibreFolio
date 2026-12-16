@@ -9,8 +9,8 @@ authenticated user.
 
 | Route | Request → response | Notes |
 |---|---|---|
-| `GET /catalog` | → `RiskCatalogResponse` | One `RiskCatalogDefinition` per analytic, sorted by code: i18n keys, output kind, scopes, modes, `parameters_schema`, `min_observations`, `algorithm_version`. |
-| `GET /scenario-catalog` | → `RiskScenarioCatalogResponse` | Typed scenarios and geography groups. |
+| `GET /catalog` | → `RiskCatalogResponse` | One `RiskCatalogDefinition` per analytic, sorted by code: its code, scopes and modes. The rest of the declaration (i18n keys, output kind, `parameters_schema`, `min_observations`, `algorithm_version`) stays on the server. |
+| `GET /scenario-catalog` | → `RiskScenarioCatalogResponse` | Typed scenarios (name, description, defaults) and geography groups (id, name). Their file names, limits, editable flags, tags and the load status stay on the server, which applies the limits itself. |
 | `POST /query` | `RiskQueryRequest` → `RiskQueryResponse` | One result per requested analytic, in request order. |
 | `POST /eligibility` | `RiskEligibilityRequest` → `RiskEligibilityResponse` | 1 to 500 asset ids, a period and a target currency. |
 
@@ -64,8 +64,9 @@ in its translation catalogue, generated from its sources (see
 
 ### ⚠️ Warnings
 
-A `RiskWarning` has a stable `code`, an English `message`, `details`, `degrades_result` (default
-`true`) and a translatable `message_i18n_key` (pattern `risk.warnings.*`) with `message_params`.
+A `RiskWarning` has a stable `code`, an English `message`, `details` and a translatable
+`message_i18n_key` (pattern `risk.warnings.*`) with `message_params`. Its `degrades_result` (default
+`true`) stays on the server: it decides the result's status, `ok` or `partial`.
 
 - For every warning whose `details` carry `asset_ids` (or a single `asset_id`), the service adds
   the display names as `names` and their `count` to the parameters.

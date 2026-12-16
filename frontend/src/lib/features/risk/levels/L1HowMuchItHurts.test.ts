@@ -36,8 +36,8 @@ function ok(analyticCode: string, output: Record<string, unknown>, instanceId = 
 const VAR_BASE = {kind: 'var_cvar', confidence_level: 0.95, horizon_observations: 1, observations: 60, value_at_risk: 0.021, conditional_value_at_risk: 0.031};
 
 const RESULTS: RiskAnalyticResult[] = [
-    ok('historical_var', {...VAR_BASE, horizon_days: 1}, DAILY_VAR_INSTANCE),
-    ok('historical_var', {...VAR_BASE, horizon_days: 30, conditional_value_at_risk: 0.094, worst_horizon: {compounded_return: -0.121, start_date: '2023-11-14', end_date: '2023-12-14'}}, MONTHLY_VAR_INSTANCE),
+    ok('historical_var', {...VAR_BASE}, DAILY_VAR_INSTANCE),
+    ok('historical_var', {...VAR_BASE, conditional_value_at_risk: 0.094, worst_horizon: {compounded_return: -0.121, start_date: '2023-11-14', end_date: '2023-12-14'}}, MONTHLY_VAR_INSTANCE),
     ok('historical_kpi', {worst_realization: -0.038, worst_realization_date: '2023-11-21', drawdown_confidence_level: 0.95, drawdown_at_risk: -0.04, conditional_drawdown_at_risk: -0.06, ulcer_index: 0.0179}),
     ok('drawdown_summary', {
         maximum_drawdown: -0.087,
@@ -112,6 +112,23 @@ describe('L1HowMuchItHurts — one shape for every loss card', () => {
         for (const id of ['risk-l1-worst-realization-date', 'risk-l1-period-month', 'risk-l1-period-worst', 'risk-l1-current-since']) expect(value(id)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     });
 
+    it('names the day a recovered worst fall got back to its peak, and has no such row while it is open (CF-6b)', () => {
+        const summary = RESULTS[3].output as Record<string, unknown>;
+        mount([...RESULTS.slice(0, 3), ok('drawdown_summary', {...summary, maximum_drawdown_recovery_status: 'recovered', maximum_drawdown_recovery_date: '2024-01-19'})]);
+
+        expect(value('risk-l1-recovered-worst')).toBe(formatDay('2024-01-19'));
+        expect(value('risk-l1-recovered-worst')).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    });
+
+    it('has no recovery row for a worst fall still open', () => {
+        const summary = RESULTS[3].output as Record<string, unknown>;
+        mount([...RESULTS.slice(0, 3), ok('drawdown_summary', {...summary, maximum_drawdown_recovery_status: 'open', maximum_drawdown_recovery_date: null})]);
+
+        // Presence first: the worst card is drawn with its period, so the absence below is about the row alone.
+        expect(screen.getByTestId('risk-l1-period-worst')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-l1-recovered-worst')).toBeNull();
+    });
+
     it('says how long the fall lasted as a number of days', () => {
         mount();
 
@@ -119,7 +136,7 @@ describe('L1HowMuchItHurts — one shape for every loss card', () => {
     });
 
     it('has no row for what the payload does not carry, and no row for the day’s period (the day has its date)', () => {
-        mount([RESULTS[0], ok('historical_var', {...VAR_BASE, horizon_days: 30}, MONTHLY_VAR_INSTANCE), RESULTS[3]]);
+        mount([RESULTS[0], ok('historical_var', {...VAR_BASE}, MONTHLY_VAR_INSTANCE), RESULTS[3]]);
 
         expect(screen.queryByTestId('risk-l1-worst-month')).toBeNull();
         expect(screen.queryByTestId('risk-l1-period-month')).toBeNull();

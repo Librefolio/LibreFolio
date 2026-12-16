@@ -12,7 +12,7 @@
     import {buildHypotheticalShockParameters, type RiskScenarioDimension} from '$lib/features/risk/riskRequest';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 
-    import {amountOnValue, formatCurrencyAmount, stressImpactDimension} from '../../riskAnalysisHelpers';
+    import {amountOnValue, compactCurrencyAmountCopy, formatCompactCurrencyAmount, formatCurrencyAmount, stressImpactDimension} from '../../riskAnalysisHelpers';
     import {geographyGroupNamer, stressBucketLabel} from '../../stressBucketLabel';
     import TornadoChart from './TornadoChart.svelte';
     import {shockOptions, shockScenario, tornadoRows, unconfiguredBuckets, type TornadoRow} from './scenarioHelpers';
@@ -69,6 +69,8 @@
     let showDetail = $state(false);
 
     let options = $derived(shockOptions(controller.scenarioCatalog, $currentLanguage).filter((option) => !withoutTypeShock || shockScenario(controller.scenarioCatalog, option.value)?.dimension !== 'asset_class'));
+    /** The chosen scenario's description (CF-6b), or empty before a choice or for one the catalogue leaves unexplained. */
+    let chosenDescription = $derived(options.find((option) => option.value === presetId)?.description ?? '');
     let result = $derived(controller.stressResult);
     let output = $derived(riskOutput(result, schemas.RiskStressOutput));
     let scopeKind = $derived(singleValue(riskMetadata(result)?.scope) ?? '');
@@ -147,7 +149,12 @@
     }
 
     function rowAmount(row: TornadoRow): string {
-        return !showMoney || row.amount === null ? '' : formatCurrencyAmount(String(row.amount), currency);
+        // DF-8h-5: a table, compact; the whole value goes to the copy (`rowAmountCopy`).
+        return !showMoney || row.amount === null ? '' : formatCompactCurrencyAmount(String(row.amount), currency);
+    }
+
+    function rowAmountCopy(row: TornadoRow): string | null {
+        return !showMoney || row.amount === null ? null : compactCurrencyAmountCopy(String(row.amount), currency);
     }
 </script>
 
@@ -157,6 +164,10 @@
             <Button label={option.label} pill size="sm" compact pressed={presetId === option.value} onclick={() => choose(option.value)} disabled={controller.stressLoading} data-testid="risk-shock-preset" data-preset-id={option.value} data-selected={presetId === option.value} />
         {/each}
     </div>
+    {#if chosenDescription}
+        <!-- CF-6b: what the chosen scenario is about, in the reader's language; nothing before a choice. -->
+        <p class="text-xs text-lf-muted" data-testid="risk-shock-preset-description">{chosenDescription}</p>
+    {/if}
 
     {#if buckets.length > 0}
         <Button label={$t(showDetail ? 'risk.levels.l4.shockHideDetail' : 'risk.levels.l4.shockShowDetail')} icon={SlidersHorizontal} variant="ghost" size="sm" compact expanded={showDetail} onclick={() => (showDetail = !showDetail)} data-testid="risk-shock-detail-toggle" />
@@ -194,7 +205,7 @@
                 },
             })}
         </p>
-        <TornadoChart {rows} label={rowLabel} {nameHeader} amount={rowAmount} testId="risk-shock-tornado" />
+        <TornadoChart {rows} label={rowLabel} {nameHeader} amount={rowAmount} amountCopy={rowAmountCopy} testId="risk-shock-tornado" />
         {#if unconfigured.length > 0}
             <!-- A held class the scenario does not name is shocked by zero: the total counts it as untouched. -->
             <p class="text-xs text-lf-warning" data-testid="risk-shock-unconfigured" data-buckets={unconfigured.join(',')}>

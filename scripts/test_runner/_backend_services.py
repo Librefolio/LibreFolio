@@ -1660,6 +1660,16 @@ def services_transfer_cost_estimate(verbose: bool = False, test_names: list = No
     return engine_ok and grace_ok
 
 
+def services_fifo_income_after_close(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that a cash income paid after its broker's position closed goes to the lots of the last day held, within 90 days."""
+    print_section("Services: FIFO Income After Close")
+    print_info("Testing: backend/app/services/financial_math/fifo/eligibility.py (income_cutoff), economics.py (_cash_income_cutoff)")
+    print_info("Tests: lots of the last day held, by the method; units in transit; 90 days in, 91 orphan; linked charges and the free TAX of its day follow it; a FEE, a REWARD and a broker that never held unchanged")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial/test_fifo_income_after_close.py", test_names)
+    return run_command(cmd, "FIFO income after close tests", verbose=verbose)
+
+
 def services_fifo_reward_linked_charge(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a FEE or TAX linked to a REWARD, or a free TAX on its day, goes where the reward's income goes, in both views (IP-7b, IP-7c)."""
     print_section("Services: FIFO Reward Linked Charge (IP-7b, IP-7c)")
@@ -4328,6 +4338,18 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioCalculationEngine and PortfolioService on private SQLite files under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "fifo-income-after-close",
+        services_fifo_income_after_close,
+        name="FIFO Income After Close",
+        desc="A DIVIDEND or INTEREST paid when its broker held no lot the day before goes to the lots it held at the end of the last day it held any (ASSET_INCOME_LAST_HOLDINGS), by quantity and by the method (FIFO, LIFO), in both reward views, units in transit counting for the broker they left, when the payment is at most 90 days after that day; at 91 days orphan with ASSET_INCOME_NO_ELIGIBLE_LOTS. The charges linked to it and a free TAX of its day or the day after follow it. Unchanged: lots held the day before, a broker that never held the asset, a lot opened and closed within one day, a free FEE or TAX with no income, a REWARD (its own lot)",
+        # The file sits in test_financial/, which roi-fifo-utils runs whole: the derived "all"
+        # skips this action so that the file runs once there.
+        in_all=False,
+        # PURE: run_fifo_lot_engine on hand-written inputs; no DB, no server, no network.
         isolation="pure",
     )
     add_test(

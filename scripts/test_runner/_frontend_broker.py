@@ -36,6 +36,7 @@ def front_broker_unit(verbose: bool = False, ui: bool = False, headed: bool = Fa
         "src/lib/features/brokers/lots/UnifiedLotsTable.rewardGroup.test.ts",
         "src/lib/features/brokers/lots/UnifiedLotsTable.rewardEntries.test.ts",
         "src/lib/features/brokers/lots/UnifiedLotsTable.quoteBase.test.ts",
+        "src/lib/features/brokers/lots/UnifiedLotsTable.alignDecimals.test.ts",
     ]
     print(f"\n{Colors.BLUE}Running: Broker Vitest unit tests{Colors.NC}")
     print(f"Command:\n└─▶ $ cd frontend && {' '.join(cmd)}")

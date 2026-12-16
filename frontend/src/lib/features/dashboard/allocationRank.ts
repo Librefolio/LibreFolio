@@ -9,10 +9,12 @@
  * @module lib/features/dashboard/allocationRank
  */
 
+import {sumOf} from '$lib/utils/core/sumOf';
+
 /** Each name's average weight over `rows` (0 where a row lacks it), and the names by that weight, the heaviest first. */
 export function rankByAverageWeight(names: readonly string[], rows: ReadonlyArray<Readonly<Record<string, number>>>): {avgWeights: Record<string, number>; sortedNames: string[]} {
     const avgWeights: Record<string, number> = {};
-    for (const name of names) avgWeights[name] = rows.length > 0 ? rows.reduce((sum, row) => sum + (row[name] ?? 0), 0) / rows.length : 0;
+    for (const name of names) avgWeights[name] = rows.length > 0 ? sumOf(rows, (row) => row[name] ?? 0) / rows.length : 0;
     const sortedNames = [...names].sort((left, right) => (avgWeights[right] ?? 0) - (avgWeights[left] ?? 0));
     return {avgWeights, sortedNames};
 }

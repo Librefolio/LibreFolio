@@ -20,7 +20,7 @@ import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {maskable, shouldMaskAmount, type AmountSensitivity} from '$lib/utils/privacy/maskable';
 import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
-import {compactDecimalParts, compactDecimalText, localeDecimalText, padDecimalFraction} from '$lib/utils/core/formatFixed';
+import {compactDecimalParts, compactDecimalText, floatDecimalText, localeDecimalText, padDecimalFraction} from '$lib/utils/core/formatFixed';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 
 /**
@@ -87,17 +87,7 @@ export function formatCurrencyAmountHtml(amount: number, code: string, opts: Cur
 /** A number already written (and masked) followed by its currency as HTML; `copyText`, when given, is what «Copy cell»
  *  and «Copy row» copy instead of the number shown (`rowCopyText.ts`). */
 function htmlWithCurrency(formatted: string, code: string, copyText: string | null): string {
-    const info = getCurrencyInfo(code);
-    const symbol = info.symbol ?? '';
-    const hasRealSymbol = symbol !== '' && symbol !== code;
-    const flagHtml = info.flag_emoji && info.flag_emoji !== '🏳️' ? `<span class="emoji-flag">${info.flag_emoji}</span>` : '';
-    const codeHtml = `<span class="currency-code">${escapeHtml(code)}</span>`;
-    let suffixHtml: string;
-    if (hasRealSymbol) {
-        suffixHtml = `<span class="currency-symbol">${escapeHtml(symbol)}</span> ${flagHtml} ${codeHtml}`;
-    } else {
-        suffixHtml = `${flagHtml} ${codeHtml}`;
-    }
+    const suffixHtml = formatCurrencyCodeHtml(code);
     const copyAttribute = copyText === null ? '' : ` data-copy-text="${escapeHtml(copyText)}"`;
     return `<span class="currency-amount"${copyAttribute}>${escapeHtml(formatted)}</span> ${suffixHtml}`;
 }
@@ -129,7 +119,8 @@ function signOf(stripped: string): -1 | 0 | 1 {
 /** The compact number of `text` (sign, magnitude) and, when it shows fewer digits than the value has, the whole value
  *  written the same way — never while privacy masks it; null for a text that is no decimal. */
 function compactParts(text: string, opts: CurrencyAmountFormatOptions): {shown: string; whole: string | null} | null {
-    const parts = compactDecimalParts(text, {minFraction: 2, locale: opts.locale ?? uiLocale()});
+    // The minimum decimals: 2 for an amount, fewer for a column that lines up its numbers (DF-8h-4b).
+    const parts = compactDecimalParts(text, {minFraction: opts.minFraction ?? 2, locale: opts.locale ?? uiLocale()});
     const counts = decimalDigitCounts(text.trim());
     if (parts === null || counts === null) return null;
     const sign = signOf(counts.stripped);
@@ -154,7 +145,8 @@ export function formatCompactCurrencyAmountHtml(text: string, code: string, opts
 function exactNumber(text: string, opts: CurrencyAmountFormatOptions): string | null {
     const counts = decimalDigitCounts(text.trim());
     if (counts === null) return null;
-    const magnitude = padDecimalFraction(counts.stripped.replace(/^-/, ''), 2);
+    // Every digit, padded to `minFraction` (2 for money; 0 for a large public figure that shows none, DF-8h-2).
+    const magnitude = padDecimalFraction(counts.stripped.replace(/^-/, ''), opts.minFraction ?? 2);
     return signedLocaleNumber(localeDecimalText(magnitude, opts.locale ?? uiLocale()), signOf(counts.stripped), opts);
 }
 
@@ -168,10 +160,47 @@ export function formatExactCurrencyAmountHtml(text: string, code: string, opts: 
     return shown === null ? formatCurrencyAmountHtml(Number(text), code, opts) : htmlWithCurrency(shown, code, null);
 }
 
+/**
+ * The whole value of an amount, every digit, signed and written in the locale, for the `data-copy-text` of a cell that
+ * draws a number of its own (an animated `TweenedCell`, DF-8h-0): «Copy cell» and «Copy row» then copy the value, never
+ * a frame of the animation nor its rounding. Null while privacy masks the amount — the copy would give it away — and for
+ * a text that is no decimal.
+ */
+export function exactAmountCopyText(text: string, opts: CurrencyAmountFormatOptions = {}): string | null {
+    if (shouldMaskAmount(opts.sensitivity)) return null;
+    return exactNumber(text, opts);
+}
+
 /** `formatExactCurrencyAmountHtml` as plain text. */
 export function formatExactCurrencyAmountPlain(text: string, code: string, opts: CurrencyAmountFormatOptions = {}): string {
     const shown = exactNumber(text, opts);
     return shown === null ? formatCurrencyAmountPlain(Number(text), code, opts) : plainWithCurrency(shown, code);
+}
+
+/**
+ * The compact number of an amount alone, sign and magnitude, masked under privacy: for a cell that draws its currency
+ * apart (`TweenedCell` with `currency`, DF-8h-3/5). Null for a text that is no decimal.
+ */
+export function formatCompactCurrencyAmountNumber(text: string, opts: CurrencyAmountFormatOptions = {}): string | null {
+    return compactParts(text, opts)?.shown ?? null;
+}
+
+/**
+ * The whole value of an amount whose compact form drops digits — what «Copy cell» and «Copy row» take (DF-8h-3/5); null
+ * when the compact form is the whole value, while privacy masks it, or for a text that is no decimal.
+ */
+export function compactAmountCopyText(text: string, opts: CurrencyAmountFormatOptions = {}): string | null {
+    return compactParts(text, opts)?.whole ?? null;
+}
+
+/**
+ * `formatExactCurrencyAmountPlain` for an amount that arrives as a double (DF-8h-5): its shortest decimal text
+ * (`floatDecimalText`), every digit it holds, never an exponent nor a float's noise — for a tooltip, a paragraph, a
+ * detail.
+ */
+export function formatExactCurrencyAmountPlainOf(value: number, code: string, opts: CurrencyAmountFormatOptions = {}): string {
+    const text = floatDecimalText(value);
+    return text === null ? formatCurrencyAmountPlain(value, code, opts) : formatExactCurrencyAmountPlain(text, code, opts);
 }
 
 /** `formatCompactCurrencyAmountHtml` as plain text, for a tooltip or a list: the compact number and its currency. */
@@ -192,10 +221,8 @@ export function formatCurrencyCodeHtml(code: string): string {
     const hasRealSymbol = symbol !== '' && symbol !== code;
     const flagHtml = info.flag_emoji && info.flag_emoji !== '🏳️' ? `<span class="emoji-flag">${info.flag_emoji}</span>` : '';
     const codeHtml = `<span class="currency-code">${escapeHtml(code)}</span>`;
-    if (hasRealSymbol) {
-        return `<span class="currency-symbol">${escapeHtml(symbol)}</span> ${flagHtml} ${codeHtml}`;
-    }
-    return `${flagHtml} ${codeHtml}`;
+    // One space between the parts that are there: a currency with no flag (or no symbol) leaves no doubled space.
+    return [hasRealSymbol ? `<span class="currency-symbol">${escapeHtml(symbol)}</span>` : '', flagHtml, codeHtml].filter(Boolean).join(' ');
 }
 
 /**

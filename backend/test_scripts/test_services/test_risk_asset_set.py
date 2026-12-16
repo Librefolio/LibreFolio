@@ -42,6 +42,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.test_scripts.fixtures.risk.held import held
 from backend.test_scripts.test_db_config import setup_test_database
 
 setup_test_database()
@@ -1617,7 +1618,8 @@ def test_asset_set_outputs_round_trip_through_the_discriminated_union():
 
     for output in outputs:
         payload = output.model_dump(mode="json")
-        restored = TypeAdapter(RiskAnalyticOutput).validate_python(payload)
+        # The backend's own round trip: CF-6a keeps some fields in memory, off the wire.
+        restored = TypeAdapter(RiskAnalyticOutput).validate_python(held(output))
         assert isinstance(restored, expected_classes[output.kind]), payload["kind"]
         assert restored.model_dump(mode="json") == payload
         assert [item.asset_id for item in restored.items] == [item.asset_id for item in output.items]
