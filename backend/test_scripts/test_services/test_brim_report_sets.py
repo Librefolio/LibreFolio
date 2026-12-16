@@ -4237,6 +4237,27 @@ class TestThePreviewSaysWhenAnAccountExportCoversRowsWithNone:
         assert notice.context == {"count": 4, "start": "2025-02-03", "end": "2025-02-28"}
         assert notice.message == "4 rows imported without an account export fall in the period 2025-02-03 \u2013 2025-02-28. Delete this broker's transactions and import all its files again together."
 
+    def test_one_counted_row_reads_in_the_singular(self, set_storage: Path) -> None:
+        """One saved row on 02-05 (inside the first cash file only): the count is 1 and the message says «1 row ... falls», the period that
+        of the first file."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 5), date(2025, 3, 1)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 1, "start": "2025-02-03", "end": "2025-02-14"}
+        assert notice.message == "1 row imported without an account export falls in the period 2025-02-03 \u2013 2025-02-14. Delete this broker's transactions and import all its files again together."
+
+    def test_two_counted_rows_read_in_the_plural(self, set_storage: Path) -> None:
+        """One saved row in each cash file (02-05 and 02-25): the count is 2, the period runs over both files."""
+        custody, early, late = _member(CUSTODY_WIDE, "custody.csv"), _member(CASH_EARLY, "cash-early.csv"), _member(CASH_LATE, "cash-late.csv")
+
+        preview = _preview_with_no_account_dates(_FakeNoAccountProvider(), [custody, early, late], [date(2025, 2, 25), date(2025, 2, 5)])
+
+        (notice,) = _covers(preview)
+        assert notice.context == {"count": 2, "start": "2025-02-03", "end": "2025-02-28"}
+        assert notice.message == "2 rows imported without an account export fall in the period 2025-02-03 \u2013 2025-02-28. Delete this broker's transactions and import all its files again together."
+
     def test_saved_rows_in_the_hole_between_two_cash_files_give_no_warning(self, set_storage: Path) -> None:
         """Re-importing the same set: the rows it left with no account export in the hole between its two cash files are still written
         with none, so the warning would come back every time."""

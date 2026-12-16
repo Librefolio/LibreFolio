@@ -23,6 +23,7 @@
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {decimalDigitCounts, normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
     import {formatCompactCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
+    import {missingPairDays, type WacMissingPair} from './missingPairDays';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
     import {formatCompactDecimal, formatPrice} from '$lib/utils/core/formatFixed';
 
@@ -61,10 +62,7 @@
             original_currency?: string | null;
             fx_rate_used?: string | null;
         }>;
-        missing_pairs: Array<{pair: string; dates: string[]} | string>;
-        asset_price: {code: string; amount: string} | null;
-        asset_price_stale: {actual_rate_date: string; days_back: number} | null;
-        asset_price_missing: boolean;
+        missing_pairs: WacMissingPair[];
     }
 
     // =========================================================================
@@ -102,7 +100,7 @@
         onModeChange?: (mode: 'auto' | 'manual') => void;
         /** External WAC result from parent (validate response or BulkModal).
          *  When non-null and mode is 'auto', this data is displayed directly. */
-        externalResult?: {wac: {code: string; amount: string} | null; qualifying_txs: Array<Record<string, any>>; missing_pairs: Array<{pair: string; dates: string[]} | string>} | null;
+        externalResult?: {wac: {code: string; amount: string} | null; qualifying_txs: Array<Record<string, any>>; missing_pairs: WacMissingPair[]} | null;
         /** Set of TX IDs that are pending (batch-created, not yet committed).
          *  Used to annotate qualifying table rows with pending indicator at render time. */
         pendingTxIds?: Set<number> | null;
@@ -267,9 +265,6 @@
             wac: externalResult.wac,
             qualifying_txs: (externalResult.qualifying_txs as any) ?? [],
             missing_pairs: externalResult.missing_pairs ?? [],
-            asset_price: null,
-            asset_price_stale: null,
-            asset_price_missing: false,
         };
         loading = false;
         if (mode === 'auto' && externalResult.wac) {
@@ -498,11 +493,11 @@
             <ul class="list-disc pl-4 space-y-0.5">
                 {#each previewResult?.missing_pairs ?? [] as mp}
                     {@const pairStr = typeof mp === 'string' ? mp : mp.pair}
-                    {@const dates = typeof mp === 'string' ? [] : (mp.dates ?? [])}
+                    {@const days = missingPairDays(mp)}
                     <li>
                         {@html formatPairSlugHtml(pairStr)} — {$t('transactions.wac.noRateAvailable') || 'no rate available'}
-                        {#if dates.length > 0}
-                            <span class="text-lf-muted">: {dates.join(', ')}</span>
+                        {#if days}
+                            <span class="text-lf-muted">: {days}</span>
                         {/if}
                     </li>
                 {/each}

@@ -29,6 +29,7 @@
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import ProfileChangesPanel from '$lib/features/assets/profile/ProfileChangesPanel.svelte';
     import ProfileClassification from '$lib/features/assets/profile/ProfileClassification.svelte';
+    import ProfileCoupons from '$lib/features/assets/profile/ProfileCoupons.svelte';
     import ProfileDetails from '$lib/features/assets/profile/ProfileDetails.svelte';
     import ProfileHistoryClock from '$lib/features/assets/profile/ProfileHistoryClock.svelte';
     import ProfileKeyFigureCard from '$lib/features/assets/profile/ProfileKeyFigureCard.svelte';
@@ -189,6 +190,10 @@
             <h3 class="mb-3 text-xs font-semibold uppercase tracking-wide text-lf-muted">{$t('assets.profile.tab.details')}</h3>
             <ProfileDetails {groups} {texts} {staleTexts} {isin} {ticker} {otherIdentifiers} {softIdentifiers} {onhistory} />
         </section>
+    {/if}
+    {#if assetType === 'BOND'}
+        <!-- PF-C4: the coupons by the asset's type, not by the period's voices (the calendar reads today's profile) -->
+        <ProfileCoupons {assetId} {period} {refreshKey} {onedit} />
     {/if}
     {#if status !== 'failed'}
         <ProfileChangesPanel {assetId} voices={voicesByKey} {refreshKey} onchanged={() => (forgotten += 1)} />

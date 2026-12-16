@@ -91,3 +91,72 @@
 
     Un autre proxy devant Fly.io, comme Cloudflare : `Fly-Client-IP` contient l’adresse de ce proxy, et non celle du
     visiteur.
+
+---
+
+## 🔒 Gardez le navigateur en HTTPS (HSTS) {: #hsts }
+
+L’en-tête `Strict-Transport-Security` dit au navigateur de n’utiliser que HTTPS pour votre nom d’hôte.
+LibreFolio ne l’envoie pas : définissez-le sur le proxy qui termine le HTTPS. Nous le recommandons.
+
+1. Vérifiez que LibreFolio fonctionne déjà en HTTPS.
+2. Ajoutez l’en-tête avec une valeur courte à essayer, `max-age=300` (cinq minutes).
+3. Quand tout va bien, passez à `max-age=31536000` (un an). N’ajoutez ni `includeSubDomains` ni `preload`.
+
+!!! warning "Cela vaut pour le nom d’hôte, pas pour un port ou un service"
+
+    Le navigateur impose HTTPS à tout ce qui se trouve sous ce nom : tout autre service servi là en HTTP simple, et
+    `http://<name>:6040` lui-même, cessent de répondre. Cela ne vaut pas pour une adresse IP nue.
+
+    Le navigateur retient l’en-tête pendant `max-age`. Pour l’annuler, servez `max-age=0` en HTTPS jusqu’à ce que les
+    navigateurs soient revenus sur le site.
+
+Les lignes ci-dessous portent la valeur d’un an.
+
+=== "Nginx"
+
+    **Dans le bloc `server` HTTPS** du fichier de configuration de Nginx, ajoutez :
+
+    ```nginx
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    ```
+
+    Un `add_header` dans un bloc `location` remplace ceux hérités de `server`. Si votre bloc `location` en a
+    un, répétez cette ligne là aussi.
+
+=== "Caddy"
+
+    **Dans le bloc du site de LibreFolio** du `Caddyfile`, ajoutez :
+
+    ```caddy
+    header Strict-Transport-Security "max-age=31536000"
+    ```
+
+=== "Traefik"
+
+    **Dans les labels Docker de LibreFolio**, créez un middleware d’en-têtes et attachez-le au routeur de LibreFolio :
+
+    ```yaml
+    labels:
+      - "traefik.http.middlewares.librefolio-hsts.headers.stsSeconds=31536000"
+      - "traefik.http.routers.librefolio.middlewares=librefolio-hsts"
+    ```
+
+    Remplacez `librefolio` dans la deuxième ligne par le nom de votre routeur. Si le routeur a déjà des middlewares,
+    listez-les tous là, séparés par des virgules.
+
+    Essayez d’abord `stsSeconds=300`. La documentation de Traefik ne dit pas comment envoyer `max-age=0` : pour annuler,
+    comptez sur l’expiration du `max-age` que les navigateurs ont déjà.
+
+=== "Tailscale Serve/Funnel"
+
+    La documentation de Tailscale ne propose aucun réglage pour les en-têtes de réponse : il n’y a rien à configurer ici.
+
+=== "Fly.io"
+
+    **Dans `fly.toml`**, ajoutez :
+
+    ```toml
+    [http_service.http_options.response.headers]
+      Strict-Transport-Security = "max-age=31536000"
+    ```

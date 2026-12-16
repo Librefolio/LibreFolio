@@ -66,7 +66,6 @@ import ExposureTable from './ExposureTable.svelte';
 
 interface FxProvenance {
     purpose: 'income' | 'wac';
-    requested_date: string;
     rate_date: string;
     from_currency: string;
     to_currency: string;
@@ -78,9 +77,7 @@ interface YieldOnCostProvenance {
     window_start: string;
     window_end: string;
     first_pair_transaction_date: string | null;
-    gross_income_transaction_count: number;
     gross_income_per_unit: {code: string; amount: string} | null;
-    net_zero: boolean;
     fx: FxProvenance[];
     issue_date: string | null;
     issue_pair: string | null;
@@ -120,9 +117,7 @@ function baseProvenance(overrides: Partial<YieldOnCostProvenance> = {}): YieldOn
         window_start: '2025-09-12',
         window_end: '2026-09-11',
         first_pair_transaction_date: '2024-01-01',
-        gross_income_transaction_count: 0,
         gross_income_per_unit: null,
-        net_zero: false,
         fx: [],
         issue_date: null,
         issue_pair: null,
@@ -137,15 +132,12 @@ function availableYieldOnCost(value = '0.025'): YieldOnCostResult {
         value,
         reason: null,
         provenance: baseProvenance({
-            gross_income_transaction_count: 2,
             gross_income_per_unit: {code: 'EUR', amount: netZero ? '0' : '10.000000'},
-            net_zero: netZero,
             fx: netZero
                 ? []
                 : [
                       {
                           purpose: 'income',
-                          requested_date: '2026-06-20',
                           rate_date: '2026-06-18',
                           from_currency: 'CAD',
                           to_currency: 'EUR',
@@ -162,7 +154,6 @@ function noIncomeYieldOnCost(): YieldOnCostResult {
         value: '0',
         reason: null,
         provenance: baseProvenance({
-            gross_income_transaction_count: 0,
             gross_income_per_unit: {code: 'EUR', amount: '0'},
         }),
     };
@@ -174,7 +165,6 @@ function unavailableYieldOnCost(reason: Exclude<YieldOnCostResult['reason'], nul
         value: null,
         reason,
         provenance: baseProvenance({
-            gross_income_transaction_count: 1,
             issue_date: '2026-06-20',
             issue_pair: 'JPY/EUR',
         }),
@@ -416,7 +406,6 @@ describe('ExposureTable — Yield on Cost', () => {
             value: null,
             reason: 'negative_net_income',
             provenance: baseProvenance({
-                gross_income_transaction_count: 2,
                 gross_income_per_unit: {code: 'EUR', amount: '-2'},
             }),
         };
@@ -439,7 +428,6 @@ describe('ExposureTable — Yield on Cost', () => {
     it('deduplicates YOC FX tuples and caps distinct conversion lines with neutral overflow', async () => {
         const duplicateTuple: FxProvenance = {
             purpose: 'income',
-            requested_date: '2026-06-20',
             rate_date: '2026-06-18',
             from_currency: 'CAD',
             to_currency: 'EUR',
@@ -451,12 +439,10 @@ describe('ExposureTable — Yield on Cost', () => {
             {
                 ...duplicateTuple,
                 purpose: 'wac',
-                requested_date: '2026-06-19',
                 days_back: 1,
             },
             {
                 purpose: 'income',
-                requested_date: '2026-06-20',
                 rate_date: '2026-06-18',
                 from_currency: 'JPY',
                 to_currency: 'EUR',
@@ -464,7 +450,6 @@ describe('ExposureTable — Yield on Cost', () => {
             },
             {
                 purpose: 'wac',
-                requested_date: '2026-06-20',
                 rate_date: '2026-06-19',
                 from_currency: 'CAD',
                 to_currency: 'EUR',
@@ -472,7 +457,6 @@ describe('ExposureTable — Yield on Cost', () => {
             },
             {
                 purpose: 'income',
-                requested_date: '2026-06-20',
                 rate_date: '2026-06-20',
                 from_currency: 'EUR',
                 to_currency: 'CAD',
@@ -480,7 +464,6 @@ describe('ExposureTable — Yield on Cost', () => {
             },
             {
                 purpose: 'wac',
-                requested_date: '2026-06-22',
                 rate_date: '2026-06-21',
                 from_currency: 'JPY',
                 to_currency: 'CAD',
@@ -488,7 +471,6 @@ describe('ExposureTable — Yield on Cost', () => {
             },
             {
                 purpose: 'income',
-                requested_date: '2026-06-22',
                 rate_date: '2026-06-22',
                 from_currency: 'EUR',
                 to_currency: 'EUR',
@@ -1274,7 +1256,7 @@ describe('ExposureTable — compact numbers, whole copies (DF-8h)', () => {
     });
     afterEach(() => setPrivacyEnabled(false));
 
-    async function mount(fields: Record<string, string>, others: Array<Record<string, unknown>> = []) {
+    async function mount(fields: Record<string, string>, others: Array<ReturnType<typeof holding>> = []) {
         render(ExposureTable, {holdings: [{...holding(11, 1, {yieldOnCost: noIncomeYieldOnCost()}), ...fields}, ...others], displayCurrency: 'EUR'});
         await waitFor(() => expect(screen.getByTestId('dt-header-pmc')).toBeInTheDocument());
     }

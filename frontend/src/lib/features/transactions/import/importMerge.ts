@@ -172,7 +172,7 @@ export function buildMergedTransactions(parseResults: MergeSourceResult[], broke
                             selectionOrigin: 'automatic',
                             txCount: 0,
                             sourceFiles: [],
-                            notices: ((mapping.notices ?? []) as Array<{kind?: string; reason?: string}>).map((n) => ({kind: String(n.kind ?? ''), reason: String(n.reason ?? '')})),
+                            notices: ((mapping.notices ?? []) as Array<{kind?: string; reason?: string; reason_code?: string | null}>).map((n) => ({kind: String(n.kind ?? ''), reason: String(n.reason ?? ''), ...(n.reason_code ? {reason_code: String(n.reason_code)} : {})})),
                             groupIsins: [],
                             groupSymbols: [],
                             groupNames: [],

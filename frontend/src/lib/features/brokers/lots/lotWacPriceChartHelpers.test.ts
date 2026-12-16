@@ -433,30 +433,30 @@ describe('eventOpeningValue — a BUY’s opening value is the backend’s openi
     // Red on 1255f60b4, on the barrier: the export is missing.
     it('reads a decimal string as its number, zero included', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', opening_value: '1234.56'}), 'V11: the opening_value "1234.56" is the number 1234.56').toBe(1234.56);
+        expect(eventOpeningValue({opening_value: '1234.56'}), 'V11: the opening_value "1234.56" is the number 1234.56').toBe(1234.56);
         // J's edge case (Y12a, U8): a lot opened without cost is worth zero — a value, not a missing one.
-        expect(eventOpeningValue({kind: 'BUY', quantity: '5', unit_price: '0', opening_value: '0'}), 'V11: an opening value of zero is 0, not null').toBe(0);
+        expect(eventOpeningValue({quantity: '5', unit_price: '0', opening_value: '0'}), 'V11: an opening value of zero is 0, not null').toBe(0);
     });
 
     // Red on 1255f60b4, on the barrier. Today the tooltip shows 30 for this event.
     it('takes the backend’s figure where it differs from |quantity| × unit price: 29.97, never 3 × 10 = 30', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10', opening_value: '29.97'}), 'V11: the opening value is the backend’s opening_value, 29.97, not the event’s |quantity| × unit price, 30').toBe(29.97);
+        expect(eventOpeningValue({quantity: '3', unit_price: '10', opening_value: '29.97'}), 'V11: the opening value is the backend’s opening_value, 29.97, not the event’s |quantity| × unit price, 30').toBe(29.97);
     });
 
     // Red on 1255f60b4, on the barrier. Today the tooltip shows 30 for both events: it has their quantity and price.
     it('is null when the backend sends none, null or absent, though quantity and unit price are there', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10', opening_value: null}), 'V11: no conversion at the opening date is no opening value (null, «—»), not a product rebuilt in the browser').toBeNull();
-        expect(eventOpeningValue({kind: 'BUY', quantity: '3', unit_price: '10'}), 'V11: an event without opening_value has no opening value, not |quantity| × unit price').toBeNull();
+        expect(eventOpeningValue({quantity: '3', unit_price: '10', opening_value: null}), 'V11: no conversion at the opening date is no opening value (null, «—»), not a product rebuilt in the browser').toBeNull();
+        expect(eventOpeningValue({quantity: '3', unit_price: '10'}), 'V11: an event without opening_value has no opening value, not |quantity| × unit price').toBeNull();
     });
 
     // Red on 1255f60b4, on the barrier.
     it('is null for a value that is not a finite number', async () => {
         const eventOpeningValue = await loadEventOpeningValue();
-        expect(eventOpeningValue({kind: 'BUY', opening_value: 'n/a'}), 'V11: a non-numeric opening_value is null').toBeNull();
+        expect(eventOpeningValue({opening_value: 'n/a'}), 'V11: a non-numeric opening_value is null').toBeNull();
         // safeDecimal's own guard: the backend's SafeDecimal serialises an overflowed Decimal as "Infinity", which is no amount.
-        expect(eventOpeningValue({kind: 'BUY', opening_value: 'Infinity'}), 'V11: an opening_value of "Infinity" is null, not an amount').toBeNull();
+        expect(eventOpeningValue({opening_value: 'Infinity'}), 'V11: an opening_value of "Infinity" is null, not an amount').toBeNull();
     });
 });
 
@@ -572,10 +572,10 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
     // Red today: marketPriceLine is not a function.
     it('draws one point per date, in date order, whatever order the series arrives in', () => {
         const series: WireMarketPricePoint[] = [
-            {date: '2024-01-10', market_price: '104.25', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2023-12-29', market_price: '101', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-01-02', market_price: '103.5', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2023-12-31', market_price: '102.125', currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-01-10', market_price: '104.25', currency: 'EUR', estimated: false},
+            {date: '2023-12-29', market_price: '101', currency: 'EUR', estimated: false},
+            {date: '2024-01-02', market_price: '103.5', currency: 'EUR', estimated: false},
+            {date: '2023-12-31', market_price: '102.125', currency: 'EUR', estimated: false},
         ];
         expect(marketPriceLine(series), 'Y-30: the line is the series in date order, one point per date, each price read as its number').toEqual([
             {date: '2023-12-29', value: 101, estimated: false, changeRatio: null},
@@ -588,8 +588,8 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
     // Red today: marketPriceLine is not a function.
     it('marks a point estimated only when the series says true: false, null and an absent flag are a real quote', () => {
         const series: WireMarketPricePoint[] = [
-            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: true, changeRatio: null},
-            {date: '2024-03-02', market_price: '102', currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: true},
+            {date: '2024-03-02', market_price: '102', currency: 'EUR', estimated: false},
             {date: '2024-03-03', market_price: '103', currency: 'EUR', estimated: null},
             {date: '2024-03-04', market_price: '104', currency: 'EUR'},
         ];
@@ -604,14 +604,14 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
     // Red today: marketPriceLine is not a function.
     it('keeps a day whose price is absent or not a finite number, valued null: a gap in the line, not a dropped day', () => {
         const series: WireMarketPricePoint[] = [
-            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-03-02', market_price: 'n/a', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-03-03', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-03-04', market_price: null, currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false},
+            {date: '2024-03-02', market_price: 'n/a', currency: 'EUR', estimated: false},
+            {date: '2024-03-03', currency: 'EUR', estimated: false},
+            {date: '2024-03-04', market_price: null, currency: 'EUR', estimated: false},
             // safeDecimal's own guard: the backend's SafeDecimal serialises an overflowed Decimal as "Infinity", which is no price.
-            {date: '2024-03-05', market_price: 'Infinity', currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-03-05', market_price: 'Infinity', currency: 'EUR', estimated: false},
             // A price of zero is a price: a value of the line, not a gap.
-            {date: '2024-03-06', market_price: '0', currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-03-06', market_price: '0', currency: 'EUR', estimated: false},
         ];
         expect(marketPriceLine(series), 'Y-30: a day without a readable price keeps its date, valued null; zero stays a value').toEqual([
             {date: '2024-03-01', value: 101, estimated: false, changeRatio: null},
@@ -626,17 +626,17 @@ describe('marketPriceLine — the market price line is the asset’s market_pric
     // Red today: marketPriceLine is not a function.
     it('keeps the first point of a repeated date', () => {
         const series: WireMarketPricePoint[] = [
-            {date: '2024-03-02', market_price: '102', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false, changeRatio: null},
-            {date: '2024-03-02', market_price: '109', currency: 'EUR', estimated: true, changeRatio: null},
+            {date: '2024-03-02', market_price: '102', currency: 'EUR', estimated: false},
+            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false},
+            {date: '2024-03-02', market_price: '109', currency: 'EUR', estimated: true},
         ];
         expect(marketPriceLine(series), 'Y-30: 2024-03-02 is drawn once, with its first point (102, a real quote), not the later one (109, estimated)').toEqual([
             {date: '2024-03-01', value: 101, estimated: false, changeRatio: null},
             {date: '2024-03-02', value: 102, estimated: false, changeRatio: null},
         ]);
         const unreadableFirst: WireMarketPricePoint[] = [
-            {date: '2024-03-01', market_price: 'n/a', currency: 'EUR', estimated: true, changeRatio: null},
-            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false, changeRatio: null},
+            {date: '2024-03-01', market_price: 'n/a', currency: 'EUR', estimated: true},
+            {date: '2024-03-01', market_price: '101', currency: 'EUR', estimated: false},
         ];
         expect(marketPriceLine(unreadableFirst), 'Y-30: the first point is kept even without a readable price: the per-lot union’s preference for a later value is gone').toEqual([{date: '2024-03-01', value: null, estimated: true, changeRatio: null}]);
     });

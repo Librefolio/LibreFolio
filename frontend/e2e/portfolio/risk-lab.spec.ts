@@ -2544,8 +2544,12 @@ const paidTable = (page: Page) => page.getByTestId('risk-asset-set-l3-table');
 /** The four value cells every L3° table draws, in their order; a benchmark adds beta and correlation after them. */
 const L3_CELLS = ['volatility', 'expectedReturn', 'sortino', 'sharpe'] as const;
 
-/** The two a benchmark adds, in their order: drawn only while one applies, blank in the reference's own row when it is one of the selected (D371). */
-const L3_BENCHMARK_CELLS = ['beta', 'correlation'] as const;
+/**
+ * The five a benchmark adds, in their order — beta and correlation, then (CF-6b) the difference over the period, the
+ * tracking error and the information ratio: drawn only while one applies, blank in the reference's own row when it is
+ * one of the selected (D371).
+ */
+const L3_BENCHMARK_CELLS = ['beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio'] as const;
 
 /**
  * The selector of L3°'s asset rows: scoped to `tbody`, since the header row carries no asset, and
@@ -6076,7 +6080,7 @@ test.describe('Asset Global risk laboratory', () => {
         await expectComparisonWith(page, requests, selection, reference);
         await expectLossWithoutComparison(page, requests, selection);
 
-        // Its own row is measured like the others but for beta and correlation: two dashes, flagged as the reference's, each with a tooltip of its own.
+        // Its own row is measured like the others but for what is measured against the benchmark: dashes, flagged as the reference's, each with a tooltip of its own.
         for (const cell of L3_CELLS) {
             await expect(paidCell(page, reference, cell), `the reference is measured like the others: its own ${cell} must be a figure`).toHaveAttribute('data-measured', 'true');
         }
@@ -6099,7 +6103,7 @@ test.describe('Asset Global risk laboratory', () => {
         // Its own row opens the table, and none is added for it: it is one of the assets (D371).
         await expectBenchmarkRowFirst(page, selection, reference);
 
-        // The two dashes explain themselves — last, so an open tooltip covers nothing read above, and
+        // The dashes explain themselves — last, so an open tooltip covers nothing read above, and
         // each from a clean slate: the pointer first rests on the reference's own volatility, a figure
         // with no tooltip to open, so the explanation that opens next is the dash's. A resting place in
         // the dashes' own row, because a cell's help opens above or below its row: the one left open by

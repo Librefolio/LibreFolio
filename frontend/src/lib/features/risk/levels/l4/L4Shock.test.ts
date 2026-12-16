@@ -767,6 +767,21 @@ describe('L4Shock — the harness itself', () => {
 // The rows
 // ---------------------------------------------------------------------------
 
+describe('L4Shock — the chosen scenario says what it is about (CF-6b)', () => {
+    it('has no description before a choice, and the chosen scenario’s own once one is made', async () => {
+        const controller = mount();
+        await controller.loadScenarioCatalog();
+        flushSync();
+        // Presence first: the buttons are drawn, so the absence below is about the description alone.
+        expect(within(screen.getByTestId('risk-shock-presets')).queryAllByTestId('risk-shock-preset').length).toBeGreaterThan(0);
+        expect(screen.queryByTestId('risk-shock-preset-description'), 'no scenario is chosen yet: no description').toBeNull();
+
+        await choosePreset(controller, 'banking_crisis');
+        // The fixture's own sentence, in the reader's language as the catalogue carries it.
+        expect(screen.getByTestId('risk-shock-preset-description').textContent?.trim()).toBe('Banking crisis: a description.');
+    });
+});
+
 describe('L4Shock — the rows are named, not coded (T-SHK, D5)', () => {
     it('names an asset-class answer’s rows from assets.types.* — «Global risk-off» over three held classes', async () => {
         mount(shockResult(RISK_OFF_ANSWER));

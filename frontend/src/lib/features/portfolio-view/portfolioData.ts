@@ -43,6 +43,8 @@ import {startActivePolling, type ActivePolling, type ActivePollingState, type Po
 import {PORTFOLIO_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
 import {fetchCurrentPrices, livePollFailure, livePollOutcome, type LivePriceResult} from '$lib/services/livePriceService';
 import {todayIso} from '$lib/utils/dateOnly';
+import type {PortfolioCouponCalendar} from '$lib/features/coupon-calendar/portfolioCoupons';
+import {one} from '$lib/features/coupon-calendar/widened';
 import {contributionCall, lightSummaryCall, mainReportCall, pnlCandlesCall, scopeKey, withLiveLastPoint, type PortfolioScope, type PositionsGrouping, type ReportCall} from './portfolioDataScope';
 
 /** What a page shows of its report. */
@@ -57,6 +59,8 @@ export interface PortfolioDataState {
     depositHistory: PortfolioDepositHistorySeries | undefined;
     acquisitionFunding: PortfolioAcquisitionFundingSeries | undefined;
     allocationHistory: AllocationHistoryDimensions | null;
+    /** The bonds' coupon calendar (PF-C6); absent or null: no card (a report without the section is still valid). */
+    couponCalendar?: PortfolioCouponCalendar | null;
     positionsContribution: PositionsContribution | null;
     /** «Globale» (project 74): the summary of the grouped question, whose holdings are one row per asset; null in Broker. */
     groupedSummary: PortfolioSummary | null;
@@ -175,6 +179,7 @@ const EMPTY: PortfolioDataState = {
     depositHistory: undefined,
     acquisitionFunding: undefined,
     allocationHistory: null,
+    couponCalendar: null,
     positionsContribution: null,
     groupedSummary: null,
     pnlCandles: null,
@@ -292,6 +297,8 @@ export function createPortfolioData(inputs: PortfolioDataInputs, deps: Partial<P
             depositHistory: (report?.deposit_history as PortfolioDepositHistorySeries | null | undefined) ?? undefined,
             acquisitionFunding: (report?.acquisition_funding as PortfolioAcquisitionFundingSeries | null | undefined) ?? undefined,
             allocationHistory: (report?.allocation_history as AllocationHistoryDimensions | null | undefined) ?? null,
+            // PF-C6: absent from a report that did not ask for it, or from an older snapshot: no card.
+            couponCalendar: one(report?.coupon_calendar),
             appliedCurrency: scope.currency ?? null,
             appliedBrokerIds: scope.brokerIds ?? null,
         });
