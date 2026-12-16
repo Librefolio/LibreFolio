@@ -209,6 +209,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🐳 Docker, backup e documentazione
 
 - Un'interruzione di corrente durante un backup o una verifica di ripristino non lascia più il suo stato di avanzamento vuoto o scritto a metà.
+- Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 
 ### ⚠️ Modifiche incompatibili
 

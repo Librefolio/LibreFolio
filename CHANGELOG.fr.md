@@ -209,6 +209,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, sauvegardes et documentation
 
 - Une coupure de courant pendant une sauvegarde ou une vérification de restauration ne laisse plus son état d'avancement vide ou à moitié écrit.
+- Un serveur démarré avec plusieurs workers sur une nouvelle base de données ne s'arrête plus de lui-même une minute plus tard : un worker crée la base, les autres l'attendent.
 
 ### ⚠️ Changements incompatibles
 
