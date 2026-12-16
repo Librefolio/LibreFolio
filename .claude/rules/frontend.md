@@ -245,8 +245,23 @@ explained version, with examples, is the developer page `components/core-ui/butt
 
 ## Custom components
 
-The shared pieces to reach for before writing a new one. Paths under `lib/components/` unless said; the developer
-manual has a page for most of them (`mkdocs_src/docs/developer/frontend/components/`).
+**Ours first.** Before writing a component, look for one that already does the job: the table below, then
+`lib/components/ui/` and the feature folders (`lib/features/<feature>/`), then the developer manual
+(`mkdocs_src/docs/developer/frontend/components/`). A pattern the app already has is reused or extended, never written
+a second time. Paths under `lib/components/` unless said.
+
+**When none fits, the new one is modular:** small, one job, reusable outside the page that asked for it; its parts
+apart (the markup, the pure logic in a `.ts` beside it with its tests, the texts in i18n). A component that grows a
+second job is split.
+
+**Libraries and browser before hand code.** Reach first for a library we already ship (ECharts, lucide-svelte,
+DOMPurify, marked, KaTeX, Zod…) and for what the browser does on its own (`:user-invalid` for a field, container
+queries, `toSorted`…), then write code by hand. **A browser feature that replaces a shared component's hand-written
+code** (`<dialog>`, `popover`, anchor positioning…) goes only inside that component (`ModalBase`, `Tooltip`,
+`ContextMenu`, the selects), with the same look, never bare in a page because «it is standard»: kept in one place, the
+look stays the same everywhere when it changes (the developer, 16/12/2026). Which feature fits, how far it is
+supported (every recent browser: *Widely available* freely, newer ones as progressive enhancement without polyfills)
+and what of ours wins over a guide: skill `modern-web-guidance`.
 
 | Component | Use it for | Where |
 |-----------|------------|-------|
