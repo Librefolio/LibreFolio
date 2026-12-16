@@ -27,7 +27,8 @@ const LOCALES = [
 describe('AI Export prompt renderer', () => {
     it('renders analysis sections in the exact deterministic order', () => {
         const compatibility = compatibilityFixture();
-        const selection = selectionFixture('analysis', 'asset.market_analysis');
+        // An analysis still in today's shape: the list shrinks as the analyses move to the new one (EX-T), the shape stays
+        const selection = selectionFixture('analysis', SECTIONS_SHAPE_ANALYSIS_IDS[0]);
         const diagnostics = renderAiExportPromptDiagnostics({
             selection,
             compatibility,
