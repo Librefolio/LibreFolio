@@ -10,7 +10,8 @@
     (`ProfileMapChart`, 87 B3): «Barre», what the change did, or «Area», the whole history. It shows the newest change of
     the page at first; a click on a row of the table shows that one (the row is tinted).
   - «Dimentica» sends back the `as_of` of the changes read, tells the page (`onchanged`: the tab reads again) and reads
-    the window again. To write a new value, the footer points at «Modifica i dati».
+    the window again. «Correggi» (PF-M2) opens `ProfileCorrectModal` on a row and does the same. To write a new value,
+    the footer points at «Modifica i dati».
 
   It publishes `data-voice`, `data-status` (`loading`, `ready`, `failed`) and `data-busy`.
 
@@ -22,12 +23,14 @@
     import {Button, CloseButton} from '$lib/components/ui/button';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import ProfileChangesTable from './ProfileChangesTable.svelte';
+    import ProfileCorrectModal from './ProfileCorrectModal.svelte';
+    import type {CorrectionFields} from './profileCorrection';
     import ProfileHistoryChart from './ProfileHistoryChart.svelte';
     import ProfileMapChart from './ProfileMapChart.svelte';
     import {mapHasChart} from './profileMapDiff';
     import ProfileVoiceLabel from './ProfileVoiceLabel.svelte';
     import type {ProfileChange} from './profileChanges';
-    import {forgetChanges} from './profileForget';
+    import {correctChange, forgetChanges} from './profileForget';
     import {historyCharted, historyPoints, type HistoryPoint} from './profileHistory';
     import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
     import {loadProfileCatalogue, profileVoice, readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
@@ -57,6 +60,8 @@
     let mapSteps = $state<ProfileStep[]>([]);
     /** The change the chart of a distribution shows; the newest of the page when none was picked, or it left the page. */
     let chosenId = $state<number | null>(null);
+    /** The row «Correggi» is open on; null while it is closed. */
+    let correcting = $state<ProfileChange | null>(null);
     let rows = $state<ProfileChange[]>([]);
     let total = $state(0);
     let page = $state(0);
@@ -80,10 +85,12 @@
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     }
 
-    // A new voice opens on its first page
+    // A new voice opens on its first page, with «Correggi» closed
     $effect(() => {
         void voiceKey;
+        void open;
         page = 0;
+        correcting = null;
     });
 
     $effect(() => {
@@ -143,6 +150,16 @@
         again += 1;
     }
 
+    async function correct(fields: CorrectionFields): Promise<void> {
+        const row = correcting;
+        if (!row) return;
+        const done = await correctChange(assetId, row.id, fields, asOf, (key, values) => $t(key, {values}));
+        if (!done) return;
+        correcting = null;
+        onchanged?.();
+        again += 1;
+    }
+
     function close(): void {
         open = false;
         onclose?.();
@@ -193,6 +210,7 @@
                     busy={status === 'loading'}
                     storageKey="profileHistoryModal"
                     onforget={forget}
+                    oncorrect={voice ? (row) => (correcting = row) : undefined}
                     onpage={(next) => (page = next)}
                     chosenId={mapChart?.id ?? null}
                     onchoose={voice?.shape === 'map' ? (row) => (chosenId = row.id) : undefined}
@@ -206,3 +224,7 @@
         </footer>
     </div>
 </ModalBase>
+
+{#if correcting && voice}
+    <ProfileCorrectModal {voice} row={correcting} {assetName} sourceName={sourceName(correcting.source)} zIndex={zIndex + 10} onsave={correct} onclose={() => (correcting = null)} />
+{/if}

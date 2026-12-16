@@ -13,9 +13,11 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
 
 const readAssetProfile = vi.fn();
 const forgetProfileRows = vi.fn();
+const correctProfileRow = vi.fn();
 vi.mock('./profileStore', () => ({
     readAssetProfile: (...args: unknown[]) => readAssetProfile(...args),
     forgetProfileRows: (...args: unknown[]) => forgetProfileRows(...args),
+    correctProfileRow: (...args: unknown[]) => correctProfileRow(...args),
     loadProfileCatalogue: vi.fn(async () => CATALOGUE),
     profileVoice: (key: string) => CATALOGUE.find((voice) => voice.key === key),
 }));
@@ -105,6 +107,7 @@ beforeAll(async () => {
 beforeEach(() => {
     readAssetProfile.mockReset();
     forgetProfileRows.mockReset();
+    correctProfileRow.mockReset();
 });
 
 afterEach(() => cleanup());
@@ -162,6 +165,45 @@ describe('ProfileHistoryModal', () => {
         await waitFor(() => expect(forgetProfileRows).toHaveBeenCalledWith(7, [3], 'AS-OF-CHANGES'));
         await waitFor(() => expect(onchanged).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(readAssetProfile.mock.calls.length).toBeGreaterThan(before));
+    });
+
+    async function openCorrect(id: number) {
+        await waitFor(() => expect(screen.getByTestId('profile-history')).toHaveAttribute('data-status', 'ready'));
+        const row = screen.getByTestId('profile-changes-table').querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
+        if (!row) throw new Error(`no row ${id}`);
+        await fireEvent.contextMenu(row, {clientX: 10, clientY: 10});
+        await fireEvent.click(await screen.findByTestId(`profile-change-correct-${id}`));
+        return screen.findByTestId('profile-correct');
+    }
+
+    it('«Correggi» on a row of a source says the source row stays, and writes nothing until something changes (PF-M2)', async () => {
+        readAssetProfile.mockImplementation(answer('yield_gross', [3]));
+        mount('yield_gross');
+        const correct = await openCorrect(3);
+        expect(correct).toHaveAttribute('data-row-id', '3');
+        expect(correct).toHaveAttribute('data-source', 'borsa_italiana');
+        expect(screen.getByTestId('profile-correct-source-note')).toBeInTheDocument();
+        expect(screen.getByTestId('profile-correct-save')).toBeDisabled();
+    });
+
+    it('«Correggi» on a row written by hand has no source note; its save sends what changed with the as_of read, tells the page and reads again', async () => {
+        const byHand = {...change(3, 'yield_gross'), source: 'user', user_name: 'anna'};
+        readAssetProfile.mockImplementation((_id: number, _range: unknown, options: {keys?: string[]}) =>
+            Promise.resolve(options.keys && options.keys.length ? {kind: 'found', asOf: 'AS-OF-CHANGES', voices: {yield_gross: STEPS}, changes: null} : {kind: 'found', asOf: 'AS-OF-CHANGES', voices: {}, changes: {items: [byHand], total: 1, page: 0, page_size: 20}}),
+        );
+        correctProfileRow.mockResolvedValue({kind: 'corrected', rowId: 3});
+        const {onchanged} = mount('yield_gross');
+        await openCorrect(3);
+        expect(screen.queryByTestId('profile-correct-source-note')).toBeNull();
+        const reads = readAssetProfile.mock.calls.length;
+
+        await fireEvent.input(screen.getByTestId('profile-correct-value'), {target: {value: '3,7'}});
+        await fireEvent.click(screen.getByTestId('profile-correct-save'));
+
+        await waitFor(() => expect(correctProfileRow).toHaveBeenCalledWith(7, 3, {value: '0.037'}, 'AS-OF-CHANGES'));
+        await waitFor(() => expect(onchanged).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(readAssetProfile.mock.calls.length).toBeGreaterThan(reads));
+        await waitFor(() => expect(screen.queryByTestId('profile-correct')).toBeNull());
     });
 
     it('closes from its button', async () => {
