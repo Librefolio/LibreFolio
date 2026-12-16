@@ -1,4 +1,5 @@
 /** Columns of the review table (the step before the import): one row per transaction read from the files. */
+import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
 import type {ColumnDef, EnumOption} from '$lib/components/table/types';
 import type {FxMarketLookup} from '$lib/features/fx/fxMarketLookup';
 import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
@@ -19,7 +20,6 @@ import type {TransactionCreateItem} from '$lib/types';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
-import {compactDecimalParts, formatFixed} from '$lib/utils/core/formatFixed';
 import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import type {ParsedFileResult} from './wizardTypes';
 
@@ -238,7 +238,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
             getValue: (mt) => String(mt.tx.type ?? ''),
             enumOptions: TX_TYPES.filter((tt) => ctx.mergedTransactions.some((mt) => String(mt.tx.type ?? '') === tt)).map((tt) => ({
                 value: tt,
-                label: t(`transactions.types.${tt}`) || tt,
+                label: transactionTypeName(t, tt),
                 iconUrl: getTransactionTypeIconUrl(tt),
             })),
             cell: (mt) => {
@@ -406,14 +406,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
                 const q = mt.tx.quantity;
                 if (!q || q === '0') return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
                 // DF-8e: the compact number of a table; when it drops digits, the whole value rides in `data-copy-text`.
-                const parts = compactDecimalParts(String(q), {minFraction: 0});
-                if (parts === null) {
-                    const n = parseFloat(q);
-                    return {type: 'html', html: `<span class="font-mono text-sm">${escapeHtml(isNaN(n) ? q : formatFixed(n, 8, {trim: true}))}</span>`};
-                }
-                const sign = parts.negative ? '-' : '';
-                const copy = parts.whole === null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
-                return {type: 'html', html: `<span class="font-mono text-sm"${copy}>${escapeHtml(`${sign}${parts.shown}`)}</span>`};
+                return {type: 'html', html: formatCompactQuantityHtml(String(q), {className: 'font-mono text-sm'})};
             },
         },
         {
