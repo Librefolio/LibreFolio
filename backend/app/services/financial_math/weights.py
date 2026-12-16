@@ -45,8 +45,10 @@ def sum_absent_as_zero(values: Iterable[Decimal | None]) -> Decimal | None:
     return sum(present, _ZERO) if present else None
 
 
-def share_of(part: Decimal, total: Decimal) -> Decimal | None:
-    """``part / total``, unrounded; None when the total is zero or negative."""
+def share_of[N](part: N, total: N) -> N | None:
+    """``part / total``, unrounded; None when the total is zero or negative.
+
+    The number type is the caller's (``Decimal``, the planner's ``ExactRatio``), so an exact caller gets an exact share."""
     if total <= 0:
         return None
     return part / total

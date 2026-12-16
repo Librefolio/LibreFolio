@@ -34,7 +34,7 @@ from backend.app.schemas.pac_allocator.request import PacPlannerRequest, Rebalan
 from backend.app.schemas.pac_allocator.results import PlannerResultSnapshot
 from backend.app.services.pac_allocator.evaluation.economics import initial_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_do_nothing
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference
+from backend.app.services.pac_allocator.evaluation.limits import plan_reference, zero_reference_share
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, Checkpoint, ExactEvaluation, ExactPlannerScenario, check_budget
 from backend.app.services.pac_allocator.normalize import COUNTED_ANYWAY, PlannerV2NormalizationResult, normalize_pac_plan, normalize_rebalancer_plan
@@ -99,14 +99,14 @@ def _items(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, request:
     wealth = plan_reference(scenario, evaluation.accounting)
     currency = scenario.valuation_currency
     before = initial_cash_by_cell(build_scenario_index(scenario), evaluation.ledgers)
-    items: list = [PreviewAssetItem(kind="asset", asset_id=row.asset_id, value=ratio_to_money(row.current_value, currency), weight=ratio_to_exact_number(row.current_value / wealth)) for row in evaluation.assets]
+    items: list = [PreviewAssetItem(kind="asset", asset_id=row.asset_id, value=ratio_to_money(row.current_value, currency), weight=ratio_to_exact_number(zero_reference_share(row.current_value, wealth))) for row in evaluation.assets]
     held = sum((row.current_value for row in evaluation.assets), _ZERO)
     for entry in (item for item in request.target_weights if item.kind == "cash"):
         value = before.get((entry.broker_id, entry.currency), _ZERO)
         held += value
-        items.append(PreviewCashItem(kind="cash", broker_id=entry.broker_id, currency=entry.currency, value=ratio_to_money(value, currency), weight=ratio_to_exact_number(value / wealth)))
+        items.append(PreviewCashItem(kind="cash", broker_id=entry.broker_id, currency=entry.currency, value=ratio_to_money(value, currency), weight=ratio_to_exact_number(zero_reference_share(value, wealth))))
     other = wealth - held
-    items.append(PreviewOtherCashItem(kind="other_cash", value=ratio_to_money(other, currency), weight=ratio_to_exact_number(other / wealth)))
+    items.append(PreviewOtherCashItem(kind="other_cash", value=ratio_to_money(other, currency), weight=ratio_to_exact_number(zero_reference_share(other, wealth))))
     return items
 
 
