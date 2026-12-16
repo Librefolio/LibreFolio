@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Added
+
+#### 🧬 Asset profile and enrichers
+
+- **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
+
+---
+
 ## [1.4.0] - 2026-12-14
 
 **LibreFolio 1.4 «Navigator»** is the release about what you own: what is inside each asset, how your portfolio is spread, and how to bring it back where you want it.

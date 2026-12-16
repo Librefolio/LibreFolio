@@ -7,6 +7,16 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Aggiunto
+
+#### 🧬 Profilo dell'asset e arricchitori
+
+- **«Vero dal» e «Correggi» nel profilo dell'asset**: un valore scritto a mano in «Modifica i dati» può dire da quale giorno è vero (non oltre oggi), così la storia e il portafoglio lo leggono da quel giorno. Nella storia di un dato, il menu di una riga ha «Correggi», che ne cambia il valore o il giorno; una riga letta da una fonte resta com'è, e la correzione è scritta accanto, quel giorno. Una fonte che ripete un valore scritto a mano è annotata «Confermato da …».
+
+---
+
 ## [1.4.0] - 2026-12-14
 
 **LibreFolio 1.4 «Navigator»** è la versione di quello che possiedi: cosa c'è dentro ogni asset, come è distribuito il tuo portafoglio e come riportarlo dove vuoi.
