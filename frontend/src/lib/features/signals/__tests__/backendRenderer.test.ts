@@ -694,3 +694,13 @@ describe('calendar Rolling Return as a backend overlay', () => {
         expect(outcome.signals).toHaveLength(3);
     });
 });
+
+describe('a signal label whose translation is empty (FE-B7)', () => {
+    it('falls back to the output key, as for a missing one', () => {
+        const result = resultWithSeries('macd', [lineSeries('macd')]);
+        for (const translate of [(key: string) => key, () => '']) {
+            const [rendered] = renderBackendSignalResult(result, config, {baseData, viewMode: 'absolute', translate}).signals;
+            expect(rendered.label).toBe('MACD');
+        }
+    });
+});

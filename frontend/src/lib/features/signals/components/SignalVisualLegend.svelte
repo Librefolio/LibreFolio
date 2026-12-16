@@ -5,6 +5,7 @@
     import {humanizeKey} from '$lib/utils/text';
     import SignalStyleEditor from './SignalStyleEditor.svelte';
     import {SIGNAL_COLORS} from '$lib/theme/chartTheme';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     interface Props {
         definition: SignalDefinition;
@@ -37,9 +38,7 @@
     });
 
     function translated(key: string | undefined, fallback: string): string {
-        if (!key) return fallback;
-        const value = $t(key);
-        return value === key ? fallback : value;
+        return key ? translateOr($t, key, fallback) : fallback;
     }
 
     function componentLabel(component: SignalVisualComponent): string {
