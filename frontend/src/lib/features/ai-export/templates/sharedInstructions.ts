@@ -231,7 +231,7 @@ const PORTFOLIO_FISCAL_LOTS_RULES = [
     'Once country and regime are known, look up on the web the rules that decide the answer, and give each with its source and date, preferring the tax authority: which gains a loss can offset (in some regimes those of funds and ETFs cannot), how long a loss lasts, whether losses and gains at different intermediaries can meet, and any rule against selling and buying back. Tell the user to confirm them with the intermediary or an adviser.',
     "The one table, if you use it, is the map of candidates, and here it may list supplied data: the holdings that matter for the user's losses (at a gain to use losses, at a loss to build them; both when the aim is not known), largest first, eight rows at most, with cost, value and unrealized result as the lots give them. Use one row per lot, oldest first as LibreFolio would sell them, only where selling part of a holding is the point. Say how many you left out.",
     'Brokers: say at which broker each candidate is held now: a lot can have moved, or be split between brokers, since it was opened. In many regimes a loss meets a gain only inside the same intermediary.',
-    "Coverage: a lot without a current value, and an asset whose lots could not be rebuilt, have no result here: name them once. Keep short lots and lots in transit apart. Closed lots are listed only for the selected period: when it does not cover the tax year, say that the year's earlier sales are not shown.",
+    "Coverage: a lot without a current value or without a known cost, and an asset whose lots could not be rebuilt, have no result here: name them once. Keep short lots and lots in transit apart. Closed lots are listed only for the selected period: when it does not cover the tax year, say that the year's earlier sales are not shown.",
     'For each way forward you keep, say what it uses or creates and by which date, what it costs (fees, spread, the price risk between a sale and a repurchase, which are two trades) and what it changes in the portfolio.',
     'A tax saving is one reason among others: give it as an estimate under the stated rules, never as certain, and say when it is smaller than what the trade costs and changes. Letting a loss expire can be the reasonable course.',
     'Give a bottom line: say plainly which course looks most reasonable under the stated assumptions, why, and what would change it. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user. When the losses are not known yet, it is that nothing can be decided before they are.',
@@ -328,6 +328,22 @@ const BROKER_REVIEW_RULES = [
     'Give a bottom line: say plainly what, if anything, deserves attention first and why. When nothing does, say so in one line.',
 ] as const;
 
+const POSITION_REVIEW_TASK =
+    'Tell the user how their position in this holding stands, what the holding is and what role it plays in their portfolio, and whether there is a reason to act now. The default questions, in this order:\n\n1. How is my position doing? Cost, value, realized and unrealized result, income, and how the position is split between brokers.\n2. What is this holding, and what role does it play in my portfolio? What the instrument is (its costs, countries and sectors where the data gives them) and its weight.\n3. Is there a reason to act now? Concentration, the fall from its peak, the lots, stale data. Always as a condition the user can check, never as an order.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.';
+
+const POSITION_REVIEW_RULES = [
+    "Coverage: when the data marks a broker's figures as incomplete, the totals cover only the brokers that are valued. Say so once, and do not derive a return for the whole position from them.",
+    'Price: the unit price and the price history are quoted on the basis the data declares (for example per 100 of nominal for a bond). Keep that basis when you quote a price, and never divide a value by a quantity to make a price of your own.',
+    "Costs: the fees and taxes allocated to the lots belong to this holding, and so do the orphan ones, recorded on it when no lot was open. Costs the broker recorded with no asset are left out here: they are neither zero nor part of this holding's result.",
+    "Lots: the lot rows give each lot's figures for two matchings side by side, first in first out (FIFO) and last in first out (LIFO); \"=\" marks a figure equal in both. The position's figures use the weighted average cost, so up to three results describe the same units, and none of them is by itself the taxable one. When they differ on a figure your answer uses, give the one that fits the question and name the others; which one counts for tax depends on the user's country and regime: ask for it if the conversation does not say.",
+    'Short lots and lots in transit between brokers: keep them apart from the rest, and say how they limit what the user can do now.',
+    'Weight: use the weight the data gives, with its basis (net worth with cash, or invested part). Do not compute another denominator, and do not infer exposure through funds or companies that the data does not contain.',
+    'Profile: the costs, countries and sectors come from the provider or the user, not from the market: say where a conclusion rests on them.',
+    'Market context: use the supplied trend, momentum, volatility and fall from the peak only as far as they bear on question 3. This is not a market analysis: a full one belongs in the follow-up list.',
+    'Drawdown is how far the price fell from its peak in the past: it is not a risk metric, and it does not say what comes next.',
+    'Give a bottom line: say plainly whether anything calls for a decision now and on what it depends. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user.',
+] as const;
+
 export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId, AiExportAnalysisInstructionTemplate>> = {
     'portfolio.pac_planning': defineTaskInstruction('portfolio.pac_planning', PAC_PLANNING_TASK, PAC_PLANNING_RULES),
     'portfolio.rebalancing': defineTaskInstruction('portfolio.rebalancing', REBALANCING_TASK, REBALANCING_RULES),
@@ -338,13 +354,7 @@ export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId
     'broker.review': defineTaskInstruction('broker.review', BROKER_REVIEW_TASK, BROKER_REVIEW_RULES),
     'broker.performance_market_drivers': defineTaskInstruction('broker.performance_market_drivers', BROKER_MARKET_DRIVER_TASK, BROKER_MARKET_DRIVER_RULES),
     'broker.fiscal_lots': defineTaskInstruction('broker.fiscal_lots', BROKER_FISCAL_LOTS_TASK, BROKER_FISCAL_LOTS_RULES),
-    'asset.position_review': defineAnalysisInstruction('asset.position_review', 'Review the current position in the selected Asset across the accessible broker scope.', [
-        'Use identity, quantity, broker distribution, valuation source, current value, cost basis, realized and unrealized P&L, income, period fees/taxes, cumulative lot-allocated fees and taxes, performance, economic lots, and portfolio-role weight basis to review the position; mention only what changes the answer.',
-        'Keep aggregate position performance, FIFO economic evidence, and legal tax treatment separate.',
-        'Use the supplied compact trend, momentum, volatility, drawdown, history, and events only as focused market context; do not reconstruct a full market analysis.',
-        'State missing prices, estimated values, stale data, concentration limits, short or transfer/in-transit constraints, and unresolved user goals.',
-        'If position alternatives are compared, apply the shared Scenario Thesis rule and keep the user decision explicit.',
-    ]),
+    'asset.position_review': defineTaskInstruction('asset.position_review', POSITION_REVIEW_TASK, POSITION_REVIEW_RULES),
     'asset.market_analysis': defineTaskInstruction('asset.market_analysis', MARKET_ANALYSIS_TASK, MARKET_ANALYSIS_RULES),
     'fx.pair_analysis': defineTaskInstruction('fx.pair_analysis', FX_PAIR_ANALYSIS_TASK, FX_PAIR_ANALYSIS_RULES),
     'fx.exposure_impact': defineTaskInstruction('fx.exposure_impact', FX_EXPOSURE_IMPACT_TASK, FX_EXPOSURE_IMPACT_RULES),
