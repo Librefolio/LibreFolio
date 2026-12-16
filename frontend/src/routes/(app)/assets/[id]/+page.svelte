@@ -97,7 +97,8 @@
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
     import {getAssetPriceStore, invalidateAssetPriceStore, apiPricesToAssetPricePoints} from '$lib/stores/assetPriceStoreRegistry';
-    import {firstDateOf, forgetFirstDate, rememberFirstDate} from '$lib/stores/firstSeriesDates';
+    import {rememberFirstDate} from '$lib/stores/firstSeriesDates';
+    import {createAllPeriod, rearmAllPeriod, settleOnDay, settleOnKnownDays} from '$lib/stores/allPeriod';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import {buildIdentifiersList, softIdentifiers} from '$lib/utils/assetTypes';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl, getAssetProviderName, isParametricProvider, assetProvidersVersion} from '$lib/utils/providerHelpers';
@@ -258,6 +259,16 @@
     // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
     let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(initialStart));
     let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
+    const allPeriod = createAllPeriod({
+        selected: () => activePreset === 'MAX',
+        pending: () => isMaxPending,
+        write: (pending, start, shown) => {
+            isMaxPending = pending;
+            dateStart = start;
+            displayDateStart = shown;
+        },
+    });
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -1356,15 +1367,14 @@
      * No-op once already resolved or if there's no data yet.
      */
     function resolveMaxStartFromChartData() {
-        if (!isMaxPending || chartData.length === 0) return;
-        dateStart = chartData[0].date;
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        if (!settleOnDay(allPeriod, chartData[0]?.date)) return;
         const resolvedStart = dateStart;
         if (primaryMode === 'price') {
             queueMicrotask(() => {
                 if (pageAlive && primaryMode === 'price' && !isMaxPending && dateStart === resolvedStart) {
-                    // «All» asks its comparisons from `min`, which does not change when the page's own first day is known: nothing to ask again
+                    // «All» asks its comparisons from `min`, which the page's own first day does not change: one already loaded, or on its way, is
+                    // not asked again. This is for those that could not load while the page had no price of its own. The FX page has no
+                    // twin of this call: its loads ask the comparisons themselves
                     void maybeLoadComparison(signals, activePreset !== 'MAX');
                 }
             });
@@ -1382,13 +1392,9 @@
      * the new true earliest date once the fresh (wide) query returns.
      */
     function rearmMaxPendingBeforeReload(dataChanged = true) {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a save or Refresh may have moved the asset's first day: it is asked again. A page that only loads the
         // asset (`reloadPage`) changed no data, and keeps the first day the session already knows
-        if (dataChanged) forgetFirstDate('asset', data.assetId);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        rearmAllPeriod(allPeriod, 'asset', () => (dataChanged ? [data.assetId] : []));
     }
 
     /**
@@ -1431,14 +1437,7 @@
         const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
         if (!current()) return;
         // FB-7b: «All» still pending and the asset's first day already known this session: start from it, and from the cache
-        if (isMaxPending) {
-            const knownFirstDay = firstDateOf('asset', requestedAssetId);
-            if (knownFirstDay !== undefined) {
-                dateStart = knownFirstDay;
-                displayDateStart = knownFirstDay;
-                isMaxPending = false;
-            }
-        }
+        settleOnKnownDays(allPeriod, 'asset', () => [requestedAssetId]);
         let requestedStart = dateStart;
         const requestedEnd = dateEnd;
         const requestedDisplayCurrency = displayCurrency;
