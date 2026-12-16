@@ -41,10 +41,10 @@ TIMEOUT = 30.0
 
 
 def search_answer(response: httpx.Response) -> FAProviderSearchResponse:
-    """The search answer as the model. ``total_results`` is off the wire (CF-2): the tests count the results themselves."""
+    """The search answer as the model. ``total_results`` left the wire (CF-2) and the model (CF-7a-bis): the tests count the results themselves."""
     body = response.json()
     assert "total_results" not in body, body
-    return FAProviderSearchResponse(**body, total_results=len(body["results"]))
+    return FAProviderSearchResponse(**body)
 
 
 async def create_user_and_login(client: httpx.AsyncClient) -> None:
@@ -306,7 +306,7 @@ async def test_search_assets_basic(test_server):
         search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
         print_info(f"  Providers queried: {search_data.providers_queried}")
 
         # Count by provider
@@ -321,7 +321,7 @@ async def test_search_assets_basic(test_server):
         assert len(search_data.providers_queried) > 0, "At least one provider should be queried"
 
         # Should find results from multiple providers (justetf + yfinance at minimum)
-        assert search_data.total_results > 0, "Should find results for 'Apple'"
+        assert len(search_data.results) > 0, "Should find results for 'Apple'"
 
         # Verify yfinance returns results for Apple (famous stock)
         yfinance_results = [r for r in search_data.results if r.provider_code == "yfinance"]
@@ -331,7 +331,7 @@ async def test_search_assets_basic(test_server):
         for r in search_data.results[:3]:
             print_info(f"  Sample: [{r.provider_code}] {r.identifier}: {r.display_name[:40]}...")
 
-        print_success(f"✓ Found {search_data.total_results} results from {len(by_provider)} providers")
+        print_success(f"✓ Found {len(search_data.results)} results from {len(by_provider)} providers")
 
 
 # ============================================================
@@ -356,7 +356,7 @@ async def test_search_assets_semiconductor(test_server):
         search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
         print_info(f"  Providers queried: {search_data.providers_queried}")
 
         # Count by provider
@@ -368,7 +368,7 @@ async def test_search_assets_semiconductor(test_server):
             print_info(f"  Results from {prov}: {count}")
 
         # Should find semiconductor ETFs on justetf AND stocks on yfinance
-        assert search_data.total_results > 0, "Should find semiconductor results"
+        assert len(search_data.results) > 0, "Should find semiconductor results"
 
         justetf_results = by_provider.get("justetf", 0)
         yfinance_results = by_provider.get("yfinance", 0)
@@ -376,7 +376,7 @@ async def test_search_assets_semiconductor(test_server):
         assert justetf_results > 0, "JustETF should find semiconductor ETFs"
         assert yfinance_results > 0, "yfinance should find semiconductor stocks"
 
-        print_success(f"✓ Found {search_data.total_results} results ({justetf_results} ETFs + {yfinance_results} stocks)")
+        print_success(f"✓ Found {len(search_data.results)} results ({justetf_results} ETFs + {yfinance_results} stocks)")
 
 
 # ============================================================
@@ -401,7 +401,7 @@ async def test_search_assets_provider_filter(test_server):
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Providers queried: {search_data.providers_queried}")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
 
         # Should only have queried justetf
         assert "justetf" in search_data.providers_queried, "justetf should be in queried providers"
@@ -412,12 +412,12 @@ async def test_search_assets_provider_filter(test_server):
             assert result.provider_code == "justetf", f"Expected justetf, got {result.provider_code}"
 
         # MSCI should find many ETFs
-        assert search_data.total_results > 0, "MSCI should find ETFs on justetf"
+        assert len(search_data.results) > 0, "MSCI should find ETFs on justetf"
 
         if search_data.results:
             print_info(f"  Sample: {search_data.results[0].identifier} - {search_data.results[0].display_name[:50]}...")
 
-        print_success(f"✓ Provider filter works: {search_data.total_results} results from justetf only")
+        print_success(f"✓ Provider filter works: {len(search_data.results)} results from justetf only")
 
 
 # ============================================================
@@ -437,7 +437,7 @@ async def test_search_assets_ibm(test_server):
         search_data = search_answer(search_resp)
 
         print_info(f"  Query: '{search_data.query}'")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
 
         # Count by provider
         by_provider = {}
@@ -448,7 +448,7 @@ async def test_search_assets_ibm(test_server):
             print_info(f"  Results from {prov}: {count}")
 
         # Should find IBM from yfinance (main stock) and possibly justetf
-        assert search_data.total_results > 0, "Should find results for 'IBM'"
+        assert len(search_data.results) > 0, "Should find results for 'IBM'"
 
         yfinance_results = by_provider.get("yfinance", 0)
         assert yfinance_results > 0, "yfinance should find IBM stock"
@@ -457,7 +457,7 @@ async def test_search_assets_ibm(test_server):
         for r in search_data.results[:3]:
             print_info(f"  Sample: [{r.provider_code}] {r.identifier}: {r.display_name[:40]}...")
 
-        print_success(f"✓ Found {search_data.total_results} results for 'IBM' ({yfinance_results} from yfinance)")
+        print_success(f"✓ Found {len(search_data.results)} results for 'IBM' ({yfinance_results} from yfinance)")
 
 
 # ============================================================
@@ -482,11 +482,11 @@ async def test_search_assets_invalid_provider(test_server):
         search_data = search_answer(search_resp)
 
         print_info(f"  Providers queried: {search_data.providers_queried}")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
 
         # Invalid provider should be skipped, not cause error
         assert "nonexistent_provider" not in search_data.providers_queried
-        assert search_data.total_results == 0
+        assert len(search_data.results) == 0
 
         print_success("✓ Invalid provider handled gracefully")
 
@@ -533,7 +533,7 @@ async def test_search_parallel_execution(test_server):
 
         print_info(f"  Query: '{search_data.query}'")
         print_info(f"  Providers queried: {len(search_data.providers_queried)}")
-        print_info(f"  Total results: {search_data.total_results}")
+        print_info(f"  Total results: {len(search_data.results)}")
         print_info(f"  Time elapsed: {elapsed:.2f}s")
 
         # If parallel execution works, querying multiple providers should be fast
