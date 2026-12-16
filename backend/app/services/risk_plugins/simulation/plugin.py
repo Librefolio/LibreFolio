@@ -33,6 +33,7 @@ from backend.app.services.risk.quant import (
     history_observation_cap,
     run_simulation,
 )
+from backend.app.services.risk.quant.estimation import drift_uncertainty_interval
 from backend.app.services.risk.quant.models import DEFAULT_STEPS_PER_YEAR
 from backend.app.services.risk.quant.spawn_worker import (
     SpawnWorkerQueueFullError,
@@ -203,7 +204,10 @@ class SimulationAnalytic(RiskAnalytic):
     # the path count falls to the largest power of two that fits, never under 1 024; both declared in the output.
     # RN-16b, in the same 5.0.0 (RN-16 is not released yet): a holding with less history than the horizon is left out,
     # its weight with the cash, unless none reaches it (developer's Q7 «per ora B», `simulation_participants`).
-    algorithm_version = "5.0.0-bootstrap-quantlib-1.43"
+    # 5.1.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds the drift uncertainty applied to the
+    # terminal median (`drift_uncertainty_low`, `_high`) and whether it outgrows the band (`_exceeds_band`), which the
+    # page derived.
+    algorithm_version = "5.1.0-bootstrap-quantlib-1.43"
     name_i18n_key = "risk.analytics.simulation.name"
     description_i18n_key = "risk.analytics.simulation.description"
     output_kind = RiskOutputKind.SIMULATION
@@ -312,6 +316,8 @@ class SimulationAnalytic(RiskAnalytic):
             weights,
             calendar_days_to_observations(params.horizon_days, context.annualization_factor),
         )
+        terminal = bands[-1]
+        applied = drift_uncertainty_interval(drift_uncertainty[0], p05=terminal.p05, p50=terminal.p50, p95=terminal.p95) if drift_uncertainty else (None, None, None)
         return RiskComputation(
             output=RiskSimulationOutput(
                 process=params.process,
@@ -331,6 +337,9 @@ class SimulationAnalytic(RiskAnalytic):
                 probability_of_loss=(engine_result.probability_of_loss),
                 drift_uncertainty_factor=(drift_uncertainty[0] if drift_uncertainty else None),
                 drift_uncertainty_observations=(drift_uncertainty[1] if drift_uncertainty else None),
+                drift_uncertainty_low=applied[0],
+                drift_uncertainty_high=applied[1],
+                drift_uncertainty_exceeds_band=applied[2],
                 requested_path_count=requested_paths,
                 estimation_start=dates[0] if dates else None,
                 estimation_end=dates[-1] if dates else None,

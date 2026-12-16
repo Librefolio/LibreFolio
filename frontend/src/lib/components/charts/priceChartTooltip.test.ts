@@ -15,6 +15,7 @@ import {formatMonthLabel} from './priceChartHelpers';
 import {formatPrice, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {CHART_TOOLTIP_COLORS} from '$lib/theme/chartTheme';
+import {escapeHtml} from '$lib/utils/core/escapeHtml';
 
 type Module = typeof import('./priceChartTooltip');
 let mod: Module;
@@ -90,7 +91,8 @@ describe('buildTooltipHeader', () => {
     it('names a month with the month key and the last day it has data for', () => {
         const header = mod.buildTooltipHeader('2024-03-29', 'monthly', t, {bucketStart: '2024-03-01', bucketEnd: '2024-03-31'});
         expect(header).toContain(`[chart.tooltip.monthLabel ${JSON.stringify({month: formatMonthLabel('2024-03-29')})}]`);
-        expect(header).toContain(`[chart.tooltip.valueAt ${JSON.stringify({date: formatDay('2024-03-29')})}]`);
+        // The note is escaped, and this stub's values carry quotes.
+        expect(header).toContain(escapeHtml(`[chart.tooltip.valueAt ${JSON.stringify({date: formatDay('2024-03-29')})}]`));
     });
 });
 

@@ -127,9 +127,9 @@
         visible = open && !!trigger;
     });
 
-    // External mode: the content or the side can change while open (a reason replaced, the finger's side): place again.
+    // The content or the side can change while open (a reason replaced, an answer arrived, the finger's side): place again.
     $effect(() => {
-        if (!external || !visible) return;
+        if (!visible) return;
         void renderedContent;
         void position;
         schedulePositionUpdate();

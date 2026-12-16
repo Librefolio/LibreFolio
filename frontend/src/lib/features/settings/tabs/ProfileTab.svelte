@@ -1,5 +1,6 @@
 <script lang="ts">
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
+    import {formatLongDate} from '$lib/utils/core/formatDateTime';
     import {_} from '$lib/i18n';
     import {auth, currentUser} from '$lib/stores/app/auth';
     import {userSettings} from '$lib/stores/app/settings';
@@ -34,13 +35,7 @@
     // Format date for display, in the interface locale (M-18). The template passes it: read there, the
     // store is tracked, and the date follows a language change.
     function formatDate(dateStr: string | undefined, locale: string): string {
-        if (!dateStr) return '-';
-        const date = new Date(dateStr);
-        return date.toLocaleDateString(locale, {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-        });
+        return dateStr ? formatLongDate(dateStr, locale) : '-';
     }
 
     // Edit lock state

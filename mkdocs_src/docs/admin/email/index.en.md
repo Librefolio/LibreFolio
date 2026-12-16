@@ -52,7 +52,7 @@ Docker Compose (`env_file: .env`) pass them to the server. The password also in 
   [Settings › Administration › Email](email_tab.md#email-tab) says whether email works and, if not, which variable
   to fix; of the `LIBREFOLIO_SMTP_*` values, it shows only the hourly limit.
 - **Public: only whether email is ready.** `/api/v1/system/instance`, readable by anyone who reaches the server,
-  says `"available": true` when the state is **Ready** and `"links": true` when, on top of that, the emails can
+  says `"links": true` when the state is **Ready** and, on top of that, the emails can
   carry a link ([Emails with a Link](../email_flows/public_url.md#public-url)). Nothing else.
 - **Restart after a change.** With Docker Compose, run `docker compose up -d`.
 

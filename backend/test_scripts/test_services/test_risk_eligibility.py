@@ -996,6 +996,8 @@ async def test_a_replay_left_empty_by_its_edges_is_unavailable_with_the_proposal
     assert result.error.details == {
         "excluded_asset_ids": [ids[key]],
         "excluded_assets": [{"asset_id": ids[key], "reason": reason.value, "weight": None}],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": None,
         "suggested_range": {"start": proposed[0].isoformat(), "end": proposed[1].isoformat()},
         "suggested_range_recovers": [ids[key]],
     }
@@ -1013,6 +1015,8 @@ async def test_a_replay_of_assets_never_priced_in_the_window_is_unavailable_with
     assert result.error.details == {
         "excluded_asset_ids": never_priced,
         "excluded_assets": [{"asset_id": asset_id, "reason": Excluded.NO_PRICES_IN_WINDOW.value, "weight": None} for asset_id in never_priced],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": None,
     }
 
 
@@ -1048,6 +1052,8 @@ async def test_a_replay_from_a_prehistoric_date_is_refused_naming_every_late_sta
     assert details == {
         "excluded_asset_ids": scope,
         "excluded_assets": [{"asset_id": asset_id, "reason": Excluded.STARTS_AFTER_WINDOW_START.value, "weight": None} for asset_id in scope],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": None,
         "suggested_range": {"start": proposed[0].isoformat(), "end": proposed[1].isoformat()},
         "suggested_range_recovers": scope,
     }

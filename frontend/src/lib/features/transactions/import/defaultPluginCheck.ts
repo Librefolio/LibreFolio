@@ -12,6 +12,7 @@
  * (`GET /brokers/import/files/{file_id}/plugin-check`) and translates the answer with
  * `resolveParseRefusalMessage`.
  */
+import {isTranslated} from '$lib/utils/core/translateOr';
 import {brimPluginName} from '$lib/utils/brim/pluginText';
 
 /** The broker fields the check reads. */
@@ -87,7 +88,7 @@ export function resolveParseRefusalMessage(refusal: ParseRefusal, t: TranslateFn
     if (refusal.code) {
         const key = `importWizard.parseRefusal.${refusal.code}`;
         const translated = t(key, {values: refusalValues(refusal.context, t)});
-        if (translated !== key) return translated;
+        if (isTranslated(translated, key)) return translated;
     }
     const message = refusal.message.trim();
     if (!message) return message;

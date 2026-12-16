@@ -159,13 +159,13 @@
 
     const cell = (column: PortfolioCouponsColumn) => (row: MineRow) => ({type: 'custom' as const, component: PortfolioCouponsCell, props: {row, column, referenceIsToday}});
     const columns: ColumnDef<MineRow>[] = $derived([
-        {id: 'date', header: () => $t('couponCalendar.columns.date'), type: 'custom', sortable: false, filterable: false, minWidth: 130, cell: cell('date')},
+        {id: 'date', header: () => $t('common.date'), type: 'custom', sortable: false, filterable: false, minWidth: 130, cell: cell('date')},
         {id: 'days', header: () => $t('couponCalendar.columns.days'), type: 'custom', sortable: false, filterable: false, cell: cell('days')},
         {id: 'bond', header: () => $t('couponCalendar.mine.columns.bond'), type: 'custom', sortable: false, filterable: false, minWidth: 140, cell: cell('bond')},
         {id: 'per100', header: () => $t('couponCalendar.columns.per100'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('per100')},
         {id: 'nominal', header: () => $t('couponCalendar.mine.columns.nominal'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('nominal')},
         {id: 'expected', header: () => $t('couponCalendar.mine.columns.expected'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('expected')},
-        {id: 'collected', header: () => $t('couponCalendar.mine.columns.collected'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('collected')},
+        {id: 'collected', header: () => $t('couponCalendar.mine.tip.collected'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('collected')},
         {id: 'state', header: () => $t('couponCalendar.columns.state'), type: 'custom', sortable: false, filterable: false, cell: cell('state')},
     ]);
 
@@ -228,8 +228,8 @@
         <ul class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-lf-muted" data-testid="portfolio-coupons-legend">
             <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-[3px] bg-lf-cat-stock" aria-hidden="true"></span>{$t('couponCalendar.mine.state.collected')}</li>
             <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-1.5 rounded-sm border border-lf-cat-stock" aria-hidden="true"></span>{$t('couponCalendar.mine.state.expected')}</li>
-            <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-[3px] bg-current text-lf-warning" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.notRecorded')}</li>
-            <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-0.5 bg-current text-lf-secondary" aria-hidden="true"></span>{$t('couponCalendar.legend.unknown')}</li>
+            <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-[3px] bg-current text-lf-warning" aria-hidden="true"></span>{$t('couponCalendar.mine.state.notRecorded')}</li>
+            <li class="inline-flex items-center gap-1"><span class="inline-block h-3 w-0.5 bg-current text-lf-secondary" aria-hidden="true"></span>{$t('couponCalendar.toBeFixed')}</li>
             <li class="inline-flex items-center gap-1"><span class="inline-block h-2 w-4 rounded-sm bg-lf-input" aria-hidden="true"></span>{$t('couponCalendar.mine.legend.held')}</li>
             <li class="inline-flex items-center gap-1"><span class="inline-block h-4 w-[3px] bg-current text-lf-primary" aria-hidden="true"></span>{$t('couponCalendar.legend.maturity')}</li>
             {#if rows.length > 0}<li class="italic">{$t('couponCalendar.mine.legend.clickTick')}</li>{/if}

@@ -24,6 +24,7 @@
   Architecture: Plan C3 — PendingOp refactor (2026-05-11).
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import type {WacMissingPair} from '$lib/features/transactions/wac/missingPairDays';
     import {todayIso} from '$lib/utils/dateOnly';
     import {translateOr} from '$lib/utils/core/translateOr';
@@ -82,8 +83,8 @@
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {generateUUID} from '$lib/utils/core/uuid';
     import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+    import {fxMarketKey} from '$lib/features/fx/fxMarketLookup';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
@@ -1260,7 +1261,7 @@
             notify({
                 name: eventName,
                 detail: {parentTempId: parent.tempId},
-                toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: $t(`transactions.types.${parent.fields.type}`) || parent.fields.type, ref: bulkRowRef(parent)}})},
+                toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: transactionTypeName($t, parent.fields.type), ref: bulkRowRef(parent)}})},
             });
         }
     }
@@ -2650,7 +2651,7 @@
         notify({
             name: 'tx.bulk.charge.link.refused.paired',
             detail: {chargeTempId, parentTempId: owner.tempId, parentTxId},
-            toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: $t(`transactions.types.${owner.fields.type}`) || owner.fields.type, ref: bulkRowRef(owner)}})},
+            toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: transactionTypeName($t, owner.fields.type), ref: bulkRowRef(owner)}})},
         });
     }
 
@@ -3015,7 +3016,7 @@
     });
 
     /** 66 C22: why the merge button is off — the leg that still holds linked charges. */
-    let promoteHint = $derived(selectedForPromote.kind === 'disabled' ? $t('transactions.promote.chargesBlock', {values: {type: $t(`transactions.types.${selectedForPromote.holder.fields.type}`) || selectedForPromote.holder.fields.type, ref: bulkRowRef(selectedForPromote.holder)}}) : '');
+    let promoteHint = $derived(selectedForPromote.kind === 'disabled' ? $t('transactions.promote.chargesBlock', {values: {type: transactionTypeName($t, selectedForPromote.holder.fields.type), ref: bulkRowRef(selectedForPromote.holder)}}) : '');
 
     /** Handle promote of 2 selected rows. */
     function handlePromoteSelected() {
@@ -3053,7 +3054,7 @@
             notify({
                 name: 'tx.bulk.promote.refused.charges',
                 detail: {tempId: holder.tempId, txId: opTxId(holder) ?? null},
-                toast: {variant: 'error', message: $t('transactions.promote.chargesBlock', {values: {type: $t(`transactions.types.${holder.fields.type}`) || holder.fields.type, ref: bulkRowRef(holder)}})},
+                toast: {variant: 'error', message: $t('transactions.promote.chargesBlock', {values: {type: transactionTypeName($t, holder.fields.type), ref: bulkRowRef(holder)}})},
             });
             return;
         }
@@ -3434,12 +3435,15 @@
     // FX Implied Rate — reactive market cache for FX_CONVERSION suggestions
     // =========================================================================
 
-    /** Reactive bridge for async FX market rates. Key: "BASE-QUOTE-DATE" */
+    /**
+     * Reactive bridge for async FX market rates. Key: "BASE-QUOTE-DATE" (`fxMarketKey`). A key is absent while its rate is
+     * on its way (the chip's tooltip says it is loading, H2-4) and holds the answer once it arrives: a point, or null when
+     * the pair has none. The answer is kept whatever the suggestions became meanwhile: the key alone names the value.
+     */
     let fxMarketCache = $state<Map<string, FxDataPoint | null>>(new Map());
-    let fxFetchGeneration = 0;
+    const fxMarketAsked = new Set<string>();
 
     $effect(() => {
-        const currentGen = ++fxFetchGeneration;
         const fxEntries = bannerSuggestions.filter((s) => s.targetType === 'FX_CONVERSION');
 
         for (const entry of fxEntries) {
@@ -3453,14 +3457,12 @@
             const quote = toOp.fields.cash.code;
             const date = fromOp.fields.date;
             if (!base || !quote || base === quote || !date) continue;
-            const cacheKey = `${base}-${quote}-${date}`;
+            const cacheKey = fxMarketKey(base, quote, date);
 
-            if (untrack(() => fxMarketCache.has(cacheKey))) continue;
-            fxMarketCache.set(cacheKey, null); // mark pending
+            if (fxMarketAsked.has(cacheKey)) continue;
+            fxMarketAsked.add(cacheKey);
 
             lookupFxRate(base, quote, date).then((result) => {
-                if (currentGen !== fxFetchGeneration) return;
-                if (!bannerSuggestions.some((s) => s.tempIdA === entry.tempIdA && s.tempIdB === entry.tempIdB)) return;
                 fxMarketCache = new Map(fxMarketCache).set(cacheKey, result);
             });
         }
@@ -3655,7 +3657,7 @@
         return bulkLinkSelection(selected, ops, txStoreGet, {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)}, (op) => postSplitType(op, pendingSplits));
     });
     /** Why «Link» is off, naming the row by its reference (`bulkRowRef`). */
-    let bulkLinkHint = $derived(bulkLinkState.kind === 'disabled' ? $t(`transactions.chargesLink.reason.${bulkLinkState.reason}`, {values: {type: $t(`transactions.types.${bulkLinkState.params.type}`) || bulkLinkState.params.type, ref: bulkRowRef(bulkLinkState.params.op)}}) : '');
+    let bulkLinkHint = $derived(bulkLinkState.kind === 'disabled' ? $t(`transactions.chargesLink.reason.${bulkLinkState.reason}`, {values: {type: transactionTypeName($t, bulkLinkState.params.type), ref: bulkRowRef(bulkLinkState.params.op)}}) : '');
     /** The open panel of «Link»: the parent and the charges by `tempId`, and what the panel shows — with the charges
      *  the parent already has in the Bulk (`linked`, DLG-1), drawn in «After» before the ones being linked. */
     let linkPanel = $state<{parentId: string; chargeIds: string[]; parent: TXReadItem; charges: TXReadItem[]; parentRef: string; chargeRefs: string[]; linked: TXReadItem[]; linkedRefs: string[]} | null>(null);

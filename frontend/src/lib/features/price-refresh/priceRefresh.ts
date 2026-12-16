@@ -44,10 +44,6 @@ export type PriceRefreshState = 'idle' | 'starting' | 'running';
 /** `GET /api/v1/system/price-refresh`. */
 export interface PriceRefreshStatus {
     state: PriceRefreshState;
-    reason: string | null;
-    job: string | null;
-    since: string | null;
-    last_finished_at: string | null;
     last_refreshed: boolean;
 }
 

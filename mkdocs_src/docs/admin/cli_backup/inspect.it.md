@@ -60,7 +60,7 @@ L'archivio ha la struttura della directory dei dati e contiene solo:
 Tutto il resto resta fuori:
 
 - `secrets/` (ma `secrets/instance.key` in un archivio sicuro), `logs/`, `scheduler_state.json`, la cartella `backups/` e il marcatore `.librefolio-production-data`;
-- i file di lavoro di SQLite accanto al database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` e le copie `.bak` delle [correzioni post-migrazione](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia del database contiene già ciò che era in attesa in `app.db-wal`;
+- i file di lavoro di SQLite accanto al database: `app.db-wal`, `app.db-shm`, `app.db.migrate.lock`, `app.db.post-migration.lock` e le copie `.bak` delle [correzioni post-migrazione](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia del database contiene già ciò che era in attesa in `app.db-wal`;
 - i collegamenti simbolici e i file speciali, mai seguiti né archiviati.
 
 !!! warning "🔑 La chiave dell'istanza è solo in un archivio sicuro"

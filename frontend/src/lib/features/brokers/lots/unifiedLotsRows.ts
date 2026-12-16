@@ -6,10 +6,11 @@ import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {safeDecimal, safeNumber} from '$lib/types';
 import {rewardEntryRowId, type RewardEntry} from './rewardLotGroups';
-import {filterStates, primaryState, ratioOrNull, secondaryStates, sumCompleteOrNull, sumNumeric, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
+import {filterStates, primaryState, secondaryStates, type LotState, type PrimaryLotState} from './unifiedLotsTableHelpers';
 
 export type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
 export type LotCustodySummarySchema = z.infer<typeof schemas.LotCustodySummarySchema>;
+export type RewardLotGroupSchema = z.infer<typeof schemas.RewardLotGroupSchema>;
 
 /** One row of the lots table: a lot, the group row of a broker's reward lots, or a reward listed under its lot. */
 export interface DisplayRow {
@@ -41,7 +42,7 @@ export interface DisplayRow {
     netTotalReturn: number | null;
     netMetricsStatus: 'AVAILABLE' | 'UNAVAILABLE';
     relativeReturn: number | null;
-    /** STK-2c: the group row of a broker's reward lots (its own id, its lots' sums), or a lot shown under one. */
+    /** STK-2c: the group row of a broker's reward lots (its own id, the backend's sums), or a lot shown under one. */
     groupHead?: {size: number; firstDate: string; lastDate: string};
     groupChildOf?: string;
     /** 86, D-22: how many rewards entered the lot, or (`entry`) the row of one of them, under its lot. */
@@ -126,19 +127,16 @@ export function entryRowsOf(row: DisplayRow, entriesByLot: ReadonlyMap<number, r
     return (entriesByLot.get(row.lotId) ?? []).map((entry) => ({...row, rowId: rewardEntryRowId(row.lotId, entry.transactionId), lotId: -1, entryCount: undefined, entry}));
 }
 
-/** A group's row: its lots' column sums and the return of those sums (D-MF6(b), as the totals row); no unit price. */
-export function groupHeadRow(groupId: string, members: readonly DisplayRow[]): DisplayRow {
+/** A group's row: the backend's sums and returns of its lots, what the rows of its lots say about them; no unit price. */
+export function groupHeadRow(groupId: string, members: readonly DisplayRow[], figures: RewardLotGroupSchema): DisplayRow {
     const first = members[0];
     const states = Array.from(new Set(members.flatMap((row) => row.filterStates)));
     const primaries = new Set(members.map((row) => row.primaryState));
-    const totalPnl = sumCompleteOrNull(members, (row) => row.totalPnl);
-    const openingValue = sumCompleteOrNull(members, (row) => row.openingValue);
-    const netTotalPnl = sumCompleteOrNull(members, (row) => row.netTotalPnl);
     return {
         ...first,
         rowId: groupId,
         lotId: -1,
-        openingDate: first.openingDate,
+        openingDate: figures.first_date,
         primaryState: primaries.size === 1 ? first.primaryState : 'PARTIALLY_CLOSED',
         secondaryStates: secondaryStates(states),
         filterStates: states,
@@ -146,21 +144,21 @@ export function groupHeadRow(groupId: string, members: readonly DisplayRow[]): D
         custodySlices: [],
         custodySearchText: '',
         openingUnitPrice: null,
-        quantityOpen: sumNumeric(members, (row) => row.quantityOpen),
-        quantityOriginal: sumNumeric(members, (row) => row.quantityOriginal),
-        openingValue,
-        currentValue: sumCompleteOrNull(members, (row) => row.currentValue),
-        assetIncome: sumCompleteOrNull(members, (row) => row.assetIncome),
-        totalPnl,
-        totalReturn: ratioOrNull(totalPnl, openingValue),
+        quantityOpen: safeDecimal(figures.open_quantity),
+        quantityOriginal: safeDecimal(figures.original_quantity),
+        openingValue: safeDecimal(figures.original_cost),
+        currentValue: safeDecimal(figures.open_value),
+        assetIncome: safeDecimal(figures.asset_income),
+        totalPnl: safeDecimal(figures.total_pnl),
+        totalReturn: safeDecimal(figures.total_return),
         annualizedReturn: null,
-        allocatedFees: sumCompleteOrNull(members, (row) => row.allocatedFees),
-        allocatedTaxes: sumCompleteOrNull(members, (row) => row.allocatedTaxes),
-        netTotalPnl,
-        netTotalReturn: ratioOrNull(netTotalPnl, openingValue),
-        netMetricsStatus: members.some((row) => row.netMetricsStatus === 'UNAVAILABLE') ? 'UNAVAILABLE' : 'AVAILABLE',
+        allocatedFees: safeDecimal(figures.allocated_fees),
+        allocatedTaxes: safeDecimal(figures.allocated_taxes),
+        netTotalPnl: safeDecimal(figures.net_total_pnl),
+        netTotalReturn: safeDecimal(figures.net_total_return),
+        netMetricsStatus: figures.net_metrics_status === 'UNAVAILABLE' ? 'UNAVAILABLE' : 'AVAILABLE',
         relativeReturn: null,
-        groupHead: {size: members.length, firstDate: first.openingDate, lastDate: members[members.length - 1].openingDate},
+        groupHead: {size: members.length, firstDate: figures.first_date, lastDate: figures.last_date},
     };
 }
 

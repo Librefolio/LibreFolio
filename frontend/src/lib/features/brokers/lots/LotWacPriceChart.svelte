@@ -8,7 +8,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
+    import {buildDataZoom, zoomPercentOf} from '$lib/components/charts/chartCoreHelpers';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {attachDataZoomSync, type DataZoomSyncHandle} from '$lib/components/charts/echartsDataZoomSync';
@@ -19,8 +19,10 @@
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
-    import {formatAxisNumber as sharedFormatAxisNumber, normalizeZero, resolveBrokerName} from './lotChartShared';
-    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, readZoomPercent, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
+    import {attachIncomeMarkers} from './lotIncomeMarkers';
+    import {normalizeZero, resolveBrokerName} from './lotChartShared';
+    import {formatAxisNumber, hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
+    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -34,9 +36,10 @@
     import type {BrokerWACHistoryPoint, CumulativeWACHistoryPoint, DisplayMode, EventMarkerDatum, LotSummarySchema, LotTimelineEventSchema, MarketPriceHistoryPoint, MarketPriceLookupPoint, ValueKey} from './lotWacChartData';
     import {buildLotWacLabels} from './lotWacLabels';
     import {buildLotBubblePoints, buildLotBubbleSeries, buildLotBubbleTooltip, buildRenderableLotBubbles, type LotBubbleView} from './lotWacBubbles';
-    import {attachIncomeMarkers, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
+    import {buildIncomeMarkerSeries, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
     import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
     import type {LotIncomeEvent} from './lotIncomeMarkers';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     // Fixed (non-containLabel) grid bounds shared byte-for-byte with LotGanttChart.svelte so the
     // two charts' X axes are pixel-perfect aligned regardless of how wide either chart's Y-axis
@@ -191,10 +194,6 @@
      *  is already a number. */
     const parseNumber = (value: unknown): number | null => safeDecimal(value);
 
-    /** Figures follow the interface locale (M-18): the shared formatter's default,
-     *  so it is called with no locale argument. */
-    const formatAxisNumber = (value: number): string => sharedFormatAxisNumber(value);
-
     /** The market price line (Y-30): the backend's lot-independent series, one point a date, in date order. */
     const marketLine = $derived(marketPriceLine(marketPriceHistory));
 
@@ -208,7 +207,7 @@
 
     /** Positive quote_base_quantity scale factor (1 for stocks, e.g. 100 for bonds priced per 100
      * nominal). */
-    const qbqScale = $derived(resolveQbqScale(quoteBaseQuantity));
+    const qbqScale = $derived(quoteBaseScale(quoteBaseQuantity));
 
     /** Rescale a per-single-unit price up to the per-quote_base_quantity market scale that
      * market_price_history.market_price uses (see {@link scaleUnitPriceShared}); binds the reactive qbqScale. */
@@ -216,7 +215,7 @@
         return scaleUnitPriceShared(value, qbqScale);
     }
 
-    const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers, {unknown: (id) => `Broker ${id}`});
+    const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers);
 
     function syncTheme() {
         isDark = isDarkTheme();
@@ -273,14 +272,7 @@
     }
 
     function getZoomPercent(): {start: number; end: number} {
-        if (!chartInstance) return {start: 0, end: 100};
-
-        try {
-            const option = chartInstance.getOption() as {dataZoom?: Array<{start?: number; end?: number}>};
-            return readZoomPercent(option.dataZoom?.[0]);
-        } catch (_) {
-            return {start: 0, end: 100};
-        }
+        return zoomPercentOf(chartInstance);
     }
 
     function getVisibleLogicalRangeFromChart(): LogicalRange | null {
@@ -404,7 +396,7 @@
         const theme = buildTooltipTheme(isDark);
         const gridColors = buildGridColors(isDark);
         const view = seriesView();
-        const series = attachIncomeMarkers(buildLotWacSeries(view), view);
+        const series = attachIncomeMarkers(buildLotWacSeries(view), buildIncomeMarkerSeries(view));
         const rawXBounds = getXAxisBounds();
         const xAxisBounds = padXBoundsForBubbles(rawXBounds);
         // Build the axis policy from the *raw* bounds, so the horizontal bubble padding can't nudge an
@@ -414,6 +406,11 @@
         const autoYBounds = computeAutoYAxisBounds(displayMode === 'absolute' ? 'absolute' : 'percent');
         const yAxisMin = displayMode === 'percentage' ? (autoYBounds ? Math.min(0, autoYBounds.min) : (value: {min: number}) => Math.min(0, value.min)) : absYFromZero ? 0 : ((autoYBounds?.min ?? null) as unknown as number);
         const yAxisMax = displayMode === 'percentage' ? (autoYBounds ? Math.max(0, autoYBounds.max) : (value: {max: number}) => Math.max(0, value.max)) : ((autoYBounds?.max ?? null) as unknown as number);
+        // Prices: D18 and D25 (`valueAxisTicks`). The computed bounds are not round ticks, so their labels are blank;
+        // the percentage mode keeps its own.
+        const yBounds = {min: yAxisMin, max: yAxisMax};
+        const priceTicks = hideRawEdgeLabels(yBounds, (value) => formatAxisNumber(value));
+        const yTicks = displayMode === 'absolute' ? priceTicks : {bounds: yBounds, formatter: (value: number) => sharedFormatPercent(normalizeZero(value), {digits: 0, signed: false})};
 
         // In percentage mode, emphasise the 0% baseline so gains/losses read against a clear zero.
         if (displayMode === 'percentage') {
@@ -509,8 +506,7 @@
                 // Always set min/max explicitly: setOption merges yAxis, so omitting them lets the
                 // percentage-mode 0-clamp persist into absolute mode (user report). Runtime null =
                 // "auto" (ECharts clears the merged bound); cast keeps TS happy without changing it.
-                min: yAxisMin,
-                max: yAxisMax,
+                ...yTicks.bounds,
                 axisLine: {show: false},
                 axisTick: {show: false},
                 splitLine: {
@@ -520,7 +516,7 @@
                 },
                 axisLabel: {
                     color: gridColors.textColor,
-                    formatter: (value: number) => (displayMode === 'absolute' ? formatAxisNumber(value) : sharedFormatPercent(normalizeZero(value), {digits: 0, signed: false})),
+                    formatter: yTicks.formatter,
                 },
             },
             series: withLineShape(series),

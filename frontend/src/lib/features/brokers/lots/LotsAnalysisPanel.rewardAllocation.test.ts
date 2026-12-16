@@ -21,6 +21,8 @@ import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/comp
 
 const mocks = vi.hoisted(() => ({
     noop: () => {},
+    gantt: vi.fn(),
+    table: vi.fn(),
     fetchLotsAnalysis: vi.fn(),
 }));
 
@@ -30,9 +32,9 @@ vi.mock('./lotsAnalysisStore.svelte', () => ({
     methodAnalysis: (response: {methods?: Record<string, unknown>}, method: string) => response.methods?.[method] ?? null,
 }));
 vi.mock('./waitForStableRect', () => ({waitForStableRect: () => new Promise(() => {})}));
-vi.mock('./LotGanttChart.svelte', () => ({default: mocks.noop}));
+vi.mock('./LotGanttChart.svelte', () => ({default: mocks.gantt}));
 vi.mock('./LotWacPriceChart.svelte', () => ({default: mocks.noop}));
-vi.mock('./UnifiedLotsTable.svelte', () => ({default: mocks.noop}));
+vi.mock('./UnifiedLotsTable.svelte', () => ({default: mocks.table}));
 vi.mock('./LotCustodyModal.svelte', () => ({default: mocks.noop}));
 vi.mock('./LotComparisonChart.svelte', () => ({default: mocks.noop}));
 vi.mock('./LotDataQualityBanner.svelte', () => ({default: mocks.noop}));
@@ -61,7 +63,7 @@ const REWARD_ROW: EventRow = {lot_id: 3, kind: 'REWARD', transaction_id: 3, date
 const MERGE_ROW: EventRow = {lot_id: 1, kind: 'REWARD_MERGE', transaction_id: 3, date: '2024-03-01', quantity: '20'};
 
 /** What the scope holds for the next answers: the event rows and income rows of every method block. */
-let scope: {events: EventRow[]; mergedEvents: EventRow[]; income: IncomeRow[]};
+let scope: {events: EventRow[]; mergedEvents: EventRow[]; income: IncomeRow[]; lots?: unknown[]; groups?: unknown[]};
 
 function lot(lotId: number) {
     return {lot_id: lotId, opening_date: '2024-01-10', opening_transaction_id: lotId, open_quantity: '500', original_quantity: '500', states: ['OPEN']};
@@ -70,7 +72,7 @@ function lot(lotId: number) {
 function block(body: Body) {
     const main = body.requested_analyses.includes('LOT_SUMMARY');
     const events = body.reward_allocation === 'MERGED' ? scope.mergedEvents : scope.events;
-    return main ? {calculation_status: 'COMPLETE', lots: [lot(1)], gantt_segments: [], lot_events: events, income_events: scope.income, data_quality: {issues: []}} : {calculation_status: 'COMPLETE', value_history: [], return_history: []};
+    return main ? {calculation_status: 'COMPLETE', lots: scope.lots ?? [lot(1)], reward_lot_groups: scope.groups, gantt_segments: [], lot_events: events, income_events: scope.income, data_quality: {issues: []}} : {calculation_status: 'COMPLETE', value_history: [], return_history: []};
 }
 
 function answerFor(body: Body) {
@@ -460,5 +462,29 @@ describe('LotsAnalysisPanel — the «rewards spread across lots» selector (STK
         expect(lastMain(), 'the last main question is not the usual one').not.toHaveProperty('reward_allocation');
         await waitFor(() => expect(screen.getByTestId(SELECTOR)).toHaveAttribute('data-state', 'OWN_LOT'));
         expectAllocation('OWN_LOT');
+    });
+});
+
+describe('LotsAnalysisPanel — the reward lots groups follow the «Open | Closed» choice (reward_lot_groups)', () => {
+    const closed = (lotId: number) => ({...lot(lotId), open_quantity: '0', states: ['CLOSED']});
+    const group = (visibility: 'ALL' | 'OPEN', lotIds: number[]) => ({opening_broker_id: 1, visibility, lot_ids: lotIds});
+    const tableProps = () => mocks.table.mock.calls.at(-1)![1] as {lots: Array<{lot_id: number}>; rewardLotGroups: unknown[]};
+    const ganttProps = () => mocks.gantt.mock.calls.at(-1)![1] as {onToggleOpen: () => void; onToggleClosed: () => void};
+
+    it('hands the table the groups of the variant on screen, and none where the backend formed none', async () => {
+        scope = {events: [REWARD_ROW], mergedEvents: [], income: [], lots: [lot(1), lot(2), closed(3)], groups: [group('ALL', [1, 2, 3]), group('OPEN', [1, 2])]};
+        await renderApplied();
+        expect(tableProps().rewardLotGroups).toEqual([group('ALL', [1, 2, 3])]);
+
+        // «Closed» off: the open lots, and their variant
+        ganttProps().onToggleClosed();
+        await waitFor(() => expect(tableProps().rewardLotGroups).toEqual([group('OPEN', [1, 2])]));
+        expect(tableProps().lots.map((row) => row.lot_id)).toEqual([1, 2]);
+
+        // Closed only: one lot, for which the backend sends no group
+        ganttProps().onToggleClosed();
+        ganttProps().onToggleOpen();
+        await waitFor(() => expect(tableProps().lots.map((row) => row.lot_id)).toEqual([3]));
+        expect(tableProps().rewardLotGroups).toEqual([]);
     });
 });

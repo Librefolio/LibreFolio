@@ -11,7 +11,7 @@ The total itself, when a part may be unknown, is :func:`sum_or_none`: a sum with
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from decimal import Decimal
 
 _ZERO = Decimal("0")
@@ -45,6 +45,17 @@ def sum_absent_as_zero(values: Iterable[Decimal | None]) -> Decimal | None:
     return sum(present, _ZERO) if present else None
 
 
+def sum_of_known(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the known values, the unknown ones left out; None when none is known.
+
+    The value of a group of holdings as the NAV counts it: a holding without a price adds nothing to the NAV (the
+    data-quality report names it), so it adds nothing to its group either, and the group's share of the NAV stays a
+    share of the same total. Where a partial sum would read as complete, :func:`sum_or_none` instead.
+    """
+    known = [value for value in values if value is not None]
+    return sum(known, _ZERO) if known else None
+
+
 def share_of(part: Decimal, total: Decimal) -> Decimal | None:
     """``part / total``, unrounded; None when the total is zero or negative."""
     if total <= 0:
@@ -56,6 +67,19 @@ def percent_of(part: Decimal, total: Decimal) -> Decimal | None:
     """:func:`share_of` as a percentage (× 100), unrounded; None when the total is zero or negative."""
     share = share_of(part, total)
     return share * _HUNDRED if share is not None else None
+
+
+def amounts_by_group[K, G](amounts: Mapping[K, Decimal], group_of: Callable[[K], G]) -> dict[G, Decimal]:
+    """The slices of an allocation summed by group (an asset type's family), the groups in the order they first appear.
+
+    Every slice has an amount (an allocation never holds an unknown one), so each group's sum is complete; its share is
+    :func:`slice_percents` of these sums, never the sum of its members' rounded shares.
+    """
+    grouped: dict[G, Decimal] = {}
+    for key, amount in amounts.items():
+        group = group_of(key)
+        grouped[group] = grouped.get(group, _ZERO) + amount
+    return grouped
 
 
 def slice_percents[K](amounts: Mapping[K, Decimal]) -> dict[K, Decimal | None]:

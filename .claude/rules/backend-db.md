@@ -81,28 +81,32 @@ zero silently** — hence the dedicated coverage test.
   `mkdocs_src/docs/developer/architecture/database/column_types.md#timestamps` «Timestamps»
 - **Daily-point policy**: one record per day for prices and FX rates
 - **Foreign keys**: enforced with `PRAGMA foreign_keys=ON`
+- **Models = migrations**: every real install is created by the migrations, so a model declares what they create:
+  the declared type (an enum with `sa_type=Enum(X, length=…)`), `ON DELETE` (`Field(foreign_key=…, ondelete=…)`), every
+  CHECK, and the server default (`sa_column_kwargs={"server_default": text("0")}`). The test suites build their
+  databases with `create_all`: a drift tests them against a schema no install has. `db models-match-migrations`
+  compares every table both ways and goes red on any drift
 - **Currency validation**: via `Currency.validate_code()` from schemas
 
 ## Alembic Migrations
 
-### Current Phase: Released — Incremental Migrations
+### The rule: one migration per release
 
-LibreFolio is **officially released**. Existing user installations carry real data, so schema changes
-MUST ship as **incremental Alembic migrations** that upgrade an existing DB in place. Do **not** edit
-`001_initial.py` for changes to already-shipped tables — that would silently break deployed databases.
+Released installs carry real data, so a migration inside a released tag is **frozen**: never edit it, never remove
+it. Between one release and the next there is exactly **one** migration file, `00N_release_<x_y_z>_schema.py`
+(`CLAUDE.md`, developer decision 19/10/2026, confirmed 24/10/2026). During the cycle every schema change **edits that
+file**, with working `upgrade()` **and** `downgrade()`, tested as an upgrade from the previous release's head on a
+populated DB. The cycle's first schema change creates the file; every later one edits it.
 
 ```bash
-./dev.py db migrate "describe change"   # Autogenerate a new migration from model changes
-./dev.py db upgrade                      # Apply pending migrations (runs on user installs too)
-./dev.py db downgrade                    # Revert last migration
+./dev.py db migrate "describe change"   # draft only: autogenerate, then move the ops into the release's file
+./dev.py db upgrade                      # apply pending migrations (runs on user installs too)
+./dev.py db downgrade                    # one step back = the whole previous release's schema
 ```
 
-**Rule**: model change → add an incremental migration with working `upgrade()` **and** `downgrade()`,
-tested against a populated DB. Only touch `001_initial.py` for the initial schema of a brand-new table
-that has never shipped.
-
-`./dev.py db create-clean` still rebuilds a DB from scratch for **fresh installs and test runs**, but is
-**no longer** the way to evolve an existing schema.
+`db migrate` is a drafting tool: its output is folded into the release's file, never kept as a second revision.
+`./dev.py db create-clean` rebuilds a DB from scratch (every migration up to head) for **fresh installs and test runs**
+only, never to evolve an existing schema.
 
 ### Naming: `00N_<target release or scope>`
 
@@ -112,8 +116,10 @@ before committing, while the migration is still unreleased:
 ```
 001_initial.py                  002_identifier_other_json_list.py
 003_scheduler_timezone.py       004_release_1_2_0_schema.py
-005_release_1_3_0_schema.py
+005_release_1_3_0_schema.py     006_release_1_4_0_schema.py
 ```
+
+(`ls backend/alembic/versions` is the live list.)
 
 - **Zero-padded sequential prefix** (`00N_`) so the chain reads in order on disk.
 - After the prefix, either the **target release version** it ships in
@@ -183,7 +189,7 @@ The developer's rule (19/10/2026), after an analysis found 13 indexes nobody nee
 - **Every new index has a query that uses it, proven with `EXPLAIN QUERY PLAN`**: name the query in the
   migration's docstring, with the plan line (`SEARCH <table> USING INDEX <name> (...)`). An index nobody reads
   costs space and every write.
-- **The guard**: `db validate` (`db_schema_validate.py`) fails on an index equal to, or a left prefix of, another
+- **The guard**: `./dev.py test db validate` (`db_schema_validate.py`) fails on an index equal to, or a left prefix of, another
   index of the same table, automatic ones included. A `UNIQUE` prefix of a longer index, a partial index and an
   expression index are not redundancy.
 

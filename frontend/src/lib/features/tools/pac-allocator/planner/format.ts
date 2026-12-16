@@ -25,6 +25,7 @@ import {canonicalDecimal, decimalEqualsRatio, decimalScale, roundDecimal, roundR
 import {defaultAsOf} from './defaults';
 import type {PlannerExactMoney, PlannerExactNumber, PlannerExactPrice, PlannerObjectiveUnit} from './types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
 
 export type CurrencyDigits = (currencyCode: string) => number;
 
@@ -34,13 +35,7 @@ const MAX_DISPLAY_FRACTION = 20;
 const SOLVER_COUNT_DIGITS = 2;
 
 /** CLDR fraction digits, used for draft values before the backend catalog exists. */
-export function cldrCurrencyDigits(currencyCode: string): number {
-    try {
-        return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;
-    } catch {
-        return 2;
-    }
-}
+export {cldrCurrencyDigits};
 
 /** The smallest CLDR amount of a currency (`0.01`), used as the arrow step of money inputs. */
 export function cldrCurrencyStep(currencyCode: string): string {

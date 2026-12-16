@@ -29,7 +29,7 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {safeDecimal, safeNumber, safeString} from '$lib/types';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     type NumericLike = string | (string | null)[] | null;
     type PositionStatus = 'open_at_period_end' | 'closed_by_period_end';
@@ -201,7 +201,7 @@
 
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         const showSign = value !== 0;
         // DF-8h-5: compact frames, the currency apart, the whole value to copy.
         return tweenedAmountCell(value, displayCurrency, {showSign}, `font-medium ${classes}`);
@@ -214,7 +214,7 @@
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
-        const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
+        const classes = signTone(value, 'portfolio');
         return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), classes);
     }
 

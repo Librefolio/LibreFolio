@@ -108,13 +108,16 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
   selection; a selected benchmark keeps its own row. `referenceRowsFirst()` (`riskReturnLevel.ts`) opens the table with
   it.
 - **Chart and line.** The chart needs two placeable points. `capitalMarketLineAnchor()`
-  (`frontend/src/lib/components/charts/scatterChartHelpers.ts`) anchors the line on a benchmark with positive
-  volatility, else on the portfolio, which a selection never has: no benchmark, no line.
+  (`frontend/src/lib/components/charts/scatterChartHelpers.ts`) anchors the line on a benchmark that carries one
+  (`RiskReturnPoint.line`), else on the portfolio, which a selection never has: no benchmark, no line.
 - The notes come from `riskReturnNotes()` (`riskReturnLevel.ts`): `above` and `line` only with a line, `return` and
   `priceOnly` always.
-- The line starts at the rate the answers were charged (`usedRiskFreeRate()` of the comparison, else of the KPI:
-  `metadata.risk_free.annual_rate`), never at the field's value. Sharpe's and Sortino's helps take their `…WithRate`
-  sisters when that rate is not 0.
+- The line is read, never computed: its slope is the answer's `capital_market_line_slope` and it starts at that same
+  answer's `metadata.risk_free.annual_rate` (`publishedLine()`, `riskFreeRate.ts`). A selected benchmark takes its
+  item's pair from `asset_set_risk_return`, asked with the reader's rate alone; another takes the pair of
+  `asset_set_comparison`.
+- Sharpe's and Sortino's helps take their `…WithRate` sisters when the rate the answers were charged
+  (`usedRiskFreeRate()` of the comparison, else of the KPI) is not 0.
 - **Period line.** `assetSetCalculationWindow()` (`assetSetLevels.ts`) reads the first result with metadata — from
   `end − calendar_days + 1` to `end`. It sets `narrowed` when that start is more than `NARROWED_AFTER_DAYS` (7) after
   the toolbar's start, or that end more than 7 days before the toolbar's end.

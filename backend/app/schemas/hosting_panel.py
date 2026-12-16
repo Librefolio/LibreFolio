@@ -163,8 +163,14 @@ class PanelRestoreStageReport(BaseModel):
 
     @classmethod
     def of(cls, report: RestoreStageReport) -> "PanelRestoreStageReport":
-        """The panel's view of an administrator's report: the closed list of fields, the names counted."""
-        kept = report.model_dump(include=set(cls.model_fields) - {"administrators_count"})
+        """The panel's view of an administrator's report: the closed list of fields, the names counted.
+
+        CF-7b: the backup's origin and revisions are off the administrator's wire (``exclude=True``), so its dump no
+        longer holds them; the panel still shows them, so they are read from the report itself.
+        """
+        fields = set(cls.model_fields) - {"administrators_count"}
+        kept = report.model_dump(include=fields)
+        kept.update({name: getattr(report, name) for name in fields - kept.keys()})
         return cls(**kept, administrators_count=len(report.administrators))
 
 
@@ -204,5 +210,8 @@ class PanelRestoreStatus(BaseModel):
 
     @classmethod
     def of(cls, status: RestoreStatus) -> "PanelRestoreStatus":
-        """The panel's view of an administrator's status: everything but the username."""
-        return cls(**status.model_dump(exclude={"confirmed_by"}))
+        """The panel's view of an administrator's status: everything but the username.
+
+        CF-7b: ``confirmed_via`` is off the administrator's wire (``exclude=True``), so it is read from the status itself.
+        """
+        return cls(**status.model_dump(exclude={"confirmed_by"}), confirmed_via=status.confirmed_via)

@@ -26,7 +26,7 @@
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     interface Props {
         /** Last (closing) price */
@@ -122,7 +122,7 @@
 
                 {#if deltaPercent !== null}
                     {#snippet rangeDelta(percent: number)}
-                        <span class="flex items-center gap-0.5 text-xs font-medium {percent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-price-summary-range-delta" data-reference-date={rangeReferenceDate}>
+                        <span class="flex items-center gap-0.5 text-xs font-medium {signTone(percent, 'market')}" data-testid="asset-price-summary-range-delta" data-reference-date={rangeReferenceDate}>
                             {#if percent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
                             {formatPercent(percent)}
                         </span>

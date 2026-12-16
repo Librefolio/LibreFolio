@@ -16,6 +16,7 @@
     import {replaceAddress} from '$lib/features/auth/addressBar';
     import {setupLinkNotice} from '$lib/features/auth/expiredSetupNotice';
     import {inspectLinkToken, takeLinkToken, type LinkPageStatus} from '$lib/features/auth/linkToken';
+    import LinkExpiry from '$lib/features/auth/LinkExpiry.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {managedConfirmed} from '$lib/features/instance/profile';
     import {auth} from '$lib/stores/app/auth';
@@ -23,6 +24,7 @@
     let token = $state<string | null>(null);
     let status = $state<LinkPageStatus | 'form'>('checking');
     let username = $state<string | null>(null);
+    let expiresAt = $state<string | null>(null);
     // Only an expired link is sent again; a used, withdrawn or unknown one keeps the line of every instance
     const notice = $derived(setupLinkNotice(status, managedConfirmed(), typeof instanceConfig.config.support_url === 'string' ? instanceConfig.config.support_url : null));
 
@@ -39,6 +41,7 @@
                 return;
             }
             username = inspection.username ?? null;
+            expiresAt = inspection.expires_at ?? null;
             status = 'form';
         } catch {
             status = 'error';
@@ -78,6 +81,7 @@
 <AuthPageFrame testId="setup-page">
     {#if status === 'form' && token}
         <SetupCard ondone={() => void handleDone()} oninvalid={() => (status = 'unknown')} {token} {username} />
+        <LinkExpiry {expiresAt} />
     {:else}
         <LinkStatusCard hintKey={notice.hintKey} onretry={check} status={status === 'form' ? 'checking' : status} supportHref={notice.supportHref} />
     {/if}

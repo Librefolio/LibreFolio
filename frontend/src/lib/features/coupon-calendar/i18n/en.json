@@ -22,10 +22,7 @@
       "coupons": "Coupons"
     },
     "rate": "{rate} a year",
-    "from": "From",
-    "to": "To",
     "columns": {
-      "date": "Date",
       "days": "Days",
       "period": "Period",
       "per100": "Per 100",
@@ -47,9 +44,6 @@
       "notKnown": "not known"
     },
     "legend": {
-      "paid": "paid",
-      "expected": "expected",
-      "unknown": "to be fixed",
       "maturity": "maturity",
       "period": "the page's period",
       "click": "click a tick: highlights its row"
@@ -73,8 +67,7 @@
       "columns": {
         "bond": "Bond",
         "nominal": "Your nominal",
-        "expected": "Expected, gross",
-        "collected": "Collected"
+        "expected": "Expected, gross"
       },
       "net": "net",
       "state": {
@@ -87,7 +80,6 @@
         "collected": "collected",
         "expected": "expected",
         "unknown": "a coupon still to be fixed",
-        "notRecorded": "not recorded",
         "held": "while you hold it",
         "clickMonth": "click a month: its rows are highlighted",
         "clickTick": "click a tick: its row is highlighted"

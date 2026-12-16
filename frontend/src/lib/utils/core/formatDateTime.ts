@@ -37,3 +37,8 @@ export function formatDateTime(value: Date | string, locale: string = uiLocale()
         minute: '2-digit',
     });
 }
+
+/** The day of a timestamp written in full, e.g. «March 15, 2026» (the date of an account, in the profile). */
+export function formatLongDate(value: string, locale: string): string {
+    return new Date(value).toLocaleDateString(locale, {year: 'numeric', month: 'long', day: 'numeric'});
+}

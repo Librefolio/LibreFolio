@@ -29,7 +29,7 @@
     import {floatDecimalText, formatPrice} from '$lib/utils/core/formatFixed';
     import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Props
@@ -370,7 +370,7 @@
     /** Gain/loss colour of a signed figure; neutral for «—», since `null >= 0` is true in JS. */
     function colorClass(v: number | null): string {
         if (v === null) return 'text-lf-muted';
-        return v >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+        return signTone(v, 'market');
     }
 
     function wrapGhost(html: string, isGhost?: boolean): HtmlCell {

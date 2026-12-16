@@ -9,7 +9,8 @@ import {schemas} from '$lib/api';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {namedPoint} from '$lib/components/charts/echartsAnimationConfig';
 import type {ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
-import {safeDecimal} from '$lib/types';
+import {safeDecimal, safeString} from '$lib/types';
+import {ratioToPercent} from '$lib/utils/rangeChange';
 import {findPointAtOrBefore, parseValueSeriesPoint, pnlWithIncome, type AggregateReturnPoint, type AggregatedValuePoint, type LotIncomeKind, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
 import type {LotTranslate} from './lotChartShared';
 import type {LotComparisonLabels} from './lotComparisonLabels';
@@ -30,8 +31,9 @@ export interface LotModel {
 
 export interface LotReturnSeriesPoint {
     date: string;
-    totalReturn: number | null;
-    relativeReturn: number | null;
+    /** The backend's returns, already in percent (`ratioToPercent`, the decimal point moved on its text). */
+    totalReturnPct: number | null;
+    relativeReturnPct: number | null;
 }
 
 export type ChartSeriesPoint = ReturnType<typeof namedPoint> & {
@@ -61,8 +63,8 @@ export function groupReturnPoints(returnHistory: ReadonlyArray<LotReturnHistoryP
         const existing = grouped.get(point.lot_id);
         const datum = {
             date: point.date,
-            totalReturn: safeDecimal(point.total_return),
-            relativeReturn: safeDecimal(point.relative_return),
+            totalReturnPct: ratioToPercent(safeString(point.total_return)),
+            relativeReturnPct: ratioToPercent(safeString(point.relative_return)),
         } satisfies LotReturnSeriesPoint;
         if (existing) existing.push(datum);
         else grouped.set(point.lot_id, [datum]);
@@ -89,7 +91,6 @@ export interface LotComparisonView {
     valuePointsByLotId: Map<number, LotValueSeriesPoint[]>;
     valuePointByLotDate: Map<string, LotValueSeriesPoint>;
     returnPointsByLotId: Map<number, LotReturnSeriesPoint[]>;
-    lotOpeningValueById: Map<number, number>;
     activeReturnLotsWithData: LotModel[];
     returnPctUndefinedLots: LotModel[];
     aggregatedValuePoints: AggregatedValuePoint[];
@@ -101,12 +102,8 @@ export interface LotComparisonView {
 }
 
 export function returnValueForLotAt(lotId: number, timestampMs: number, view: LotComparisonView): number | null {
-    const {returnUnit, lotOpeningValueById, returnPointsByLotId, valuePointsByLotId} = view;
-    if (returnUnit === 'pct') {
-        if ((lotOpeningValueById.get(lotId) ?? 0) <= 0) return null;
-        const point = findPointAtOrBefore(returnPointsByLotId.get(lotId) ?? [], timestampMs);
-        return point?.totalReturn == null ? null : point.totalReturn * 100;
-    }
+    const {returnUnit, returnPointsByLotId, valuePointsByLotId} = view;
+    if (returnUnit === 'pct') return findPointAtOrBefore(returnPointsByLotId.get(lotId) ?? [], timestampMs)?.totalReturnPct ?? null;
 
     const point = findPointAtOrBefore(valuePointsByLotId.get(lotId) ?? [], timestampMs);
     return point ? pnlWithIncome(point) : null;

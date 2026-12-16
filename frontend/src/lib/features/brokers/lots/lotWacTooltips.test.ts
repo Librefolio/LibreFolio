@@ -181,4 +181,18 @@ describe('buildMarkerTooltip — the lot state is the row’s own', () => {
         const html = buildMarkerTooltip(rowDatum('ADJUSTMENT_OUT', {quantity: '-3', lot_quantity_before: '10', lot_quantity_after: '7'}), view());
         expect(html).toMatch(/10[^0-9]+7/);
     });
+
+    it('subtracts the quantities as decimals, not as doubles: 0.3 after 0.1 is a change of 0.2', () => {
+        expect(0.3 - 0.1, 'control: the doubles do not give 0.2').not.toBe(0.2);
+        const datum = rowDatum('ADJUSTMENT_IN', {quantity: '0.2', lot_quantity_before: '0.1', lot_quantity_after: '0.3'});
+
+        setPrivacyEnabled(false);
+        expect(rowValue(buildMarkerTooltip(datum, view()), 'quantityEffect')).toBe('+0.2 (0.1 → 0.3)');
+
+        setPrivacyEnabled(true);
+        const masked = rowValue(buildMarkerTooltip(datum, view()), 'quantityEffect') ?? '';
+        expect(masked).toContain(PRIVACY_PLACEHOLDER);
+        expect(masked, 'no digit of a held quantity under privacy').not.toMatch(/\d/);
+        setPrivacyEnabled(false);
+    });
 });

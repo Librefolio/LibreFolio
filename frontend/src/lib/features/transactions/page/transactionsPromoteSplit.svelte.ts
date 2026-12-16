@@ -1,6 +1,7 @@
 /**
  * «Link as pair» and «Split pair» on the Transactions page: what the selection allows, the confirmations and the saves.
  */
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {canEditBroker} from '$lib/stores/reference/brokerStore';
 import {promoteNotesDiverge} from '../bulk/promoteHelpers';
@@ -74,7 +75,7 @@ export function createPromoteSplit({selection, translate, watchTypes, onSaved, i
     let promoteHint = $derived.by(() => {
         if (!promoteChargesHolder) return '';
         const t = translate();
-        return t('transactions.promote.chargesBlock', {values: {type: t(`transactions.types.${promoteChargesHolder.type}`) || promoteChargesHolder.type, ref: txRowRef(promoteChargesHolder.id, null, t)}});
+        return t('transactions.promote.chargesBlock', {values: {type: transactionTypeName(t, promoteChargesHolder.type), ref: txRowRef(promoteChargesHolder.id, null, t)}});
     });
 
     function onPromotePair() {

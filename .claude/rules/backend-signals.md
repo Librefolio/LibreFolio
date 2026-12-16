@@ -22,7 +22,7 @@ paths:
   quote days, availability, the visible slice), `base.py` (the contract), `registry.py` and `risk_adapters.py` (the
   rolling risk helpers the risk-based indicators share). `market_series.py` is shared with the risk engine.
 - **API**: the Asset and FX catalogs and executions are served by `api/v1/assets/prices.py` and `api/v1/fx/currencies.py`. The frontend
-  renders the declaration with no indicator-specific code (`frontend-signals.instructions.md`).
+  renders the declaration with no indicator-specific code (`.claude/rules/frontend-signals.md`).
 
 ## Rules
 
@@ -35,7 +35,7 @@ paths:
 - Bump `implementation_version` whenever the values change.
 - AI Export never branches on a signal code: temporal classes come from the plugin's `ai_export_temporal_rules`.
 - The indicator's own formula stays in the plugin. Common financial math (returns, annualization, FX conversion,
-  valuation) comes from its one home, `services/financial_math/` and the map in `backend.instructions.md`.
+  valuation) comes from its one home, `services/financial_math/` and the map in `.claude/rules/backend.md`.
 
 ## Adding a Signal
 

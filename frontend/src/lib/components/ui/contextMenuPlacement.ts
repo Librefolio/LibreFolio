@@ -27,8 +27,14 @@ export interface FingerMenuPosition {
     vertical: 'above' | 'below';
 }
 
+/**
+ * `value` kept between `min` and `max`; the minimum when the range is empty.
+ *
+ * Not a copy of the common `clamp` (`utils/layout/dropdownPosition.ts`), which gives the maximum there: a menu wider (or
+ * taller) than the viewport has `max < min`, and it must start at the near edge, its beginning in view and the rest
+ * reached by scrolling, as `OnboardingCoachmark.svelte` places its card (D0-bis, FE-B8: on purpose, kept apart).
+ */
 function clamp(value: number, min: number, max: number): number {
-    // A menu wider (or taller) than the viewport starts at the near edge.
     if (max < min) return min;
     return Math.min(Math.max(value, min), max);
 }

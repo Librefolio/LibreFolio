@@ -260,8 +260,8 @@ describe('asset-set i18n — L3° describes the line exactly when it draws one',
     /** Two selected assets, both measured; `referenceId` marks the one that is the benchmark itself. */
     function labRows(referenceId: number | null): AssetSetPaidRow[] {
         return [
-            {assetId: 1, name: 'a', volatility: 0.2, expectedReturn: 0.1, sharpe: 0.4, sortino: 0.6, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 1},
-            {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: 0.3, sortino: 0.5, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 2},
+            {assetId: 1, name: 'a', volatility: 0.2, expectedReturn: 0.1, sharpe: 0.4, sortino: 0.6, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 1, line: {riskFreeRate: 0, slope: 0.5}},
+            {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: 0.3, sortino: 0.5, beta: null, correlation: null, activeReturn: null, trackingError: null, informationRatio: null, isReference: referenceId === 2, line: {riskFreeRate: 0, slope: 0.33}},
         ];
     }
 
@@ -276,8 +276,8 @@ describe('asset-set i18n — L3° describes the line exactly when it draws one',
     /** The dots the lab draws for one state of its benchmark, built by the lab's own builder. */
     async function labDots(benchmark: LabBenchmark) {
         if (benchmark === 'none') return buildAssetSetChartPoints(labRows(null), null);
-        if (benchmark === 'unselected') return buildAssetSetChartPoints(labRows(null), {assetId: 90, name: 'c', volatility: 0.18, expectedReturn: 0.07, sharpe: null, sortino: null});
-        return buildAssetSetChartPoints(labRows(2), {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: null, sortino: null});
+        if (benchmark === 'unselected') return buildAssetSetChartPoints(labRows(null), {assetId: 90, name: 'c', volatility: 0.18, expectedReturn: 0.07, sharpe: null, sortino: null, line: {riskFreeRate: 0, slope: 0.39}});
+        return buildAssetSetChartPoints(labRows(2), {assetId: 2, name: 'b', volatility: 0.15, expectedReturn: 0.05, sharpe: null, sortino: null, line: {riskFreeRate: 0, slope: 0.33}});
     }
 
     /** The source of one note's branch of the list, split the way `renderedNoteKeys` splits it. */

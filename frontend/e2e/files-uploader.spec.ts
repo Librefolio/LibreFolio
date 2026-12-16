@@ -90,7 +90,7 @@ const ONBOARDING_FLOW_STEPS: Partial<Record<string, readonly string[]>> = {
  * moves fails here, by name, rather than as a page that never renders.
  */
 function everyFlowCompleted() {
-    const completed = {status: 'completed', version: 1, current_version: 1, update_available: false, created_at: CREATED_AT, updated_at: CREATED_AT, completed_at: CREATED_AT} as const;
+    const completed = {status: 'completed', version: 1, current_version: 1, update_available: false, created_at: CREATED_AT, updated_at: CREATED_AT} as const;
     const body = {
         flows: schemas.OnboardingFlow.options.map((flow) => {
             const steps = ONBOARDING_FLOW_STEPS[flow];

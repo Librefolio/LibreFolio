@@ -16,13 +16,20 @@
  * function also makes this a pure, trivially testable unit.
  *
  * A translation is treated as "missing" when it is empty **or** equal to the key
- * — the guarded behaviour the callers relied on. Note this differs from the
- * un-guarded `translated === key ? fallback : translated` variant found
- * elsewhere, which returns an empty string when a key maps to `""`.
+ * ({@link isTranslated}): comparing with the key alone shows an empty string when
+ * a key maps to `""`.
  */
 export type Translate = (key: string) => string;
 
 export function translateOr(translate: Translate, key: string, fallback: string): string {
     const translated = translate(key);
-    return !translated || translated === key ? fallback : translated;
+    return isTranslated(translated, key) ? translated : fallback;
+}
+
+/**
+ * Whether a translator's answer is a translation: neither empty nor its key echoed back. For the callers
+ * {@link translateOr} cannot serve: a key translated with values, or a fallback to compute only on a miss.
+ */
+export function isTranslated(translated: string, key: string): boolean {
+    return !!translated && translated !== key;
 }

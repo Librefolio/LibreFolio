@@ -101,13 +101,20 @@ The plan is anchored to the code at the handoff commit; if the code moved, the d
 references first. Once the developer has approved the design, the designer sends the coordinator «READY» with the plan
 path.
 
+**An approved READY is the go for its lanes** (developer decision, 16/12/2026). The coordinator starts the lanes it
+lists without asking the developer again, and cites the READY (designer, date, plan path, lot) in each lane's brief;
+for the lane that citation is the developer's authorization (agents `release-coordinator` and
+`coordinated-workstream`). A lot the developer has not approved, or one that changed after his approval, waits for
+his go.
+
 ## 4. Development: the coordinator and the lanes
 
 - **As many lanes as possible** (developer, 14/12/2026). There is no cap on the number of lanes.
 - **Fewer conflicts by design, not by waiting.**
   - Each file has one owner lane at a time.
   - Lots are ordered so that a file's restructuring lands before the features that edit it.
-  - A conflict that happens anyway is resolved by the coordinator at merge time.
+  - A conflict that happens anyway is resolved at merge time: the coordinator opens the merge, the lane that owns the
+    files resolves them, the coordinator commits (`release-coordinator`, «Baseline update protocol»).
 - **A lane starts when its lots are ready and its files are free.**
 - **The heavy lock is batched, not queued per lot.**
   - Lanes deliver light checkpoints.

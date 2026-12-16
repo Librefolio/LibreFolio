@@ -5,6 +5,7 @@
   The badges are computed by `fileSetBadges` (importReportSets.ts); this component only shows them.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import {formatIsoDay, type FileSetBadge} from '$lib/features/transactions/import/importReportSets';
     import {STATUS_TONES} from '$lib/theme/toneClasses';
@@ -19,8 +20,7 @@
 
     function roleName(role: string): string {
         const key = `importWizard.reportSet.roleName.${role}`;
-        const translated = $t(key);
-        return translated === key ? role : translated;
+        return translateOr($t, key, role);
     }
 
     function label(badge: FileSetBadge): string {

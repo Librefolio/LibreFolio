@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {_ as t} from '$lib/i18n';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
     import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
@@ -205,7 +206,7 @@
                     measures.activeReturn,
                     'risk-l3-active-return',
                     measures.primaryReturn !== null && measures.comparisonReturn !== null ? $t('risk.levels.l3.active.differenceHint', {values: {portfolio: signedPercent(measures.primaryReturn), benchmark: signedPercent(measures.comparisonReturn)}}) : '',
-                    measures.activeReturn === null || measures.activeReturn === 0 ? 'text-lf-primary' : measures.activeReturn > 0 ? 'text-lf-gain' : 'text-lf-loss',
+                    measures.activeReturn === null ? SIGN_TEXT.headline.zero : signTone(measures.activeReturn, 'headline'),
                 )}
                 {@render box(
                     $t('risk.levels.l3.trackingError'),

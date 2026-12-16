@@ -1,13 +1,13 @@
 /**
- * The event markers of the custody Gantt: from the lot events of the response, or inferred from the segments when the
- * response holds none.
+ * The event markers of the custody Gantt, from the lot events of the response: their kind, ratio and quantities are
+ * the backend's. A response with no lot events draws no marker; nothing is deduced from the segments.
  *
  * @module brokers/lots/lotGanttMarkers
  */
 
 import {safeString} from '$lib/types';
 import {translateOr} from '$lib/utils/core/translateOr';
-import {eventMarkerLabelKey, ganttMarkerEvent, groupMarkerEvents, inferredTransitionKind, isTransferFragment, laneKeyForFragmentId, parseDateToUtcMs, type EventMarkerKind, type GanttMarkerEvent} from './lotGanttChartHelpers';
+import {eventMarkerLabelKey, ganttMarkerEvent, groupMarkerEvents, laneKeyForFragmentId, parseDateToUtcMs, type EventMarkerKind, type GanttMarkerEvent} from './lotGanttChartHelpers';
 import type {EventMarkerDatum, EventMarkerEntry, LotTimelineEventSchema, RenderedLane, RenderedSegment} from './lotGanttData';
 import type {LotTranslate} from './lotChartShared';
 
@@ -41,12 +41,6 @@ function pushEventMarker(target: EventMarkerEntry[], kind: EventMarkerKind, segm
 function withSegmentBroker(event: GanttMarkerEvent, segment: RenderedSegment): GanttMarkerEvent {
     if (event.brokerId != null || event.sourceBrokerId != null || event.destinationBrokerId != null) return event;
     return {...event, brokerId: segment.brokerId};
-}
-
-/** The event behind a marker inferred from the segments (no lot events in the response): the segment's broker, or its
- * two ends while in transit. */
-function inferredMarkerEvent(kind: EventMarkerKind, segment: RenderedSegment, date: string, quantity: number | null, labelKind: string | null = null): GanttMarkerEvent {
-    return {kind, labelKind, date, quantity, brokerId: segment.brokerId, sourceBrokerId: segment.sourceBrokerId, destinationBrokerId: segment.destinationBrokerId};
 }
 
 /** The markers to draw (one per kind, lane and day, the glyphs as before), each with every event of its point. */
@@ -92,49 +86,6 @@ export function buildExplicitEventMarkers(renderedLanes: RenderedLane[], events:
         // leg by its own side, the arrival included (Q-G29-1).
         const markerEvent = withSegmentBroker(ganttMarkerEvent(event), segment);
         pushEventMarker(out, markerEvent.kind, segment, dateMs, date, markerEvent.quantity, markerEvent);
-    }
-    return toMarkerData(out, t);
-}
-
-export function buildInferredEventMarkers(renderedLanes: RenderedLane[], t: LotTranslate): EventMarkerDatum[] {
-    const out: EventMarkerEntry[] = [];
-    const transferStartsByLot = new Map<number, Set<number>>();
-    for (const lane of renderedLanes) {
-        if (lane.branchDepth === 0) continue;
-        const first = lane.segments[0];
-        if (!first) continue;
-        const starts = transferStartsByLot.get(lane.lotId) ?? new Set<number>();
-        starts.add(first.startMs);
-        transferStartsByLot.set(lane.lotId, starts);
-    }
-
-    for (const lane of renderedLanes) {
-        const transferStarts = transferStartsByLot.get(lane.lotId);
-        const sorted = [...lane.segments].sort((a, b) => a.startMs - b.startMs || a.sortEndMs - b.sortEndMs);
-        const first = sorted[0];
-        if (!first) continue;
-        const firstKind: EventMarkerKind = lane.branchDepth > 0 || isTransferFragment(first) ? 'TRANSFER' : 'BUY';
-        pushEventMarker(out, firstKind, first, first.startMs, first.startDate, first.quantity, inferredMarkerEvent(firstKind, first, first.startDate, first.quantity));
-
-        for (let index = 1; index < sorted.length; index += 1) {
-            const prev = sorted[index - 1];
-            const next = sorted[index];
-            if (prev.endMs !== next.startMs) continue;
-            const kind = inferredTransitionKind(prev, next, transferStarts);
-            const quantity = Math.abs(prev.quantity - next.quantity) || next.quantity;
-            pushEventMarker(out, kind, next, next.startMs, next.startDate, quantity, inferredMarkerEvent(kind, next, next.startDate, quantity));
-        }
-
-        for (const segment of sorted) {
-            if (segment.custodyType === 'IN_TRANSIT' && segment.endDate != null) {
-                pushEventMarker(out, 'TRANSFER', segment, segment.endMs, segment.endDate, segment.quantity, inferredMarkerEvent('TRANSFER', segment, segment.endDate, segment.quantity, 'TRANSFER_ARRIVE'));
-            }
-        }
-
-        const last = sorted.at(-1);
-        if (last?.endDate != null && !transferStarts?.has(last.endMs)) {
-            pushEventMarker(out, 'SELL', last, last.endMs, last.endDate, last.quantity, inferredMarkerEvent('SELL', last, last.endDate, last.quantity));
-        }
     }
     return toMarkerData(out, t);
 }

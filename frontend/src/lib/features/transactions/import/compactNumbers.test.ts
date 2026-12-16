@@ -47,10 +47,14 @@ function reviewContext(rows: MergedTx[], partner?: (mt: MergedTx) => MergedTx | 
     } as unknown as ReviewColumnsContext;
 }
 
-function htmlOf(columns: {id: string; cell?: unknown}[], id: string, mt: MergedTx): string {
-    const column = columns.find((c) => c.id === id) as {cell: (mt: MergedTx) => {type: string; html: string}} | undefined;
+function cellOf(columns: {id: string; cell?: unknown}[], id: string, mt: MergedTx) {
+    const column = columns.find((c) => c.id === id) as {cell: (mt: MergedTx) => {type: string; html: string; props: {linesHtml: string}}} | undefined;
     if (!column) throw new Error(`no column ${id}`);
-    const cell = column.cell(mt);
+    return column.cell(mt);
+}
+
+function htmlOf(columns: {id: string; cell?: unknown}[], id: string, mt: MergedTx): string {
+    const cell = cellOf(columns, id, mt);
     if (cell.type !== 'html') throw new Error(`cell ${id} is ${cell.type}`);
     return cell.html;
 }
@@ -108,8 +112,10 @@ describe('the review table', () => {
             reviewContext([from, to], (mt) => (mt === from ? to : undefined)),
         );
 
-        const html = htmlOf(columns, 'cash', from);
-        expect(html.split(COPY).length - 1).toBe(2);
+        // A converted pair draws a component: its From and To lines are the HTML it receives.
+        const cell = cellOf(columns, 'cash', from);
+        expect(cell.type).toBe('custom');
+        expect(cell.props.linesHtml.split(COPY).length - 1).toBe(2);
     });
 });
 

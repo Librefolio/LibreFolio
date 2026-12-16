@@ -33,7 +33,7 @@
     const cell = (column: 'date' | 'days' | 'period' | 'per100' | 'state') => (row: CouponRow) => ({type: 'custom' as const, component: CouponCalendarCell, props: {row, column, referenceIsToday}});
 
     const columns: ColumnDef<CouponRow>[] = $derived([
-        {id: 'date', header: () => $t('couponCalendar.columns.date'), type: 'custom', sortable: false, filterable: false, cell: cell('date')},
+        {id: 'date', header: () => $t('common.date'), type: 'custom', sortable: false, filterable: false, cell: cell('date')},
         {id: 'days', header: () => $t('couponCalendar.columns.days'), type: 'custom', sortable: false, filterable: false, cell: cell('days')},
         {id: 'period', header: () => $t('couponCalendar.columns.period'), type: 'custom', sortable: false, filterable: false, cell: cell('period')},
         {id: 'per100', header: () => $t('couponCalendar.columns.per100'), type: 'custom', sortable: false, filterable: false, align: 'right', cell: cell('per100')},

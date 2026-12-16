@@ -57,6 +57,8 @@ export interface AllocationResponse {
     base: string;
     base_share_of_portfolio: string | null;
     slices: AllocationSlice[];
+    /** The slices summed by family, in the type dimension only (`allocation_by_type_family`); empty in the others. */
+    typeFamilies: Array<{name: string; value: string | null; amount: string}>;
     outside: {amount: string; by_class: Array<{asset_class: string; amount: string}>};
     excluded: {
         amount: string;
@@ -145,6 +147,7 @@ export function normalizeAllocation(raw: RawAllocationResponse): AllocationRespo
             share_of_portfolio: text(slice.share_of_portfolio),
             assets: (slice.assets ?? []).map((asset) => ({asset_id: asset.asset_id, amount: asset.amount, share_of_slice: text(asset.share_of_slice)})),
         })),
+        typeFamilies: ((Array.isArray(raw.allocation_by_type_family) ? raw.allocation_by_type_family : []) as Array<{name: string; value: string | null; amount: string}>).map((family) => ({name: family.name, value: text(family.value), amount: family.amount})),
         outside: {amount: raw.outside.amount, by_class: raw.outside.by_class ?? []},
         excluded: {
             amount: raw.excluded.amount,

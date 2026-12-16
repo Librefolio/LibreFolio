@@ -15,15 +15,13 @@
  *
  * Pure: the wizard passes `$t`.
  */
+import {isTranslated} from '$lib/utils/core/translateOr';
 import {extractErrorMessage} from '$lib/utils/trySave';
 import {brimPluginName} from '$lib/utils/brim/pluginText';
 import {resolveParseRefusalMessage} from './defaultPluginCheck';
+import {isRecord} from '$lib/utils/core/guards';
 
 type TranslateFn = (key: string, opts?: {values?: Record<string, any>}) => string;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** The error of a failed parse or preview, shown in the UI language; any other error as `extractErrorMessage` says it. */
 export function resolveParseFailureMessage(error: unknown, t: TranslateFn, fallback?: string): string {
@@ -33,7 +31,7 @@ export function resolveParseFailureMessage(error: unknown, t: TranslateFn, fallb
         if (detail.code === 'preview_unsupported' || detail.code === 'preview_unreadable') {
             const key = `importWizard.previewFailed.${detail.code}`;
             const translated = t(key, {values: {}});
-            if (translated !== key) return translated;
+            if (isTranslated(translated, key)) return translated;
             if (typeof detail.message === 'string' && detail.message) return detail.message;
         }
     }
@@ -60,7 +58,7 @@ export function resolveGapFixFailureMessage(error: unknown, t: TranslateFn, fall
         if (typeof detail.reason === 'string' && detail.reason) {
             const key = `importWizard.reportSet.gapFix.ledgerUnreadable.${detail.reason}`;
             const translated = t(key, {values: isRecord(detail.params) ? detail.params : {}});
-            if (translated !== key) return translated;
+            if (isTranslated(translated, key)) return translated;
         }
         if (message) return message;
     }

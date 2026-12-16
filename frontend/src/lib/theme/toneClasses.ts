@@ -4,8 +4,8 @@
  * Every entry is on the colour roles (`text-lf-gain`, `bg-lf-success-soft`…), which follow the theme by themselves, with
  * no `dark:` half; the kinds told apart by hue alone (`KIND_TONES`, the combined file set) take the nearest category's
  * roles since D-T28. Several entries now hold the same classes: each keeps its own name, so one
- * surface can take a role of its own without touching its consumers. The thresholds stay with the callers (`>= 0`,
- * `> 0`, three-way with zero): only the colours live here.
+ * surface can take a role of its own without touching its consumers. A signed figure takes its colour
+ * from `signTone`, which has the one rule for zero.
  *
  * An entry is all roles, and the element that takes a role entry carries no palette
  * colour of its own: `app.css` exempts every element with a `-lf-` class from its legacy dark remap, so a mixed element
@@ -26,6 +26,7 @@ export const SIGN_TEXT = {
     market: {
         gain: 'text-lf-gain',
         loss: 'text-lf-loss',
+        zero: 'text-lf-muted',
         /** No delta to show (asset and FX tables). */
         none: 'text-lf-muted',
     },
@@ -39,24 +40,38 @@ export const SIGN_TEXT = {
     kpi: {
         gain: 'text-lf-gain',
         loss: 'text-lf-loss',
+        zero: 'text-lf-muted',
     },
     /** The headline value of a KPI or risk metric card. */
     headline: {
         gain: 'text-lf-gain',
         loss: 'text-lf-loss',
-        neutral: 'text-lf-primary',
+        zero: 'text-lf-primary',
     },
     /** The broker card's gain/loss line. */
     brokerCard: {
         gain: 'text-lf-gain',
         loss: 'text-lf-loss',
+        zero: 'text-lf-muted',
     },
     /** The risk tables (DV, W6-a). */
     riskTable: {
         gain: 'text-lf-gain',
         loss: 'text-lf-loss',
+        zero: 'text-lf-secondary',
     },
 } as const;
+
+/**
+ * The colour of a signed figure: gain above zero, loss below it, and at zero the surface's neutral — a zero is neither
+ * (design-system, «gain and loss»). Every surface of `SIGN_TEXT` reads its figures through here; a missing figure is the
+ * caller's, which knows what it draws instead.
+ */
+export function signTone(value: number, surface: keyof typeof SIGN_TEXT): string {
+    const tones = SIGN_TEXT[surface];
+    if (value > 0) return tones.gain;
+    return value < 0 ? tones.loss : tones.zero;
+}
 
 /** Fill of a signed bar or accent line: the gain and loss roles of the figures they stand beside. */
 export const SIGN_BAR = {
@@ -333,8 +348,8 @@ export const KIND_TONES = {
     },
 } as const;
 
-/** The text colour of a price or rate delta: muted when there is none, gain from zero up, loss below. */
+/** The text colour of a price or rate delta: muted when there is none, else by its sign (`signTone`). */
 export function marketDeltaClass(value: number | null | undefined): string {
     if (value === null || value === undefined) return SIGN_TEXT.market.none;
-    return value >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+    return signTone(value, 'market');
 }

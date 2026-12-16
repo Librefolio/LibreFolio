@@ -4,7 +4,7 @@
 (``fx/storage.normalize_rate_for_storage``). A conversion from ``source`` to ``destination`` reads that rate as it is
 when ``source`` sorts first, and its inverse otherwise. The same rule turns a directed rate into the stored one: the
 inversion is its own inverse. ``inverse_rate`` gives the opposite direction of a rate as a value to show or send (DF-8h-7):
-one over it, at 15 significant digits.
+one over it, at 15 significant digits. ``implied_rate`` reads the rate a conversion's two amounts imply (DF-8h-8).
 
 And the rates a calculation reads by day, kept as steps (P3, «formule veloci»): ``AskedDayRates`` answers on the days
 asked, as a map filled a day at a time did, from the days a stored rate changes.
@@ -69,6 +69,21 @@ def inverse_rate(rate: Decimal) -> Decimal:
     division's error, never a value. ``oriented_rate`` stays exact for a conversion that goes on computing.
     """
     return round_to_significant(Decimal(1) / rate)[0]
+
+
+def implied_rate(amount_from: Decimal, amount_to: Decimal) -> Decimal | None:
+    """The rate a conversion's two amounts imply: ``|amount_to| / |amount_from|``, ``ROUND_HALF_EVEN`` to 15 significant
+    digits (DF-8h-8).
+
+    One unit of the paid currency in the received one, whatever the signs of the two legs: 100 paid, 108.5 received →
+    ``1.085``. ``None`` when either amount is zero: no rate, never a division error. Whether the two legs are of two
+    currencies is the caller's to check: it knows the codes. Read by the import's parse (``brim/pair_rates.py``) and the
+    AI Export's FX exposure (``fx_core.py``, for two measures of one sign only); the transaction form and the bulk
+    editor compute the same quotient in the browser while the user types (DEC-4).
+    """
+    if amount_from == 0 or amount_to == 0:
+        return None
+    return round_to_significant(abs(amount_to) / abs(amount_from))[0]
 
 
 class UnitRateReader(Protocol):

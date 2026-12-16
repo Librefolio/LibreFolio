@@ -183,6 +183,17 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
     };
 }
 
+/** How many buckets of `resolution` the days fall into. */
+export function countBucketsAt(dates: ReadonlyArray<string>, resolution: ChartResolution): number {
+    return new Set(dates.map((date) => mapDateToBucket(date, resolution).bucketEnd)).size;
+}
+
+/** The daily, weekly and monthly buckets of the days, those inside `range` when one is given: what a chart picks its resolution from. */
+export function countDateBuckets(dates: ReadonlyArray<string>, range?: {startDate: string; endDate: string} | null): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
+    const shown = range ? dates.filter((date) => date >= range.startDate && date <= range.endDate) : dates;
+    return {dailyCount: shown.length, weeklyCount: countBucketsAt(shown, 'weekly'), monthlyCount: countBucketsAt(shown, 'monthly')};
+}
+
 /**
  * Aggregate line-like series with end-of-period semantics.
  * Daily path returns original array by reference.
@@ -216,17 +227,21 @@ export function aggregateSumSeries(points: LineDataPoint[], resolution: ChartRes
     if (points.length === 0) return [];
 
     return groupPointsByBucket(points, resolution).map((group) => {
-        // A missing point exists but has no value: it adds nothing to the sum, and the bucket is a gap only when
-        // nothing in it has a value — a missing last day must not hide the flows of the days before it (I-01).
+        // A missing point exists but has no value: it adds nothing to the sum — a missing last day must not hide the
+        // flows of the days before it (I-01). A bucket with no flow at all is 0, not a gap: what is not there was not
+        // received (DEC-6).
         const present = group.points.filter((point) => !point.missing);
         const sum = present.reduce((total, point) => total + point.value, 0);
         const {missing: _lastMissing, ...lastPoint} = group.points[group.points.length - 1];
-        return withBucketMeta(present.length === 0 ? {...lastPoint, value: 0, missing: true} : {...lastPoint, value: sum}, {
-            bucketStart: group.bucketStart,
-            bucketEnd: group.bucketEnd,
-            resolution,
-            sourcePointCount: present.length,
-        });
+        return withBucketMeta(
+            {...lastPoint, value: sum},
+            {
+                bucketStart: group.bucketStart,
+                bucketEnd: group.bucketEnd,
+                resolution,
+                sourcePointCount: present.length,
+            },
+        );
     });
 }
 

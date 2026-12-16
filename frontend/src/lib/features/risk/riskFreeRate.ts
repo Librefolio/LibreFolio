@@ -2,7 +2,11 @@
  * The reader's risk-free rate as numbers (RN-21): what a percent may be, the parameters it becomes, the rate an answer used and the key of a text that reads it. Pure, so the
  * request builder reads it without the store's state; the shared value lives in `riskFreeRateStore.svelte.ts`.
  */
+import type {CapitalMarketLine} from '$lib/components/charts/scatterChartHelpers';
+
 /** The engine's bounds (`gt=-1`, `le=10` as an annual fraction), in percent. */
+import {finiteNumber} from '$lib/utils/core/finiteNumber';
+
 const MIN_EXCLUSIVE_PERCENT = -100;
 const MAX_PERCENT = 1000;
 
@@ -36,7 +40,7 @@ export function annualRiskFreeRate(percent: number): number {
  */
 export function usedRiskFreeRate(result: unknown): number | null {
     const rate = (result as {metadata?: {risk_free?: {annual_rate?: unknown} | null} | null} | null | undefined)?.metadata?.risk_free?.annual_rate;
-    return typeof rate === 'number' && Number.isFinite(rate) ? rate : null;
+    return finiteNumber(rate);
 }
 
 /**
@@ -45,4 +49,10 @@ export function usedRiskFreeRate(result: unknown): number | null {
  */
 export function withRateKey(key: string, rate: number | null | undefined): string {
     return rate ? `${key}WithRate` : key;
+}
+
+/** The Capital Market Line an answer states: the slope it published, from the rate it was charged. Undefined without both. */
+export function publishedLine(slope: unknown, result: unknown): CapitalMarketLine | undefined {
+    const riskFreeRate = usedRiskFreeRate(result);
+    return typeof slope === 'number' && Number.isFinite(slope) && riskFreeRate !== null ? {riskFreeRate, slope} : undefined;
 }

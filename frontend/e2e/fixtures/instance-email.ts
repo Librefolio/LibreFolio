@@ -1,6 +1,6 @@
 /**
  * The email part of this instance as one page sees it (workstream E, lot E4b): `GET /api/v1/system/instance` answered
- * with the real response and `email` replaced by `{available, links}`, so that a spec can offer or withhold what needs
+ * with the real response and `email` replaced by `{links}`, so that a spec can offer or withhold what needs
  * an email with a link — «send by email» in the share dialogs, «forgot password» by email — without an SMTP server on
  * the lane, which has none (`LIBREFOLIO_SMTP_HOST` unset) and must keep none.
  *
@@ -18,8 +18,8 @@ import {schemas} from '../../src/lib/api/generated';
 import {INSTANCE_CONFIG_PATH} from './instance-config';
 import type {Page} from './playwright';
 
-/** What `GET /system/instance` says of email: whether it can go out, and whether it can carry a link. */
-export type InstanceEmail = {available: boolean; links: boolean};
+/** What `GET /system/instance` says of email: whether it can carry a link (CF-7b: `available` is no longer sent). */
+export type InstanceEmail = {links: boolean};
 
 export type InstanceEmailStub = {
     /** Reads that reached the stub: the page asked. */

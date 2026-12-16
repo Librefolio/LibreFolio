@@ -477,7 +477,8 @@
       "marketRate": "Taux de marché",
       "spread": "Spread",
       "stale": "obsolète {days}j",
-      "marketNotAvailable": "Taux de marché non disponible"
+      "marketNotAvailable": "Taux de marché non disponible",
+      "loading": "Chargement du taux de marché…"
     },
     "reconcile": {
       "button": "Relier les événements",

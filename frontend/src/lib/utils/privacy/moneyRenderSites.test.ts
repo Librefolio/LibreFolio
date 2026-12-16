@@ -210,10 +210,10 @@ const REGISTRY: Site[] = [
         why: 'formatAxisCurrency, the absolute-return axis of the lot comparison chart, extracted from the component. Its Intl exit goes through maskCurrencyParts; its fallback exit masks with maskFormattedNumber( and so is not a hit at all.',
     },
     {
-        file: 'lib/features/ai-export/templates/snapshot/numbers.ts',
-        snippet: "return 10 ** -(new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2);",
+        file: 'lib/utils/currency/currencyDigits.ts',
+        snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
-        why: 'Reads resolvedOptions().maximumFractionDigits and renders nothing. The known false positive of form A, kept registered so the next reader does not re-derive it.',
+        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits and renders nothing — the arrow step of PAC planner money inputs and the minor unit of the AI Export renderer. The known false positive of form A, kept registered so the next reader does not re-derive it.',
     },
     {
         file: 'lib/features/dashboard/growthChartTooltip.ts',
@@ -234,12 +234,6 @@ const REGISTRY: Site[] = [
         why: 'A cash delta rendered with no currency marker, used to rank candidate matches; it matches form B only through the crossCurrency flag, a boolean, beside the number. Judgement site in the class of MeasurePanel: catching it would mean chasing every decimal formatter (formatFixed, toFixed) over arbitrary numbers, and a gate that fires on arbitrary numbers is a gate someone switches off.',
     },
     {
-        file: 'lib/features/tools/pac-allocator/planner/format.ts',
-        snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
-        status: 'not-money',
-        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits for the arrow step of PAC planner money inputs and renders nothing — the same form-A false positive as the AI Export renderer (snapshot/numbers.ts). Every planner amount leaves through formatCurrencyAmountPlain/Html in the same file.',
-    },
-    {
         file: 'lib/features/dashboard/YieldOnCostCell.svelte',
         snippet: "`${label('dashboard.yieldOnCostFxPair', 'Conversion')}: ${formatCurrencyPairPlain(entry.from_currency, entry.to_currency, 'conversion')} · ${label('dashboard.yieldOnCostFxRateDate', 'rate from')} ${formatDate(entry.rate_date)}${entry.stale ? `",
         status: 'not-money',
@@ -250,12 +244,6 @@ const REGISTRY: Site[] = [
         snippet: '`${catalogueKey}|${dateStart}|${dateEnd}|${targetCurrency}|${pricesSyncedGeneration}`',
         status: 'not-money',
         why: 'eligibilityQuestion: the key of the eligibility question the Risk Lab is asking (list, period, currency code, accepted syncs), compared with the key the last answer was for. It matches form B because targetCurrency (a currency token) sits beside pricesSyncedGeneration, a counter of accepted syncs that NUMERIC_TOKEN reads as a price; it is never rendered, and no amount is in it.',
-    },
-    {
-        file: 'lib/features/transactions/import/pairCellHtml.ts',
-        snippet: '`<span class="inline-flex items-center gap-0.5 text-xs text-violet-600 dark:text-violet-400" data-testid="import-tx-pair-rate">${formatCurrencyPairHtml(info.base, info.quote, \'conversion\')}<span class="font-mono">@ ${formatFixed(info.impliedRate, 4)}</span></span>`',
-        status: 'not-money',
-        why: "The rate two imported amounts imply (|to| / |from|), written beside its currency pair. It is a rate (a ratio of two amounts), not an amount, and says nothing of the user's holdings; the two amounts it comes from are rendered elsewhere, through the channel.",
     },
     {
         file: 'lib/components/charts/priceChartTooltip.ts',

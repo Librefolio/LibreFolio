@@ -1530,6 +1530,22 @@ class TestBuildValueAndReturnHistory:
         last = next(point for point in points if point.date == date(2024, 1, 12))
         assert last.total_return == D("0.2")
 
+    @pytest.mark.parametrize("original_cost", [D("0"), D("-1000")], ids=["zero-cost", "negative-cost"])
+    def test_a_lot_whose_cost_is_not_positive_has_no_return(self, original_cost):
+        """A cost at or below zero has no meaningful return, as the lot summary says (``gain_loss_ratio``, positive base).
+
+        A negative cost can no longer be written, but a row an earlier version saved may still hold one. Closed for 1200 on
+        a cost of −1000, the history used to give (1200 / −1000) − 1 = −2.2; now no return, total or net, on any day.
+        """
+        lot = _lot(1, original_cost=original_cost, open_quantity=D("0"))
+        points = self._returns(
+            lot=lot,
+            fragments_by_lot={1: [_fragment(1, end_date=date(2024, 1, 10))]},
+            closures_by_lot={1: [_closure(1, close_date=date(2024, 1, 10), proceeds=D("1200"))]},
+        )
+        assert points, "precondition: the lot has days in the history"
+        assert {(point.total_return, point.net_total_return) for point in points} == {(None, None)}
+
     def test_return_of_a_closed_short_lot_on_an_unpriced_day_is_computed(self):
         """A covered short's return is its P&L after its buy-backs over its notional, on an unpriced day too: 0.2.
 

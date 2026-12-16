@@ -165,7 +165,12 @@ in the interface locale, never as a raw ISO date.
 
 - The render runs inside `tick().then(…)`, where reading a store registers no dependency. So the render `$effect` reads
   `shouldMaskAmount()` itself: toggling privacy re-runs it, and the changed `masked` value forces the full rebuild.
-- The y-axis ticks mask the digits and keep the sign outside the mask and the `k`/`M` suffix inside it.
+- The y-axis ticks mask the digits and keep the sign outside the mask and the compact suffix inside it.
+- The value axes of the Dashboard charts, the lot charts and the coupon calendar write their ticks through
+  `lib/components/charts/valueAxisTicks.ts`: the compact form of the interface language with exact digits, and a
+  blank label on an edge computed from the data.
+- The price axis of the asset and FX charts (`formatPriceAxisTick`) takes that compact form from a thousand on; below it
+  it writes two decimals, and up to four under one.
 - Tooltip amounts go through the chart's own `fmtCurrency` (the currency code, then `maskFormattedNumber`), so the code
   and the sign stay readable.
 - The Abs composition rows (assets at cost, returns, capital) print `—` at zero, masked or not.

@@ -1,3 +1,4 @@
+import {isTranslated} from '$lib/utils/core/translateOr';
 import {Calculator, ChartLine, ChartPie, Scale, Wrench} from 'lucide-svelte';
 import type {Readable} from 'svelte/store';
 import {SUPPORTED_LOCALES, type t} from '$lib/i18n';
@@ -30,7 +31,7 @@ function metadataText(key: string | null, fallback: string, translate: Translato
     const missing = '[tool metadata translation unavailable]';
     // Backend fallback text is plain text, never an ICU message or HTML template.
     const localized = translate(key, {default: missing});
-    return localized === missing || localized === key ? fallback : localized;
+    return localized === missing || !isTranslated(localized, key) ? fallback : localized;
 }
 
 export function toolName(descriptor: ToolDescriptor, translate: Translator): string {

@@ -8,10 +8,10 @@
  * @module features/assets/detail/assetDetailOverlays
  */
 
+import {currencyFlag} from '$lib/utils/currency/currencyFlag';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
 import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
-import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {getFxStore} from '$lib/features/fx/fxStoreRegistry';
 import {getSignalInputFirstDate, getSignalProblem, renderedSignalPointCount, type RenderedSignal, type SignalConfig, type SignalInstanceResult, type SignalProblem} from '$lib/features/signals';
 import type {CalendarReturnView, CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
@@ -51,7 +51,7 @@ export function toLineData(chartData: any[]): LineDataPoint[] {
         staleDays: Math.max(p.backward_fill_info?.days_back ?? 0, p.backward_fill_info?.fx_days_back ?? 0),
         fxStaleDays: p.backward_fill_info?.fx_days_back ?? 0,
         originalCurrency: p.original_currency ?? undefined,
-        originalCurrencyFlag: p.original_currency ? getCurrencyInfo(p.original_currency).flag_emoji : undefined,
+        originalCurrencyFlag: p.original_currency ? currencyFlag(p.original_currency) : undefined,
         originalValue: p.original_close != null ? Number(p.original_close) : undefined,
         open: p.open != null ? Number(p.open) : null,
         high: p.high != null ? Number(p.high) : null,
@@ -168,11 +168,11 @@ export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMa
             quoteBase: input.assetQuoteBase ?? undefined,
             value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
             currency: evCurrency,
-            currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
+            currencyFlag: evCurrency ? currencyFlag(evCurrency) : undefined,
             notes: ev.notes ?? undefined,
             originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
             originalCurrency: originalCurrency ?? undefined,
-            originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
+            originalCurrencyFlag: originalCurrency ? currencyFlag(originalCurrency) : undefined,
             fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
             fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
         });
@@ -198,13 +198,13 @@ export function buildChartEventMarkers(input: AssetDetailOverlaysInput): EventMa
                 quoteBase: targetAsset?.quote_base_quantity ?? undefined,
                 value: ev.value?.amount != null ? Number(ev.value.amount) : undefined,
                 currency: evCurrency,
-                currencyFlag: evCurrency ? getCurrencyInfo(evCurrency).flag_emoji : undefined,
+                currencyFlag: evCurrency ? currencyFlag(evCurrency) : undefined,
                 notes: ev.notes ?? undefined,
                 assetLabel: label,
                 signalColor: sigColor,
                 originalValue: originalValueRaw != null ? Number(originalValueRaw) : undefined,
                 originalCurrency: originalCurrency ?? undefined,
-                originalCurrencyFlag: originalCurrency ? getCurrencyInfo(originalCurrency).flag_emoji : undefined,
+                originalCurrencyFlag: originalCurrency ? currencyFlag(originalCurrency) : undefined,
                 fxRateDate: ev.fx_info?.fx_rate_date ?? undefined,
                 fxDaysBack: ev.fx_info?.fx_days_back ?? undefined,
             });

@@ -35,7 +35,8 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {safeDecimal, safeNumber, safeScalar, safeString} from '$lib/types';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     interface Holding {
         asset_id: number;
@@ -194,13 +195,13 @@
 
     function signedAmountCell(value: number | null) {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         return amountCell(value, {showSign: value !== 0}, `font-medium ${classes}`);
     }
 
     function percentChangeCell(value: number | null) {
         if (value == null) return '—';
-        const classes = value >= 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
+        const classes = signTone(value, 'portfolio');
         return figureCell(value, (shown) => formatPercent(shown, {scale: 100}), `font-medium ${classes}`);
     }
 
@@ -226,8 +227,7 @@
     }
 
     function label(key: string, fallback: string): string {
-        const translated = $_(key);
-        return translated === key ? fallback : translated;
+        return translateOr($_, key, fallback);
     }
 
     /** The brokers of a row's `broker_ids` (project 74), as the panel knows them; an unknown one by its id. */

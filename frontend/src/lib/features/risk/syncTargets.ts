@@ -17,6 +17,8 @@
  * the lab, the levels of the Dashboard and of a broker, and the asset detail (TC-23).
  */
 
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
+
 /** The asset fields the sync modal and the pair rule read. */
 export interface SyncAssetInfo {
     id: number;
@@ -60,7 +62,7 @@ export function buildSyncTargets(assetIds: readonly number[], targetCurrency: st
     const pairs = new Set<string>();
     for (const asset of assets) {
         if (asset.currency === targetCurrency) continue;
-        const slug = [asset.currency, targetCurrency].sort().join('-');
+        const slug = joinPairCodes([asset.currency, targetCurrency]);
         if (configuredPairs.has(slug)) pairs.add(slug);
     }
 

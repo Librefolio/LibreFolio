@@ -25,7 +25,7 @@ from typing import Optional
 from backend.app.config import get_settings
 from backend.app.config.accounts import donation_popup_disabled
 from backend.app.db.models import User
-from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.datetime_utils import utcnow
 
 MIN_LOGINS_BETWEEN_PROMPTS = 10
 MIN_DAYS_BETWEEN_PROMPTS = 7
@@ -59,8 +59,9 @@ def should_show_donation_popup(
     Returns:
         True if the popup should be shown on this login.
     """
-    baseline = ensure_utc(last_shown_at) or ensure_utc(created_at)
-    days_since_baseline = (ensure_utc(now) - baseline).days
+    # Both come from UtcDateTime columns, so they carry the UTC zone (D-UTC); ``now`` is aware too (``utcnow()``).
+    baseline = last_shown_at or created_at
+    days_since_baseline = (now - baseline).days
 
     if days_since_baseline >= MAX_DAYS_WITHOUT_PROMPT:
         return True

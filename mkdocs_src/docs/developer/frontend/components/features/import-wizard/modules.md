@@ -16,7 +16,7 @@ it what it owns as functions (`rows: () => mergedTransactions`), and the flow ne
 | `uploadFlow.svelte.ts` | Step `upload`: the files picked, the broker of each, their upload, and the question asked when a broker's default plugin cannot read a file |
 | `reportSetFlow.svelte.ts` | Step `select`: the files of each broker, which are ticked and with which plugin, and the [report sets](report-sets.md) they form |
 | `parseEngine.svelte.ts` | Step `analyze`: one parse per file or set, in parallel, and the outcome of the whole analysis |
-| `filePreview.svelte.ts` | The preview of a stored file, and its failure |
+| `features/files/filePreview.svelte.ts` | The preview of a stored file, and its failure (shared with the Files page and a broker's import files) |
 | `brokerEditing.svelte.ts` | The brokers as the wizard sees them, and the opening date that keeps rows out of an import |
 | `assetResolution.svelte.ts` | Which archive asset each extracted security is: the choice by hand, the candidates, the merge of two archive assets |
 | `identifierPrompt.svelte.ts` | The questions about the codes of a security: which leads on a new asset, whether a picked asset learns the report's identifier |

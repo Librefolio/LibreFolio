@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {isTranslated, translateOr} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import type {SignalParamDescriptor} from '$lib/features/signals';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -31,11 +32,10 @@
 
     function translatedLabel(): string {
         const direct = $t(descriptor.label);
-        if (direct !== descriptor.label) return direct;
+        if (isTranslated(direct, descriptor.label)) return direct;
 
         const conventionalKey = `chartSettings.params.${descriptor.key}`;
-        const conventional = $t(conventionalKey);
-        return conventional !== conventionalKey ? conventional : descriptor.label;
+        return translateOr($t, conventionalKey, descriptor.label);
     }
 
     function numberValue(): number {
@@ -51,8 +51,7 @@
     function translatedSuffix(): string {
         if (!descriptor.suffix) return '';
         const key = `signals.units.${descriptor.suffix}`;
-        const translated = $t(key);
-        return translated === key ? descriptor.suffix : translated;
+        return translateOr($t, key, descriptor.suffix);
     }
 
     function handleNumberInput(rawValue: string) {

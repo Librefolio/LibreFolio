@@ -650,6 +650,8 @@ function metadata(request: RiskRequest, analytic: RiskAnalyticRequest, options: 
         currency: request.target_currency,
         scope: request.scope.kind,
         scope_reference: request.scope.kind,
+        // The rate a request states, echoed as the engine echoes it: the line of the risk/return chart starts there.
+        ...(typeof analytic.parameters?.risk_free_annual_rate === 'number' ? {risk_free: {annual_rate: analytic.parameters.risk_free_annual_rate, source: 'analytic_param', currency: request.target_currency}} : {}),
         method: analytic.analytic_code,
         params: analytic.parameters ?? {},
         mode: request.mode,
@@ -940,6 +942,7 @@ function assetSetRiskReturnOutput(request: RiskRequest, options: RiskStubOptions
             asset_id: assetId,
             volatility: INVENTED.volatility(variant(index)),
             expected_annual_return: plantedExpectedReturn(index, covered.length, options),
+            capital_market_line_slope: plantedExpectedReturn(index, covered.length, options) / INVENTED.volatility(variant(index)),
         })),
     };
 }
@@ -972,6 +975,7 @@ function assetSetComparisonOutput(request: RiskRequest, analytic: RiskAnalyticRe
         observations: observationCount(options),
         comparison_volatility: INVENTED.benchmarkVolatility,
         comparison_expected_annual_return: INVENTED.benchmarkExpectedReturn,
+        capital_market_line_slope: INVENTED.benchmarkExpectedReturn / INVENTED.benchmarkVolatility,
         items: covered
             .filter((assetId) => assetId !== comparisonAssetId)
             .map((assetId, index) => {
