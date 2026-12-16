@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from backend.app.schemas.signals.outputs import SignalAreaSeries, SignalBandSeries, SignalBarSeries, SignalLineSeries
@@ -39,6 +39,7 @@ from backend.app.services.ai_export.temporal.policy import (
     indicator_history_row_limit,
 )
 from backend.app.services.signals.registry import SignalPluginRegistry
+from backend.app.utils.datetime_utils import days_through
 from backend.app.utils.decimal_utils import parse_decimal_value
 
 
@@ -75,10 +76,8 @@ def _technical_cell(
 def _bucket_index_by_date(plan: BucketPlan) -> dict[date, int]:
     result: dict[date, int] = {}
     for bucket in plan.buckets:
-        current = bucket.start_date
-        while current <= bucket.end_date:
-            result[current] = bucket.index
-            current += timedelta(days=1)
+        for day in days_through(bucket.start_date, bucket.end_date):
+            result[day] = bucket.index
     return result
 
 
