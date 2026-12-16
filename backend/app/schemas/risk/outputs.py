@@ -254,6 +254,9 @@ class RiskStressConfiguredBucketImpact(StrictModel):
         exclude=True,
     )
     contribution_return: Optional[FiniteFloat] = None
+    # The bucket's share of the scope, Σ wᵢ·eᵢ_b: each holding's weight times the part of it this bucket's shock applied
+    # to, summed (the Weight column of the tornado). None on a scope without weights; 0 for a bucket nobody holds.
+    weight: Optional[FiniteFloat] = Field(None, ge=0)
 
 
 class RiskStressImpact(StrictModel):

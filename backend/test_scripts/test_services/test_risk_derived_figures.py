@@ -22,6 +22,14 @@ diversification ratio with (``levelHelpers.ts`` ``diversificationReading``):
 * ``diversification_ceiling`` = ``√N``, N the positions measured (the items with a known contribution, the rows the
   page shows): the most the ratio can reach with them; None below two.
 
+Part 3 — ``stress`` (L4, the scenarios):
+
+* ``RiskStressConfiguredBucketImpact.weight`` = Σ wᵢ·eᵢ_b: each holding's weight times the part of it the bucket's shock
+  applied to, summed (``scenarioHelpers.ts`` ``bucketShares``, the Weight column of the tornado); None on a scope
+  without weights (an asset or an asset set); 0 for a bucket nobody holds;
+* on a replay with nothing left, the error's ``details["excluded_weight_total"]``: the sum of the weights it lists, as
+  the audit's ``excluded_weight_total`` when the replay runs (``replayExclusions``); None when it lists none.
+
 Red before the change: the fields do not exist (AttributeError), and the versions are the old ones.
 
 Pure: the analytics run on an in-memory context; no database, no server, no network.
@@ -34,11 +42,23 @@ from dataclasses import replace
 
 import pytest
 
-from backend.app.schemas.risk.vocabulary import RiskMode
+from backend.app.schemas.risk.scenarios import RiskScenarioDimension
+from backend.app.schemas.risk.vocabulary import RiskHistoricalReplayExclusionReason as Reason
+from backend.app.schemas.risk.vocabulary import RiskMode, RiskScopeKind, RiskStressMethod
 from backend.app.services.risk import acquired
+from backend.app.services.risk.base import RiskAssetClassification, RiskUnavailableError
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic, AssetRiskReturnParams
 from backend.app.services.risk_plugins.risk_contribution.plugin import RiskContributionAnalytic, RiskContributionParams
-from backend.test_scripts.test_services.test_risk_analytics import _contribution_returns, _risk_return_context, make_context
+from backend.app.services.risk_plugins.stress.plugin import StressAnalytic, StressParams
+from backend.test_scripts.test_services.test_risk_analytics import (
+    NOTHING_LEFT_REASONS,
+    NOTHING_LEFT_WEIGHTS,
+    _contribution_returns,
+    _risk_return_context,
+    make_context,
+    replay,
+    replay_context,
+)
 
 
 def _contribution(**changes):
@@ -111,7 +131,65 @@ class TestConcentrationReading:
         assert acquired.diversification_ratio_ceiling(positions) == ceiling
 
 
+def _shock(scope_kind: RiskScopeKind, classifications: dict, bucket_shocks: dict, dimension=RiskScenarioDimension.ASSET_CLASS):
+    context = make_context({asset_id: [0.0] * 20 for asset_id in classifications}, scope_kind=scope_kind, mode=RiskMode.CURRENT_COMPOSITION, scope_asset_ids=tuple(classifications), asset_classifications=classifications)
+    output = StressAnalytic().compute(StressParams(method=RiskStressMethod.HYPOTHETICAL, dimension=dimension, bucket_shocks=bucket_shocks), context).output
+    return context, output
+
+
+class TestBucketWeight:
+    def test_a_portfolio_bucket_weighs_its_holdings_times_their_exposure(self):
+        """Σ wᵢ·eᵢ_b over the impacts, the browser's loop on the same published fields; a bucket nobody holds weighs 0."""
+        sectors = {
+            1: RiskAssetClassification(asset_class="ETF", sector_exposures={"Technology": 0.6, "Financials": 0.4}),
+            2: RiskAssetClassification(asset_class="ETF", sector_exposures={"Technology": 0.25, "Energy": 0.75}),
+        }
+        context, output = _shock(RiskScopeKind.PORTFOLIO, sectors, {"Technology": -0.2, "Energy": -0.1, "Utilities": 0.05, "Other": 0.0}, RiskScenarioDimension.SECTOR)
+        assert context.weights == {1: 0.5, 2: 0.25}, "precondition: the fixture's weights"
+        by_bucket = {item.bucket_id: item.weight for item in output.configured_buckets}
+        expected = dict.fromkeys(by_bucket, 0.0)
+        for impact in output.impacts:
+            for audit in impact.bucket_audit:
+                if audit.applied_bucket_id is not None:
+                    expected[audit.applied_bucket_id] += impact.weight * audit.exposure
+        assert by_bucket == pytest.approx(expected, abs=1e-15)
+        assert by_bucket == pytest.approx({"Energy": 0.1875, "Other": 0.2, "Technology": 0.3625, "Utilities": 0.0}, abs=1e-15)
+        assert by_bucket["Utilities"] == 0.0, "a bucket nobody holds weighs exactly 0: the page drops its row"
+
+    @pytest.mark.parametrize("scope_kind", [RiskScopeKind.ASSET_SET, RiskScopeKind.ASSET])
+    def test_a_scope_without_weights_gives_no_bucket_weight(self, scope_kind):
+        classes = {1: RiskAssetClassification(asset_class="STOCK")}
+        _, output = _shock(scope_kind, classes, {"STOCK": -0.2})
+        assert [item.weight for item in output.configured_buckets] == [None]
+
+    def test_the_bucket_weight_is_on_the_wire(self):
+        _, output = _shock(RiskScopeKind.PORTFOLIO, {1: RiskAssetClassification(asset_class="STOCK")}, {"STOCK": -0.2})
+        assert "weight" in output.model_dump(mode="json")["configured_buckets"][0]
+
+
+class TestNothingLeftExcludedWeight:
+    @pytest.mark.parametrize(("scope_kind", "total"), [(RiskScopeKind.PORTFOLIO, sum(NOTHING_LEFT_WEIGHTS[asset_id] for asset_id in sorted(NOTHING_LEFT_WEIGHTS))), (RiskScopeKind.ASSET_SET, None)])
+    def test_the_error_sums_the_weights_it_lists(self, scope_kind, total):
+        """The browser's sum of the listed weights, in the listed order; None on a scope without weights."""
+        context = replay_context(
+            {1: [0.1] + [0.0] * 19},
+            scope_kind=scope_kind,
+            scope_asset_ids=tuple(NOTHING_LEFT_REASONS),
+            weights=NOTHING_LEFT_WEIGHTS,
+            cash_weight=0.13,
+            manual=(6,),
+            auto={asset_id: reason for asset_id, reason in NOTHING_LEFT_REASONS.items() if reason != Reason.MANUAL_EXCLUSION},
+        )
+        with pytest.raises(RiskUnavailableError) as exc_info:
+            replay(context, excluded_assets=[6])
+        details = exc_info.value.details
+        listed = [item["weight"] for item in details["excluded_assets"] if item["weight"] is not None]
+        assert details["excluded_weight_total"] == (sum(listed) if listed else None)
+        assert details["excluded_weight_total"] == total
+
+
 def test_the_versions_move_with_the_payload():
     """A cached result without the new fields is not served again: results and worker caches key on the version."""
+    assert StressAnalytic.algorithm_version == "3.1.0"
     assert RiskContributionAnalytic.algorithm_version == "1.5.0"
     assert AssetRiskReturnAnalytic.algorithm_version == "1.3.0"
