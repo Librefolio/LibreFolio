@@ -186,7 +186,10 @@
           "file": "{count, plural, one {# du fichier} many {# du fichier} other {# du fichier}}",
           "emptied": "{count, plural, one {# laissée vide} many {# laissées vides} other {# laissées vides}}"
         },
-        "panelEntries": "{count, plural, =0 {aucune entrée} one {# entrée} many {# entrées} other {# entrées}}"
+        "panelEntries": "{count, plural, =0 {aucune entrée} one {# entrée} many {# entrées} other {# entrées}}",
+        "columnSince": "Vrai depuis",
+        "sinceHint": "« Vrai depuis » vide signifie aujourd’hui. Une valeur reprise d’une source n’a pas ce champ : elle vaut à partir du jour de la lecture.",
+        "issueFuture": "Le jour ne peut pas être postérieur à aujourd’hui"
       },
       "tab": {
         "notAvailable": "non disponible",
@@ -214,7 +217,7 @@
       "changes": {
         "title": "Dernières modifications",
         "columns": {
-          "when": "Quand",
+          "when": "Vrai depuis",
           "voice": "Donnée",
           "what": "Ce qui a changé",
           "who": "Qui",
@@ -244,9 +247,12 @@
           "byHand": "Corrigé à la main",
           "backFromHand": "Revenu à la valeur de {source} : le {date}, {name} l’avait corrigée à la main",
           "newSourceDate": "Données du {date} (avant, du {previousDate})",
-          "refilled": "Valeur de nouveau présente"
+          "refilled": "Valeur de nouveau présente",
+          "confirmed": "Confirmé par {source}"
         },
-        "moreEntries": "{count, plural, one {et # autre} many {et # autres} other {et # autres}}"
+        "moreEntries": "{count, plural, one {et # autre} many {et # autres} other {et # autres}}",
+        "correct": "Corriger",
+        "writtenOn": "Saisi à la main le {date}"
       },
       "history": {
         "byHand": "saisi à la main",
@@ -307,6 +313,16 @@
         "older": "Version précédente",
         "newer": "Version suivante",
         "who": "Écrit par"
+      },
+      "correct": {
+        "value": "Valeur",
+        "sinceHint": "Le jour à partir duquel la valeur est vraie. Pas au-delà d’aujourd’hui.",
+        "sourceRowNote": "La ligne de {source} reste telle quelle : la correction est une nouvelle ligne saisie à la main, qui l’emporte ce jour-là.",
+        "scheduleReadOnly": "Ici, seul le jour change. Pour saisir un autre échéancier, utilisez « {action} ».",
+        "saved": "Ligne corrigée",
+        "failed": "La correction n’a pas été enregistrée",
+        "sinceInvalid": "Ce jour ne peut pas être utilisé : il est postérieur à aujourd’hui",
+        "valueInvalid": "Cette valeur ne peut pas être enregistrée"
       }
     }
   }
