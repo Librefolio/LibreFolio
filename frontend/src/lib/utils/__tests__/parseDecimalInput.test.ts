@@ -622,17 +622,8 @@ describe('DF-8 — 15 significant digits, half-even, on the decimal text', () =>
         expect(decimalInput.roundToSignificantDigits('abc')).toBeNull();
     });
 
-    it.each([
-        ['3', '0.333333333333333'],
-        ['7', '0.142857142857143'],
-        ['8', '0.125'],
-        ['0.0001', '10000'],
-    ])('inverseToSignificantDigits(%s) → %s', (value, expected) => {
-        expect(decimalInput.inverseToSignificantDigits(value)).toBe(expected);
-    });
-
-    it.each(['0', '-2', 'abc', ''])('inverseToSignificantDigits(%j) → null', (value) => {
-        expect(decimalInput.inverseToSignificantDigits(value)).toBeNull();
+    it('has no inverse of a rate: an FX rate read the other way is the backend’s `inverse_rate` (DF-8h-7)', () => {
+        expect('inverseToSignificantDigits' in decimalInput).toBe(false);
     });
 
     it('ratioToSignificantDigits: exact within 15 digits, half-even past them, a carry ends on a round value', () => {

@@ -89,7 +89,8 @@
     "docsHelp": {
       "list": "The currency pairs LibreFolio converts with: their latest rate, the central bank that publishes it, and the route used when no direct pair exists.",
       "detail": "One pair over time: its chart, the signals you add to it, its measures, and the rates you can correct by hand."
-    }
+    },
+    "rateDirection": "Direction"
   },
   "fxDetail": {
     "editRates": "Edit Rates",

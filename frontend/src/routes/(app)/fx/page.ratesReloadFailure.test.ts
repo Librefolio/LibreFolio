@@ -110,7 +110,8 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {getSettingsForPair, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
 import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
 import {notifyPricesCaughtUp} from '$lib/stores/portfolio/portfolioMutation';
-import {formatPrice} from '$lib/utils/core/formatFixed';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
+import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
 import FxListPage from './+page.svelte';
 
 const SLUGS = ['EUR-USD', 'GBP-USD'] as const;
@@ -169,9 +170,16 @@ async function convert(items: ConvertItem[]) {
     const results = items.flatMap((item) => {
         const slug = [item.from_amount.code, item.to].sort().join('-') as Slug;
         const {start, end} = item.date_range;
-        return points(server.rates[slug] ?? {})
-            .filter(([date]) => (start === 'min' || date >= start) && date <= end)
-            .map(([date, rate]) => ({from_amount: {code: item.from_amount.code}, to_amount: {code: item.to}, conversion_date: date, rate: String(rate), backward_fill_info: null}));
+        return (
+            points(server.rates[slug] ?? {})
+                .filter(([date]) => (start === 'min' || date >= start) && date <= end)
+                // As the backend answers (DF-8h-7): `rate` in the direction asked, `inverse_rate` the other way. The fake plays the
+                // backend, so it may divide; the page must not.
+                .map(([date, rate]) => {
+                    const asked = item.from_amount.code === slug.split('-')[0] ? rate : 1 / rate;
+                    return {from_amount: {code: item.from_amount.code}, to_amount: {code: item.to}, conversion_date: date, rate: String(asked), inverse_rate: String(1 / asked), backward_fill_info: null};
+                })
+        );
     });
     const signalResults = items.flatMap((item, index) => (item.signals?.length ? [{request_index: index, signals: item.signals.map((signal) => ({instance_id: signal.instance_id, signal_code: signal.signal_code, status: 'unavailable'}))}] : []));
     return {results, signal_results: signalResults};
@@ -471,7 +479,10 @@ describe('FX list — the «Reload» of the rows selected in the table is one ge
             expect(row, `the row of ${slug}`).not.toBeNull();
             expect(row!.querySelector('[data-fx-rate-state="missing"]'), `the row of ${slug} lost its rate`).toBeNull();
             const [, last] = points(rates[slug]).at(-1)!;
-            expect(row).toHaveTextContent(formatPrice(last, {minDecimals: 4}));
+            // The rate cell writes it compact (DF-8h-3), as the table's own formatter does
+            const compact = document.createElement('span');
+            compact.innerHTML = formatCompactNumberHtml(floatDecimalText(last)!);
+            expect(row!.querySelector('td[data-column-id="rate"]')).toHaveTextContent(compact.textContent!);
         }
         await fireEvent.click(screen.getByTestId('view-mode-grid'));
         await screen.findByTestId('fx-card-EUR-USD');

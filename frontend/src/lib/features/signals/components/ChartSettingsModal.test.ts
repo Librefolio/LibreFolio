@@ -26,7 +26,7 @@
  *
  * The cases do not choose the preview's view: its toggle is the modal's own, and the modal hands it to the chart (`externalViewMode`).
  * A comparison's or a pair's values are accepted in either view — the levels in the absolute one, their change from the
- * first in the percentage one — and the straight rates are told from their reciprocals in both.
+ * first in the percentage one — and the straight rates are told from the inverse ones in both.
  *
  * The asset picker of a comparison row loads the asset list on mount: here it is answered at once, empty, so no case
  * makes a request.
@@ -108,6 +108,16 @@ const EUR_GBP: LineDataPoint[] = [
     {date: '2026-03-03', value: 0.8},
     {date: '2026-03-04', value: 0.625},
 ];
+/**
+ * EUR-GBP read the other way, as the backend's `inverse_rate` gives it (DF-8h-7): synthetic values, not the reciprocals
+ * of the rates above, so a pair drawn as its source gives it is told apart from one divided in the preview.
+ */
+const EUR_GBP_INVERSE: LineDataPoint[] = [
+    {date: '2026-02-27', value: 2.5},
+    {date: '2026-03-02', value: 2.1},
+    {date: '2026-03-03', value: 1.3},
+    {date: '2026-03-04', value: 1.7},
+];
 
 /** Asset 42, the comparison's target: a day before the card's and one after them, and no price on 03-04. */
 const PEER_NAME = 'Synthetic peer';
@@ -133,7 +143,7 @@ function fxPair(inverted: boolean): SignalConfig {
 /** Sources that know the pair EUR-GBP and the asset 42, and nothing else — each a spy. */
 function signalSources() {
     return {
-        fxPairData: vi.fn((pairSlug: string): LineDataPoint[] | null => (pairSlug === 'EUR-GBP' ? EUR_GBP : null)),
+        fxPairData: vi.fn((pairSlug: string, inverted: boolean): LineDataPoint[] | null => (pairSlug === 'EUR-GBP' ? (inverted ? EUR_GBP_INVERSE : EUR_GBP) : null)),
         comparisonTarget: vi.fn((assetId: number) => (assetId === 42 ? {data: PEER, displayName: PEER_NAME} : null)),
     } satisfies SignalDataSources;
 }
@@ -225,7 +235,7 @@ describe('ChartSettingsModal preview — saved local signals drawn through signa
 
     it.each([
         {label: 'its straight rates', inverted: false, levels: [0.5, 0.8, 0.625]},
-        {label: 'with the signal’s _inverted: true, their reciprocals', inverted: true, levels: [2, 1.25, 1.6]},
+        {label: 'with the signal’s _inverted: true, the inverse its source gives, as given (DF-8h-7)', inverted: true, levels: [2.1, 1.3, 1.7]},
     ])('a saved FX pair EUR-GBP is drawn from signalSources.fxPairData — $label', async ({inverted, levels}) => {
         const sources = signalSources();
         await openModal({mode: 'pair', signals: [LINEAR, fxPair(inverted)], pairData: PAIR_DATA, signalSources: sources});
@@ -238,9 +248,9 @@ describe('ChartSettingsModal preview — saved local signals drawn through signa
 
         const pair = overlaySignals.find((signal) => signal.id === FX_PAIR_ID);
         expect(pair, 'the preview draws no EUR-GBP: it does not draw through signalSources.fxPairData').toBeDefined();
-        expect(sources.fxPairData).toHaveBeenCalledWith('EUR-GBP');
+        expect(sources.fxPairData).toHaveBeenCalledWith('EUR-GBP', inverted);
         expect(datesOf(pair), 'the pair is not drawn on the days of pairData').toEqual(['2026-03-02', '2026-03-03', '2026-03-04']);
-        expect(inEitherView(levels), inverted ? 'the inverted pair does not carry the reciprocals of the straight rates' : 'the pair does not carry the straight rates its source gives').toContainEqual(valuesOf(pair));
+        expect(inEitherView(levels), inverted ? 'the inverted pair does not carry the inverse rates its source gives, as given' : 'the pair does not carry the straight rates its source gives').toContainEqual(valuesOf(pair));
     });
 
     it.each([
