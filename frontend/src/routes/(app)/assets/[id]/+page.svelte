@@ -107,10 +107,11 @@
     import type {AssetDetail, ProviderAssignmentFlat} from '$lib/types';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
-    import {ensureSignalFxPairs, fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
+    import {fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
     import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
     import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
-    import {applyComparisonAssetsData, clearComparisonAssetsData, earliestComparisonDate, type ComparisonAssetsLoadResult, comparisonAnswerGenerations, comparisonAnswerIsCacheable, comparisonAnswerKey, loadComparisonAssetsData} from '$lib/features/signals/loadComparisonData';
+    import {earliestComparisonDate, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
+    import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';
     import {
         buildChartRequestBody,
         calendarComparisonFingerprint as chartCalendarComparisonFingerprint,
@@ -132,7 +133,7 @@
     import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
     import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView, type CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
     import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/features/assets/detail/assetDetailPriceQuery';
-    import {assetChartAnswers, clearAssetPageAnswers, comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
+    import {assetChartAnswers, clearAssetPageAnswers} from '$lib/stores/signalResultCache';
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
     import {createAssetDetailSync, type AssetDetailSyncInput} from '$lib/features/assets/detail/assetDetailSync.svelte';
     import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
@@ -202,7 +203,24 @@
     ]);
     let chartData: any[] = $state([]);
     let events: any[] = $state([]);
-    let comparisonEvents = $state<Map<number, any[]>>(new Map());
+    // What the chart compares the asset with: the loads and the events of the compared assets (the two detail pages' own)
+    const comparisons = createComparisonLoader({
+        mounted: () => pageAlive,
+        drawsComparisons: () => primaryMode === 'price',
+        subject: () => String(data.assetId),
+        signals: () => signals,
+        range: () => ({start: comparisonStart, end: dateEnd}),
+        period: () => ({start: dateStart, end: dateEnd, isMax: activePreset === 'MAX'}),
+        assets: () => allAssets,
+        peerIds: (configs) => comparisonAssetIds(configs),
+        fingerprint: (configs) => priceComparisonLoadFingerprint(configs),
+        isHeld: (configs) => priceComparisonRuntimeIsAuthoritative(configs),
+        hasOwnData: () => lineData.length > 0,
+        targetCurrency: () => displayCurrency || undefined,
+        showEarliestStart: (loaded) => showEarliestStart(loaded),
+        refreshOverlays: () => overlayDataVersion++,
+    });
+    const {maybeLoadComparison, loadSignalFxPairs} = comparisons;
 
     let loading = $state(true);
     let riskRefreshVersion = $state(0);
@@ -273,17 +291,14 @@
     let calendarComparisonFxFailures: Set<number> = $state(new Set());
     let calendarSnapshotFingerprint: string | null = $state(null);
     let chartRequestGeneration = 0;
-    let comparisonRequestGeneration = 0;
     let refreshRequestGeneration = 0;
-    let comparisonAppliedFingerprint: string | null = null;
-    let comparisonInFlight: {fingerprint: string; promise: Promise<void>} | null = null;
     /**
-     * N64 (Q1): whether the last call of `loadChartData` / `maybeLoadComparison` asked the server. Set before their first
-     * await, so the trigger reads it right after the call: the busy token goes with a request, never with a load the
-     * caches answered whole (`trackChartLoad`, `trackComparisonLoad`, `trackChartAndComparison`).
+     * N64 (Q1): whether the last call of `loadChartData` asked the server (`comparisons.lastLoadAskedServer` is the same of
+     * `maybeLoadComparison`). Set before their first await, so the trigger reads it right after the call: the busy token goes
+     * with a request, never with a load the caches answered whole (`trackChartLoad`, `trackComparisonLoad`,
+     * `trackChartAndComparison`).
      */
     let lastChartLoadAskedServer = false;
-    let lastComparisonLoadAskedServer = false;
 
     // Foldable panels
     let showAesthetics = $state(false);
@@ -464,7 +479,7 @@
             return events;
         },
         get comparisonEvents() {
-            return comparisonEvents;
+            return comparisons.events;
         },
         get displayCurrency() {
             return displayCurrency;
@@ -817,7 +832,7 @@
             return events;
         },
         get comparisonEvents() {
-            return comparisonEvents;
+            return comparisons.events;
         },
         get eventsLabel() {
             return $t('events.fxBannerContext') ?? 'for dividend/cash events';
@@ -1097,7 +1112,7 @@
     }
 
     function priceComparisonRuntimeIsAuthoritative(configs: SignalConfig[]): boolean {
-        return chartPriceComparisonRuntimeIsAuthoritative(configs, data.assetId, (peerId) => comparisonEvents.has(peerId));
+        return chartPriceComparisonRuntimeIsAuthoritative(configs, data.assetId, (peerId) => comparisons.events.has(peerId));
     }
 
     async function retryBackendSignals() {
@@ -1132,9 +1147,8 @@
         primaryMode = openingModes.primaryMode;
         viewMode = openingModes.viewMode;
         chartRequestGeneration += 1;
-        comparisonRequestGeneration += 1;
-        comparisonAppliedFingerprint = null;
-        comparisonInFlight = null;
+        comparisons.cancel();
+        comparisons.forgetApplied();
         calendarReturnView = emptyCalendarReturnView();
         calendarComparisonViews = new Map();
         calendarPairViews = new Map();
@@ -1142,7 +1156,7 @@
         calendarComparisonProblems = new Map();
         calendarComparisonFxFailures = new Set();
         calendarSnapshotFingerprint = null;
-        comparisonEvents = new Map();
+        comparisons.events = new Map();
         live.resetPrice();
         seriesRangeDeltaRefresh++;
         enrichersLoaded = false;
@@ -1205,7 +1219,7 @@
         onPricesCaughtUp(async () => {
             if (!pageAlive || !assetInfo) return;
             await loadChartData(false, signals, false, true);
-            if (pageAlive && primaryMode === 'price') await maybeLoadComparison(false, signals, true);
+            if (pageAlive && primaryMode === 'price') await maybeLoadComparison(signals, true);
         }),
     );
 
@@ -1351,7 +1365,7 @@
             queueMicrotask(() => {
                 if (pageAlive && primaryMode === 'price' && !isMaxPending && dateStart === resolvedStart) {
                     // «All» asks its comparisons from `min`, which does not change when the page's own first day is known: nothing to ask again
-                    void maybeLoadComparison(false, signals, activePreset !== 'MAX');
+                    void maybeLoadComparison(signals, activePreset !== 'MAX');
                 }
             });
         }
@@ -1527,7 +1541,7 @@
                 calendarComparisonViews = new Map();
                 calendarComparisonProblems = new Map();
                 calendarComparisonFxFailures = new Set();
-                comparisonEvents = new Map();
+                comparisons.events = new Map();
             }
         }
         lastChartLoadAskedServer = cachedAnswer === null;
@@ -1553,7 +1567,7 @@
                         calendarComparisonViews = retainCurrentCalendarDiagnostics ? preserveFactualCalendarPeersForCurrentUnavailable(calendarComparisonViews, nextComparisonViews, responseItems, calendarComparisonAssetIds) : nextComparisonViews;
                         calendarComparisonProblems = calendarComparisonProblemsFromResponse(responseItems, requestedSignalConfigs, calendarComparisonAssetIds, calendarComparisonViews, {assets: allAssets, displayCurrency});
                         calendarComparisonFxFailures = calendarComparisonFxFailuresFromResponse(responseItems, calendarComparisonAssetIds, calendarComparisonFxFailures);
-                        comparisonEvents = new Map(
+                        comparisons.events = new Map(
                             calendarComparisonAssetIds.map((assetId) => {
                                 const item = responseItems.find((candidate) => candidate?.asset_id === assetId);
                                 return [assetId, item && Array.isArray(item.events) ? [...item.events] : []];
@@ -1694,97 +1708,6 @@
     }
 
     /**
-     * Load comparison asset data if any comparison signals are configured.
-     * Called explicitly from onMount, handleRefresh, handleDateRangeChange, handleSignalsChange.
-     */
-    function maybeLoadComparison(propagateError = false, requestedSignalConfigs: SignalConfig[] = signals, force = false): Promise<void> {
-        lastComparisonLoadAskedServer = false;
-        const requestedAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestedFingerprint = priceComparisonLoadFingerprint(requestedSignalConfigs);
-        if (!force && comparisonInFlight?.fingerprint === requestedFingerprint) {
-            lastComparisonLoadAskedServer = true;
-            return comparisonInFlight.promise;
-        }
-        if (!force && comparisonAppliedFingerprint === requestedFingerprint && priceComparisonRuntimeIsAuthoritative(requestedSignalConfigs)) {
-            return Promise.resolve();
-        }
-        comparisonInFlight = null;
-        const requestVersion = ++comparisonRequestGeneration;
-        const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration) && primaryMode === 'price' && requestVersion === comparisonRequestGeneration && priceComparisonLoadFingerprint(signals) === requestedFingerprint;
-        if (!current()) return Promise.resolve();
-        if (requestedFingerprint !== comparisonAppliedFingerprint) {
-            comparisonEvents = clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-            overlayDataVersion++;
-        }
-        const requestedAssetIds = comparisonAssetIds(requestedSignalConfigs);
-        if (requestedAssetIds.length === 0) {
-            comparisonAppliedFingerprint = requestedFingerprint;
-            showEarliestStart(null);
-            return Promise.resolve();
-        }
-        if (lineData.length === 0) return Promise.resolve();
-        // N64b: the same request over the same price data comes back from the cache, in this very tick: nothing is asked, no
-        // busy token opens (`lastComparisonLoadAskedServer` stays false). Any invalidation of a peer's store, a sync, a refresh
-        // misses.
-        const answerPeerIds = requestedAssetIds.filter((assetId) => assetId !== requestedAssetId);
-        const answerKey = comparisonAnswerKey(answerPeerIds, {start: comparisonStart, end: dateEnd}, displayCurrency || undefined);
-        const answerGenerations = comparisonAnswerGenerations(answerPeerIds, allAssets, displayCurrency || undefined);
-        const cachedLoad = !force && answerGenerations !== null ? comparisonSeriesAnswers.get(answerKey, answerGenerations) : null;
-        if (cachedLoad !== null) {
-            comparisonEvents = applyComparisonAssetsData(
-                signals.filter((signal) => signal.signalType === 'asset-comparison'),
-                cachedLoad,
-            );
-            comparisonAppliedFingerprint = requestedFingerprint;
-            showEarliestStart(cachedLoad);
-            overlayDataVersion++;
-            return Promise.resolve();
-        }
-        lastComparisonLoadAskedServer = true;
-        const promise = (async () => {
-            try {
-                const loaded = await loadComparisonAssetsData(requestedAssetIds, {start: comparisonStart, end: dateEnd}, allAssets, requestedAssetId, displayCurrency || undefined);
-                if (!current()) return;
-                if (answerGenerations !== null && comparisonAnswerIsCacheable(loaded)) comparisonSeriesAnswers.set(answerKey, answerGenerations, loaded);
-                comparisonEvents = applyComparisonAssetsData(
-                    signals.filter((signal) => signal.signalType === 'asset-comparison'),
-                    loaded,
-                );
-                comparisonAppliedFingerprint = requestedFingerprint;
-                showEarliestStart(loaded);
-                overlayDataVersion++;
-            } catch (error) {
-                if (!current()) return;
-                console.error('Failed to load comparison asset data:', error);
-                if (propagateError) throw error;
-            }
-        })();
-        comparisonInFlight = {fingerprint: requestedFingerprint, promise};
-        const clearInFlight = () => {
-            if (comparisonInFlight?.promise === promise) comparisonInFlight = null;
-        };
-        void promise.then(clearInFlight, clearInFlight);
-        return promise;
-    }
-
-    /**
-     * Y-41: load into the FX store the rates of the pairs the saved `fx-pair` signals name, over the period on screen, then
-     * redraw. A signal draws from the store, which only a sync or a refresh filled before: on a clean load, or on a pair
-     * just chosen, it said «no data». The store finds its own gaps, so a pair it already holds asks nothing. Only the price
-     * view draws these signals; never throws (`ensureSignalFxPairs`).
-     */
-    async function loadSignalFxPairs(requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        if (primaryMode !== 'price' || fxPairSlugsOf(requestedSignalConfigs).length === 0) return;
-        const requestedAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const range = {start: dateStart, end: dateEnd};
-        await ensureSignalFxPairs(requestedSignalConfigs, undefined, range, activePreset === 'MAX');
-        if (!pageAlive || data.assetId !== requestedAssetId || !isClientSessionCurrent(sessionGeneration) || dateStart !== range.start || dateEnd !== range.end) return;
-        overlayDataVersion++;
-    }
-
-    /**
      * RN-21 «A» (the consultant, 18/11/2026): a signal bound to the reader's risk-free rate (`x-control: "risk_free_rate"`) is
      * asked with the rate when the request is built, so when the reader changes the rate while the page is open (the Risk
      * tab's field) the chart asks its signals again; a rate set on another page is read at the next mount. The answer cache
@@ -1816,8 +1739,8 @@
 
     /** N64 (Q1): the price-mode comparisons under the busy token only when they ask the server; their memo answers without. */
     function trackComparisonLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = maybeLoadComparison(false, requestedSignalConfigs);
-        return lastComparisonLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        const running = maybeLoadComparison(requestedSignalConfigs);
+        return comparisons.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
     }
 
     /**
@@ -1923,7 +1846,7 @@
         overlayDataVersion++;
         // A Refresh asks the comparisons again, with «All» too: they are asked from `min`, which the page's own first day no longer changes, so
         // nothing else would ask them (Y2-CMP)
-        await maybeLoadComparison(propagateError, requestedSignals, true);
+        await maybeLoadComparison(requestedSignals, true, propagateError);
         if (current()) riskRefreshVersion += 1;
     }
 
@@ -1988,13 +1911,7 @@
     // The default only matters to a caller that forgets the detail, and such a caller must
     // read as a cancel: an omission must never invalidate the comparison as an acceptance.
     async function handlePageSyncComplete({accepted}: {accepted: boolean} = {accepted: false}) {
-        if (accepted && primaryMode === 'calendar-return') {
-            comparisonRequestGeneration += 1;
-            comparisonInFlight = null;
-            comparisonAppliedFingerprint = null;
-            comparisonEvents = clearComparisonAssetsData(signals.filter((signal) => signal.signalType === 'asset-comparison'));
-            overlayDataVersion++;
-        }
+        if (accepted && primaryMode === 'calendar-return') comparisons.invalidate();
         // No pageBusy token: the sync has its own indicator, and this reload is not one the user asked for (P3, Y11).
         await handleRefresh();
         await reloadMetadata();
@@ -2181,7 +2098,7 @@
             return allAssets;
         },
         get comparisonEvents() {
-            return comparisonEvents;
+            return comparisons.events;
         },
         get allConfiguredFxSlugs() {
             return allConfiguredFxSlugs;
@@ -2201,24 +2118,6 @@
         set chartRequestGeneration(value) {
             chartRequestGeneration = value;
         },
-        get comparisonRequestGeneration() {
-            return comparisonRequestGeneration;
-        },
-        set comparisonRequestGeneration(value) {
-            comparisonRequestGeneration = value;
-        },
-        get comparisonInFlight() {
-            return comparisonInFlight;
-        },
-        set comparisonInFlight(value) {
-            comparisonInFlight = value;
-        },
-        get comparisonAppliedFingerprint() {
-            return comparisonAppliedFingerprint;
-        },
-        set comparisonAppliedFingerprint(value) {
-            comparisonAppliedFingerprint = value;
-        },
         get overlayDataVersion() {
             return overlayDataVersion;
         },
@@ -2226,7 +2125,9 @@
             overlayDataVersion = value;
         },
         loadChartData: (force, requestedSignalConfigs) => loadChartData(force, requestedSignalConfigs),
-        maybeLoadComparison: (propagateError, requestedSignalConfigs, force) => maybeLoadComparison(propagateError, requestedSignalConfigs, force),
+        maybeLoadComparison: (requestedSignalConfigs, force) => maybeLoadComparison(requestedSignalConfigs, force),
+        cancelComparisons: () => comparisons.cancel(),
+        forgetComparisons: () => comparisons.forgetApplied(),
         rearmMaxPendingBeforeReload: () => rearmMaxPendingBeforeReload(),
     };
     const sync = createAssetDetailSync(syncState);

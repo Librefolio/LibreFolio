@@ -19,6 +19,7 @@ import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/f
 import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
 import {buildComparisonSyncRange, clearComparisonAssetsData, collectConfiguredComparisonFxSlugs} from '$lib/features/signals/loadComparisonData';
 import {signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
+import {createOneSyncPerAsset} from '$lib/features/signals/oneSyncPerAsset.svelte';
 import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
 import {clearAssetPageAnswers} from '$lib/stores/signalResultCache';
 import {mergeChartPointsIncremental} from '$lib/features/assets/detail/assetDetailChartPoints';
@@ -43,12 +44,13 @@ export interface AssetDetailSyncInput {
     readonly assetInfo: {currency: string} | null;
     chartData: any[];
     chartRequestGeneration: number;
-    comparisonRequestGeneration: number;
-    comparisonInFlight: {fingerprint: string; promise: Promise<void>} | null;
-    comparisonAppliedFingerprint: string | null;
     overlayDataVersion: number;
     loadChartData(force?: boolean, requestedSignalConfigs?: SignalConfig[]): Promise<void>;
-    maybeLoadComparison(propagateError?: boolean, requestedSignalConfigs?: SignalConfig[], force?: boolean): Promise<void>;
+    maybeLoadComparison(requestedSignalConfigs?: SignalConfig[], force?: boolean): Promise<void>;
+    /** The comparison answer still on its way is no longer wanted. */
+    cancelComparisons(): void;
+    /** What the comparisons applied is no longer good: the next load asks again. */
+    forgetComparisons(): void;
     rearmMaxPendingBeforeReload(): void;
 }
 
@@ -59,27 +61,11 @@ export interface AssetDetailSyncInput {
 export function createAssetDetailSync(input: AssetDetailSyncInput) {
     const fxSyncRequestGenerations = new Map<string, number>();
     const activeFxSyncRequests = new Map<string, number>();
-    const assetSyncRequestGenerations = new Map<number, number>();
-    const activeAssetSyncRequests = new Map<number, number>();
-    let syncingComparisonAssetIds = $state<Set<number>>(new Set());
+    const assetSyncs = createOneSyncPerAsset();
 
-    async function handleSyncAsset(assetId: number, opts: {silent?: boolean} = {}) {
-        if (activeAssetSyncRequests.has(assetId)) return;
-        const requestGeneration = (assetSyncRequestGenerations.get(assetId) ?? 0) + 1;
-        assetSyncRequestGenerations.set(assetId, requestGeneration);
-        activeAssetSyncRequests.set(assetId, requestGeneration);
-        syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        try {
-            await runSyncAsset(assetId, opts, requestGeneration);
-        } finally {
-            if (activeAssetSyncRequests.get(assetId) === requestGeneration) {
-                activeAssetSyncRequests.delete(assetId);
-            }
-            syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        }
-    }
+    const handleSyncAsset = (assetId: number, opts: {silent?: boolean} = {}) => assetSyncs.run(assetId, () => runSyncAsset(assetId, opts));
 
-    async function runSyncAsset(assetId: number, opts: {silent?: boolean}, requestGeneration: number) {
+    async function runSyncAsset(assetId: number, opts: {silent?: boolean}) {
         const silent = opts.silent === true;
         const pageAssetId = input.pageAssetId;
         const sessionGeneration = getClientSessionGeneration();
@@ -102,7 +88,6 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
             input.pageAlive &&
             input.pageAssetId === pageAssetId &&
             isClientSessionCurrent(sessionGeneration) &&
-            activeAssetSyncRequests.get(assetId) === requestGeneration &&
             input.syncDateStart === requestedStart &&
             input.dateStart === requestedCacheStart &&
             input.dateEnd === requestedEnd &&
@@ -139,8 +124,7 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
             if (acceptedSyncInvalidated) return;
             acceptedSyncInvalidated = true;
             input.chartRequestGeneration += 1;
-            input.comparisonRequestGeneration += 1;
-            input.comparisonInFlight = null;
+            input.cancelComparisons();
         };
         let assetSyncAccepted = false;
         if (assetOutcome.status === 'fulfilled') {
@@ -245,18 +229,18 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
 
         if (!current() || (!assetSyncAccepted && !fxSyncAccepted)) return;
         const allRequiredFxAccepted = requiredFxSlugs.length > 0 && requiredFxSlugs.every((slug) => acceptedRequiredFxSlugs.has(slug));
-        if (allRequiredFxAccepted) input.comparisonAppliedFingerprint = null;
+        if (allRequiredFxAccepted) input.forgetComparisons();
         if (mainConversionFxAccepted) invalidateAssetPriceStore(pageAssetId);
         // Reload comparison data for the synced asset, then trigger UI update.
         if (requestedPrimaryMode === 'calendar-return') {
             await input.loadChartData(mainConversionFxAccepted, requestedSignals);
             if (!current()) return;
-            input.comparisonAppliedFingerprint = null;
+            input.forgetComparisons();
             clearComparisonAssetsData(input.signals.filter((signal) => signal.signalType === 'asset-comparison'));
         } else {
             await input.loadChartData(mainConversionFxAccepted, requestedSignals);
             if (!current()) return;
-            await input.maybeLoadComparison(false, requestedSignals, true);
+            await input.maybeLoadComparison(requestedSignals, true);
             if (!current()) return;
         }
         input.overlayDataVersion++;
@@ -310,8 +294,7 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
             toasts[toast.variant](toast.message);
             if (r?.status !== 'ok' && r?.status !== 'partial') return;
             input.chartRequestGeneration += 1;
-            input.comparisonRequestGeneration += 1;
-            input.comparisonInFlight = null;
+            input.cancelComparisons();
             // Refetch FX data into store after sync (invalidate + reload)
             getFxStore(slug).invalidateAll();
             try {
@@ -326,10 +309,10 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
             await input.loadChartData(true, requestedSignals);
             if (!current()) return;
             if (requestedPrimaryMode === 'price') {
-                await input.maybeLoadComparison(false, requestedSignals, true);
+                await input.maybeLoadComparison(requestedSignals, true);
                 if (!current()) return;
             } else {
-                input.comparisonAppliedFingerprint = null;
+                input.forgetComparisons();
                 clearComparisonAssetsData(input.signals.filter((signal) => signal.signalType === 'asset-comparison'));
                 input.overlayDataVersion++;
             }
@@ -350,7 +333,7 @@ export function createAssetDetailSync(input: AssetDetailSyncInput) {
     return {
         /** The compared assets whose sync is in flight. */
         get syncingComparisonAssetIds() {
-            return syncingComparisonAssetIds;
+            return assetSyncs.ids;
         },
         handleSyncAsset,
         handleSyncPair,
