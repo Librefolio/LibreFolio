@@ -68,7 +68,7 @@ const REVIEWED_SINKS: readonly ReviewedSink[] = [
     {file: 'src/lib/components/ui/display/CurrencyAmount.svelte', expr: 'formatExactCurrencyAmountHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/features/transactions/wac/WacPreviewSection.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
-    {file: 'src/lib/features/transactions/bulk/TxBulkBanners.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
+    {file: 'src/lib/features/fx/FxImpliedRateBadge.svelte', expr: 'formatCurrencyPairHtml(…)', why: CURRENCY_HTML},
     {file: 'src/lib/components/ui/feedback/DataQualityBanner.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},
     // The pair chips moved out of DataQualityBanner with the banner's actions (project 69, L4): the same formatter, the same review.
     {file: 'src/lib/components/ui/feedback/DataQualityIssueActions.svelte', expr: 'formatPairSlugHtml(…)', why: CURRENCY_HTML},

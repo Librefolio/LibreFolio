@@ -44,20 +44,22 @@ descending.
 ## 🎯 Candidates
 
 The candidates come from `suggest_events_bulk()`, which matches the same asset, the **same date**, and the event type
-that corresponds to the transaction type. There is no window of dates:
+that corresponds to the transaction type. There is no window of dates. The pairing is one table, `EVENT_TYPE_METADATA`
+(`schemas/transactions/type_metadata.py`), read the other way by `event_type_codes_for_tx()`; the interface reads the same
+table from `GET /transactions/types` (`compatible_tx_types`) for the event types the «new event» window offers:
 
 | Transaction type | Event types it can take |
 |------------------|-------------------------|
 | `DIVIDEND` | `DIVIDEND` |
-| `INTEREST` | `INTEREST` |
-| `ADJUSTMENT` | `PRICE_ADJUSTMENT`, `SPLIT` |
+| `INTEREST` | `INTEREST`, `MATURITY_SETTLEMENT` |
+| `ADJUSTMENT` | `SPLIT`, `PRICE_ADJUSTMENT` |
 
 The mixin asks once per distinct `(asset, date, type)`, so a day with several dividends of one asset costs one query.
 
 The answer is a list of `TXEventReconciliationItem` (`schemas/transactions/event_suggest.py`): `transaction_id`,
 `broker_id`, `asset_id`, `date`, `type`, `amount`, `currency`, `quantity`, `status` and `candidates`. The candidates
-are the same `TXEventSuggestCandidate` the suggest endpoint returns: `id`, `date`, `type`, `value`, `currency`,
-`is_auto`, `distance_days`.
+are the same `TXEventSuggestCandidate` the suggest endpoint returns: `id`, `asset_id`, `date`, `type`, `value`,
+`currency`, `is_auto`.
 
 | `status` | Candidates | What the interface does |
 |----------|------------|-------------------------|

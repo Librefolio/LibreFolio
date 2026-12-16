@@ -275,7 +275,8 @@
       },
       "inputTypePlaceholder": {
         "COINGECKO_ID": "p. ej. bitcoin"
-      }
+      },
+      "lastUpdate": "Historial actualizado: {date}"
     },
     "schedule": {
       "title": "Calendario de intereses",
@@ -330,8 +331,7 @@
       "late": "Mora",
       "graceSummary": "(+{days} d de gracia → ∞)",
       "gracePeriodTitle": "Interés de mora — Periodo de gracia",
-      "graceTotalDays": "Días totales:",
-      "eventValueSignificantDigits": "Como máximo {max} cifras significativas"
+      "graceTotalDays": "Días totales:"
     },
     "probe": {
       "history": "Historial",
@@ -555,7 +555,8 @@
         "amount": "Importe: un número (p. ej. dividendo por acción, ratio de split)",
         "optional": "Moneda y notas son opcionales y pueden quedar vacías:"
       }
-    }
+    },
+    "rangeChangeSince": "Variación desde el {date}"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# evento eliminado} other {# eventos eliminados}}",

@@ -1198,16 +1198,16 @@ const NO_CHANGE: RangeDelta = {abs: null, pct: null};
 
 /** The `range_change` of a quote of 99 USD as the backend answers it, from 88 USD on the range's first day; as the summary shows it. */
 const CHANGE_TO_99 = {reference_date: PAST_START, change_abs: '11', change_ratio: '0.125'};
-const DELTA_TO_99: RangeDelta = {abs: 11, pct: 12.5};
+const DELTA_TO_99: RangeDelta = {abs: 11, pct: 12.5, referenceDate: PAST_START};
 /** A quote of 110 USD, from 88 USD. */
 const CHANGE_TO_110 = {reference_date: PAST_START, change_abs: '22', change_ratio: '0.25'};
-const DELTA_TO_110: RangeDelta = {abs: 22, pct: 25};
+const DELTA_TO_110: RangeDelta = {abs: 22, pct: 25, referenceDate: PAST_START};
 /** A quote shown converted, 92 EUR: its change in EUR, as the backend computes it with `target_currency`, from 80 EUR. */
 const CHANGE_TO_92_EUR = {reference_date: PAST_START, change_abs: '12', change_ratio: '0.15'};
-const DELTA_TO_92_EUR: RangeDelta = {abs: 12, pct: 15};
+const DELTA_TO_92_EUR: RangeDelta = {abs: 12, pct: 15, referenceDate: PAST_START};
 /** A quote shown converted, 93 EUR, from 80 EUR. */
 const CHANGE_TO_93_EUR = {reference_date: PAST_START, change_abs: '13', change_ratio: '0.1625'};
-const DELTA_TO_93_EUR: RangeDelta = {abs: 13, pct: 16.25};
+const DELTA_TO_93_EUR: RangeDelta = {abs: 13, pct: 16.25, referenceDate: PAST_START};
 /** The `range_change` of a quote whose range the backend could not value: no price on its first day, or no rate. */
 const NO_RANGE_VALUE = {reference_date: null, change_abs: null, change_ratio: null};
 

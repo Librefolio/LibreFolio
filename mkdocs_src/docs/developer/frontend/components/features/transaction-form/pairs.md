@@ -44,6 +44,8 @@ receives a different one.
   (To ÷ From).
 - Its tooltip shows the market rate on the From date (`lookupFxRate` from `fxStoreRegistry`); ⚠️ marks a market rate
   carried over from an earlier day.
+- The badge is `features/fx/FxImpliedRateBadge.svelte`, shared with the bulk editor's merge suggestion and the import
+  preview.
 
 !!! example "Selling 1,000 EUR for 1,100 USD"
 

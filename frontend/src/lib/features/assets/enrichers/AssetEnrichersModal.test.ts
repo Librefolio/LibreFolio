@@ -26,7 +26,6 @@ function info(code: string, extra: Partial<EnricherInfo> = {}): EnricherInfo {
         name: `${code} name`,
         icon: null,
         help_url: null,
-        terms: 'open',
         accepted_identifier_types: ['ISIN'],
         params_schema: [],
         supports_search: false,

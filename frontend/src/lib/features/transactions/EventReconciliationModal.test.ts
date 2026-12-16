@@ -28,6 +28,7 @@
  * Registered in `scripts/test_runner/_frontend_utility.py` (Vitest list of `front_component_unit`, action `component-unit`).
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {get} from 'svelte/store';
 import {_ as translate} from '$lib/i18n';
@@ -38,6 +39,7 @@ const mocks = vi.hoisted(() => ({
         event_reconciliation_api_v1_transactions_event_reconciliation_get: vi.fn(),
         commit_transactions_api_v1_transactions_commit_post: vi.fn(),
         upsert_events_bulk_api_v1_assets_events_post: vi.fn(),
+        get_transaction_types_api_v1_transactions_types_get: vi.fn(async () => structuredClone(SERVER_TYPES_ANSWER)),
     },
 }));
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
@@ -116,6 +118,18 @@ describe('EventReconciliationModal — opening and states', () => {
         mount({open: false});
 
         expect(screen.queryByTestId('event-reconciliation-modal')).toBeNull();
+        expect(listCall).not.toHaveBeenCalled();
+    });
+
+    // First among the opening cases on purpose: the type store keeps the table it has read, so only before any read can one fail.
+    it('event types that cannot be read are a failed list: the error state, no rows, and the list is not asked', async () => {
+        mocks.api.get_transaction_types_api_v1_transactions_types_get.mockRejectedValueOnce(new Error('boom'));
+        serve([item(11, 'unique')]);
+        mount();
+        await listed();
+
+        expect(screen.getByTestId('event-reconciliation-error')).toBeInTheDocument();
+        expect(row(11), 'no row is drawn without the table that names its events').toBeNull();
         expect(listCall).not.toHaveBeenCalled();
     });
 
@@ -372,6 +386,17 @@ describe('EventReconciliationModal — the event and the creation of the missing
             pending = pending.map((entry) => (entry.status === 'none' ? {...entry, status: 'unique' as const, candidates: [candidate(entry.transaction_id + 1000)]} : entry));
             return {results: []};
         });
+    });
+
+    it('an interest with no event yet names the two events it may become, as an adjustment names its two', async () => {
+        serve([{...item(12, 'none'), type: 'INTEREST'}]);
+        mount();
+        await listed();
+
+        const cell = row(12)!.closest('tr')!.querySelector('[data-event-type]') as HTMLElement;
+        await waitFor(() => expect(cell.textContent).toContain(get(translate)('assetDetail.eventType.MATURITY_SETTLEMENT')));
+        expect(cell.textContent).toContain(get(translate)('assetDetail.eventType.INTEREST'));
+        expect(cell.textContent).toContain(get(translate)('transactions.reconcile.or'));
     });
 
     it('names the event with its emoji and its name in the interface language, never the code alone', async () => {

@@ -37,7 +37,7 @@ import type {TransactionCreateItem} from '$lib/types';
 import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
 import type {MergedTx} from './importTypes';
 import {completePairsOnly, freshLinkFor, linkedPairs, pairKey, setPairSelected} from './importPairs';
-import {renderFromToHtml, renderImpliedRateHtml} from './pairCellHtml';
+import {renderFromToHtml} from '../fromToCellHtml';
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -424,53 +424,5 @@ describe('renderFromToHtml', () => {
             expect(label, `the label ${text} is drawn`).toBeDefined();
             expect(label?.getAttribute('style') ?? '', `${text} min-width`).toMatch(new RegExp(`min-width:\\s*${ch}ch`));
         }
-    });
-});
-
-/** The chip's tokens — codes, arrow, `@`, the number — whatever wraps the codes (symbol, flag). */
-function rateTokens(chip: Element): string {
-    return (chip.textContent?.match(/[A-Z]{3}|→|@|\d+(?:\.\d+)?/g) ?? []).join(' ');
-}
-
-/** The one rate chip of `html`. */
-function chipOf(html: string): HTMLElement {
-    const chips = parse(html).querySelectorAll<HTMLElement>('[data-testid="import-tx-pair-rate"]');
-    expect(chips, 'one import-tx-pair-rate chip').toHaveLength(1);
-    return chips[0];
-}
-
-describe('renderImpliedRateHtml', () => {
-    it('USD → EUR @ 0.8554 for the conversion without an Order Id, in a span', () => {
-        const chip = chipOf(renderImpliedRateHtml({code: 'USD', amount: -4.08}, {code: 'EUR', amount: 3.49}));
-        expect(chip.tagName).toBe('SPAN');
-        expect(rateTokens(chip)).toBe('USD → EUR @ 0.8554');
-    });
-
-    it('EUR → USD @ 1.1702 for the Apple order’s conversion', () => {
-        expect(rateTokens(chipOf(renderImpliedRateHtml({code: 'EUR', amount: -770.16}, {code: 'USD', amount: 901.25})))).toBe('EUR → USD @ 1.1702');
-    });
-
-    it.each([
-        {from: {code: 'USD', amount: -4.08}, to: {code: 'EUR', amount: 3.49}},
-        {from: {code: 'EUR', amount: -770.16}, to: {code: 'USD', amount: 901.25}},
-        {from: {code: 'GBP', amount: -1234.5}, to: {code: 'CHF', amount: 1402.37}},
-        {from: {code: 'CZK', amount: -100}, to: {code: 'EUR', amount: 4.01}},
-    ])('is the rate computeFxConversionInfo implies, to four decimals: $from.code → $to.code', ({from, to}) => {
-        const info = computeFxConversionInfo(from.amount, from.code, to.amount, to.code);
-        expect(info).not.toBeNull();
-        expect(rateTokens(chipOf(renderImpliedRateHtml(from, to)))).toBe(`${info?.base} → ${info?.quote} @ ${info?.impliedRate.toFixed(4)}`);
-    });
-
-    it('reads both amounts without their sign', () => {
-        expect(rateTokens(chipOf(renderImpliedRateHtml({code: 'USD', amount: 4.08}, {code: 'EUR', amount: -3.49})))).toBe('USD → EUR @ 0.8554');
-    });
-
-    it('is empty for two legs in one currency', () => {
-        expect(renderImpliedRateHtml({code: 'EUR', amount: -10}, {code: 'EUR', amount: 10})).toBe('');
-    });
-
-    it('is empty when an amount is zero', () => {
-        expect(renderImpliedRateHtml({code: 'USD', amount: 0}, {code: 'EUR', amount: 3.49})).toBe('');
-        expect(renderImpliedRateHtml({code: 'USD', amount: -4.08}, {code: 'EUR', amount: 0})).toBe('');
     });
 });

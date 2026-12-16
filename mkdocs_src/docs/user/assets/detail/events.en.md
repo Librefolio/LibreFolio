@@ -42,6 +42,8 @@ A sync refreshes the provider's events and never touches yours. A provider's eve
 
 **+ New event**, in the **Linked Event** field of a dividend, an interest or an adjustment, creates an event for the transaction's asset and links it to the transaction. It never overwrites an event: if the asset already has one of that type on that date, entered by hand or from a data provider, nothing is saved and the window shows what is there under *This event already exists*. For each event: its type, date, amount and notes, where it comes from and how many transactions are linked to it. Then choose:
 
+The window offers only the events that kind of transaction can link: a dividend takes a dividend, an interest takes an interest or a maturity settlement, an adjustment takes a split or a price adjustment.
+
 - **Use this** — links that event to the transaction, and changes nothing else.
 - **Edit this** — only for an event entered by hand: the window becomes *Edit event for …*, filled with that event's values. Change what you need and click **Save**: that same event is updated, for the transactions already linked to it too, and this transaction is linked to it.
 - **Cancel** — back to the form, with what you typed (the **Cancel** at the bottom closes the window).

@@ -476,7 +476,8 @@
       "marketRate": "Tipo de cambio de mercado",
       "spread": "Spread",
       "stale": "obsoleto {days}d",
-      "marketNotAvailable": "Tipo de cambio de mercado no disponible"
+      "marketNotAvailable": "Tipo de cambio de mercado no disponible",
+      "loading": "Cargando el tipo de cambio de mercado…"
     },
     "reconcile": {
       "button": "Reenlazar eventos",

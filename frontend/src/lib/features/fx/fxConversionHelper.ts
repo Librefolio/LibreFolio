@@ -122,10 +122,10 @@ export function buildFxTooltipData(info: FxConversionInfo, fxPoint: FxDataPoint 
 }
 
 /**
- * Build tooltip HTML for FX conversion info display.
- * Shared between BulkModal banner and FormModal info marker.
+ * Build tooltip HTML for FX conversion info display, drawn by `FxImpliedRateBadge`. `loading`: the market rate is still
+ * being asked for.
  */
-export function buildFxTooltipHtml(data: FxTooltipData, t: (key: string, opts?: any) => string): string {
+export function buildFxTooltipHtml(data: FxTooltipData, t: (key: string, opts?: any) => string, loading = false): string {
     let html = `<div class="space-y-1">`;
     html += `<div><span class="text-lf-muted-on-inverse">${t('transactions.fxInfo.impliedRate')}:</span> <strong>${formatPrice(data.impliedRate, {minDecimals: 4})}</strong></div>`;
     if (data.marketRate != null) {
@@ -138,7 +138,7 @@ export function buildFxTooltipHtml(data: FxTooltipData, t: (key: string, opts?: 
         const spreadText = data.spread ? `${formatPrice(data.spread.absolute, {minDecimals: 4, signed: true})} (${formatPercent(data.spread.percent)})` : '—';
         html += `<div><span class="text-lf-muted-on-inverse">${t('transactions.fxInfo.spread')}:</span> ${spreadText}</div>`;
     } else {
-        html += `<div class="text-lf-muted-on-inverse italic">${t('transactions.fxInfo.marketNotAvailable')}</div>`;
+        html += `<div class="text-lf-muted-on-inverse italic">${t(loading ? 'transactions.fxInfo.loading' : 'transactions.fxInfo.marketNotAvailable')}</div>`;
     }
     html += `</div>`;
     return html;

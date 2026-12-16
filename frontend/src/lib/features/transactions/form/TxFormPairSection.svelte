@@ -6,10 +6,9 @@
 -->
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
-    import {ArrowRight, ArrowDown, Info} from 'lucide-svelte';
+    import {ArrowRight, ArrowDown} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TxFormAssetField from '$lib/features/transactions/form/TxFormAssetField.svelte';
     import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -22,9 +21,9 @@
     import WacPreviewSection from '../wac/WacPreviewSection.svelte';
     import {getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl, type PairFormLayout, type TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
+    import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
+    import FxImpliedRateBadge from '$lib/features/fx/FxImpliedRateBadge.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
-    import {formatFixed} from '$lib/utils/core/formatFixed';
     import {exceedsSignificantDigits, NO_DECIMAL_CAP, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
@@ -372,19 +371,11 @@
 
     <!-- FX Implied Rate info marker -->
     {#if pairLayout === 'fx' && draft.cash?.amount && dualTo.cash?.amount && draft.cash.code !== dualTo.cash?.code}
-        {@const fxInfo = computeFxConversionInfo(Number(draft.cash.amount), draft.cash.code, Number(dualTo.cash.amount), dualTo.cash.code)}
-        {#if fxInfo}
-            {@const tooltipData = buildFxTooltipData(fxInfo, fxMarketPoint)}
+        {@const fxFrom = {code: draft.cash.code, amount: Number(draft.cash.amount)}}
+        {@const fxTo = {code: dualTo.cash.code, amount: Number(dualTo.cash.amount)}}
+        {#if computeFxConversionInfo(fxFrom.amount, fxFrom.code, fxTo.amount, fxTo.code)}
             <div class="flex justify-center mt-2" data-testid="tx-form-fx-info">
-                <Tooltip html={buildFxTooltipHtml(tooltipData, $t)} position="bottom">
-                    <span class="inline-flex items-center gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft">
-                        <Info size={12} />
-                        <span class="font-mono">{formatFixed(fxInfo.impliedRate, 4)}</span>
-                        {#if tooltipData.staleDays != null && tooltipData.staleDays > 0}
-                            <span class="text-lf-warning">⚠️</span>
-                        {/if}
-                    </span>
-                </Tooltip>
+                <FxImpliedRateBadge from={fxFrom} to={fxTo} marketPoint={fxMarketPoint} variant="icon" chipClass="gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft" />
             </div>
         {/if}
     {/if}

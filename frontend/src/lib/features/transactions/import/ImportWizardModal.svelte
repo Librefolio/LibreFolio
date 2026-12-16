@@ -84,7 +84,8 @@
     import {createReportSetFlow} from './reportSetFlow.svelte';
     import {createParseEngine} from './parseEngine.svelte';
     import {createUploadFlow} from './uploadFlow.svelte';
-    import {createFilePreview} from './filePreview.svelte';
+    import {createFilePreview} from '$lib/features/files/filePreview.svelte';
+    import {createFxMarketLookup} from '$lib/features/fx/fxMarketLookup';
     import {createBrokerEditing} from './brokerEditing.svelte';
     import UploadStep from './UploadStep.svelte';
     import SelectFilesStep from './SelectFilesStep.svelte';
@@ -199,6 +200,7 @@
 
     const preview = createFilePreview({zIndex: () => zIndex, t: (key, options) => $t(key, options)});
     const {openPreview, loadPreview, closePreviewModal} = preview;
+    const fxRates = createFxMarketLookup();
 
     const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins: () => ensureImportPlugins()});
     const {handleFilesChanged, uploadAllPendingFiles, retryRefusedUploads, reviewDefaultPluginMismatches, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
@@ -934,6 +936,7 @@
 
     let step4Columns = $derived.by<ColumnDef<MergedTx>[]>(() =>
         buildReviewColumns((key, options) => $t(key, options), {
+            fxRates,
             get assetResolutions() {
                 return assetResolutions;
             },
@@ -1103,6 +1106,7 @@
         assetGroupConfirmed = new Set();
         assetGroupPrimary = {};
         duplicates.clearReview();
+        fxRates.clear();
         fix.reset();
         duplicates.clearRecheck({running: true});
         step4ShowResolveSection = true;
@@ -1523,7 +1527,7 @@
     async function openSourceRow(index: number, rowNumbers: number[]) {
         const fileId = mergedTransactions.find((m) => m.index === index)?.sourceFileId;
         if (!fileId) return;
-        await openPreview(fileId, undefined, rowNumbers);
+        await openPreview(fileId, {highlightRows: rowNumbers});
     }
 </script>
 
@@ -1902,7 +1906,15 @@
 />
 
 <!-- Step 3 → 4: parser notice acknowledgement. -->
-<ImportWarningConfirm open={showWarningConfirm} hasWarningSeverity={step3HasWarningSeverity} tally={step3NoticeTally} sections={step3NoticeSections} {openPreview} onClose={() => (showWarningConfirm = false)} onConfirm={goNext} />
+<ImportWarningConfirm
+    open={showWarningConfirm}
+    hasWarningSeverity={step3HasWarningSeverity}
+    tally={step3NoticeTally}
+    sections={step3NoticeSections}
+    openPreview={(fileId, callerZIndex, highlightRows) => openPreview(fileId, {callerZIndex, highlightRows})}
+    onClose={() => (showWarningConfirm = false)}
+    onConfirm={goNext}
+/>
 
 <!-- File preview modal -->
 <FilePreviewModal
@@ -1922,7 +1934,7 @@
 />
 
 <!-- Parse detail modal (single file) -->
-<ParseDetailModal open={showParseDetail} parseResult={parseDetailResult} zIndex={80} onClose={closeParseDetail} onPreview={parseDetailResult ? () => openPreview(parseDetailResult!.fileId, 80) : undefined} />
+<ParseDetailModal open={showParseDetail} parseResult={parseDetailResult} zIndex={80} onClose={closeParseDetail} onPreview={parseDetailResult ? () => openPreview(parseDetailResult!.fileId, {callerZIndex: 80}) : undefined} />
 
 <!-- Parse detail modal (aggregate) -->
 <ParseDetailModal
