@@ -159,6 +159,11 @@ class RiskContributionOutput(StrictModel):
     # >= 1 for long-only weights by Cauchy-Schwarz, but constrained only to gt=0 so a
     # portfolio sitting exactly at the bound cannot fail validation on a rounding.
     diversification_ratio: Optional[FiniteFloat] = Field(None, gt=0)
+    # The two numbers the ratio is illustrated with: how far the portfolio's volatility stands below the weighted mean
+    # of its holdings' (1 − 1 / diversification_ratio; 0 at a ratio of 1 or below; None without a ratio), and the most
+    # the ratio can reach with the positions measured (√N over the items with a known contribution; None below two).
+    volatility_reduction: Optional[FiniteFloat] = Field(None, ge=0, lt=1)
+    diversification_ceiling: Optional[FiniteFloat] = Field(None, gt=0)
 
 
 class RiskReturnItem(StrictModel):
