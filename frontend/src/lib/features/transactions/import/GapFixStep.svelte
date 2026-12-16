@@ -63,7 +63,7 @@
         date: string;
         assetId: number | null;
         quantity: string | null;
-        cash: {code: string; amount: number} | null;
+        cash: {code: string; amount: string} | null;
         needsCost: boolean;
         selected: boolean;
     }

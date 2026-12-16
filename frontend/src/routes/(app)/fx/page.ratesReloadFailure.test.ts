@@ -110,7 +110,8 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {getSettingsForPair, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
 import {setDateRange} from '$lib/stores/dateRangeStore.svelte';
 import {notifyPricesCaughtUp} from '$lib/stores/portfolio/portfolioMutation';
-import {formatPrice} from '$lib/utils/core/formatFixed';
+import {floatDecimalText} from '$lib/utils/core/formatFixed';
+import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
 import FxListPage from './+page.svelte';
 
 const SLUGS = ['EUR-USD', 'GBP-USD'] as const;
@@ -471,7 +472,10 @@ describe('FX list — the «Reload» of the rows selected in the table is one ge
             expect(row, `the row of ${slug}`).not.toBeNull();
             expect(row!.querySelector('[data-fx-rate-state="missing"]'), `the row of ${slug} lost its rate`).toBeNull();
             const [, last] = points(rates[slug]).at(-1)!;
-            expect(row).toHaveTextContent(formatPrice(last, {minDecimals: 4}));
+            // The rate cell writes it compact (DF-8h-3), as the table's own formatter does
+            const compact = document.createElement('span');
+            compact.innerHTML = formatCompactNumberHtml(floatDecimalText(last)!);
+            expect(row!.querySelector('td[data-column-id="rate"]')).toHaveTextContent(compact.textContent!);
         }
         await fireEvent.click(screen.getByTestId('view-mode-grid'));
         await screen.findByTestId('fx-card-EUR-USD');

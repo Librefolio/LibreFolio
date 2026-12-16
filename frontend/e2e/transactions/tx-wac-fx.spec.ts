@@ -193,8 +193,9 @@ test.describe('WAC FX — Sync Modal, missing pair (owned data)', () => {
 
         const missingPairs = page.getByTestId('tx-form-cost-basis-missing-pairs');
         await expect(missingPairs).toBeVisible({timeout: 5_000});
-        // Should contain date strings (YYYY-MM-DD format)
-        await expect(missingPairs).toContainText(/\d{4}-\d{2}-\d{2}/);
+        // The days without a rate, written as the interface writes a stretch of days (missingPairDays): only the year's
+        // four digits are the same in every language.
+        await expect(missingPairs).toContainText(/\d{4}/);
 
         // Sync button in the missing pairs section
         await expect(page.getByTestId('tx-form-cost-basis-sync-fx-btn')).toBeVisible();
