@@ -8,7 +8,7 @@
  */
 import {describe, it, expect} from 'vitest';
 import * as helpers from './lotsAnalysisHelpers';
-import {asArray, asObject, lotIsOpenish, filterVisibleLots, normalizeQuoteBaseQuantity, collectInvolvedLotIds, type LotOpenish, type InvolvedEventRow} from './lotsAnalysisHelpers';
+import {asArray, asObject, lotIsOpenish, filterVisibleLots, collectInvolvedLotIds, type LotOpenish, type InvolvedEventRow} from './lotsAnalysisHelpers';
 
 describe('asArray', () => {
     it('returns [] for null / undefined (falsy → first guard)', () => {
@@ -98,35 +98,6 @@ describe('filterVisibleLots', () => {
 
     it('shows only closed lots when only the closed bucket is on (|| right-false / right-true)', () => {
         expect(filterVisibleLots(lots, {open: false, closed: true})).toEqual([closedLot]);
-    });
-});
-
-describe('normalizeQuoteBaseQuantity', () => {
-    it('keeps a finite positive number (both && sides true)', () => {
-        expect(normalizeQuoteBaseQuantity(2.5)).toBe(2.5);
-    });
-
-    it('parses a numeric string', () => {
-        expect(normalizeQuoteBaseQuantity('100')).toBe(100);
-    });
-
-    it('clamps a non-numeric string to 1 (isFinite false)', () => {
-        expect(normalizeQuoteBaseQuantity('abc')).toBe(1);
-    });
-
-    it('clamps NaN / Infinity to 1 (isFinite false)', () => {
-        expect(normalizeQuoteBaseQuantity(NaN)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(Infinity)).toBe(1);
-    });
-
-    it('clamps zero and negatives to 1 (isFinite true, > 0 false)', () => {
-        expect(normalizeQuoteBaseQuantity(0)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(-3)).toBe(1);
-    });
-
-    it('clamps null / undefined to 1', () => {
-        expect(normalizeQuoteBaseQuantity(null)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(undefined)).toBe(1);
     });
 });
 

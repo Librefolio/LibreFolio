@@ -53,15 +53,6 @@ export function sortDates(a: string, b: string): number {
 // ---------------------------------------------------------------------------
 
 /**
- * The positive scale factor a bond's `quote_base_quantity` implies (1 for
- * stocks, e.g. 100 for a bond priced per 100 nominal). A non-positive or
- * missing input degrades to 1 so the caller can always multiply safely.
- */
-export function resolveQbqScale(quoteBaseQuantity: number | null | undefined): number {
-    return quoteBaseQuantity != null && quoteBaseQuantity > 0 ? quoteBaseQuantity : 1;
-}
-
-/**
  * Rescale a per-single-unit price (WAC / opening_unit_price = cost ÷ raw
  * quantity) up to the per-`quote_base_quantity` market scale that
  * `price_history.close` uses, so cost lines, bubbles and the market line share

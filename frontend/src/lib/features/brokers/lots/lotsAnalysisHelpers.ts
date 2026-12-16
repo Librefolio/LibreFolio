@@ -67,16 +67,6 @@ export function filterVisibleLots<T extends LotOpenish>(lots: readonly T[], filt
     return lots.filter((lot) => (lotIsOpenish(lot) ? showOpen : showClosed));
 }
 
-/**
- * Clamp a raw quote-base quantity to a safe positive multiplier: any non-finite
- * or non-positive input (including a non-numeric string) collapses to `1`, so the
- * price chart never divides by zero or a NaN.
- */
-export function normalizeQuoteBaseQuantity(raw: unknown): number {
-    const value = Number(raw);
-    return Number.isFinite(value) && value > 0 ? value : 1;
-}
-
 /** The subset of a timeline event needed to gather everything a double-click touches. */
 export interface InvolvedEventRow {
     transaction_id: number;

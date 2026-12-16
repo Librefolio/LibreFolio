@@ -15,8 +15,9 @@ import {formatCompactCurrencyAmountHtml, type CurrencyAmountFormatOptions} from 
 import {signTone} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
-import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
+import {scaleUnitPrice} from './lotWacPriceChartHelpers';
 import {formatLotQuantityCellHtml, formatLotQuantityMasked, lotQuantityAlignTexts, lotQuantityHtml, ratioOrNull, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotState} from './unifiedLotsTableHelpers';
+import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
 interface LotCellsContext {
     /** A translated text, or the fallback when the key is missing. */
@@ -199,7 +200,7 @@ export function createLotCells(context: LotCellsContext) {
      */
     function unitPriceCell(perUnit: number | null): HtmlCell | string {
         // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
-        const value = scaleUnitPrice(perUnit, resolveQbqScale(context.quoteBaseQuantity()));
+        const value = scaleUnitPrice(perUnit, quoteBaseScale(context.quoteBaseQuantity()));
         if (value == null) return '—';
         return {
             type: 'html',

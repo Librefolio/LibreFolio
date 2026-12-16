@@ -103,6 +103,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/files/storageLimit.test.ts",
             "src/lib/features/dashboard/positionKey.test.ts",
             "src/lib/utils/core/__tests__/finiteNumber.test.ts",
+            "src/lib/utils/core/__tests__/quoteBaseScale.test.ts",
             "src/lib/utils/core/__tests__/formatAxisDate.test.ts",
             "src/lib/utils/core/__tests__/formatDayWeekday.test.ts",
             "src/lib/utils/core/__tests__/resizeWatcher.test.ts",
