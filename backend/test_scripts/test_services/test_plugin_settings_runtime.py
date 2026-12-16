@@ -119,7 +119,7 @@ from backend.app.services.fx.base import FXNotConfiguredError, FXServiceError
 from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.fx_providers.mockfx.plugin import MockFXProvider
 from backend.app.services.plugin_settings import resolver, runtime
-from backend.app.services.plugin_settings.contract import BoundSettings, PluginSettingsMixin
+from backend.app.services.plugin_settings.contract import BoundSettings, PluginSettingsMixin, settings_cache_part
 from backend.app.services.plugin_settings.crypto import encrypt_secret, fingerprint_subkey, key_id_of, secret_aad, settings_subkey
 from backend.app.services.plugin_settings.fields import PluginSettingField, SettingOption, SettingScope, SettingType, env_name, env_variables
 from backend.app.services.plugin_settings.resolver import FieldState, StoredValue, build_bound_settings, missing_field_keys, resolve_plugin_fields, settings_fingerprint
@@ -635,8 +635,8 @@ def test_with_secrets_the_fingerprint_is_an_hmac_that_depends_on_the_instance_ke
 def test_a_plugin_without_fields_has_no_fingerprint():
     """3: nothing bound, nothing in the cache key: the empty string, for the asset and the FX boundary alike."""
     assert BoundSettings.unbound(()).fingerprint == ""
-    assert asset_core.settings_cache_part(_BarePlugin()) == "" and fx_runtime.settings_cache_part(_BarePlugin()) == ""
-    assert asset_core.settings_cache_part(_NotAPlugin()) == "" and fx_runtime.settings_cache_part(_NotAPlugin()) == ""
+    assert asset_core.settings_cache_part(_BarePlugin()) == "" and settings_cache_part(_BarePlugin()) == ""
+    assert asset_core.settings_cache_part(_NotAPlugin()) == "" and settings_cache_part(_NotAPlugin()) == ""
 
 
 def test_build_bound_settings_binds_values_secrets_missing_and_the_fingerprint(monkeypatch: pytest.MonkeyPatch):
@@ -1179,7 +1179,7 @@ async def test_an_object_without_settings_fields_is_handed_back_untouched_withou
     assert await asset_core.configured_provider("suite_double", user_id=1) is asset_double
     assert await fx_runtime.configured_fx_provider("SUITE_DOUBLE") is fx_double
     assert vars(direct) == vars(asset_double) == vars(fx_double) == {}, "nothing bound or set on a double"
-    assert await asset_core.settings_cache_part_for("suite_double") == fx_runtime.settings_cache_part(fx_double) == "", "no settings, no part in the cache keys"
+    assert await asset_core.settings_cache_part_for("suite_double") == settings_cache_part(fx_double) == "", "no settings, no part in the cache keys"
     print_success("the very object back, nothing bound, no session opened, nothing resolved")
 
 
@@ -1266,7 +1266,7 @@ async def test_configured_fx_provider_gets_the_instances_values(private_engine: 
 
     assert default.settings.get("decimals") == 6 and default.settings.secret("api_key") is None
     assert (configured.settings.get("decimals"), configured.settings.secret("api_key")) == (3, secret)
-    assert fx_runtime.settings_cache_part(configured) == configured.settings.fingerprint != fx_runtime.settings_cache_part(default)
+    assert settings_cache_part(configured) == configured.settings.fingerprint != settings_cache_part(default)
     assert await fx_runtime.configured_fx_provider("NO_SUCH_FX") is None
 
 
