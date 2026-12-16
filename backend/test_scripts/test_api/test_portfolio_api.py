@@ -248,8 +248,8 @@ class TestPortfolioSummaryEndpoint:
         assert "net_worth" in data
         assert "cash_total" in data
         assert "simple_roi_percent" in data
-        assert "missing_fx_pairs" in data
-        assert "missing_price_assets" in data
+        # The raw lists are off the wire (CF-5a): the summary's problems are in data_quality.issues
+        assert not {"missing_fx_pairs", "missing_price_assets"} & set(data), sorted(data)
         print_success("Summary structure OK")
 
     async def test_summary_cash_uses_full_signed_ledger(self, test_server):
@@ -955,7 +955,7 @@ class TestPortfolioReportEndpoint:
         assert Decimal(by_date["2025-07-10"]["dividend"]["amount"]) == Decimal("40")
         assert Decimal(by_date["2025-07-10"]["interest"]["amount"]) == Decimal("0")
         assert Decimal(by_date["2025-07-20"]["interest"]["amount"]) == Decimal("5")
-        assert on_report["income_history"]["missing_fx_pairs"] == []
+        assert "missing_fx_pairs" not in on_report["income_history"], "the raw pairs are off the wire (CF-5b): the issues say them"
 
         total = sum((Decimal(p["dividend"]["amount"]) + Decimal(p["interest"]["amount"]) for p in points), Decimal("0"))
         assert total == Decimal("45"), f"40 + 5 = 45, got {total}"
@@ -1332,7 +1332,7 @@ class TestLotsAnalysisEndpoint:
             assert Decimal(data["methods"]["FIFO"]["return_history"][0]["total_return"]) == Decimal("0")
             assert Decimal(data["methods"]["FIFO"]["return_history"][1]["total_return"]) == Decimal("0.1")
             assert Decimal(data["methods"]["FIFO"]["return_history"][1]["relative_return"]) == Decimal("0.1")
-            assert data["methods"]["FIFO"]["return_history"][1]["reference_price_source"] == "exact"
+            assert "reference_price_source" not in data["methods"]["FIFO"]["return_history"][1], "off the wire (CF-5b)"
             assert Decimal(data["methods"]["FIFO"]["lots"][0]["relative_return"]) == Decimal("0.1")
         print_success("Plain BUY return history populated")
 
@@ -1555,12 +1555,17 @@ class TestPositionsSeriesEndpoint:
 
         assert series_resp.status_code == 200, series_resp.text
         body = series_resp.json()
-        assert (body["currency"], body["date_from"], body["date_to"]) == ("EUR", "2025-01-31", "2025-02-28")
+        # The window is `range`; its echo, the raw pairs and the series' own bounds are off the wire (CF-5b): the points say them.
+        assert body["currency"] == "EUR"
         assert body["range"] == {"start": "2025-01-31", "end": "2025-02-28"}
+        assert not {"date_from", "date_to", "missing_fx_pairs"} & set(body), sorted(body)
         [series] = body["series"]
-        assert (series["first_date"], series["last_date"], series["closed_on"], series["held_at_start"], series["held_at_end"]) == ("2025-01-31", "2025-02-15", "2025-02-15", True, False)
+        assert series["closed_on"] == "2025-02-15"
+        assert not {"first_date", "last_date", "held_at_start", "held_at_end"} & set(series), sorted(series)
         points = series["points"]
-        # Contiguous steps from first_date to last_date (16 calendar days) with fewer steps than days; the last one is the day it closed.
+        assert not {"base", "cost_basis", "valuation_source"} & set(points[0]), sorted(points[0])
+        # Contiguous steps from the window's start, where it is held, to the day it closed (16 calendar days), with fewer
+        # steps than days; the last one is the day it closed.
         assert (points[0]["date"], points[-1]["through"]) == ("2025-01-31", "2025-02-15")
         for before, after in zip(points, points[1:], strict=False):
             assert date.fromisoformat(after["date"]) == date.fromisoformat(before["through"]) + timedelta(days=1)
@@ -2752,7 +2757,7 @@ class TestRewardIncomeInKind:
         # --- Lots analysis of A ---
         assert lots_a["calculation_status"] == "COMPLETE", (lots_a["calculation_status"], lots_a.get("data_quality"))
         assert "ASSET_INCOME_NO_ELIGIBLE_LOTS" not in self._issue_codes(lots_a)
-        assert Decimal(lots_a["asset_orphan_income"]) == 0
+        assert "asset_orphan_income" not in lots_a, "off the wire (CF-5b): the issue says an orphan income"
         lots_by_id = {lot["lot_id"]: lot for lot in lots_a["lots"]}
         reward_lot, held_lot = lots_by_id[ids["a_reward"]], lots_by_id[ids["a_buy"]]
         assert (Decimal(reward_lot["original_quantity"]), Decimal(reward_lot["original_cost"])) == (self.QUANTITY, self.EXPECTED_INCOME_EUR), reward_lot
@@ -2761,8 +2766,6 @@ class TestRewardIncomeInKind:
         assert Decimal(reward_lot["asset_income"]) == 0, reward_lot
         (event,) = [event for event in lots_a["income_events"] if event["transaction_id"] == ids["a_reward"]]
         assert (event["type"], event["date"], Decimal(event["amount"]), event["lot_ids"]) == ("REWARD", day_d, self.EXPECTED_INCOME_EUR, [ids["a_buy"]]), event
-        (group,) = [group for group in lots_a["economic_allocation_groups"] if ids["a_reward"] in group["source_transaction_ids"]]
-        assert (group["economic_type"], group["rule"]) == ("REWARD", "ASSET_INCOME_HOLDINGS"), group
         (opening,) = [row for row in lots_a["lot_events"] if row["lot_id"] == ids["a_reward"] and row["transaction_id"] == ids["a_reward"] and row["date"] == day_d]
         assert opening["kind"] == "REWARD", opening  # STK-2b: the reward opens its lot under its own kind
 
@@ -2807,11 +2810,9 @@ class TestRewardIncomeInKind:
 
         assert lots["calculation_status"] == "COMPLETE", (lots["calculation_status"], lots.get("data_quality"))
         assert "ASSET_INCOME_NO_ELIGIBLE_LOTS" not in self._issue_codes(lots)
-        assert Decimal(lots["asset_orphan_income"]) == 0
+        assert "asset_orphan_income" not in lots, "off the wire (CF-5b): the issue says an orphan income"
         (event,) = [event for event in lots["income_events"] if event["transaction_id"] == reward_id]
         assert (event["type"], Decimal(event["amount"]), event["lot_ids"]) == ("REWARD", Decimal("30"), [reward_id]), event
-        (group,) = [group for group in lots["economic_allocation_groups"] if reward_id in group["source_transaction_ids"]]
-        assert (group["economic_type"], group["rule"]) == ("REWARD", "REWARD_OWN_LOT"), group
         reward_lot = next(lot for lot in lots["lots"] if lot["lot_id"] == reward_id)
         assert (Decimal(reward_lot["original_cost"]), Decimal(reward_lot["asset_income"])) == (Decimal("30"), Decimal("30")), reward_lot
         (opening,) = [row for row in lots["lot_events"] if row["lot_id"] == reward_id and row["transaction_id"] == reward_id and row["date"] == day_d]
@@ -2954,14 +2955,14 @@ class TestRewardAllocationMerged:
         assert errors == [], f"cleanup left rows behind: {errors}"
 
         # --- The request without the field is OWN_LOT: the reward's own lot at its value, its income booked ---
-        assert default["calculation_metadata"]["reward_allocation"] == "OWN_LOT"
+        # The metadata no longer echoes the choice (CF-5b): the lots below say which one ran.
+        assert not {"reward_allocation", "generated_at", "requested_date_from", "requested_date_to"} & (set(default["calculation_metadata"]) | set(merged["calculation_metadata"]))
         own = default["methods"]["FIFO"]
         own_lots = {lot["lot_id"]: lot for lot in own["lots"]}
         assert Decimal(own_lots[reward_id]["original_cost"]) == Decimal("10"), own_lots[reward_id]
         assert [event["transaction_id"] for event in own["income_events"] if event["type"] == "REWARD"] == [reward_id]
 
         # --- MERGED ---
-        assert merged["calculation_metadata"]["reward_allocation"] == "MERGED"
         block = merged["methods"]["FIFO"]
         assert block["calculation_status"] == "COMPLETE", (block["calculation_status"], block.get("data_quality"))
         lots = {lot["lot_id"]: lot for lot in block["lots"]}
