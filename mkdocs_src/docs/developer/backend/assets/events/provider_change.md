@@ -104,7 +104,7 @@ provider does.
   every transaction linked to an event of the removed assignments (`_unlink_transactions_of()`, one `UPDATE`),
   whoever owns the broker. Only then does it delete the assignments.
 - The transactions are kept; only the link is lost.
-- Every asset of the request is answered a success (`deleted_count` 1), one without an assignment included.
+- Every asset of the request is answered a success, one without an assignment included.
 
 ### ✂️ The same split guard {: #removal-split-guard }
 
