@@ -371,11 +371,11 @@
 
     <!-- FX Implied Rate info marker -->
     {#if pairLayout === 'fx' && draft.cash?.amount && dualTo.cash?.amount && draft.cash.code !== dualTo.cash?.code}
-        {@const fxFrom = {code: draft.cash.code, amount: Number(draft.cash.amount)}}
-        {@const fxTo = {code: dualTo.cash.code, amount: Number(dualTo.cash.amount)}}
+        {@const fxFrom = {code: draft.cash.code, amount: String(draft.cash.amount)}}
+        {@const fxTo = {code: dualTo.cash.code, amount: String(dualTo.cash.amount)}}
         {#if computeFxConversionInfo(fxFrom.amount, fxFrom.code, fxTo.amount, fxTo.code)}
             <div class="flex justify-center mt-2" data-testid="tx-form-fx-info">
-                <FxImpliedRateBadge from={fxFrom} to={fxTo} marketPoint={fxMarketPoint} variant="icon" chipClass="gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft" />
+                <FxImpliedRateBadge from={fxFrom} to={fxTo} marketPoint={fxMarketPoint} loading={!!draft.date && fxMarketPoint === undefined} variant="icon" chipClass="gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft" />
             </div>
         {/if}
     {/if}

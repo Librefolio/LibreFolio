@@ -32,6 +32,7 @@
     interface Props {
         commitFailed: boolean;
         formError: string | null;
+        /** The market rates asked, by `fxMarketKey`: absent while on its way, null when the pair has none. */
         fxMarketCache: Map<string, FxDataPoint | null>;
         issues: ValidationIssue[];
         issuesDismissed: boolean;
@@ -456,13 +457,15 @@
                             {@const fromOpFx = fxSides.from}
                             {@const toOpFx = fxSides.to}
                             {#if fromOpFx.fields.cash && toOpFx.fields.cash && fromOpFx.fields.cash.code !== toOpFx.fields.cash.code}
-                                {@const fxInfo = computeFxConversionInfo(Number(fromOpFx.fields.cash.amount), fromOpFx.fields.cash.code, Number(toOpFx.fields.cash.amount), toOpFx.fields.cash.code)}
+                                {@const fxInfo = computeFxConversionInfo(String(fromOpFx.fields.cash.amount), fromOpFx.fields.cash.code, String(toOpFx.fields.cash.amount), toOpFx.fields.cash.code)}
+                                {@const fxKey = fromOpFx.fields.date ? fxMarketKey(fromOpFx.fields.cash.code, toOpFx.fields.cash.code, fromOpFx.fields.date) : null}
                                 {#if fxInfo}
                                     <span class="text-lf-muted mx-0.5">·</span>
                                     <FxImpliedRateBadge
-                                        from={{code: fromOpFx.fields.cash.code, amount: Number(fromOpFx.fields.cash.amount)}}
-                                        to={{code: toOpFx.fields.cash.code, amount: Number(toOpFx.fields.cash.amount)}}
-                                        marketPoint={fxMarketCache.get(fxMarketKey(fxInfo.base, fxInfo.quote, fromOpFx.fields.date))}
+                                        from={{code: fromOpFx.fields.cash.code, amount: String(fromOpFx.fields.cash.amount)}}
+                                        to={{code: toOpFx.fields.cash.code, amount: String(toOpFx.fields.cash.amount)}}
+                                        marketPoint={fxKey ? fxMarketCache.get(fxKey) : null}
+                                        loading={fxKey !== null && !fxMarketCache.has(fxKey)}
                                         variant="pair"
                                         chipClass="gap-0.5 text-xs text-violet-600 dark:text-violet-400 cursor-help"
                                         testId="promote-suggest-fx-info-{idx}"
