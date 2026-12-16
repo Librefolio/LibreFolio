@@ -215,8 +215,8 @@ class SchedulerJobStateInfo(BaseModel):
     # CF-7b: the duration and the counts of the last run are off the wire: the log shows each run's.
     last_duration_s: Optional[float] = Field(None, exclude=True)
     last_status: Optional[str] = Field(None, description="Outcome of the last run: ok, partial, or error")
-    last_items_ok: int = Field(..., exclude=True)
-    last_items_err: int = Field(..., exclude=True)
+    last_items_ok: int | None = Field(default=None, exclude=True)
+    last_items_err: int | None = Field(default=None, exclude=True)
     last_items_deferred: int = Field(0, exclude=True)
     retry_at: Optional[str] = Field(None, description="ISO-8601 datetime when the deferred items are retried, before the regular round; null when none")
     consecutive_failures: int = Field(0, description="Runs in a row that raised")
@@ -237,7 +237,7 @@ class SchedulerStateResponse(BaseModel):
 class SchedulerLogCurrentPriceItem(BaseModel):
     """Per-asset result inside a current-price refresh log entry."""
 
-    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
+    asset_id: int | None = Field(default=None, exclude=True)  # CF-7b: the log shows the name
     name: str
     ok: bool
     icon_url: Optional[str] = None
@@ -249,7 +249,7 @@ class SchedulerLogCurrentPriceItem(BaseModel):
 class SchedulerLogHistoryAssetItem(BaseModel):
     """Per-asset result inside a history-sync log entry."""
 
-    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
+    asset_id: int | None = Field(default=None, exclude=True)  # CF-7b: the log shows the name
     name: str
     status: str
     icon_url: Optional[str] = None
@@ -323,7 +323,7 @@ class SchedulerLogHistorySyncEntry(BaseModel):
 class SchedulerLogProfileReadItem(BaseModel):
     """One asset of a profile-read log entry: how its enrichers' read went."""
 
-    asset_id: int = Field(exclude=True)  # CF-7b: the log shows the name
+    asset_id: int | None = Field(default=None, exclude=True)  # CF-7b: the log shows the name
     name: str
     status: Literal["ok", "error", "deferred"] = Field(..., description="deferred: an enricher refused for too many requests")
     voices_written: int = Field(0, description="Profile voices written for the asset")

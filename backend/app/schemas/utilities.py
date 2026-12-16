@@ -38,7 +38,7 @@ class CurrencyListItem(StrictModel):
 class CurrencyListResponse(BaseListResponse[CurrencyListItem]):
     """Response for currencies list endpoint."""
 
-    language: str = Field(..., exclude=True)  # CF-7b: an echo of the query parameter, off the wire
+    # CF-7a-bis: `language`, an echo of the query parameter nobody read, left the model (CF-7b took it off the wire).
 
 
 class CurrencyNormalizationResponse(StrictModel):
