@@ -94,6 +94,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - El recuadro de eventos en un gráfico lista todos los eventos del día, con el importe por N unidades.
 - Los gráficos y el selector de eventos usan los mismos emojis de eventos que el resto de la aplicación.
+- Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
 
 #### 🗂️ Archivos y almacenamiento
 

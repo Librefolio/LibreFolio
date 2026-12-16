@@ -60,7 +60,7 @@ function candidate(id: number) {
 /** One item as the server lists it: the candidates follow the status unless a case gives them. */
 function item(transactionId: number, status: 'unique' | 'none' | 'several', candidateIds?: number[]) {
     const ids = candidateIds ?? (status === 'unique' ? [transactionId + 1000] : status === 'several' ? [transactionId + 1000, transactionId + 2000] : []);
-    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates: ids.map(candidate), amount: '5.00', currency: 'USD' as string | null, quantity: '0'};
+    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates: ids.map(candidate), amount: '5.00', currency: 'USD' as string | null, quantity: '0', held_quantity: '20', quote_base_quantity: 1};
 }
 
 /** The rows the fake server still lists. */
@@ -409,11 +409,11 @@ describe('EventReconciliationModal — the event and the creation of the missing
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-12'));
 
         const amount = (await screen.findByTestId('event-reconciliation-create-amount-12')) as HTMLInputElement;
-        expect(amount.value, 'the transaction’s cash, in the asset’s currency').toBe('5.00');
+        expect(amount.value, 'the cash per unit held (PF-E1): 5.00 on 20 shares, in the asset’s currency').toBe('0.25');
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-confirm'));
 
         await waitFor(() => expect(createEventsCall).toHaveBeenCalledTimes(1));
-        expect(createEventsCall).toHaveBeenCalledWith([{asset_id: 7, mode: 'create', events: [{date: '2025-03-04', type: 'DIVIDEND', value: {code: 'USD', amount: '5.00'}}]}]);
+        expect(createEventsCall).toHaveBeenCalledWith([{asset_id: 7, mode: 'create', events: [{date: '2025-03-04', type: 'DIVIDEND', value: {code: 'USD', amount: '0.25'}}]}]);
         await waitFor(() => expect(screen.queryByTestId('event-reconciliation-create-modal')).toBeNull());
         await waitFor(() => expect(commitCall).toHaveBeenCalledTimes(1));
         expect(commitCall).toHaveBeenCalledWith({updates: [{id: 12, asset_event_id: 1012}]});

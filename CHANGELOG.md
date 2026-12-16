@@ -94,6 +94,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The event box on a chart lists every event of the day, with the amount per N units.
 - Charts and the event picker use the same event emoji as the rest of the app.
+- Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
 
 #### 🗂️ Files and storage
 

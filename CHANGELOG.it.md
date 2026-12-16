@@ -94,6 +94,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Il riquadro degli eventi sul grafico elenca tutti gli eventi del giorno, con l'importo per N unità.
 - I grafici e il selettore degli eventi usano le stesse emoji degli eventi del resto dell'app.
+- Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
 
 #### 🗂️ File e spazio di archiviazione
 

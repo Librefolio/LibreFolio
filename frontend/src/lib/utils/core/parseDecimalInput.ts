@@ -225,7 +225,7 @@ export function decimalDigitCounts(value: string): DecimalDigitCounts | null {
 // ─── 15 significant digits, half-even (DF-8) ─────────────────────────────────────────────────────────────────────────
 
 /** `numerator / denominator` rounded half-even to an integer; both positive. */
-function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
+export function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
     const quotient = numerator / denominator;
     const twiceRemainder = (numerator % denominator) * 2n;
     if (twiceRemainder > denominator || (twiceRemainder === denominator && quotient % 2n === 1n)) return quotient + 1n;
@@ -233,7 +233,7 @@ function divideHalfEven(numerator: bigint, denominator: bigint): bigint {
 }
 
 /** An integer `coefficient × 10^-scale` as plain text: no exponent, no trailing zeros in the fraction, `0` for zero. */
-function plainDecimal(coefficient: bigint, scale: number): string {
+export function plainDecimal(coefficient: bigint, scale: number): string {
     if (coefficient === 0n) return '0';
     const digits = coefficient.toString().padStart(scale + 1, '0');
     const integer = digits.slice(0, digits.length - scale);
