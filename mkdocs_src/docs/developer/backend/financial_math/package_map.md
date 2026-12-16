@@ -58,7 +58,8 @@ backend/app/services/financial_math/
 │                            clipped (points_between), the steps of a list of change rows
 │                            (steps_from_rows, Decimals compared with their exponent)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a sum of parts that may be unknown (none if one is), a share of a total
+├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the known
+│                            ones (sum_of_known: a group of holdings as the NAV counts it), a share of a total
 │                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0) and their
 │                            sums by group (amounts_by_group), gross weights, concentration (largest
 │                            weight, HHI), N_eff, the largest deviation from targets
