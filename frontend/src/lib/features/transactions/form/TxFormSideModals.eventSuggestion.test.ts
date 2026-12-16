@@ -3,8 +3,8 @@
  * TxFormSideModals — what the form hands the «new event» window as its starting amount (DF-8i). Component test.
  *
  * The window reads `suggestedAmount` as money for a dividend or an interest, and as the ratio for a SPLIT, taken as it
- * is. The form's suggestion is its cash amount, money: it is offered only to a transaction whose events are money. A
- * type that can link a SPLIT (ADJUSTMENT) gets none, so a cash amount left in the draft (1500) never becomes a split
+ * is. The form proposes a value only for an income, the per-unit value of PF-E1 (`TxFormSideModals.eventValue.test.ts`).
+ * A type that can link a SPLIT (ADJUSTMENT) gets none, so a cash amount left in the draft (1500) never becomes a split
  * ratio of 1500. The Bulk editor's own ratio suggestion (`possibleSplit.suggestedRatio`) is another path and stays.
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`.
@@ -70,9 +70,5 @@ function openEventWindow(type: string, cash: {code: string; amount: string} | nu
 describe('the starting amount of the «new event» window opened from the form', () => {
     it('an ADJUSTMENT (its event a SPLIT) with a cash amount left: the ratio starts empty', () => {
         expect(openEventWindow('ADJUSTMENT', {code: 'EUR', amount: '1500'}).value).toBe('');
-    });
-
-    it('a DIVIDEND keeps its cash amount as the suggestion', () => {
-        expect(openEventWindow('DIVIDEND', {code: 'EUR', amount: '12.5'}).value).toBe('12.50');
     });
 });
