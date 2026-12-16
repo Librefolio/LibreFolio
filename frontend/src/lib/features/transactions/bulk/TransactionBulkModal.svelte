@@ -84,7 +84,6 @@
     import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import {fxMarketKey} from '$lib/features/fx/fxMarketLookup';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
@@ -3435,12 +3434,15 @@
     // FX Implied Rate — reactive market cache for FX_CONVERSION suggestions
     // =========================================================================
 
-    /** Reactive bridge for async FX market rates. Key: "BASE-QUOTE-DATE" */
+    /**
+     * Reactive bridge for async FX market rates. Key: "BASE-QUOTE-DATE" (`fxMarketKey`). A key is absent while its rate is
+     * on its way (the chip's tooltip says it is loading, H2-4) and holds the answer once it arrives: a point, or null when
+     * the pair has none. The answer is kept whatever the suggestions became meanwhile: the key alone names the value.
+     */
     let fxMarketCache = $state<Map<string, FxDataPoint | null>>(new Map());
-    let fxFetchGeneration = 0;
+    const fxMarketAsked = new Set<string>();
 
     $effect(() => {
-        const currentGen = ++fxFetchGeneration;
         const fxEntries = bannerSuggestions.filter((s) => s.targetType === 'FX_CONVERSION');
 
         for (const entry of fxEntries) {
@@ -3456,12 +3458,10 @@
             if (!base || !quote || base === quote || !date) continue;
             const cacheKey = fxMarketKey(base, quote, date);
 
-            if (untrack(() => fxMarketCache.has(cacheKey))) continue;
-            fxMarketCache.set(cacheKey, null); // mark pending
+            if (fxMarketAsked.has(cacheKey)) continue;
+            fxMarketAsked.add(cacheKey);
 
             lookupFxRate(base, quote, date).then((result) => {
-                if (currentGen !== fxFetchGeneration) return;
-                if (!bannerSuggestions.some((s) => s.tempIdA === entry.tempIdA && s.tempIdB === entry.tempIdB)) return;
                 fxMarketCache = new Map(fxMarketCache).set(cacheKey, result);
             });
         }
