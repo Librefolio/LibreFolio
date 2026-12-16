@@ -6,6 +6,7 @@
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import {cleanup, render, screen, setupI18n, waitFor} from '$test/component';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 
 vi.mock('$lib/api', () => {
     const cache = new Map<string, ReturnType<typeof vi.fn>>();
@@ -25,6 +26,8 @@ vi.mock('$lib/api', () => {
     return {zodiosApi, ApiError: class ApiError extends Error {}, axiosInstance: {}};
 });
 
+import {zodiosApi} from '$lib/api';
+import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import EventCreateMiniModal from './EventCreateMiniModal.svelte';
 
 function mount(defaultEventType: string, suggestedAmount = '') {
@@ -33,6 +36,9 @@ function mount(defaultEventType: string, suggestedAmount = '') {
 
 beforeAll(async () => {
     await setupI18n();
+    // The window starts on the first event the server's table links to the transaction: an adjustment on a split.
+    vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(structuredClone(SERVER_TYPES_ANSWER));
+    await ensureTypesLoaded();
 });
 
 afterEach(() => cleanup());
