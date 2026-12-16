@@ -2197,8 +2197,8 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # The versions that publish `excluded_weight`: a zero must be told apart from a server that predates the field.
     # `asset_risk_return` is at 1.2.0 since k6 (06/10/2026), which adds each point's own Sharpe and Sortino.
     # `risk_contribution` is at 1.3.0 since RN-15 (16/11/2026): N_eff weighs the priced positions on themselves.
-    # F-6 of 1.5: both add what the page derived — `risk_contribution` 1.4.0, `asset_risk_return` 1.3.0.
-    assert results["contribution"].metadata.algorithm_version == "1.4.0"
+    # F-6 of 1.5: both add what the page derived — `risk_contribution` 1.5.0, `asset_risk_return` 1.3.0.
+    assert results["contribution"].metadata.algorithm_version == "1.5.0"
     assert results["risk_return"].metadata.algorithm_version == "1.3.0"
 
 
@@ -2236,7 +2236,7 @@ async def test_publishing_the_excluded_weight_moves_no_other_number(monkeypatch)
     risk_return = results["risk_return"].output
 
     # One field more, none less (and the cash it leaves, held_cash_weight, F-6 of 1.5).
-    assert set(contribution.model_dump()) - {"excluded_weight", "held_cash_weight"} == {"kind", "portfolio_volatility", "cash_weight", "items", "effective_number_of_assets", "diversification_ratio"}
+    assert set(contribution.model_dump()) - {"excluded_weight", "held_cash_weight", "volatility_reduction", "diversification_ceiling"} == {"kind", "portfolio_volatility", "cash_weight", "items", "effective_number_of_assets", "diversification_ratio"}
     assert set(risk_return.model_dump()) - {"excluded_weight", "held_cash_weight"} == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "items"}
 
     assert [item.asset_id for item in contribution.items] == [1, 2]

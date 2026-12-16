@@ -3683,7 +3683,7 @@ def test_risk_contribution_leaves_cash_out_of_the_effective_count():
     no_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=invested, cash_weight=0.0)).output
     with_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=half_cash, cash_weight=0.5)).output
 
-    assert RiskContributionAnalytic.algorithm_version == "1.4.0"  # 1.4.0 (F-6 of 1.5): divergence and held cash added
+    assert RiskContributionAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.4.0 divergence and held cash, 1.5.0 the ratio's reading
     assert with_cash.cash_weight == pytest.approx(0.5, abs=1e-12)
     assert with_cash.effective_number_of_assets == pytest.approx(no_cash.effective_number_of_assets, rel=1e-12)
     assert no_cash.effective_number_of_assets == pytest.approx(1.0 / (0.6**2 + 0.4**2), rel=1e-12)
