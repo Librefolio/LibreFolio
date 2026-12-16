@@ -82,15 +82,17 @@ mounted by `PortfolioView.svelte`. The two branches pass the same props with a d
 `levels/L2Diversification.svelte`, over `risk_contribution` (current composition, portfolio scope only:
 [The Analytics](../../../../backend/risk/architecture/plugin_contract.md#analytics)) and `correlation` (historical wave).
 
-- **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts`) drops a row without weight or contribution and sorts on
-  the signed gap `contribution − weight`. Eight rows show before *Show all* (`visibleRows`).
+- **Rows.** `buildDivergenceRows()` (`levels/levelHelpers.ts`) drops a row without weight, contribution or gap and
+  sorts on the signed gap the backend publishes (`divergence`, contribution less weight). Eight rows show before
+  *Show all* (`visibleRows`).
 - **Lead.** `leadDivergence()` returns the top row only when its gap reaches 5 points (`minimumGap`);
   `levels/RiskLevelsPanel.svelte` words it.
 - **Cards.** `buildConcentration()` returns the effective number of assets and the diversification ratio together or
   not at all. The first card's caption compares the index with the measured rows — above, below or equal
-  (`effectiveAssetsReading`).
-- `uncoveredWeight()` splits `cash_weight` into cash and `excluded_weight`, worded by `uncoveredCaption`. A card whose
-  metric the scope lacks is not drawn.
+  (`effectiveAssetsReading`). The ratio's example and ceiling are the backend's `volatility_reduction` and
+  `diversification_ceiling`.
+- `uncoveredWeight()` reads `cash_weight` and its two published parts, `held_cash_weight` and `excluded_weight`, worded
+  by `uncoveredCaption`. A card whose metric the scope lacks is not drawn.
 - **Matrix.** The shared heatmap ([Correlation Section](lab-sections.md#correlation-section)) gets its types, sectors,
   regions and read status from its own `createMatrixMetadata()`, so it offers the five orderings and the badge rows as
   in the lab. When no pair reaches `NEAR_IDENTICAL`, a line says so (`hasRedundantPair`).

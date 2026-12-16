@@ -292,9 +292,10 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     kind: 'contribution',
                     portfolio_volatility: 0.13,
                     cash_weight: 0.05,
+                    held_cash_weight: 0.05,
                     items: [
-                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65},
-                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35},
+                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65, divergence: 0.05},
+                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35, divergence: 0},
                     ],
                 },
             };
@@ -358,6 +359,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         portfolio_volatility: 0.139,
                         portfolio_expected_annual_return: 0.128,
                         cash_weight: 0,
+                        held_cash_weight: 0,
                         items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128}],
                     },
                 };
@@ -370,6 +372,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     portfolio_volatility: 0.118,
                     portfolio_expected_annual_return: 0.071,
                     cash_weight: 0.05,
+                    held_cash_weight: 0.05,
                     items: [
                         {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094},
                         {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
