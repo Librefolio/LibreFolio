@@ -16,7 +16,12 @@ against its own file and mapped the same way. An intended difference is declared
 ``<!-- twin:claude-only -->`` … ``<!-- /twin:claude-only -->`` or ``<!-- twin:copilot-only -->`` …
 ``<!-- /twin:copilot-only -->``: that block is left out of the comparison.
 
-Declared exceptions, each with its reason, are ``EXCEPTIONS`` and ``SKILLS_WITHOUT_TWIN`` below.
+Each side also names files the way its own reader finds them: a ``.claude`` file never cites a Copilot path
+(``.github/instructions/…``, ``x.instructions.md``, ``.github/agents/…``, ``.github/copilot-instructions.md``), and a
+Copilot file never cites a ``.claude`` path. The comparison alone cannot see this: it reads both forms as one.
+
+Declared exceptions, each with its reason, are ``EXCEPTIONS``, ``SKILLS_WITHOUT_TWIN`` and ``CROSS_SIDE_MENTIONS``
+below.
 
 PURE: reads the instruction files only (synthetic strings for the comparison's own checks). No DB, no server, no
 network, no writes.
@@ -40,6 +45,28 @@ EXCEPTIONS = {
 
 #: Skills that have no Copilot twin on purpose (the developer, 16/12/2026).
 SKILLS_WITHOUT_TWIN = frozenset({"changelog", "coordinator-autonomous-mode", "docs-style", "theme-designer", "user-replies"})
+
+#: A file that names the other side's path on purpose: path as written → why.
+CROSS_SIDE_MENTIONS = {
+    ".claude/agents/release-coordinator.md": {
+        ".github/copilot-instructions.md": "tells a Copilot reader where its copy of CLAUDE.md is",
+    },
+    ".claude/agents/coordinated-workstream.md": {
+        ".github/copilot-instructions.md": "tells a Copilot reader where its copy of CLAUDE.md is",
+        ".github/instructions/*.instructions.md": "tells a Copilot reader where its rules are",
+    },
+    ".github/agents/coordinated-workstream.agent.md": {
+        ".claude/rules/*.md": "tells a Claude reader where its rules are",
+    },
+    ".github/skills/devpy-tools/real-data-copy/SKILL.md": {
+        ".claude/skills/real-data-copy/capture_dashboard_report.py": "the script has no Copilot copy yet",
+    },
+}
+
+_OTHER_SIDE = {
+    "claude": re.compile(r"\.github/(?:instructions|agents|skills)/[A-Za-z0-9_.*/-]*|\.github/copilot-instructions\.md|(?<![\w/.-])[a-z0-9-]+\.(?:instructions|agent)\.md"),
+    "copilot": re.compile(r"\.claude/(?:rules|agents|skills)/[A-Za-z0-9_.*/-]*"),
+}
 
 _BLOCKS = {
     "claude": re.compile(r"<!-- twin:claude-only -->.*?<!-- /twin:claude-only -->\n?", re.S),
@@ -172,6 +199,37 @@ def test_twin_markers_are_balanced_and_on_the_right_side():
     assert not problems, "\n".join(problems)
 
 
+def other_side_mentions(text: str, side: str) -> list[str]:
+    """The paths of the other side a file of ``side`` names, in order."""
+    return [m.group(0).rstrip(".") for m in _OTHER_SIDE[side].finditer(text)]
+
+
+def test_each_side_names_its_own_paths():
+    """A ``.claude`` file cites ``.claude`` paths, a Copilot file Copilot paths, but for ``CROSS_SIDE_MENTIONS``."""
+    problems = []
+    for claude, copilot, _ in twin_pairs():
+        if claude in EXCEPTIONS:
+            continue
+        for path, side in ((claude, "claude"), (copilot, "copilot")):
+            if not (ROOT / path).is_file():
+                continue
+            allowed = CROSS_SIDE_MENTIONS.get(path, {})
+            for found in other_side_mentions((ROOT / path).read_text(encoding="utf-8"), side):
+                if found not in allowed:
+                    problems.append(f"{path}: names {found}")
+    assert not problems, "\n".join(problems)
+
+
+def test_cross_side_mentions_are_still_there():
+    """A declared mention that is gone is dropped from ``CROSS_SIDE_MENTIONS``."""
+    stale = []
+    for path, allowed in CROSS_SIDE_MENTIONS.items():
+        side = "claude" if path.startswith(".claude/") else "copilot"
+        found = set(other_side_mentions((ROOT / path).read_text(encoding="utf-8"), side)) if (ROOT / path).is_file() else set()
+        stale += [f"{path}: {mention}" for mention in allowed if mention not in found]
+    assert not stale, "declared but no longer there: " + "; ".join(stale)
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # The comparison's own rules, on synthetic text
 # ---------------------------------------------------------------------------------------------------------------------
@@ -211,3 +269,10 @@ def test_rules_compare_after_their_frontmatter():
     copilot = '---\napplyTo: "backend/**"\n---\n\n# Backend\n'
     assert norm.lines(claude, side="claude", file_path=".claude/rules/backend.md", body_only=True) == ["# Backend"]
     assert norm.lines(copilot, side="copilot", file_path=".github/instructions/backend.instructions.md", body_only=True) == ["# Backend"]
+
+
+def test_other_side_paths_are_found():
+    claude = "See `backend-db.instructions.md`, `.github/agents/test-author.agent.md`, `.github/copilot-instructions.md` and `.claude/rules/backend.md`."
+    assert other_side_mentions(claude, "claude") == ["backend-db.instructions.md", ".github/agents/test-author.agent.md", ".github/copilot-instructions.md"]
+    assert other_side_mentions("The commits: `.github/git-commit-instructions.md`.", "claude") == []
+    assert other_side_mentions("See `.claude/skills/design-system/SKILL.md` and `.github/instructions/x.instructions.md`.", "copilot") == [".claude/skills/design-system/SKILL.md"]
