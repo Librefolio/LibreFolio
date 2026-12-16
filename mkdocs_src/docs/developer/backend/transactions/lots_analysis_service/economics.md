@@ -9,7 +9,8 @@ only **extracts** the per-lot accumulators and audit groups, and withholds what 
 
 - `extract_income_outputs(engine_result, ...)` reads `engine_result.economic_accumulators_by_lot[*].gross_income`;
 - `extract_cost_outputs(engine_result, ...)` reads `.allocated_fees` / `.allocated_taxes`;
-- `map_economic_groups(...)` maps the three-level audit into `economic_allocation_groups`;
+- `map_economic_groups(...)` maps the three-level audit into `economic_allocation_groups`, kept on the model and left
+  out of the answer (`exclude=True`);
 - `withheld_economics(...)` finds the pools a missing rate degrades (see
   [Economic events and degraded pools](#degraded-economic-pools)).
 
@@ -34,8 +35,8 @@ its value is `cost_basis_override × quantity` (`income_value()`). `reward_alloc
 | `OWN_LOT` (default) | The reward opens a lot of its own, at the value on receipt | Joins the income events as a dividend would: shared among the lots held the day before. With none (an airdrop, a learning reward) it goes to the lot it opens, audit rule `REWARD_OWN_LOT`, never to orphan income |
 | `MERGED` | The units join, pro rata, the lots the broker held at the close of the day before, at no cost and with no date of their own (engine event `REWARD_MERGE`) | None booked; the WAC lines read every reward at cost `0` (`_rewards_at_no_cost()`) |
 
-The choice reaches the engine (`run_fifo_lot_engine(..., reward_allocation=...)`) and is echoed in
-`calculation_metadata.reward_allocation`.
+The choice reaches the engine (`run_fifo_lot_engine(..., reward_allocation=...)`) and is kept in
+`calculation_metadata.reward_allocation`, which the answer leaves out: the client knows what it asked.
 
 A `FEE` or `TAX` linked to a reward goes where the reward's income goes: the lots held the day before, or its own lot,
 in the `OWN_LOT` view; the lots that took its units in the `MERGED` view
@@ -62,8 +63,8 @@ net_total_pnl    = total_pnl - allocated_fees - allocated_taxes          # total
 net_total_return = net_total_pnl / original_cost       (original_cost > 0)
 ```
 
-The histories expose their own net lines. `build_value_history()` emits `net_pnl = pnl - allocated_fees -
-allocated_taxes`, and **`pnl` excludes income**. `build_return_history()` emits an income-inclusive `net_total_return`.
+The histories carry their own net lines. `build_value_history()` computes `net_pnl = pnl - allocated_fees -
+allocated_taxes`, kept on the point and left out of the answer, and **`pnl` excludes income**. `build_return_history()` emits an income-inclusive `net_total_return`.
 The asymmetry is intended: each net line mirrors its gross counterpart minus costs.
 
 !!! example "Net figures of one lot"
@@ -85,9 +86,9 @@ The asymmetry is intended: each net line mirrors its gross counterpart minus cos
 ## 🧺 Orphans & conservation
 
 Income or FEE / TAX with no eligible lot (a cost after the position is fully closed, a dividend paid more than 90 days
-after the last day held) is **not dropped**. It is returned
-at asset level as `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`, with an
-`ASSET_INCOME_NO_ELIGIBLE_LOTS` / `ASSET_COST_NO_ELIGIBLE_LOTS` issue.
+after the last day held) is **not dropped**. It is kept
+at asset level as `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`, which the answer leaves out, and
+the client reads it in the `ASSET_INCOME_NO_ELIGIBLE_LOTS` / `ASSET_COST_NO_ELIGIBLE_LOTS` issue.
 
 **Linked charges** have their own warnings:
 
