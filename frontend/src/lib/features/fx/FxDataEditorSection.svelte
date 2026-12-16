@@ -93,6 +93,16 @@
         return inverse === null ? Number.NaN : Number(inverse);
     }
 
+    /**
+     * The number an opposite-direction import wrote for this row, when the row still shows its inverse: it is saved as the
+     * file wrote it, with the file's orientation, so the server alone inverts it. `null` for any other row, or once the
+     * user or a later import changed the value.
+     */
+    function asImported(row: DataRow): number | null {
+        const {rate, writtenRate} = row.values;
+        return writtenRate !== undefined && invertedRate(writtenRate) === Number(rate) ? Number(writtenRate) : null;
+    }
+
     // =========================================================================
     // Convert FxDataPoint[] → DataRow[]
     // =========================================================================
@@ -194,14 +204,13 @@
             let refused: Rejection[] = [];
 
             if (validUpserts.length > 0) {
-                // The rate as the user reads it, base → quote: the server stores it in alphabetical order and inverts it
-                // itself, on decimals (DF-8), never `1 / rate` on a float, whose 17 digits it would then cut.
-                const rateItems = validUpserts.map((r) => ({
-                    base,
-                    quote,
-                    date: r.date,
-                    rate: Number(r.values.rate),
-                }));
+                // The rate as the user reads it, base → quote (or as an imported file wrote it): the server stores it in
+                // alphabetical order and inverts it itself, on decimals (DF-8), never `1 / rate` on a float, whose 17 digits
+                // it would then cut.
+                const rateItems = validUpserts.map((r) => {
+                    const written = asImported(r);
+                    return written === null ? {base, quote, date: r.date, rate: Number(r.values.rate)} : {base: quote, quote: base, date: r.date, rate: written};
+                });
                 // X-R46: the server may leave single rates out (`rejected`); only the answered ones are saved
                 const response = await zodiosApi.upsert_rates_endpoint_api_v1_fx_currencies_rate_post(rateItems);
                 upsertedCount = response.results.length;
@@ -243,7 +252,7 @@
             const parts: string[] = [];
             if (upsertedCount > 0) parts.push($t('fxDetail.savedCount', {values: {n: upsertedCount}}));
             if (refused.length > 0) parts.push($t('fxDetail.refusedCount', {values: {n: refused.length}}));
-            if (deletedCount > 0) parts.push($t('fxDetail.deletedCount', {values: {n: deletedCount}}));
+            if (deletedCount > 0) parts.push($t('dataEditor.counter.deleted', {values: {n: deletedCount}}));
             if (invalidCount > 0) parts.push($t('fxDetail.skippedCount', {values: {n: invalidCount}}));
             const summary = $t('fxDetail.savedSummary', {values: {details: parts.join(', ')}});
             // A refused rate is named, with its date and reason, in a warning instead of a success
@@ -327,12 +336,10 @@
                 onimport={(rows, direction) => {
                     // Handle inversion if needed
                     const needsInversion = direction.from === quote && direction.to === base;
+                    // The table shows every rate the page's way round; an inverted row keeps what the file wrote (`asImported`)
                     const mapped = rows.map((r) => ({
                         ...r,
-                        values: {
-                            ...r.values,
-                            rate: needsInversion ? invertedRate(r.values.rate) : Number(r.values.rate),
-                        },
+                        values: needsInversion ? {...r.values, rate: invertedRate(r.values.rate), writtenRate: r.values.rate} : {...r.values, rate: Number(r.values.rate)},
                     }));
                     onimport(mapped);
                 }}

@@ -108,7 +108,6 @@
     "invalidRates": "{n, plural, one {# fila tiene un tipo de cambio no válido} other {# filas tienen un tipo de cambio no válido}}: el tipo de cambio debe ser estrictamente mayor que cero (0 no está permitido).",
     "savedSummary": "Tipos de cambio: {details}",
     "savedCount": "{n, plural, one {# guardado} other {# guardados}}",
-    "deletedCount": "{n, plural, one {# eliminado} other {# eliminados}}",
     "skippedCount": "{n, plural, one {# omitido (no válido)} other {# omitidos (no válidos)}}",
     "saveFailed": "Error al guardar los tipos de cambio: {error}",
     "refusedCount": "{n, plural, one {# rechazado} other {# rechazados}}"
