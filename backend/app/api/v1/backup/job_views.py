@@ -17,6 +17,7 @@ from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX
 from backend.app.services.platform.instance_backup.manifest import BackupOrigin
 from backend.app.services.platform.instance_backup.paths import BackupPathError
 from backend.app.services.platform.instance_backup.sealed import FILE_SUFFIX as SEALED_SUFFIX
+from backend.app.utils.runtime.http_errors import coded_http_error
 
 logger = get_logger(__name__)
 
@@ -32,11 +33,6 @@ FILE_RESPONSES = {
     409: {"description": "The job has not produced an archive: still running, or failed (code `backup_job_not_ready`)"},
 }
 DELETE_RESPONSES = {404: NOT_FOUND, 409: {"description": "The job is still running (code `backup_job_running`)"}}
-
-
-def backup_error(status_code: int, code: str, message: str) -> HTTPException:
-    """An error whose ``detail`` carries a stable ``code`` and an English ``message``, never a path or a system error."""
-    return HTTPException(status_code=status_code, detail={"code": code, "message": message})
 
 
 def job_view(job: jobs.BackupJob) -> InstanceBackupJob:
@@ -83,7 +79,7 @@ def start_job(origin: BackupOrigin, password: str | None = None, recipients: tup
     try:
         job = jobs.start_backup(origin=origin, password=password, recipients=recipients) if recipients else jobs.start_backup(origin=origin, password=password)
     except jobs.BackupBusyError as exc:
-        refusal = backup_error(status.HTTP_409_CONFLICT, "backup_busy", "Another backup is running")
+        refusal = coded_http_error(status.HTTP_409_CONFLICT, "backup_busy", "Another backup is running")
         running = exc.running
         # B-8: the running backup, to a caller that can read it, so the Backup tab follows one whose start answer was lost:
         # the tab reads every job, the hosting panel only its own.
@@ -92,13 +88,13 @@ def start_job(origin: BackupOrigin, password: str | None = None, recipients: tup
         raise refusal from None
     except BackupPathError:
         logger.error("Instance backup could not start: the backups folder of the data directory is not a plain folder", origin=origin)
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_folder_unusable", "The backups folder of the data directory is not a plain folder") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_folder_unusable", "The backups folder of the data directory is not a plain folder") from None
     except OSError as exc:
         if jobs.out_of_space(exc):
             logger.warning("Instance backup could not start: not enough free space", origin=origin)
-            raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to start the backup") from None
+            raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to start the backup") from None
         logger.error("Instance backup could not start", origin=origin, error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_failed", "The backup could not start") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_failed", "The backup could not start") from None
     return job_view(job)
 
 
@@ -120,7 +116,7 @@ def _make_room_for_a_manual_backup() -> None:
 
 
 def _not_found(message: str = "No such backup job") -> HTTPException:
-    return backup_error(status.HTTP_404_NOT_FOUND, "backup_job_not_found", message)
+    return coded_http_error(status.HTTP_404_NOT_FOUND, "backup_job_not_found", message)
 
 
 def _job(job_id: str, origin: BackupOrigin | None) -> jobs.BackupJob:
@@ -148,7 +144,7 @@ def job_file(job_id: str, *, origin: BackupOrigin | None = None) -> FileResponse
     except jobs.BackupJobNotFoundError:
         raise _not_found("No such backup archive") from None
     except jobs.BackupJobStateError:
-        raise backup_error(status.HTTP_409_CONFLICT, "backup_job_not_ready", "The backup has no archive yet") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "backup_job_not_ready", "The backup has no archive yet") from None
     # A secure backup's envelope is not a zip: a browser or a mail filter must not take it for one. A sealed one is a tar.
     media_type = "application/x-tar" if name.endswith(SEALED_SUFFIX) else "application/octet-stream" if name.endswith(FILE_SUFFIX) else "application/zip"
     return FileResponse(path, media_type=media_type, filename=name, headers={"Cache-Control": "no-store"})
@@ -163,5 +159,5 @@ def remove_job(job_id: str, *, origin: BackupOrigin | None = None) -> Response:
     except jobs.BackupJobNotFoundError:
         raise _not_found() from None
     except jobs.BackupJobStateError:
-        raise backup_error(status.HTTP_409_CONFLICT, "backup_job_running", "The backup is still running") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "backup_job_running", "The backup is still running") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
