@@ -1976,6 +1976,17 @@ def services_asset_profile_merge(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Asset profile merge tests", verbose=verbose)
 
 
+def services_asset_profile_since(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the day a value by hand is true from («Vero dal») in the profile writes of POST/PATCH /assets (project PF, lot PF-M1)."""
+    print_section("Services: Asset Profile Since")
+    print_info("Testing: AssetCRUDService.create_assets_bulk / patch_assets_bulk with profile_since")
+    print_info(
+        "Tests: a voice with a past day is written on that day in the user's name and now does not move, the same value in force writes nothing, today is a value as before, refusals profileSinceInvalid (future, no value, from a source) refuse the whole batch and the dry run too, POST fails the item and creates no asset"
+    )
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_asset_profile_since.py", test_names)
+    return run_command(cmd, "Asset profile since tests", verbose=verbose)
+
+
 def services_asset_digit_limits(verbose: bool = False, test_names: list = None) -> bool:
     """Run the C-97a digit limits: manual prices and events refused beyond them, provider prices truncated."""
     print_section("Services: Asset Digit Limits")
@@ -4611,6 +4622,16 @@ Note: No backend server required.
         desc="Project 68 A5: merge_assets moves to the target every voice the source holds now with a non-empty value and the target has no row of, whole, by changing only asset_id (same row ids, read_on, source, user_id, source_date, created_at, NULL rows of its history included), seen by current_rows and read_steps of the target; a voice both hold keeps the target's rows only, a voice empty now on the source is not moved, a voice the target emptied on purpose stays the target's and empty (no mixing of histories); the source's asset_enrichers row deleted, the target's unchanged (or still none); dry_run moves and deletes nothing; no profile or enrichers row points at the source afterwards; delete_assets_bulk deletes the asset's profile rows and enrichers row and leaves another asset's (guard: ON DELETE CASCADE)",
         # PURE: every database is a private SQLite file under tmp_path built with create_all; no session on the lane DB,
         # no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "asset-profile-since",
+        services_asset_profile_since,
+        name="Asset Profile Since",
+        desc="Project PF PF-M1: profile_since (voice -> the day a value written by hand is true from) on patch_assets_bulk / create_assets_bulk: the row born on that day, in the user's name, inside the history (read_steps), and now does not move; the value already in force that day writes nothing and the item succeeds; today or no day is a value as before; profileSinceInvalid on profile_since.<voice> with params {voice, reason: future | no_value | from_source} refuses the whole batch, the dry run included, and nothing is written (the valid item before it either); the future is the scheduler's calendar (the boundary both sides); POST: a refused item fails and creates no asset",
+        # PURE: every database is a private SQLite file under tmp_path built with create_all; the scheduler's today is read
+        # from the same function the code uses; no server, no network.
         isolation="pure",
     )
     add_test(
