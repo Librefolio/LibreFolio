@@ -236,7 +236,9 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
 
     # A slice carries no cash residual, so the in-transit comparison below — which
     # only describes the zero-return residual of a whole scope — does not apply.
-    explicit_cash_weight = float(summary.cash_total.amount / scope_value) if scope_value > 0 else 0.0
+    # No share on a scope value at or below zero: the warning then compares with 0, as the residual above is 0 too.
+    explicit_cash_share = share_of(summary.cash_total.amount, scope_value)
+    explicit_cash_weight = float(explicit_cash_share) if explicit_cash_share is not None else 0.0
     if not slice_asset_ids and summary.in_transit_market_value is not None and summary.in_transit_market_value.amount != 0 and not abs(cash_weight - explicit_cash_weight) < 1e-9:
         warnings.append(
             RiskWarning(
