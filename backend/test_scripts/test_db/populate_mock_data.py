@@ -837,7 +837,10 @@ def populate_profile_history(session: Session) -> None:
     first = min(date.fromisoformat(str(first_price)[:10]) if first_price else today, today - timedelta(days=120))
 
     def row(key: str, value: object, source: str, day: date, user_id: int | None = None) -> AssetProfileUpdate:
-        return AssetProfileUpdate(asset_id=fund.id, key=key, value=json.dumps(normalize_value(key, value)), source=source, user_id=user_id, read_on=day, source_date=None if source == "user" else day)
+        # Written on the day it is true from: the «Latest changes» panel orders by writing time, and the history says
+        # «written by hand on …» only when the two days differ, which would change the gallery's shots every day
+        written = datetime.fromisoformat(f"{day.isoformat()}T12:00:00+00:00")
+        return AssetProfileUpdate(asset_id=fund.id, key=key, value=json.dumps(normalize_value(key, value)), source=source, user_id=user_id, read_on=day, source_date=None if source == "user" else day, created_at=written)
 
     session.add_all(
         [
@@ -2562,7 +2565,6 @@ def populate_price_history(session: Session):
                 low=price * Decimal("0.99"),
                 close=price,
                 volume=Decimal(str(random.randint(1_000_000, 10_000_000))),
-                adjusted_close=price,
                 currency=currency,
                 source_plugin_key=source,
             )
@@ -2634,7 +2636,6 @@ def _populate_benchmark_indices(
                 low=price * Decimal("0.99"),
                 close=price,
                 volume=Decimal(str(random.randint(1_000_000, 10_000_000))),
-                adjusted_close=price,
                 currency="USD",
                 source_plugin_key="yfinance",
             )

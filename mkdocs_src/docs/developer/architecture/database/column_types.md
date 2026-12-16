@@ -15,7 +15,7 @@ trailing zeros not counted). What differs per column is the number of digits bef
 |---------|---------------|-------------------------|
 | `transactions.quantity` | `RealDecimal(22, 10)` | 15 |
 | `transactions.amount` | `RealDecimal(18, 6)` | 15 |
-| `price_history`: `open`, `high`, `low`, `close`, `adjusted_close`; `transactions.cost_basis_override`, a per-unit price | `RealDecimal(24, 12)` | 12 |
+| `price_history`: `open`, `high`, `low`, `close`; `transactions.cost_basis_override`, a per-unit price | `RealDecimal(24, 12)` | 12 |
 | `asset_events.value` | `RealDecimal(18, 6)` | 12 |
 | `fx_rates.rate` | `RealDecimal(24, 10)` | 14 |
 | `price_history.volume` | `RealDecimal(24, 0)` | 24 |

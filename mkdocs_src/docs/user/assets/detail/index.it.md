@@ -99,7 +99,7 @@ Cosa cambia rispetto alla dashboard:
 - **L'asset** — un pallino (verde attivo, rosso archiviato), il suo nome, tipo e valuta, un badge **⇄ Transazioni** con il loro numero quando ne ha, e il suo badge del provider (oppure **✏️ Manuale**). Quando l'asset ha una pagina web — quella che gli hai impostato, o altrimenti quella del provider — il badge del provider mostra ↗ e la apre in una nuova scheda.
 - **‹ n/N ›** — l'asset precedente o successivo, mantenendo le stesse date (vedi il pannello sotto).
 - Su un telefono, ← e ‹ n/N › condividono la riga superiore, il nome occupa quella successiva e i badge seguono.
-- **Intervallo di date** e **Converti in** — il periodo e la valuta del [grafico](chart.md).
+- **Intervallo di date** e **Converti in** — il periodo e la valuta del [grafico](chart.md). Passa il mouse sulla variazione accanto al prezzo per vedere il giorno da cui parte.
 - **AI Export** — copia i dati dell'asset per un assistente AI ([AI Export dell'asset](../../ai-export/asset.md)).
 - **Modifica** (✏️) — apre il modulo dell'asset ([Crea e modifica](../create-edit/index.md)).
 - **Sincronizza** (🔄) — scarica gli ultimi prezzi, insieme a quelli degli asset confrontati e ai tassi di cambio necessari al grafico; per un investimento programmato mostra **Ricalcola**. Non è disponibile per un asset senza provider o archiviato.

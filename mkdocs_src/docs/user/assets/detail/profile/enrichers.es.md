@@ -10,6 +10,8 @@ Un **enriquecedor** es una fuente que lee el perfil de un activo de un sitio web
 | ESMA (FIRDS) | Cualquier instrumento negociado en un mercado europeo, a partir del registro oficial de la Autoridad Europea de Valores y Mercados: el LEI del emisor y la forma jurídica; de un bono, su vencimiento, el tipo de cupón, un cupón fijo y si lo garantiza un Estado; de un fondo, si acumula o distribuye. Va después de las demás fuentes, rellenando lo que estas dejan vacío |
 | [CoinGecko](../../providers/coingecko.md#profile) | Solo criptomonedas: descripción, sitio web, fecha de inicio (el día del primer bloque), capitalización de mercado, categorías. Necesita la clave de API de CoinGecko de la instancia |
 
+Los datos siguen siendo de las fuentes, con sus condiciones de uso: LibreFolio los lee para el uso personal de quienes usan la instancia.
+
 Un activo puede tener varios enriquecedores, **en orden**: el orden es su prioridad. Para cada dato, gana el primer enriquecedor de la
 lista que dé un valor; si esa fuente no responde, el dato pasa al siguiente.
 

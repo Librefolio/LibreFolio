@@ -18,6 +18,7 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {eventTypesForTx} from './events/eventTypes';
+import {proposedEventValue} from './events/eventValue';
 import {commitTransactions, type TxValidationIssue} from './txCommitApi';
 
 export type ReconciliationStatus = 'unique' | 'none' | 'several';
@@ -45,6 +46,9 @@ export interface ReconciliationRow {
     amount: string;
     currency: string | null;
     quantity: string;
+    /** PF-E1: the quantity held at the row's broker at the START of its day (PF-D50) and the asset's quote base: what the value to propose is made of. */
+    heldQuantity: string;
+    quoteBaseQuantity: number;
 }
 
 export interface ReconciliationFilters {
@@ -53,7 +57,20 @@ export interface ReconciliationFilters {
 }
 
 type ServerCandidate = {id: number; date: string; type: string; value: string | number; currency: string; is_auto: boolean};
-type ServerItem = {transaction_id: number; broker_id: number; asset_id: number; date: string; type: string; status: ReconciliationStatus; candidates?: ServerCandidate[]; amount: string | number; currency?: string | null; quantity: string | number};
+type ServerItem = {
+    transaction_id: number;
+    broker_id: number;
+    asset_id: number;
+    date: string;
+    type: string;
+    status: ReconciliationStatus;
+    candidates?: ServerCandidate[];
+    amount: string | number;
+    currency?: string | null;
+    quantity: string | number;
+    held_quantity: string | number;
+    quote_base_quantity: number;
+};
 
 /** The transactions that could link an event and have none. Rejects when the request fails. */
 export async function loadEventReconciliation(filters: ReconciliationFilters = {}): Promise<ReconciliationRow[]> {
@@ -72,20 +89,23 @@ export async function loadEventReconciliation(filters: ReconciliationFilters = {
         amount: String(item.amount),
         currency: item.currency ?? null,
         quantity: String(item.quantity),
+        heldQuantity: String(item.held_quantity),
+        quoteBaseQuantity: item.quote_base_quantity,
     }));
 }
 
 /**
- * The event types a row's event can have (FB-19): the one of its transaction's type, or, for an adjustment, a split or a
- * price adjustment — more than one means the user chooses when creating it.
+ * The event types a row's event can have (FB-19): the ones the server's table gives its transaction's type, a split or a price
+ * adjustment for an adjustment, an interest or a maturity settlement for an interest — more than one means the user
+ * chooses when creating it. The window reads the table before it lists the rows, so a listed row always has its types.
  */
 export function eventTypesOfRow(row: Pick<ReconciliationRow, 'type'>): readonly string[] {
-    return row.type === 'ADJUSTMENT' ? eventTypesForTx('ADJUSTMENT') : [row.type];
+    return eventTypesForTx(row.type);
 }
 
 /**
  * The event type to name on a row: the one the server found (the first candidate), else the one its transaction's type
- * asks for; `null` for an adjustment with no event yet, which may become a split or a price adjustment.
+ * asks for; `null` for a row with no event yet that may become one of several (an adjustment, an interest).
  */
 export function eventTypeToShow(row: Pick<ReconciliationRow, 'type' | 'candidates'>): string | null {
     if (row.candidates.length > 0) return row.candidates[0].type;
@@ -94,14 +114,13 @@ export function eventTypeToShow(row: Pick<ReconciliationRow, 'type' | 'candidate
 }
 
 /**
- * The value to suggest for the event a row misses (FB-19), as the transaction form suggests it: the transaction's cash, as
- * an unsigned amount, when it is in the asset's currency. Nothing for a row without cash (an adjustment) or in another
- * currency: the user types it.
+ * The value to suggest for the event a row misses (FB-19, PF-E1): the income spread over what was held, per unit on the price
+ * axis (`proposedEventValue`: income ÷ held quantity × quote base, PF-D49), for a dividend or an interest in the asset's currency.
+ * Nothing for an adjustment (the user types the ratio), a row without cash, in another currency, or without a quantity held:
+ * the user types it.
  */
-export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amount' | 'currency'>, assetCurrency: string | undefined): string {
-    if (row.type === 'ADJUSTMENT' || !row.currency || !assetCurrency || row.currency !== assetCurrency) return '';
-    const plain = row.amount.replace(/^-/, '');
-    return /[1-9]/.test(plain) ? plain : '';
+export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amount' | 'currency' | 'heldQuantity' | 'quoteBaseQuantity'>, assetCurrency: string | undefined): string {
+    return proposedEventValue({type: row.type, income: row.amount, incomeCurrency: row.currency, assetCurrency, heldQuantity: row.heldQuantity, quoteBaseQuantity: row.quoteBaseQuantity});
 }
 
 /** The digits an event value keeps before the decimal point (``AssetEvent.value``, W-B58). */

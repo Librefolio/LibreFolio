@@ -65,6 +65,7 @@ import pytest
 
 from backend.app.schemas.common import Currency, FxBackwardFillInfo
 from backend.app.schemas.wac import WACPreviewResultItem, WACQualifyingTX
+from backend.app.services.financial_math.fx_rates import inverse_rate
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx import storage as fx_storage
 from backend.app.services.pac_allocator.evaluation import scenario
@@ -775,3 +776,25 @@ def test_fx_days_back_is_the_old_expressions_of_every_reader_of_the_provenance()
         assert fx_days_back(requested, rate_date) == (requested - rate_date).days  # /fx/convert, YoC, event_store, price_query
         assert fx_days_back(requested, rate_date) == max((requested - rate_date).days, 0)  # average cost
         assert fx_days_back(requested, rate_date) == ((requested - rate_date).days if rate_date < requested else 0)  # observed prices
+
+
+# ---------------------------------------------------------------------------
+# DF-8h-7: the inverse of a rate, the direction the frontend shows opposite to the stored one, computed here once.
+# ---------------------------------------------------------------------------
+
+
+def test_inverse_rate_is_one_over_the_rate_at_15_significant_digits():
+    assert inverse_rate(Decimal("0.9")) == Decimal("1.11111111111111")
+    assert str(inverse_rate(Decimal("0.9"))) == "1.11111111111111"
+    assert inverse_rate(Decimal("1.25")) == Decimal("0.8")
+
+
+def test_inverse_rate_rounds_half_even_at_the_15th_digit():
+    # 1 / (1 / 5**22) is 2384185791015625 exactly: 16 digits, a tie at the 16th. Half-even keeps the even 2.
+    rate = Decimal(1) / Decimal(5**22)
+    assert inverse_rate(rate) == Decimal("2384185791015620")
+
+
+def test_inverse_rate_of_zero_is_an_error_never_a_value():
+    with pytest.raises(ZeroDivisionError):
+        inverse_rate(Decimal("0"))

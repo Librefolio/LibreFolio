@@ -125,16 +125,13 @@ ITEM_METRICS_KEYS = {
     "execution_ms",
     "cleanup_ms",
     "total_ms",
-    "resources",
-    "worker_exit_code",
-}
+}  # CF-7a: `resources` and `worker_exit_code` left the wire; `test_tools_executor.py` reads them in the process
 DIAGNOSTICS_KEYS = {
     "scope",
     "runtime_id",
     "policy",
     "loaded",
     "failures",
-    "capabilities",
     "pool",
 }
 POOL_KEYS = {
@@ -145,11 +142,6 @@ POOL_KEYS = {
     "degraded_lanes",
     "completed",
     "failed",
-    "resources",
-}
-RESOURCE_RESERVATION_KEYS = {
-    "memory_capacity_bytes",
-    "memory_reserved_bytes",
 }
 
 
@@ -258,7 +250,8 @@ def _assert_pool_is_structural(
     pool: dict[str, object],
     policy: dict[str, object],
 ) -> None:
-    ToolPoolSnapshot.model_validate(pool)
+    # CF-7a: the pool's memory accounting left the wire, so the answer is read as keys, not re-validated as the model
+    # (whose `resources` is required in the process); `test_tools_executor.py` checks the accounting.
     assert set(pool) == POOL_KEYS
     assert isinstance(pool["available"], bool)
     for key in (
@@ -276,27 +269,13 @@ def _assert_pool_is_structural(
     assert pool["active"] + pool["queued"] <= pool["pending"]
     assert pool["pending"] <= policy["max_pending_items"]
     assert pool["failed"] <= pool["completed"]
-    resources = pool["resources"]
-    assert set(resources) == RESOURCE_RESERVATION_KEYS
-    assert resources["memory_capacity_bytes"] == policy["workers"] * policy["memory_limit_bytes"]
-    assert 0 <= resources["memory_reserved_bytes"] <= resources["memory_capacity_bytes"]
-    assert resources["memory_reserved_bytes"] <= pool["active"] * policy["memory_limit_bytes"]
 
 
-def _assert_capabilities_are_structural(capabilities: dict[str, object]) -> None:
-    assert set(capabilities) == {"memory"}
-    memory = capabilities["memory"]
-    assert set(memory) == {"mode", "observation_interval_ms"}
-    assert memory["mode"] in {
-        "cgroup_v2_hard",
-        "process_tree_observed",
-        "unavailable",
-    }
-    if memory["mode"] == "process_tree_observed":
-        assert type(memory["observation_interval_ms"]) is int
-        assert memory["observation_interval_ms"] > 0
-    else:
-        assert memory["observation_interval_ms"] is None
+def _loaded_descriptors(diagnostics: dict[str, object]) -> list[ToolDescriptor]:
+    """The diagnostics' tools, validated one by one: the whole answer no longer re-validates as the model, whose
+    `capabilities` stays in the process and left the wire (CF-7a)."""
+    assert "capabilities" not in diagnostics
+    return [ToolDescriptor.model_validate(item) for item in diagnostics["loaded"]]
 
 
 @pytest.mark.asyncio
@@ -656,6 +635,7 @@ async def test_tools_catalog_is_strict_and_read_only(test_server):
     assert catalog.catalog_version == "2"
     assert set(payload["policy"]) == POLICY_KEYS
     descriptors = [ToolDescriptor.model_validate(item) for item in payload["items"]]
+    assert all(not {"pure", "deduplication"} & set(operation) for item in payload["items"] for operation in item["operations"]), "CF-7a: `pure` and `deduplication` left the wire"
     for raw_descriptor, descriptor in zip(payload["items"], descriptors, strict=True):
         assert set(raw_descriptor) == DESCRIPTOR_KEYS
         assert set(raw_descriptor["ui"]) == UI_KEYS
@@ -669,11 +649,9 @@ async def test_tools_catalog_is_strict_and_read_only(test_server):
     before_payload = before.json()
     after_payload = after.json()
     for diagnostics_payload in (before_payload, after_payload):
-        diagnostics = ToolDiagnosticsResponse.model_validate(diagnostics_payload)
         assert set(diagnostics_payload) == DIAGNOSTICS_KEYS
-        assert {item.tool_code for item in diagnostics.loaded} == descriptor_codes
+        assert {item.tool_code for item in _loaded_descriptors(diagnostics_payload)} == descriptor_codes
         assert all(set(failure) == {"tool_code", "filename", "reason"} for failure in diagnostics_payload["failures"])
-        _assert_capabilities_are_structural(diagnostics_payload["capabilities"])
 
     assert before_payload["runtime_id"] == after_payload["runtime_id"]
     assert before_payload["policy"] == payload["policy"] == after_payload["policy"]
@@ -782,14 +760,12 @@ async def test_tools_diagnostics_is_strict_safe_for_normal_user(test_server):
     assert response.status_code == 200, response.text
     catalog = ToolCatalogResponse.model_validate(catalog_response.json())
     payload = response.json()
-    diagnostics = ToolDiagnosticsResponse.model_validate(payload)
     assert set(payload) == DIAGNOSTICS_KEYS
-    assert diagnostics.scope == "api_process"
+    assert payload["scope"] == "api_process"
     assert TOKEN_RE.fullmatch(payload["runtime_id"])
     assert set(payload["policy"]) == POLICY_KEYS
-    assert {item.tool_code for item in diagnostics.loaded} == {item.tool_code for item in catalog.items}
+    assert {item.tool_code for item in _loaded_descriptors(payload)} == {item.tool_code for item in catalog.items}
     assert all(set(failure) == {"tool_code", "filename", "reason"} for failure in payload["failures"])
-    _assert_capabilities_are_structural(payload["capabilities"])
     _assert_pool_is_structural(payload["pool"], payload["policy"])
 
     serialized_strings = "\n".join(_recursive_strings(payload)).lower()
@@ -848,6 +824,8 @@ async def test_stream_route_ends_with_the_same_result_as_compute(test_server):
     assert computed.status_code == 200, computed.text
     *progress, last = lines
     assert all(line["kind"] == "progress" for line in progress)
+    assert all("elapsed_ms" not in line for line in progress), "CF-7a: a progress line no longer carries its elapsed time"
+    assert all(ToolComputeProgress.model_validate(line).elapsed_ms is None for line in progress), "a progress line reads back into its own model"
     assert set(last) == {"kind", "response"} and last["kind"] == "result"
     streamed = last["response"]
     assert set(streamed) == set(computed.json()) == COMPUTE_KEYS

@@ -5,7 +5,7 @@ from __future__ import annotations
 from bisect import bisect_left
 from collections.abc import Sequence
 from collections.abc import Set as AbstractSet
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from backend.app.schemas.prices import FAPriceQueryResult
@@ -30,6 +30,7 @@ from backend.app.services.ai_export.temporal.warmup import slice_to_requested_pe
 from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.financial_math.returns import price_return
 from backend.app.services.risk.metrics import sample_standard_deviation
+from backend.app.utils.datetime_utils import days_through
 
 # =============================================================================
 # Temporal engine bridging (price/rate OHLC, indicator series, events)
@@ -170,7 +171,7 @@ def series_gaps(
     dates = [point.date for point in ordered]
     gaps: list[SeriesGap] = []
     for start, end in _empty_runs(dates, plan):
-        open_days = [day for day in (start + timedelta(days=offset) for offset in range((end - start).days + 1)) if is_market_open(day, holidays)]
+        open_days = [day for day in days_through(start, end) if is_market_open(day, holidays)]
         if not open_days or (end == plan.end and open_days == [plan.end]):
             continue
         index = bisect_left(dates, start)

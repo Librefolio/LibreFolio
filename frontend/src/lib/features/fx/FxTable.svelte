@@ -111,7 +111,7 @@
         void inversionVersion;
         if (row.data.length === 0) return null;
         const last = row.data[row.data.length - 1];
-        return displayFxRate(last.rate, isCardInverted(row.slug));
+        return displayFxRate(last, isCardInverted(row.slug));
     }
 
     /** The backend's Δ over the range (X-R59), the way the row shows the pair. */

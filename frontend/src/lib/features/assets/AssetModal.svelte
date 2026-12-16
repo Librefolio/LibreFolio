@@ -28,7 +28,7 @@
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
     import {userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
-    import {profilePatch, type PendingChanges} from './profile/profileEditState';
+    import {profilePatch, profileSince, type PendingChanges} from './profile/profileEditState';
     import {todayIso} from '$lib/utils/dateOnly';
     import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
     import {createAssetComparison, suggestionHint, type QuoteBaseHint} from './modal/assetModalComparison.svelte';
@@ -95,6 +95,8 @@
         provider_params?: Record<string, any> | null;
         provider_user_url?: string;
         provider_url?: string | null;
+        /** When the assigned provider was last read (ISO instant); edit mode only. */
+        provider_last_fetch_at?: string | null;
         /** The asset's enrichers (plan 68, B3): bindings in their order, and the last read of each. Edit mode only. */
         enrichers?: {config: Record<string, EnricherBinding>; state?: Record<string, EnricherReadState>} | null;
     }
@@ -310,6 +312,8 @@
     // these four fields changed vs what was loaded. Non-provider edits
     // (name, description, classification, etc.) skip the modal entirely.
     let initialProviderCode: string = $state('');
+    /** The saved assignment's last read (CF-2): the provider section words it while that provider stays selected. */
+    let providerLastFetchAt: string | null = $state(null);
     let initialProviderIdentifier: string = $state('');
     let initialProviderIdentifierType: string = $state('TICKER');
 
@@ -653,6 +657,7 @@
         providerUserUrl = data.provider_user_url ?? '';
         providerNoProvider = !data.provider_code;
         resetDraftReads(data.provider_url ?? null);
+        providerLastFetchAt = data.provider_last_fetch_at ?? null;
         // #R3-4 — snapshot initial params to detect scheduled_investment changes at save.
         initialProviderParamsJson = providerParams ? JSON.stringify(providerParams) : '';
         // I-bis #2 — snapshot the other three provider fields too so
@@ -692,6 +697,7 @@
         providerParams = null;
         providerUserUrl = '';
         providerNoProvider = false;
+        providerLastFetchAt = null;
         resetDraftReads();
         moreInfoExpanded = false;
         providerExpanded = false;
@@ -939,6 +945,7 @@
 
     /** The form's values, as the save requests are built from them (./assetPayload.ts). */
     function formFields(): AssetFormFields {
+        const profileChanges = withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig);
         return {
             displayName,
             currency,
@@ -950,7 +957,8 @@
             userUrl: providerUserUrl,
             identifierRows,
             enrichers: $state.snapshot(assetProfile.enrichersConfig),
-            profile: profilePatch(withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig)),
+            profile: profilePatch(profileChanges),
+            profileSince: profileSince(profileChanges),
         };
     }
 
@@ -1330,6 +1338,7 @@
                 bind:noProvider={providerNoProvider}
                 bind:providerCode
                 savedProviderCode={editMode ? initialProviderCode : ''}
+                lastFetchAt={editMode ? providerLastFetchAt : null}
                 bind:identifier={providerIdentifier}
                 bind:identifierType={providerIdentifierType}
                 bind:providerParams

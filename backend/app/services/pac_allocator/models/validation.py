@@ -31,6 +31,8 @@ def _require_unique_values(values: tuple[object, ...], field: str) -> None:
 
 
 def _require_nonnegative(value: ExactRatio, field: str) -> None:
+    # Not ``numeric._require_nonnegative`` (D0-bis H2-16, kept apart on purpose): a model validator must raise
+    # ValueError for Pydantic to report the field; the calculation's twin raises InvalidEconomicInputError.
     if value < ExactRatio(0):
         raise ValueError(f"{field} must be nonnegative")
 

@@ -283,7 +283,7 @@ def collect_fx_needs(  # noqa: C901 — independent per-analysis fx-need collect
                 lot = lots_by_id[fragment.lot_id]
                 fx_resolver.need(lot.currency, fragment.start_date)
 
-    if LotAnalysisType.CUSTODY_HISTORY in analyses or LotAnalysisType.EVENT_HISTORY in analyses:
+    if LotAnalysisType.EVENT_HISTORY in analyses:
         for event in events:
             tx = tx_by_id.get(event.transaction_id)
             if tx is not None:
@@ -327,8 +327,6 @@ def needs_market_series(analyses: Sequence[LotAnalysisType]) -> bool:
             LotAnalysisType.LOT_SUMMARY,
             LotAnalysisType.VALUE_HISTORY,
             LotAnalysisType.RETURN_HISTORY,
-            LotAnalysisType.PRICE_HISTORY,
-            LotAnalysisType.PERFORMANCE_HISTORY,
         )
     )
 
@@ -354,15 +352,14 @@ def _need_short_proceeds_rates(fx_resolver: FxRateResolver, lots_by_id: dict[int
 def collect_performance_fx_needs(
     *,
     fx_resolver: FxRateResolver,
-    analyses: Sequence[LotAnalysisType],
     transactions: Sequence[Transaction | FifoInputTransaction],
     closures: Sequence[LotClosure],
     lots_by_id: dict[int, FifoLot],
     asset_currency: str,
     at_cost_until: date_type | None = None,
 ) -> None:
-    if LotAnalysisType.PERFORMANCE_HISTORY not in analyses:
-        return
+    """The rates ``histories.build_performance_history`` converts at. Kept with it for TJ-P1 (03_trajectory TJ-01 §8);
+    remove if TJ-P1 does not use it."""
     _need_cost_rates(fx_resolver, lots_by_id, at_cost_until)
     _need_short_proceeds_rates(fx_resolver, lots_by_id)
     for tx in transactions:

@@ -43,6 +43,7 @@ import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
 import {flushSync, tick} from 'svelte';
 import {get, writable} from 'svelte/store';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
+import {SERVER_EVENT_TYPES} from '$test/serverEventTypes';
 import {zodiosApi} from '$lib/api';
 import {_} from '$lib/i18n';
 import {schemas} from '$lib/api/generated';
@@ -316,12 +317,9 @@ const TYPES_RESPONSE = schemas.TXTypesResponse.parse({
             cost_basis_mode: 'required_qty_pos',
         },
     ],
-    // The event types as the server describes them: the grid's event cell takes its emoji from here (D0 FE-B6).
-    event_types: [
-        {code: 'DIVIDEND', name: 'Dividend', emoji: '💰', compatible_tx_types: ['DIVIDEND']},
-        {code: 'INTEREST', name: 'Interest', emoji: '📈', compatible_tx_types: ['INTEREST']},
-        {code: 'MATURITY_SETTLEMENT', name: 'Maturity Settlement', emoji: '🏁', compatible_tx_types: ['INTEREST']},
-    ],
+    // The event types as the server describes them: the grid's event cell takes its emoji from here (D0 FE-B6), and the «new event»
+    // window offers the ones a transaction type can link (`compatible_tx_types`).
+    event_types: SERVER_EVENT_TYPES,
 });
 
 /** A saved BUY: the row K-4 edits, and the row of the K-2 guard. */

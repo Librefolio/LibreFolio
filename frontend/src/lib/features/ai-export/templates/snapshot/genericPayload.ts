@@ -1,7 +1,8 @@
 // The generic table renderer for a payload without a dedicated format.
 import {normalizeJsonSafeValue} from '../../serialization';
 import {type EntityDirectory} from './entityDirectory';
-import {DIRECTORY_IDENTITY_FIELDS, flattenGenericRow, genericFieldName, genericLeaf, isMonetaryResidualPath, publicStructuredValue} from './fields';
+import {DIRECTORY_IDENTITY_FIELDS, flattenGenericRow, genericFieldName, genericLeaf, genericMethodPairCells, isMonetaryResidualPath, publicStructuredValue} from './fields';
+import {isMethodPair} from './methodPairs';
 import {type TableContext, isEmptyPublicValue, isExplicitNull, meansNoneWhenNull, omittedNullColumnsLine, pipeTable} from './tables';
 import {type JsonRecord, type MutableSnapshotFormatDiagnostics, isRecord, records} from './types';
 
@@ -48,7 +49,8 @@ export function renderGenericPayload(payload: JsonRecord, directory: EntityDirec
             const path = prefix ? `${prefix}.${key}` : key;
             if (Array.isArray(nested)) {
                 if (nested.length > 0) arrays.push({path, values: nested});
-            } else if (isRecord(nested)) visit(nested, path);
+            } else if (isMethodPair(nested)) summaryRows.push(...genericMethodPairCells(path, nested, directory, diagnostics));
+            else if (isRecord(nested)) visit(nested, path);
             else {
                 const semantics = key === 'amount' && currencyCode && isMonetaryResidualPath(prefix) ? {monetaryResidualCurrency: currencyCode} : {};
                 summaryRows.push([genericFieldName(path), genericLeaf(path, nested, directory, diagnostics, semantics)]);

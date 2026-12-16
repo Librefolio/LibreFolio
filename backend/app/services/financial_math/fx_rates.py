@@ -3,7 +3,8 @@
 ``fx_rates`` keeps each pair once, its two codes in alphabetical order, with the rate of the first in the second
 (``fx/storage.normalize_rate_for_storage``). A conversion from ``source`` to ``destination`` reads that rate as it is
 when ``source`` sorts first, and its inverse otherwise. The same rule turns a directed rate into the stored one: the
-inversion is its own inverse.
+inversion is its own inverse. ``inverse_rate`` gives the opposite direction of a rate as a value to show or send (DF-8h-7):
+one over it, at 15 significant digits.
 
 And the rates a calculation reads by day, kept as steps (P3, «formule veloci»): ``AskedDayRates`` answers on the days
 asked, as a map filled a day at a time did, from the days a stored rate changes.
@@ -17,6 +18,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Protocol
 
+from backend.app.db.precision import round_to_significant
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.utils.day_spans import merged_spans
@@ -57,6 +59,16 @@ def oriented_rate[R](rate: R, source: str, destination: str) -> R:
     if source < destination:
         return rate
     return type(rate)(1) / rate
+
+
+def inverse_rate(rate: Decimal) -> Decimal:
+    """One over ``rate``, ``ROUND_HALF_EVEN`` to 15 significant digits, as every computed value (DF-8h-7).
+
+    The direction opposite to a rate, for a reader that shows it (the FX card, table and chart read a pair either way):
+    the frontend picks this field and never divides. ``1 / 0.9`` → ``1.11111111111111``. A zero rate has no inverse: the
+    division's error, never a value. ``oriented_rate`` stays exact for a conversion that goes on computing.
+    """
+    return round_to_significant(Decimal(1) / rate)[0]
 
 
 class UnitRateReader(Protocol):

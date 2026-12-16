@@ -10,6 +10,8 @@ Un **arricchitore** è una fonte che legge il profilo di un asset da un sito web
 | ESMA (FIRDS) | Qualsiasi strumento negoziato su un mercato europeo, dal registro ufficiale dell'Autorità europea degli strumenti finanziari e dei mercati (ESMA): il LEI dell'emittente e la forma giuridica; per un'obbligazione, la scadenza, il tipo di cedola, una cedola fissa e se è garantita da uno Stato; per un fondo, se accumula o distribuisce. Viene dopo le altre fonti e riempie ciò che queste lasciano vuoto |
 | [CoinGecko](../../providers/coingecko.md#profile) | Solo criptovalute: descrizione, sito web, data di nascita (il giorno del primo blocco), capitalizzazione di mercato, categorie. Richiede la chiave API CoinGecko dell'istanza |
 
+I dati restano delle fonti, alle loro condizioni d'uso: LibreFolio li legge per l'uso personale di chi usa l'istanza.
+
 Un asset può avere più arricchitori, **in ordine**: l'ordine è la loro priorità. Per ogni voce, il primo arricchitore dell'elenco che fornisce un valore si aggiudica la voce; se quella fonte non risponde, la voce passa alla successiva.
 
 ```mermaid

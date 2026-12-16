@@ -27,8 +27,7 @@ One rule looks the other way, from the whole backend at the layer (workstream MF
 
 (d) «Which rows are linked to a SPLIT asset event» is asked in one place,
     ``financial_math/splits.py`` (``load_split_links``, ``split_linked_ids``). In ``backend/app``,
-    ``AssetEventType.SPLIT`` is named only there and in ``services/transactions/event_suggestions.py``,
-    a UI mapping of event type to transaction type that loads nothing. Every shape that reaches the
+    ``AssetEventType.SPLIT`` is named only there. Every shape that reaches the
     member counts — ``AssetEventType.SPLIT``, ``models.AssetEventType.SPLIT``, an alias bound by
     ``from ... import AssetEventType as X``, ``AssetEventType("SPLIT")``, ``AssetEventType["SPLIT"]``,
     ``getattr(AssetEventType, "SPLIT")`` — and nothing else does: a comment, a docstring, another
@@ -109,7 +108,6 @@ APP_ROOT = REPO_ROOT / "backend" / "app"
 APP_MODULES = sorted(path.relative_to(APP_ROOT).as_posix() for path in APP_ROOT.rglob("*.py"))
 SPLIT_EVENT_TYPE_HOMES = {
     "services/financial_math/splits.py": "the one loader of the rows linked to a SPLIT asset event",
-    "services/transactions/event_suggestions.py": "a UI mapping of event type to transaction type, not a loader",
 }
 # Presence barrier of (d): files the backend scan must reach — the homes, the enum's definition, and
 # the readers that wrote the join themselves before MF-I2 (the broker summary, the third, is gone).

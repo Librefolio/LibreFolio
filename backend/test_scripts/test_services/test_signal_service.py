@@ -16,7 +16,7 @@ from backend.app.schemas.prices import AssetBackwardFillInfo
 from backend.app.schemas.signals.annotations import SignalLineCrossoverRequest, SignalThresholdCrossingRequest
 from backend.app.schemas.signals.inputs import SignalBandValueSource, SignalExecutionContext, SignalInputRequirements, SignalOutputValueSource, SignalPricePoint, SignalPriceValueSource, SignalSourceCapability
 from backend.app.schemas.signals.outputs import SignalBandPoint, SignalLineSeries, SignalValuePoint
-from backend.app.schemas.signals.result import SignalComputation, SignalRequest
+from backend.app.schemas.signals.result import SignalAvailability, SignalComputation, SignalInputCoverage, SignalRequest
 from backend.app.schemas.signals.vocabulary import SignalAvailabilityReason, SignalBandComponent, SignalCadence, SignalDataPolicy, SignalDomain, SignalErrorCode, SignalPriceField, SignalStatus, SignalVolumeKind, SignalWarningCode
 from backend.app.services.signals import annotations as signal_annotations_module
 from backend.app.services.signals import execution as signal_execution_module
@@ -42,6 +42,11 @@ from backend.test_scripts.fixtures.signals import (
 )
 
 FIXTURE_NAMESPACE = "backend.test_scripts.fixtures.signal_plugins"
+
+
+def _facts(model) -> dict:
+    """Every field of the model as the process holds it, the ones that left the wire (CF-7a) included."""
+    return {name: getattr(model, name) for name in type(model).model_fields}
 
 
 class PartialLinePlugin(LineFixturePlugin):
@@ -2031,7 +2036,7 @@ async def test_coverage_of_a_calendar_filled_input_keeps_its_calendar_meaning():
     )[0]
 
     assert result.status == SignalStatus.OK
-    assert result.availability.input_coverage.model_dump(mode="python") == {
+    assert _facts(result.availability.input_coverage) == {
         "requested_points": 14,
         "available_points": 14,
         "contiguous_points": 14,
@@ -2064,7 +2069,7 @@ async def test_partial_plugin_coverage_counts_calendar_slots_and_carried_days():
         )
     )[0]
 
-    assert result.availability.input_coverage.model_dump(mode="python") == {
+    assert _facts(result.availability.input_coverage) == {
         "requested_points": 17,
         "available_points": 13,
         "contiguous_points": 9,
@@ -2079,3 +2084,65 @@ async def test_partial_plugin_coverage_counts_calendar_slots_and_carried_days():
         "first_available_date": date(2026, 1, 5),
         "last_available_date": date(2026, 1, 18),
     }
+
+
+# ---------------------------------------------------------------------------
+# CF-7a (K14): the availability and coverage facts nobody reads leave the wire, never the process. The service turns an
+# availability into another without passing through the wire form, so a fact with a default (`domain_compatible`,
+# `event_type_counts`, `last_available_date`) is never silently reset. Invented counts.
+# ---------------------------------------------------------------------------
+
+
+def _cf7a_availability(*, domain_compatible: bool = True) -> SignalAvailability:
+
+    coverage = SignalInputCoverage(
+        requested_points=10,
+        available_points=8,
+        contiguous_points=6,
+        observed_points=7,
+        backfilled_points=1,
+        missing_points=2,
+        max_consecutive_missing_points=2,
+        internal_gap_count=1,
+        coverage_ratio=0.8,
+        event_type_counts={"dividend": 1},
+        first_available_date=date(2026, 3, 2),
+        last_available_date=date(2026, 3, 13),
+    )
+    if domain_compatible:
+        return SignalAvailability(
+            domain_compatible=True,
+            can_compute=True,
+            input_coverage=coverage,
+            required_points=5,
+            warmup_complete=True,
+            partial_coverage_used=True,
+            reason_code=SignalAvailabilityReason.PARTIAL_INPUT_COVERAGE,
+        )
+    return SignalAvailability(domain_compatible=False, can_compute=False, input_coverage=coverage, required_points=5, warmup_complete=False, reason_code=SignalAvailabilityReason.INCOMPATIBLE_DOMAIN)
+
+
+@pytest.mark.parametrize("helper", ["visible_history_unavailable", "unavailable_availability", "partial_metric_availability"])
+def test_availability_helpers_keep_the_facts_that_left_the_wire(helper):
+
+    source = _cf7a_availability(domain_compatible=helper == "partial_metric_availability")
+    if helper == "unavailable_availability":
+        changed = signal_validation_module.unavailable_availability(source, SignalAvailabilityReason.INSUFFICIENT_HISTORY)
+    else:
+        changed = getattr(signal_validation_module, helper)(source)
+
+    assert changed.domain_compatible is source.domain_compatible
+    assert changed.warmup_complete is source.warmup_complete
+    coverage = changed.input_coverage
+    assert (coverage.contiguous_points, coverage.observed_points, coverage.backfilled_points, coverage.internal_gap_count) == (6, 7, 1, 1)
+    assert coverage.event_type_counts == {"dividend": 1}
+    assert coverage.last_available_date == date(2026, 3, 13)
+
+
+def test_availability_and_coverage_facts_leave_the_wire():
+    wire = _cf7a_availability().model_dump(mode="json")
+    assert not {"domain_compatible", "can_compute", "warmup_complete", "partial_coverage_used"} & set(wire)
+    assert not {"contiguous_points", "observed_points", "backfilled_points", "internal_gap_count", "event_type_counts", "last_available_date"} & set(wire["input_coverage"])
+    assert wire["reason_code"] == "partial_input_coverage"
+    # What `signalProblem.ts` reads stays.
+    assert {"missing_points", "max_consecutive_missing_points", "available_points", "requested_points", "coverage_ratio", "first_available_date"} <= set(wire["input_coverage"])

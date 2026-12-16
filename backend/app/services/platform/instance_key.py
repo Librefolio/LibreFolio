@@ -18,7 +18,6 @@ file that is gone looks like a first use, though: a new key is generated, so ``s
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import hmac
 import os
@@ -32,6 +31,7 @@ from typing import Literal
 
 from backend.app.config import SecretFileError, get_data_dir, read_secret_file
 from backend.app.config.platform import configured_instance_key, configured_instance_key_origin
+from backend.app.utils.runtime.durable_files import fsync_dir
 
 INSTANCE_KEY_FILE = Path("secrets") / "instance.key"
 INSTANCE_KEY_MIN_LENGTH = 32
@@ -235,7 +235,7 @@ def _create_key_file(path: Path) -> None:
                 return
     finally:
         os.unlink(temporary)
-    _sync_directory(path.parent)
+    fsync_dir(path.parent)
 
 
 def _create_exclusively(path: Path, content: bytes) -> bool:
@@ -249,19 +249,6 @@ def _create_exclusively(path: Path, content: bytes) -> bool:
         handle.flush()
         os.fsync(handle.fileno())
     return True
-
-
-def _sync_directory(directory: Path) -> None:
-    """Make the new entry survive a power cut; a platform that cannot open a folder (Windows) skips it."""
-    try:
-        descriptor = os.open(directory, os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        with contextlib.suppress(OSError):
-            os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
 
 
 def _loose_modes(path: Path) -> dict[str, str]:

@@ -33,7 +33,7 @@ Pure: every database is a SQLite file of this test under ``tmp_path`` (``create_
 tests for the command line cases, whose child gets a data directory of ``tmp_path``), never the lane's; the configured
 data directory is another folder of ``tmp_path``; no server, no network, no email, no clock wait.
 
-Not pinned (the contract does not say): a naive moment in the file; a ``RETURNING`` statement that matches no row;
+Not pinned (the contract does not say): a ``RETURNING`` statement that matches no row;
 delete statements on ``account_tokens``; insert and update statements on ``asset_events`` and insert statements on
 ``asset_profile_updates``; a change made only inside a savepoint that is then rolled back; ``note_change`` rolled back
 before the session began a transaction; a savepoint released when no ``BEGIN`` preceded it (pysqlite commits it).
@@ -462,6 +462,13 @@ def test_read_mark_of_an_unreadable_file_is_none(tmp_path: Path) -> None:
     mark = _module()
     (tmp_path / MARK_FILE).mkdir()  # a folder in its place: opening it raises OSError
     assert mark.read_mark(tmp_path) is None
+
+
+def test_read_mark_reads_an_instant_without_a_zone_as_utc(tmp_path: Path) -> None:
+    """The backend writes UTC: a stored instant without a zone is read as UTC, as every other reader does (D0-bis H2-17)."""
+    mark = _module()
+    (tmp_path / MARK_FILE).write_text(json.dumps({"data_changed_at": "2001-02-03T04:05:06"}), encoding="utf-8")
+    assert mark.read_mark(tmp_path) == datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)
 
 
 def test_read_mark_answers_aware_utc(tmp_path: Path) -> None:

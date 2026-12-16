@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal
 from types import MappingProxyType
 
-from backend.app.schemas.portfolio.lots import LotsAnalysisResponse
+from backend.app.schemas.portfolio.lots import LotsAnalysisMethodsResponse
 from backend.app.schemas.portfolio.report import PortfolioReportResponse
 from backend.app.schemas.prices import FAPriceQueryResult
 from backend.app.services.ai_export.components.types import ResourceKey
@@ -34,18 +34,18 @@ class PriceResultsResource:
 
 @dataclass(frozen=True, slots=True)
 class LotsResultsResource:
-    """LotsAnalysisService responses indexed by asset ID."""
+    """LotsAnalysisService responses indexed by asset ID, each in every matching method the export gives (EX-B1)."""
 
-    by_asset_id: Mapping[int, LotsAnalysisResponse]
+    by_asset_id: Mapping[int, LotsAnalysisMethodsResponse]
 
     @classmethod
-    def from_mapping(cls, values: Mapping[int, LotsAnalysisResponse]) -> LotsResultsResource:
-        normalized: dict[int, LotsAnalysisResponse] = {}
+    def from_mapping(cls, values: Mapping[int, LotsAnalysisMethodsResponse]) -> LotsResultsResource:
+        normalized: dict[int, LotsAnalysisMethodsResponse] = {}
         for asset_id, response in values.items():
             if isinstance(asset_id, bool) or not isinstance(asset_id, int) or asset_id < 1:
                 raise ValueError("lots result asset IDs must be positive integers")
-            if not isinstance(response, LotsAnalysisResponse):
-                raise TypeError("lots results must contain LotsAnalysisResponse values")
+            if not isinstance(response, LotsAnalysisMethodsResponse):
+                raise TypeError("lots results must contain LotsAnalysisMethodsResponse values")
             if response.asset_id != asset_id:
                 raise ValueError("lots result mapping key must match response.asset_id")
             normalized[asset_id] = response
