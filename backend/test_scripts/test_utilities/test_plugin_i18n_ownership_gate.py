@@ -398,10 +398,15 @@ def signal_definitions() -> list[tuple[str, dict]]:
 def risk_definitions() -> list[tuple[str, dict]]:
     """``(folder, declared definition)`` of every registered risk analytic.
 
-    The declaration as the backend holds it: since CF-6a its i18n keys and parameter schema are off the wire
-    (``exclude=True``), so ``model_dump`` no longer carries them.
+    The declaration as the backend holds it: the parameter schema is off the wire since CF-6a (``exclude=True``), so
+    ``model_dump`` does not carry it; the name and description keys left the definition in CF-7a-bis and are the
+    plugin class's own.
     """
-    return [(plugin_folder(RiskAnalyticRegistry.get_plugin(definition.analytic_code).__module__), held(definition)) for definition in RiskAnalyticRegistry.list_definitions()]
+    found = []
+    for definition in RiskAnalyticRegistry.list_definitions():
+        plugin = RiskAnalyticRegistry.get_plugin(definition.analytic_code)
+        found.append((plugin_folder(plugin.__module__), {"name_i18n_key": plugin.name_i18n_key, "description_i18n_key": plugin.description_i18n_key, **held(definition)}))
+    return found
 
 
 def brim_plugins() -> list[PluginI18n]:
