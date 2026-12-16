@@ -60,7 +60,7 @@ L’archive reprend l’arborescence du répertoire de données et ne contient q
 Tout le reste est exclu :
 
 - `secrets/` (mais `secrets/instance.key` dans une archive sécurisée), `logs/`, `scheduler_state.json`, le dossier `backups/` et le marqueur `.librefolio-production-data` ;
-- les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal` ;
+- les fichiers de travail de SQLite à côté de la base de données : `app.db-wal`, `app.db-shm`, `app.db.migrate.lock`, `app.db.post-migration.lock` et les copies `.bak` des [corrections post-migration](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copie de la base de données contient déjà ce qui attendait dans `app.db-wal` ;
 - les liens symboliques et les fichiers spéciaux, jamais suivis ni archivés.
 
 !!! warning "🔑 La clé d’instance n’est que dans une archive sécurisée"

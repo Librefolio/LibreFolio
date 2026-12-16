@@ -60,7 +60,7 @@ The archive has the layout of the data directory and holds only:
 Everything else stays out:
 
 - `secrets/` (but `secrets/instance.key` in a secure archive), `logs/`, `scheduler_state.json`, the `backups/` folder and the `.librefolio-production-data` marker;
-- SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`;
+- SQLite's working files next to the database: `app.db-wal`, `app.db-shm`, `app.db.migrate.lock`, `app.db.post-migration.lock` and the `.bak` copies of the [post-migration fixes](../cli_tools/post_migration_fixes.md#post-migration-fixes). The copy of the database already holds what was waiting in `app.db-wal`;
 - symbolic links and special files, never followed nor archived.
 
 !!! warning "🔑 The instance key is in a secure archive only"

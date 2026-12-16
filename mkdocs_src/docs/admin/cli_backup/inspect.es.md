@@ -60,7 +60,7 @@ La copia de seguridad tiene la estructura del directorio de datos y solo contien
 Todo lo demás queda fuera:
 
 - `secrets/` (pero `secrets/instance.key` en un archivo seguro), `logs/`, `scheduler_state.json`, la carpeta `backups/` y el marcador `.librefolio-production-data`;
-- los archivos de trabajo de SQLite junto a la base de datos: `app.db-wal`, `app.db-shm`, `app.db.post-migration.lock` y las copias `.bak` de las [correcciones posteriores a la migración](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia de la base de datos ya contiene lo que esperaba en `app.db-wal`;
+- los archivos de trabajo de SQLite junto a la base de datos: `app.db-wal`, `app.db-shm`, `app.db.migrate.lock`, `app.db.post-migration.lock` y las copias `.bak` de las [correcciones posteriores a la migración](../cli_tools/post_migration_fixes.md#post-migration-fixes). La copia de la base de datos ya contiene lo que esperaba en `app.db-wal`;
 - los enlaces simbólicos y los archivos especiales, nunca seguidos ni archivados.
 
 !!! warning "🔑 La clave de instancia solo está en un archivo seguro"
