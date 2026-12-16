@@ -785,7 +785,8 @@ _LOT_DETAIL_CONVERTED_AMOUNTS: tuple[str, ...] = (
 
 
 def _has_unavailable_amount(row: AssetLotDetailRow) -> bool:
-    """Whether an amount of the lot cannot be valued in the target currency (a missing FX rate), in either method."""
+    """Whether an amount of the lot cannot be valued in the target currency (a missing FX rate), or its cost is not known
+    (EX-L1), in either method."""
     return any_side_none([getattr(row, field_name) for field_name in _LOT_DETAIL_CONVERTED_AMOUNTS])
 
 

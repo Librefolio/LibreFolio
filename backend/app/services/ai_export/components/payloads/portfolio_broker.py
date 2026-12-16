@@ -744,7 +744,8 @@ def summarize_fifo_asset_rows(rows: Sequence[FifoLotRow]) -> FifoAssetSummaryRow
     )
 
 
-# The lot amounts a missing FX rate leaves unknown (B3b). Amounts already optional before them
+# The lot amounts a missing FX rate leaves unknown (B3b), and those of a lot whose cost is not known (EX-L1: its cost,
+# unit cost, residual cost and realized P&L are null). Amounts already optional before them
 # (market value and P&L) have their own coverage and are not counted.
 _FIFO_LOT_CONVERTED_AMOUNTS: tuple[str, ...] = (
     "opening_unit_price",
@@ -759,7 +760,8 @@ _FIFO_LOT_CONVERTED_AMOUNTS: tuple[str, ...] = (
 
 
 def count_unavailable_amount_lots(rows: Sequence[PairedFifoLotRow]) -> int:
-    """Lots with at least one amount that cannot be valued in the target currency (a missing FX rate), in either method."""
+    """Lots with at least one amount that cannot be valued in the target currency (a missing FX rate), or whose cost is not
+    known (EX-L1), in either method. A lot only without a market price is not counted: its coverage is stated elsewhere."""
 
     return sum(1 for row in rows if any_side_none([getattr(row, field_name) for field_name in _FIFO_LOT_CONVERTED_AMOUNTS]))
 
