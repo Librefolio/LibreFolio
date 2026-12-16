@@ -53,6 +53,11 @@ function scientificParts(value: string): ScientificParts | null {
 export function expandScientificNotation(value: string): string | null {
     const parts = scientificParts(value);
     if (!parts || !(Math.abs(parts.exponent) <= MAX_DECIMAL_EXPONENT)) return null;
+    return writtenWhole(parts);
+}
+
+/** The text of a number in exponential notation, written whole; no limit on the exponent. */
+function writtenWhole(parts: ScientificParts): string {
     const point = parts.point + parts.exponent;
     let integer: string;
     let fraction: string;
@@ -73,6 +78,16 @@ export function expandScientificNotation(value: string): string | null {
     const whole = integer.slice(start) || '0';
     const unsigned = end > 0 ? `${whole}.${fraction.slice(0, end)}` : whole;
     return parts.negative && unsigned !== '0' ? `-${unsigned}` : unsigned;
+}
+
+/**
+ * A number the app holds, as text out of exponential notation: `1e-7` → `0.0000001`. Unlike a pasted text, its
+ * exponent is already bounded by the number type, so none is refused.
+ */
+export function plainNumberText(value: number): string {
+    const raw = String(value);
+    const parts = scientificParts(raw);
+    return parts ? writtenWhole(parts) : raw;
 }
 
 /** An exponent marker: a digit, an optional decimal mark, `e` or `E`, an optional sign, a digit. Unanchored and linear. */
