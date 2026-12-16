@@ -47,6 +47,7 @@ from backend.app.schemas.portfolio.report import PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import PortfolioHolding, PortfolioSummary
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
 from backend.app.services.ai_export.components.payloads.portfolio_broker import (
+    ALLOCATION_DIMENSION_SEMANTICS,
     AllocationSlice,
     load_portfolio_report,
     map_allocation_slice,
@@ -262,7 +263,7 @@ async def _build_broker_concentration_context(context: BuildContext, dependencie
         allocation_by_geography=_map_slices(summary.allocation_by_geography if summary else (), currency_code=currency_code),
         allocation_by_currency=currency_slices,
         currency_coverage=coverage,
-        allocation_dimension_semantics="Asset type, sector, and geography are engine allocation slices; an explicit Liquidity slice may include cash.",
+        allocation_dimension_semantics=ALLOCATION_DIMENSION_SEMANTICS,
         currency_allocation_semantics="Currency allocation groups current position market value by native valuation currency. Cash is excluded and remains in broker cash fields.",
         concentration_semantics="Largest-position weight and HHI use position nav_weight_percent: current position value / total NAV. Cash is included in the denominator but is not itself an HHI term.",
     )
@@ -444,7 +445,7 @@ async def _build_broker_concentration_comparison(context: BuildContext, dependen
 
 BROKER_CONCENTRATION_CONTEXT_COMPONENT = ComponentSpec(
     component_id="broker.concentration_context",
-    version=2,  # v2 (MF-C2, T-U9): null slice percents; currency shares through slice_percents
+    version=3,  # v2 (MF-C2, T-U9): null slice percents; currency shares through slice_percents; v3 (R7, EX-B3): the Liquidity slice is said
     domains=frozenset({Domain.BROKER}),
     output_model=BrokerConcentrationContextPayload,
     builder=_build_broker_concentration_context,

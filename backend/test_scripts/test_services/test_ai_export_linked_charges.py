@@ -13,7 +13,7 @@ fees of the position (``asset.performance``, ``period_fees_taxes``): the differe
 lots' fees and taxes is exactly the orphan charge, the gap the contract leaves to the backlog (M3 contract §2.1).
 
 Why a file of its own. ``test_ai_export_components_asset.py`` and ``test_ai_export_components_portfolio_broker_financial.py``
-monkeypatch ``LotsAnalysisService.get_lots_analysis`` on a tableless session: a mocked lot with fees 2 and 19 proves
+monkeypatch ``LotsAnalysisService.get_lots_analysis_methods`` on a tableless session: a mocked lot with fees 2 and 19 proves
 nothing about the link. Here, as in ``test_ai_export_fifo_failed_reconstruction.py``, the real components run on the
 real lots analysis and the real portfolio report, over rows of this test's own (``_scope_boundary_books`` helpers, uuid4
 names) written into the session and rolled back. EUR only, dates in February 2025, period 1–14 Feb.
@@ -28,6 +28,9 @@ THE BOOKS (one broker A of a new user, one asset with its own quotes, 100 EUR on
   no lot earned (nothing is held on 9 Feb); a FEE of 1 EUR on 12 Feb linked to it. With a DIVIDEND of 50 EUR the dividend
   is orphan too (ASSET_INCOME_NO_ELIGIBLE_LOTS); with one of 0 (M2b, the service drops it and hands the engine its facts)
   the linked charge's own code is the only one.
+
+EX-B1 (release 1.5): every lot table gives FIFO and LIFO side by side. No book sells anything, so both methods read the
+same lots with the same fees and taxes: each lot figure is read through ``_amount``, which requires the two sides equal.
 """
 
 from dataclasses import dataclass
@@ -50,6 +53,7 @@ from backend.app.services.ai_export.components.asset_resources import ASSET_LOTS
 from backend.app.services.ai_export.components.catalog import build_component_registry
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, build_bucket_plan_for_scope
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.test_scripts.test_services._scope_boundary_books import add_prices, asset_row, new_asset, new_broker, new_user
 
 D = Decimal
@@ -164,12 +168,21 @@ def _loaded_by_the_component(_session: AsyncSession):
 
 
 def _amount(value: object) -> Decimal | None:
-    """A payload amount as a Decimal: a bare decimal (``asset.*``) or a ``{code, amount}`` money (``*.fifo_lots``)."""
+    """A payload amount as a Decimal: a bare decimal, a ``{code, amount}`` money, or a lot figure in both matching
+    methods — ``{fifo, lifo}`` (``asset.lot_detail``) or ``{code, fifo, lifo}`` (``*.fifo_lots``) — whose two sides must
+    be equal (EX-B1; the books sell nothing, so FIFO and LIFO read the same lots)."""
     if value is None:
         return None
     if isinstance(value, dict):
-        assert value["code"] == "EUR", value
-        value = value["amount"]
+        if "code" in value:
+            assert value["code"] == "EUR", value
+        if "fifo" in value:
+            assert value["fifo"] == value["lifo"], value
+            value = value["fifo"]
+            if value is None:
+                return None
+        else:
+            value = value["amount"]
     return D(str(value))
 
 
@@ -250,7 +263,8 @@ async def test_lot_detail_with_an_orphan_linked_charge_is_degraded_with_no_failu
     assert _fees_by_quantity(payload["lots"], "allocated_fees") == {seeded.lot_quantity: D("2")}
     assert {_amount(row["allocated_taxes"]) for row in payload["lots"]} == {D("0")}
 
-    analysis = await context.db_resource(ASSET_LOTS_RESOURCE, _loaded_by_the_component)
+    # The issues of the lot replay are the same in both methods (EX-B1): read in FIFO.
+    analysis = (await context.db_resource(ASSET_LOTS_RESOURCE, _loaded_by_the_component)).reading(LotMatchingMethod.FIFO)
     assert analysis.data_quality is not None
     issues = [issue for issue in analysis.data_quality.issues if issue.message_params.get("transaction_id") == seeded.orphan_fee.id]
     assert [(str(issue.code), issue.severity, issue.message_i18n_key, issue.message_params.get("fails_analysis")) for issue in issues] == [(seeded.expected_code, "warning", seeded.expected_key, None)]

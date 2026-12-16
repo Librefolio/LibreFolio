@@ -92,6 +92,7 @@ from backend.app.services.ai_export.dependencies import (
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile import store as profile_store
 from backend.app.services.assets.profile.catalogue import CATALOGUE, normalize_value
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.portfolio.report import _portfolio_l2_cache
@@ -636,21 +637,21 @@ class TestResourceSharingAsset:
 
     @pytest.mark.asyncio
     async def test_one_lots_call_for_lot_detail(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
         calls = []
 
         async def _counting(self, *args, **kwargs):
             calls.append(1)
             return await real_get_lots(self, *args, **kwargs)
 
-        LotsAnalysisService.get_lots_analysis = _counting
+        LotsAnalysisService.get_lots_analysis_methods = _counting
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
             await composer.compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         assert len(calls) == 1
 
 
@@ -995,18 +996,18 @@ class TestAssetDomainValidations:
 
     @pytest.mark.asyncio
     async def test_lot_detail_optional_failure_is_omitted_not_propagated(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
 
         async def _raising(self, *args, **kwargs):
             raise RuntimeError("simulated lots failure")
 
-        LotsAnalysisService.get_lots_analysis = _raising
+        LotsAnalysisService.get_lots_analysis_methods = _raising
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composition = await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         ids = [e.component_id for e in composition.sections]
         assert "asset.lot_detail" not in ids
         assert set(ids) == set(ASSET_POSITION_AND_HISTORY_SECTIONS) - {"asset.lot_detail"}
@@ -1022,21 +1023,25 @@ class TestAssetDomainValidations:
             assert "opening_transaction_id" not in row
         # Independently re-derive via a direct LotsAnalysisService call and cross-check quantities line up
         # (never a bespoke/standalone FIFO computation of its own). Read as the component reads it, at the user's
-        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text.
-        direct = await LotsAnalysisService(session).get_lots_analysis(
-            user_id=test_user.id,
-            asset_id=scenario.usd_asset.id,
-            broker_ids=None,
-            date_from=None,
-            date_to=PERIOD_END,
-            target_currency=CURRENCY,
-            selected_lot_ids=None,
-            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
-            apply_ownership_share=True,
-        )
-        direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
-        component_open_quantities = sorted(Decimal(row["open_quantity"]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
-        assert direct_open_quantities == component_open_quantities
+        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text. EX-B1: the component
+        # gives FIFO and LIFO side by side, so each side is checked against a direct call in its own method.
+        for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+            direct = await LotsAnalysisService(session).get_lots_analysis(
+                user_id=test_user.id,
+                asset_id=scenario.usd_asset.id,
+                broker_ids=None,
+                date_from=None,
+                date_to=PERIOD_END,
+                target_currency=CURRENCY,
+                selected_lot_ids=None,
+                requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+                matching_method=method,
+                apply_ownership_share=True,
+            )
+            side = method.value.lower()
+            direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
+            component_open_quantities = sorted(Decimal(row["open_quantity"][side]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"][side]) != 0)
+            assert (method, direct_open_quantities) == (method, component_open_quantities)
 
 
 # =============================================================================
@@ -1654,12 +1659,12 @@ class TestRequiredOptionalFailurePropagation:
 
     @pytest.mark.asyncio
     async def test_optional_dataset_omitted_from_analysis_when_its_required_component_fails(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
 
         async def _raising(self, *args, **kwargs):
             raise RuntimeError("simulated lots failure")
 
-        LotsAnalysisService.get_lots_analysis = _raising
+        LotsAnalysisService.get_lots_analysis_methods = _raising
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             dataset_registry = build_asset_fx_dataset_registry()
@@ -1669,7 +1674,7 @@ class TestRequiredOptionalFailurePropagation:
             # nor the analysis - it must simply omit that one section.
             composition = await Composer().compose_analysis(analysis_registry.get("asset.position_review"), dataset_registry, context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         assert composition.dataset_ids == ("asset.position_and_history",)
         assert "asset.lot_detail" not in {e.component_id for e in composition.sections}
 

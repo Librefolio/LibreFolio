@@ -33,17 +33,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset, AssetProviderAssignment
 from backend.app.schemas.common import Currency, DateRangeModel, OpenDateRangeModel
-from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResponse
+from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisMethodsResponse
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.prices import FAPriceQueryItem, FAPriceQueryResult
 from backend.app.services.ai_export.components.broker_scope import scope_broker_ids
+from backend.app.services.ai_export.components.payloads.lot_methods import LOT_MATCHING_METHODS
 from backend.app.services.ai_export.components.payloads.portfolio_broker import counts_ownership_share
 from backend.app.services.ai_export.components.resources import PriceResultsResource
 from backend.app.services.ai_export.components.types import BuildScope, ResourceKey
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile.freshness import VoiceFreshness, holding_now, voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, first_read_days, profile_today, read_steps
-from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -287,7 +287,7 @@ def load_asset_market_prices(scope: BuildScope):
 
 
 def load_asset_lots(scope: BuildScope):
-    """Builds the `db_resource` loader for `ASSET_LOTS_RESOURCE` (LOT_SUMMARY only).
+    """Builds the `db_resource` loader for `ASSET_LOTS_RESOURCE` (LOT_SUMMARY only, FIFO and LIFO: EX-B1).
 
     Requests the full lot history (`date_from=None`) up to
     `scope.period_end` so `asset_core.build_lot_detail` can apply the
@@ -296,8 +296,8 @@ def load_asset_lots(scope: BuildScope):
     component is required to retain.
     """
 
-    async def _load(session: AsyncSession) -> LotsAnalysisResponse:
-        return await LotsAnalysisService(session).get_lots_analysis(
+    async def _load(session: AsyncSession) -> LotsAnalysisMethodsResponse:
+        return await LotsAnalysisService(session).get_lots_analysis_methods(
             user_id=scope.user_id,
             asset_id=scope.asset_id,  # type: ignore[arg-type]  # ASSET scope guarantees asset_id is set
             broker_ids=scope_broker_ids(scope, reader="asset lots"),
@@ -306,8 +306,8 @@ def load_asset_lots(scope: BuildScope):
             target_currency=scope.target_currency,
             selected_lot_ids=None,
             requested_analyses=[LotAnalysisType.LOT_SUMMARY],
-            # The AI Export reads the lots in FIFO and says so (project 69, D7).
-            matching_method=LotMatchingMethod.FIFO,
+            # EX-B1 (J-10): the lot table gives FIFO and LIFO side by side; one replay request answers both.
+            matching_methods=LOT_MATCHING_METHODS,
             # 78 Q: the lots at the owner's share of each broker, as the asset's positions (`load_asset_report`)
             apply_ownership_share=counts_ownership_share(scope),
         )
@@ -346,7 +346,7 @@ def load_asset_profile(scope: BuildScope):
 ASSET_METADATA_RESOURCE = ResourceKey("asset.core.metadata", AssetMetadataResource)
 ASSET_PROFILE_RESOURCE = ResourceKey("asset.core.profile", AssetProfileResource)
 ASSET_REPORT_RESOURCE = ResourceKey("asset.core.report", PortfolioReportResponse)
-ASSET_LOTS_RESOURCE = ResourceKey("asset.core.lots", LotsAnalysisResponse)
+ASSET_LOTS_RESOURCE = ResourceKey("asset.core.lots", LotsAnalysisMethodsResponse)
 ASSET_MARKET_PRICES_RESOURCE = ResourceKey(
     "asset.core.market_prices",
     PriceResultsResource,
