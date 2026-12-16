@@ -98,6 +98,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🗂️ File e spazio di archiviazione
 
 - Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
+- La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
 
 #### 🐳 Docker, backup e documentazione
 

@@ -98,6 +98,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🗂️ Fichiers et stockage
 
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
+- La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
 
 #### 🐳 Docker, sauvegardes et documentation
 

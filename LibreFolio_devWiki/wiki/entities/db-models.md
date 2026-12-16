@@ -31,7 +31,7 @@ All SQLModel ORM models for LibreFolio live in `backend/app/db/models/`. They de
 | `AssetProfileUpdate` | `asset_profile_updates` | `id, asset_id, key, value, source, user_id, read_on, source_date, created_at` — the profile's history of steps (1.4, [[entities/asset-profile-enrichers]]); `classification_params` left `assets` in 1.4 |
 | `AssetEnrichers` | `asset_enrichers` | `asset_id (PK), config, state, updated_at` — the user's ordered enrichers and the reads' state |
 | `Transaction` | `transactions` | `id, broker_id, asset_id, type (TransactionType), date, quantity, amount, currency, related_transaction_id, parent_transaction_id, tags, description, cost_basis_override, cost_basis_currency, asset_event_id` |
-| `PriceHistory` | `price_history` | `id, asset_id, date, open, high, low, close, volume, adjusted_close, currency, source_plugin_key, fetched_at` |
+| `PriceHistory` | `price_history` | `id, asset_id, date, open, high, low, close, volume, currency, source_plugin_key, fetched_at` |
 | `AssetEvent` | `asset_events` | `id, asset_id, date, type (AssetEventType), value, currency, notes, provider_assignment_id (FK→asset_provider_assignments, nullable)` |
 | `FxRate` | `fx_rates` | `id, date, base, quote, rate, source, fetched_at` |
 | `FxConversionRoute` | `fx_conversion_routes` | `id, base, quote, priority, chain_steps (JSON)` |

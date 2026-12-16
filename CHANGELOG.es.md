@@ -98,6 +98,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🗂️ Archivos y almacenamiento
 
 - El filtro Bróker de la página Archivos muestra cada bróker con el mismo color que el resto de la aplicación.
+- La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
