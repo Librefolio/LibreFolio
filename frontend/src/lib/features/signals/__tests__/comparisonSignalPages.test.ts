@@ -71,8 +71,11 @@ const SHARED_CARD_SOURCE = readFileSync(new URL('../../detail-chart/DetailChartS
 /** The comparison loads both detail pages share, and their one-sync-per-asset guard. */
 const SHARED_COMPARISON_SOURCE = [readFileSync(new URL('../comparisonLoader.svelte.ts', import.meta.url), 'utf8'), readFileSync(new URL('../oneSyncPerAsset.svelte.ts', import.meta.url), 'utf8')].join('\n');
 
+/** What both detail pages derive from their signals. */
+const SHARED_VIEWS_SOURCE = readFileSync(new URL('../detailSignalViews.ts', import.meta.url), 'utf8');
+
 /** The asset detail page and its modules. */
-const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'), SHARED_COMPARISON_SOURCE, SHARED_CARD_SOURCE].join('\n');
+const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'), SHARED_COMPARISON_SOURCE, SHARED_CARD_SOURCE, SHARED_VIEWS_SOURCE].join('\n');
 
 /** The FX pair page and its modules. */
 const FX_SOURCE = [
@@ -86,6 +89,7 @@ const FX_SOURCE = [
     readFileSync(new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url), 'utf8'),
     SHARED_COMPARISON_SOURCE,
     SHARED_CARD_SOURCE,
+    SHARED_VIEWS_SOURCE,
 ].join('\n');
 
 const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
