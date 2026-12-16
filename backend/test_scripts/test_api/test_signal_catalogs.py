@@ -11,7 +11,7 @@ import pytest
 
 from backend.app.api.v1.signals.catalog import list_asset_signal_catalog, list_fx_signal_catalog
 from backend.app.config import get_settings
-from backend.app.schemas.signals.result import SignalCatalogResponse
+from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.test_scripts.test_server_helper import _TestingServerManager
 
 settings = get_settings()
@@ -144,16 +144,19 @@ async def test_asset_and_fx_catalogs_are_static_and_filtered(
     assert first_asset.json() == second_asset.json()
     assert first_fx.json() == second_fx.json()
 
-    asset_catalog = SignalCatalogResponse.model_validate(first_asset.json())
-    fx_catalog = SignalCatalogResponse.model_validate(first_fx.json())
-    assert {item.signal_code for item in asset_catalog.items} == ASSET_CODES
-    assert {item.signal_code for item in fx_catalog.items} == FX_CODES
-    assert [item.signal_code for item in asset_catalog.items] == sorted(ASSET_CODES)
-    assert [item.signal_code for item in fx_catalog.items] == sorted(FX_CODES)
-    beta = next(item for item in asset_catalog.items if item.signal_code == "RISK_ROLLING_BETA")
-    comparison_param = beta.params_schema["properties"]["comparison_asset_id"]
+    # CF-7a: read as JSON, not re-validated as the model: the service's rules (value-region flag, input rules) stay in
+    # the process and left the wire, so the model's own validators no longer hold on the published form.
+    asset_items = first_asset.json()["items"]
+    fx_items = first_fx.json()["items"]
+    assert {item["signal_code"] for item in asset_items} == ASSET_CODES
+    assert {item["signal_code"] for item in fx_items} == FX_CODES
+    assert [item["signal_code"] for item in asset_items] == sorted(ASSET_CODES)
+    assert [item["signal_code"] for item in fx_items] == sorted(FX_CODES)
+    beta = next(item for item in asset_items if item["signal_code"] == "RISK_ROLLING_BETA")
+    comparison_param = beta["params_schema"]["properties"]["comparison_asset_id"]
     assert comparison_param["x-control"] == "comparison_asset"
-    assert beta.input_requirements.comparison_asset_param == "comparison_asset_id"
+    assert "comparison_asset_param" not in beta["input_requirements"]
+    assert SignalPluginRegistry.get_plugin("RISK_ROLLING_BETA").input_requirements.comparison_asset_param == "comparison_asset_id"
 
 
 @pytest.mark.asyncio
@@ -220,8 +223,16 @@ async def test_catalog_shape_is_schema_driven_without_availability(
             "available_points",
             "warmup_complete",
             "missing_fields",
+            # CF-7a: kept on the plugin, off the wire.
+            "annotation_capabilities",
+            "ai_description",
+            "ai_events",
+            "ai_export_temporal_rules",
         ):
             assert forbidden not in item
+        for removed in ("requires_events", "data_policy", "minimum_coverage", "uses_prepared_asset_series", "comparison_asset_param", "requires_meaningful_volume"):
+            assert removed not in item["input_requirements"]
+        assert all("supports_value_regions" not in spec for spec in item["output_specs"])
 
 
 @pytest.mark.asyncio

@@ -92,7 +92,7 @@ describe('fetchSeriesRangeDelta — the stored series’ Δ over the range on sc
     it('asks POST /assets/prices/period-changes once, for the asset, up to as_of, from the range’s first day, and reads the change answered', async () => {
         post.mockResolvedValueOnce({items: [item(ASSET_ID, SERIES_CHANGE)]});
 
-        await expect(fetchSeriesRangeDelta({assetId: ASSET_ID, asOf: AS_OF, dateStart: DATE_START})).resolves.toEqual(SERIES);
+        await expect(fetchSeriesRangeDelta({assetId: ASSET_ID, asOf: AS_OF, dateStart: DATE_START})).resolves.toEqual({...SERIES, referenceDate: DATE_START});
 
         expect(sentCall(), 'the path, and one item: no target_currency, the asset’s own currency').toStrictEqual([PATH, [{asset_id: ASSET_ID, as_of: AS_OF, range_start: DATE_START}]]);
     });
@@ -134,7 +134,7 @@ describe('fetchSeriesRangeDelta — the stored series’ Δ over the range on sc
     it('reads the item of the asset it asked for, wherever it stands in the answer', async () => {
         post.mockResolvedValueOnce({items: [item(OTHER_ASSET_ID, change('99', '0.99')), item(ASSET_ID, SERIES_CHANGE)]});
 
-        await expect(fetchSeriesRangeDelta({assetId: ASSET_ID, asOf: AS_OF, dateStart: DATE_START})).resolves.toEqual(SERIES);
+        await expect(fetchSeriesRangeDelta({assetId: ASSET_ID, asOf: AS_OF, dateStart: DATE_START})).resolves.toEqual({...SERIES, referenceDate: DATE_START});
     });
 
     it.each([

@@ -198,11 +198,12 @@ export function createAssetListSignals(input: AssetListSignalsInput) {
      */
     function signalSourcesFor(selfAssetId: number | null, readMissing = false): SignalDataSources {
         return {
-            fxPairData: (pairSlug) => {
+            fxPairData: (pairSlug, inverted) => {
                 void input.fxRatesVersion;
+                // In the direction the signal shows: the rate, or the backend's inverse (DF-8h-7)
                 return getFxStore(pairSlug)
                     .getAllSorted()
-                    .map((point) => fxPointToLineDataPoint(point, false));
+                    .map((point) => fxPointToLineDataPoint(point, inverted));
             },
             comparisonTarget: (assetId) => {
                 const target = input.assets.find((asset) => asset.id === assetId);

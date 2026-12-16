@@ -49,7 +49,7 @@ exactly 1.
 - the Gantt fragments' unit prices;
 - the resolver's native marks, each at the date it values;
 - the income, FEE / TAX amounts and the `BUY` / `SELL` amounts that weight the FEE / TAX split;
-- the external flows of the performance history.
+- the external flows of the performance history (`build_performance_history()`, which no analysis calls).
 
 For the opening rows `collect_fx_needs()` registers the lot's currency on every opening event. The lot's currency is a
 `BUY`'s own, or the cost basis's for an `ADJUSTMENT_IN` priced by its `cost_basis_override` (see
@@ -104,9 +104,9 @@ A figure that needs a missing rate is `None`, or has no point. It is never compu
 `data_quality` (see [WAC Lines](histories.md#wac-lines)); any of them turns a `COMPLETE` run `DEGRADED`.
 
 - Only what is returned is converted, so the report holds no gap of a figure nobody reads.
-- Event rows (`_build_lot_event_rows()`) are built only when `CUSTODY_HISTORY` or `EVENT_HISTORY` is requested.
-- The daily valuation covers the candidate days only for the value, return, price, market price and performance
-  histories (`daily_series`); a `LOT_SUMMARY` alone values just the last day.
+- Event rows (`_build_lot_event_rows()`) are built only when `EVENT_HISTORY` is requested.
+- The daily valuation covers the candidate days only for the value, return and market price histories
+  (`daily_series`); a `LOT_SUMMARY` alone values just the last day.
 
 The WAC lines do not go through `FxRateResolver`: `compute_average_costs()` converts each acquisition itself, at its own
 date.

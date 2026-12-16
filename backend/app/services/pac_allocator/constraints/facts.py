@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from backend.app.services.financial_math.fx_rates import oriented_rate
 from backend.app.services.pac_allocator.evaluation.bounds import current_value_by_asset
-from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id, fx_pair_key
 from backend.app.services.pac_allocator.evaluation.reachability import FxDecisionSpec, fx_decision_specs
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.models import ExactFeeSchedule, ExactOrderCapability, ExactOrderRoute, ExactPlannerScenario
@@ -57,20 +57,15 @@ class ScenarioFacts:
     current_value_by_asset: dict[str, float] = field(default_factory=dict)
 
 
-def _fx_pair_key(first: str, second: str) -> str:
-    return "/".join(sorted((first, second)))
-
-
 def fx_rate(facts: ScenarioFacts, source_currency: str, destination_currency: str) -> float:
     """Return units of ``destination_currency`` per unit of ``source_currency``.
 
     Mirrors ``evaluation.scenario.fx_rate`` (same direct-pair lookup over the same alphabetically-ordered pair keys)
-    but is re-derived here from the public ``ScenarioFacts.fx_rate_by_pair`` rather than imported, since the
-    evaluator's version is a private helper. The orientation of the stored rate is the house's ``oriented_rate``.
+    but is re-derived here from the public ``ScenarioFacts.fx_rate_by_pair``, which holds rates as floats. The orientation of the stored rate is the house's ``oriented_rate``.
     """
     if source_currency == destination_currency:
         return 1.0
-    rate = facts.fx_rate_by_pair.get(_fx_pair_key(source_currency, destination_currency))
+    rate = facts.fx_rate_by_pair.get(fx_pair_key(source_currency, destination_currency))
     if rate is None:
         raise KeyError(f"missing direct FX rate for {source_currency}/{destination_currency}")
     return oriented_rate(rate, source_currency, destination_currency)

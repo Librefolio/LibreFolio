@@ -336,7 +336,7 @@
     let lastRate = $derived.by(() => {
         if (chartData.length === 0) return null;
         const last = chartData[chartData.length - 1];
-        return displayFxRate(last.rate, inverted);
+        return displayFxRate(last, inverted);
     });
 
     // The pair's Δ over the range on screen, both ways, from the backend (X-R59). Asked again when the pair or the range
@@ -403,7 +403,7 @@
     let backendOverlaySignals: RenderedSignal[] = $derived(renderBackendResults(signals, signalInstanceResults, signalDefinitionsByType, lineData, viewMode, (key) => $t(key)));
 
     // Overlay signals: the saved local signals, drawn by the one renderer with the page's data (Y-42), then the backend results.
-    // FX pairs come from the store, straight (the signal's own `_inverted` turns them); a comparison reads the series
+    // FX pairs come from the store in the direction each signal shows (the backend's inverse, DF-8h-7); a comparison reads the series
     // loadComparisonAssetsData wrote into its config, and an asset the page does not know is named by the catalogue fallback.
     let signalSources: SignalDataSources = $derived(detailPageSignalSources({configs: signals, assets: allAssets, fxPairPoints: (pairSlug) => (activePreset === 'MAX' ? getFxStore(pairSlug).getAllSorted() : getFxStore(pairSlug).getRange(dateStart, dateEnd).data)}));
     let overlaySignals: RenderedSignal[] = $derived.by(() => {

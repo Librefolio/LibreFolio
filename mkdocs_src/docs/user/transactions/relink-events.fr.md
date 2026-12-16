@@ -50,7 +50,7 @@ Lorsque vous faites défiler la fenêtre vers le bas, la barre se déplace en ba
 
 ## 📅 L'événement doit tomber le même jour
 
-Un candidat n'est proposé que s'il tombe **le même jour** que la transaction, pour le même actif et du type correspondant : un dividende avec un dividende, un paiement d'intérêts avec un événement d'intérêts, un ajustement avec un ajustement de prix ou une division.
+Un candidat n'est proposé que s'il tombe **le même jour** que la transaction, pour le même actif et du type correspondant : un dividende avec un dividende, un paiement d'intérêts avec un événement d'intérêts ou d'échéance, un ajustement avec un ajustement de prix ou une division.
 
 !!! example "Un dividende crédité deux jours plus tard"
 

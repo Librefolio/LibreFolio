@@ -29,6 +29,7 @@ from backend.app.services.platform.instance_backup.manifest import MANIFEST_MAX_
 from backend.app.services.platform.instance_backup.paths import ARCHIVED_FOLDERS, DATABASE_ENTRY, INSTANCE_KEY_ENTRY, MANIFEST_ENTRY, database_path
 from backend.app.services.platform.instance_backup.snapshot import file_digest, snapshot_database
 from backend.app.services.platform.instance_backup.totals import ledger_totals_of
+from backend.app.utils.runtime.durable_files import fsync_dir
 
 logger = get_logger(__name__)
 
@@ -229,7 +230,7 @@ def build_archive(data_dir: Path, work_dir: Path, target: Path, *, origin: Backu
         warnings.append("files_skipped")
     size, sha256 = file_digest(partial)
     os.replace(partial, target)
-    _fsync(target.parent)
+    fsync_dir(target.parent)
     return BuiltArchive(path=target, size=size, sha256=sha256, manifest=manifest, warnings=tuple(warnings), skipped=tuple(skipped))
 
 
@@ -298,20 +299,6 @@ def _entry_info(entry: str, mtime: float) -> zipfile.ZipInfo:
     info.compress_type = zipfile.ZIP_DEFLATED
     info.external_attr = (stat.S_IFREG | 0o600) << 16
     return info
-
-
-def _fsync(path: Path) -> None:
-    """Flush a file, or a folder's entries, to disk; a platform that cannot open a folder skips it."""
-    try:
-        fd = os.open(path, os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        os.fsync(fd)
-    except OSError:
-        pass
-    finally:
-        os.close(fd)
 
 
 # =============================================================================

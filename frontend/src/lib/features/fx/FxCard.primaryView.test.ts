@@ -57,9 +57,9 @@ type View = 'absolute' | 'percentage' | 'calendar-return';
 
 const SLUG = 'EUR-USD';
 const RATES: FxDataPoint[] = [
-    {date: '2026-03-02', rate: 1.25, backwardFillInfo: null},
-    {date: '2026-03-03', rate: 1.5, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
-    {date: '2026-03-04', rate: null, backwardFillInfo: null},
+    {date: '2026-03-02', rate: 1.25, inverseRate: 0.8, backwardFillInfo: null},
+    {date: '2026-03-03', rate: 1.5, inverseRate: 0.666666666666667, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
+    {date: '2026-03-04', rate: null, inverseRate: null, backwardFillInfo: null},
 ] as FxDataPoint[];
 const RETURNS: LineDataPoint[] = [
     {date: '2026-03-02', value: 0.75},

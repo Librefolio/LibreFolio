@@ -377,6 +377,9 @@ async function seedAccount(page: Page, request: APIRequestContext, shape: {broke
     return {brokerIds, assets};
 }
 
+/** PF-E1: ten units held before the dividend, so that the value proposed for its event is the cash per unit (income ÷ 10). */
+const heldTx = (brokerId: number, assetId: number, date: string) => ({broker_id: brokerId, asset_id: assetId, type: 'ADJUSTMENT', date, quantity: '10', cost_basis_override: {code: 'USD', amount: '10'}});
+
 const dividendTx = (brokerId: number, assetId: number, date: string, amount: string) => ({broker_id: brokerId, asset_id: assetId, type: 'DIVIDEND', date, cash: {code: 'USD', amount}});
 
 /** Premise, read back: every transaction exists and none is linked. */
@@ -629,7 +632,7 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         const {brokerIds, assets} = await seedAccount(page, request, {brokers: 1, assets: 1});
         const [asset] = assets;
         const day = daysAgoIso(15);
-        const [tx] = await commitCreates(page, [dividendTx(brokerIds[0], asset.id, day, '7.5')], 'commit a dividend with no event');
+        const [, tx] = await commitCreates(page, [heldTx(brokerIds[0], asset.id, daysAgoIso(40)), dividendTx(brokerIds[0], asset.id, day, '7.5')], 'commit ten units held, then a dividend with no event');
         await expectUnlinked(page, [tx]);
         expect(await eventsOn(page, asset.id, day, 'DIVIDEND'), 'premise: no event that day').toEqual([]);
 
@@ -643,8 +646,8 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         const line = page.getByTestId(`event-reconciliation-create-row-${tx}`);
         await expect(line).toHaveAttribute('data-transactions', '1');
         await expect(page.getByTestId(`event-reconciliation-create-type-${tx}`), 'a dividend can only be a dividend').toHaveAttribute('data-event-type', 'DIVIDEND');
-        // The value starts from the transaction's cash (the asset is in USD, so is the cash).
-        await expect.poll(() => lineAmount(page, tx), {message: 'the value is suggested from the cash'}).toBe(7.5);
+        // The value starts from the transaction's cash per unit held at the start of its day (PF-E1: 7.5 on 10 units; the asset is in USD, so is the cash).
+        await expect.poll(() => lineAmount(page, tx), {message: 'the value is suggested from the cash per unit'}).toBe(0.75);
         await expect(page.getByTestId('event-reconciliation-create-confirm')).toBeEnabled();
 
         const creates = recordPosts<NewEventBody>(page, EVENTS_PATH);
@@ -660,11 +663,11 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         expect(creates[0][0].mode).toBe('create');
         expect(creates[0][0].events, 'one event: the transaction’s day and type, its currency and value').toHaveLength(1);
         expect(creates[0][0].events[0]).toMatchObject({date: day, type: 'DIVIDEND', value: {code: 'USD'}});
-        expect(Number(creates[0][0].events[0].value.amount)).toBe(7.5);
+        expect(Number(creates[0][0].events[0].value.amount)).toBe(0.75);
         // Read back: the event exists with that value, and the row is linked to it, by ONE commit.
         const stored = await eventsOn(page, asset.id, day, 'DIVIDEND');
         expect(stored, 'the event was created').toHaveLength(1);
-        expect(Number(stored[0].value.amount)).toBe(7.5);
+        expect(Number(stored[0].value.amount)).toBe(0.75);
         expect(stored[0].value.code).toBe('USD');
         expect(commits, 'ONE commit links the row').toHaveLength(1);
         expect(commits[0].updates).toEqual([{id: tx, asset_event_id: stored[0].id}]);
@@ -675,7 +678,8 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         const {brokerIds, assets} = await seedAccount(page, request, {brokers: 1, assets: 2});
         const [assetA, assetB] = assets;
         const day = daysAgoIso(15);
-        const [txA, txB] = await commitCreates(page, [dividendTx(brokerIds[0], assetA.id, day, '4'), dividendTx(brokerIds[0], assetB.id, day, '6')], 'commit two dividends with no event');
+        const held = daysAgoIso(40);
+        const [, , txA, txB] = await commitCreates(page, [heldTx(brokerIds[0], assetA.id, held), heldTx(brokerIds[0], assetB.id, held), dividendTx(brokerIds[0], assetA.id, day, '4'), dividendTx(brokerIds[0], assetB.id, day, '6')], 'commit ten units of each held, then two dividends with no event');
         await expectUnlinked(page, [txA, txB]);
 
         await openReconciliation(page);
@@ -688,8 +692,8 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         await expectCreateModalOpen(page, 2);
         await expect(page.getByTestId(`event-reconciliation-create-row-${txA}`)).toHaveAttribute('data-transactions', '1');
         await expect(page.getByTestId(`event-reconciliation-create-row-${txB}`)).toHaveAttribute('data-transactions', '1');
-        await expect.poll(() => lineAmount(page, txA)).toBe(4);
-        await expect.poll(() => lineAmount(page, txB)).toBe(6);
+        await expect.poll(() => lineAmount(page, txA), {message: '4 on 10 units held (PF-E1)'}).toBe(0.4);
+        await expect.poll(() => lineAmount(page, txB), {message: '6 on 10 units held (PF-E1)'}).toBe(0.6);
         // The user may change the suggestion.
         await page.getByTestId(`event-reconciliation-create-amount-${txA}`).fill('3.25');
         await expect(page.getByTestId(`event-reconciliation-create-amount-${txA}`)).toHaveValue('3.25');
@@ -712,11 +716,11 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         expect(itemB?.events).toHaveLength(1);
         expect(itemA?.events[0]).toMatchObject({date: day, type: 'DIVIDEND', value: {code: 'USD'}});
         expect(Number(itemA?.events[0].value.amount)).toBe(3.25);
-        expect(Number(itemB?.events[0].value.amount)).toBe(6);
+        expect(Number(itemB?.events[0].value.amount)).toBe(0.6);
         const storedA = await eventsOn(page, assetA.id, day, 'DIVIDEND');
         const storedB = await eventsOn(page, assetB.id, day, 'DIVIDEND');
         expect(storedA.map((event) => Number(event.value.amount))).toEqual([3.25]);
-        expect(storedB.map((event) => Number(event.value.amount))).toEqual([6]);
+        expect(storedB.map((event) => Number(event.value.amount))).toEqual([0.6]);
         expect(commits, 'ONE commit links both rows').toHaveLength(1);
         expect([...(commits[0].updates ?? [])].sort(byId)).toEqual(
             [
@@ -783,7 +787,8 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         const {brokerIds, assets} = await seedAccount(page, request, {brokers: 1, assets: 2});
         const [assetA, assetB] = assets;
         const day = daysAgoIso(15);
-        const [txA, txB] = await commitCreates(page, [dividendTx(brokerIds[0], assetA.id, day, '4'), dividendTx(brokerIds[0], assetB.id, day, '6')], 'commit two dividends with no event');
+        const held = daysAgoIso(40);
+        const [, , txA, txB] = await commitCreates(page, [heldTx(brokerIds[0], assetA.id, held), heldTx(brokerIds[0], assetB.id, held), dividendTx(brokerIds[0], assetA.id, day, '4'), dividendTx(brokerIds[0], assetB.id, day, '6')], 'commit ten units of each held, then two dividends with no event');
         await expectUnlinked(page, [txA, txB]);
 
         await openReconciliation(page);
@@ -793,8 +798,8 @@ test.describe('Event reconciliation — create the missing events (FB-19)', () =
         await setSelected(page, txB, true);
         await page.getByTestId('toolbar-action-create').click();
         await expectCreateModalOpen(page, 2);
-        await expect.poll(() => lineAmount(page, txA)).toBe(4);
-        await expect.poll(() => lineAmount(page, txB)).toBe(6);
+        await expect.poll(() => lineAmount(page, txA), {message: '4 on 10 units held (PF-E1)'}).toBe(0.4);
+        await expect.poll(() => lineAmount(page, txB), {message: '6 on 10 units held (PF-E1)'}).toBe(0.6);
 
         // Behind the dialog's back, the asset B gets the very event the dialog is about to create: a `create` refuses it (409).
         await seedEvents(page, assetB.id, [{date: day, type: 'DIVIDEND', amount: '9', notes: 'recon-behind-the-back'}]);

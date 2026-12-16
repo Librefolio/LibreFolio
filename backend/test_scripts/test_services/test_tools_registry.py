@@ -1223,11 +1223,10 @@ def test_effective_policy_only_lowers_limits_and_reserves_output_time():
 
     effective = effective_operation(declared, ToolPlatformPolicy())
 
+    assert (effective.pure, effective.deduplication) == (True, "none")  # CF-7a: kept in the process, off the wire
     assert effective.model_dump(mode="json") == {
         "operation": "inspect",
-        "pure": True,
         "deterministic": False,
-        "deduplication": "none",
         "max_parameter_bytes": 131_072,
         "max_result_bytes": 262_144,
         "queue_timeout_ms": 5_000,

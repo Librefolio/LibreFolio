@@ -90,7 +90,7 @@ def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, object]]:
         calls.append(("PortfolioService.get_report", getattr(query, "broker_ids", "?")))
 
     async def lots(self, *args, **kwargs):  # noqa: ARG001
-        calls.append(("LotsAnalysisService.get_lots_analysis", kwargs.get("broker_ids", "?")))
+        calls.append(("LotsAnalysisService.get_lots_analysis_methods", kwargs.get("broker_ids", "?")))
 
     async def sentinels(*args, **kwargs):  # noqa: ARG001
         calls.append(("resolve_date_sentinels", kwargs.get("broker_ids", "?")))
@@ -110,7 +110,7 @@ def service_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, object]]:
     from backend.app.services.risk.service import RiskService  # noqa: PLC0415
 
     monkeypatch.setattr(PortfolioService, "get_report", report)
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis", lots)
+    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", lots)
     monkeypatch.setattr(RiskService, "execute", risk)
     monkeypatch.setattr(drawdown_context, "resolve_date_sentinels", sentinels)
     monkeypatch.setattr(portfolio_broker, "default_transaction_asset_ids_loader", transacted)

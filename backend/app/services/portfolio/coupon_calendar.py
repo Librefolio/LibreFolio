@@ -50,6 +50,7 @@ from backend.app.services.financial_math.coupon_calendar import (
     collected_between,
     expected_next_12_months,
     holder_calendar,
+    linked_taxes,
     monthly_totals,
     payment_lines,
     rate_periods,
@@ -163,7 +164,7 @@ async def build_coupon_calendar(
     known = [tx for tx in scope_transactions if tx.date <= today]
     start = date_from or date.min
     held = await _held_bonds(db, known, shares=shares, start=start, today=today)
-    taxes = _linked_taxes(known, shares)
+    taxes = linked_taxes(known, shares)
     bonds, by_bond, moves_of, spans_of = held.assets, held.transactions, held.moves, held.spans
     selected = sorted(moves_of, key=lambda bond_id: (bonds[bond_id].display_name, bond_id))
     # From the first day held (PF-D44): the matching sees the coupons before «da» too; those are dropped below
@@ -256,19 +257,6 @@ async def _held_bonds(db: AsyncSession, known: Sequence[Transaction], *, shares:
         if any(span.start <= today and (span.through is None or span.through >= start) for span in spans):
             held.assets[bond_id], held.transactions[bond_id], held.moves[bond_id], held.spans[bond_id] = bonds[bond_id], txs, moves, spans
     return held
-
-
-def _linked_taxes(known: Sequence[Transaction], shares: Mapping[int, Decimal]) -> dict[int, Decimal]:
-    """The taxes linked to each income (project 66), by the income's id, at their broker's share, as a positive amount
-    to subtract."""
-    taxes: dict[int, Decimal] = {}
-    for tx in known:
-        if tx.type != TransactionType.TAX or tx.parent_transaction_id is None:
-            continue
-        movement = cash_movement_from_transaction(tx, share=shares.get(tx.broker_id, _ONE))
-        if movement is not None:
-            taxes[tx.parent_transaction_id] = taxes.get(tx.parent_transaction_id, _ZERO) - movement.native
-    return taxes
 
 
 def _incomes(

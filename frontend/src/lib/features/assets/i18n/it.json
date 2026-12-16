@@ -275,7 +275,8 @@
       },
       "inputTypePlaceholder": {
         "COINGECKO_ID": "es. bitcoin"
-      }
+      },
+      "lastUpdate": "Storico aggiornato: {date}"
     },
     "schedule": {
       "title": "Piano Interessi",
@@ -555,7 +556,8 @@
         "amount": "Importo: un numero (es. dividendo per azione, rapporto di split)",
         "optional": "Valuta e note sono facoltative e possono restare vuote:"
       }
-    }
+    },
+    "rangeChangeSince": "Variazione dal {date}"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# evento eliminato} other {# eventi eliminati}}",

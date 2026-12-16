@@ -415,17 +415,14 @@ const BROKER_PNL_HISTORY: PortfolioBrokerPnlHistory[] = BROKER_NAMES.map((broker
 
 const INCOME_HISTORY: PortfolioIncomeHistorySeries = {
     points: DATES.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)})),
-    missing_fx_pairs: [],
 };
 
 const COST_HISTORY: PortfolioCostHistorySeries = {
     points: DATES.map((date, index) => ({date, cost: eur(-(4 + index))})),
-    missing_fx_pairs: [],
 };
 
 const DEPOSIT_HISTORY: PortfolioDepositHistorySeries = {
     points: DATES.map((date, index) => ({date, deposit: eur(150 + index)})),
-    missing_fx_pairs: [],
 };
 
 const ACQUISITION_FUNDING: PortfolioAcquisitionFundingSeries = {
@@ -448,7 +445,7 @@ function withMwrr<P extends object>(props: P): P {
     let line = MWRR_LINES.get(history);
     if (!line) {
         const hasReturns = history.some((point) => point.twrr != null || point.roi != null);
-        line = hasReturns ? history.map((point, index) => ({date: point.date, annualized: null, cumulative: (index * 0.0012).toFixed(6)})) : [];
+        line = hasReturns ? history.map((point, index) => ({date: point.date, cumulative: (index * 0.0012).toFixed(6)})) : [];
         MWRR_LINES.set(history, line);
     }
     return {...props, mwrrLine: line};
@@ -493,9 +490,9 @@ function buildLadderFixture(dates: string[]): LadderFixture {
             hypothetical: true,
             points: dates.map((date, index) => ({date, through: date, open: eur(500 + index * 100), high: eur(560 + index * 100), low: eur(480 + index * 100), close: eur(540 + index * 100)})),
         },
-        incomeHistory: {points: dates.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)})), missing_fx_pairs: []},
-        costHistory: {points: dates.map((date, index) => ({date, cost: eur(-(4 + index))})), missing_fx_pairs: []},
-        depositHistory: {points: dates.map((date, index) => ({date, deposit: eur(150 + index)})), missing_fx_pairs: []},
+        incomeHistory: {points: dates.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)}))},
+        costHistory: {points: dates.map((date, index) => ({date, cost: eur(-(4 + index))}))},
+        depositHistory: {points: dates.map((date, index) => ({date, deposit: eur(150 + index)}))},
         acquisitionFunding: {points: dates.map((date, index) => ({date, from_new_capital: eur(90 + index), from_reinvested: eur(45 + index)}))},
     };
 }
@@ -587,10 +584,9 @@ const MONEY_INCOME: PortfolioIncomeHistorySeries = {
         {date: DATES[1], dividend: eur(0), interest: eur(0.2)},
         {date: DATES[2], dividend: eur(5), interest: eur(-0.3)},
     ],
-    missing_fx_pairs: [],
 };
-const MONEY_COSTS: PortfolioCostHistorySeries = {points: [{date: DATES[1], cost: eur(-4.56)}], missing_fx_pairs: []};
-const MONEY_DEPOSITS: PortfolioDepositHistorySeries = {points: [{date: DATES[2], deposit: eur(150)}], missing_fx_pairs: []};
+const MONEY_COSTS: PortfolioCostHistorySeries = {points: [{date: DATES[1], cost: eur(-4.56)}]};
+const MONEY_DEPOSITS: PortfolioDepositHistorySeries = {points: [{date: DATES[2], deposit: eur(150)}]};
 const MONEY_ACQUISITION: PortfolioAcquisitionFundingSeries = {points: [{date: DATES[0], from_new_capital: eur(90), from_reinvested: eur(0)}]};
 
 // =============================================================================
@@ -1839,6 +1835,24 @@ describe('GrowthChart synthetic-candle caption (S9)', () => {
         await fireEvent.click(getByTestId('growth-pnl-submode-income'));
         expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-income']);
         expect(queryAllByTestId(CAPTION)).toHaveLength(0);
+    });
+
+    it('reads the series: no caption on candles whose highs and lows are not synthetic, nor before the candles arrive', async () => {
+        // WHY: the caption discloses what the series says (`hypothetical`), not what the chart assumes. Catches the
+        // caption written on every candle series again, or on the empty chart while the candles are being asked.
+        const {getByTestId, queryAllByTestId, rerender} = render(GrowthChart, {props: withMwrr({history: HISTORY, pnlCandles: {...PNL_CANDLES, hypothetical: false}})});
+        await waitForFrame(FRAME.abs);
+        await fireEvent.click(getByTestId('growth-toggle-pnl'));
+        await fireEvent.click(getByTestId('growth-pnl-submode-candles'));
+        expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-candles']);
+        expect(queryAllByTestId(CAPTION), 'candles that are not synthetic carry no disclosure').toHaveLength(0);
+
+        await rerender(withMwrr({history: HISTORY, pnlCandles: null}));
+        expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-candles']);
+        expect(queryAllByTestId(CAPTION), 'no candles yet: nothing to disclose').toHaveLength(0);
+
+        await rerender(withMwrr({history: HISTORY, pnlCandles: PNL_CANDLES}));
+        expect(getByTestId(CAPTION).textContent).toBe(get(_)('dashboard.pnlCandlesHypotheticalShort'));
     });
 });
 

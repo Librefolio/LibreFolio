@@ -497,7 +497,7 @@ def test_the_catalogue_lists_every_installed_enricher_with_its_declarations(monk
     installed = bindings.installed_enrichers()
     assert set(by_code) == {plugin.code for plugin in installed}, f"every installed enricher, nothing else: {sorted(by_code)}"
     info = by_code[own]
-    assert info.name == "Lab catalogue (testing)" and info.terms == "open" and info.accepted_identifier_types == ["ISIN"], f"the lab enricher's declarations: {info}"
+    assert info.name == "Lab catalogue (testing)" and info.accepted_identifier_types == ["ISIN"], f"the lab enricher's declarations: {info}"
     assert info.voices.get(AssetType.ETF) == ["description", "geography", "ter"], f"voices per type as a sorted list: {info.voices}"
     assert set(info.default_priority) == set(AssetType), f"a degree for every AssetType: {info.default_priority}"
     assert info.default_priority[AssetType.ETF] == 7 and info.default_priority[AssetType.INDEX] is None, f"its degrees: {info.default_priority}"
@@ -506,7 +506,7 @@ def test_the_catalogue_lists_every_installed_enricher_with_its_declarations(monk
     from backend.app.services.enricher_providers.mockenrich.plugin import MockEnricher  # noqa: PLC0415 — the plugin's own declarations, read in the test body
 
     mock = by_code[MOCK_CODE]
-    assert mock.terms == "open" and mock.accepted_identifier_types == list(MockEnricher.accepted_identifier_types)
+    assert mock.accepted_identifier_types == list(MockEnricher.accepted_identifier_types)
     assert {asset_type: sorted(keys) for asset_type, keys in MockEnricher.voices.items()} == {asset_type: keys for asset_type, keys in mock.voices.items() if keys}, f"mockenrich's voices as sorted lists: {mock.voices}"
     assert mock.default_priority == dict(MockEnricher.default_priority), f"mockenrich's degrees: {mock.default_priority}"
     print_success(f"{len(by_code)} enrichers with their declarations")

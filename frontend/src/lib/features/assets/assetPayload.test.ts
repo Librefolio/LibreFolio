@@ -229,3 +229,18 @@ describe('buildProviderAssignItem', () => {
         expect(buildProviderAssignItem(7, provider)).toStrictEqual({asset_id: 7, provider_code: 'justetf', identifier: 'IE00B4L5Y983', identifier_type: 'ISIN', provider_params: null});
     });
 });
+
+describe('«Vero dal» beside the profile (PF-M2)', () => {
+    const profile = {ter: '0.0019'};
+
+    it('goes with the profile, on creation and on a patch', () => {
+        const fields = form({profile, profileSince: {ter: '2026-10-01'}});
+        expect(buildCreateItem(fields)).toMatchObject({profile, profile_since: {ter: '2026-10-01'}});
+        expect(buildPatchItem(7, fields)).toMatchObject({profile, profile_since: {ter: '2026-10-01'}});
+    });
+
+    it('is left out when empty, or with no profile to date', () => {
+        expect(buildPatchItem(7, form({profile, profileSince: {}}))).not.toHaveProperty('profile_since');
+        expect(buildPatchItem(7, form({profile: {}, profileSince: {ter: '2026-10-01'}}))).not.toHaveProperty('profile_since');
+    });
+});

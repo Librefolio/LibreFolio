@@ -45,19 +45,21 @@ class SignalError(SignalModel):
 
 
 class SignalInputCoverage(SignalModel):
+    # CF-7a: the counts the service checks (contiguous, observed, backfilled, gaps, events, last date) stay in the
+    # process and leave the wire; the chart reads the rest (`signalProblem.ts`).
     requested_points: int = Field(..., ge=0)
     available_points: int = Field(..., ge=0)
-    contiguous_points: int = Field(..., ge=0)
-    observed_points: int = Field(..., ge=0)
-    backfilled_points: int = Field(..., ge=0)
+    contiguous_points: int = Field(..., ge=0, exclude=True)
+    observed_points: int = Field(..., ge=0, exclude=True)
+    backfilled_points: int = Field(..., ge=0, exclude=True)
     missing_points: int = Field(..., ge=0)
     max_consecutive_missing_points: int = Field(0, ge=0)
-    internal_gap_count: int = Field(..., ge=0)
+    internal_gap_count: int = Field(..., ge=0, exclude=True)
     coverage_ratio: FiniteFloat = Field(..., ge=0, le=1)
     field_coverage: Dict[SignalPriceField, FiniteFloat] = Field(default_factory=dict)
-    event_type_counts: Dict[str, NonNegativeInt] = Field(default_factory=dict)
+    event_type_counts: Dict[str, NonNegativeInt] = Field(default_factory=dict, exclude=True)
     first_available_date: Optional[date] = None
-    last_available_date: Optional[date] = None
+    last_available_date: Optional[date] = Field(None, exclude=True)
 
     @model_validator(mode="after")
     def validate_coverage(self) -> SignalInputCoverage:  # noqa: C901 — flat invariant raises, no nested logic
@@ -91,14 +93,15 @@ class SignalInputCoverage(SignalModel):
 
 
 class SignalAvailability(SignalModel):
-    domain_compatible: bool
-    can_compute: bool
+    # CF-7a: the service's own flags stay in the process and leave the wire; `reason_code` says it to the reader.
+    domain_compatible: bool = Field(..., exclude=True)
+    can_compute: bool = Field(..., exclude=True)
     missing_price_fields: List[SignalPriceField] = Field(default_factory=list)
     missing_event_types: List[str] = Field(default_factory=list)
     input_coverage: SignalInputCoverage
     required_points: int = Field(..., ge=0)
-    warmup_complete: bool
-    partial_coverage_used: bool = False
+    warmup_complete: bool = Field(..., exclude=True)
+    partial_coverage_used: bool = Field(False, exclude=True)
     reason_code: Optional[SignalAvailabilityReason] = None
 
     @model_validator(mode="after")
@@ -251,10 +254,12 @@ class SignalCatalogDefinition(SignalModel):
     input_requirements: SignalInputRequirements
     output_specs: List[SignalOutputSpec] = Field(..., min_length=1)
     compatible_domains: List[SignalDomain] = Field(..., min_length=1)
-    annotation_capabilities: List[str] = Field(default_factory=list)
-    ai_description: Optional[SignalAiDescription] = None
-    ai_events: List[SignalAiEventDescription] = Field(default_factory=list)
-    ai_export_temporal_rules: List[SignalAiExportTemporalRule] = Field(default_factory=list)
+    # CF-7a: kept on the definition, off the wire. Nobody read them from the catalog: the AI Export asks the plugin class
+    # (`describe_for_ai()`, `resolve_ai_export_temporal_class()`), and the annotations check the plugin's own list.
+    annotation_capabilities: List[str] = Field(default_factory=list, exclude=True)
+    ai_description: Optional[SignalAiDescription] = Field(None, exclude=True)
+    ai_events: List[SignalAiEventDescription] = Field(default_factory=list, exclude=True)
+    ai_export_temporal_rules: List[SignalAiExportTemporalRule] = Field(default_factory=list, exclude=True)
 
     @field_validator("signal_code", mode="before")
     @classmethod
@@ -340,7 +345,7 @@ class SignalResult(SignalModel):
     annotations: List[SignalAnnotation] = Field(default_factory=list)
     warnings: List[SignalWarning] = Field(default_factory=list)
     error: Optional[SignalError] = None
-    risk_metadata: Optional[RiskResultMetadata] = None
+    risk_metadata: Optional[RiskResultMetadata] = Field(None, exclude=True)  # CF-7a: paired with data_quality in the process
     data_quality: Optional[DataQualityReport] = None
 
     @field_validator("signal_code", mode="before")

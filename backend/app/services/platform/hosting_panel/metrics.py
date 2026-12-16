@@ -30,6 +30,7 @@ from backend.app.services.platform.instance_key_check import check_instance_key
 from backend.app.services.platform.plugin_secrets_check import check_plugin_secrets
 from backend.app.services.platform.scheduler import joblog
 from backend.app.services.platform.storage_usage import folder_bytes, measure_storage
+from backend.app.utils.datetime_utils import parse_utc_instant
 
 logger = get_logger(__name__)
 
@@ -129,17 +130,6 @@ async def config_warnings(session: AsyncSession) -> list[PanelConfigWarning]:
     return [PanelConfigWarning(check_id=check.check_id, severity=check.severity) for check in checks if check.severity != "ok"]
 
 
-def _instant(value: Any) -> datetime | None:
-    """A job-log ``ts`` as an aware instant; None for anything else (a damaged line costs only itself)."""
-    if not isinstance(value, str):
-        return None
-    try:
-        when = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
-
-
 def _count(summary: Any, *names: str) -> int:
     """The sum of the integer counts ``names`` of a job's summary; what is not a count adds nothing."""
     if not isinstance(summary, dict):
@@ -158,7 +148,7 @@ def job_figures(now: datetime) -> tuple[datetime | None, int, int]:
     errors = 0
     failed = 0
     for item in joblog.read_entries():
-        when = _instant(item.get("ts"))
+        when = parse_utc_instant(item.get("ts"))  # a damaged line costs only itself
         if when is None:
             continue
         job, status = item.get("job"), item.get("status")

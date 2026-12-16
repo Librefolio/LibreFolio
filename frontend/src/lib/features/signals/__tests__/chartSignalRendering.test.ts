@@ -18,11 +18,13 @@
  *
  * ## The contract, as the cases below pin it
  *
- * 1. `fxPointToLineDataPoint(point, inverted)`: `value` is `displayFxRate(rate, inverted) ?? 0`, `missing` says that rate
- *    is null, `staleDays` is the point's backward-fill days (0 without), `date` is kept — the FX list's converter.
+ * 1. `fxPointToLineDataPoint(point, inverted)`: `value` is `displayFxRate(point, inverted) ?? 0` — the point's `rate`, or
+ *    the backend's `inverseRate` when inverted, never divided (DF-8h-7) —, `missing` says that rate is null, `staleDays`
+ *    is the point's backward-fill days (0 without), `date` is kept — the FX list's converter.
  * 2. `renderLocalSignal(config, baseData, viewMode, sources)`: the signal `signalFromConfig(config)` rebuilds, none → `[]`.
- *    - `fx-pair`: no slug, or no data from `sources.fxPairData(slug)` → `[]`; else that data, straight: the signal's own
- *      `_inverted` turns it.
+ *    - `fx-pair`: no slug, or no data from `sources.fxPairData(slug, inverted)` → `[]`; else that data as given: the
+ *      source hands the pair in the direction the signal's own `_inverted` asks (DF-8h-7: the backend's inverse, never
+ *      divided), and the signal draws it.
  *    - `asset-comparison`: `Number(assetId)` 0 or NaN, or the chart's own `sources.selfAssetId` → `[]`;
  *      `sources.comparisonTarget(id)` null or without data → `[]`; else its data, and its display name, icon, type and
  *      base point, each only when given.
@@ -104,6 +106,16 @@ const EUR_GBP: LineDataPoint[] = [
     {date: '2026-03-03', value: 0.8},
     {date: '2026-03-04', value: 0.625},
 ];
+/**
+ * EUR-GBP read the other way, as the backend's `inverse_rate` gives it (DF-8h-7). Synthetic values, not the reciprocals
+ * of the rates above: the straight rates divided, or these divided again, are told apart from these drawn as given.
+ */
+const EUR_GBP_INVERSE: LineDataPoint[] = [
+    {date: '2026-02-27', value: 2.5},
+    {date: '2026-03-02', value: 2.1},
+    {date: '2026-03-03', value: 1.3},
+    {date: '2026-03-04', value: 1.7},
+];
 /** The days of the chart EUR-GBP has a rate for. */
 const EUR_GBP_DATES = ['2026-03-02', '2026-03-03', '2026-03-04'];
 
@@ -131,7 +143,7 @@ const linear = (): SignalConfig => signalConfig('lin-1', 'linear', {annualRate: 
 /** Sources that know the pair EUR-GBP and the asset 42, and nothing else — each a spy. */
 function sourcesWith(target: ComparisonTarget | null = {data: PEER, displayName: PEER_NAME}, selfAssetId?: number | null) {
     return {
-        fxPairData: vi.fn((pairSlug: string): LineDataPoint[] | null => (pairSlug === 'EUR-GBP' ? EUR_GBP : null)),
+        fxPairData: vi.fn((pairSlug: string, inverted: boolean): LineDataPoint[] | null => (pairSlug === 'EUR-GBP' ? (inverted ? EUR_GBP_INVERSE : EUR_GBP) : null)),
         comparisonTarget: vi.fn((assetId: number): ComparisonTarget | null => (assetId === PEER_ID ? target : null)),
         ...(selfAssetId === undefined ? {} : {selfAssetId}),
     } satisfies SignalDataSources;
@@ -219,11 +231,12 @@ function backendSignals(result: BackendSignalResult, config: SignalConfig, viewM
 
 describe('fxPointToLineDataPoint: an FX store point as a chart point — its value, its gap, its staleness (rule 1)', () => {
     it('keeps the date and the rate, with no gap and no staleness', () => {
-        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, backwardFillInfo: null}, false)).toEqual({date: '2026-03-02', value: 0.5, missing: false, staleDays: 0});
+        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null}, false)).toEqual({date: '2026-03-02', value: 0.5, missing: false, staleDays: 0});
     });
 
-    it('inverted, the value is the reciprocal of the rate', () => {
-        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, backwardFillInfo: null}, true)).toEqual({date: '2026-03-02', value: 2, missing: false, staleDays: 0});
+    it('inverted, the value is the backend’s inverse, read and never divided (DF-8h-7)', () => {
+        // 1 / 0.3 in float is 3.3333333333333335: the value read is told apart from a value divided
+        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.3, inverseRate: 3.33333333333333, backwardFillInfo: null}, true)).toEqual({date: '2026-03-02', value: 3.33333333333333, missing: false, staleDays: 0});
     });
 
     it.each([
@@ -232,26 +245,26 @@ describe('fxPointToLineDataPoint: an FX store point as a chart point — its val
         {label: 'a rate of 0, which displayFxRate refuses', rate: 0, inverted: false},
         {label: 'a rate of 0, inverted', rate: 0, inverted: true},
     ])('$label is a gap: value 0, missing', ({rate, inverted}) => {
-        expect(fxPointToLineDataPoint({date: '2026-03-04', rate, backwardFillInfo: null}, inverted)).toEqual({date: '2026-03-04', value: 0, missing: true, staleDays: 0});
+        expect(fxPointToLineDataPoint({date: '2026-03-04', rate, inverseRate: rate, backwardFillInfo: null}, inverted)).toEqual({date: '2026-03-04', value: 0, missing: true, staleDays: 0});
     });
 
     it('a backward-filled rate keeps its staleness: staleDays is its days back, 0 without backward-fill info', () => {
-        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}}, false)).toEqual({date: '2026-03-02', value: 0.5, missing: false, staleDays: 3});
-        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5}, true), 'a point with no backward-fill info at all').toEqual({date: '2026-03-02', value: 2, missing: false, staleDays: 0});
+        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}}, false)).toEqual({date: '2026-03-02', value: 0.5, missing: false, staleDays: 3});
+        expect(fxPointToLineDataPoint({date: '2026-03-02', rate: 0.5, inverseRate: 2}, true), 'a point with no backward-fill info at all').toEqual({date: '2026-03-02', value: 2, missing: false, staleDays: 0});
     });
 
     it('gives the FX list’s own point in every case: displayFxRate for the value and the gap, extractDaysBack for the staleness', () => {
         const points: FxRatePoint[] = [
-            {date: '2026-03-02', rate: 0.5, backwardFillInfo: null},
-            {date: '2026-03-03', rate: 1.25, backwardFillInfo: {actualRateDate: '2026-03-01', daysBack: 2}},
-            {date: '2026-03-04', rate: null, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 5}},
-            {date: '2026-03-05', rate: 0, backwardFillInfo: null},
-            {date: '2026-03-06', rate: 0.8},
+            {date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null},
+            {date: '2026-03-03', rate: 1.25, inverseRate: 0.8, backwardFillInfo: {actualRateDate: '2026-03-01', daysBack: 2}},
+            {date: '2026-03-04', rate: null, inverseRate: null, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 5}},
+            {date: '2026-03-05', rate: 0, inverseRate: 0, backwardFillInfo: null},
+            {date: '2026-03-06', rate: 0.8, inverseRate: 1.25},
         ];
 
         for (const point of points) {
             for (const inverted of [false, true]) {
-                const rate = displayFxRate(point.rate, inverted);
+                const rate = displayFxRate(point, inverted);
                 expect(fxPointToLineDataPoint(point, inverted), `${JSON.stringify(point)}, inverted: ${inverted}`).toEqual({date: point.date, value: rate ?? 0, missing: rate === null, staleDays: extractDaysBack(point)});
             }
         }
@@ -262,23 +275,25 @@ describe('fxPointToLineDataPoint: an FX store point as a chart point — its val
 // Rule 2 — one local signal
 // ---------------------------------------------------------------------------
 
-describe('renderLocalSignal — an FX pair: the straight rates its source gives, turned by the signal’s own _inverted (rule 2)', () => {
+describe('renderLocalSignal — an FX pair: the rates its source gives in the direction the signal asks, drawn as given (rule 2)', () => {
     it('draws the rates sources.fxPairData gives for its slug, straight, on the days the chart draws', () => {
         const sources = sourcesWith();
 
         const signals = renderLocalSignal(fxPair(), CHART, 'absolute', sources);
 
-        expect(sources.fxPairData).toHaveBeenCalledWith('EUR-GBP');
+        expect(sources.fxPairData).toHaveBeenCalledWith('EUR-GBP', false);
         expect(signals.map((signal) => signal.id)).toEqual(['fx-eur-gbp']);
         expect(datesOf(signals[0])).toEqual(EUR_GBP_DATES);
         expect(valuesOf(signals[0]), 'not the straight rates of EUR-GBP').toEqual([0.5, 0.8, 0.625]);
     });
 
-    it('with the signal’s own _inverted, draws their reciprocals: the module hands the rates over straight and turns them nowhere else', () => {
-        const signals = renderLocalSignal(fxPair({_inverted: true}), CHART, 'absolute', sourcesWith());
+    it('with the signal’s own _inverted, asks its source for the pair the other way and draws that as given: nothing is divided (DF-8h-7)', () => {
+        const sources = sourcesWith();
+        const signals = renderLocalSignal(fxPair({_inverted: true}), CHART, 'absolute', sources);
 
+        expect(sources.fxPairData).toHaveBeenCalledWith('EUR-GBP', true);
         expect(datesOf(signals[0])).toEqual(EUR_GBP_DATES);
-        expect(valuesOf(signals[0]), 'not the reciprocals of 0.5, 0.8 and 0.625').toEqual([2, 1.25, 1.6]);
+        expect(valuesOf(signals[0]), 'not the inverse the source gave, as given').toEqual([2.1, 1.3, 1.7]);
     });
 
     it('in the percentage view, measures the pair from its own first rate', () => {

@@ -16,8 +16,8 @@ import {PlannerRun} from './run.svelte';
 const BUILT = {request: {}, resolved: {}, ids: {}, revision: 3, fingerprint: 'f', counts: {assets: 0, operativeBrokers: 0, buyRoutes: 0, fxPairs: 0}} as unknown as BuiltRequest;
 const SUCCESS = {status: 'success', result: {result_state: 'ready_no_op', issues: []}, metrics: {}, batch: {metrics: {}}, execution_id: 'x'};
 
-function progress(phase: string): {kind: 'progress'; correlation_id: string; phase: string; step: null; total: null; elapsed_ms: number} {
-    return {kind: 'progress', correlation_id: 'c', phase, step: null, total: null, elapsed_ms: 1};
+function progress(phase: string): {kind: 'progress'; correlation_id: string; phase: string; step: null; total: null} {
+    return {kind: 'progress', correlation_id: 'c', phase, step: null, total: null};
 }
 
 afterEach(() => {

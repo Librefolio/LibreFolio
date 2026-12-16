@@ -185,7 +185,7 @@ export async function mockProviderCompare(page: Page): Promise<ProviderCompareMo
             try {
                 const results = query.toUpperCase() === COMPARE_FUND.isin ? [searchResult()] : [];
                 if (url.pathname === SEARCH_PATH) {
-                    const body = schemas.FAProviderSearchResponse.parse({query, total_results: results.length, results, providers_queried: codes, providers_with_errors: []});
+                    const body = schemas.FAProviderSearchResponse.parse({query, results, providers_queried: codes, providers_with_errors: []});
                     await route.fulfill({json: body});
                     return;
                 }

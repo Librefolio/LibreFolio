@@ -1,25 +1,15 @@
 // @vitest-environment jsdom
 /**
- * FxDataEditorSection — what a CSV import in the opposite direction saves (K6-1), component test (Vitest + jsdom).
+ * FxDataEditorSection — the wiring of a CSV import, an edit and a delete to what the save sends (DF-8h-7), component test.
  *
- * The import modal reads a file in either direction of the pair. A file in the direction opposite to the page's is
- * turned in the browser (`1 / rate` at 15 significant digits) so the table reads like the page; the save then sent that
- * turned value as `{base, quote, rate}`, and the server, which stores a pair in alphabetical order, could turn it again.
+ * The rules of the rows (direction kept from the file, rate as decimal text, nothing divided) are pinned on the pure
+ * functions in `fxEditorRows.test.ts`. Here only what they cannot see: that the component hands the import modal's
+ * direction and its own `base`/`quote` to them, and that the items reach the endpoints.
  *
- * Contract (K6-1):
- *   - the table (and the chart preview) keep showing the turned value;
- *   - a row imported in the opposite direction and not touched afterwards is sent as the file wrote it, in the file's
- *     orientation: `{base: <page quote>, quote: <page base>, date, rate: <the number in the file>}`;
- *   - once the user edits its value, or a later import in the page's direction overwrites it, it is sent as before:
- *     `{base, quote, rate: <the value in the table>}`;
- *   - a row nobody imported is sent as before, and a rate not above 0 is still not sent.
- *
- * Driven as the user drives it: the editor's CSV import with the real modal — the header `date;USD>EUR` is what sets the
- * file's direction — then the cells and the Save button. `$lib/api` is the real one but for the rates upsert, recorded
- * and answered here: the items sent are the subject, read across every call and matched by date.
- *
- * RED (expected failure before the cure): every case where the last thing to write a row is an opposite import — the row
- * goes out turned, in the page's orientation. GUARD (green before and after): the cases a naive cure would break.
+ * Driven as the user drives it: the editor's CSV import with the real modal (the header `date;USD>EUR` sets the file's
+ * direction), the cells, a row's ⋮ menu and the Save button. `$lib/api` is the real one but for the rates upsert and
+ * delete, recorded and answered here. The toast is compared with what the catalogue says for the same key, never with a
+ * literal text.
  *
  * Registered in `scripts/test_runner/_frontend_utility.py`, `front_component_unit` (action `component-unit`).
  */
@@ -29,7 +19,7 @@ vi.hoisted(() => {
     vi.stubGlobal('navigator', {language: 'en-US', languages: ['en-US']});
 });
 
-const api = vi.hoisted(() => ({upsertRates: vi.fn()}));
+const api = vi.hoisted(() => ({upsertRates: vi.fn(), deleteRates: vi.fn()}));
 
 // Typed loosely on purpose, as in `AssetDataEditorSection.test.ts`: `typeof import('$lib/api')` makes the checker expand
 // the whole generated client type past its instantiation budget.
@@ -40,39 +30,34 @@ vi.mock('$lib/api', async (importOriginal) => {
         zodiosApi: {
             ...(actual.zodiosApi as object),
             upsert_rates_endpoint_api_v1_fx_currencies_rate_post: api.upsertRates,
+            delete_rates_endpoint_api_v1_fx_currencies_rate_delete: api.deleteRates,
         },
     };
 });
 
+import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {_ as t} from '$lib/i18n';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import FxDataEditorSection from './FxDataEditorSection.svelte';
 
-/** The stored days of the pair, and a day the pair does not have yet. */
+/** A stored day of the pair, and one it does not have yet. */
 const STORED = '2024-06-10';
-const STORED_TOO = '2024-06-11';
 const NEW = '2024-06-12';
-const NEW_TOO = '2024-06-13';
-const NEW_THREE = '2024-06-14';
-
-/** The stored rate of both stored days, as the page reads it. */
-const STORED_RATE = 1.08;
-
-/** 1 / 3 at 15 significant digits: what the table shows for a 3 read in the opposite direction. */
-const INVERSE_OF_3 = '0.333333333333333';
-
-/** A rate item of the body the save sends. */
-type SentRate = {base: string; quote: string; date: string; rate: unknown};
 
 type Page = {base: string; quote: string};
 const EUR_USD: Page = {base: 'EUR', quote: 'USD'};
 const USD_EUR: Page = {base: 'USD', quote: 'EUR'};
 
+/** A rate item of the body the save sends. */
+type SentRate = {base: string; quote: string; date: string; rate: unknown};
+
+/** The stored point is kept alphabetically (EUR → USD 1.25); `inverseRate` is the backend's USD → EUR. */
 function mount({base, quote}: Page = EUR_USD) {
     const onsave = vi.fn();
-    const onpendingchange = vi.fn();
-    const chartData = [STORED, STORED_TOO].map((date) => ({date, rate: STORED_RATE}));
-    const {container} = render(FxDataEditorSection, {props: {base, quote, chartData, onsave, onpendingchange}});
-    return {onsave, onpendingchange, container};
+    const chartData = [{date: STORED, rate: 1.25, inverseRate: 0.8, backwardFillInfo: null}];
+    const {container} = render(FxDataEditorSection, {props: {base, quote, chartData, onsave}});
+    return {onsave, container};
 }
 
 /** The rate field of the row of `date`. */
@@ -82,9 +67,15 @@ function rateInput(container: HTMLElement, date: string): HTMLInputElement {
     return input;
 }
 
-/** The rows are drawn. */
+/** What the row of `date` reads: its rate and the direction it is written in. */
+function shown(container: HTMLElement, date: string): [string, string] {
+    const direction = container.querySelector(`tr[data-row-id="${date}"] td[data-column-id="direction"]`);
+    return [rateInput(container, date).value, direction?.textContent?.trim() ?? ''];
+}
+
+/** The stored row is drawn. */
 async function ready(container: HTMLElement) {
-    await waitFor(() => expect(rateInput(container, STORED).value, 'premise: the stored row is rendered').toBe(String(STORED_RATE)));
+    await waitFor(() => expect(rateInput(container, STORED).value).not.toBe(''));
 }
 
 /** Import `lines` (`[date, rate]`) through the editor's CSV import, the file reading `from>to`. */
@@ -108,26 +99,18 @@ async function editRate(container: HTMLElement, date: string, value: string) {
     await waitFor(() => expect(rateInput(container, date).value).toBe(value));
 }
 
-/** Click Save once it is enabled, wait for the save to finish (`onsave`), and answer the items sent, by date. */
-async function save(onsave: ReturnType<typeof vi.fn>): Promise<Record<string, SentRate>> {
+/** Click Save once it is enabled, and wait for the save to finish (`onsave`). */
+async function save(onsave: ReturnType<typeof vi.fn>) {
     const button = screen.getByTestId('fx-editor-save-btn');
     await waitFor(() => expect(button).toBeEnabled());
     await fireEvent.click(button);
     await waitFor(() => expect(onsave).toHaveBeenCalledTimes(1));
+}
+
+/** The items the save upserted, by date. */
+function sentRates(): Record<string, SentRate> {
     const items = api.upsertRates.mock.calls.flatMap((call) => call[0] as SentRate[]);
-    const byDate = Object.fromEntries(items.map((item) => [item.date, item]));
-    expect(Object.keys(byDate), 'no date is sent twice').toHaveLength(items.length);
-    return byDate;
-}
-
-/** The item of a row sent in the page's orientation. */
-function asPage(page: Page, date: string, rate: number): SentRate {
-    return {base: page.base, quote: page.quote, date, rate};
-}
-
-/** The item of a row sent in the orientation opposite to the page's: the file's. */
-function asFile(page: Page, date: string, rate: number): SentRate {
-    return {base: page.quote, quote: page.base, date, rate};
+    return Object.fromEntries(items.map((item) => [item.date, item]));
 }
 
 beforeAll(async () => {
@@ -135,156 +118,84 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-    globalThis.localStorage?.clear();
+    toasts.clear();
     api.upsertRates.mockReset();
-    api.upsertRates.mockImplementation(async (items: SentRate[]) => ({
-        results: items.map((item) => ({success: true, action: 'inserted', rate: item.rate, date: item.date, base: item.base, quote: item.quote})),
-        success_count: items.length,
-        errors: [],
-        rejected: [],
-    }));
+    api.upsertRates.mockImplementation(async (items: SentRate[]) => ({results: items, rejected: []}));
+    api.deleteRates.mockReset();
+    api.deleteRates.mockResolvedValue({results: [], total_deleted: 1});
 });
 
-describe('FxDataEditorSection — an import in the opposite direction is saved as the file wrote it (K6-1)', () => {
-    it.each<[string, Page]>([
-        ['EUR → USD', EUR_USD],
-        ['USD → EUR', USD_EUR],
-    ])('RED, page %s: a new day and a stored day are shown turned, and sent as written in the file’s orientation', async (_label, page) => {
-        const {onsave, onpendingchange, container} = mount(page);
-        await ready(container);
-
-        await importCsv(page.quote, page.base, [
-            [STORED, '3'],
-            [NEW, '0.8'],
-        ]);
-
-        // GUARD inside the case: the table and the chart preview read like the page.
-        await waitFor(() => expect(rateInput(container, STORED).value).toBe(INVERSE_OF_3));
-        expect(rateInput(container, NEW).value).toBe('1.25');
-        const preview = onpendingchange.mock.calls.at(-1)?.[0] as {data: Array<{date: string; value: number}>};
-        expect(preview.data).toEqual([
-            {date: STORED, value: Number(INVERSE_OF_3)},
-            {date: NEW, value: 1.25},
-        ]);
-
-        expect(await save(onsave)).toStrictEqual({
-            [STORED]: asFile(page, STORED, 3),
-            [NEW]: asFile(page, NEW, 0.8),
-        });
-    });
-
-    it('RED: an import in the page’s direction then one in the opposite direction on the same days — the last one is sent, as written', async () => {
-        const {onsave, container} = mount();
-        await ready(container);
-
-        await importCsv('EUR', 'USD', [
-            [STORED, '1.1'],
-            [NEW, '1.2'],
-        ]);
-        await importCsv('USD', 'EUR', [
-            [STORED, '3'],
-            [NEW, '0.8'],
-        ]);
-        await waitFor(() => expect(rateInput(container, NEW).value).toBe('1.25'));
-
-        expect(await save(onsave)).toStrictEqual({
-            [STORED]: asFile(EUR_USD, STORED, 3),
-            [NEW]: asFile(EUR_USD, NEW, 0.8),
-        });
-    });
-
-    it('RED: in one save, the untouched imported row is sent as written and a stored row edited by hand in the page’s orientation', async () => {
-        const {onsave, container} = mount();
-        await ready(container);
-
-        await importCsv('USD', 'EUR', [[NEW, '3']]);
-        await editRate(container, STORED_TOO, '1.5');
-
-        expect(await save(onsave)).toStrictEqual({
-            [STORED_TOO]: asPage(EUR_USD, STORED_TOO, 1.5),
-            [NEW]: asFile(EUR_USD, NEW, 3),
-        });
-    });
-});
-
-describe('FxDataEditorSection — a row the user or a later import wrote again is sent as the table reads (K6-1)', () => {
-    it('GUARD: imported in the opposite direction then edited — the typed value, in the page’s orientation (a new day and a stored day)', async () => {
+describe('FxDataEditorSection — what a save sends (DF-8h-7)', () => {
+    it('a file written the other way: the rows show the file’s rate and direction, and leave with that pair and rate', async () => {
         const {onsave, container} = mount();
         await ready(container);
 
         await importCsv('USD', 'EUR', [
             [STORED, '3'],
-            [NEW, '0.8'],
+            [NEW, '0.85'],
         ]);
-        await waitFor(() => expect(rateInput(container, NEW).value).toBe('1.25'));
+        await waitFor(() => expect(shown(container, STORED)).toEqual(['3', 'USD → EUR']));
+        expect(shown(container, NEW)).toEqual(['0.85', 'USD → EUR']);
+        await save(onsave);
+
+        expect(sentRates()).toStrictEqual({
+            [STORED]: {base: 'USD', quote: 'EUR', date: STORED, rate: '3'},
+            [NEW]: {base: 'USD', quote: 'EUR', date: NEW, rate: '0.85'},
+        });
+    });
+
+    it('a file written the page’s way, on an inverted page: the stored row reads the backend’s inverse, the imported ones leave as USD → EUR', async () => {
+        const {onsave, container} = mount(USD_EUR);
+        await ready(container);
+        expect(shown(container, STORED)).toEqual(['0.8', 'USD → EUR']);
+
+        await importCsv('USD', 'EUR', [
+            [STORED, '0.9'],
+            [NEW, '0.85'],
+        ]);
+        await save(onsave);
+
+        expect(sentRates()).toStrictEqual({
+            [STORED]: {base: 'USD', quote: 'EUR', date: STORED, rate: '0.9'},
+            [NEW]: {base: 'USD', quote: 'EUR', date: NEW, rate: '0.85'},
+        });
+    });
+
+    it('imported the other way then edited by hand: the typed rate leaves in the direction the row still shows', async () => {
+        const {onsave, container} = mount();
+        await ready(container);
+
+        await importCsv('USD', 'EUR', [
+            [STORED, '3'],
+            [NEW, '0.85'],
+        ]);
+        await waitFor(() => expect(shown(container, NEW)).toEqual(['0.85', 'USD → EUR']));
         await editRate(container, STORED, '1.5');
         await editRate(container, NEW, '1.75');
+        expect(shown(container, NEW)).toEqual(['1.75', 'USD → EUR']);
+        await save(onsave);
 
-        expect(await save(onsave)).toStrictEqual({
-            [STORED]: asPage(EUR_USD, STORED, 1.5),
-            [NEW]: asPage(EUR_USD, NEW, 1.75),
+        expect(sentRates()).toStrictEqual({
+            [STORED]: {base: 'USD', quote: 'EUR', date: STORED, rate: '1.5'},
+            [NEW]: {base: 'USD', quote: 'EUR', date: NEW, rate: '1.75'},
         });
     });
 
-    it('GUARD: imported in the opposite direction, then again in the page’s direction — the second file’s value, in the page’s orientation', async () => {
-        const {onsave, container} = mount();
+    it('a deleted row: the pair is deleted alphabetically, and the toast counts it as deleted', async () => {
+        const {onsave, container} = mount(USD_EUR);
         await ready(container);
 
-        await importCsv('USD', 'EUR', [
-            [STORED, '3'],
-            [NEW, '0.8'],
-        ]);
-        await importCsv('EUR', 'USD', [
-            [STORED, '1.1'],
-            [NEW, '1.2'],
-        ]);
-        await waitFor(() => expect(rateInput(container, NEW).value).toBe('1.2'));
+        const kebab = screen.getByTestId(`row-actions-${STORED}`);
+        // jsdom measures every box as zero, and an anchored menu closes itself on a zero box: give the ⋮ a real one.
+        kebab.getBoundingClientRect = () => ({x: 10, y: 10, left: 10, top: 10, right: 30, bottom: 30, width: 20, height: 20, toJSON: () => ({})});
+        await fireEvent.click(kebab);
+        await fireEvent.click(screen.getByTestId('context-menu-action-delete'));
+        await save(onsave);
 
-        expect(await save(onsave)).toStrictEqual({
-            [STORED]: asPage(EUR_USD, STORED, 1.1),
-            [NEW]: asPage(EUR_USD, NEW, 1.2),
-        });
-    });
-
-    it('GUARD: imported in the opposite direction, cancelled, then the same number typed by hand — a typed value, in the page’s orientation', async () => {
-        const {onsave, container} = mount();
-        await ready(container);
-
-        await importCsv('USD', 'EUR', [[STORED, '0.8']]);
-        await waitFor(() => expect(rateInput(container, STORED).value).toBe('1.25'));
-        await fireEvent.click(screen.getByTestId('fx-editor-cancel-btn'));
-        await ready(container);
-        await editRate(container, STORED, '1.25');
-
-        expect(await save(onsave)).toStrictEqual({[STORED]: asPage(EUR_USD, STORED, 1.25)});
-    });
-
-    it('GUARD: an import in the page’s direction is sent as written, in the page’s orientation', async () => {
-        const {onsave, container} = mount();
-        await ready(container);
-
-        await importCsv('EUR', 'USD', [
-            [STORED, '3'],
-            [NEW, '0.8'],
-        ]);
-
-        expect(await save(onsave)).toStrictEqual({
-            [STORED]: asPage(EUR_USD, STORED, 3),
-            [NEW]: asPage(EUR_USD, NEW, 0.8),
-        });
-    });
-
-    it('GUARD: a rate not above 0 in an opposite-direction file is not sent', async () => {
-        const {onsave, container} = mount();
-        await ready(container);
-
-        await importCsv('USD', 'EUR', [
-            [NEW, '0'],
-            [NEW_TOO, '-0.5'],
-            [NEW_THREE, '0.8'],
-        ]);
-
-        // What the sound row carries is the RED cases' subject; here only which dates go out.
-        expect(Object.keys(await save(onsave))).toEqual([NEW_THREE]);
+        expect(api.upsertRates).not.toHaveBeenCalled();
+        expect(api.deleteRates.mock.calls).toStrictEqual([[[{from: 'EUR', to: 'USD', date_range: {start: STORED}}]]]);
+        const translate = get(t);
+        const deleted = translate('dataEditor.counter.deleted', {values: {n: 1}});
+        expect(toasts.items.map(({variant, message}) => ({variant, message}))).toEqual([{variant: 'success', message: translate('fxDetail.savedSummary', {values: {details: deleted}})}]);
     });
 });

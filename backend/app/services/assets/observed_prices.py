@@ -28,7 +28,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
-from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,6 +38,7 @@ from backend.app.schemas.prices import AssetBackwardFillInfo
 from backend.app.services.financial_math.fx_rates import fx_days_back
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.stretch_conversion import rate_not_found_error
+from backend.app.utils.datetime_utils import days_through
 
 #: How many distinct conversion errors a series keeps (the day-by-day pass capped its list at the same number).
 MAX_CONVERSION_ERRORS = 10
@@ -276,7 +276,7 @@ async def observe(session: AsyncSession, asset_id: int, rows: Sequence[PriceHist
     first = start if seed is not None else (inside[0].date if inside else None)
     if first is None or first > end:
         return ObservedPrices(asset_id=asset_id, start=start, end=end, target_currency=target, first_point_date=None, observation_dates=(), native_currency=None, errors=(), _days=())
-    days = [first + timedelta(days=offset) for offset in range((end - first).days + 1)]
+    days = days_through(first, end)
     resolved, errors = await resolve_days(session, ordered, days, target)
     return ObservedPrices(
         asset_id=asset_id,

@@ -14,7 +14,6 @@ import httpx
 import pytest
 
 from backend.app.config import get_settings
-from backend.app.schemas.signals.preview import SignalPreviewResponse
 from backend.test_scripts.test_server_helper import _TestingServerManager
 
 settings = get_settings()
@@ -81,14 +80,20 @@ async def test_signal_preview_computes_backend_indicator(test_server):
             timeout=TIMEOUT,
         )
     assert response.status_code == 200
-    payload = SignalPreviewResponse.model_validate(response.json())
-    assert len(payload.signals) == 1
-    result = payload.signals[0]
-    assert result.instance_id == "sma-1"
-    assert result.signal_code == "SMA"
+    # CF-7a: read as JSON, not re-validated as the model, whose service facts stay in the process and left the wire.
+    payload = response.json()
+    assert len(payload["signals"]) == 1
+    result = payload["signals"][0]
+    assert result["instance_id"] == "sma-1"
+    assert result["signal_code"] == "SMA"
     # After the 5-point warm-up the SMA produces a value series.
-    assert result.series
-    assert any(point.value is not None for point in result.series[0].points)
+    assert result["series"]
+    assert any(point["value"] is not None for point in result["series"][0]["points"])
+    assert "risk_metadata" not in result
+    assert not {"domain_compatible", "can_compute", "warmup_complete", "partial_coverage_used"} & set(result["availability"])
+    assert not {"contiguous_points", "observed_points", "backfilled_points", "internal_gap_count", "event_type_counts", "last_available_date"} & set(result["availability"]["input_coverage"])
+    assert "loaded_points" not in result["warmup"]
+    assert not {"stabilization_points", "normalized_tolerance", "full_history"} & set(result["warmup"]["requirement"])
 
 
 @pytest.mark.asyncio
@@ -105,9 +110,9 @@ async def test_signal_preview_fx_domain_computes(test_server):
             timeout=TIMEOUT,
         )
     assert response.status_code == 200
-    payload = SignalPreviewResponse.model_validate(response.json())
-    assert len(payload.signals) == 1
-    assert payload.signals[0].signal_code == "EMA"
+    payload = response.json()
+    assert len(payload["signals"]) == 1
+    assert payload["signals"][0]["signal_code"] == "EMA"
 
 
 @pytest.mark.asyncio
@@ -120,8 +125,7 @@ async def test_signal_preview_empty_signals_returns_empty(test_server):
             timeout=TIMEOUT,
         )
     assert response.status_code == 200
-    payload = SignalPreviewResponse.model_validate(response.json())
-    assert payload.signals == []
+    assert response.json()["signals"] == []
 
 
 @pytest.mark.asyncio
@@ -138,5 +142,4 @@ async def test_signal_preview_no_points_returns_empty(test_server):
             timeout=TIMEOUT,
         )
     assert response.status_code == 200
-    payload = SignalPreviewResponse.model_validate(response.json())
-    assert payload.signals == []
+    assert response.json()["signals"] == []

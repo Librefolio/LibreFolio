@@ -33,6 +33,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Cupones en el perfil de un bono**: la tarjeta «Cupones» muestra el próximo cupón (su día y los días que faltan), la regla del título, un gráfico del tipo y de los cupones y la tabla de los días de pago por 100 de nominal, desde el inicio del periodo de la página hasta el vencimiento. Un clic en un cupón del gráfico elige su fila, y un clic en una fila elige su cupón; sin datos suficientes, la tarjeta dice qué falta y abre «Editar los datos».
 - **Clasificación en el tiempo**: la tarjeta Clasificación tiene un panel «Versiones en el tiempo», y un selector «‹ datos al … ›» sustituye al desplegable para pasar de una versión a otra.
+- **«Cierto desde» y «Corregir» en el perfil del activo**: un valor escrito a mano en «Editar los datos» puede decir desde qué día es cierto (no posterior a hoy), y el historial y la cartera lo leen desde ese día. En el historial de un dato, el menú de una fila tiene «Corregir», que cambia su valor o su día; una fila leída de una fuente queda como está, y la corrección se escribe a su lado, ese día. Una fuente que repite un valor escrito a mano se anota «Confirmado por …».
+- **La historia de un dato sobre un eje del tiempo**: la ventana que abre el reloj empieza ahora con un carril, una franja por cada periodo en que un valor fue cierto, con el valor escrito dentro, y una marca en el día desde el que es cierto, del color de quien lo escribió. El periodo de la página queda sombreado. Un clic en una fila de la tabla lleva la línea a ese día, y un clic en una marca elige su fila.
 
 #### 📉 Análisis de riesgos
 
@@ -81,6 +83,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Una recompensa (staking, airdrop) ahora puede tener impuestos y comisiones vinculados, como un dividendo: van adonde va el ingreso de la recompensa — los lotes mantenidos el día anterior, o el lote propio de la recompensa si no hay ninguno; con las recompensas fusionadas en los lotes, los lotes que tomaron sus unidades.
 
+#### 📦 Activos: lista, búsqueda y edición
+
+- Formulario del activo, sección del proveedor: la etiqueta ahora dice «Historial actualizado: …», con la fecha y la hora de la última lectura del proveedor.
+
 #### 💱 Tipos de cambio
 
 - Se puede guardar un tipo de cambio manual muy pequeño (hasta 1E-100); antes se rechazaba todo lo inferior a 1E-10. Tras la actualización, la primera sincronización reescribe una vez los tipos guardados que tenían más de 10 decimales; al restaurar una copia más antigua, los totales de control pueden haber cambiado.
@@ -95,10 +101,12 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - El recuadro de eventos en un gráfico lista todos los eventos del día, con el importe por N unidades.
 - Los gráficos y el selector de eventos usan los mismos emojis de eventos que el resto de la aplicación.
+- Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
 
 #### 🗂️ Archivos y almacenamiento
 
 - El filtro Bróker de la página Archivos muestra cada bróker con el mismo color que el resto de la aplicación.
+- La tabla de precios pierde su columna de cierre ajustado: ninguna fuente la rellenaba y nada la leía. La base de datos se actualiza sola en el primer arranque.
 
 #### 🐳 Docker, copias de seguridad y documentación
 
@@ -143,7 +151,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Planes de inversión programados: una tasa con más de dos decimales ya no se redondea en cada guardado.
 - Activos: al este de Greenwich, los precios de las ventanas de activos llegan ahora hasta tu propio día.
-- La lista de Activos conserva su búsqueda y sus filtros cuando vuelves de una página de detalle y tras recargar.
+- La lista de Activos conserva su búsqueda y sus filtros cuando vuelves de una página de detalle y tras recargar, incluso si abres un activo justo después de escribir o mientras la página aún se está cargando.
 - **Página del activo**: abrir otro activo ahora cierra el editor de datos. Antes, las filas editadas o marcadas para borrar y aún sin guardar se quedaban allí, y guardar las aplicaba al activo recién abierto; cambiar a otro activo mientras se está guardando ya no escribe los eventos de ese guardado en el nuevo activo.
 - Activos: la insignia Transacciones en la página de un activo, la columna «Tx» y los «N tx» de las tarjetas ahora cuentan solo las transacciones de los brókeres que puedes ver, no las de otros usuarios.
 
@@ -164,6 +172,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🤖 Exportación IA
 
 - Exportación IA: la cuota de un total cero se indica como no disponible, un rendimiento agregado se omite si falta un bróker, y los saldos en divisas son exactos.
+- Exportación IA: quien no posee ningún bróker ve, antes del clic, qué opciones requieren un bróker propio y por qué; esas opciones siguen en la lista, desactivadas.
 
 #### 📈 Gráficos
 
@@ -205,6 +214,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - `PortfolioHolding` (informe de la cartera): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` y `price_change_1d` ya no existen.
 - `PortfolioReportMetadata` (informe de la cartera): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` ya no existen.
 - Procedencia del Yield on Cost (informe de la cartera): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` y `YieldOnCostFxProvenance.requested_date` ya no existen.
+- `POST /api/v1/portfolio/lots/analysis` rechaza `CUSTODY_HISTORY`, `PRICE_HISTORY` y `PERFORMANCE_HISTORY` con un 422, y su respuesta ya no tiene `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` da cada fila de custodia en `lot_events`; `MARKET_PRICE_HISTORY` da la línea de precio del activo.
+- API de activos: los campos que ninguna pantalla lee ya no están: `FAEnricherInfo.terms`; en `FAProfileChange`, `previous_user_id` y `user_id`; `FAProfileForgetResult.deleted_count`; en `FAProviderInfo`, `supports_meaningful_volume` y `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (el evento SSE `done` lo conserva); en `FAPricePoint`, `original_open`, `original_high` y `original_low`; en `FAAssetMergeResponse`, `source_asset_id` y `target_asset_id`.
 
 ## [1.4.0] - 2026-12-14
 

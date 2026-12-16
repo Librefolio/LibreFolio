@@ -40,14 +40,11 @@ function change(id: number, fields: Partial<ProfileChange> = {}): ProfileChange 
         previous: '0.0012',
         has_previous: true,
         source: 'justetf',
-        user_id: null,
         user_name: null,
         user_avatar_url: null,
         read_on: '2026-11-08',
         source_date: null,
-        created_at: '2026-11-08T10:00:00Z',
         previous_source: 'justetf',
-        previous_user_id: null,
         previous_user_name: null,
         previous_read_on: '2026-11-01',
         previous_source_date: null,
@@ -55,12 +52,12 @@ function change(id: number, fields: Partial<ProfileChange> = {}): ProfileChange 
     } as ProfileChange;
 }
 
-const ROWS = [change(11, {previous_source: 'user', previous_user_name: 'anna'}), change(10, {source: 'user', user_id: 3, user_name: 'anna', value: '0.0012', previous: '0.0014'}), change(9, {has_previous: false, previous: null, previous_source: null})];
+const ROWS = [change(11, {previous_source: 'user', previous_user_name: 'anna'}), change(10, {source: 'user', user_name: 'anna', value: '0.0012', previous: '0.0014'}), change(9, {has_previous: false, previous: null, previous_source: null})];
 
 function mount(props: Record<string, unknown> = {}) {
     const onforget = vi.fn(async () => undefined);
     const onpage = vi.fn();
-    render(ProfileChangesTable, {props: {rows: ROWS, voices: VOICES, total: ROWS.length, page: 0, sources: {justetf: {name: 'justETF', icon: '/justetf.png'}, yahoo: {name: 'Yahoo Finance', icon: null}}, showVoice: true, onforget, onpage, storageKey: 'test-profile-changes', ...props}});
+    render(ProfileChangesTable, {props: {rows: ROWS, voices: VOICES, total: ROWS.length, page: 0, pageSize: 20, sources: {justetf: {name: 'justETF', icon: '/justetf.png'}, yahoo: {name: 'Yahoo Finance', icon: null}}, showVoice: true, onforget, onpage, storageKey: 'test-profile-changes', ...props}});
     return {onforget, onpage};
 }
 
@@ -226,9 +223,16 @@ describe('ProfileChangesTable', () => {
         expect(onpage).toHaveBeenCalledWith(0);
     });
 
+    it('reads the page size the server answers (CF-2): the range and the last page follow it', () => {
+        mount({total: 45, page: 1, pageSize: 10});
+        const pager = screen.getByTestId('profile-changes-pager');
+        expect(pager).toHaveAttribute('data-from', '11');
+        expect(pager).toHaveAttribute('data-to', '13');
+    });
+
     it('drops the selection when another page comes: «Dimentica» never reaches rows no longer shown', async () => {
         const onforget = vi.fn(async () => undefined);
-        const props = {rows: ROWS, voices: VOICES, total: 45, page: 0, sources: {}, showVoice: true, onforget, onpage: vi.fn(), storageKey: 'test-profile-changes'};
+        const props = {rows: ROWS, voices: VOICES, total: 45, page: 0, pageSize: 20, sources: {}, showVoice: true, onforget, onpage: vi.fn(), storageKey: 'test-profile-changes'};
         const {rerender} = render(ProfileChangesTable, {props});
         await fireEvent.click(screen.getByTestId('dt-row-checkbox-11'));
         expect(await screen.findByTestId('toolbar-action-forget')).toBeInTheDocument();

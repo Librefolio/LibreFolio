@@ -88,20 +88,46 @@ def _profile_problems(profile: Optional[dict]) -> list[tuple[str, str]]:
     return problems
 
 
-def _profile_issues(index: int, asset_id: int, profile: Optional[dict]) -> list[FAAssetPatchIssue]:
-    """The ``profileValueInvalid`` issues of one patch item: one per voice of its ``profile`` the catalogue refuses."""
-    return [FAAssetPatchIssue(asset_id=asset_id, index=index, code=FAAssetPatchCode.PROFILE_VALUE_INVALID, message=f"Profile voice '{key}' of asset {asset_id}: {reason}", params={"voice": key}, field=f"profile.{key}") for key, reason in _profile_problems(profile)]
+def _since_problems(profile: Optional[dict], since: Optional[dict[str, date]], today: date) -> list[tuple[str, str]]:
+    """``(voice, reason)`` for every day of ``profile_since`` the profile cannot take (PF-M1); empty when every one fits.
+
+    ``no_value``: the voice is not in ``profile``; ``from_source``: its value is an enricher's (a source's row has no day of
+    its own); ``future``: the day is after ``today``, the scheduler's calendar (the one the store judges on)."""
+    problems: list[tuple[str, str]] = []
+    for key, day in (since or {}).items():
+        if key not in (profile or {}):
+            problems.append((key, "no_value"))
+        elif _is_from((profile or {})[key]):
+            problems.append((key, "from_source"))
+        elif day > today:
+            problems.append((key, "future"))
+    return problems
 
 
-async def _create_profile_writes(item: FAAssetCreateItem, user_id: Optional[int]) -> list[ProfileWrite]:
+def _profile_issues(index: int, asset_id: int, profile: Optional[dict], since: Optional[dict[str, date]] = None, today: Optional[date] = None) -> list[FAAssetPatchIssue]:
+    """The issues of one patch item's profile: ``profileValueInvalid`` per voice of ``profile`` the catalogue refuses,
+    ``profileSinceInvalid`` per day of ``profile_since`` it cannot take (``today``: the scheduler's, needed with a day)."""
+    issues = [FAAssetPatchIssue(asset_id=asset_id, index=index, code=FAAssetPatchCode.PROFILE_VALUE_INVALID, message=f"Profile voice '{key}' of asset {asset_id}: {reason}", params={"voice": key}, field=f"profile.{key}") for key, reason in _profile_problems(profile)]
+    if since:
+        assert today is not None, "a day «true from» is judged on the scheduler's today"
+        issues.extend(
+            FAAssetPatchIssue(asset_id=asset_id, index=index, code=FAAssetPatchCode.PROFILE_SINCE_INVALID, message=f"Profile voice '{key}' of asset {asset_id}: the day it is true from is refused ({reason})", params={"voice": key, "reason": reason}, field=f"profile_since.{key}")
+            for key, reason in _since_problems(profile, since, today)
+        )
+    return issues
+
+
+async def _create_profile_writes(item: FAAssetCreateItem, user_id: Optional[int], today: Optional[date] = None) -> list[ProfileWrite]:
     """The profile writes of one created asset: its ``profile``'s, the ``{"from": …}`` ones taken from the item's
     enrichers. Every value is checked here, before the asset is added: a refused value never leaves an asset written
-    half (``ValueError``)."""
+    half (``ValueError``). ``today`` (the scheduler's) judges the days of ``profile_since``."""
     config = {code: binding.model_dump() for code, binding in (item.enrichers or {}).items()}
     taken, refused, _ = await _take_sources(item.profile, config)
-    if problems := _profile_problems(item.profile) + refused:
+    problems = _profile_problems(item.profile) + refused
+    problems += [(f"since.{key}", reason) for key, reason in _since_problems(item.profile, item.profile_since, today)] if item.profile_since and today is not None else []
+    if problems:
         raise ValueError("; ".join(f"profile.{key}: {reason}" for key, reason in problems))
-    return _profile_writes(item.profile, user_id, taken)
+    return _profile_writes(item.profile, user_id, taken, item.profile_since)
 
 
 async def _write_created_profile(session: AsyncSession, asset_id: int, writes: list[ProfileWrite], item: FAAssetCreateItem, today: Optional[date]) -> None:
@@ -112,10 +138,11 @@ async def _write_created_profile(session: AsyncSession, asset_id: int, writes: l
         await save_config(session, asset_id, {code: binding.model_dump() for code, binding in item.enrichers.items()})
 
 
-def _profile_writes(profile: Optional[dict], user_id: Optional[int], taken: Optional[dict[str, _SourceTaken]] = None) -> list[ProfileWrite]:
-    """The writes of one item's ``profile``: a value by hand in the user's name; a value taken from an enricher
-    (``{"from": …}``) in the enricher's name, also with the value of now (``force_source``)."""
+def _profile_writes(profile: Optional[dict], user_id: Optional[int], taken: Optional[dict[str, _SourceTaken]] = None, since: Optional[dict[str, date]] = None) -> list[ProfileWrite]:
+    """The writes of one item's ``profile``: a value by hand in the user's name, on the day ``since`` says it is true from
+    (PF-M1; today when it says none); a value taken from an enricher (``{"from": …}``) in the enricher's name, also with
+    the value of now (``force_source``)."""
     profile = profile or {}
-    by_hand = [ProfileWrite(key=key, value=value, source=USER_SOURCE, user_id=user_id) for key, value in profile.items() if not _is_from(value)]
+    by_hand = [ProfileWrite(key=key, value=value, source=USER_SOURCE, user_id=user_id, since=(since or {}).get(key)) for key, value in profile.items() if not _is_from(value)]
     from_sources = [ProfileWrite(key=key, value=source.value, source=source.code, source_date=source.source_date, force_source=True) for key, source in (taken or {}).items()]
     return by_hand + from_sources

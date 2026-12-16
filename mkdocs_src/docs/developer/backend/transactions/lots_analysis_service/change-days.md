@@ -1,8 +1,7 @@
 # 📆 Change Days {: #change-days }
 
-The seven daily builders — `build_value_history()`, `build_return_history()`, `build_price_history()`,
-`build_market_price_history()`, `build_broker_wac_history()`, `build_cumulative_wac_history()` and
-`build_performance_history()` — run only on the **change days**: the days on which one of their series can change
+The daily builders — `build_value_history()`, `build_return_history()`, `build_market_price_history()`,
+`build_broker_wac_history()` and `build_cumulative_wac_history()` — run only on the **change days**: the days on which one of their series can change
 (`financial_math/lots/change_days.py`). Between two change days every figure repeats, so the answer is a list of
 steps, and its cost follows the changes, not the age of the book.
 
@@ -84,10 +83,9 @@ Only days of `days` count: an event after `actual_to` (a late transfer leg) or b
 **Event dates.** `analysis_event_dates(*, transactions, engine_results, prefixes, withheld, average_cost_lines)` gathers
 the dates on which an input other than the mark changes:
 
-- the dates of the rows: the scope's (as read at its edge), the late transfer legs, the performance re-run's, the
-  income and the FEE / TAX rows;
-- from the engine result, and from the re-run's when `PERFORMANCE_HISTORY` re-runs the engine over every broker the
-  user can see: the lot openings, the starts and ends of the fragments, the closures, the classified events;
+- the dates of the rows: the scope's (as read at its edge), the late transfer legs, the income and the FEE / TAX
+  rows;
+- from the engine result: the lot openings, the starts and ends of the fragments, the closures, the classified events;
 - the dates of the cumulative income, fee and tax prefixes (`income_prefix_by_lot`, `fees_prefix_by_lot`,
   `taxes_prefix_by_lot`);
 - the dates a pool becomes unknown from (`WithheldEconomics.income_from`, `fees_from`, `taxes_from`; see
@@ -96,10 +94,11 @@ the dates on which an input other than the mark changes:
 
 The rows and the engine give overlapping dates; both are read, so a date one of them derives on its own is never missed.
 
-**The day after.** The TWRR's first value is on the day after the first NAV snapshot (`calculate_twrr_series()` has no
-point on the first snapshot). A closed lot's price line stops on the day after its last closure
-(`build_price_history()` emits up to the closure date). Without that day the step would carry the row before it. A day
-that is a change day only as the day after another brings no day after of its own.
+**The day after.** Every change day brings the day after it, for a series that changes on the day after one of its
+inputs: a TWRR's first value is on the day after the first NAV snapshot (`calculate_twrr_series()` has no point on the
+first snapshot), as `build_performance_history()` reads it. Without that day the step would carry the row before it. A
+day after on which nothing changes merges into the step before it, and a day that is a change day only as the day after
+another brings no day after of its own.
 
 ---
 

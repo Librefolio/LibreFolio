@@ -208,6 +208,10 @@ export interface EditableDateCell {
     value: string | null;
     /** Callback with the date chosen, or null when the field is cleared */
     onchange: (newValue: string | null) => void;
+    /** The field's test id, for a table with two date columns; default `cell-editable-date`. */
+    testId?: string;
+    /** The field's accessible name: the column's head does not name it. */
+    ariaLabel?: string;
 }
 
 /**

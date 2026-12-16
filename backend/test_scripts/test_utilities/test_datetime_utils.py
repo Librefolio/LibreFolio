@@ -101,6 +101,48 @@ def test_parse_iso_date_accepts_string_and_date():
 
 
 # ============================================================================
+# TESTS: parse_utc_instant (D0-bis H2-17: one tolerant reader of a stored ISO instant)
+# ============================================================================
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("2001-02-03T04:05:06+00:00", datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)),
+        ("2001-02-03T04:05:06Z", datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)),
+        ("2001-02-03T06:05:06+02:00", datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)),
+        ("2001-02-03T04:05:06", datetime(2001, 2, 3, 4, 5, 6, tzinfo=UTC)),
+    ],
+    ids=["utc", "z-suffix", "offset-converted", "naive-read-as-utc"],
+)
+def test_parse_utc_instant_answers_the_instant_in_utc(text: str, expected: datetime):
+    """An instant with no zone is read as UTC, the zone the backend writes; an offset is converted to UTC."""
+    moment = datetime_utils.parse_utc_instant(text)
+    assert moment == expected
+    assert moment.utcoffset() == timedelta(0) and moment.tzinfo is UTC
+
+
+@pytest.mark.parametrize("value", [None, "", "yesterday", 5, b"2001-02-03", "0001-01-01T00:00:00+01:00"], ids=["none", "empty", "not-a-date", "a-number", "bytes", "before-year-one-in-utc"])
+def test_parse_utc_instant_of_anything_else_is_none(value: object):
+    """A probe whose failure is the answer: never raises."""
+    assert datetime_utils.parse_utc_instant(value) is None
+
+
+# ============================================================================
+# TESTS: days_through (D0-bis H2-18: every day from one date through another)
+# ============================================================================
+
+
+def test_days_through_lists_every_day_both_ends_included():
+    assert datetime_utils.days_through(date(2024, 2, 27), date(2024, 3, 1)) == [date(2024, 2, 27), date(2024, 2, 28), date(2024, 2, 29), date(2024, 3, 1)]
+    assert datetime_utils.days_through(date(2024, 1, 5), date(2024, 1, 5)) == [date(2024, 1, 5)]
+
+
+def test_days_through_an_end_before_the_start_is_empty():
+    assert datetime_utils.days_through(date(2024, 1, 5), date(2024, 1, 4)) == []
+
+
+# ============================================================================
 # TESTS: months_before (78 L8a: the 12-month window of the AI Export risk evidence)
 # ============================================================================
 

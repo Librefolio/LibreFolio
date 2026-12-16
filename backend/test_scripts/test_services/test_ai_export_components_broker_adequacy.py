@@ -47,7 +47,7 @@ from backend.app.services.ai_export.components import broker_concentration_conte
 from backend.app.services.ai_export.components.broker_concentration_context import ConcentrationComparisonStatus
 from backend.app.services.ai_export.components.broker_cost_efficiency import BrokerCostEfficiencyAccessError, FeeStatus, TradeActivityRecord
 from backend.app.services.ai_export.components.catalog import build_component_registry
-from backend.app.services.ai_export.components.payloads.portfolio_broker import AllocationSlice, map_allocation_slice
+from backend.app.services.ai_export.components.payloads.portfolio_broker import ALLOCATION_DIMENSION_SEMANTICS, AllocationSlice, map_allocation_slice
 from backend.app.services.ai_export.components.registry import ComponentRegistry
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import BuildContext, RequiredComponentBuildError, ResourceLoadError, build_bucket_plan_for_scope
@@ -289,7 +289,8 @@ class TestConcentrationContext:
         assert [slice_["name"] for slice_ in payload["allocation_by_type"]] == ["ETF", "Stock"]
         assert payload["allocation_by_sector"][0]["name"] == "Tech"
         assert payload["allocation_by_geography"][0]["name"] == "US"
-        assert payload["allocation_dimension_semantics"].startswith("Asset type, sector, and geography")
+        # R7 (EX-B3): the one sentence of the allocation dimensions, shared with portfolio.allocations_cash.
+        assert payload["allocation_dimension_semantics"] == ALLOCATION_DIMENSION_SEMANTICS
         assert payload["currency_allocation_semantics"].endswith("broker cash fields.")
         assert payload["concentration_semantics"].endswith("Cash is included in the denominator but is not itself an HHI term.")
         # HHI = 60^2 + 40^2 = 5200; largest = 60 - reconciles with broker.allocation_concentration.
