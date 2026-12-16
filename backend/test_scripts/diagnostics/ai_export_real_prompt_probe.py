@@ -2104,7 +2104,7 @@ def _asset_candidates(connection: sqlite3.Connection, broker_ids: Sequence[int])
             GROUP BY asset_id
         ),
         latest_prices AS (
-            SELECT ph.asset_id, COALESCE(ph.adjusted_close, ph.close) AS latest_close
+            SELECT ph.asset_id, ph.close AS latest_close
             FROM price_history AS ph
             JOIN histories ON histories.asset_id = ph.asset_id AND histories.history_end = ph.date
         )
