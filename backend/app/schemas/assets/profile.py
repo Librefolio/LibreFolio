@@ -31,11 +31,12 @@ from datetime import date as date_type
 from enum import StrEnum
 from typing import Any, Dict, List, Optional
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.db.models import AssetType
 from backend.app.schemas.assets.enrichers import FAEnricherBinding
-from backend.app.schemas.common import BaseBulkDeleteResponse, BaseDeleteResult, DateRangeModel, MinStartDateRangeModel, StepSpan, StrictModel
+from backend.app.schemas.common import BaseBulkDeleteResponse, BaseBulkResponse, BaseDeleteResult, DateRangeModel, MinStartDateRangeModel, StepSpan, StrictModel
+from backend.app.utils.json_utils import ensure_json_safe
 
 
 class ProfileShape(StrEnum):
@@ -309,3 +310,46 @@ class FAProfileForgetResult(BaseDeleteResult):
 
 class FAProfileForgetResponse(BaseBulkDeleteResponse[FAProfileForgetResult]):
     """``DELETE /assets/profile``: all or nothing over the whole request."""
+
+
+class FAProfileCorrectItem(StrictModel):
+    """One row of ``PATCH /assets/profile`` («Correggi»): the row to correct, what changes in it, and ``as_of`` of the read
+    the page shows.
+
+    ``value`` (absent: unchanged; ``null``: empty on purpose) and ``since`` (the day the value is true from, not in the
+    future) are each optional, but at least one is given. A row by hand is corrected in place; a row of a source is never
+    touched, a row by hand is written the same day instead (PF-D3)."""
+
+    asset_id: int
+    update_id: int
+    value: Any = Field(None, description="The new value (stored or raw form); null: empty on purpose; absent: the row's value is kept")
+    since: Optional[date_type] = Field(None, description="The day the value is true from; absent: the row's own day")
+    as_of: datetime = Field(..., description="The as_of of the profile read the page shows; a row written after it is not corrected")
+
+    @field_validator("value", mode="before")
+    @classmethod
+    def value_json_safe(cls, v: Any) -> Any:
+        """Free-form JSON (H-32): no number that is not finite, anywhere inside; the error names the path, never the value."""
+        return ensure_json_safe(v, "value")
+
+    @model_validator(mode="after")
+    def something_to_correct(self) -> FAProfileCorrectItem:
+        if "value" not in self.model_fields_set and self.since is None:
+            raise ValueError("a correction changes the value, the day it is true from, or both")
+        return self
+
+
+class FAProfileCorrectResult(StrictModel):
+    """The row of a correction: where the value is now. ``row_id`` differs from ``update_id`` when the row was written
+    again (a new day) or a row by hand was written beside a source's."""
+
+    asset_id: int
+    success: bool = True
+    update_id: int = Field(..., description="The row asked to be corrected")
+    row_id: int = Field(..., description="The row the corrected value is in now")
+    read_on: date = Field(..., description="The day it is true from")
+    source: str = Field(..., description="Always user: a corrected value is written by hand")
+
+
+class FAProfileCorrectResponse(BaseBulkResponse[FAProfileCorrectResult]):
+    """``PATCH /assets/profile``: all or nothing over the whole request."""

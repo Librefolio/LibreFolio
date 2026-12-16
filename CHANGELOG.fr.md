@@ -33,6 +33,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Coupons dans le profil d'une obligation** : la carte « Coupons » montre le prochain coupon (son jour et les jours qui restent), la règle du titre, un graphique du taux et des coupons et le tableau des jours de paiement pour 100 de nominal, du début de la période de la page à l'échéance. Un clic sur un coupon du graphique choisit sa ligne, et un clic sur une ligne choisit son coupon ; sans assez de données, la carte dit ce qui manque et ouvre « Modifier les données ».
 - **Classification dans le temps** : la carte Classification a un panneau « Versions dans le temps », et un sélecteur « ‹ données au … › » remplace la liste déroulante pour passer d'une version à l'autre.
+- **« Vrai depuis » et « Corriger » dans le profil de l'actif** : une valeur saisie à la main dans « Modifier les données » peut dire à partir de quel jour elle est vraie (pas au-delà d'aujourd'hui), et l'historique comme le portefeuille la lisent depuis ce jour. Dans l'historique d'une donnée, le menu d'une ligne a « Corriger », qui change sa valeur ou son jour ; une ligne lue d'une source reste telle quelle, et la correction est écrite à côté, ce jour-là. Une source qui répète une valeur saisie à la main est notée « Confirmé par … ».
+- **L’historique d’une donnée sur un axe du temps** : la fenêtre ouverte par l’horloge commence désormais par une ligne, avec une bande pour chaque période où une valeur a été vraie, la valeur écrite dedans, et un repère au jour depuis lequel elle est vraie, de la couleur de qui l’a saisie. La période de la page est ombrée. Un clic sur une ligne du tableau amène le trait à ce jour, un clic sur un repère choisit sa ligne.
 
 #### 📉 Analyse des risques
 

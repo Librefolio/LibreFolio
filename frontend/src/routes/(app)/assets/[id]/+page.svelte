@@ -2670,6 +2670,7 @@
                 assetId={data.assetId}
                 assetName={assetInfo.display_name}
                 voiceKey={profileHistoryKey}
+                period={{start: dateStart, end: dateEnd, all: activePreset === 'MAX'}}
                 refreshKey={profileRefreshKey}
                 onchanged={() => {
                     invalidateAssetProfile(data.assetId);

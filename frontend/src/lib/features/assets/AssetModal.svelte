@@ -28,7 +28,7 @@
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
     import {userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
-    import {profilePatch, type PendingChanges} from './profile/profileEditState';
+    import {profilePatch, profileSince, type PendingChanges} from './profile/profileEditState';
     import {todayIso} from '$lib/utils/dateOnly';
     import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
     import {createAssetComparison, suggestionHint, type QuoteBaseHint} from './modal/assetModalComparison.svelte';
@@ -939,6 +939,7 @@
 
     /** The form's values, as the save requests are built from them (./assetPayload.ts). */
     function formFields(): AssetFormFields {
+        const profileChanges = withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig);
         return {
             displayName,
             currency,
@@ -950,7 +951,8 @@
             userUrl: providerUserUrl,
             identifierRows,
             enrichers: $state.snapshot(assetProfile.enrichersConfig),
-            profile: profilePatch(withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig)),
+            profile: profilePatch(profileChanges),
+            profileSince: profileSince(profileChanges),
         };
     }
 
