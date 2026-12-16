@@ -10,6 +10,8 @@ Un **enrichisseur** est une source qui lit le profil d'un actif depuis un site w
 | ESMA (FIRDS) | Tout instrument négocié sur un marché européen, depuis le registre officiel de l'Autorité européenne des marchés financiers : le LEI de l'émetteur et la forme juridique ; pour une obligation, son échéance, le type de coupon, un coupon fixe et l'existence ou non d'une garantie d'État ; pour un fonds, sa politique d'accumulation ou de distribution. Il intervient après les autres sources, en complétant ce qu'elles laissent vide |
 | [CoinGecko](../../providers/coingecko.md#profile) | Cryptomonnaies uniquement : description, site web, date de création (le jour du premier bloc), capitalisation boursière, catégories. Il nécessite la clé API CoinGecko de l'instance |
 
+Les données restent celles des sources, soumises à leurs conditions d'utilisation : LibreFolio les lit pour l'usage personnel des utilisateurs de l'instance.
+
 Un actif peut avoir plusieurs enrichisseurs, **dans l'ordre** : l'ordre est leur priorité. Pour chaque élément, la valeur fournie par le premier enrichisseur de la liste qui en donne une l'emporte ; si cette source ne répond pas, l'élément passe au suivant.
 
 ```mermaid
