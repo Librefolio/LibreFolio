@@ -51,14 +51,11 @@ function change(id: number) {
         previous: null,
         has_previous: false,
         source: 'justetf',
-        user_id: null,
         user_name: null,
         user_avatar_url: null,
         read_on: '2026-11-08',
         source_date: null,
-        created_at: '2026-11-08T10:00:00Z',
         previous_source: null,
-        previous_user_id: null,
         previous_user_name: null,
         previous_read_on: null,
         previous_source_date: null,
@@ -142,6 +139,15 @@ describe('ProfileChangesPanel', () => {
         await waitFor(() => expect(readAssetProfile).toHaveBeenCalledTimes(2));
         expect(notify.mock.calls.at(-1)?.[0]).toMatchObject({name: 'asset.profile.changes.refused', detail: {asset_id: 7, reason: 'newer'}});
         expect(onchanged).toHaveBeenCalledTimes(1);
+    });
+
+    it('pages with the size of the server’s answer (CF-2)', async () => {
+        const answer = page([11, 10], 7);
+        answer.changes.page_size = 2;
+        readAssetProfile.mockResolvedValue(answer);
+        mount();
+        await fireEvent.click(screen.getByTestId('profile-changes-toggle'));
+        await waitFor(() => expect(screen.getByTestId('profile-changes-pager')).toHaveAttribute('data-to', '2'));
     });
 
     it('falls back to the page before when a forget empties the last one', async () => {

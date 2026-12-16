@@ -1,9 +1,11 @@
 /**
- * Shared scaffolding for the risk E2E specs.
+ * Shared scaffolding for the risk E2E specs: the engine's answers.
  *
- * Extracted verbatim from `risk-analysis.spec.ts` when that 817-line file was
- * split into one helper module and three specs with three different owners.
- * Nothing here changed shape in the move: the bodies are the originals.
+ * One stub for every spec that mocks the risk engine — `risk-analysis.spec.ts`, `risk-asset-detail.spec.ts`,
+ * `asset-picker-readable.spec.ts` and `press-no-select.spec.ts` — so a payload field added for one test reaches them
+ * all. Two copies drifted once: a field added here never reached the Dashboard's tests, which read their own copy.
+ * What a single spec needs beside the engine's answers (the eligibility engine, a held price poll) stays in that spec,
+ * since each installs its own routes for those.
  *
  * ⚠️ `resultFor` encodes the SHAPE OF THE RISK PAYLOAD. When the backend
  * changes that shape — the underwater series and histogram bins (K1), the
@@ -11,8 +13,8 @@
  * keep passing while serving a payload the backend no longer produces, and a
  * stale mock does not fail: it reassures.
  *
- * ⚠️ This module is ADDITIVE for its owner: `risk-asset-detail.spec.ts` imports it,
- * so whatever it imports may be extended, never removed and never renamed without moving it too.
+ * ⚠️ This module is ADDITIVE for the specs that import it: whatever they import may be extended, never removed and
+ * never renamed without moving it too.
  */
 import {expect, type Locator, type Page} from '../fixtures/playwright';
 
@@ -35,11 +37,174 @@ export interface RiskRequest {
     analytics: RiskAnalyticRequest[];
 }
 
+/** What a test asks of the engine's answers; every option is opt-in, and absent leaves the payload as it is. */
 export interface RiskMockOptions {
     unavailableVar?: boolean;
+    /**
+     * Shapes the *portfolio* historical replay the way the engine answers when the
+     * window's edges leave holdings out (D372). Since 24/09 the engine excludes on
+     * its own every holding whose quotes do not cover the window, so there is no
+     * longer a question for the reader to answer — only a block to read:
+     *
+     *  - `'partial'`: a late listing (holding 1, 0.6 of the value) and a holding
+     *    with no price in the window (holding 3, 0.05) are left out, carried as cash
+     *    at zero return, and together they hold more than half of the value — so
+     *    the answer carries the strong warning, the two exclusion warnings, and the
+     *    common period that brings the late listing back. Asked again from the
+     *    late listing's first quote, the replay gets it back, as the engine would.
+     *  - `'nothingLeft'`: both holdings are left out (1 starting late, 2 with no
+     *    price in the window), so the engine refuses with `insufficient_history`
+     *    and lists who and why in the error's details.
+     *
+     * The stories are told inside the replay stub (`resultFor`, `case 'stress'`).
+     * Opt-in, and the asset scope is never touched: with it absent the replay
+     * answers exactly as it always has, so every other test is unmoved.
+     */
+    replayExclusions?: 'partial' | 'nothingLeft';
+    /**
+     * Answers the simulation with `unavailable`, the way a busy worker, a
+     * timeout or a series too short does.
+     *
+     * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
+     * forbids an `unavailable` result from carrying an output, so this is not
+     * an unlikely corner: it is the **only** shape that branch can take. Every
+     * step of L4 renders on `{#if output}`, so before the level disclosed its
+     * health the reader got a blank panel with no cause — and no fixture in
+     * this suite had ever produced the state that reveals it. Opt-in, so every
+     * other test is unmoved.
+     */
+    unavailableSimulation?: boolean;
+    /**
+     * Warnings to hang on every result carrying one of these analytic codes.
+     *
+     * The wave already ships exactly one warning — `correlation` answers
+     * `partial` with `E2E partial fixture` — and for as long as no level
+     * rendered correlation, nothing in the four-level panel ever had a reason
+     * to display. The suite was green over a surface it never reached. L2 has
+     * rendered the heatmap since, so that one warning is now routed rather than
+     * dropped; this option exists to put sentences on the *other* levels.
+     *
+     * Keyed by code rather than by instance on purpose: `historical_var` is
+     * asked twice in one wave, so one entry here puts the *same sentence* on two
+     * results — which is the only way to exercise the deduplication, and the
+     * reason `ResultReason` carries `occurrences` at all.
+     *
+     * Opt-in, like `replayExclusions` above: with it absent
+     * `withInjectedWarnings` hands the result straight back, so every other
+     * test's payload is unchanged down to the byte.
+     */
+    analyticWarnings?: Record<string, Array<{code: string; message: string}>>;
+    /**
+     * Turns every result carrying one of these analytic codes into an outright
+     * failure, with the given code.
+     *
+     * The twin of `analyticWarnings`, and it exists for the same reason: the
+     * fixture answers **every** code the panel asks for, so no level in this
+     * suite has ever rendered a failure. A level that computed nothing looked
+     * identical to one whose analytic does not support the scope, and said so
+     * in a sentence that blamed the reader's data.
+     *
+     * The code travels rather than a sentence, because that is the real
+     * asymmetry: a warning arrives as backend prose shown verbatim, an error
+     * arrives as an identifier the UI has to word itself. Asserting on the
+     * wording is therefore asserting on the i18n catalogue — which is the point
+     * of the unknown-code case, where the only correct behaviour is to *not*
+     * render `risk.errors.<code>`.
+     *
+     * Opt-in: absent, `withInjectedError` hands the result straight back.
+     */
+    analyticErrors?: Record<string, string>;
+    /**
+     * Gives the results carrying one of these instance ids the status named here.
+     *
+     * Keyed by instance, unlike every sibling above, because one code now answers
+     * for two levels: `historical_kpi` travels in both waves — the historical one
+     * is L1's (`base-historical-historical_kpi`), the current composition's is the
+     * one L3 draws (`base-current_composition-historical_kpi`). An option keyed by
+     * code would degrade both at once, and a test asking *under which level* a
+     * measurement is disclosed could not tell the two claims apart.
+     *
+     * Each status keeps a shape that
+     * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
+     * accepts. `partial` keeps the output the stub answered with — a partial
+     * measurement is still drawn, which is what makes it partial rather than
+     * missing — and `unavailable` drops it (`output: null`) and carries an
+     * `error` whose code is a real `RiskErrorCode` member: Zodios validates the
+     * response, and an invented code would fail the whole wave instead of this
+     * one result.
+     *
+     * Opt-in: absent, `withInjectedStatus` hands the result straight back.
+     */
+    instanceStatus?: Record<string, 'partial' | 'unavailable'>;
+    /**
+     * Puts this `excluded_weight` on both outputs of today's composition that
+     * publish one: `risk_contribution` (L2) and `asset_risk_return` (L3).
+     *
+     * Both, because in one `current_composition` wave the two plugins read the
+     * same `context.excluded_weight`, as they read the same `cash_weight` (see the
+     * `asset_risk_return` branch of `resultFor`): one without the other would model
+     * a payload the backend cannot emit, and teach L2 and L3 two portfolios under
+     * one date.
+     *
+     * A part of the stub's `cash_weight` (0.05), never an addition to it: the
+     * backend's residual, `max(0, 1 − Σ usable weights)`, already holds every
+     * holding left without a series, and the items are only the usable ones — so
+     * they keep summing to 0.95 and the value given here must not exceed 0.05.
+     * What is left of the residual is true cash.
+     *
+     * What it does NOT model: a real exclusion also brings an `assets_excluded`
+     * warning and a `partial` status (and names the holding in
+     * `metadata.excluded_assets`, which this stub always sends empty). They are
+     * left out because the test that uses this option reads the weight alone.
+     *
+     * Opt-in, and absent means ABSENT: without it neither output carries an
+     * `excluded_weight` key at all, byte for byte the payload of every other test.
+     * The L3 scatter test relies on that absence to prove that the in-app Zod
+     * default fills the field with 0, so this option never writes a 0 of its own.
+     */
+    excludedWeight?: number;
+    /**
+     * Puts the concentration pair — `effective_number_of_assets` and
+     * `diversification_ratio` — on the `risk_contribution` output, so L2 draws the
+     * three cards a real answer gives it instead of the uncovered card alone.
+     *
+     * It exists for a measurement of layout. L2's cards sit in a `RiskCardGrid`,
+     * `repeat(auto-fit, minmax(min(17rem, 100%), 1fr))`, and `auto-fit` collapses
+     * the empty tracks: a lone card stretches across the whole level — some 900 px
+     * on the desktop project — where no caption is long enough to be cut. With the
+     * pair, the row holds three cards of some 300 px, near the grid's 17rem floor: the
+     * width a reader with real data sees, and the only one at which "cut or wrapped"
+     * is a question.
+     *
+     * Invented figures, like the rest of the branch, and read by no assertion; the
+     * backend constrains both to be strictly positive, and that is all L2 checks
+     * before drawing the two cards. 1.87 is the inverse Herfindahl of the stub's two
+     * weights (0.6 and 0.35) re-taken over their own sum, as the backend computes it
+     * since RN-15 (it was 2.07, cash in the denominator); 1.15 is a ratio above one,
+     * which a long-only pair that is not perfectly correlated has.
+     *
+     * Opt-in, and absent means ABSENT: without it the output carries neither key,
+     * byte for byte the payload of every other test.
+     */
+    concentration?: boolean;
+    /**
+     * Answers `comparison` as Risk's k6 answers it (06/10/2026): with `items`, one per holding the
+     * comparison could measure against the benchmark, carrying that holding's beta and correlation,
+     * beside the portfolio's own pair (`STUB_HOLDING_RELATIVES`).
+     *
+     * Holding 1 is on the list. Holding 2 is left off it, as the backend leaves off a holding with no
+     * prepared series or fewer than two pairs: its beta and correlation were measured and could not be,
+     * so its cells are the dash that explains itself — the case the list exists to tell apart from an
+     * answer that predates it. And the benchmark itself is never an item, held or not.
+     *
+     * Opt-in, and absent means ABSENT: without it the output carries no `items` key — an answer from
+     * before k6, which the contract still allows, since the field is optional — byte for byte the
+     * payload of every other test.
+     */
+    holdingRelatives?: boolean;
 }
 
-const CATALOG = {
+export const CATALOG = {
     items: [
         // `current_composition` is advertised so the E2E exercises L3's *primary*
         // branch. The card falls back to the historical KPI when the backend does not
@@ -152,6 +317,8 @@ function metadata(request: RiskRequest, analytic: RiskAnalyticRequest) {
         scope_reference: request.scope.kind === 'portfolio' ? (brokerIds ? `portfolio:${brokerIds.join(',')}` : 'portfolio:all') : request.scope.kind,
         ...(brokerIds ? {broker_ids: brokerIds} : {}),
         ...(request.scope.kind === 'portfolio' ? {composition_as_of: request.date_range.end ?? request.date_range.start} : {}),
+        // The rate a request states, echoed as the engine echoes it: the line of the risk/return chart starts there.
+        ...(typeof analytic.parameters?.risk_free_annual_rate === 'number' ? {risk_free: {annual_rate: analytic.parameters.risk_free_annual_rate, source: 'analytic_param', currency: request.target_currency}} : {}),
         method: analytic.analytic_code,
         params: analytic.parameters ?? {},
         mode: request.mode,
@@ -190,43 +357,54 @@ function matrixAssetIds(request: RiskRequest): number[] {
 }
 
 /**
- * The RN-14 fields «How does it move?» (RN-18) reads, the same numbers as the Dashboard stub of
- * `risk-analysis.spec.ts` so the two mocks tell one story. Kept consistent with the rest of each output: the best day
- * (+3.4%) lies inside the window the underwater series spans, the rally climbs from the max-drawdown trough
- * (2023-12-03) to the current peak (2024-02-05), 64 calendar days, and the average drawdown is the mean of the six
- * underwater points below.
+ * How the stub's 0.05 residual splits, on both current-composition outputs, so the two cannot disagree.
+ *
+ * `held_cash_weight` is what the backend publishes as `cash_weight − excluded_weight`, so it follows the share a test
+ * asked for. `excluded_weight` itself is added only then (`excludedWeight`): with the option absent the key is not
+ * there, not even as a 0, and the generated schema's default is what fills it in the app.
  */
-const MOVE_KPI_FIELDS = {
-    best_realization: 0.034,
-    best_realization_date: '2024-01-15',
-    positive_observation_share: 0.55,
-    mean_positive_return: 0.0072,
-    mean_negative_return: -0.0081,
-    longest_positive_run_observations: 6,
-    longest_positive_run_start_date: '2024-01-08',
-    longest_positive_run_end_date: '2024-01-15',
-    omega_ratio: 1.34,
-    downside_deviation: 0.097,
-    extreme_day_ratio: 1.8,
-};
-const MOVE_BEST_MONTH = {compounded_return: 0.087, start_date: '2024-01-05', end_date: '2024-02-04'};
-const MOVE_UNDERWATER = [
-    {date: '2023-11-14', drawdown: 0},
-    {date: '2023-11-21', drawdown: -0.052},
-    {date: '2023-12-03', drawdown: -0.087},
-    {date: '2024-01-10', drawdown: -0.031},
-    {date: '2024-02-05', drawdown: 0},
-    {date: '2024-03-18', drawdown: -0.032},
-];
-const MOVE_DRAWDOWN_FIELDS = {
-    largest_rally: 0.112,
-    largest_rally_start_date: '2023-12-03',
-    largest_rally_end_date: '2024-02-05',
-    largest_rally_duration_days: 64,
-    average_drawdown: -0.034,
-};
+function residualFields(options: RiskMockOptions): {excluded_weight?: number; held_cash_weight: number} {
+    if (options.excludedWeight === undefined) return {held_cash_weight: 0.05};
+    return {excluded_weight: options.excludedWeight, held_cash_weight: 0.05 - options.excludedWeight};
+}
 
-function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options: RiskMockOptions): Record<string, unknown> {
+/**
+ * The concentration pair of the `risk_contribution` output, only when a test asked for
+ * it (`concentration`). Spread like `residualFields`: with the option absent no
+ * key is added, so the payload every other test reads is unchanged.
+ */
+function concentrationFields(options: RiskMockOptions): {effective_number_of_assets?: number; diversification_ratio?: number; volatility_reduction?: number; diversification_ceiling?: number} {
+    // 1.87, what the backend gives these two items since RN-15: the weights 0.6 and 0.35 re-taken over their own sum,
+    // cash out — 1 / (0.632² + 0.368²). It can no longer exceed the two positions, as the old 2.07 did.
+    // The backend's reading of 1.15 on two positions: 1 − 1/1.15, and √2.
+    return options.concentration ? {effective_number_of_assets: 1.87, diversification_ratio: 1.15, volatility_reduction: 0.1304, diversification_ceiling: 1.4142} : {};
+}
+
+/** One `comparison` item as Risk's k6 sends it: a holding's beta and correlation, each optional, as the contract declares them. */
+interface StubComparisonItem {
+    asset_id: number;
+    beta?: number | null;
+    correlation?: number | null;
+}
+
+/**
+ * The holdings `comparison` measured, when a test asks for them (`holdingRelatives`): holding 1 alone, with
+ * a beta and a correlation of its own. ⚠️ INVENTED, like the rest of this stub, and apart from the
+ * portfolio's own pair (0.91 and 0.62), so a cell that read the wrong one shows it. Holding 2, the stub's
+ * other holding, is left off on purpose: see `holdingRelatives`.
+ */
+const STUB_HOLDING_RELATIVES: readonly StubComparisonItem[] = [{asset_id: 1, beta: 1.07, correlation: 0.74}];
+
+/**
+ * The `items` of the `comparison` output, only when a test asked for them (`holdingRelatives`). Spread like
+ * `residualFields`: with the option absent no key is added. The benchmark is never one of its own
+ * items, so a held one is left off whatever the list holds.
+ */
+function holdingRelativesField(comparisonAssetId: number, options: RiskMockOptions): {items?: StubComparisonItem[]} {
+    return options.holdingRelatives ? {items: STUB_HOLDING_RELATIVES.filter((item) => item.asset_id !== comparisonAssetId)} : {};
+}
+
+export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options: RiskMockOptions): Record<string, unknown> {
     const base = {
         instance_id: analytic.instance_id,
         analytic_code: analytic.analytic_code,
@@ -247,6 +425,18 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
         };
     }
 
+    if (analytic.analytic_code === 'simulation' && options.unavailableSimulation) {
+        return {
+            ...base,
+            status: 'unavailable',
+            output: null,
+            error: {
+                code: 'insufficient_history',
+                message: 'E2E unavailable simulation fixture',
+            },
+        };
+    }
+
     switch (analytic.analytic_code) {
         case 'historical_kpi':
             return {
@@ -259,7 +449,38 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     max_drawdown_duration_days: 19,
                     sharpe: 1.21,
                     sortino: 1.68,
-                    ...MOVE_KPI_FIELDS,
+                    // The four acquired measures. Signs follow the schema's own
+                    // declared convention — drawdowns and returns negative,
+                    // dispersions non-negative — so a fixture with a positive
+                    // `worst_realization` would teach the panel a shape the
+                    // backend forbids, and the validator enforces
+                    // `max_drawdown <= CDaR <= DaR <= 0`: −0,087 ≤ −0,079 ≤ −0,071 ≤ 0.
+                    //
+                    // ⚠️ The confidence is deliberately 90% and NOT 95%. It is a
+                    // parameter the backend publishes, not a constant, and the
+                    // panel must read the field rather than assume the usual
+                    // value. A fixture at 95% would let a hard-coded "95%" pass
+                    // forever; at 90% that shortcut fails the moment it is taken.
+                    worst_realization: -0.038,
+                    worst_realization_date: '2023-11-21',
+                    drawdown_at_risk: -0.071,
+                    conditional_drawdown_at_risk: -0.079,
+                    drawdown_confidence_level: 0.9,
+                    ulcer_index: 0.041,
+                    // RN-14, the positive twins «How does it move?» (RN-18) reads, on every scope. The best day +3.4% lies in bin 6 (0.02 ≤ 0.034 < 0.04), the bar the green tail
+                    // paints; the streak and the best day sit inside the rally below, which climbs from the
+                    // max-drawdown trough to the current peak.
+                    best_realization: 0.034,
+                    best_realization_date: '2024-01-15',
+                    positive_observation_share: 0.55,
+                    mean_positive_return: 0.0072,
+                    mean_negative_return: -0.0081,
+                    longest_positive_run_observations: 6,
+                    longest_positive_run_start_date: '2024-01-08',
+                    longest_positive_run_end_date: '2024-01-15',
+                    omega_ratio: 1.34,
+                    downside_deviation: 0.097,
+                    extreme_day_ratio: 1.8,
                 },
             };
         case 'correlation': {
@@ -292,17 +513,107 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     kind: 'contribution',
                     portfolio_volatility: 0.13,
                     cash_weight: 0.05,
+                    ...residualFields(options),
+                    ...concentrationFields(options),
                     items: [
-                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65},
-                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35},
+                        {asset_id: 1, weight: 0.6, percentage_contribution: 0.65, divergence: 0.05},
+                        {asset_id: 2, weight: 0.35, percentage_contribution: 0.35, divergence: 0},
+                    ],
+                },
+            };
+        case 'asset_risk_return':
+            // One asset answers its own pair at weight 1 (RN-17); a portfolio answers ids 1 and 2 with the weights
+            // and cash share the `risk_contribution` branch states, as one current-composition wave would.
+            if (request.scope.kind === 'asset') {
+                return {
+                    ...base,
+                    status: 'ok',
+                    output: {
+                        kind: 'risk_return',
+                        portfolio_volatility: 0.139,
+                        portfolio_expected_annual_return: 0.128,
+                        capital_market_line_slope: 0.92,
+                        cash_weight: 0,
+                        held_cash_weight: 0,
+                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128, capital_market_line_slope: 0.92}],
+                    },
+                };
+            }
+            // ⚠️ INVENTED NUMBERS, NOT MEASURED ONES. Nothing here was read off a
+            // running backend: these are values chosen so the renderer has
+            // something to draw, and so that each of them is *load-bearing* for a
+            // branch the scatter would otherwise never take. They are a snapshot
+            // of a shape, and they may be replaced by any other set that keeps the
+            // four properties below — which is exactly why the properties are
+            // written down and the provenance is not dressed up as a measurement.
+            //
+            //  1. `portfolio_volatility` is strictly positive. At zero
+            //     `capitalMarketLine` (`scatterChartHelpers.ts`) returns null
+            //     and the line vanishes *silently*, leaving a chart that still
+            //     looks finished.
+            //  2. Two items with **different** volatilities. `hasScatter` is
+            //     `points.length >= 2`, and the portfolio's own dot would satisfy
+            //     a count of one all by itself; two identical dots would satisfy
+            //     the count while drawing a chart with nothing to compare.
+            //  3. `cash_weight` is strictly positive, so `risk-l3-scatter-cash`, the
+            //     cash clause of `risk-l3-scatter-note`, is reachable. A zero there
+            //     is not a neutral default: it deletes a sentence. `excluded_weight`
+            //     is deliberately ABSENT, not 0: the L3 test relies on the in-app
+            //     default — the response passes through Zodios, whose generated
+            //     schema fills a missing `excluded_weight` with 0 — to know the
+            //     split between cash and unpriced. Writing the 0 here would leave
+            //     that test blind to whether the default applies. Only a test that
+            //     opts in through `excludedWeight` gets the key, with its own value.
+            //  4. Ids 1 and 2, the pair every other portfolio-scope answer in this
+            //     stub uses (`matrixAssetIds`, the contribution items, the
+            //     `dataQuality` issue), so the dots resolve to real names instead
+            //     of the `#id` fallback.
+            //
+            // The weights and the cash share are deliberately **identical** to the
+            // `risk_contribution` branch above: in one `current_composition` wave
+            // both plugins read the same `context.weights` and the same
+            // `context.cash_weight`, so a fixture where they disagreed would model
+            // a payload the backend cannot emit — and would teach L2 and L3 to
+            // report two different portfolios under one date. The same holds for
+            // `context.excluded_weight`, which is why `residualFields` feeds
+            // both branches.
+            //
+            // The *volatility* of the whole is another matter and is intentionally
+            // not 0.13: `risk_contribution` publishes the covariance decomposition's
+            // figure, while this analytic measures the buy-and-hold primary series
+            // (see its docstring — the weighted average of the parts lands about a
+            // point away from the whole). Forcing the two equal would pin an
+            // agreement the backend does not promise. 0.118 also sits *below* the
+            // weighted average of the two items (0.122), which is the one relation
+            // that must hold for a pair that is not perfectly correlated.
+            return {
+                ...base,
+                status: 'ok',
+                output: {
+                    kind: 'risk_return',
+                    portfolio_volatility: 0.118,
+                    portfolio_expected_annual_return: 0.071,
+                    capital_market_line_slope: 0.6,
+                    cash_weight: 0.05,
+                    ...residualFields(options),
+                    items: [
+                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
+                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
                     ],
                 },
             };
         case 'historical_var': {
-            // Two instances travel in one wave, the day and the 30 days, told apart by `horizon_days` as the backend
-            // tells them. The day keeps its original figures byte for byte; the month adds its best window (RN-14),
-            // which «How does it move?» prints as the best 30 days. No bins on either: this stub draws no histogram,
-            // so no green tail either (`risk-analysis.spec.ts` owns that).
+            // Two VaRs travel in one historical wave — a 1-day and a ~1-month —
+            // and only `instance_id` tells them apart. A fixture answering both
+            // with the same figures would let `resultByInstance` be swapped for
+            // `resultByCode` and still pass, which is exactly the mix-up that
+            // helper was written to prevent. The horizon-1 branch keeps its
+            // original numbers byte for byte.
+            //
+            // The month is deliberately *not* the day scaled by √21 (which would
+            // be 14,2%): the backend compounds real overlapping windows, so the
+            // two are independent observations, and a fixture that scaled one
+            // from the other would teach the panel a model the server never ran.
             const longHorizon = Number(analytic.parameters?.horizon_days ?? 1) > 1;
             return {
                 ...base,
@@ -314,11 +625,57 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     observations: 60,
                     value_at_risk: longHorizon ? 0.068 : 0.021,
                     conditional_value_at_risk: longHorizon ? 0.094 : 0.031,
-                    ...(longHorizon ? {best_horizon: MOVE_BEST_MONTH, gain_threshold: 0.061} : {}),
+                    // The distribution behind the number, and the cut located in it.
+                    //
+                    // ⚠️ The grid is deliberately NON-uniform — three bins are
+                    // twice as wide as the others. `validate_return_bins` polices
+                    // only that lower bounds ascend, not that widths match, so a
+                    // uniform fixture would let the renderer divide the width by
+                    // the bin count and still look right. Here that shortcut
+                    // draws the wrong picture.
+                    //
+                    // The counts sum to 60, the declared `observations`: a
+                    // histogram whose bars contradict its own total would be
+                    // teaching a shape the backend never emits.
+                    //
+                    // Only the day carries bins. The month having none is what
+                    // proves the histogram reads the *daily instance* and not
+                    // merely the first `historical_var` result it finds.
+                    return_bins: longHorizon
+                        ? []
+                        : [
+                              {lower_bound: -0.06, upper_bound: -0.04, count: 1},
+                              {lower_bound: -0.04, upper_bound: -0.03, count: 2},
+                              {lower_bound: -0.03, upper_bound: -0.02, count: 5},
+                              {lower_bound: -0.02, upper_bound: -0.01, count: 12},
+                              {lower_bound: -0.01, upper_bound: 0.01, count: 28},
+                              {lower_bound: 0.01, upper_bound: 0.02, count: 9},
+                              {lower_bound: 0.02, upper_bound: 0.04, count: 3},
+                          ],
+                    // Falls inside bin 2 by the half-open rule −0,03 ≤ −0,021 < −0,02,
+                    // and strictly beyond bins 0 and 1. Never on a boundary: a
+                    // fixture sitting exactly on an edge would pass under both the
+                    // half-open rule and the closed one it exists to distinguish.
+                    var_bin_edge: longHorizon ? null : -0.021,
+                    // F-6: the worst compounded window the series really lived through, dated; only the month states one
+                    // (the day has the worst realization's date). −0,121 is worse than the 0,094 average of the worst 5 %,
+                    // as a worst window always is.
+                    ...(longHorizon ? {worst_horizon: {compounded_return: -0.121, start_date: '2023-11-14', end_date: '2023-12-14'}} : {}),
+                    // RN-14: the twin of the worst window — the best 30 days, dated, which «How does it move?» prints.
+                    ...(longHorizon ? {best_horizon: {compounded_return: 0.087, start_date: '2024-01-05', end_date: '2024-02-04'}} : {}),
+                    // RN-14: the green tail, the mirror of the cut. 0.017 falls inside bin 5 (0.01 ≤ 0.017 < 0.02), so the
+                    // edge the backend pins is the first one past it, 0.02 — the lower bound of bin 6, whose 3 of 60
+                    // observations are the best 5 %. Never on an edge: an edge would pass under `>` and `>=` alike.
+                    // The month has no bins, so no edge: only its threshold.
+                    gain_threshold: longHorizon ? 0.061 : 0.017,
+                    gain_bin_edge: longHorizon ? null : 0.02,
                 },
             };
         }
         case 'drawdown_summary':
+            // Kept numerically consistent with the `historical_kpi` fixture above:
+            // a mock that contradicts itself would teach the panel a shape the
+            // backend never emits, and still pass.
             return {
                 ...base,
                 status: 'ok',
@@ -327,8 +684,27 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     current_drawdown: -0.032,
                     current_peak_date: '2024-02-05',
                     current_drawdown_duration_days: 41,
-                    underwater_series: MOVE_UNDERWATER,
+                    // Dated at the source, and deliberately at IRREGULAR intervals.
+                    // Only trading days appear, so the series is shorter than the
+                    // window it spans; a renderer that spread the points evenly
+                    // would misplace every interior one, and an evenly-spaced
+                    // fixture would never catch it doing so.
+                    //
+                    // Numerically consistent with the rest of this output: the
+                    // deepest point is −0,087 on the max-drawdown trough date, the
+                    // curve returns to 0 at the current peak date, and the last
+                    // point is the −0,032 current drawdown.
+                    underwater_series: [
+                        {date: '2023-11-14', drawdown: 0},
+                        {date: '2023-11-21', drawdown: -0.052},
+                        {date: '2023-12-03', drawdown: -0.087},
+                        {date: '2024-01-10', drawdown: -0.031},
+                        {date: '2024-02-05', drawdown: 0},
+                        {date: '2024-03-18', drawdown: -0.032},
+                    ],
                     maximum_drawdown: -0.087,
+                    // The rise from the trough back to the prior peak, which L1
+                    // reads as is: the backend's −MDD/(1+MDD), drawdown_summary 1.2.0.
                     maximum_drawdown_trough_to_peak_ratio: 0.087 / 0.913,
                     maximum_drawdown_peak_date: '2023-11-14',
                     maximum_drawdown_trough_date: '2023-12-03',
@@ -343,40 +719,15 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     coverage: 0.98,
                     calculation_basis: 'daily_close',
                     return_basis: request.scope.kind === 'portfolio' ? 'twrr' : 'price_only',
-                    ...MOVE_DRAWDOWN_FIELDS,
+                    // RN-14: the twin of the maximum drawdown — from its trough (2023-12-03) to the current peak
+                    // (2024-02-05), 64 calendar days — and the mean of the six underwater points above.
+                    largest_rally: 0.112,
+                    largest_rally_start_date: '2023-12-03',
+                    largest_rally_end_date: '2024-02-05',
+                    largest_rally_duration_days: 64,
+                    average_drawdown: -0.034,
                 },
             };
-        case 'asset_risk_return': {
-            // One asset answers its own pair at weight 1 (RN-17); a portfolio answers ids 1 and 2 with the weights
-            // and cash share the `risk_contribution` branch states, as one current-composition wave would.
-            if (request.scope.kind === 'asset') {
-                return {
-                    ...base,
-                    status: 'ok',
-                    output: {
-                        kind: 'risk_return',
-                        portfolio_volatility: 0.139,
-                        portfolio_expected_annual_return: 0.128,
-                        cash_weight: 0,
-                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128}],
-                    },
-                };
-            }
-            return {
-                ...base,
-                status: 'ok',
-                output: {
-                    kind: 'risk_return',
-                    portfolio_volatility: 0.118,
-                    portfolio_expected_annual_return: 0.071,
-                    cash_weight: 0.05,
-                    items: [
-                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094},
-                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
-                    ],
-                },
-            };
-        }
         case 'comparison': {
             const comparisonAssetId = Number(analytic.parameters?.comparison_asset_id ?? 2);
             return {
@@ -401,6 +752,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         {year: 2025, start_date: '2024-12-31', end_date: '2025-12-31', primary_return: 0.05, comparison_return: 0.03, complete: true},
                         {year: 2026, start_date: '2025-12-31', end_date: '2026-06-30', primary_return: 0.0752, comparison_return: 0.0631, complete: false},
                     ],
+                    ...holdingRelativesField(comparisonAssetId, options),
                 },
             };
         }
@@ -408,6 +760,125 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
             const method = String(analytic.parameters?.method ?? 'hypothetical');
             const assetId = request.scope.kind === 'asset' ? request.scope.asset_id : matrixAssetIds(request)[0];
             if (method === 'historical_replay') {
+                // The portfolio stories of `replayExclusions`, told as `stress/plugin.py::_historical`
+                // answers them. ⚠️ INVENTED, NOT MEASURED: holdings 1 and 2 keep the weights the
+                // `risk_contribution` answer above gives them (0.6 and 0.35), and the 0.05 that
+                // answer calls cash is here a third holding, with no price in the window. Every
+                // weight travels as the raw fraction it is, and the names are synthetic markers
+                // where `with_warning_asset_names` (`risk/results.py`) would put display names — so a
+                // test reads these numbers back and tells the sentences apart without reading a
+                // translated word. With the option absent, and on every other scope, the replay
+                // answers as it always has.
+                if (request.scope.kind === 'portfolio' && options.replayExclusions) {
+                    const askedRange = (analytic.parameters?.replay_range ?? request.date_range) as {start: string; end: string};
+                    // The late listing's first quote: 10 days after the panel's own window starts,
+                    // whatever window the replay asks over. The common period starts there.
+                    const lateListing = new Date(Date.parse(`${request.date_range.start}T00:00:00Z`) + 10 * 86_400_000).toISOString().slice(0, 10);
+                    if (options.replayExclusions === 'nothingLeft') {
+                        // Both holdings left out: `insufficient_history`, and with no audit to carry
+                        // them, who and why — with their weights — in the details, beside the period
+                        // that brings the late listing back. No output and no warnings, as
+                        // `_unavailable` answers.
+                        return {
+                            ...base,
+                            status: 'unavailable',
+                            output: null,
+                            error: {
+                                code: 'insufficient_history',
+                                message: 'No asset in the replay scope covers the replay window',
+                                details: {
+                                    excluded_asset_ids: [1, 2],
+                                    excluded_assets: [
+                                        {asset_id: 1, reason: 'starts_after_window_start', weight: 0.6},
+                                        {asset_id: 2, reason: 'no_prices_in_window', weight: 0.35},
+                                    ],
+                                    excluded_weight_total: 0.95,
+                                    suggested_range: {start: lateListing, end: askedRange.end},
+                                    suggested_range_recovers: [1],
+                                },
+                            },
+                        };
+                    }
+                    // 'partial': holding 3 has no price in the window, and holding 1 is left out
+                    // while the window starts before its first quote. Both are carried as cash at
+                    // zero return, and past half of the value (0.6 + 0.05 = 0.65, written out) the
+                    // strong warning rides along. A replay asked over the proposal gets holding 1
+                    // back and proposes nothing more — what a real engine answers, and what makes
+                    // the one-click common period observable on screen, not only on the wire.
+                    const lateLeftOut = askedRange.start < lateListing;
+                    const leftOut = [...(lateLeftOut ? [{asset_id: 1, reason: 'starts_after_window_start', weight: 0.6}] : []), {asset_id: 3, reason: 'no_prices_in_window', weight: 0.05}];
+                    const leftOutTotal = lateLeftOut ? 0.65 : 0.05;
+                    const replayed = [...(lateLeftOut ? [] : [{asset_id: 1, weight: 0.6, shock: -0.2}]), {asset_id: 2, weight: 0.35, shock: -0.12}];
+                    const portfolioReturn = replayed.reduce((total, holding) => total + holding.weight * holding.shock, 0);
+                    const covered = Math.round((1 - leftOutTotal) * 10_000) / 10_000;
+                    const exclusionWarning = (reason: string, key: string, message: string, assetIds: number[]) => ({
+                        code: 'historical_replay_assets_excluded',
+                        message,
+                        details: {asset_ids: assetIds, treatment: 'zero_return_residual', reason},
+                        message_i18n_key: key,
+                        message_params: {treatment: 'zero_return_residual', names: assetIds.map((id) => `E2E replay left out #${id}`).join(', '), count: assetIds.length},
+                    });
+                    return {
+                        ...base,
+                        status: 'partial',
+                        warnings: [
+                            ...(leftOutTotal > 0.5
+                                ? [
+                                      {
+                                          code: 'historical_replay_mostly_excluded',
+                                          message: `Historical replay describes only ${Math.round(covered * 100)}% of the portfolio: the rest is excluded.`,
+                                          details: {excluded_weight_total: leftOutTotal, threshold: 0.5},
+                                          message_i18n_key: 'risk.warnings.historical_replay_mostly_excluded',
+                                          message_params: {covered},
+                                      },
+                                  ]
+                                : []),
+                            exclusionWarning('no_prices_in_window', 'risk.warnings.historical_replay_excluded_no_prices', 'Historical replay excluded assets with no prices in the replay window.', [3]),
+                            ...(lateLeftOut ? [exclusionWarning('starts_after_window_start', 'risk.warnings.historical_replay_excluded_starts_late', 'Historical replay excluded assets that start quoting after the replay window begins.', [1])] : []),
+                            // The stale prices `dataQuality()` reports for holding 1, as
+                            // `_data_quality_warnings` words them on any degraded answer: a warning
+                            // the section keeps, so the block's are the only ones that leave it.
+                            {
+                                code: 'data_quality_degraded',
+                                message: 'Risk result uses incomplete or carried-forward source data.',
+                                details: {status: 'carried_forward', cause: 'stale_prices', asset_ids: [1]},
+                                message_i18n_key: 'risk.warnings.data_quality_stale_prices',
+                                message_params: {days: 7, names: 'E2E replay stale prices', count: 1},
+                            },
+                        ],
+                        metadata: {
+                            ...base.metadata,
+                            analyzed_range: askedRange,
+                            historical_replay_audit: {
+                                proxy_assets: [],
+                                excluded_assets: leftOut.map((item) => ({...item, treatment: 'zero_return_residual'})),
+                                excluded_weight_total: leftOutTotal,
+                                composition_policy: 'current_buy_and_hold',
+                                suggested_range: lateLeftOut ? {start: lateListing, end: askedRange.end} : null,
+                                suggested_range_recovers: lateLeftOut ? [1] : [],
+                            },
+                        },
+                        output: {
+                            kind: 'stress',
+                            method: 'historical_replay',
+                            portfolio_return: portfolioReturn,
+                            impact_amount: (portfolioReturn * 10000).toFixed(2),
+                            impacts: [
+                                ...replayed.map((holding) => ({
+                                    asset_id: holding.asset_id,
+                                    weight: holding.weight,
+                                    shock_return: holding.shock,
+                                    contribution_return: holding.weight * holding.shock,
+                                    impact_amount: (holding.weight * holding.shock * 10000).toFixed(2),
+                                    bucket_audit: [],
+                                })),
+                                // The residual: what was left out stays in the composition, at zero return.
+                                ...leftOut.map((item) => ({asset_id: item.asset_id, weight: item.weight, shock_return: 0, contribution_return: 0, impact_amount: '0.00', bucket_audit: []})),
+                            ],
+                            configured_buckets: [],
+                        },
+                    };
+                }
                 const proxyAssets = (analytic.parameters?.proxy_assets ?? []) as Array<{asset_id: number; proxy_asset_id: number}>;
                 const excludedAssetIds = (analytic.parameters?.excluded_assets ?? []) as number[];
                 const proxy = proxyAssets.find((mapping) => mapping.asset_id === assetId);
@@ -491,6 +962,7 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         bucket_id: bucketId,
                         shock: bucketShocks[bucketId],
                         contribution_return: bucketId === appliedBucketId ? shock : 0,
+                        weight: bucketId === appliedBucketId ? 1 : 0,
                     })),
                 },
             };
@@ -521,6 +993,12 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     ],
                     terminal_mean_return: 0.095,
                     probability_of_loss: 0.27,
+                    // RN-16: the simulation's own history, stated with the answer (invented, like the rest).
+                    requested_path_count: pathCount,
+                    estimation_start: '2022-09-01',
+                    estimation_end: '2026-11-13',
+                    estimation_observations: 1050,
+                    history_truncated: false,
                 },
             };
         }
@@ -535,6 +1013,59 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                 },
             };
     }
+}
+
+/**
+ * Append the configured warnings to one result, leaving every other alone.
+ *
+ * Applied at the boundary rather than folded into `resultFor`, which builds
+ * `warnings` in **two** places — once in `base`, and again in the `correlation`
+ * branch which *replaces* the array wholesale. An injection written into `base`
+ * would therefore be silently dropped for exactly one analytic, and a stub that
+ * quietly discards what the test asked it to send is worse than one that never
+ * offered the option: the test would fail describing the panel.
+ *
+ * Returns the very same object when nothing is configured for the code. That is
+ * not an optimisation, it is the guarantee: the fixtures the pinned tests are
+ * written against cannot move if no new object is ever built for them.
+ */
+function withInjectedWarnings(result: Record<string, unknown>, options: RiskMockOptions): Record<string, unknown> {
+    const injected = options.analyticWarnings?.[String(result.analytic_code)];
+    if (!injected || injected.length === 0) return result;
+    return {...result, warnings: [...((result.warnings as unknown[] | undefined) ?? []), ...injected]};
+}
+
+/**
+ * Replaces a result with the failure its analytic would have returned.
+ *
+ * `output: null` and `status: 'failed'` together, never one without the other:
+ * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
+ * forbids a failed result from carrying an output, so a stub that kept the
+ * output while flipping the status would model a payload the backend cannot
+ * emit — and the level would render its rows *and* its error.
+ */
+function withInjectedError(result: Record<string, unknown>, options: RiskMockOptions): Record<string, unknown> {
+    const code = options.analyticErrors?.[String(result.analytic_code)];
+    if (!code) return result;
+    return {...result, status: 'failed', output: null, error: {code, message: `E2E injected ${code}`}};
+}
+
+/**
+ * Gives one result, chosen by instance id, the status the test asked for.
+ *
+ * Applied first, under `withInjectedError`, so a failure injected by code on the
+ * same result still wins and every combination stays a payload the backend can
+ * emit. Meant for a result the stub answers whole — every base analytic here —
+ * since `partial` keeps that output and only changes the status.
+ *
+ * Returns the very same object when nothing is configured for the instance: the
+ * fixtures the pinned tests are written against cannot move.
+ */
+function withInjectedStatus(result: Record<string, unknown>, options: RiskMockOptions): Record<string, unknown> {
+    const status = options.instanceStatus?.[String(result.instance_id)];
+    if (!status) return result;
+    if (status === 'partial') return {...result, status: 'partial'};
+    return {...result, status: 'unavailable', output: null, error: {code: 'insufficient_history', message: `E2E injected unavailable ${String(result.instance_id)}`}};
 }
 
 export async function installRiskMocks(page: Page, options: RiskMockOptions = {}): Promise<RiskRequest[]> {
@@ -563,7 +1094,7 @@ export async function installRiskMocks(page: Page, options: RiskMockOptions = {}
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify({
-                items: request.analytics.map((analytic) => resultFor(request, analytic, options)),
+                items: request.analytics.map((analytic) => withInjectedWarnings(withInjectedError(withInjectedStatus(resultFor(request, analytic, options), options), options), options)),
             }),
         });
     });

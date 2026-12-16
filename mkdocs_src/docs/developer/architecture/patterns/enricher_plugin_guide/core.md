@@ -163,9 +163,9 @@ So a source that goes silent shows up within a month, while one that gives the s
 
 Each change (`FAProfileChange`) carries:
 
-- the row: `value`, `source`, `read_on`, `source_date`, and for a value written by hand its author, `user_id`,
+- the row: `value`, `source`, `read_on`, `source_date`, and for a value written by hand its author,
   `user_name` (the username, never the email) and `user_avatar_url`;
-- the voice's row before it, from the whole history: `previous` (the value), `previous_source`, `previous_user_id`,
+- the voice's row before it, from the whole history: `previous` (the value), `previous_source`,
   `previous_user_name`, `previous_read_on`, `previous_source_date` — all null for the voice's first row.
 
 The frontend writes «What changed» from them (`frontend/src/lib/features/assets/profile/profileChanges.ts`): first

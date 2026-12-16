@@ -18,7 +18,7 @@ import {t as realT} from '$lib/i18n';
 import {buildAnalyzeColumns} from './analyzeColumns';
 import {buildBrokerFileColumns} from './brokerFileColumns';
 import {buildPendingFileColumns} from './uploadColumns';
-import {createFilePreview} from './filePreview.svelte';
+import {createFilePreview} from '$lib/features/files/filePreview.svelte';
 import {createReportSetFlow} from './reportSetFlow.svelte';
 import {createUploadFlow} from './uploadFlow.svelte';
 

@@ -18,17 +18,18 @@ description: "Use this skill when the user needs to start/stop the development s
 ./dev.py server --test --build-only    # Only the builds the server does before binding, then exit (no port, no uvicorn)
 ./dev.py server --host 0.0.0.0        # Override host
 ./dev.py server --port 9000           # Override port
-./dev.py server --data-dir /tmp/lf-b  # Override this server's data root
-./dev.py server --test --port 6151 --data-dir /tmp/lf-test-b
+./dev.py server --data-dir <dir>      # Override this server's data root
+./dev.py server --test --port <port> --data-dir /tmp/librefolio-<lane>
 ```
 
 ### Independent worktree runtimes
 
-Use a unique **pair** for every concurrent worktree:
+This is the one home of the lane rules for ports, data dirs and the virtualenv; other skills and rules point here.
+Use a unique **pair** for every concurrent worktree (the coordinator assigns it in a coordinated lane):
 
 ```bash
-./dev.py server --test --port 6151 --data-dir /tmp/librefolio-r2-b
-./dev.py test --test-port 6151 --data-dir /tmp/librefolio-r2-b api all
+./dev.py server --test --port <port> --data-dir /tmp/librefolio-<lane>
+./dev.py test --test-port <port> --data-dir /tmp/librefolio-<lane> api <action>
 ```
 
 The second command propagates the lane to pytest, the shared backend,
@@ -37,7 +38,18 @@ Playwright and setup children. Defaults remain `6041` +
 the test runner fails closed on an occupied port. Use `server --force` only as
 an explicit manual cleanup of a port you own.
 Test data is kept in `LIBREFOLIO_TEST_DATA_DIR`, never
-`LIBREFOLIO_DATA_DIR`, and production paths are rejected.
+`LIBREFOLIO_DATA_DIR`, and production paths are rejected. Global `test` options precede the category. The lane's
+small data directory stays in `/tmp` (the runner recreates it); its test temp files, scripts and logs go to
+`~/.cache/librefolio-test-tmp/<lane>/` (`CLAUDE.md`, «Terminal Command Rules»).
+
+App-managed worktrees reuse the main locked virtualenv:
+
+```bash
+PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc pipenv run python dev.py test --test-port <port> --data-dir <dir> api <action>
+```
+
+Without `PIPENV_CUSTOM_VENV_NAME`, Pipenv keys the environment from the worktree path and may create a new empty
+virtualenv.
 
 ### What `server` does automatically
 1. Auto-builds frontend if missing/outdated (a debug build under `--test`)
@@ -63,31 +75,30 @@ Playwright `webServer` command line.
 ## Database
 
 ```bash
-./dev.py db create-clean               # Recreate prod DB from 001_initial.py
+./dev.py db create-clean               # Recreate prod DB: every migration up to head
 ./dev.py db create-clean --test        # Recreate test DB
 ./dev.py db check                      # Verify the model CHECK constraints exist in the DB
+./dev.py db check --integrity [path]   # The restore's checks on a file, read-only
+./dev.py db currencies [path]          # Stored currency codes that are not ISO 4217
 ./dev.py db current                    # Show current revision
-./dev.py db migrate "Add new table"    # Create new migration
+./dev.py db migrate "Add new table"    # Draft a migration (then fold it into the release's file)
 ./dev.py db upgrade                    # Apply pending migrations
-./dev.py db downgrade                  # Revert last migration
+./dev.py db downgrade                  # One step back: the whole previous release's schema
 ```
 
+Every `db` command takes an optional database file (`path`); without it, the configured one.
+
 ### Rules
-- **Released — use incremental Alembic migrations**: schema changes ship as new migrations to protect existing installs
-- Edit `backend/alembic/versions/001_initial.py` only for brand-new never-shipped tables
+- **One migration per release** (`CLAUDE.md`): a schema change edits the release's one file
+  `00N_release_<x_y_z>_schema.py`, never a new revision; a file inside a released tag is frozen. The rule, naming and
+  the reasons: `.github/instructions/backend-db.instructions.md`, «Alembic Migrations»
 - `./dev.py db create-clean` only for fresh installs / test DBs, not to evolve an existing schema
-- Every migration needs working `upgrade()` + `downgrade()`, tested on a populated DB
-- **Name it `00N_<target release or scope>`** — `db migrate` emits a random hex id, so rename
-  file *and* `revision` before committing: `004_release_1_2_0_schema` (target version) or
-  `003_scheduler_timezone` (self-contained scope). Safe only while unreleased: once an id is
-  inside a published tag it lives in users' `alembic_version` and must never change.
-- **One migration per release**: before tagging, the cycle's unreleased migrations are folded into one
-  `00N_release_<version>_schema` (004, 005), tested against the schema of the chain it replaces
+- Working `upgrade()` + `downgrade()`, tested as an upgrade from the previous release's head on a populated DB
 - **Only the indexes a query uses**: a `UNIQUE` constraint already has its index; no index that is the
-  left prefix of another; every new index needs a query proven with `EXPLAIN QUERY PLAN`. `db validate`
-  refuses duplicates (`.github/instructions/backend-db.instructions.md`, «Indexes»)
+  left prefix of another; every new index needs a query proven with `EXPLAIN QUERY PLAN`.
+  `./dev.py test db validate` refuses duplicates (`.github/instructions/backend-db.instructions.md`, «Indexes»)
 - **Never `alembic merge`.** Two heads make startup skip migrations entirely and boot anyway
-  (see `.github/instructions/backend-db.instructions.md`). Re-parent instead.
+  (`.github/instructions/backend-db.instructions.md`). Re-parent instead.
 - Test DB and prod DB are completely isolated (`backend/data/test/` by default,
   or a lane-specific `--data-dir`, vs `backend/data/prod/`)
 

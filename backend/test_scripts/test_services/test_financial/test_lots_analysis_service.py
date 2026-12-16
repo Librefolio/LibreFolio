@@ -3218,3 +3218,69 @@ async def test_two_methods_read_what_one_method_reads(session, test_user, asset,
 
 async def _keep(sink: list, awaitable):
     sink.append(await awaitable)
+
+
+# --------------------------------------------------------------------------- #
+# M2-7 — the reward lots of a broker as one row of the Lots table, from the backend
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+async def test_the_summary_carries_the_reward_lots_group_of_a_broker(session, test_user, asset, broker):
+    """On the database: a BUY and two REWARDs at one broker. With LOT_SUMMARY the method block carries the group of the
+    two reward lots (the BUY is not in it) in the variants the toggle holds: ALL and OPEN, both lots still open; the
+    group's opening value is the sum of the lots'. The sums themselves are ``test_lots_reward_groups.py``'s."""
+    first, second = date(2026, 3, 4), date(2026, 3, 9)
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=first, quantity=Decimal("10"), amount=Decimal("-100"), currency="EUR")
+    rewards = [Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=day, quantity=Decimal("1"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("10"), cost_basis_currency="EUR") for day in (first, second)]
+    session.add_all([buy, *rewards])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=second,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    assert result.lots is not None and result.reward_lot_groups is not None
+    reward_ids = [reward.id for reward in rewards]
+    assert [(group.opening_broker_id, group.visibility, group.lot_ids) for group in result.reward_lot_groups] == [(broker.id, "ALL", reward_ids), (broker.id, "OPEN", reward_ids)]
+    costs = [row.original_cost for row in result.lots if row.lot_id in reward_ids]
+    assert result.reward_lot_groups[0].original_cost == sum(costs, Decimal("0"))
+
+
+@pytest.mark.asyncio
+async def test_each_lot_carries_its_value_per_unit_with_all_its_pnl(session, test_user, asset, broker):
+    """On the database: two BUYs, at 10 and at 15 a unit, and no quote: the second trade marks the price (15). Each
+    LOT_SUMMARY row carries ``total_unit_value`` = ``opening_unit_price × (1 + total_return)``, the height of its bubble
+    on the price chart (``test_lots_total_unit_value.py`` holds the figures); with no income both lots sit on the
+    current price, 15."""
+    first, second = date(2026, 3, 4), date(2026, 3, 9)
+    buys = [Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=day, quantity=Decimal("10"), amount=Decimal(amount), currency="EUR") for day, amount in ((first, "-100"), (second, "-150"))]
+    session.add_all(buys)
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=second,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+    )
+    rows = {row.lot_id: row for row in response.methods[LotMatchingMethod.FIFO].lots or []}
+
+    assert {buy.id for buy in buys} <= set(rows)
+    for buy in buys:
+        row = rows[buy.id]
+        assert row.total_return is not None and row.opening_unit_price is not None, f"precondition: lot {buy.id} has a return"
+        assert row.total_unit_value == row.opening_unit_price * (1 + row.total_return)
+        assert row.total_unit_value == Decimal("15")

@@ -6,8 +6,9 @@
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-import {axisRowBadgeOnly, axisRowLabel, axisRowNameOnly, axisTickAmount, buildPerformanceLabels, categoryLabel, escapeRichText, netValueText, otherEffectColor, otherEffectDescriptionLabel, palette, returnPlainSuffix, returnSuffix, shortMoney, signValueColor} from './performanceChartLabels';
+import {axisRowBadgeOnly, axisRowLabel, axisRowNameOnly, buildPerformanceLabels, categoryLabel, escapeRichText, netValueText, otherEffectColor, otherEffectDescriptionLabel, palette, returnPlainSuffix, returnSuffix, shortMoney, signValueColor} from './performanceChartLabels';
 import {buildChartRows, type AssetRow, type ChartRow} from './performanceChartRows';
+import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
 
 const keep = (key: string): string => key;
 const labels = buildPerformanceLabels(keep);
@@ -82,7 +83,7 @@ describe('netValueText', () => {
     });
 });
 
-describe('shortMoney and axisTickAmount under privacy', () => {
+describe('shortMoney and formatAxisAmount under privacy', () => {
     beforeAll(() => setPrivacyEnabled(true));
 
     it('keep the sign and the currency readable and put the digits behind the placeholder', () => {
@@ -91,7 +92,7 @@ describe('shortMoney and axisTickAmount under privacy', () => {
         expect(money.startsWith('-') || money.startsWith('−')).toBe(true);
         expect(money).toContain(PRIVACY_PLACEHOLDER);
         expect(money).not.toMatch(/\d/);
-        expect(axisTickAmount(1500)).toContain(PRIVACY_PLACEHOLDER);
+        expect(formatAxisAmount(1500)).toContain(PRIVACY_PLACEHOLDER);
         setPrivacyEnabled(false);
     });
 });

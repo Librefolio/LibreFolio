@@ -9,15 +9,9 @@
  * cards without values. Any other error is not this module's: `null`.
  */
 
+import {asRecord, isFiniteNumber} from '$lib/utils/core/guards';
+
 type Translate = (key: string, options?: {values?: Record<string, string | number>}) => string;
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-function finite(value: unknown): value is number {
-    return typeof value === 'number' && Number.isFinite(value);
-}
 
 /** The sentence for a bulk request the backend refused as too large, or `null` for any other error. */
 export function bulkRefusalMessage(error: unknown, t: Translate): string | null {
@@ -26,10 +20,10 @@ export function bulkRefusalMessage(error: unknown, t: Translate): string | null 
     const detail = asRecord(asRecord(response.data)?.detail);
     if (detail === null) return null;
     const {code, max_items: maxItems, items, max_item_days: maxItemDays, item_days: itemDays} = detail;
-    if (code === 'bulk_too_many_items' && finite(maxItems) && maxItems > 0 && finite(items)) {
+    if (code === 'bulk_too_many_items' && isFiniteNumber(maxItems) && maxItems > 0 && isFiniteNumber(items)) {
         return t('common.bulkRefusal.tooManyItems', {values: {max: maxItems, count: items}});
     }
-    if (code === 'bulk_too_many_days' && finite(maxItemDays) && maxItemDays > 0 && finite(itemDays)) {
+    if (code === 'bulk_too_many_days' && isFiniteNumber(maxItemDays) && maxItemDays > 0 && isFiniteNumber(itemDays)) {
         return t('common.bulkRefusal.tooManyDays', {values: {max: maxItemDays}});
     }
     return null;

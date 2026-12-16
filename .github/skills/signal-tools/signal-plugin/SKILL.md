@@ -45,6 +45,8 @@ results; the frontend renders the declaration without indicator-specific code.
    and the map in `.github/instructions/backend.instructions.md`. The indicator's own formula
    stays in the plugin.
 
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.github/instructions/backend-plugins.instructions.md`.
+
 ## 🛠️ Rough shape of the work
 
 1. Create the folder `backend/app/services/signal_plugins/my_signal/`: `__init__.py` (docstring

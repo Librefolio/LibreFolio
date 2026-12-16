@@ -9,10 +9,12 @@ description: "Use this skill when creating, modifying, or running Playwright E2E
 
 ```text
 frontend/
-├── e2e/                        # 190+ Playwright E2E tests
-│   ├── fixtures/               # Shared helpers
-│   │   ├── auth-helpers.ts     # login(), logout(), setLanguage(), navigateTo()
-│   │   ├── db-helpers.ts       # resetDatabase(), populateDatabase()
+├── e2e/                        # Playwright E2E specs
+│   ├── fixtures/               # Shared helpers (the main ones)
+│   │   ├── playwright.ts       # the barrel: test, expect and the auto fixtures — import from here
+│   │   ├── auth-helpers.ts     # login(), loginWithForm(), logout(), setLanguage(), navigateTo()
+│   │   ├── db-cleanup.ts       # snapshotTransactionIds(), deleteTransactionsCreatedSince()
+│   │   ├── unique.ts           # uniqueSuffix(), uniqueToken(): names for the rows a test creates
 │   │   ├── test-users.ts       # TEST_USER, TEST_ADMIN, TEST_USER_2, ALICE/BOB/CAROL/DAVE/EVE
 │   │   └── i18n-data.ts        # Expected translation data for i18n tests
 │   ├── auth.spec.ts            # Login, register, logout
@@ -34,23 +36,28 @@ frontend/
 
 ## How to Run
 
-> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
-> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
-> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
-> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
-> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
-> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
-> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
-> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
+> **Scope of a run (developer decisions, 11/11 and 02/12/2026, restated 16/12/2026).** A lane delivers light
+> checkpoints: red-then-green on single files (one pytest file without the server, one Vitest file with
+> `--maxWorkers=1`) and the light checks, outside any lock, while the 1-minute load is below 50. The coordinator's
+> train runs everything wider (categories, API and E2E suites, `front check`, the gates, the gallery) on its own
+> integration branch. The heavy lock (`~/.cache/librefolio-test-tmp/heavy.sh`, never a bare `flock`) is for trains,
+> plus one server-backed red-then-green file, one spec being debugged (`--workers 1`), mockup photos, or a run the
+> coordinator named; Vitest under it `--maxWorkers=4`, E2E and gallery `--workers 3` at most. Docs runs take their own
+> lock through `~/.cache/librefolio-test-tmp/docs.sh`. Full rule: agent `coordinated-workstream`, «Your checkpoint is
+> light».
 
 
 ```bash
 # Frontend test categories (via dev.py)
 ./dev.py test front-utility all         # auth, settings, files, select, image-crop
-./dev.py test front-user all            # brokers, multi-user, sharing
+./dev.py test front-user all            # multi-user isolation, broker sharing, account deletion
+./dev.py test front-broker all          # broker list, CRUD, detail page
 ./dev.py test front-fx all              # unit (Vitest) + E2E fx
-./dev.py test front-asset all           # list, detail, modal, data-editor
+./dev.py test front-asset all           # list, detail, modal, classification
 ./dev.py test front-transaction all     # all transaction E2E tests
+./dev.py test front-portfolio all       # dashboard banners, broker icons, asset and FX detail
+./dev.py test front-ai-export all       # AI Export unit + E2E
+./dev.py test front-designer-lab all    # the debug-only colour lab
 
 # Single sub-category
 ./dev.py test front-transaction tx-broker-access    # broker access visibility
@@ -72,8 +79,8 @@ frontend/
 ./dev.py test --coverage py front-transaction all    # backend Python only
 ./dev.py test --coverage js front-transaction all    # frontend JS/Svelte only
 
-# Dedicated lane for a concurrent worktree
-./dev.py test --test-port 6152 --data-dir /tmp/librefolio-r2-c front-asset all
+# Dedicated lane for a concurrent worktree (rules: skill devpy-server, «Independent worktree runtimes»)
+./dev.py test --test-port 6152 --data-dir /tmp/librefolio-<lane> front-asset all
 
 # Gallery screenshots
 ./dev.py mkdocs gallery
@@ -81,6 +88,19 @@ frontend/
 ./dev.py mkdocs gallery -f "assets"
 ./dev.py mkdocs gallery -l              # list available tests
 ```
+
+### Shared machine
+
+The machine is shared by every lane and has a fixed memory budget, so these caps hold for every run:
+
+- a run that starts the server (Playwright, the gallery, a server-backed pytest file) or Vitest over more than one
+  file goes under `~/.cache/librefolio-test-tmp/heavy.sh`; MkDocs builds under `~/.cache/librefolio-test-tmp/docs.sh`;
+  never a bare `flock`;
+- Vitest always with an explicit worker count, `frontend/node_modules/.bin/vitest run --maxWorkers=N`: 1 for a lane's
+  single files, 4 in a train. Without the flag Vitest starts about one fork per core;
+- E2E and gallery: `--workers` 3 at most.
+
+Who runs what, lane or train: agent `coordinated-workstream`, «Your checkpoint is light».
 
 ### Gallery: a language's shots are taken by a browser of that language
 
@@ -101,8 +121,7 @@ not only the Italian UI. `fixtures/galleryLocale.ts` sets it at runtime through 
 ### Consolidation is on by default
 
 A category no longer launches one Playwright process per action. `_consolidate.py` groups every unit
-of a category by `(category, project)` and launches **one** invocation per group — 8 categories go
-from roughly 120 invocations to 16 — with the database populated and the users created **once** for
+of a category by `(category, project)` and launches **one** invocation per group, one per Playwright project instead of one per action, with the database populated and the users created **once** for
 the whole run rather than once per action.
 
 ```bash
@@ -111,7 +130,7 @@ the whole run rather than once per action.
 ```
 
 `--no-consolidate` exists as the escape hatch, not as the recommended path: the consolidated route is
-what the 8 categories are verified against (629 Playwright + 687 vitest passing).
+what the categories are verified against.
 
 !!! info "Under `--coverage js` a category is still one Playwright run"
     The batches of 8 specs of the V8 era are gone: with the counter sum and the light read a worker's heap does not
@@ -125,15 +144,11 @@ what the 8 categories are verified against (629 Playwright + 687 vitest passing)
     both. Separate worktrees may run concurrently only with unique `--test-port` **and**
     `--data-dir` values. Frontend parallelism inside one lane lives in Playwright (`fullyParallel`).
 
-!!! info "App-managed worktrees reuse the main Pipenv"
-    Prefix the runner with
-    `PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc pipenv run python dev.py`.
-    Otherwise Pipenv may create an empty environment keyed to the worktree path.
-
 ## Playwright Config
 
 - **2 projects**: `desktop` (1280×720, Chrome) + `mobile` (iPhone 14 Pro Max viewport, Chromium)
-- **Workers**: 1 (sequential — shared DB state)
+- **Workers**: 1 by default; `--workers N` (before the category) raises it for one run through `E2E_WORKERS`, 3 at
+  most on the shared machine («Shared machine» above)
 - **Timeout**: 30 s per test (`playwright.config.ts`); `expect` defaults to 3 s (localhost assertions)
 - **Web Server**: owned by `./dev.py test`, started without `--force` on the
   lane `TEST_PORT` (default 6041); an occupied lane fails closed
@@ -142,14 +157,14 @@ what the 8 categories are verified against (629 Playwright + 687 vitest passing)
 ## Fixtures
 
 ```typescript
-import {login, logout, setLanguage, navigateTo} from '../fixtures/auth-helpers';
-import {resetDatabase, populateDatabase} from '../fixtures/db-helpers';
+import {test, expect} from '../fixtures/playwright';
+import {login, loginWithForm, logout, setLanguage, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER, TEST_ADMIN} from '../fixtures/test-users';
 
-await login(page);                    // Login with default TEST_USER
+await login(page);                    // Login with default TEST_USER (reuses the worker's session)
 await login(page, TEST_ADMIN);        // Login as admin
+await loginWithForm(page);            // Only when the sign-in's own answer is under test
 await setLanguage(page, 'it');        // Change language
-await resetDatabase();                // Full reset (create-clean + populate)
 ```
 
 ## How to Create a Test
@@ -169,7 +184,7 @@ For a **new concern** (e.g. a new group of bugs or a feature), create a new file
 ### Step 2: Write the test
 
 ```typescript
-import {test, expect} from '@playwright/test';
+import {test, expect} from '../fixtures/playwright';
 import {login, navigateTo} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 
@@ -184,44 +199,20 @@ test.describe('Feature Name', () => {
 
     test('should do something', async ({page}) => {
         await page.getByTestId('some-button').click();
-        await expect(page.getByTestId('result-element')).toContainText('Expected');
+        await expect(page.getByTestId('result-element')).toHaveAttribute('data-state', 'done');
     });
 });
 ```
 
-### Step 3: Register in the test runner
+### Step 3: Register it
 
-Edit `scripts/test_runner/_frontend_transaction.py`:
-
-1. Add a **runner function**:
-```python
-def front_tx_my_concern(verbose=False, ui=False, headed=False, debug=False, test_names=None, coverage=False):
-    """Run TX My Concern E2E tests."""
-    print_section("Frontend TX My Concern Tests")
-    if not _ensure_frontend_build(): return False
-    if not _ensure_db_populated(): return False
-    if not _ensure_test_users(): return False
-    return _run_playwright("transactions/tx-my-concern.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
-```
-
-2. Add it to `front_transaction_all()`:
-```python
-("TX My Concern", lambda: front_tx_my_concern(verbose=verbose, ui=ui, ...)),
-```
-
-3. Register in `populate_registry()`:
-```python
-add_test(cat, "tx-my-concern", front_tx_my_concern,
-    name="TX My Concern Tests",
-    desc="Description of what it tests",
-    tests="transactions/tx-my-concern.spec.ts")
-```
-
-After this, it's available via: `./dev.py test front-transaction tx-my-concern`
+A new spec file gets its `add_test(...)` in its `_frontend_{area}.py`, then `./dev.py test check-orphans`; the
+category's `all` picks it up from the registry. The procedure has one home: agent `test-author`, «Where a test goes».
 
 ## Mock Data Contract
 
-Tests depend on `populate_mock_data.py` for deterministic data. The test runner calls `db populate --force` before every suite.
+Tests depend on `populate_mock_data.py` for deterministic data. The runner populates the database once per run
+(`_ensure_db_populated`, memoised), so a spec never assumes a fresh one: see «Whoever commits, cleans up».
 
 **Key principle: never use `test.skip()` for missing mock data.** If a test needs specific data (e.g. paired transactions, INTEREST type, broker with VIEWER role), that data **must** exist in `populate_mock_data.py`. If a test fails because expected data is missing, fix the seeding — don't skip the test.
 
@@ -237,7 +228,8 @@ Reserve `test.skip()` only for **infrastructure** conditions (e.g. mobile-only t
 The SIGTERM chain: Playwright `gracefulShutdown` → `exec` in shell → `os.execvpe()` in dev.py → `coverage run -m uvicorn`. All exec calls replace the process so SIGTERM reaches `coverage run` which writes `.coverage.*`.
 
 Key files:
-- `playwright.config.ts`: `gracefulShutdown: {signal: 'SIGTERM', timeout: 5000}`
+- `playwright.config.ts`: `gracefulShutdown: {signal: 'SIGTERM', …}` (a longer timeout under backend coverage: the
+  values are in the config)
 - `dev.py` (cmd_server): `os.execvpe()` in coverage mode
 - `.coveragerc`: `sigterm = true`, `parallel = true`
 
@@ -380,23 +372,16 @@ enumerated forms must grow with it** — a gate whose forms lag its rule reports
 question it stopped asking. Write the new form into the scanner in the same change that introduces
 the new rule, not afterwards.
 
-🔴 **A token heuristic is defeated by a synonym, and the damage is silent.** That gate first
-required the token `currency`, and so never matched `` `${sign}${symbol}${compact}` `` — the branch
-of `shortMoney` that renders every currency with a known symbol. The site looked covered only
-because its other branch, the fallback naming `currency`, happened to sit on the same source line:
-**its coverage was a line wrap, not a match.** Reformat that ternary across two lines and the
-gate stays green while the money walks out. When you widen a token, measure the noise first —
-adding `symbol` cost one new hit, adding `sign` would have cost 29, nearly all of them percentages
-and CSS class names.
+🔴 **A token heuristic is defeated by a synonym, and the damage is silent.** A form keyed on one token (`currency`)
+misses the same amount written with another (`symbol`, `sign`), and a site can look covered only because a matching
+line happens to sit beside it. When you widen a token, measure the noise first.
 
-🔴 **What that gate cannot see, measured in its second round.** (1) A *legacy* (non-runes)
-component that calls a formatter inside its template: the call compiles into `$.untrack`, the
-privacy flag is never tracked, and the output freezes at mount — the site is registered, masked
-and green, and still does not react to the toggle (R20, the Brokers page). Neither the gate nor a
-formatter unit test can catch this; only a component test that **toggles privacy in place, in both
-directions** does (`BrokerCard.test.ts`, `CurrencyAmount.test.ts` with its legacy host harness).
-(2) Axes and labels with no currency token. (3) A `public` marking: once a site is marked public,
-nothing re-examines it — only the tests of that site protect the decision.
+🔴 **What such a gate cannot see.** (1) A *legacy* (non-runes) component that calls a formatter inside its template:
+the call compiles into `$.untrack`, the privacy flag is never tracked, and the output freezes at mount — registered,
+masked and green, and still not reacting to the toggle. Only a component test that **toggles privacy in place, in both
+directions** catches it (`BrokerCard.test.ts`, `CurrencyAmount.test.ts` with its legacy host harness). (2) Axes and
+labels with no currency token. (3) A `public` marking: once a site is marked public, only the tests of that site
+protect the decision.
 
 > The sites a gate like this finds on the day you write it are not the point; they are already in
 > front of you. Its value is failing on the day of the next one — which is also why its registry
@@ -405,34 +390,10 @@ nothing re-examines it — only the tests of that site protect the decision.
 
 ### ⚠️ Parallelism is the default; serialisation is opted out of
 
-`fullyParallel` is **`true`**, and the unit is the *test*, not the file: one worker interleaves
-tests from many spec files against one shared backend and database. A block that genuinely shares
-state opts **out**, and says what it shares:
-
-```ts
-test.describe.configure({mode: 'serial'});   // + a comment naming the shared resource
-```
-
-The twin of the backend's `exclusive_because`. The whole exception list today: `multi-user.spec.ts`
-and `tx-brim-import.spec.ts`. `asset-event-delete.spec.ts` was a third until its first test stopped
-consuming a mock event and started creating the one it deletes — prefer that fix to a declaration.
-
-`E2E_FORCE_PARALLEL` is **obsolete** — it only set `fullyParallel`, and Playwright has no config
-override for a describe-level `mode`. Re-testing an exception is a source edit: comment the
-declaration out, run the category at `--workers 4`, then delete it with the run as evidence.
-
-**Cleanup code must check the worker count.** "Delete what appeared since I opened this file" is
-only true when a worker owns the file, which is no longer the case: it would delete rows another
-worker is mid-test with. The tx-hygiene fixture disables itself above one worker for that reason.
-
-Measured through the runner at `--workers 4`: `front-transaction` 16,7 → 5,6 min, `front-fx` 3,2 →
-1,4 min. Every red surfaced along the way was a defect — in a spec, or in the product. None was a
-genuine write conflict.
-
-> Note the second kind. `AssetSearchAutocomplete` dropped a query typed before the provider list had
-> loaded: the debounce had fired, nothing retried, and the search box just sat there dead. At one
-> worker the providers always won the race. Concurrency did not break it — it made a rare condition
-> normal.
+`fullyParallel` is **`true`** and the unit is the *test*, not the file; a block that genuinely shares state opts out
+with `test.describe.configure({mode: 'serial'})` and a comment naming what it shares. The exception list, the obsolete
+`E2E_FORCE_PARALLEL`, and why cleanup code must check the worker count: rule `.claude/rules/frontend-testing.md`,
+«Parallelism», the one home.
 
 ### ⚠️ Signals: read state, never an edge
 
@@ -455,40 +416,9 @@ the binary under test. The ring buffer is a **state**: arriving late costs nothi
 
 ### ⚠️ No clock waits — and what to do when there is nothing to wait for
 
-`waitForTimeout()` is forbidden in new specs. Assertions and actions in Playwright already retry to
-their own timeout, so a sleep before one is dead weight; a sleep *instead* of one is a guess.
-
-Most removals are mechanical. The interesting case is when there is genuinely no signal to wait
-for — and the answer is **not** a cleverer selector:
-
-> If nothing observable says the operation finished, the **user** cannot tell either. The sleep is
-> the symptom; the diagnosis is that a state of the system is invisible. Publish it once and both
-> get it: an attribute for the spec, `aria-busy`/an indicator for the user.
-
-```svelte
-<!-- the list loads in two waves: rows first, then prices per row -->
-<div data-testid="assets-page" aria-busy={busy} data-busy={busy ? 'true' : 'false'}>
-```
-
-```ts
-await page.waitForSelector('[data-testid="assets-page"][data-busy="false"]');
-```
-
-A signal can also exist and **be wrong**: `ImageEditModal` set `data-cropper-ready` while it was
-still discarding change events for another ~500 ms, so edits made in that window disappeared — for
-the spec and for the user, who could close the modal and lose them without a warning.
-`data-edit-ready` reports the state that actually decides.
-
-**The tell is in the comment.** *"extra settle time"*, *"let it load"*, *"wait for X to finish"* —
-each one names a state the product does not expose. **If how to surface it is not obvious, stop and
-ask**: it is an interface decision, not a test detail.
-
-**A section that is not there yet is the same trap without a sleep.** When a block is rendered
-conditionally on data fetched at runtime, its absence carries **two meanings at once** — unsupported,
-or not loaded yet — so waiting for it to appear asks *"has the network finished?"* while reading like
-*"is this supported?"*. `RiskLevelsPanel` gates every section on a capability catalog and publishes
-`data-catalog="pending|ready"`; specs wait on the gate, then assert on what is behind it. Anything
-still missing at that point is a genuine red.
+`waitForTimeout()` is forbidden in new specs, and when nothing observable says an operation finished, the product is
+missing a state: publish it (`data-busy`, `aria-busy`) rather than finding a cleverer selector. Rules and examples:
+rule `.claude/rules/frontend-testing.md`, §3 and §4.
 
 ### ⚠️ Whoever commits, cleans up
 
@@ -519,100 +449,31 @@ Snapshot the ids and delete the difference — don't delete the ids you *think* 
 difference also catches rows created indirectly (the other half of a linked pair, a promoted
 transfer), and those are the ones that get forgotten.
 
-Real case, since fixed on both sides: `tx-clone` committed a clone of "the first paired giver row on editable
-brokers" — which was the `delete-safe` ETH transfer — and `tx-delete` then asserted that no such row survived its
-own delete. Neither spec was wrong; the implicit contract between them was. Today `tx-clone` deletes the rows it
-commits, and `tx-delete` deletes only rows it creates (V-25, 13/10).
-
 #### The automatic net, and why it works per file
 
-Under a consolidated run (`LF_TX_HYGIENE=1`, set by `./dev.py test front-transaction all`) the
-`txHygiene` fixture in `e2e/fixtures/playwright.ts` does this for every spec without any per-spec
-code — but **between spec files, not between tests**.
-
-That distinction is not a detail. When it was measured, specs were written sequentially:
-`tx-commit-all-types` committed a BUY and then sold part of it; `tx-delete` created a pair in one test
-and deleted it in the next. Cleaning between tests broke those chains — measured on the whole
-`transactions/` directory, it turned three reds into five. Neither chains any more (`tx-commit-all-types`
-funds each SELL inside its own batch; `tx-delete` stopped at V-25, 13/10 — its confirm tests now delete
-rows they create), but state may still accumulate inside a file. What consolidation removed was the reset
-*between files*, so that is what gets restored and nothing more.
-
-So the explicit `db-cleanup.ts` recipe above is still the right tool when a spec needs finer control
-than "restore at the end of the file". The automatic fixture is the floor, not a replacement.
+Under a consolidated run (`LF_TX_HYGIENE=1`, set by `./dev.py test front-transaction all`) the `txHygiene` fixture in
+`e2e/fixtures/playwright.ts` does this for every spec without per-spec code — but **between spec files, not between
+tests**: state may still accumulate inside a file (one test funds what the next one sells), so the fixture restores
+what consolidation removed, the reset between files, and nothing more. The explicit `db-cleanup.ts` recipe above stays
+the tool when a spec needs finer control; the automatic fixture is the floor, not a replacement.
 
 #### If a spec *destroys* mock rows, the fixture repopulates
 
-Dropping what a spec added is only half the invariant. A spec that destroys mock rows cannot be undone
-through the API: no call resurrects a row with its original id and its original half of a linked pair.
-`tx-delete` did, by design, until V-25 (13/10): its confirm tests now delete rows they create. So
-`restore()` compares against the opening snapshot: if a baseline id has vanished it runs the full
-`populate_mock_data --force --with-reports`, replays `initGlobalSettings()` (the global settings are
-the one part of `globalSetup` that `populate_mock_data` does not recreate) and logs the worker API
-context back in, because the users get new ids.
-
-Why it matters, measured while `tx-delete` still destroyed rows: on the database the suite left behind,
-`tx-picker-pagination` failed 4 tests; on a fresh one it passed 5. With fewer rows its first two clicks
-landed on a linked pair, the bulk modal auto-opened a form modal, and the tests timed out clicking behind
-a backdrop. The error blamed `tx-form-modal` and never mentioned `tx-delete`. Row *deflation*, the mirror
+No API call resurrects a seed row with its original id and its original half of a linked pair. So `restore()` compares
+against the opening snapshot: if a baseline id has vanished it runs the full `populate_mock_data --force
+--with-reports`, replays `initGlobalSettings()` (the one part of `globalSetup` that `populate_mock_data` does not
+recreate) and logs the worker API context back in, because the users get new ids. Missing seed rows are not harmless:
+with fewer rows a later spec clicks something else, and its error blames the wrong file — row *deflation*, the mirror
 of row inflation.
 
-The repopulate costs ~20 s, charged to whichever test triggers it, so the fixture grants
-`testInfo.setTimeout(+25 s)` **only when it actually ran** — a blanket increase would mask real
-slowness. Since V-25 no spec in `transactions/` triggers it (the 12/10 category gate found `tx-delete`'s
-rows the only seed rows missing); it remains the guard for the next spec that does.
+The repopulate costs ~20 s, charged to whichever test triggers it, so the fixture grants `testInfo.setTimeout(+25 s)`
+**only when it actually ran** — a blanket increase would mask real slowness. A spec deletes only the rows it creates;
+the repopulate is the guard, not the plan.
 
 ## Test Runner Architecture (`scripts/test_runner/`)
 
-All tests are orchestrated by a modular Python test runner, invoked via `./dev.py test`.
-
-```text
-scripts/test_runner/
-├── _registry.py              # TEST_REGISTRY — single source of truth
-├── _inventory.py             # Derives what exists: units, isolation classes, reachability
-├── _scheduler.py             # inventory + --workers N → execution plan
-├── _executor.py              # Runs a plan; one resource lot per worker
-├── _consolidate.py           # Groups a frontend category into one Playwright + one vitest run
-├── _cli.py                   # Argument parsing + dispatch
-├── _common.py                # Shared utilities (run_command, add_test, _run_test_suite)
-├── _suites.py                # Aggregate suites (all, all-backend, all-frontend)
-├── _frontend_common.py       # _run_playwright, _ensure_db_populated, _ensure_test_users
-├── _frontend_transaction.py  # Transaction E2E: 5 spec files, 1 "all" suite
-├── _frontend_broker.py       # Broker E2E runners
-├── _frontend_fx.py           # FX E2E runners
-├── _frontend_asset.py        # Asset E2E runners
-├── _frontend_utility.py      # Auth/settings/files E2E runners
-└── _frontend_user.py         # User-related E2E runners
-```
-
-### How it works
-
-1. Each `_frontend_*.py` exports `populate_registry(registry)` which adds entries to `TEST_REGISTRY`
-2. `_registry.py` assembles the full registry by calling all pop functions
-3. `_cli.py` auto-generates argparse subcommands from `TEST_REGISTRY`
-4. `./dev.py test <category> <action>` dispatches to the registered function
-
-Every `{domain}_all()` suite is **derived from the registry**, not hand-written. Registering an
-action is therefore enough to make it run — "registered but unreachable" is no longer a state that
-can exist. (It used to: six registered actions worth ~259 tests were never executed by any `all`.)
-
-### Adding a new frontend test spec
-
-1. Create `frontend/e2e/{domain}/tx-{concern}.spec.ts` (or `{domain}.spec.ts`)
-2. In the appropriate `_frontend_{domain}.py`:
-   - Add a runner function that calls `_run_playwright("path/to/spec.ts", ...)`
-   - Register with `add_test(cat, "action-name", runner_func, ...)`
-3. The new action becomes available as `./dev.py test front-{domain} action-name`, **and the `all`
-   suite picks it up on its own** — do not add it to a list by hand
-
-### Key functions
-
-| Function | Module | Purpose |
-|----------|--------|---------|
-| `_run_playwright(spec, ...)` | `_frontend_common.py` | Runs Playwright with ui/headed/debug/coverage flags |
-| `_ensure_db_populated()` | `_frontend_common.py` | Calls `db populate --force --with-reports` before tests (memoised per run) |
-| `_ensure_test_users()` | `_frontend_common.py` | Creates 8 E2E users if missing (memoised per run); sets `LF_SETUP_DONE=1` once the DB is ready too |
-| `_ensure_frontend_build()` | `_frontend_common.py` | Auto-builds frontend if stale (memoised per run) |
-| `add_test(cat, action, func, ...)` | `_common.py` | Registers a test entry in a category dict |
-| `make_category(help, desc)` | `_common.py` | Creates the `_meta` entry for a new category |
-| `_run_test_suite(tests, ...)` | `_common.py` | Runs tests sequentially with summary report |
+`./dev.py test` runs a modular runner, `scripts/test_runner/`, described module by module in the developer guide:
+`mkdocs_src/docs/developer/test-walkthrough/runner_architecture/` (`modules.md`, `registry.md`, `consolidation.md`,
+`shared-backend.md`). Every `{domain}_all()` suite is **derived from the registry**, never written by hand: registering
+an action is enough to make it run, and `./dev.py test check-orphans` lists the spec files nobody registered. How to
+register: agent `test-author`, «Where a test goes».

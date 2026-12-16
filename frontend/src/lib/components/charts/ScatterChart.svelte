@@ -55,8 +55,6 @@
          * and knows which surface the chart is standing on.
          */
         labels: {volatility: string; return: string; capitalMarketLine: string};
-        /** As a fraction (0.02 = 2%). Anchors the Capital Market Line at x = 0. */
-        riskFreeRate?: number;
         height?: string;
         /** Rendered as `data-testid`; also namespaces the chart-ready signal. */
         testId?: string;
@@ -71,7 +69,7 @@
         onpointclick?: (id: string) => void;
     }
 
-    let {points, labels, riskFreeRate = 0, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
+    let {points, labels, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
     let chart: echarts.ECharts | null = null;
@@ -82,7 +80,7 @@
     let chartColorsRevision = $state(0);
     let built = $derived.by(() => {
         void chartColorsRevision;
-        return buildScatterOption({points, riskFreeRate, dark, labels, selectedId});
+        return buildScatterOption({points, dark, labels, selectedId});
     });
 
     onMount(() => {

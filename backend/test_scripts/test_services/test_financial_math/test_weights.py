@@ -562,3 +562,25 @@ class TestSumOrNone:
         layer = Path(__file__).resolve().parents[3] / "app" / "services" / "financial_math"
         copies = [path.name for path in layer.rglob("*.py") if "def _sum_known(" in path.read_text() or "def _sum_or_none(" in path.read_text()]
         assert copies == []
+
+
+class TestSumOfKnown:
+    """F-5 (lane K8 of 1.5): the value of a group of holdings as the NAV counts it, ``sum_absent_as_zero`` (once
+    ``sum_of_known``, the same code: merged with train 4). A holding without
+    a price adds nothing to the NAV, so it adds nothing to its group, and the group's share of the NAV stays a share of
+    the same total. The treemap summed its tiles in the browser instead."""
+
+    def test_the_known_parts_unrounded(self):
+        assert _weights().sum_absent_as_zero([_d("100"), None, Decimal(1) / Decimal(3)]) == _d("100") + Decimal(1) / Decimal(3)
+
+    def test_none_when_no_part_is_known(self):
+        assert _weights().sum_absent_as_zero([None, None]) is None
+
+    def test_none_for_no_parts(self):
+        assert _weights().sum_absent_as_zero([]) is None
+
+    def test_a_known_zero_is_a_value(self):
+        assert _weights().sum_absent_as_zero([_d("0"), None]) == 0
+
+    def test_it_reads_a_generator_once(self):
+        assert _weights().sum_absent_as_zero(value for value in (_d("1"), None, _d("2"))) == _d("3")

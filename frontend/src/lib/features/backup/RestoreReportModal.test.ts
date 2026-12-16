@@ -154,10 +154,7 @@ function report(overrides: Partial<RestoreStageReport & ReportB4Fields> = {}): R
     return {
         backup_created_at: '2026-10-15T12:00:00Z',
         backup_app_version: '0.8.2',
-        backup_origin: 'ui',
-        backup_revision: 'a1b2c3d4e5f6',
         app_version: '0.9.0',
-        head_revision: 'f6e5d4c3b2a1',
         action: 'upgrade',
         migrations: [
             {revision: 'b7c8d9e0f1a2', message: 'add broker report sets'},
@@ -169,8 +166,6 @@ function report(overrides: Partial<RestoreStageReport & ReportB4Fields> = {}): R
             fx_rate: {before: null, after: 40},
             broker_user_access: {before: 3, after: 3},
         },
-        foreign_key_violations_before: 0,
-        foreign_key_violations_after: 0,
         files: 12,
         files_size: 3 * MIB,
         database_size: 8 * MIB,
@@ -661,7 +656,7 @@ const NOT_OFFERED: OwnerCandidate = {user_id: 5, username: 'former.admin', email
 const OWNER_ACCOUNT: OwnerCandidate = {user_id: 9, username: 'owner.mailbox', email: 'Owner@Example.org', owner_email: true, administrator: false, is_superuser: false, is_active: true};
 
 function ownerChoice(overrides: Partial<OwnerChoice> = {}): OwnerChoice {
-    return {required: true, owner_email: OWNER_EMAIL, forced_user_id: null, candidates: [ADMIN_GIULIA, NOT_OFFERED, ADMIN_NO_EMAIL], ...overrides};
+    return {owner_email: OWNER_EMAIL, forced_user_id: null, candidates: [ADMIN_GIULIA, NOT_OFFERED, ADMIN_NO_EMAIL], ...overrides};
 }
 
 const forcedChoice = () => ownerChoice({forced_user_id: OWNER_ACCOUNT.user_id, candidates: [ADMIN_GIULIA, OWNER_ACCOUNT, ADMIN_NO_EMAIL]});

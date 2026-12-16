@@ -25,8 +25,10 @@
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {formatPrice} from '$lib/utils/core/formatFixed';
+    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
@@ -55,6 +57,8 @@
         deltaPercent?: number | null;
         /** Δ over the range on screen, absolute, in the asset's currency: the backend's (X-R59) */
         deltaAbs?: number | null;
+        /** The day the change is measured from (CF-2): its tooltip names it. */
+        deltaSince?: string | null;
         /** Date range start (passed to detail page on navigation) */
         dateStart?: string;
         /** Date range end (passed to detail page on navigation) */
@@ -101,6 +105,7 @@
         livePriceDirection = 'neutral',
         deltaPercent = null,
         deltaAbs = null,
+        deltaSince = null,
         dateStart,
         dateEnd,
         primaryView = 'percentage',
@@ -261,17 +266,27 @@
             </span>
             <span class="text-xs text-lf-muted emoji-flag">{currencyFlag(asset.currency)}</span>
             <span class="text-xs text-lf-muted">{asset.currency}</span>
-            {#if cardViewMode === 'absolute' && deltaAbs !== null}
-                <span class="text-sm font-medium {deltaAbs >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="absolute">
-                    {deltaAbs >= 0 ? '▲' : '▼'}
-                    {formatPrice(deltaAbs, {signed: true})}
-                    {asset.currency}
-                </span>
-            {:else if deltaPercent !== null}
-                <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="percentage">
-                    {deltaPercent >= 0 ? '▲' : '▼'}
-                    {formatPercent(Number(deltaPercent))}
-                </span>
+            {#snippet rangeDelta()}
+                {#if cardViewMode === 'absolute' && deltaAbs !== null}
+                    <span class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince}>
+                        {deltaAbs >= 0 ? '▲' : '▼'}
+                        {formatPrice(deltaAbs, {signed: true})}
+                        {asset.currency}
+                    </span>
+                {:else if deltaPercent !== null}
+                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince}>
+                        {deltaPercent >= 0 ? '▲' : '▼'}
+                        {formatPercent(Number(deltaPercent))}
+                    </span>
+                {/if}
+            {/snippet}
+            {#if deltaSince && ((cardViewMode === 'absolute' && deltaAbs !== null) || deltaPercent !== null)}
+                <!-- A part of the card: hover names the day, a click or a tap still opens the asset. -->
+                <Tooltip text={$t('assets.rangeChangeSince', {values: {date: formatDay(deltaSince)}})} position="bottom" insideControl>
+                    {@render rangeDelta()}
+                </Tooltip>
+            {:else}
+                {@render rangeDelta()}
             {/if}
         </div>
     </div>

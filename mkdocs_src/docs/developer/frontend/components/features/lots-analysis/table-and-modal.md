@@ -13,10 +13,11 @@ The table is the **inspection and action hub**.
 - It exposes custody cells as clickable drill-down entry points.
 - It offers row actions for lot detail, Gantt focus, opening transaction navigation, and lot-id copy.
 
-**Reward groups.** The table groups the lots a `REWARD` opened at one broker into one **reward group row** when there
+**Reward groups.** The lots a `REWARD` opened at one broker show as one **reward group row** when there
 are at least two (`reward-group-head`). A lot that received merged rewards unfolds its **reward entries**
 (`reward-entries-toggle`, one `reward-entry` per reward with `reward-entry-units` and a `reward-lot-tag`). The grouping
-logic is in `rewardLotGroups.ts`. The group's figures are column sums, and the table's totals count each lot once.
+logic is in `rewardLotGroups.ts`. Which lots make a group, their order and the group's figures are the backend's (`reward_lot_groups`, one variant
+per «Open | Closed» choice); the table sums nothing for the group row, and its totals count each lot once.
 
 **Net columns.** Four columns (`allocated_fees`, `allocated_taxes`, `net P&L`, `net return`) are shown by default only
 when **any visible row** carries allocated FEE/TAX or a fee or tax the API could not value — `null`, shown as `—`

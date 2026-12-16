@@ -33,6 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
 - **Classification over time**: the Classification card has a «Versions over time» panel, and a «‹ data as of … ›» switcher replaces the dropdown to move between versions.
+- **«True from» and «Correct» in the asset profile**: a value written by hand in «Edit data» can say the day it is true from (not after today), so the history and the portfolio read it from that day. In a data item's history, a row's menu has «Correct», which changes its value or its day; a row read from a source stays as it is, and the correction is written beside it on that day. A source that repeats a value written by hand is noted «Confirmed by …».
+- **A data item’s history on a time axis**: the window the clock opens now starts with a lane, a band for each period a value was true, with the value inside, and a mark on the day it is true from, in the colour of who wrote it. The page’s period is shaded. A click on a row of the table moves the line to that day, a click on a mark picks its row.
 
 #### 📉 Risk Analysis
 
@@ -42,12 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚙️ Settings, plugins and accounts
 
 - The broker sharing panel shows the email of everyone who has access, with a link to write to them and a button to copy it.
+- Settings: the status of the price refresh job says how many runs in a row have failed, and in the scheduler log each paused item says when it will be retried («Retry at …»).
+- The invitation, password reset and first setup pages say when their link expires.
 
 #### 🐳 Docker, backups and documentation
 
 - A `SECURITY.md` explains how to report a vulnerability; reports are analysed as soon as possible.
 - The guide has a Privacy page: no analytics and no cookies, and the list of what the guide keeps in your browser.
 - For hosting providers: the hosting panel now reports the space kept by backups, the space counted against the storage limit, when data last changed, and whether the owner's recovery link was emailed.
+- Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
 
 ### 🔄 Changed
 
@@ -69,6 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the notices and fix-flagged rows of Crédit Agricole files name the security, and they, with the titles, columns and comments of the evidence tables the importers build, are shown in your language; amounts in them are hidden under privacy. A stored notice that lacks a detail shows the importer's own sentence instead of an unfinished template.
 - Import wizard: for Crédit Agricole files imported without the account export, a row and its cash leg are ticked together, and operations on days already imported with the account are listed as already in LibreFolio and not offered again.
 - Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
+- **Import preview**: the implied rate of a currency conversion has the same tooltip as in the transaction form and the bulk editor: the day's market rate, asked when the tooltip opens, and the spread against it.
 - Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 
 #### 🧾 Transactions and linked charges
@@ -82,6 +88,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A reward (staking, airdrop) can now have linked taxes and fees, like a dividend: they go where the reward's income goes — the lots held the day before, or the reward's own lot when there are none; with rewards merged into the lots, the lots that took its units.
 
+#### 📊 Dashboard and Allocation
+
+- In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
+
+#### 📦 Assets: list, search and editing
+
+- Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
+
 #### 💱 Exchange rates
 
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
@@ -90,11 +104,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🧮 Lots analysis
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
+- The lot history window writes its dates like the rest of the app, with the month's short name.
 
 #### 🖥️ Interface and accessibility
 
 - The event box on a chart lists every event of the day, with the amount per N units.
 - Charts and the event picker use the same event emoji as the rest of the app.
+- Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
+- A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
+
+#### 📈 Charts
+
+- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes, and the volume in the candle tooltip, write thousands and above with all their digits and the short suffix of your language.
 
 #### 🗂️ Files and storage
 
@@ -131,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Syncing the missing FX rates from a transaction form now asks for each currency pair once, however the server spells it.
 - New broker: the proposed opening date is your local day, also just after midnight; a broker's page no longer shows the opening date one day early west of Greenwich.
 - Scheduled event picker: a date window across a daylight-saving change no longer loses a day at one end.
+- Bulk editor: a long or very small paid amount keeps all its digits.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -139,12 +161,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
+- Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 
 #### 📦 Assets: list, search and editing
 
 - Scheduled investment plans: a rate with more than two decimals is no longer rounded at each save.
 - Assets: east of Greenwich, the prices in asset windows now run up to your own day.
-- The Assets list keeps its search and filters when you come back from a detail page and after a reload.
+- The Assets list keeps its search and filters when you come back from a detail page and after a reload, even when you open an asset right after typing or while the page is still loading.
 - **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
 
@@ -153,6 +176,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Exchange-rate pair page**: opening another pair shows its own providers, the «All» history and the saved view, and closes the data editor, or the open rates editor of the pair before.
 - Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
+- **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
 
 #### 🧮 Lots analysis
 
@@ -161,6 +185,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
 - Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
+
+#### 📉 Risk Analysis
+
+- Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 
 #### 🤖 AI Export
 
@@ -174,6 +202,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🗂️ Files and storage
 
 - A price, event or exchange-rate file downloaded just after midnight is no longer named with the previous day's date.
+- The Files page and a broker's imported files: a preview that fails now says so in your language.
 
 #### ⚙️ Settings, plugins and accounts
 
@@ -182,6 +211,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, backups and documentation
 
 - A power cut during a backup or a restore check no longer leaves its progress state empty or half written.
+- A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
 
 ### ⚠️ Breaking changes
 
@@ -208,6 +238,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PortfolioReportMetadata` (portfolio report): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` and `included_features` are gone.
 - Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
+- Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
+- Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
 
 ## [1.4.0] - 2026-12-14
 

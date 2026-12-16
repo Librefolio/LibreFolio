@@ -73,7 +73,8 @@
       "unknown": "This link is not valid.",
       "missing": "This link is incomplete: open it again from the message you received.",
       "checkFailed": "The link could not be checked. Try again in a moment.",
-      "askAdmin": "Ask an administrator for a new link."
+      "askAdmin": "Ask an administrator for a new link.",
+      "expiresAt": "This link expires on {date}"
     },
     "resetPassword": {
       "title": "Choose a new password",

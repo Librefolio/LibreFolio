@@ -16,6 +16,7 @@ import {get} from 'svelte/store';
 import {_} from '$lib/i18n';
 import {formatBytes} from './upload';
 import {SETTINGS_FIELD_PARAM, settingsTabHref} from '$lib/features/settings/settingsPaths';
+import {isRecord} from '$lib/utils/core/guards';
 
 /** The code of every refusal of the space limit. */
 export const STORAGE_LIMIT_CODE = 'storage_limit_exceeded';
@@ -44,10 +45,6 @@ export type StorageLimitViewer = 'admin' | 'member';
 export const STORAGE_LIMIT_SETTINGS_HREF = settingsTabHref('admin', {[SETTINGS_FIELD_PARAM]: 'storage_limit_mb'});
 
 type Translate = (key: string, options?: {values?: Record<string, string | number>}) => string;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function whole(value: unknown): number | null {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;

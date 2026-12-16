@@ -9,6 +9,7 @@
   Svelte 5 Runes, dark mode, data-testid.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
@@ -50,7 +51,7 @@
         broker_ids?: number[];
     }
 
-    /** One group's unrealized G/L as the backend gives it (`summary.holding_groups`, W8): asset_type null is the whole broker. */
+    /** One group's value, NAV weight and unrealized G/L as the backend gives them (`summary.holding_groups`): asset_type null is the whole broker. */
     type HoldingGroup = NonNullable<PortfolioSummary['holding_groups']>[number];
 
     interface Props {
@@ -100,8 +101,7 @@
      *  enum and must go through i18n (`assets.types.X`, plural namespace). */
     function translateAssetType(rawType: string): string {
         const key = `assets.types.${rawType.toUpperCase()}`;
-        const translated = $_(key);
-        return translated !== key ? translated : rawType;
+        return translateOr($_, key, rawType);
     }
 
     onMount(() => {
@@ -359,8 +359,6 @@
                 brokerId: number | null;
                 iconUrl: string | null;
                 iconRichKey: string | null;
-                value: number;
-                weight: number;
                 types: Map<
                     string,
                     {
@@ -368,8 +366,6 @@
                         iconUrl: string;
                         iconRichKey: string;
                         assets: any[];
-                        value: number;
-                        weight: number;
                     }
                 >;
             }
@@ -393,8 +389,6 @@
                     brokerId: globalView ? null : bid,
                     iconUrl: brokerIconUrl,
                     iconRichKey: brokerIconUrl ? `broker_${sanitizeRichKeySegment(bid ?? bName)}` : null,
-                    value: 0,
-                    weight: 0,
                     types: new Map(),
                 });
             }
@@ -407,8 +401,6 @@
                     iconUrl: typeIconUrl,
                     iconRichKey: `type_${sanitizeRichKeySegment(aType.toUpperCase())}`,
                     assets: [],
-                    value: 0,
-                    weight: 0,
                 });
             }
             const typeNode = brokerNode.types.get(aType)!;
@@ -416,15 +408,6 @@
             const glPct = safeDecimal(h.gain_loss_percent);
             const gl = safeDecimal(h.gain_loss);
             const weight = safeDecimal(h.nav_weight_percent);
-
-            // Roll up the tiles' value and weight for the type/broker group tooltips below. A group's G/L and
-            // G/L % are the backend's (`holdingGroups`, W8): only it knows which holdings count.
-            typeNode.value += val;
-            brokerNode.value += val;
-            if (weight != null) {
-                typeNode.weight += weight;
-                brokerNode.weight += weight;
-            }
 
             typeNode.assets.push({
                 name: h.asset_name,
@@ -451,20 +434,25 @@
             });
         }
 
-        // A group the backend did not send has no G/L: no figure, never a sum made up here.
+        // A group's figures are the backend's (only it knows which holdings count). A group it did not send has none:
+        // no figure, never a sum made up here. The tiles' area stays ECharts' sum of their leaves.
         const groupKey = (brokerId: number | null, assetType: string | null) => JSON.stringify([brokerId, assetType]);
         const groups = new Map(holdingGroups.map((group) => [groupKey(safeNumber(group.broker_id), safeString(group.asset_type)), group]));
-        function groupGainLoss(brokerId: number | null, assetType: string | null): {gl: number | null; glPct: number | null} {
+        function groupFigures(brokerId: number | null, assetType: string | null): {value: number | null; weight: number | null; gl: number | null; glPct: number | null} {
             // «Globale»: the backend's groups are the asset types over every broker (broker null)
             const group = brokerId == null && !globalView ? undefined : groups.get(groupKey(brokerId, assetType));
-            return {gl: safeDecimal(safeCurrency(group?.gain_loss)?.amount), glPct: safeDecimal(group?.gain_loss_percent)};
+            return {
+                value: safeDecimal(safeCurrency(group?.current_value)?.amount),
+                weight: safeDecimal(group?.nav_weight_percent),
+                gl: safeDecimal(safeCurrency(group?.gain_loss)?.amount),
+                glPct: safeDecimal(group?.gain_loss_percent),
+            };
         }
 
         const tree: any[] = [];
         for (const brokerNode of brokerMap.values()) {
             const children: any[] = [];
             for (const [assetType, typeNode] of brokerNode.types) {
-                const typeGroup = groupGainLoss(brokerNode.brokerId, assetType);
                 children.push({
                     name: typeNode.name,
                     children: typeNode.assets,
@@ -475,10 +463,7 @@
                         type: typeNode.name,
                         iconUrl: typeNode.iconUrl,
                         iconRichKey: typeNode.iconRichKey,
-                        value: typeNode.value,
-                        weight: typeNode.weight,
-                        gl: typeGroup.gl,
-                        glPct: typeGroup.glPct,
+                        ...groupFigures(brokerNode.brokerId, assetType),
                     },
                 });
             }
@@ -486,7 +471,6 @@
                 tree.push(...children);
                 continue;
             }
-            const brokerGroup = groupGainLoss(brokerNode.brokerId, null);
             tree.push({
                 name: brokerNode.name,
                 children,
@@ -496,10 +480,7 @@
                     broker: brokerNode.name,
                     iconUrl: brokerNode.iconUrl,
                     iconRichKey: brokerNode.iconRichKey,
-                    value: brokerNode.value,
-                    weight: brokerNode.weight,
-                    gl: brokerGroup.gl,
-                    glPct: brokerGroup.glPct,
+                    ...groupFigures(brokerNode.brokerId, null),
                 },
             });
         }
@@ -603,7 +584,7 @@
                         let html = buildTooltipHeader(escapeHtml(String(meta.broker ?? '')), theme.textColor);
                         html += buildTooltipRow($_('common.asset'), escapeHtml(meta.assetId ? truncateName(meta.name ?? '') : String(params.name ?? '')));
                         html += buildTooltipRow($_('common.type'), escapeHtml(String(meta.type ?? '')));
-                        html += buildTooltipRow($_('common.value'), escapeHtml(formatCurrencyAmountPlain(meta.value, displayCurrency)));
+                        html += buildTooltipRow($_('common.value'), meta.value == null ? '—' : escapeHtml(formatCurrencyAmountPlain(meta.value, displayCurrency)));
                         if (meta.weight != null) html += buildTooltipRow($_('dashboard.navWeight'), formatPercent(meta.weight, {digits: 1, signed: false}));
                         html += buildTooltipDivider(theme.border);
                         if (meta.gl != null) {

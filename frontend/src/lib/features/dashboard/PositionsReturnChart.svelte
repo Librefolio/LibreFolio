@@ -21,6 +21,7 @@
   - portfolioLabel: overrides the portfolio line's label in the legend and the tooltip
   - note: the caption under the legend that says what the portfolio line is
   - windowControls: the choice of the Rolling view's window, drawn in that view only
+  - pointed: the id of a line the caller points at; it stands out and the others fade, if the chart draws it
 
   Pattern: Svelte 5 runes, ECharts, dark mode, privacy masking (see .claude/rules/frontend.md).
 -->
@@ -55,6 +56,7 @@
     import {attachOverflowMarqueeToDescendants, scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {lineDashes, lineOnDay, type PositionLine, type PositionsChartView} from './positionsSeries';
+    import {hideRawEdgeLabels} from '$lib/components/charts/valueAxisTicks';
 
     interface Props {
         lines: ReadonlyArray<PositionLine>;
@@ -72,6 +74,8 @@
         windowControls?: Snippet;
         /** CSS height of the chart area. */
         height?: string;
+        /** A line the caller points at, by its id: it stands out and the others fade. A line that is not drawn changes nothing. */
+        pointed?: string | null;
     }
 
     /** The part of an axis-trigger tooltip item this chart reads. */
@@ -80,7 +84,7 @@
         value?: unknown;
     }
 
-    let {lines, view, onviewchange, hiddenIds = new Set<string>(), ontoggle, colorOf, currency, loading = false, failed = false, portfolioLabel, note, windowControls, height = '18rem'}: Props = $props();
+    let {lines, view, onviewchange, hiddenIds = new Set<string>(), ontoggle, colorOf, currency, loading = false, failed = false, portfolioLabel, note, windowControls, height = '18rem', pointed = null}: Props = $props();
 
     const VIEWS: ReadonlyArray<PositionsChartView> = ['absolute', 'percentage', 'rolling'];
 
@@ -167,6 +171,29 @@
         };
     });
 
+    /** The line standing out for the caller (`pointed`). */
+    let shownLine: string | null = null;
+
+    /**
+     * Draws the line the caller points at as under the mouse (the others fade, the series' own `focus`), and puts the one
+     * before it back. The chart's element says which line it is (`data-pointed-line`): a canvas has nothing else to read.
+     */
+    function applyPointed(): void {
+        const wanted = pointed && drawn.some((line) => line.id === pointed) ? pointed : null;
+        if (!chart) return;
+        if (shownLine && shownLine !== wanted) chart.dispatchAction({type: 'downplay', seriesId: shownLine});
+        if (wanted) chart.dispatchAction({type: 'highlight', seriesId: wanted});
+        shownLine = wanted;
+        const element = chart.getDom() as HTMLElement;
+        if (wanted) element.setAttribute('data-pointed-line', wanted);
+        else element.removeAttribute('data-pointed-line');
+    }
+
+    // On its own: pointing never redraws the chart.
+    $effect(() => {
+        applyPointed();
+    });
+
     function disposeChart(): void {
         touchPanHandle?.dispose();
         touchPanHandle = null;
@@ -174,6 +201,7 @@
         stopTooltipMarquee = null;
         chart?.dispose();
         chart = null;
+        shownLine = null;
     }
 
     $effect(() => {
@@ -303,6 +331,14 @@
         const labelById = new Map(lines.map((line) => [line.id, labelOf(line)]));
         const steps = drawnShape() === 'steps';
 
+        // The reference line must stay on the plot, whatever the lines do.
+        const yBounds = {min: (extent: {min: number}) => Math.min(extent.min, level), max: (extent: {max: number}) => Math.max(extent.max, level)};
+        // Abs: money, masked under privacy, D18 and D25 (`valueAxisTicks`): a bound taken from the data gets a blank
+        // label. %: the base-100 numbers as they are (112), public.
+        const moneyTicks = hideRawEdgeLabels(yBounds, (value) => formatAxisCurrency(value, currency));
+        const percentTick = (value: number) => (view === 'rolling' ? formatPercent(value, {digits: 1, trim: true}) : formatPercent(value, {suffix: '', signed: false, digits: 1, trim: true}));
+        const yTicks = view === 'absolute' ? moneyTicks : {bounds: yBounds, formatter: percentTick};
+
         return {
             ...(skipAnimation ? {animation: false, animationDuration: 0, animationDurationUpdate: 0} : CHART_ANIMATION_CONFIG),
             backgroundColor: 'transparent',
@@ -354,14 +390,11 @@
             yAxis: {
                 type: 'value',
                 scale: true,
-                // The reference line must stay on the plot, whatever the lines do.
-                min: (extent: {min: number}) => Math.min(extent.min, level),
-                max: (extent: {max: number}) => Math.max(extent.max, level),
+                ...yTicks.bounds,
                 axisLabel: {
                     color: neutrals.dashboard.text,
                     fontSize: 12,
-                    // Abs: compact money, masked under privacy. %: the base-100 numbers as they are (112), public.
-                    formatter: (value: number) => (view === 'absolute' ? formatAxisCurrency(value, currency) : view === 'rolling' ? formatPercent(value, {digits: 1, trim: true}) : formatPercent(value, {suffix: '', signed: false, digits: 1, trim: true})),
+                    formatter: yTicks.formatter,
                 },
                 axisLine: {show: false},
                 splitLine: {lineStyle: {color: neutrals.dashboard.gridLine, type: 'dashed'}},
@@ -392,6 +425,8 @@
         resizeWatcher.observe(container);
 
         chart.setOption(buildOption(isDarkTheme(), skipAnimation), CHART_SET_OPTION_OPTS);
+        // A new option forgets what stood out: a line that has just appeared under the pointer is lit too.
+        applyPointed();
     }
 </script>
 

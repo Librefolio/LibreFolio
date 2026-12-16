@@ -14,7 +14,7 @@ The contract:
   [])}``, a ``StrictModel``. ``FAProviderImpactResponse`` = ``{"results": [FAProviderImpactResult…]}``, one per assignment
   then one per removal, in order. ``FAProviderImpactResult`` = ``{"asset_id", "action": "assign"|"remove", "reason":
   "none"|"params_changed"|"provider_changed"|"provider_removed", "prices_deleted", "events_deleted",
-  "transactions_unlinked", "blocking_splits": [{"event_id", "date", "transaction_ids", "hidden_transactions_count"}…]}``.
+  "transactions_unlinked", "blocking_splits": [{"date", "transaction_ids", "hidden_transactions_count"}…]}``.
 * An assignment item: ``reason`` is ``params_changed`` / ``provider_changed`` exactly when the save would wipe (``_wipe_reason``
   of the stored code and params and the item's: a parametric provider with other params, or leaving one), else ``none``.
   When not ``none``: ``prices_deleted`` = ALL the asset's prices, ``events_deleted`` = the events of the stored assignment
@@ -103,7 +103,7 @@ IMPACT_PATH = "/api/v1/assets/provider/impact"
 ASSET_TYPES = {"market": AssetType.STOCK, "plan": AssetType.BOND, "bare": AssetType.STOCK}
 #: The keys of a result and of a blocking SPLIT, exactly: any other could carry a hidden id.
 RESULT_KEYS = ["action", "asset_id", "blocking_splits", "events_deleted", "prices_deleted", "reason", "transactions_unlinked"]
-SPLIT_KEYS = ["date", "event_id", "hidden_transactions_count", "transaction_ids"]
+SPLIT_KEYS = ["date", "hidden_transactions_count", "transaction_ids"]
 #: The stored rate of the plan and the rate a change asks for.
 OLD_RATE = "0.04"
 NEW_RATE = "0.05"
@@ -499,10 +499,10 @@ async def _dry_run(owned: _Owned, assignments: list[FAProviderAssignmentItem], r
     return body["results"]
 
 
-def _split_entry(event_id: int, offset: int, seen: list[int], hidden: int) -> dict:
-    """One blocking SPLIT as ``split_guard`` gives it: the event, its date (ISO), the costless adjustments the caller sees
-    (sorted), how many it does not."""
-    return {"event_id": event_id, "date": _day(offset).isoformat(), "transaction_ids": sorted(seen), "hidden_transactions_count": hidden}
+def _split_entry(offset: int, seen: list[int], hidden: int) -> dict:
+    """One blocking SPLIT as the dry run answers it: its date (ISO), the costless adjustments the caller sees (sorted), how
+    many it does not. The event's id stays off the wire."""
+    return {"date": _day(offset).isoformat(), "transaction_ids": sorted(seen), "hidden_transactions_count": hidden}
 
 
 def _result(asset_id: int, action: str, reason: str, prices: int, events: int, transactions: int, splits: list[dict] | None = None) -> dict:
@@ -581,9 +581,9 @@ async def test_a_costless_split_is_listed_as_blocking_with_each_callers_view_and
     world = await _plan_world(owned, split="costless")
     on_b, on_a = world.costless
     views = {
-        "user A": ({"current_user_id": owned.user_a_id}, _split_entry(world.split_id, SPLIT_DAY, [on_a], 1)),
-        "user B": ({"current_user_id": owned.user_b_id}, _split_entry(world.split_id, SPLIT_DAY, [on_b], 1)),
-        "no caller": ({}, _split_entry(world.split_id, SPLIT_DAY, [], 2)),
+        "user A": ({"current_user_id": owned.user_a_id}, _split_entry(SPLIT_DAY, [on_a], 1)),
+        "user B": ({"current_user_id": owned.user_b_id}, _split_entry(SPLIT_DAY, [on_b], 1)),
+        "no caller": ({}, _split_entry(SPLIT_DAY, [], 2)),
     }
     item = _plan_item(owned.plan_asset_id, NEW_RATE)
 
@@ -704,9 +704,9 @@ async def test_removing_a_plan_with_a_costless_split_lists_it_as_blocking_with_e
     world = await _plan_world(owned, split="costless")
     on_b, on_a = world.costless
     views = {
-        "user A": ({"current_user_id": owned.user_a_id}, _split_entry(world.split_id, SPLIT_DAY, [on_a], 1)),
-        "user B": ({"current_user_id": owned.user_b_id}, _split_entry(world.split_id, SPLIT_DAY, [on_b], 1)),
-        "no caller": ({}, _split_entry(world.split_id, SPLIT_DAY, [], 2)),
+        "user A": ({"current_user_id": owned.user_a_id}, _split_entry(SPLIT_DAY, [on_a], 1)),
+        "user B": ({"current_user_id": owned.user_b_id}, _split_entry(SPLIT_DAY, [on_b], 1)),
+        "no caller": ({}, _split_entry(SPLIT_DAY, [], 2)),
     }
 
     for caller, (keyword, entry) in views.items():
@@ -840,8 +840,8 @@ async def test_parity_a_blocking_split_is_the_refusal_the_operation_answers(owne
 
     Contract: the plan's SPLIT linked to a costless adjustment on broker B, then on broker A. As user A the dry run of a
     change of the plan's rate, or of its removal, lists the SPLIT as blocking; the very operation, as user A, is then refused
-    with PROVIDER_WIPE_SPLIT_ADJUSTMENTS_WITHOUT_COST whose ``details.splits`` are exactly the dry run's ``blocking_splits``;
-    nothing written.
+    with PROVIDER_WIPE_SPLIT_ADJUSTMENTS_WITHOUT_COST whose ``details.splits`` are the dry run's ``blocking_splits``, each
+    with its event's id besides; nothing written.
     """
     world = await _plan_world(owned, split="costless")
     item = _plan_item(owned.plan_asset_id, NEW_RATE)
@@ -850,7 +850,7 @@ async def test_parity_a_blocking_split_is_the_refusal_the_operation_answers(owne
     found = await _dry_run(owned, [item] if operation == "assign" else [], [] if operation == "assign" else [owned.plan_asset_id], story, current_user_id=owned.user_a_id)
 
     blocking = found[0]["blocking_splits"]
-    assert [split["event_id"] for split in blocking] == [world.split_id], f"{story} listed the blocking SPLITs {blocking}: expected the SPLIT {world.split_id}"
+    assert [split["date"] for split in blocking] == [_day(SPLIT_DAY).isoformat()], f"{story} listed the blocking SPLITs {blocking}: expected the SPLIT {world.split_id}, of day {SPLIT_DAY}"
     before = await _committed(owned)
     async with AsyncSession(get_async_engine(), expire_on_commit=False) as session:
         try:
@@ -860,7 +860,9 @@ async def test_parity_a_blocking_split_is_the_refusal_the_operation_answers(owne
                 await AssetSourceManager.bulk_remove_providers([owned.plan_asset_id], session, current_user_id=owned.user_a_id)
         except AssetSourceError as refusal:
             assert refusal.error_code == CODE, f"{story}: the operation was refused with {refusal.error_code} ({refusal.message}): expected {CODE}"
-            assert refusal.details["splits"] == blocking, f"{story}: the refusal names the SPLITs {refusal.details['splits']}: expected exactly the dry run's {blocking}"
+            named = [dict(split) for split in refusal.details["splits"]]
+            assert [split.pop("event_id") for split in named] == [world.split_id], f"{story}: the refusal names the SPLITs {refusal.details['splits']}: expected the SPLIT {world.split_id}"
+            assert named == blocking, f"{story}: the refusal names the SPLITs {refusal.details['splits']}: expected exactly the dry run's {blocking}"
         else:
             pytest.fail(f"{story}: the operation went through, yet the dry run said it was blocked by {blocking}: {_moved(before, await _committed(owned))}")
     after = await _committed(owned)
@@ -923,7 +925,7 @@ async def test_the_impact_endpoint_answers_200_with_the_callers_view_and_writes_
     answer = _json(response)
     assert isinstance(answer, dict) and list(answer) == ["results"], f"{story} answers {response.text}: expected exactly {{'results': […]}}"
     expected = [
-        _result(owned.plan_asset_id, "assign", "params_changed", len(world.prices), len(world.events), len(world.transactions), [_split_entry(world.split_id, SPLIT_DAY, [on_a], 1)]),
+        _result(owned.plan_asset_id, "assign", "params_changed", len(world.prices), len(world.events), len(world.transactions), [_split_entry(SPLIT_DAY, [on_a], 1)]),
         _result(owned.market_asset_id, "remove", "provider_removed", 0, len(market.events), len(market.transactions)),
         _nothing(owned.bare_asset_id, "remove"),
     ]

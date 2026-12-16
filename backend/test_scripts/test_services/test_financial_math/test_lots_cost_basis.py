@@ -279,6 +279,7 @@ class TestLotSummaryFigures:
         return lot_summary_figures(
             lot=lot,
             original_cost=D(original_cost),
+            opening_unit_price=None,
             known_proceeds=D("0"),
             known_buybacks=D("0"),
             realized_pnl=D("0"),

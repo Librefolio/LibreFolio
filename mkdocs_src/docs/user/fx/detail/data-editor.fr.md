@@ -91,7 +91,7 @@ date;EUR>USD
 - `EUR>USD` signifie **1 EUR = X USD** ; `EUR<USD` correspond au sens inverse, **1 USD = X EUR**.
 - L’en-tête doit nommer les deux devises de cette paire, dans un ordre ou dans l’autre.
 - La barre en haut indique comment les taux sont interprétés (*Taux interprétés comme suit : 1 EUR = X USD*) ; ⇄ inverse le sens et réécrit l’en-tête.
-- Un fichier dans le sens opposé à celui de la page est inversé pour vous : chaque taux $r$ devient $1/r$.
+- Un fichier dans le sens opposé à celui de la page garde ses taux tels qu’ils sont écrits : la colonne **Sens** affiche `USD → EUR` à côté de chacun. L’**Aperçu** du graphique les laisse de côté ; à l’enregistrement, LibreFolio stocke chaque taux dans l’ordre de sa paire et le graphique l’affiche.
 
 ??? example "📋 Exemples — les mêmes taux écrits dans les deux sens"
 
@@ -107,7 +107,7 @@ date;EUR>USD
     2024-01-03;0.9106
     ```
 
-    Sur la page EUR/USD, les deux fichiers donnent les mêmes taux : `0.9053` devient $1/0.9053 \approx 1.1046$.
+    Sur la page EUR/USD, les deux fichiers stockent les mêmes taux : `0.9053` (USD → EUR) est enregistré comme $1/0.9053 \approx 1.1046$ (EUR → USD).
 
 ### ⚠️ Erreurs courantes
 

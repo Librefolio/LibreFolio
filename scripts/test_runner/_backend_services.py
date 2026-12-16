@@ -136,6 +136,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
     "backend/test_scripts/test_services/test_risk_rate_shock.py",
+    "backend/test_scripts/test_services/test_risk_derived_figures.py",
 )
 
 PAC_PLANNER_CORE_TEST_PATHS = (
@@ -1513,6 +1514,16 @@ def services_brim_gap_fix(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "BRIM gap-fix tests", verbose=verbose)
 
 
+def services_brim_pair_rates(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the implied rate of each linked From/To pair of a parse (DF-8h-8)."""
+    print_section("Services: BRIM Pair Rates")
+    print_info("Testing: backend/app/services/brim/pair_rates.py (pair_rates_of) + BRIMPairRate in backend/app/schemas/brim.py")
+    print_info("Tests: From is the paying leg, 15 significant digits half-even, no entry without a two-leg pair of two currencies, order, plain decimal text")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_pair_rates.py", test_names)
+    return run_command(cmd, "BRIM pair rates tests", verbose=verbose)
+
+
 def services_brim_linked_charges(verbose: bool = False, test_names: list = None) -> bool:
     """Test the linked-charge helpers of BRIMProvider (project 66, P1a): _create_linked_charge, _ensure_ref, the structure check, the reimport criterion."""
     print_section("Services: BRIM Linked Charges")
@@ -1997,6 +2008,17 @@ def services_asset_profile_merge(verbose: bool = False, test_names: list = None)
     print_info("Tests: a voice only the source holds now moves whole (same ids, read_on, order); shared, empty-now and target-emptied voices stay the target's; the column follows the moved classification voices; enrichers; dry run; no orphan; delete")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_asset_profile_merge.py", test_names)
     return run_command(cmd, "Asset profile merge tests", verbose=verbose)
+
+
+def services_asset_profile_since(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the day a value by hand is true from («Vero dal») in the profile writes of POST/PATCH /assets (project PF, lot PF-M1)."""
+    print_section("Services: Asset Profile Since")
+    print_info("Testing: AssetCRUDService.create_assets_bulk / patch_assets_bulk with profile_since")
+    print_info(
+        "Tests: a voice with a past day is written on that day in the user's name and now does not move, the same value in force writes nothing, today is a value as before, refusals profileSinceInvalid (future, no value, from a source) refuse the whole batch and the dry run too, POST fails the item and creates no asset"
+    )
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_asset_profile_since.py", test_names)
+    return run_command(cmd, "Asset profile since tests", verbose=verbose)
 
 
 def services_asset_digit_limits(verbose: bool = False, test_names: list = None) -> bool:
@@ -4086,7 +4108,7 @@ Note: No backend server required.
         name="Account Deletion Preview",
         desc="preview_user_deletion = what delete_user deletes (sole owner, two owners, owner over editor and viewer, editor/viewer only, inactive co-owner, mixed, no broker), transaction counts, transfers_unpaired both directions, writes nothing; delete_account: report files once after the commit, off the loop, not when nothing is deleted, nothing on failure; account_protection None",
         # PURE: every database is a private file under tmp_path, copied from one taken to head by the real migrations in a
-        # child process (create_all lacks the ON DELETE CASCADE of broker_user_access that delete_user relies on); no session
+        # child process (the schema production has, with the ON DELETE CASCADE that delete_user relies on); no session
         # on the lane DB, no server. The BRIM report directory is moved under tmp_path and the report cleanup replaced with
         # monkeypatch, in this process only.
         isolation="pure",
@@ -4173,6 +4195,15 @@ Note: No backend server required.
     add_test(cat, "brim-provider-base", services_brim_provider_base, name="BRIM Provider Base", desc="Abstract base defaults + text-encoding fallback")
     add_test(cat, "brim-report-sets", services_brim_report_sets, name="BRIM Report Sets", desc="Report-set schemas, contract defaults, combined-file storage")
     add_test(cat, "brim-gap-fix", services_brim_gap_fix, name="BRIM Gap-fix", desc="Gap-fix: bank truth points vs LibreFolio state, proposals and verifications")
+    add_test(
+        cat,
+        "brim-pair-rates",
+        services_brim_pair_rates,
+        name="BRIM Pair Rates",
+        desc="DF-8h-8: the implied rate of each linked From/To pair of a parse (pair_rates_of), From the paying leg, 15 significant digits",
+        # PURE: built TXCreateItem only; no database, no server.
+        isolation="pure",
+    )
     add_test(
         cat,
         "brim-report-set-core",
@@ -4658,6 +4689,16 @@ Note: No backend server required.
         desc="Project 68 A5: merge_assets moves to the target every voice the source holds now with a non-empty value and the target has no row of, whole, by changing only asset_id (same row ids, read_on, source, user_id, source_date, created_at, NULL rows of its history included), seen by current_rows and read_steps of the target; a voice both hold keeps the target's rows only, a voice empty now on the source is not moved, a voice the target emptied on purpose stays the target's and empty (no mixing of histories); the source's asset_enrichers row deleted, the target's unchanged (or still none); dry_run moves and deletes nothing; no profile or enrichers row points at the source afterwards; delete_assets_bulk deletes the asset's profile rows and enrichers row and leaves another asset's (guard: ON DELETE CASCADE)",
         # PURE: every database is a private SQLite file under tmp_path built with create_all; no session on the lane DB,
         # no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "asset-profile-since",
+        services_asset_profile_since,
+        name="Asset Profile Since",
+        desc="Project PF PF-M1: profile_since (voice -> the day a value written by hand is true from) on patch_assets_bulk / create_assets_bulk: the row born on that day, in the user's name, inside the history (read_steps), and now does not move; the value already in force that day writes nothing and the item succeeds; today or no day is a value as before; profileSinceInvalid on profile_since.<voice> with params {voice, reason: future | no_value | from_source} refuses the whole batch, the dry run included, and nothing is written (the valid item before it either); the future is the scheduler's calendar (the boundary both sides); POST: a refused item fails and creates no asset",
+        # PURE: every database is a private SQLite file under tmp_path built with create_all; the scheduler's today is read
+        # from the same function the code uses; no server, no network.
         isolation="pure",
     )
     add_test(

@@ -6,6 +6,7 @@
  *
  * @module components/ui/feedback/dataQualityCta
  */
+import {translateOr} from '$lib/utils/core/translateOr';
 import {ArrowUpRight, Coins, RefreshCw} from 'lucide-svelte';
 import type {DataQualityIssue} from './DataQualityBanner.svelte';
 
@@ -37,8 +38,7 @@ export function assetTargets(issue: DataQualityIssue): {id: number; name: string
 export function ctaLabel(translate: (key: string) => string, action: string | null | undefined): string {
     if (!action) return '';
     const key = `dataQuality.cta.${action}`;
-    const translated = translate(key);
-    return translated !== key ? translated : action.replace(/_/g, ' ');
+    return translateOr(translate, key, action.replace(/_/g, ' '));
 }
 
 /** The icon of an action: coins to add a pair, the sync arrows to sync, an arrow out to open a page. */

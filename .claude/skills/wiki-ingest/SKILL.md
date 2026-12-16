@@ -33,26 +33,10 @@ The source to ingest. Can be:
 
 ### Step 1 — Graph Check (Pre-Ingest Context)
 
-Before reading the source, query the graph to see what's already known about the topic:
+Before reading the source, query the graph to see what's already known about the topic (`wiki-file`, «Shared rules for every wiki writer»):
 
 ```bash
-cd "$(git rev-parse --show-toplevel)/LibreFolio_devWiki"
-$(cat graphify-out/.graphify_python) -c "
-import json
-import networkx as nx
-from networkx.readwrite import json_graph
-from pathlib import Path
-
-data = json.loads(Path('graphify-out/graph.json').read_text())
-G = json_graph.node_link_graph(data, edges='links')
-terms = 'TOPIC_KEYWORDS'.lower().split()
-
-scored = [(sum(1 for t in terms if t in G.nodes[n].get('label','').lower()), n) for n in G.nodes()]
-top = sorted(scored, reverse=True)[:5]
-for score, nid in top:
-    if score > 0:
-        print(f'  [{score}] {G.nodes[nid].get(\"label\", nid)} — {G.nodes[nid].get(\"source_file\",\"\")}')
-"
+./dev.py graph query "TOPIC KEYWORDS"
 ```
 
 This shows existing graph coverage — helps identify which wiki pages to update vs create.
@@ -68,10 +52,11 @@ Briefly discuss key takeaways with the user if the source is complex.
 Before writing any wiki page, record the source in `raw/ingest-registry.md`.
 
 ```bash
-git log -1 --format="%H" -- path/to/source.md
+git log -1 --format="%H" -- path/to/source.md                     # a repository source
+git -C "$J" log -1 --format="%H" -- librefolio/path/to/plan.md     # a journal source ($J: `wiki-file`, «Shared rules for every wiki writer», «Drift»)
 ```
 
-If not git-tracked (external file in `raw/`), record `untracked`.
+A journal source is recorded with its `LibreFolio_developer_journal/` prefix. If not git-tracked (external file in `raw/`), record `untracked`.
 
 Append a row to `raw/ingest-registry.md`:
 ```markdown
@@ -96,7 +81,7 @@ For each significant piece of knowledge extracted:
 | Pattern / approach / principle | `wiki/concepts/` | Create or update |
 | Bug / issue / gotcha | `wiki/problems/` | Create problem page |
 
-Cross-referencing rule: every new page links to related pages via `[[page-slug]]`.
+Cross-referencing rule: every new page links to related pages via `[[category/slug]]`.
 Every page MUST have a `## Source files` table.
 
 ### Step 6 — Update index.md
@@ -114,43 +99,10 @@ Created: [[sources/slug]], [[decisions/foo]].
 Updated: [[entities/bar]], [[concepts/baz]].
 ```
 
-### Step 8 — Run graphify --update
+### Step 8 — Check, then update the graph
 
-After creating all new pages, update the knowledge graph:
-
-The graph scans the **repository root** (allow-list in `/.graphifyignore`: devWiki pages, English MkDocs
-pages, backend and frontend code) and writes to `LibreFolio_devWiki/graphify-out/` through `GRAPHIFY_OUT`.
-Code changes need only `./dev.py graph update` (AST, no LLM). New or changed `.md` pages need the semantic
-pass below.
-
-```bash
-cd "$(git rev-parse --show-toplevel)"
-GRAPHIFY_OUT=LibreFolio_devWiki/graphify-out "$(cat LibreFolio_devWiki/graphify-out/.graphify_python)" -c "
-from graphify.detect import detect_incremental
-from pathlib import Path
-result = detect_incremental(Path('.'))
-print(f\"Changed files: {result.get('new_total', 0)}\")
-"
-```
-
-If `new_total > 0`, run the graphify `--update` pipeline from the repository root (scan path `.`,
-`GRAPHIFY_OUT=LibreFolio_devWiki/graphify-out`, `PYTHONHASHSEED=0`):
-- Steps 3B-3C (re-extract only changed files, merge with cache)
-- Step 4 (rebuild graph with new nodes, recluster)
-- Step 5 (re-label communities)
-- Step 6 (regenerate graph.html: `./dev.py graph viz`)
-- Step 9 (save manifest, cleanup)
-
-This ensures newly ingested wiki pages become part of the graph's queryable knowledge.
-
-**Semantic extraction: model and pilot** (1.4 ingest, 10/12/2026):
-- Extraction sub-agents run on the default model (Opus), never Sonnet. On the same 22 wiki files Sonnet gave 33
-  nodes and 38 edges, Opus 81 and 312, at a similar token cost.
-- Run 1–2 pilot chunks first, and compare nodes and edges per source file with the old `graph.json`. Only then launch
-  the rest, at most one wave at a time on this machine.
-- A chunk in the semantic cache is never re-extracted by a later `--update`: a thin chunk stays thin until its cache
-  entries are removed.
-- AST, merge, clustering and viz run under `~/.cache/librefolio-test-tmp/heavy.sh`.
+Run the checks and the graph update of `wiki-file`, «Shared rules for every wiki writer»: `check_source_paths.py`, then the graphify `--update` flow, with its
+rules on the extraction model and the pilot chunks. This makes the newly ingested pages part of the graph.
 
 ## Naming Conventions
 - Slugs: lowercase-kebab-case, `.md` extension
@@ -164,9 +116,8 @@ This ensures newly ingested wiki pages become part of the graph's queryable know
 - [ ] Source summary page created in `wiki/sources/`
 - [ ] Decisions, entities, concepts, problems captured
 - [ ] All new pages have YAML frontmatter (title, category, tags, related)
-- [ ] All new pages have `## Source files` table, and `python3 LibreFolio_devWiki/check_source_paths.py` reports 0
-      missing paths (paths ignored by Git are listed apart and not counted)
-- [ ] The developer is «they/them» in every page, never he/his
+- [ ] All new pages have a `## Source files` table, and the writing rules of `wiki-file`, «Shared rules for every wiki writer» hold (paths checked, no machine,
+      «they/them»)
 - [ ] `index.md` updated
 - [ ] `log.md` entry appended
 - [ ] No orphan pages (every new page linked from at least one other)

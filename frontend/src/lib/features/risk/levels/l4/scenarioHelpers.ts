@@ -120,33 +120,6 @@ function toNumber(value: unknown): number | null {
 }
 
 /**
- * Each configured bucket's share of the scope, Σ wᵢ·eᵢ_b: every holding's weight times the part of
- * it the bucket's shock applied to (its `bucket_audit`), summed — the notation of the
- * hypothetical-shock theory page. Null on a scope without weights, where a bucket has no share.
- *
- * Not `asset_exposure_total`: the backend documents that field as an *unweighted* sum of exposures
- * across the scope's assets, so three holdings wholly in one class read 3, «300%» under Weight
- * (measured on 07/10/2026). An exposure no configured bucket took is no bucket's share.
- */
-function bucketShares(impacts: unknown): Map<string, number> | null {
-    let weighted = false;
-    const shares = new Map<string, number>();
-    for (const raw of Array.isArray(impacts) ? impacts : []) {
-        const impact = raw as {weight?: unknown; bucket_audit?: unknown};
-        const weight = toNumber(impact.weight);
-        if (weight === null) continue;
-        weighted = true;
-        for (const rawAudit of Array.isArray(impact.bucket_audit) ? impact.bucket_audit : []) {
-            const audit = rawAudit as {applied_bucket_id?: unknown; exposure?: unknown};
-            const exposure = toNumber(audit.exposure);
-            if (typeof audit.applied_bucket_id !== 'string' || exposure === null) continue;
-            shares.set(audit.applied_bucket_id, (shares.get(audit.applied_bucket_id) ?? 0) + weight * exposure);
-        }
-    }
-    return weighted ? shares : null;
-}
-
-/**
  * The buckets a hypothetical shock left out of the scenario, each once, in order (RN-10, Q14).
  *
  * A request may name only some buckets. A held exposure no configured bucket takes is shocked by
@@ -189,7 +162,6 @@ export function tornadoRows(output: unknown): TornadoRow[] {
     const rows: TornadoRow[] = [];
 
     if (stress.dimension && buckets.length > 0) {
-        const shares = bucketShares(stress.impacts);
         for (const raw of buckets) {
             const bucket = raw as Record<string, unknown>;
             const bucketId = typeof bucket.bucket_id === 'string' ? bucket.bucket_id : '';
@@ -199,7 +171,9 @@ export function tornadoRows(output: unknown): TornadoRow[] {
             // first would make a 1%-weight bucket look as damaging as a 60% one.
             const value = toNumber(bucket.contribution_return);
             if (value === null) continue;
-            const weight = shares === null ? null : (shares.get(bucketId) ?? 0);
+            // The bucket's share of the scope, Σ wᵢ·eᵢ_b, as the backend publishes it: null on a scope without
+            // weights. Not `asset_exposure_total`, an unweighted sum («300%» under Weight, 07/10/2026).
+            const weight = toNumber(bucket.weight);
             // A bucket nobody holds moved nothing: a row at 0.0% for it only lengthens the table (15 of
             // the 18 of «Global risk-off» on the test data). The weight is the one the Weight column
             // shows, so a bucket has its row exactly when the reader holds some of it.
@@ -365,8 +339,7 @@ export function replayExclusions(result: RiskAnalyticResult | null | undefined):
     if (!details) return null;
     const listed = (Array.isArray(details.excluded_assets) ? details.excluded_assets : []).map(listedExclusion).filter((item): item is ListedExclusion => item !== null);
     if (listed.length > 0) {
-        const weights = listed.flatMap((item) => (item.weight === null ? [] : [item.weight]));
-        return {groups: groupByReason(listed), count: listed.length, weightTotal: weights.length > 0 ? weights.reduce((sum, weight) => sum + weight, 0) : null, treatment: null};
+        return {groups: groupByReason(listed), count: listed.length, weightTotal: toNumber(details.excluded_weight_total), treatment: null};
     }
     const ids = (details.excluded_asset_ids as unknown[]).map(toNumber).filter((id): id is number => id !== null);
     if (ids.length === 0) return null;

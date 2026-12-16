@@ -4,6 +4,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {isTranslated} from '$lib/utils/core/translateOr';
     import {AlertTriangle} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import type {GroupedNotice} from './assetFormState';
@@ -23,13 +24,13 @@
         <div class="rounded-lg border border-lf-warning-line bg-lf-warning-soft px-3 py-2.5 space-y-1.5" data-testid="asset-import-notice">
             <div class="flex items-center gap-2 text-xs font-semibold text-lf-warning-on-soft">
                 <AlertTriangle size={14} class="shrink-0 text-lf-warning" aria-hidden="true" />
-                <span>{_label === _key ? $t('assets.modal.importNotices.kind.generic') : _label}</span>
+                <span>{isTranslated(_label, _key) ? _label : $t('assets.modal.importNotices.kind.generic')}</span>
             </div>
             <ul class="list-disc list-inside space-y-0.5 text-xs text-lf-warning-on-soft">
                 {#each group.reasons as item}
                     {@const _reasonKey = item.code ? `assets.modal.importNotices.reasons.${item.code}` : null}
                     {@const _reasonText = _reasonKey ? $t(_reasonKey) : null}
-                    <li>{_reasonKey && _reasonText !== _reasonKey ? _reasonText : item.reason}</li>
+                    <li>{_reasonKey && isTranslated(_reasonText ?? '', _reasonKey) ? _reasonText : item.reason}</li>
                 {/each}
             </ul>
             <p class="text-[11px] text-lf-warning-on-soft">{$t('assets.modal.importNotices.intro')}</p>

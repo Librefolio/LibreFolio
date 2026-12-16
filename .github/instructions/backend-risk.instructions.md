@@ -35,7 +35,7 @@ applyTo: "backend/app/services/risk/**,backend/app/services/risk_plugins/**,back
 - The risk service still keys a few decisions on `analytic_code` (`available_observations()` and
   `requires_valid_composition()` in `risk/results.py`, the `stress` branches): review them for a new analytic.
 - Series statistics stay in `risk/metrics.py`. Returns, annualization, FX conversion, average cost and valuation come
-  from their one home, `services/financial_math/` and the map in `backend.instructions.md`, never from a local copy.
+  from their one home, `services/financial_math/` and the map in `.github/instructions/backend.instructions.md`, never from a local copy.
 
 ## Adding an Analytic
 

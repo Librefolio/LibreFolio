@@ -18,7 +18,7 @@ import {TOOL_COMPUTE_STREAM_PATH, postComputeStream, readStreamLines, type ToolP
 const encoder = new TextEncoder();
 
 function progress(phase: string, step: number | null = null, total: number | null = null): Record<string, unknown> {
-    return {kind: 'progress', correlation_id: 'corr', phase, step, total, elapsed_ms: 3};
+    return {kind: 'progress', correlation_id: 'corr', phase, step, total};
 }
 
 const RESULT = {kind: 'result', response: {request_id: 'r', results: []}};

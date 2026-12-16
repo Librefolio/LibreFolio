@@ -43,7 +43,7 @@
     import AllocationTable from './AllocationTable.svelte';
     import type {AllocationFilters} from './allocationFilters';
     import type {AllocationDimension, AllocationResponse} from './allocationQuery';
-    import {colorRanksOf, geoData, pieEntries} from './allocationView';
+    import {colorRanksOf, geoData, pieEntries, pieFamilies} from './allocationView';
     import {COMPACT_MONEY} from './allocationLabels';
 
     interface Props {
@@ -67,6 +67,7 @@
     const geo = $derived(geoData(view));
     const entries = $derived(pieEntries(view));
     const ranks = $derived(colorRanksOf(view));
+    const families = $derived(pieFamilies(view));
     let table: AllocationTable | undefined = $state();
     /** The row under the mouse, with the dimension it was read in: its bucket means nothing under another one. */
     let pointedRow = $state<{dimension: AllocationDimension; bucket: string} | null>(null);
@@ -118,7 +119,7 @@
         </div>
     {:else}
         <div class="relative" data-testid="{testId}-chart">
-            <AllocationPieChart data={entries} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" pointed={pointedEntry} onSliceDoubleClick={revealEntry} />
+            <AllocationPieChart data={entries} {families} mode={pieMode} colorRanks={ranks} legendPosition="bottom" currency={view.currency} height="320px" pointed={pointedEntry} onSliceDoubleClick={revealEntry} />
             <div class="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-lf-primary tabular-nums [&_.emoji-flag]:hidden [&:has(.currency-symbol)_.currency-code]:hidden" style="top: {centerTop}" data-testid="{testId}-center">
                 <div class="text-xs font-semibold"><CurrencyAmount amount={parseFloat(view.base)} code={view.currency} options={PERSONAL} tweened /></div>
             </div>

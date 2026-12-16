@@ -100,7 +100,7 @@ class FilePreviewResponse(BaseModel):
     total_cols: Optional[int] = Field(default=None, ge=0, description="Total column count for table previews")
     sheet_names: List[str] = Field(default_factory=list, description="Workbook sheet names for Excel previews")
     active_sheet_name: Optional[str] = Field(default=None, description="Currently selected sheet name for Excel previews")
-    csv_delimiter: Optional[str] = Field(default=None, description="Detected CSV delimiter when applicable")
+    csv_delimiter: Optional[str] = Field(default=None, exclude=True)  # CF-7b: off the wire, kept in the process
 
     image_width: Optional[int] = Field(default=None, ge=0, description="Original image width in pixels")
     image_height: Optional[int] = Field(default=None, ge=0, description="Original image height in pixels")

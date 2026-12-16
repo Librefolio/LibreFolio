@@ -12,9 +12,11 @@ from typing import Optional
 from sqlalchemy import (
     CheckConstraint,
     Column,
+    Enum,
     Numeric,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlmodel import Field, SQLModel
 
@@ -50,11 +52,11 @@ class Broker(SQLModel, table=True):
     default_import_plugin: Optional[str] = Field(default=None, description="Default BRIM plugin for importing transactions")
 
     # New flags for advanced trading scenarios
-    allow_cash_overdraft: bool = Field(default=False, description="Allow leveraged buying (negative cash balance)")
-    allow_asset_shorting: bool = Field(default=False, description="Allow short selling (negative asset quantities)")
+    allow_cash_overdraft: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")}, description="Allow leveraged buying (negative cash balance)")
+    allow_asset_shorting: bool = Field(default=False, sa_column_kwargs={"server_default": text("0")}, description="Allow short selling (negative asset quantities)")
 
     # Account status
-    is_active: bool = Field(default=True, description="Whether the broker account is currently active")
+    is_active: bool = Field(default=True, sa_column_kwargs={"server_default": text("1")}, description="Whether the broker account is currently active")
     opened_at: Optional[date_type] = Field(default=None, description="Date when the account was opened in reality")
 
     created_at: datetime = Field(default_factory=utcnow, sa_type=UtcDateTime)
@@ -90,15 +92,16 @@ class BrokerUserAccess(SQLModel, table=True):
             "share_percentage >= 0 AND share_percentage <= 1",
             name="ck_broker_user_access_share_percentage",
         ),
+        CheckConstraint("role IN ('OWNER', 'EDITOR', 'VIEWER')", name="chk_broker_user_access_role"),
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="users.id", nullable=False)
-    broker_id: int = Field(foreign_key="brokers.id", nullable=False, index=True)
-    role: UserRole = Field(default=UserRole.VIEWER)
+    user_id: int = Field(foreign_key="users.id", ondelete="CASCADE", nullable=False)
+    broker_id: int = Field(foreign_key="brokers.id", ondelete="CASCADE", nullable=False, index=True)
+    role: UserRole = Field(default=UserRole.VIEWER, sa_type=Enum(UserRole, length=10), sa_column_kwargs={"server_default": text("'VIEWER'")})  # VARCHAR(10), as 001
     share_percentage: Decimal = Field(
         default=Decimal("1"),
-        sa_column=Column(Numeric(7, 6), nullable=False, default=1),
+        sa_column=Column(Numeric(7, 6), nullable=False, default=1, server_default=text("1")),
         description="Ownership fraction (0.000000 to 1.000000) for portfolio aggregation",
     )
 

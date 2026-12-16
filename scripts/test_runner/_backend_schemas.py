@@ -130,6 +130,22 @@ def schemas_tx_contract_fields(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Transaction contract fields tests", verbose=verbose)
 
 
+def schemas_asset_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-2: the asset contract publishes no field nobody reads and keeps the ones the views show."""
+    print_section("Schemas: Asset Contract Fields (CF-2)")
+    print_info("Testing: schemas/assets/{assets,profile}.py, schemas/provider.py, schemas/prices.py (fields off the wire / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_asset_contract_fields.py", test_names)
+    return run_command(cmd, "Asset contract fields tests", verbose=verbose)
+
+
+def schemas_admin_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-7b: the settings, scheduler, backup, link and other answers leave out the fields no client reads."""
+    print_section("Schemas: Admin Contract Fields (CF-7b)")
+    print_info("Testing: schemas/backup.py, settings.py, email.py, sleep_wake.py, uploads.py, utilities.py, hosting_panel.py (fields off the wire / kept, the panel's views)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_admin_contract_fields.py", test_names)
+    return run_command(cmd, "Admin contract fields tests", verbose=verbose)
+
+
 def schemas_transactions(verbose: bool = False, test_names: list = None) -> bool:
     """Test transaction Pydantic schemas."""
     print_section("Schemas: Transactions (TXCreateItem, TXReadItem, etc.)")
@@ -251,8 +267,25 @@ Tests for Pydantic/SQLModel schema validation:
         "tx-contract-fields",
         schemas_tx_contract_fields,
         name="Transaction Contract Fields",
-        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price is off the wire; distance_days, compatible_tx_types and ranges stay",
+        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price are off the wire, distance_days is gone; compatible_tx_types and ranges stay and the suggestions read the event table",
         # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
+    add_test(
+        cat,
+        "asset-contract-fields",
+        schemas_asset_contract_fields,
+        name="Asset Contract Fields",
+        desc="CF-2: provider capabilities, price originals, profile change authors, patch and merge echoes are off the wire; the counts, reference day, last fetch and page size the views show stay",
+        # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
+    add_test(
+        cat,
+        "admin-contract-fields",
+        schemas_admin_contract_fields,
+        name="Admin Contract Fields",
+        desc="CF-7b: 27 fields of the restore, onboarding, scheduler, email, price refresh, file preview and currency answers stay on the models and leave the answers; the panel's restore views keep the origin, revisions and confirmed_via; the failures in a row, the retry pauses, the sealed recipients and the link's expiry stay",
+        # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
     )
     add_test(cat, "brokers", schemas_brokers, name="Broker Schemas", desc="BRCreateItem, BRReadItem")
     add_test(cat, "fx-routes", schemas_fx_routes, name="FX Route Schemas", desc="Request validation and response-only chain/provider membership metadata")

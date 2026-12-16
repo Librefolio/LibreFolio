@@ -1117,12 +1117,14 @@ def test_an_amount_and_an_event_value_are_real_decimals(model, column):
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)
 def test_guard_an_amount_and_an_event_value_keep_their_declaration_and_ddl(model, column):
     """GUARD (green before and after): W-B60 changes how the value is read, not the column — still (18, 6), and the same
-    DDL, ``NUMERIC(18, 6) NOT NULL``, so no migration and every file already written stays readable."""
+    DDL as ``001_initial``, ``NUMERIC(18, 6) NOT NULL`` (``amount`` with its ``DEFAULT 0``), so no migration and every
+    file already written stays readable."""
     table_column = model.__table__.c[column]
 
     assert precision.get_model_column_precision(model, column) == (18, 6), f"{model.__name__}.{column} is declared {precision.get_model_column_precision(model, column)}: W-B60 keeps (18, 6)"
     ddl = str(CreateColumn(table_column).compile(dialect=_SQLITE))
-    assert ddl == f"{column} NUMERIC(18, 6) NOT NULL", f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {column} NUMERIC(18, 6) NOT NULL, without a migration"
+    expected = f"{column} NUMERIC(18, 6) DEFAULT 0 NOT NULL" if column == "amount" else f"{column} NUMERIC(18, 6) NOT NULL"
+    assert ddl == expected, f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {expected!r}, as 001_initial, without a migration"
 
 
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)

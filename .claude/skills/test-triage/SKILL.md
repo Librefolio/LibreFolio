@@ -21,9 +21,10 @@ intermittent one it also destroys the state that produced it.
 
 ```bash
 # One log file per unit, plus the test database as it was, compressed.
-./dev.py test --log-dir /tmp/lf-triage all-backend
+~/.cache/librefolio-test-tmp/heavy.sh ./dev.py test --log-dir ~/.cache/librefolio-test-tmp/<lane>/triage <category> all
 ```
 
+Under `heavy.sh`, with the worker caps of skill `testing-frontend`, «Shared machine».
 Previous contents are archived into `00_archive/<YYYYMMDD_HHMM>/` rather than
 overwritten, so two runs can be compared instead of remembered.
 
@@ -31,12 +32,12 @@ What you now have per red:
 
 | | where | what it answers |
 |---|---|---|
-| the unit's log | `/tmp/lf-triage/<unit>.log` | what the test saw |
+| the unit's log | `~/.cache/librefolio-test-tmp/<lane>/triage/<unit>.log` | what the test saw |
 | the database | archived alongside | what the test was looking at |
 | the run cache | `./dev.py test --run-status` | what else was running |
 
 Only after reading the log do you re-run — and then with `--resume`, so you
-re-run the red and not the 2500 tests that already passed.
+re-run the red and not the tests that already passed.
 
 ---
 
@@ -77,7 +78,7 @@ when the number was chosen.
 *or* a wait for the wrong condition — waiting for an element to be **visible**
 when what matters is that it has a **value**.
 
-The canonical example in this tree is W9 (`transfer-same-currency`): the comment
+The canonical example in this tree is a transfer test (`transfer-same-currency`): the comment
 said *"wait for WAC value to populate"* and the line below waited only for the
 input to be visible. The blur then fired against an empty field, the product's
 "unchanged → do nothing" guard correctly did not fire, and the mode flipped. The
@@ -237,8 +238,8 @@ There is no sixth row. In particular there is no `flaky`.
 
 ## See also
 
-- `.github/instructions/backend-testing.instructions.md` — the rules, normative
-- `.github/instructions/frontend-testing.instructions.md` — same, for Playwright
+- `.claude/rules/backend-testing.md` — the rules, normative
+- `.claude/rules/frontend-testing.md` — same, for Playwright
 - `testing-backend` / `testing-frontend` skills — how to write and run tests
 - `mkdocs_src/docs/developer/test-walkthrough/runner_architecture/` — `shared-backend.md`: why there is
   one backend; `inventory.md#the-four-classes`: what the isolation classes mean

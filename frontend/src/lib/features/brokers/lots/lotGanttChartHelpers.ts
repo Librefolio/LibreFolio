@@ -2,12 +2,12 @@
  * Pure helpers extracted from LotGanttChart.svelte.
  *
  * The Gantt renders each lot as one or more custody lanes, branching on
- * transfers, with event markers inferred from segment transitions. The pure
- * work — parsing opaque fields, choosing a segment's colour/opacity/thickness,
- * deciding whether two adjacent segments are a split vs a sale, classifying an
- * event kind into a marker, building lane keys and sort tuples, and computing a
- * shared zoom window — is lifted here so it can be unit tested without an
- * ECharts canvas (custom-series `renderItem` closures never run in jsdom).
+ * transfers, with event markers from the response's lot events. The pure work —
+ * parsing opaque fields, choosing a segment's colour/opacity/thickness,
+ * classifying an event kind into a marker, building lane keys and sort tuples,
+ * and computing a shared zoom window — is lifted here so it can be unit tested
+ * without an ECharts canvas (custom-series `renderItem` closures never run in
+ * jsdom).
  *
  * The dates the Gantt writes come from `$lib/utils/core/formatAxisDate`;
  * {@link parseDateToUtcMs} below is for axis math only: it reads the Y-M-D with a
@@ -403,41 +403,6 @@ export function eventMarkerSymbol(kind: EventMarkerKind): string {
     if (kind === 'ADJUSTMENT_OUT') return '×';
     if (kind === 'SPLIT') return '│';
     return '▲';
-}
-
-/** The subset of a rendered segment needed to classify a transition. */
-interface TransitionSegment {
-    quantity: number;
-    /** `null` when the price has no rate to the target currency. */
-    unitPrice: number | null;
-    startMs: number;
-}
-
-/**
- * Whether two adjacent segments look like a stock split: quantity changed but
- * notional (quantity × unitPrice) is preserved within a tiny relative tolerance.
- * An unknown, zero or negative unit price on either side, or an unchanged
- * quantity, rules it out. This inference is only the fallback for a chart given
- * no explicit lot events; the backend's own SPLIT events need no price.
- */
-export function isSplitTransition(prev: {quantity: number; unitPrice: number | null}, next: {quantity: number; unitPrice: number | null}): boolean {
-    if (prev.quantity === next.quantity || prev.unitPrice == null || next.unitPrice == null || prev.unitPrice <= 0 || next.unitPrice <= 0) return false;
-    const prevNotional = prev.quantity * prev.unitPrice;
-    const nextNotional = next.quantity * next.unitPrice;
-    return Math.abs(prevNotional - nextNotional) <= Math.max(0.000001, Math.abs(prevNotional) * 0.0001);
-}
-
-/**
- * Classify a transition between two adjacent segments: a known transfer date
- * wins, then a split, then a quantity increase (adjustment in) or decrease
- * (sale); anything else is treated as a transfer.
- */
-export function inferredTransitionKind(prev: TransitionSegment, next: TransitionSegment, transferDates: Set<number> | undefined): EventMarkerKind {
-    if (transferDates?.has(next.startMs)) return 'TRANSFER';
-    if (isSplitTransition(prev, next)) return 'SPLIT';
-    if (next.quantity > prev.quantity) return 'ADJUSTMENT_IN';
-    if (next.quantity < prev.quantity) return 'SELL';
-    return 'TRANSFER';
 }
 
 // ---------------------------------------------------------------------------

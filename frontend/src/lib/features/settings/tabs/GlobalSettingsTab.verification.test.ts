@@ -119,7 +119,7 @@ const translator = _ as unknown as Writable<(key: string) => string>;
 
 /** The instance configuration with its email part: `links` as given, `available` with it. */
 function withEmailLinks(links: boolean | undefined): InstanceConfig {
-    return links === undefined ? instance.BASE : ({...instance.BASE, email: {available: links, links}} as InstanceConfig);
+    return links === undefined ? instance.BASE : ({...instance.BASE, email: {links}} as InstanceConfig);
 }
 
 /** Mount with the option at `value`, wait for the loading gate, and unlock: the switches are editable only then. */

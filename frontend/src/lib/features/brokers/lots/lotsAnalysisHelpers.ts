@@ -55,26 +55,20 @@ export interface LotVisibilityFilter {
     closed: boolean;
 }
 
+/** The variant the toggle shows, as the backend names it (`reward_lot_groups[].visibility`). */
+export function lotVisibility(filter: LotVisibilityFilter): 'ALL' | 'OPEN' | 'CLOSED' {
+    if (filter.open === filter.closed) return 'ALL';
+    return filter.open ? 'OPEN' : 'CLOSED';
+}
+
 /**
  * Filter lots to the visible set per the open/closed toggle. When both buckets
  * agree (both on or both off) every lot is visible; a single bucket narrows to
  * just the open-ish lots or just the closed ones.
  */
 export function filterVisibleLots<T extends LotOpenish>(lots: readonly T[], filter: LotVisibilityFilter): T[] {
-    const bothSame = filter.open === filter.closed;
-    const showOpen = bothSame || filter.open;
-    const showClosed = bothSame || filter.closed;
-    return lots.filter((lot) => (lotIsOpenish(lot) ? showOpen : showClosed));
-}
-
-/**
- * Clamp a raw quote-base quantity to a safe positive multiplier: any non-finite
- * or non-positive input (including a non-numeric string) collapses to `1`, so the
- * price chart never divides by zero or a NaN.
- */
-export function normalizeQuoteBaseQuantity(raw: unknown): number {
-    const value = Number(raw);
-    return Number.isFinite(value) && value > 0 ? value : 1;
+    const visibility = lotVisibility(filter);
+    return lots.filter((lot) => visibility === 'ALL' || lotIsOpenish(lot) === (visibility === 'OPEN'));
 }
 
 /** The subset of a timeline event needed to gather everything a double-click touches. */

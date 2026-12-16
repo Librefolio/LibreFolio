@@ -2156,6 +2156,7 @@
             provider_params: providerAssignment?.provider_params ?? null,
             provider_user_url: assetInfo.user_url ?? '',
             provider_url: providerAssignment?.provider_url ?? null,
+            provider_last_fetch_at: providerAssignment?.last_fetch_at ?? null,
             enrichers: assetEnrichers,
         };
     }
@@ -2228,6 +2229,7 @@
                     {lastPrice}
                     {deltaPercent}
                     {deltaAbs}
+                    rangeReferenceDate={summaryDelta.referenceDate ?? null}
                     bind:displayCurrency
                     assetCurrency={assetInfo.currency}
                     {layoutMode}
@@ -2670,6 +2672,7 @@
                 assetId={data.assetId}
                 assetName={assetInfo.display_name}
                 voiceKey={profileHistoryKey}
+                period={{start: dateStart, end: dateEnd, all: activePreset === 'MAX'}}
                 refreshKey={profileRefreshKey}
                 onchanged={() => {
                     invalidateAssetProfile(data.assetId);

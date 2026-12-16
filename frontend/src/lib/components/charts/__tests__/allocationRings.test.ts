@@ -287,8 +287,14 @@ function ringsRecordingShade(entries: readonly Entry[], resolve: Resolver = reso
     return {hierarchy, layout, shade};
 }
 
+/** A caller that has no family figures to give: the family arcs then say none. */
+const noFamilyFigures = () => ({share: null, amount: null});
+
 /** The same handoff down to the arcs the pie draws, with this file's labels. */
-function ringDataFor(entries: readonly Entry[], {resolve = resolveByVehicle, round = roundTo2Decimals}: {resolve?: Resolver; round?: (value: number) => number} = {}): {layout: Layout; data: RingData} {
+function ringDataFor(
+    entries: readonly Entry[],
+    {resolve = resolveByVehicle, round = roundTo2Decimals, familyFigures = noFamilyFigures}: {resolve?: Resolver; round?: (value: number) => number; familyFigures?: (primary: string) => {share: number | null; amount: number | null}} = {},
+): {layout: Layout; data: RingData} {
     const {layout} = ringsFor(entries, {resolve});
     const data = buildAllocationRingData(layout, {
         familyLabel: typeLabel,
@@ -296,6 +302,7 @@ function ringDataFor(entries: readonly Entry[], {resolve = resolveByVehicle, rou
         genericCaption,
         amountOf: (item) => item.amount,
         round,
+        familyFigures,
     });
     return {layout, data};
 }
@@ -896,30 +903,16 @@ describe('buildAllocationRingData — rounding', () => {
         expect(roundTo1Decimal(rawFamily)).not.toBe(roundTo2Decimals(rawFamily));
         expect(roundTo1Decimal(rawMember)).not.toBe(roundTo2Decimals(rawMember));
 
-        const equity = outerDatumOf(data, 'ETF_STOCK');
-        expect(equity.value).toBe(5.21);
-        expect(equity.primaryTotal).toBe(61.59);
-
-        const generic = outerDatumOf(data, 'ETF');
-        expect(generic.value).toBe(56.37);
-        expect(generic.primaryTotal).toBe(61.59);
-
-        const family = baseDatumOf(data, 'ETF');
-        expect(family.value).toBe(61.59);
-        expect(family.primaryTotal).toBe(61.59);
-
-        // Every arc of both rings quotes its family's total exactly as the family's own arc shows it.
-        const disagreeing = [...data.base, ...data.outer].filter((datum) => datum.primaryTotal !== baseDatumOf(data, datum.primaryKey).value).map((datum) => `${datum.ringRole} ${datum.rawName}: ${datum.primaryTotal} vs ${baseDatumOf(data, datum.primaryKey).value}`);
-        expect(disagreeing).toEqual([]);
+        expect(outerDatumOf(data, 'ETF_STOCK').value).toBe(5.21);
+        expect(outerDatumOf(data, 'ETF').value).toBe(56.37);
+        expect(baseDatumOf(data, 'ETF').value).toBe(61.59);
     });
 
-    it("applies the caller's rule to both fields, whatever the rule", () => {
+    it("applies the caller's rule to the angles, whatever the rule", () => {
         // Whole percent — a rule no built-in precision could guess.
         const {data} = ringDataFor(UNROUNDED_ENTRIES, {round: Math.round});
 
-        const equity = outerDatumOf(data, 'ETF_STOCK');
-        expect(equity.value).toBe(5);
-        expect(equity.primaryTotal).toBe(62);
+        expect(outerDatumOf(data, 'ETF_STOCK').value).toBe(5);
         expect(baseDatumOf(data, 'ETF').value).toBe(62);
     });
 });
@@ -1135,5 +1128,33 @@ describe('AllocationPieChart — data-only fast path (source contract)', () => {
         expect(declaredRingIds(THREE_SERIES_RING_SERIES)).toEqual(['alloc-base', 'alloc-base-labels', 'alloc-outer']);
         expect(() => expectOnlyTheTwoRingSeries(THREE_SERIES_RING_SERIES)).toThrow();
         expect(() => expectOnlyTheTwoRingSeries(SINGLE_SERIES_FAST_PATH)).not.toThrow();
+    });
+});
+
+// =============================================================================
+// buildAllocationRingData — a family's figures are not the sum of its arcs
+// =============================================================================
+
+describe("buildAllocationRingData — a family's figures are the caller's, its angle the members'", () => {
+    /** Three slices of a third: each rounded to 33.33, the two ETF ones together a family of 66.67. */
+    const THIRDS = [entry('ETF_STOCK', 33.33), entry('ETF_BOND', 33.33), entry('BOND', 33.33)];
+    const figuresOfEtf = (primary: string) => (primary === 'ETF' ? {share: 66.67, amount: 66_670} : {share: null, amount: null});
+
+    it('says the share and the amount given for a family, while the arc keeps the angle of its members', () => {
+        const {data} = ringDataFor(THIRDS, {familyFigures: figuresOfEtf});
+
+        const family = baseDatumOf(data, 'ETF');
+        expect([family.value, family.share, family.primaryTotal, family.amount]).toEqual([66.66, 66.67, 66.67, 66_670]);
+        const member = outerDatumOf(data, 'ETF_STOCK');
+        expect([member.value, member.share, member.primaryTotal]).toEqual([33.33, 33.33, 66.67]);
+        expect(member.amount).toBeCloseTo(33_330, 6);
+    });
+
+    it('leaves a family it has no figures for unsaid, never summed from its arcs', () => {
+        const {data} = ringDataFor(THIRDS, {familyFigures: figuresOfEtf});
+
+        const family = baseDatumOf(data, 'BOND');
+        expect([family.share, family.amount, family.primaryTotal]).toEqual([null, null, null]);
+        expect(family.value).toBe(33.33);
     });
 });

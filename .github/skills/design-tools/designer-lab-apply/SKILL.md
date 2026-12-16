@@ -10,24 +10,24 @@ the list of changes. The export is the hand-off to an agent: what changes, from 
 lives in the code** (file, line, and for stylesheets the selector and property), from the colour catalogue the Lab was
 built with.
 
-Read the design first when the context is new: `../LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/55_colorSystem/design-designerLab.md`
+Read the design first when the context is new: `../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/design-designerLab.md`
 (§5 layers, §7 export, §8 limits) and the developer pages under `mkdocs_src/docs/developer/frontend/designer-lab/`
 (`index.md`; layers and limits in `layers-and-limits.md`, the export in `export.md`).
 
 ## Rules that do not bend
 
 - **Changing how the app looks is a decision, not a refactor.** Apply an export only when the developer asks for it,
-  in a workstream allowed to change the appearance. A colour refactor that must keep every pixel (workstream R) does
-  not apply exports.
+  in a workstream allowed to change the appearance. A colour refactor that must keep every pixel does not apply
+  exports.
 - **Never replace a value everywhere at once.** The same hex often means different things (`#dc2626` is a loss, a
   cost, a sale *and* slot 4 of a palette — P5 of the colour analysis). Work from the occurrence list, and read the
   change's `note` and `shots` (gallery screen codes) to understand which meaning the designer changed.
 - **Respect the theme.** `scope` is `light`, `dark` or `both`. Each occurrence carries `theme_context`: a rule written
   for both themes changed in one theme only must be split (a dark override, or a token with two values), not edited.
-- **Owners stay owners.** `frontend/src/app.css` and the token files belong to their workstream; chart colours live in
-  their central module once R has moved them there. Changes to the role tokens `--lf-<group>-<name>` apply to
-  `frontend/src/lib/theme/tokens.css`, which only workstream T writes. If the export touches a file you do not own,
-  report it.
+- **Owners stay owners.** `frontend/src/app.css` and the theme folder `frontend/src/lib/theme/` (the role tokens in
+  `tokens.css`, the chart colours in its `chart*.ts` modules) have the owners listed in skill `design-system`, «The
+  shared colour folder»; a new or changed role token is the developer's decision, asked as its «Asking for a new role»
+  says. If the export touches a file you do not own, report it.
 
 ## 1. Verify against the code as it is now
 
@@ -49,12 +49,12 @@ node frontend/scripts/designer-lab/verify-export.mjs <export.json> --json   # ma
 
 | `layer` | What it is | How it is applied |
 |---|---|---|
-| `css-var` | A CSS custom property: Tailwind's palette (`--color-emerald-600`), `--theme-*`, the brand `--color-libre-*`, the role tokens `--lf-<group>-<name>` | Defined in the sources (`definitions[]`) → change the definition for the scope. A Tailwind palette primitive has no definition in the sources: changing it redefines it for **every** use (`impact.classes`). Prefer mapping the uses that matter to a role token, as the token plan says; redefine the primitive only if the designer explicitly wants the whole shade changed. A role token is defined in `tokens.css` (workstream T): its utilities (`bg-lf-card`…, the `raw` of its `occurrences[]`) read it through `@theme inline` and follow the definition, with no edit at their lines |
+| `css-var` | A CSS custom property: Tailwind's palette (`--color-emerald-600`), `--theme-*`, the brand `--color-libre-*`, the role tokens `--lf-<group>-<name>` | Defined in the sources (`definitions[]`) → change the definition for the scope. A Tailwind palette primitive has no definition in the sources: changing it redefines it for **every** use (`impact.classes`). Prefer mapping the uses that matter to a role token, as the token plan says; redefine the primitive only if the designer explicitly wants the whole shade changed. A role token is defined in `tokens.css`: its utilities (`bg-lf-card`…, the `raw` of its `occurrences[]`) read it through `@theme inline` and follow the definition, with no edit at their lines |
 | `css-literal` | A colour written in a stylesheet: a component `<style>`, `app.css`, a Tailwind arbitrary class | Edit each occurrence (`file`, `line`, `selector`, `property`). `granularity: occurrence` means one rule only. `alpha_variants: true` means translucent writings of the colour change too, keeping their alpha. Many occurrences of one meaning → introduce a CSS variable, consistently with the token plan |
-| `chart-color` | A colour of an ECharts option, built in TypeScript | Edit the occurrences, in the central chart-colour module when it exists. Hex helpers that only accept `#rrggbb` break on `oklch()`: canvas colours must stay sRGB (the Lab's preview clamped them) |
+| `chart-color` | A colour of an ECharts option, built in TypeScript | Edit the occurrences, in the chart modules of `frontend/src/lib/theme/`. Hex helpers that only accept `#rrggbb` break on `oklch()`: canvas colours must stay sRGB (the Lab's preview clamped them) |
 | `proposal` | No live preview: inline styles, generated colours (`getIndexColor`…), `static/offline.html`, `manifest.json`, the `theme-color` meta | Edit the occurrences; for generated colours change the generator's inputs, and say so |
 | `element` | A **specialisation**: one colour property of one component, decided on an element the designer pointed at in the app. The shared source (`anchor.source`) stays as it is: only this component changes | Create a component-scoped variable (or role token) and bind it at the places `occurrences[]` lists — see «Specialisations» below. `target` is the selector the preview wrote: context, not code to paste |
-| `category` | The fixed colour of a **chart category** — an asset type, a sector, or the `Liquidity` / `Unknown` bucket (`category.kind`, `category.key`): every chart reads it through `categoryColor` of `frontend/src/lib/theme/chartCategories.ts` (workstream DV) | Edit the line `occurrences[]` lists for each theme of the change, in `chartCategories.ts`, **never by value**: types and sectors share values (`ETF` and `Technology`) and the change is for one category. The subtype shades follow the new colour. A `bucket` change is the one entry the two tables share |
+| `category` | The fixed colour of a **chart category** — an asset type, a sector, or the `Liquidity` / `Unknown` bucket (`category.kind`, `category.key`): every chart reads it through `categoryColor` of `frontend/src/lib/theme/chartCategories.ts` | Edit the line `occurrences[]` lists for each theme of the change, in `chartCategories.ts`, **never by value**: types and sectors share values (`ETF` and `Technology`) and the change is for one category. The subtype shades follow the new colour. A `bucket` change is the one entry the two tables share |
 
 Values may be any CSS colour. `oklch()` outside sRGB is legitimate in CSS (the Lab warned the designer); a
 `var(--x)` target means "use this variable here" — an unification proposal. `color-mix(in <space>, <base> p%,
@@ -88,11 +88,15 @@ source is used. The export says where she was and what sets the colour today:
 
 ## 3. Apply, then prove it
 
-1. Apply in small groups, each one with its own commit message proposal (the agent never commits).
-2. Run the checks of the files you touched (`./dev.py front check`, the unit tests that pin colours: `colors.test.ts`,
-   `sourcePalettes.test.ts`, `chartCoreHelpers.test.ts`, `assetTypeTables.test.ts` — report 03 §6 of the analysis).
+1. Apply in small groups, each one with its own commit message proposal (in a lane the agent never commits; outside
+   one, `CLAUDE.md` «Git» applies).
+2. Run the unit tests that pin colours, one file at a time: `frontend/src/lib/utils/__tests__/colors.test.ts`,
+   `assetTypeTables.test.ts`, `frontend/src/lib/components/charts/chartCoreHelpers.test.ts` and the tests of the
+   theme files you touched (`frontend/src/lib/theme/*.test.ts`). `./dev.py front check` outside a lane; in a lane the
+   coordinator's train runs it.
 3. **Same-day gallery diff** (`scripts/visual_review/README.md`): a snapshot of the target branch and one of the
-   candidate on two lanes, then `gallery_tool diff … --ignore-masks <noise masks> --stability <stability.json>`.
+   candidate, then `gallery_tool diff … --ignore-masks <noise masks> --stability <stability.json>`. Each gallery runs
+   under `~/.cache/librefolio-test-tmp/heavy.sh`, one at a time, or the coordinator runs them.
    Only the screens the change should touch may differ; every other difference is a regression.
 4. Rebuild the designer package for the next round (`build_designer_package.py`).
 

@@ -18,6 +18,7 @@
  * and when the account changes.
  */
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {asRecord} from '$lib/utils/core/guards';
 
 interface HeldQuote {
     value: number;
@@ -25,10 +26,6 @@ interface HeldQuote {
 }
 
 const held = new Map<number, HeldQuote>();
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 /** The item's quote: a number from a provider, with no error and not the stored fallback; null for any other item. */
 function quoteOf(item: unknown): ({assetId: number} & HeldQuote) | null {

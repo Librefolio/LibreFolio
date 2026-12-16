@@ -63,7 +63,8 @@ A follow-up plan links back at the top (`← Previous: [file](path)`), the origi
 
 ## 1. Bring loose notes in
 
-A release leaves working files outside the journal: in `LibreFolio_prj/` and in `salvataggi-worktrees-*/<wave>/`.
+A release leaves working files outside the journal: in `LibreFolio_prj/` and in any salvage folder a release left
+beside the checkout.
 
 - **Only ours.** Other coordinators (managed service, business plan) leave notes in the same places. A file wholly about
   them stays out. In a mixed file, remove the lines about the managed service: fleet, storage, the founder, customers,

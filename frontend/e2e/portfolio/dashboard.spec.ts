@@ -2459,6 +2459,48 @@ test.describe('Dashboard: the return chart of the positions on real data (Y5-2, 
         await login(page, TEST_USER);
     });
 
+    test('a row of the Holdings or of the Period table, under the mouse or the keyboard’s focus, lights its line and its slice', async ({page}) => {
+        const chart = await openHoldingsChart(page);
+        const [held] = await holdingRowIds(page);
+        const [assetId, brokerId] = held.split('-');
+        const section = page.getByTestId('positions-chart-section');
+        const litLine = chart.getByTestId('positions-chart-canvas');
+        const litSlice = section.getByTestId('allocation-now-chart').locator('[data-pointed]');
+
+        // Holdings: the ticked row under the mouse.
+        await setRowTicked(page, held, true);
+        await expect(page.getByTestId(`positions-chart-legend-${held}`), 'its line is drawn').toBeVisible({timeout: 30_000});
+        await page.locator(`tr[data-row-id="${held}"]`).hover();
+        await expect(litLine).toHaveAttribute('data-pointed-line', held);
+        await expect(litSlice).toHaveAttribute('data-pointed', assetId);
+        await page.getByTestId('positions-header').hover();
+        await expect(litSlice).toHaveCount(0);
+
+        // Period: the same row of the other table, ticked already.
+        await page.getByTestId('positions-toggle-performance').click();
+        // A row summed over its brokers (broker 0 in the Holdings ids) is `all` in the Period table.
+        const rowId = `pos-${brokerId === '0' ? 'all' : brokerId}-${assetId}`;
+        await expect(page.getByTestId(`dt-row-checkbox-${rowId}`), 'the held position has a row in the Period table').toBeVisible({timeout: 30_000});
+        await setRowTicked(page, rowId, true);
+        await expect(page.getByTestId(`positions-chart-legend-${held}`), 'its line is drawn').toBeVisible({timeout: 30_000});
+
+        const row = page.locator(`tr[data-row-id="${rowId}"]`);
+        await row.hover();
+        await expect(litLine).toHaveAttribute('data-pointed-line', held);
+        await expect(litSlice).toHaveAttribute('data-pointed', assetId);
+
+        await page.getByTestId('positions-header').hover();
+        await expect(litLine).not.toHaveAttribute('data-pointed-line', /./);
+        await expect(litSlice).toHaveCount(0);
+
+        // The keyboard: leave the row's box and come back to it with Tab, so the focus shows.
+        await page.getByTestId(`dt-row-checkbox-${rowId}`).focus();
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Tab');
+        await expect(litLine).toHaveAttribute('data-pointed-line', held);
+        await expect(litSlice).toHaveAttribute('data-pointed', assetId);
+    });
+
     test('ticking rows asks the series of exactly those positions, draws a line each, and Abs/% keep the lines', async ({page}) => {
         const traffic = recordSeriesTraffic(page);
         const chart = await openHoldingsChart(page);

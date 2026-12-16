@@ -317,7 +317,7 @@ describe('A comparison on a chart that lays its axis on the union of the days (Y
         expect(values(signal.render(chart, 'percentage').data)[0]).toBe(0);
     });
 
-    it('a card does not ask: the same data stays on the chart\'s days, measured from the first of them, and does not ask the chart for more days (guard)', () => {
+    it("a card does not ask: the same data stays on the chart's days, measured from the first of them, and does not ask the chart for more days (guard)", () => {
         const card = new AssetComparisonSignal('a1', style, {assetId: '7', _resolvedData: older});
         const rendered = card.render(youngChart, 'percentage');
         expect(dates(rendered.data)).toEqual(['2026-03-04', '2026-03-05']);
@@ -325,7 +325,7 @@ describe('A comparison on a chart that lays its axis on the union of the days (Y
         expect(rendered.extendsAxis).toBeUndefined();
     });
 
-    it('an FX pair comparison does the same, and keeps the chart\'s days when it is not asked', () => {
+    it("an FX pair comparison does the same, and keeps the chart's days when it is not asked", () => {
         const rates = [
             {date: '2026-03-02', value: 1.1},
             {date: '2026-03-04', value: 1.2},
@@ -364,13 +364,10 @@ describe('FxPairSignal', () => {
         expect(new FxPairSignal('fx1', style, {pairSlug: 'EUR-USD', _resolvedData: rates}).computePoints([])).toEqual([]);
     });
 
-    it('reciprocates every quote when the pair is shown inverted', () => {
+    it('inverted, draws its data as given: the source hands it the pair the other way, the backend’s inverse (DF-8h-7)', () => {
         const signal = new FxPairSignal('fx1', style, {pairSlug: 'EUR-USD', _inverted: true, _resolvedData: rates});
-        const computed = values(signal.computePoints(chart));
 
-        expect(computed[0]).toBeCloseTo(1 / 1.1, 12);
-        expect(computed[1]).toBeCloseTo(1 / 1.2, 12);
-        expect(computed[2]).toBeCloseTo(1 / 0.9, 12);
+        expect(values(signal.computePoints(chart)), 'not the quotes as given: the signal divided them').toEqual([1.1, 1.2, 0.9]);
     });
 
     it('restarts at zero on its own first quote in percentage view', () => {

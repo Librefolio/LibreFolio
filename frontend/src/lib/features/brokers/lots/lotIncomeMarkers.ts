@@ -115,3 +115,8 @@ export function buildIncomeMarkerScatter({name, data, incomeTooltip, isDark, z}:
         },
     } as echarts.SeriesOption;
 }
+
+/** A chart's series with its income markers on top; `undefined` (nothing to mark) leaves them as they are. */
+export function attachIncomeMarkers(series: echarts.SeriesOption[], markerSeries: echarts.SeriesOption | undefined): echarts.SeriesOption[] {
+    return markerSeries ? [...series, markerSeries] : series;
+}

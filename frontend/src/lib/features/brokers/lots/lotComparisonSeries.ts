@@ -14,7 +14,7 @@ import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {comprehensiveValue, findPointAtOrBefore, lotColor as sharedLotColor, parseTimeMs, pnlWithIncome} from './lotComparisonChartHelpers';
 import {returnValueForLotAt, type ChartSeriesPoint, type LotComparisonView} from './lotComparisonData';
-import {buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
+import {attachIncomeMarkers, buildIncomeMarkerScatter, incomeMarkerDatum, LOT_INCOME_MARKER_SERIES_ID, type IncomeMarkerDatum} from './lotIncomeMarkers';
 
 /**
  * Empirically confirmed ECharts 6.0.0 bug (r2-hover-lines-disappear-per-lot): with the
@@ -106,7 +106,7 @@ export function returnSeriesName(label: string, view: LotComparisonView): string
  *  - return mode: one marker per involved lot at its total-return line height.
  * Coloured by type (dividend/interest). */
 function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
-    const {mode, isDark, visibleLots, incomeMarkerEvents, aggregatedValuePoints} = view;
+    const {mode, isDark, activeReturnLotsWithData, incomeMarkerEvents, aggregatedValuePoints} = view;
     const data: IncomeMarkerDatum[] = [];
     for (const event of incomeMarkerEvents) {
         const timestamp = parseTimeMs(event.date);
@@ -117,7 +117,7 @@ function buildIncomeMarkerData(view: LotComparisonView): IncomeMarkerDatum[] {
             if (y != null) data.push(incomeMarkerDatum(event, y, isDark));
         } else if (mode === 'return') {
             for (const lotId of event.lot_ids ?? []) {
-                if (!visibleLots.some((lot) => lot.lotId === lotId)) continue;
+                if (!activeReturnLotsWithData.some((lot) => lot.lotId === lotId)) continue;
                 const y = returnValueForLotAt(lotId, timestamp, view);
                 if (y == null) continue;
                 data.push(incomeMarkerDatum(event, y, isDark));
@@ -133,12 +133,6 @@ function buildIncomeMarkerSeries(view: LotComparisonView): echarts.SeriesOption 
     const data = buildIncomeMarkerData(view);
     if (data.length === 0) return undefined;
     return buildIncomeMarkerScatter({name: LOT_INCOME_MARKER_SERIES_ID, data, incomeTooltip, isDark: view.isDark, z: 8});
-}
-
-function attachIncomeMarkers(series: echarts.SeriesOption[], view: LotComparisonView): echarts.SeriesOption[] {
-    const markerSeries = buildIncomeMarkerSeries(view);
-    if (!markerSeries) return series;
-    return [...series, markerSeries];
 }
 
 export function seriesDataDateRange(series: echarts.SeriesOption[]): [string, string] | null {
@@ -332,7 +326,7 @@ export function buildValueSeries(view: LotComparisonView): echarts.SeriesOption[
         },
     ];
 
-    return attachIncomeMarkers(series, view);
+    return attachIncomeMarkers(series, buildIncomeMarkerSeries(view));
 }
 
 export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption[] {
@@ -369,7 +363,7 @@ export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption
             const data =
                 returnUnit === 'pct'
                     ? toChartSeriesPoints(
-                          (returnPointsByLotId.get(lot.lotId) ?? []).map((point) => lineDataPoint(point.date, point.totalReturn == null ? null : point.totalReturn * 100)).filter((point): point is LineDataPoint => point != null),
+                          (returnPointsByLotId.get(lot.lotId) ?? []).map((point) => lineDataPoint(point.date, point.totalReturnPct)).filter((point): point is LineDataPoint => point != null),
                           resolution,
                       )
                     : toChartSeriesPoints(
@@ -394,7 +388,7 @@ export function buildReturnSeries(view: LotComparisonView): echarts.SeriesOption
         }
     }
 
-    return attachIncomeMarkers(series, view);
+    return attachIncomeMarkers(series, buildIncomeMarkerSeries(view));
 }
 
 /** Position dots for return-mode per-lot lines at a hovered date (r3 fix5). */

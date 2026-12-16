@@ -87,6 +87,7 @@ in `methods[<method>]`, one block per method asked.
 | `calculation_status` | `COMPLETE`, `DEGRADED` or `FAILED` for that method's replay; an empty but valid analysis is `COMPLETE` (see below) |
 | `data_quality` | The method's **complete** report: its replay's issues, its conversion gaps, and those of the common parts (price assumed at cost, the WAC lines' gaps, the market price's gaps). `stale_fx_pairs` covers every currency either method asked |
 | `lots`, `gantt_segments`, `lot_events`, `value_history`, `return_history`, `income_events` | The lot sections, as requested |
+| `reward_lot_groups` | With `LOT_SUMMARY`: the REWARD lots of each broker that has two at least, as the one row the Lots table shows them in (`RewardLotGroupSchema`): the lots in the table's order, their column sums and the returns of those sums: Σ P&L ÷ Σ opening cost of the lots with a real cost, a free reward's gain apart (`free_reward_gain`), none with a lot whose cost is not known; the group's `cost_basis` says which (`summary.selection_return`). One entry per variant of the «Open \| Closed» toggle that holds a group: `ALL`, `OPEN`, `CLOSED`, by broker. Built by `financial_math/lots/reward_groups.py` |
 
 No client reads some fields, so the models keep them for the backend and mark them `exclude=True`: the answer leaves
 them out. In `calculation_metadata`, the requested date bounds, `reward_allocation` and the generation date. In a

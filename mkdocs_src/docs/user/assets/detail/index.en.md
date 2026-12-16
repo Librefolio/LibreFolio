@@ -99,7 +99,7 @@ What differs from the Dashboard:
 - **The asset** — a dot (green active, red archived), its name, type and currency, a **⇄ Transactions** badge with their number when it has any, and its provider badge (or **✏️ Manual**). When the asset has a web page — the one you set on it, or else the provider's — the provider badge shows ↗ and opens it in a new tab.
 - **‹ n/N ›** — the previous or next asset, keeping the same dates (see the panel below).
 - On a phone, ← and ‹ n/N › share the top row, the name has the next one, and the badges follow.
-- **Date range** and **Convert to** — the period and the currency of the [chart](chart.md).
+- **Date range** and **Convert to** — the period and the currency of the [chart](chart.md). Hover the change beside the price to see the day it starts from.
 - **AI Export** — copies the asset's data for an AI assistant ([Asset AI Export](../../ai-export/asset.md)).
 - **Edit** (✏️) — opens the asset form ([Create & Edit](../create-edit/index.md)).
 - **Sync** (🔄) — downloads the latest prices, with those of the compared assets and the exchange rates the chart needs; it reads **Recalculate** for a Scheduled Investment. Not available for an asset without a provider or an archived one.

@@ -1552,9 +1552,8 @@ def test_the_models_and_the_migration_agree_on_every_index_and_declare_none_of_t
     """On ``table``, which held one of the 13 indexes, neither ``alembic upgrade head`` nor ``create_all`` has any of them, and the two agree on every index written with ``CREATE INDEX`` — name, keys, uniqueness — and on every column set held unique, by a constraint or by an index: the models no longer declare the 13, so they cannot come back through ``create_all``, and no UNIQUE was lost with them. ``unique=True, index=True`` builds a unique index and no constraint; ``unique=True`` alone builds the constraint, as the migrated database holds it.
 
     Red until the cure twice over: the head does not include the revision, and ``db/models.py`` still declares 12 of the
-    13 (``uq_assets_display_name`` is a constraint's name there). Only the indexes are compared: the rest of these
-    tables carries older drifts that are not this lot's (``asset_provider_assignments``: the ON DELETE of ``asset_id``,
-    the length of ``identifier_type``, ``reported_currency`` until its removal lands).
+    13 (``uq_assets_display_name`` is a constraint's name there). Only the indexes are compared here: the whole of every
+    table, both ways, is ``test_models_match_migrations.py``'s.
     """
     _assert_includes_005(fresh_head)
     dropped = {name for name, (owner, _definition) in REDUNDANT_INDEXES.items() if owner == table}

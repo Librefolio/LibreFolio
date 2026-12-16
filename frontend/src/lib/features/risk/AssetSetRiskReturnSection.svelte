@@ -131,11 +131,11 @@
     let rows = $derived(withBenchmarkRow(assetRows, benchmarkApplies ? benchmarkPoint : null));
 
     /**
-     * The line through the benchmark starts at the rate its answers were charged (RN-21: the reader's risk-free rate,
-     * echoed by the engine), the comparison's first, then the KPI's; 0 when neither names one. Never the field's value:
-     * between a change and the new answers, the two differ.
+     * The rate the answers on screen were charged (RN-21: the reader's risk-free rate, echoed by the engine), for the
+     * Sharpe and Sortino helps: the comparison's first, then the KPI's; 0 when neither names one. Never the field's value:
+     * between a change and the new answers, the two differ. The line has its own, on the benchmark's dot.
      */
-    let lineRate = $derived(usedRiskFreeRate(comparison) ?? usedRiskFreeRate(kpi) ?? 0);
+    let chargedRate = $derived(usedRiskFreeRate(comparison) ?? usedRiskFreeRate(kpi) ?? 0);
 
     let hasAnyFigure = $derived(assetRows.some((row) => row.volatility !== null || row.expectedReturn !== null));
 
@@ -189,7 +189,7 @@
             {rows}
             {points}
             capabilities={{ratios: true, benchmark: benchmarkApplies, relative: true}}
-            riskFreeRate={lineRate}
+            riskFreeRate={chargedRate}
             {assetIcons}
             testIdPrefix="risk-asset-set-l3"
             storageKey="risk-asset-set-l3"

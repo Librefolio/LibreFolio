@@ -37,9 +37,7 @@ import {
     nullifyZeroWac,
     orderDateBounds,
     padDateBoundsForBubbles,
-    readZoomPercent,
     resolveMarketPriceAtOrBefore,
-    resolveQbqScale,
     scaleUnitPrice,
     sortDates,
     valueOnDrawnLine,
@@ -51,19 +49,6 @@ describe('sortDates', () => {
         expect(sortDates('2024-01-01', '2024-03-15')).toBeLessThan(0);
         expect(sortDates('2024-03-15', '2024-01-01')).toBeGreaterThan(0);
         expect(sortDates('2024-03-15', '2024-03-15')).toBe(0);
-    });
-});
-
-describe('resolveQbqScale', () => {
-    it('returns the quantity when it is strictly positive', () => {
-        expect(resolveQbqScale(100)).toBe(100);
-    });
-
-    it('degrades a missing, zero or negative quantity to 1', () => {
-        expect(resolveQbqScale(null)).toBe(1);
-        expect(resolveQbqScale(undefined)).toBe(1);
-        expect(resolveQbqScale(0)).toBe(1);
-        expect(resolveQbqScale(-5)).toBe(1);
     });
 });
 
@@ -96,22 +81,6 @@ describe('orderDateBounds', () => {
     it('keeps an ordered pair and swaps a reversed one', () => {
         expect(orderDateBounds('2024-01-01', '2024-06-01')).toEqual({min: '2024-01-01', max: '2024-06-01'});
         expect(orderDateBounds('2024-06-01', '2024-01-01')).toEqual({min: '2024-01-01', max: '2024-06-01'});
-    });
-});
-
-describe('readZoomPercent', () => {
-    it('defaults a missing window to the full 0..100', () => {
-        expect(readZoomPercent(undefined)).toEqual({start: 0, end: 100});
-        expect(readZoomPercent({})).toEqual({start: 0, end: 100});
-    });
-
-    it('reads numeric start/end and clamps them into range', () => {
-        expect(readZoomPercent({start: 25, end: 75})).toEqual({start: 25, end: 75});
-        expect(readZoomPercent({start: -10, end: 150})).toEqual({start: 0, end: 100});
-    });
-
-    it('ignores non-number fields', () => {
-        expect(readZoomPercent({start: 'x' as unknown as number, end: 40})).toEqual({start: 0, end: 40});
     });
 });
 

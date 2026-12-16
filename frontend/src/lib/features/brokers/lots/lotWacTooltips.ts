@@ -11,9 +11,10 @@ import {safeDecimal, safeNumber} from '$lib/types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatAxisDate, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {canonicalDecimal, subtractDecimal} from '$lib/utils/core/exactDecimal';
 import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
-import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import type {Translate} from '$lib/utils/core/translateOr';
 import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {maskableQuantity, type AmountSensitivity} from '$lib/utils/privacy/maskable';
@@ -42,9 +43,6 @@ export interface LotWacTooltipView {
 export function formatLotDate(value: number | string): string {
     return formatAxisDate(uiLocale(), value, true);
 }
-
-/** This chart's numbers are already percentages, hence scale 1 (the default). */
-export const formatPercent = (value: number): string => sharedFormatPercent(value);
 
 /** Every quantity this chart renders goes through here; masked under privacy (D5′). A tooltip is a detail: the lots'
  *  shared formatter with every digit (DF-8h-4), never `1e-7`. */
@@ -118,9 +116,20 @@ function saleHeaderLabel(snapshot: EventStateSnapshot, labels: LotWacLabels): st
     return Math.abs(snapshot.quantityAfter) <= LOT_BUBBLE_ZERO_EPS ? labels.completeSale : labels.partialSale;
 }
 
+/** A quantity as the backend wrote it; anything but a plain decimal string falls back to the double's own text. */
+function quantityText(raw: unknown, value: number): string {
+    return typeof raw === 'string' && canonicalDecimal(raw) != null ? raw : (floatDecimalText(value) ?? '');
+}
+
+/** After − before, subtracted on the decimal texts: on doubles 0.3 − 0.1 wrote 0.19999999999999998 (M2-5). */
+function quantityDelta(event: LotTimelineEventSchema, before: number, after: number): number {
+    const exact = subtractDecimal(quantityText(event.lot_quantity_after, after), quantityText(event.lot_quantity_before, before));
+    return exact == null ? after - before : Number(exact);
+}
+
 function quantityEffectText(event: LotTimelineEventSchema, snapshot: EventStateSnapshot): string {
     if (snapshot.quantityBefore != null && snapshot.quantityAfter != null) {
-        const delta = snapshot.quantityAfter - snapshot.quantityBefore;
+        const delta = quantityDelta(event, snapshot.quantityBefore, snapshot.quantityAfter);
         return `${formatSignedQuantityValue(delta)} (${formatQuantityValue(snapshot.quantityBefore)} → ${formatQuantityValue(snapshot.quantityAfter)})`;
     }
 

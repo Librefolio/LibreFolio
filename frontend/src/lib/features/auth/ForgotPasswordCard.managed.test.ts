@@ -103,7 +103,7 @@ const COMMAND_TOKENS = [/docker/i, /dev\.py/i];
 
 const SELFHOSTED: InstanceConfig = {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}};
 const MANAGED: InstanceConfig = {...SELFHOSTED, profile: 'managed'};
-const WITH_LINKS = {available: true, links: true};
+const WITH_LINKS = {links: true};
 
 // ---------------------------------------------------------------------------
 // Loading the component under test

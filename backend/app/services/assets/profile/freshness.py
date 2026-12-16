@@ -9,8 +9,12 @@ from now»), so a row says when the value changed, not when a source last confir
 enrichers' ``state``: ``state[source][CONFIRMED_FIELD][key]``, the moment of the last read of that source that gave the
 voice (``services/enrichers/refresh.py``), kept across failed and partial reads (``bindings.update_state``). For «now»
 it is the confirmation of the source that wrote the row, read as a day in the scheduler's time zone and never before
-the row's own ``read_on``. A value written by hand, a source that never gave the voice, or a state written before D1d:
-the row's ``read_on``.
+the row's own ``read_on``. A source that never gave the voice, or a state written before D1d: the row's ``read_on``.
+
+**A value written by hand** is confirmed the day it was **written** (``created_at``, as a day in the scheduler's time
+zone), never before its ``read_on``: since PF-M1 a value by hand may be dated in the past («true from…»), and a value
+dated three months ago and written today is not stale. A row from before the profile (``legacy``: one copy, all at once)
+counts from its ``read_on``.
 
 Nothing is written here: no row and no change to the store's rule. The profile read (D1), the risk and AI Export
 receive the signal and decide what to do with it. ``holding_now`` says where it belongs on a list of steps: the last
@@ -28,8 +32,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.logging_config import get_logger
 from backend.app.services.assets.profile.catalogue import CATALOGUE
-from backend.app.services.assets.profile.store import ProfileRow, ProfileStep, current_rows_of, profile_zone
+from backend.app.services.assets.profile.store import USER_SOURCE, ProfileRow, ProfileStep, current_rows_of, profile_zone
 from backend.app.services.enrichers.bindings import CONFIRMED_FIELD, load_enrichers
+from backend.app.utils.datetime_utils import ensure_utc
 
 #: «Now» of a volatile voice is stale when its last confirmation is more than this many days old.
 STALE_AFTER_DAYS = 30
@@ -64,9 +69,14 @@ def _confirmed_day(row: ProfileRow, state: Mapping[str, Any], zone: tzinfo) -> d
         return None
 
 
+def _written_day(row: ProfileRow, zone: tzinfo) -> date:
+    """The day a value by hand was written, in the scheduler's time zone."""
+    return ensure_utc(row.created_at).astimezone(zone).date()
+
+
 def freshness_of(row: ProfileRow, state: Mapping[str, Any], zone: tzinfo, today: date) -> VoiceFreshness:
     """The freshness of «now» ``row`` given its asset's enrichers ``state``, on ``today``."""
-    confirmed = _confirmed_day(row, state, zone)
+    confirmed = _written_day(row, zone) if row.source == USER_SOURCE else _confirmed_day(row, state, zone)
     confirmed_on = row.read_on if confirmed is None or confirmed < row.read_on else confirmed
     return VoiceFreshness(confirmed_on=confirmed_on, stale=(today - confirmed_on).days > STALE_AFTER_DAYS, opened_on=row.read_on)
 

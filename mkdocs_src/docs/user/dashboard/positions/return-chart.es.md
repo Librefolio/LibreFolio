@@ -30,6 +30,8 @@ Junto al gráfico se encuentran la asignación por activo, el gráfico circular 
 - **Una marca de advertencia** señala un precio o un tipo de cambio ausente; la línea omite esos días.
 - **Los colores** son los del activo, como en el gráfico circular de asignación junto al gráfico. Dos brókers que tienen el mismo activo comparten el color: la primera línea es continua y la otra discontinua. En [Global](index.md#global-or-broker), el activo tiene una sola línea.
 - **El recuadro que sigue al cursor** enumera todas las líneas dibujadas en ese día.
+- **Señala una fila** de la tabla, en una vista o en la otra, con el ratón o con la tecla Tab: su porción se ilumina en
+  el gráfico circular y, si su línea está dibujada, la línea destaca mientras las demás se atenúan.
 
 ??? info "📐 Por qué la línea de la cartera puede diferir de las posiciones"
 

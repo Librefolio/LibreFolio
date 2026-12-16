@@ -52,9 +52,8 @@
     import FileGrid from '$lib/features/files/FileGrid.svelte';
     import TabBar from '$lib/components/ui/tabs/TabBar.svelte';
     import {buildUrlFilters, parseUrlFilters, type UrlFilterConfig} from '$lib/features/files/urlFilters';
-    import {fetchFilePreview} from '$lib/utils/files/filePreview';
-    import {resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
-    import type {BrimFile, BrokerInfo, FileData, FilePreviewResponse, UploadedFile, UploadScope} from '$lib/types';
+    import {createFilePreview} from '$lib/features/files/filePreview.svelte';
+    import type {BrimFile, BrokerInfo, FileData, UploadedFile, UploadScope} from '$lib/types';
     import type {BulkAction} from '$lib/components/table/types';
     import type {ColumnDef, FilterValue} from '$lib/components/table/types';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -64,7 +63,6 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
 
     type Tab = 'static' | 'brim' | 'backup';
-    type PreviewTarget = {source: 'static'; file: UploadedFile} | {source: 'brim'; file: BrimFile};
 
     // URL filter configuration - defines which columns can be filtered via URL
     const urlFilterColumns: UrlFilterConfig[] = [
@@ -176,13 +174,7 @@
     let showCloseUploaderConfirm = $state(false);
     let closeUploaderCallback: (() => void) | null = null;
 
-    // File preview modal state
-    let showPreviewModal = $state(false);
-    let previewLoading = $state(false);
-    let previewError = $state<string | null>(null);
-    let previewData = $state.raw<FilePreviewResponse | null>(null);
-    let previewTarget: PreviewTarget | null = null;
-    let previewRequestToken = 0;
+    const preview = createFilePreview({t: (key, options) => $t(key, options)});
 
     onMount(async () => {
         // Load localStorage preferences as fallback
@@ -304,7 +296,7 @@
     function setActiveTab(tab: Tab) {
         activeTab = tab;
         saveActiveTab(tab);
-        closePreviewModal();
+        preview.closePreviewModal();
         void reloadFiles('files-tab');
 
         // Update URL with new tab (keep other filters - user can clear manually)
@@ -735,58 +727,12 @@
         }
     }
 
-    async function openStaticPreview(file: UploadedFile) {
-        previewTarget = {source: 'static', file};
-        showPreviewModal = true;
-        previewData = null;
-        previewError = null;
-        await loadPreview();
+    function openStaticPreview(file: UploadedFile) {
+        return preview.openPreview(file.id, {source: 'static'});
     }
 
-    async function openBrimPreview(file: BrimFile) {
-        previewTarget = {source: 'brim', file};
-        showPreviewModal = true;
-        previewData = null;
-        previewError = null;
-        await loadPreview();
-    }
-
-    async function loadPreview(sheetName?: string) {
-        if (!previewTarget) return;
-
-        const token = ++previewRequestToken;
-        previewLoading = true;
-        previewError = null;
-
-        try {
-            const response = await fetchFilePreview(previewTarget.source === 'static' ? {source: 'static', fileId: previewTarget.file.id} : {source: 'brim', fileId: previewTarget.file.file_id}, sheetName);
-            if (token === previewRequestToken) {
-                previewData = response;
-            }
-        } catch (error) {
-            if (token === previewRequestToken) {
-                previewData = null;
-                previewError = resolveParseFailureMessage(error, $t, 'Preview failed');
-            }
-        } finally {
-            if (token === previewRequestToken) {
-                previewLoading = false;
-            }
-        }
-    }
-
-    async function handlePreviewSheetChange(sheetName: string) {
-        if (!sheetName) return;
-        await loadPreview(sheetName);
-    }
-
-    function closePreviewModal() {
-        previewRequestToken += 1;
-        showPreviewModal = false;
-        previewLoading = false;
-        previewError = null;
-        previewData = null;
-        previewTarget = null;
+    function openBrimPreview(file: BrimFile) {
+        return preview.openPreview(file.file_id);
     }
 
     function formatDate(dateStr: string): string {
@@ -923,7 +869,7 @@
     </div>
 </div>
 
-<FilePreviewModal open={showPreviewModal} preview={previewData} loading={previewLoading} error={previewError} onRequestClose={closePreviewModal} onSheetChange={handlePreviewSheetChange} />
+<FilePreviewModal open={preview.show} preview={preview.data} loading={preview.loading} error={preview.error} onRequestClose={preview.closePreviewModal} onSheetChange={preview.changeSheet} />
 
 <!-- BRIM Upload Modal with per-file broker assignment -->
 <ModalBase

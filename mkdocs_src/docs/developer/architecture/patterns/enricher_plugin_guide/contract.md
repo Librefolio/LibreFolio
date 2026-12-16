@@ -11,7 +11,7 @@ folder, its settings and its tests. How `read` answers is in [Reading](reading.m
 |---|---|---|
 | `code` | ✅ | The enricher's code, a lowercase identifier (`justetf`, `borsa_italiana`). The key of its bindings in `asset_enrichers.config` |
 | `name` | ✅ | Display name (`"justETF"`) |
-| `terms` | ✅ | An `EnricherTerms`, the class of the source's terms of use (never a legal opinion), given by `GET /assets/enrichers`. A declaration only: nothing in the core acts on it ([an example](core.md#coingecko)). Values below |
+| `terms` | ✅ | An `EnricherTerms`, the class of the source's terms of use (never a legal opinion), for whoever manages an instance: not part of the API. A declaration only: nothing in the core acts on it ([an example](core.md#coingecko)). Values below |
 | `accepted_identifier_types` | ✅ | A non-empty tuple of upper-case identifier types the source reads by: `("ISIN",)`, `("TICKER",)`, `("ISIN", "BI_FUND_CODE")` |
 | `voices` | ✅ | Per `AssetType`, the `frozenset` of profile voices it can fill: [catalogue](reading.md#voices) keys only. A type it does not cover is absent |
 | `default_priority` | ✅ | A degree for **every** `AssetType`, a whole number ≥ 0, lower first; `None` written out for a type it does not cover. The default order of an asset's enrichers follows it |

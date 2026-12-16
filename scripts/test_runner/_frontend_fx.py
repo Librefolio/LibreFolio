@@ -18,6 +18,11 @@ def front_fx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/stores/__tests__/EditBuffer.test.ts",
         "src/lib/stores/__tests__/TimeSeriesStore.test.ts",
         "src/lib/features/fx/fxStoreRegistry.test.ts",
+        # DF-8h-7: the rate editor's rows (each in its own direction) and no `1 / rate` in the FX modules.
+        "src/lib/features/fx/fxEditorRows.test.ts",
+        "src/fxNoInverseDivision.gate.test.ts",
+        # DF-8h-8: the implied rate of a conversion is decimal text, never a float (the chip, its helper, the import's cell).
+        "src/fxImpliedRateExact.gate.test.ts",
         "src/lib/features/fx/fxRoutes.test.ts",
         "src/lib/features/fx/detail/fxDetailSignalViews.test.ts",
         "src/lib/features/fx/detail/fxDetailCalendarStates.test.ts",

@@ -51,6 +51,7 @@ def _figures(lot, *, price: str = "40"):
     return lot_summary_figures(
         lot=lot,
         original_cost=lot.original_cost,
+        opening_unit_price=lot.opening_unit_price,
         known_proceeds=lot.cumulative_proceeds,
         known_buybacks=Decimal("0"),
         realized_pnl=lot.realized_pnl,

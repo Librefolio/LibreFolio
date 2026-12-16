@@ -1,5 +1,9 @@
 // Shared types of the Snapshot Data renderer and the counters of what it formats.
 
+import {isRecord} from '../../../../utils/core/guards';
+
+export {isRecord};
+
 export type JsonRecord = Record<string, unknown>;
 
 export interface SnapshotDataTextBlock {
@@ -93,10 +97,6 @@ export function createFormatDiagnostics(): MutableSnapshotFormatDiagnostics {
         temporal_rows_rendered: 0,
         indicator_history_rows_sampled_out: 0,
     };
-}
-
-export function isRecord(value: unknown): value is JsonRecord {
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 export function records(value: unknown): JsonRecord[] | undefined {

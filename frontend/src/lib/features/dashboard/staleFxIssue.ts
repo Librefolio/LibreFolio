@@ -9,6 +9,7 @@
  */
 
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
 
 /** The part of the report's `StaleFxPair` the row reads. */
 export interface StaleFxPairLike {
@@ -47,12 +48,12 @@ export function staleFxIssue(pairs: readonly StaleFxPairLike[] | null | undefine
 
 /** `EUR/usd`, `usd-EUR` → `EUR-USD`: the spelling the sync request and the report can both be compared in. */
 function pairKey(pair: string): string {
-    return pair
-        .split(/[-/]/)
-        .map((code) => code.trim().toUpperCase())
-        .filter(Boolean)
-        .sort()
-        .join('-');
+    return joinPairCodes(
+        pair
+            .split(/[-/]/)
+            .map((code) => code.trim().toUpperCase())
+            .filter(Boolean),
+    );
 }
 
 /**

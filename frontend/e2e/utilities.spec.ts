@@ -41,7 +41,8 @@ test.describe('Utilities API — Currencies', () => {
         expect(response.ok()).toBeTruthy();
         const data = await response.json();
 
-        expect(data.language).toBe('it');
+        // CF-7b: the answer no longer echoes the asked language; the Italian names below are what says it was used.
+        expect(data).not.toHaveProperty('language');
         const eur = data.items.find((c: any) => c.code === 'EUR');
         expect(eur).toBeTruthy();
         expect(eur.name.toLowerCase()).toContain('uro'); // "Euro" in Italian

@@ -26,14 +26,11 @@ function change(fields: Partial<ProfileChange>): ProfileChange {
         previous: null,
         has_previous: false,
         source: 'justetf',
-        user_id: null,
         user_name: null,
         user_avatar_url: null,
         read_on: '2026-11-08',
         source_date: null,
-        created_at: '2026-11-08T10:00:00Z',
         previous_source: null,
-        previous_user_id: null,
         previous_user_name: null,
         previous_read_on: null,
         previous_source_date: null,
@@ -44,7 +41,7 @@ function change(fields: Partial<ProfileChange>): ProfileChange {
 describe('changeKind', () => {
     it('names the first value of a voice by who gave it', () => {
         expect(changeKind(change({}), TER)).toBe('first');
-        expect(changeKind(change({source: 'user', user_id: 3}), TER)).toBe('firstByHand');
+        expect(changeKind(change({source: 'user'}), TER)).toBe('firstByHand');
         expect(changeKind(change({source: 'legacy'}), TER)).toBe('firstLegacy');
     });
 
@@ -54,7 +51,7 @@ describe('changeKind', () => {
     });
 
     it('never says «from» an empty value: a voice written again after it was emptied', () => {
-        expect(changeKind(change({source: 'user', user_id: 3, has_previous: true, previous: null, value: '0.0012', previous_source: 'user'}), TER)).toBe('firstByHand');
+        expect(changeKind(change({source: 'user', has_previous: true, previous: null, value: '0.0012', previous_source: 'user'}), TER)).toBe('firstByHand');
         expect(changeKind(change({has_previous: true, previous: null, value: '0.0014', previous_source: 'user'}), TER)).toBe('refilled');
         expect(changeKind(change({has_previous: true, previous: null, value: '0.0014', previous_source: 'justetf'}), TER)).toBe('refilled');
     });
@@ -157,5 +154,50 @@ describe('changeParts', () => {
 
     it('shows a value of a voice the catalogue does not list as it is stored', () => {
         expect(parts({key: 'unknown', has_previous: true, previous: 'a', value: 'b', previous_source: 'justetf'}, null)).toMatchObject({before: 'a', after: 'b'});
+    });
+});
+
+describe('«Confermato da»: a source that repeats the value written by hand before it (PF-D14)', () => {
+    const afterHand = (fields: Partial<ProfileChange>) => change({has_previous: true, previous_source: 'user', previous_user_name: 'anna', previous_read_on: '2026-10-01', ...fields});
+
+    it('the same value is a confirmation, not a return', () => {
+        expect(changeKind(afterHand({previous: '0.0017', value: '0.0017'}), TER)).toBe('confirmed');
+    });
+
+    it('a map equal in another key order is the same value', () => {
+        expect(changeKind(afterHand({key: 'geography', previous: {USA: '0.6000', ITA: '0.4000'}, value: {ITA: '0.4000', USA: '0.6000'}}), GEOGRAPHY)).toBe('confirmed');
+    });
+
+    it('another value stays «back from a hand»', () => {
+        expect(changeKind(afterHand({previous: '0.0017', value: '0.0020'}), TER)).toBe('backFromHand');
+    });
+
+    it('its note names the source', () => {
+        const calls: Array<{key: string; values?: Record<string, string | number>}> = [];
+        const parts = changeParts(afterHand({previous: '0.0017', value: '0.0017'}), TER, {
+            translate: (key, values) => {
+                calls.push({key, values});
+                return key;
+            },
+            format: (_voice, value) => `«${value}»`,
+            day: (iso) => iso,
+            source: (code) => `source:${code}`,
+        });
+        expect(parts.note).toBe('assets.profile.changes.note.confirmed');
+        expect(calls.find((call) => call.key === 'assets.profile.changes.note.confirmed')?.values).toMatchObject({source: 'source:justetf'});
+    });
+});
+
+describe('«Scritto a mano il …» (PF-D13)', () => {
+    const context = {translate: (key: string) => key, format: (_voice: ProfileVoice, value: unknown) => String(value), day: (iso: string) => iso, source: (code: string) => code};
+    const byHand = (fields: Partial<ProfileChange>) => change({source: 'user', created_at: '2026-11-08T12:00:00Z', read_on: '2026-11-08', ...fields});
+
+    it('says when a value written by hand was written, if that is not the day it is true from', () => {
+        expect(changeParts(byHand({read_on: '2026-10-01'}), TER, context).written).toBe('assets.profile.changes.writtenOn');
+    });
+
+    it('says nothing when the two days are the same, nor for a source', () => {
+        expect(changeParts(byHand({}), TER, context).written).toBeUndefined();
+        expect(changeParts(change({read_on: '2026-10-01', created_at: '2026-11-08T12:00:00Z'}), TER, context).written).toBeUndefined();
     });
 });

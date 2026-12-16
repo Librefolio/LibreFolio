@@ -107,7 +107,9 @@
         "ingressTimeout": "Ingress timeout",
         "responseReserve": "Response time reserve",
         "requestTimeout": "Server request timeout",
-        "clientTimeout": "Tool client timeout"
+        "clientTimeout": "Tool client timeout",
+        "engineTimeout": "Engine time limit",
+        "memoryLimit": "Memory limit per job"
       },
       "reason": {
         "import_failed": "Plugin import failed",
@@ -120,6 +122,12 @@
         "invalid_schema": "Schema cannot be published",
         "invalid_operation_policy": "Invalid operation policy",
         "invalid_settings": "Invalid settings declaration"
+      },
+      "operations": {
+        "title": "Operations ({count})",
+        "deterministic": "Deterministic",
+        "yes": "Yes",
+        "no": "No"
       }
     },
     "version": "Version",

@@ -33,6 +33,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Cedole nel profilo di un'obbligazione**: la card «Cedole» mostra la prossima cedola (il giorno e quanti giorni mancano), la regola del titolo, un grafico del tasso e delle cedole e la tabella dei giorni di pagamento per 100 di nominale, dall'inizio del periodo della pagina alla scadenza. Un clic su una cedola nel grafico sceglie la sua riga, e un clic su una riga sceglie la sua cedola; senza abbastanza dati la card dice che cosa manca e apre «Modifica i dati».
 - **Classificazione nel tempo**: la card Classificazione ha un pannello «Versioni nel tempo», e uno scambiatore «‹ dati al … ›» sostituisce la tendina per passare da una versione all'altra.
+- **«Vero dal» e «Correggi» nel profilo dell'asset**: un valore scritto a mano in «Modifica i dati» può dire da quale giorno è vero (non oltre oggi), così la storia e il portafoglio lo leggono da quel giorno. Nella storia di un dato, il menu di una riga ha «Correggi», che ne cambia il valore o il giorno; una riga letta da una fonte resta com'è, e la correzione è scritta accanto, quel giorno. Una fonte che ripete un valore scritto a mano è annotata «Confermato da …».
+- **La storia di un dato sull’asse del tempo**: la finestra che si apre dall’orologio comincia ora con una corsia, una fascia per ogni periodo in cui un valore è stato vero, col valore scritto dentro, e un segno nel giorno da cui è vero, nel colore di chi l’ha scritto. Il periodo della pagina è ombreggiato. Il clic su una riga della tabella porta la linea a quel giorno, il clic su un segno sceglie la sua riga.
 
 #### 📉 Analisi del rischio
 
@@ -42,12 +44,15 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### ⚙️ Impostazioni, plugin e account
 
 - Il pannello di condivisione del broker mostra l'email di chi ha accesso, con un link per scrivergli e un pulsante per copiarla.
+- Impostazioni: lo stato del lavoro dei prezzi dice quanti giri di fila sono falliti, e nel log dello scheduler ogni voce rinviata dice a che ora sarà ritentata («Nuovo tentativo alle …»).
+- Le pagine di invito, di reimpostazione della password e di primo accesso dicono quando scade il loro link.
 
 #### 🐳 Docker, backup e documentazione
 
 - Un file `SECURITY.md` spiega come segnalare una vulnerabilità; le segnalazioni vengono analizzate il prima possibile.
 - La guida ha una pagina Privacy: nessuna analisi di utilizzo, nessun cookie, e l'elenco di ciò che la guida conserva nel tuo browser.
 - Per i fornitori di hosting: il pannello di hosting ora segnala lo spazio occupato dai backup, lo spazio contato nel limite di archiviazione, quando i dati sono cambiati l'ultima volta e se il link di recupero del proprietario è stato inviato per email.
+- Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
 
 ### 🔄 Modifiche
 
@@ -69,6 +74,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: gli avvisi e le righe da correggere dei file di Crédit Agricole nominano il titolo, e questi, con i titoli, le colonne e i commenti delle tabelle di evidenza costruite dagli importatori, sono mostrati nella tua lingua; gli importi al loro interno sono nascosti con la privacy. Un avviso salvato a cui manca un dettaglio mostra la frase dell'importatore invece di un modello incompleto.
 - Procedura guidata di importazione: per i file di Crédit Agricole importati senza l'export del conto, una riga e la sua gamba di liquidità si spuntano insieme, e le operazioni nei giorni già importati con il conto sono elencate come già presenti in LibreFolio e non vengono riproposte.
 - Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
+- **Anteprima dell'importazione**: il tasso implicito di un cambio di valuta ha lo stesso tooltip del modulo della transazione e dell'editor bulk: il tasso di mercato del giorno, chiesto quando il tooltip si apre, e lo scarto rispetto a esso.
 - Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
 
 #### 🧾 Transazioni e spese collegate
@@ -82,6 +88,14 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Un premio (staking, airdrop) ora può avere tasse e commissioni collegate, come un dividendo: vanno dove va il reddito del premio — i lotti posseduti il giorno prima, o il lotto del premio stesso se non ce ne sono; con i premi uniti ai lotti, i lotti che ne hanno preso le unità.
 
+#### 📊 Dashboard e Allocazione
+
+- Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
+
+#### 📦 Asset: elenco, ricerca e modifica
+
+- Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
+
 #### 💱 Tassi di cambio
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
@@ -90,11 +104,18 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🧮 Analisi dei lotti
 
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
+- La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
 
 #### 🖥️ Interfaccia e accessibilità
 
 - Il riquadro degli eventi sul grafico elenca tutti gli eventi del giorno, con l'importo per N unità.
 - I grafici e il selettore degli eventi usano le stesse emoji degli eventi del resto dell'app.
+- Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
+- Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
+
+#### 📈 Grafici
+
+- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio, e il volume nel tooltip delle candele, scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -131,6 +152,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La sincronizzazione dei tassi di cambio mancanti da un modulo di transazione ora chiede ogni coppia di valute una sola volta, comunque il server la scriva.
 - Nuovo broker: la data di apertura proposta è il tuo giorno locale, anche subito dopo la mezzanotte; la pagina di un broker non mostra più la data di apertura un giorno prima a ovest di Greenwich.
 - Selettore degli eventi programmati: una finestra di date a cavallo del cambio d'ora non perde più un giorno a un'estremità.
+- Editor bulk: un importo pagato lungo o molto piccolo conserva tutte le cifre.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -139,12 +161,13 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
+- Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
 - Piani di investimento programmati: un tasso con più di due decimali non viene più arrotondato a ogni salvataggio.
 - Asset: a est di Greenwich, i prezzi nelle finestre degli asset arrivano ora fino al tuo giorno.
-- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento.
+- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento, anche se apri un asset subito dopo aver scritto o mentre la pagina sta ancora caricando.
 - **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 
@@ -153,6 +176,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
+- **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
 
 #### 🧮 Analisi dei lotti
 
@@ -161,6 +185,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
 - Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
+
+#### 📉 Analisi del rischio
+
+- Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 
 #### 🤖 AI Export
 
@@ -174,6 +202,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🗂️ File e spazio di archiviazione
 
 - Un file di prezzi, eventi o cambi scaricato subito dopo la mezzanotte non porta più nel nome la data del giorno prima.
+- Pagina File e file importati di un broker: un'anteprima che non riesce ora lo dice nella tua lingua.
 
 #### ⚙️ Impostazioni, plugin e account
 
@@ -182,6 +211,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🐳 Docker, backup e documentazione
 
 - Un'interruzione di corrente durante un backup o una verifica di ripristino non lascia più il suo stato di avanzamento vuoto o scritto a metà.
+- Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 
 ### ⚠️ Modifiche incompatibili
 
@@ -208,6 +238,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `PortfolioReportMetadata` (report del portafoglio): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` non ci sono più.
 - Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
+- API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
+- Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
 
 ## [1.4.0] - 2026-12-14
 

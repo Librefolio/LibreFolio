@@ -124,12 +124,12 @@ type ResultStatus = 'ok' | 'partial' | 'unavailable' | 'failed';
  * `excludedWeight` defaults to 0, the value every fixture sent before the caption read it, so
  * the callers that pass none are unchanged: with it, the whole residual is cash.
  */
-function contribution(status: ResultStatus, cashWeight = CASH_WEIGHT, excludedWeight = 0): RiskAnalyticResult {
+function contribution(status: ResultStatus, cashWeight = CASH_WEIGHT, excludedWeight = 0, heldCashWeight = cashWeight): RiskAnalyticResult {
     return {
         analytic_code: 'risk_contribution',
         instance_id: 'base-current_composition-risk_contribution',
         status,
-        output: {kind: 'contribution', portfolio_volatility: 0.13, cash_weight: cashWeight, excluded_weight: excludedWeight, items: []},
+        output: {kind: 'contribution', portfolio_volatility: 0.13, cash_weight: cashWeight, excluded_weight: excludedWeight, held_cash_weight: heldCashWeight, items: []},
     } as unknown as RiskAnalyticResult;
 }
 
@@ -183,7 +183,7 @@ describe('L2Diversification — a row follows the room it is given (F-7)', () =>
             portfolio_volatility: 0.13,
             cash_weight: 0,
             excluded_weight: 0,
-            items: [{asset_id: 7, weight: 0.068, percentage_contribution: 0.252}],
+            items: [{asset_id: 7, weight: 0.068, percentage_contribution: 0.252, divergence: 0.184}],
         },
     } as unknown as RiskAnalyticResult;
 
@@ -214,9 +214,12 @@ describe('L2Diversification — what the two ratio cards mean (D5)', () => {
                 portfolio_volatility: 0.13,
                 cash_weight: 0.272,
                 excluded_weight: 0.2713,
+                held_cash_weight: 0.0007,
                 effective_number_of_assets: 5.6,
                 diversification_ratio: 1.29,
-                items: Array.from({length: positions}, (_, index) => ({asset_id: index + 1, weight: 0.09, percentage_contribution: 0.125})),
+                volatility_reduction: 0.2248,
+                diversification_ceiling: 2.83,
+                items: Array.from({length: positions}, (_, index) => ({asset_id: index + 1, weight: 0.09, percentage_contribution: 0.125, divergence: 0.035})),
                 ...output,
             },
         } as unknown as RiskAnalyticResult;
@@ -253,18 +256,27 @@ describe('L2Diversification — what the two ratio cards mean (D5)', () => {
     });
 
     it('gives the diversification ratio its scale, an example on the figure, and the ceiling', () => {
-        mountLevel(contributionWith({diversification_ratio: 1.28}));
+        mountLevel(contributionWith({diversification_ratio: 1.28, volatility_reduction: 0.21875}));
 
         const text = normalize(caption('diversification-ratio'));
         expect(text).toContain(resolve('risk.levels.l2.diversificationRatio.scale', {}));
-        // 1 − 1/1.28 = 21.9 %, said as 22 % beside the ratio as the card writes it.
+        // The backend's 21.875 %, said as 22 % beside the ratio as the card writes it.
         expect(text).toContain(resolve('risk.levels.l2.diversificationRatio.example', {value: '1.28', percent: '22%'}));
-        // √8 = 2.83.
+        // The backend's ceiling.
         expect(text).toContain(resolve('risk.levels.l2.diversificationRatio.ceiling', {max: '2.83', positions: '8'}));
     });
 
+    it("says the backend's example and ceiling as published, never ones worked out from the ratio and the rows", () => {
+        // Invented so that neither matches what `1 − 1/ratio` and √8 would give.
+        mountLevel(contributionWith({diversification_ratio: 1.28, volatility_reduction: 0.3, diversification_ceiling: 2.5}));
+
+        const text = normalize(caption('diversification-ratio'));
+        expect(text).toContain(resolve('risk.levels.l2.diversificationRatio.example', {value: '1.28', percent: '30%'}));
+        expect(text).toContain(resolve('risk.levels.l2.diversificationRatio.ceiling', {max: '2.50', positions: '8'}));
+    });
+
     it('gives only the scale at a ratio of 1, where there is nothing to illustrate, and no ceiling with a single position', () => {
-        mountLevel(contributionWith({diversification_ratio: 1, effective_number_of_assets: 1, items: [{asset_id: 1, weight: 0.7, percentage_contribution: 1}]}));
+        mountLevel(contributionWith({diversification_ratio: 1, effective_number_of_assets: 1, volatility_reduction: 0, diversification_ceiling: null, items: [{asset_id: 1, weight: 0.7, percentage_contribution: 1, divergence: 0.3}]}));
 
         expect(normalize(caption('diversification-ratio'))).toBe(resolve('risk.levels.l2.diversificationRatio.scale', {}));
     });
@@ -341,13 +353,13 @@ describe('L2Diversification — the uncovered card says what its share is made o
     // the fallback to the caption the card always had, and are green today on purpose.
     const captionCases: [situation: string, result: RiskAnalyticResult, key: string, values: Record<string, string>][] = [
         // 0.306 − 0.306: the whole share is holdings without a usable price series.
-        ['unpriced holdings and no cash', contribution('ok', 0.306, 0.306), ALL_UNPRICED_KEY, {}],
+        ['unpriced holdings and no cash', contribution('ok', 0.306, 0.306, 0), ALL_UNPRICED_KEY, {}],
         // 0.05 − 0: the whole share is cash.
         ['cash and no unpriced holding', contribution('ok', 0.05, 0), ALL_CASH_KEY, {}],
         // 0.07 − 0.02 leaves 0.05 of cash beside 0.02 unpriced.
-        ['cash beside unpriced holdings', contribution('ok', 0.07, 0.02), SPLIT_KEY, {cash: '5.0%', unpriced: '2.0%'}],
+        ['cash beside unpriced holdings', contribution('ok', 0.07, 0.02, 0.05), SPLIT_KEY, {cash: '5.0%', unpriced: '2.0%'}],
         // 0.3004 − 0.3 leaves 0.0004 of cash: below 1 %, where one decimal alone would print a zero.
-        ['cash below 1 % beside unpriced holdings', contribution('ok', 0.3004, 0.3), SPLIT_KEY, {cash: '0.04%', unpriced: '30.0%'}],
+        ['cash below 1 % beside unpriced holdings', contribution('ok', 0.3004, 0.3, 0.0004), SPLIT_KEY, {cash: '0.04%', unpriced: '30.0%'}],
         ['a split the payload does not state', WITHOUT_EXCLUDED_WEIGHT, CAPTION_KEY, {}],
         ['a share of zero', contribution('ok', 0, 0), CAPTION_KEY, {}],
     ];

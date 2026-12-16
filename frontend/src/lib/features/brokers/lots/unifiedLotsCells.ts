@@ -12,12 +12,13 @@ import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercen
 import {translateOr} from '$lib/utils/core/translateOr';
 import {floatDecimalText} from '$lib/utils/core/formatFixed';
 import {formatCompactCurrencyAmountHtml, type CurrencyAmountFormatOptions} from '$lib/utils/currency/currencyFormat';
-import {SIGN_TEXT} from '$lib/theme/toneClasses';
+import {signTone} from '$lib/theme/toneClasses';
 import type {RewardEntry} from './rewardLotGroups';
 import type {DisplayRow, LotSummarySchema} from './unifiedLotsRows';
-import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
+import {scaleUnitPrice} from './lotWacPriceChartHelpers';
 import {formatLotQuantityCellHtml, formatLotQuantityMasked, lotQuantityAlignTexts, lotQuantityHtml, selectionReturn, sumCompleteOrNull, sumNumeric, weightedAverageCompleteOrNull, type LotCostBasisKind, type LotState} from './unifiedLotsTableHelpers';
 import {groupCostBasis} from './unifiedLotsRows';
+import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
 interface LotCellsContext {
     /** A translated text, or the fallback when the key is missing. */
@@ -200,7 +201,7 @@ export function createLotCells(context: LotCellsContext) {
      */
     function unitPriceCell(perUnit: number | null): HtmlCell | string {
         // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
-        const value = scaleUnitPrice(perUnit, resolveQbqScale(context.quoteBaseQuantity()));
+        const value = scaleUnitPrice(perUnit, quoteBaseScale(context.quoteBaseQuantity()));
         if (value == null) return '—';
         return {
             type: 'html',
@@ -210,7 +211,7 @@ export function createLotCells(context: LotCellsContext) {
 
     function signedAmountCell(value: number | null): HtmlCell | string {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         return {
             type: 'html',
             html: `<span class="font-medium tabular-nums ${classes}">${compactAmountHtml(value, {showSign: value !== 0})}</span>`,
@@ -219,7 +220,7 @@ export function createLotCells(context: LotCellsContext) {
 
     function signedPercentCell(value: number | null): HtmlCell | string {
         if (value == null) return '—';
-        const classes = value > 0 ? SIGN_TEXT.portfolio.gain : value < 0 ? SIGN_TEXT.portfolio.loss : SIGN_TEXT.portfolio.zero;
+        const classes = signTone(value, 'portfolio');
         return {
             type: 'html',
             html: `<span class="font-medium tabular-nums ${classes}">${escapeHtml(formatPercent(value))}</span>`,
@@ -275,7 +276,7 @@ export function createLotCells(context: LotCellsContext) {
         if (row.custodySlices.length === 0) return '';
         const lines = row.custodySlices.map((slice) => {
             const brokerId = safeNumber(slice.broker_id);
-            const name = slice.custody_type === 'IN_TRANSIT' && brokerId == null ? label('brokers.lots.inTransit', 'In transit') : getBrokerName(brokerId);
+            const name = slice.custody_type === 'IN_TRANSIT' && brokerId == null ? label('brokers.lots.states.IN_TRANSIT', 'In transit') : getBrokerName(brokerId);
             return `<div class="flex items-center justify-between gap-3"><span>${escapeHtml(name)}</span><span class="font-medium tabular-nums">${escapeHtml(formatLotQuantityMasked(safeDecimal(slice.quantity), 'detail'))}</span></div>`;
         });
         return `<div class="space-y-1"><div class="font-semibold">${escapeHtml(label('brokers.lots.custody', 'Custody'))}</div>${lines.join('')}</div>`;
@@ -307,7 +308,7 @@ export function createLotCells(context: LotCellsContext) {
             };
         }
 
-        const distributedLabel = brokerIds.length > 1 ? label('brokers.lots.brokersCount', '{count} brokers').replace('{count}', String(brokerIds.length)) : label('brokers.lots.inTransit', 'In transit');
+        const distributedLabel = brokerIds.length > 1 ? label('brokers.lots.brokersCount', '{count} brokers').replace('{count}', String(brokerIds.length)) : label('brokers.lots.states.IN_TRANSIT', 'In transit');
         /* colour: closest role, to review: the transit badge, sky blue as in the status badge, on the info tint */
         const transitBadge = hasInTransit ? `<span class="rounded-full border border-lf-info-line bg-lf-info-soft px-1.5 py-0.5 text-[11px] font-semibold text-lf-info-on-soft">${escapeHtml(label('brokers.lots.inTransitShort', 'Transit'))}</span>` : '';
         return {
