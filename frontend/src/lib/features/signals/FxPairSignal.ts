@@ -13,6 +13,7 @@ import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './Ch
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {rebasePoint} from '$lib/utils/core/changePct';
+import {parseFxRate} from '$lib/features/fx/fxStoreRegistry';
 
 export class FxPairSignal extends ChartSignal {
     static override signalType = 'fx-pair';
@@ -42,8 +43,9 @@ export class FxPairSignal extends ChartSignal {
         if (this.params._unionAxis === true) {
             // On a detail page the chart's axis is the union of its days and the pair's (Y2-CMP): the pair's own days, which the chart finds by date
             for (const point of resolvedData) {
-                const val = point.value;
-                if (val !== undefined && val !== null && val !== 0) points.push({date: point.date, value: val});
+                // A rate is a finite number above 0: anything else draws no point
+                const value = parseFxRate(point.value);
+                if (value !== null) points.push({date: point.date, value});
             }
             return points;
         }
@@ -51,10 +53,8 @@ export class FxPairSignal extends ChartSignal {
         // Build date→value lookup, then align to base chart's date axis
         const lookup = new Map(resolvedData.map((d) => [d.date, d.value]));
         for (const bd of baseData) {
-            const val = lookup.get(bd.date);
-            if (val !== undefined && val !== null && val !== 0) {
-                points.push({date: bd.date, value: val});
-            }
+            const value = parseFxRate(lookup.get(bd.date));
+            if (value !== null) points.push({date: bd.date, value});
         }
 
         return points;

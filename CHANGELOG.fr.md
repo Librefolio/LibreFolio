@@ -100,6 +100,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Un taux de change manuel très petit (jusqu'à 1E-100) peut être enregistré ; avant, tout ce qui était inférieur à 1E-10 était refusé. Après la mise à jour, la première synchronisation réécrit une fois les taux enregistrés qui avaient plus de 10 décimales ; la restauration d'une ancienne sauvegarde peut montrer que les totaux de contrôle ont changé.
 - La liste des taux de change vide utilise désormais les mêmes couleurs sauge que la liste des actifs vide.
+- Page d'une paire de devises : les repères d'événements d'un actif comparé montrent le drapeau à côté de la devise, comme sur la page de l'actif.
 
 #### 🧮 Analyse des lots
 
@@ -177,6 +178,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Suppression de plusieurs paires de change à la fois : quand l'une échouait, la liste pouvait retirer la mauvaise paire jusqu'au rechargement suivant ; elle retire maintenant exactement celles qui ont été supprimées.
 - L'infobulle de la conversion FX affiche « — » au lieu d'un écart de 0 % quand aucun taux de marché n'est disponible.
 - **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
+- Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
 
 #### 🧮 Analyse des lots
 

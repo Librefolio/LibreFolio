@@ -75,7 +75,9 @@ type Mutable<T> = {-readonly [K in keyof T]: T[K]};
 /** The page: the state the actions read and write, plus spies for the page's own loads. */
 function mountPage(overrides: Partial<AssetDetailSyncInput> = {}) {
     const loadChartData = vi.fn<(force?: boolean, requestedSignalConfigs?: unknown[]) => Promise<void>>(async () => {});
-    const maybeLoadComparison = vi.fn<(propagateError?: boolean, requestedSignalConfigs?: unknown[], force?: boolean) => Promise<void>>(async () => {});
+    const maybeLoadComparison = vi.fn<(requestedSignalConfigs?: unknown[], force?: boolean) => Promise<void>>(async () => {});
+    const cancelComparisons = vi.fn<() => void>();
+    const forgetComparisons = vi.fn<() => void>();
     const rearmMaxPendingBeforeReload = vi.fn();
     const input: Mutable<AssetDetailSyncInput> = {
         pageAlive: true,
@@ -96,16 +98,15 @@ function mountPage(overrides: Partial<AssetDetailSyncInput> = {}) {
         assetInfo: {currency: 'USD'},
         chartData: [{date: '2026-03-09', close: 10}],
         chartRequestGeneration: 0,
-        comparisonRequestGeneration: 0,
-        comparisonInFlight: null,
-        comparisonAppliedFingerprint: 'applied',
         overlayDataVersion: 0,
         loadChartData,
         maybeLoadComparison,
+        cancelComparisons,
+        forgetComparisons,
         rearmMaxPendingBeforeReload,
         ...overrides,
     };
-    return {input, sync: createAssetDetailSync(input), loadChartData, maybeLoadComparison, rearmMaxPendingBeforeReload};
+    return {input, sync: createAssetDetailSync(input), loadChartData, maybeLoadComparison, cancelComparisons, forgetComparisons, rearmMaxPendingBeforeReload};
 }
 
 beforeEach(() => {
@@ -124,7 +125,7 @@ describe('handleSyncAsset — the page’s own asset', () => {
         expect(invalidateAssetPriceStore).not.toHaveBeenCalled();
         expect(rearmMaxPendingBeforeReload).not.toHaveBeenCalled();
         expect(loadChartData.mock.calls).toEqual([[false, input.signals]]);
-        expect(maybeLoadComparison.mock.calls).toEqual([[false, input.signals, true]]);
+        expect(maybeLoadComparison.mock.calls).toEqual([[input.signals, true]]);
         expect(input.overlayDataVersion).toBe(1);
         expect(clearAssetPageAnswers).toHaveBeenCalledTimes(1);
         expect(toastSpies.success).toHaveBeenCalledTimes(1);
@@ -153,14 +154,14 @@ describe('handleSyncAsset — the page’s own asset', () => {
     });
 
     it('in the calendar mode reloads the chart and empties the comparison answer, leaving the comparisons to the page', async () => {
-        const {input, sync, loadChartData, maybeLoadComparison} = mountPage({primaryMode: 'calendar-return'});
+        const {input, sync, loadChartData, maybeLoadComparison, forgetComparisons} = mountPage({primaryMode: 'calendar-return'});
         api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockResolvedValue(assetAnswer(ASSET_ID));
 
         await sync.handleSyncAsset(ASSET_ID);
 
         expect(loadChartData).toHaveBeenCalled();
         expect(maybeLoadComparison).not.toHaveBeenCalled();
-        expect(input.comparisonAppliedFingerprint).toBeNull();
+        expect(forgetComparisons).toHaveBeenCalledTimes(1);
         expect(input.overlayDataVersion).toBe(1);
     });
 });
@@ -226,7 +227,7 @@ describe('handleSyncAsset — who is syncing, and who is still there to hear it'
 
 describe('handleSyncPair', () => {
     it('refreshes the pair’s rates, then the chart, then the comparisons, in the price mode', async () => {
-        const {input, sync, loadChartData, maybeLoadComparison} = mountPage();
+        const {input, sync, loadChartData, maybeLoadComparison, cancelComparisons} = mountPage();
         api.sync_rates_api_v1_fx_currencies_sync_post.mockResolvedValue(pairAnswer('ok'));
 
         await sync.handleSyncPair(PAIR);
@@ -236,25 +237,26 @@ describe('handleSyncPair', () => {
         expect(ensureFxRangeLoaded).toHaveBeenCalledWith(PAIR, START, END);
         expect(invalidateAssetPriceStore).toHaveBeenCalledWith(ASSET_ID);
         expect(loadChartData.mock.calls).toEqual([[true, input.signals]]);
-        expect(maybeLoadComparison.mock.calls).toEqual([[false, input.signals, true]]);
-        expect([input.chartRequestGeneration, input.comparisonRequestGeneration]).toEqual([1, 1]);
+        expect(maybeLoadComparison.mock.calls).toEqual([[input.signals, true]]);
+        expect(input.chartRequestGeneration).toBe(1);
+        expect(cancelComparisons).toHaveBeenCalledTimes(1);
         expect(input.overlayDataVersion).toBe(1);
         expect(clearAssetPageAnswers).toHaveBeenCalledTimes(1);
     });
 
     it('in the calendar mode empties the comparison answer instead of asking the comparisons', async () => {
-        const {input, sync, maybeLoadComparison} = mountPage({primaryMode: 'calendar-return'});
+        const {input, sync, maybeLoadComparison, forgetComparisons} = mountPage({primaryMode: 'calendar-return'});
         api.sync_rates_api_v1_fx_currencies_sync_post.mockResolvedValue(pairAnswer('partial'));
 
         await sync.handleSyncPair(PAIR);
 
         expect(maybeLoadComparison).not.toHaveBeenCalled();
-        expect(input.comparisonAppliedFingerprint).toBeNull();
+        expect(forgetComparisons).toHaveBeenCalledTimes(1);
         expect(input.overlayDataVersion).toBe(2);
     });
 
     it('reloads nothing for a pair that did not sync, and says so', async () => {
-        const {input, sync, loadChartData} = mountPage();
+        const {input, sync, loadChartData, cancelComparisons} = mountPage();
         api.sync_rates_api_v1_fx_currencies_sync_post.mockResolvedValue(pairAnswer('error'));
 
         await sync.handleSyncPair(PAIR);
@@ -262,7 +264,8 @@ describe('handleSyncPair', () => {
         expect(toastSpies.error).toHaveBeenCalledTimes(1);
         expect(loadChartData).not.toHaveBeenCalled();
         expect(invalidateAll).not.toHaveBeenCalled();
-        expect([input.chartRequestGeneration, input.comparisonRequestGeneration]).toEqual([0, 0]);
+        expect(input.chartRequestGeneration).toBe(0);
+        expect(cancelComparisons).not.toHaveBeenCalled();
     });
 
     it('refuses a second press on a pair that is syncing, with a warning and no request', async () => {

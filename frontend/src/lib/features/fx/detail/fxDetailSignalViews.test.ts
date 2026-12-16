@@ -2,9 +2,15 @@
  * What the FX pair page derives from its saved signals: the pairs and assets a sync asks, the event markers of the
  * compared assets and each signal's summary. Invented data.
  */
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import type {RenderedSignal, SignalConfig, SignalDefinition} from '$lib/features/signals';
 import {fxDetailEventMarkers, fxDetailSignalSummaries, fxDetailSyncAssets, fxDetailSyncPairs} from './fxDetailSignalViews';
+
+// A flag per code: the real table is loaded from the server, and unloaded it answers the same flag for every currency.
+vi.mock('$lib/stores/reference/currencyStore', async (original) => ({
+    ...(await original<typeof import('$lib/stores/reference/currencyStore')>()),
+    getCurrencyInfo: (code: string) => ({code, flag_emoji: `flag-${code}`}),
+}));
 
 const config = (id: string, signalType: string, params: Record<string, unknown> = {}) => ({id, signalType, params}) as unknown as SignalConfig;
 const line = (id: string, label: string, color: string, dates: string[]) => ({id, label, color, data: dates.map((date) => ({date, value: 1}))}) as unknown as RenderedSignal;
@@ -30,13 +36,21 @@ describe('fxDetailEventMarkers', () => {
     it('marks each event with its asset’s name and the colour of the line of that name', () => {
         const events = new Map([[7, [{date: '2030-01-02', type: 'DIVIDEND', value: {amount: '1.5', code: 'EUR'}, notes: 'first'}]]]);
 
-        expect(fxDetailEventMarkers(events, ASSETS, [line('a', 'Alpha Fund', '#111', [])], () => 'unused')).toEqual([{date: '2030-01-02', type: 'DIVIDEND', value: 1.5, currency: 'EUR', notes: 'first', assetLabel: 'Alpha Fund', signalColor: '#111'}]);
+        expect(fxDetailEventMarkers(events, ASSETS, [line('a', 'Alpha Fund', '#111', [])], () => 'unused')).toEqual([{date: '2030-01-02', type: 'DIVIDEND', value: 1.5, currency: 'EUR', currencyFlag: 'flag-EUR', notes: 'first', assetLabel: 'Alpha Fund', signalColor: '#111'}]);
     });
 
     it('names an asset the page does not know through the caller, and fills what an event leaves out', () => {
         const events = new Map([[99, [{date: '2030-01-03'}]]]);
 
-        expect(fxDetailEventMarkers(events, ASSETS, [], (id) => `unknown ${id}`)).toEqual([{date: '2030-01-03', type: 'OTHER', value: undefined, currency: '', notes: undefined, assetLabel: 'unknown 99', signalColor: undefined}]);
+        expect(fxDetailEventMarkers(events, ASSETS, [], (id) => `unknown ${id}`)).toEqual([{date: '2030-01-03', type: 'OTHER', value: undefined, currency: '', currencyFlag: undefined, notes: undefined, assetLabel: 'unknown 99', signalColor: undefined}]);
+    });
+
+    it('says of a converted event what it was before and the rate used, as the asset page does', () => {
+        const events = new Map([[7, [{date: '2030-01-02', type: 'DIVIDEND', value: {amount: '1.5', code: 'EUR'}, original_value: {amount: '1.8', code: 'USD'}, fx_info: {fx_rate_date: '2030-01-01', fx_days_back: 1}}]]]);
+
+        expect(fxDetailEventMarkers(events, ASSETS, [], () => 'unused')).toEqual([
+            {date: '2030-01-02', type: 'DIVIDEND', value: 1.5, currency: 'EUR', currencyFlag: 'flag-EUR', originalValue: 1.8, originalCurrency: 'USD', originalCurrencyFlag: 'flag-USD', fxRateDate: '2030-01-01', fxDaysBack: 1, assetLabel: 'Alpha Fund'},
+        ]);
     });
 });
 

@@ -1,15 +1,19 @@
 /**
  * pageSignalHelpers.ts — what the asset and FX pages share about saved signals.
  *
- * The four «twin» pages (asset list and detail, FX list and pair) each decide the same three things; they are decided
- * here once. Pure: a page passes in what it holds, nothing here reads a store.
+ * What the four «twin» pages (asset list and detail, FX list and pair) decide alike is decided here once. A page passes in
+ * what it holds, nothing here reads a store; `previewBackendSignals` alone asks the server.
  *
  * @module features/signals/pageSignalHelpers
  */
 
+import {zodiosApi} from '$lib/api';
+import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {CALENDAR_RETURN_PRESETS, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
 import {buildBackendSignalRequestPlan} from './requestBuilder';
-import type {SignalConfig, SignalDefinition} from './ChartSignal';
+import {renderBackendResults} from './chartSignalRendering';
+import {mapSignalInstanceResults} from './resultMapper';
+import type {RenderedSignal, SignalConfig, SignalDefinition, SignalDomain} from './ChartSignal';
 
 /**
  * The identity of what the backend is asked for by these saved signals: two settings with the same fingerprint need no
@@ -46,4 +50,28 @@ export function customWindowSelection(current: CalendarReturnWindowSelection, cu
     const selection: CalendarReturnWindowSelection = {...current, kind: 'custom', customAmount, customUnit};
     if (calendarReturnWindowDays(selection) === null) return null;
     return {selection, changed: current.kind !== 'custom' || current.customAmount !== customAmount || current.customUnit !== customUnit};
+}
+
+/**
+ * The saved backend signals computed over a series the page holds, for the preview of the signal settings. Nothing to
+ * compute, or nothing to compute it on: the server is not asked.
+ */
+export async function previewBackendSignals(input: {
+    domain: SignalDomain;
+    configs: SignalConfig[];
+    definitions: SignalDefinition[];
+    definitionsByType: Map<string, SignalDefinition>;
+    points: LineDataPoint[];
+    viewMode: 'absolute' | 'percentage';
+    translate: (key: string) => string;
+}): Promise<RenderedSignal[]> {
+    const plan = buildBackendSignalRequestPlan(input.configs, input.definitions);
+    if (plan.requests.length === 0 || input.points.length === 0) return [];
+    const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({
+        domain: input.domain,
+        points: input.points.map((point) => ({date: point.date, value: point.value})),
+        signals: plan.requests,
+    });
+    const mapped = mapSignalInstanceResults(input.configs, plan, response.signals ?? []);
+    return renderBackendResults(input.configs, mapped, input.definitionsByType, input.points, input.viewMode, input.translate);
 }

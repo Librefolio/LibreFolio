@@ -19,7 +19,6 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {type ChartSettings, effectiveCalendarReturnWindow, getSettingsForPair, getSettingsVersion} from '$lib/stores/chartSettingsStore.svelte';
 import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {calendarReturnRangeDays, calendarReturnWindowDays} from '$lib/components/charts/calendarReturnWindow';
-import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
 import {todayIso} from '$lib/utils/dateOnly';
 import {buildBackendSignalRequestPlan, mapSignalInstanceResults, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult, type SignalResultState} from '$lib/features/signals';
 import {renderCalendarComparisons, renderCalendarPairComparisons} from '$lib/features/signals/chartSignalRendering';
@@ -29,8 +28,8 @@ import {DEFAULT_COMPACT_PLOT_WIDTH_PX, compactMaxPoints, type ChartResolution} f
 import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
 import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
 import {buildListFxPairComparisonQuery, estimateListFxPairDays, listFxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
-import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
 import {splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
+import {cardCalendarReturnOf} from '$lib/features/signals/cardViews';
 import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
 import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
 import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
@@ -119,9 +118,7 @@ export function createAssetListPrices(input: AssetListPricesInput) {
 
     /** A card's rolling return, with the detail's message when the backend has none (V-7 a). */
     function cardCalendarReturn(assetId: number) {
-        const view = input.calendarByCard.get(assetId)?.own ?? emptyCalendarReturnView('loading');
-        const problemMessage = view.problem ? formatSignalProblem(view.problem, problemTranslator(get(t)), (field) => get(t)(`signals.dataFields.${field}`)) : view.state === 'error' ? get(t)('chartSettings.signalResultsUnavailable') : null;
-        return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
+        return cardCalendarReturnOf(input.calendarByCard.get(assetId)?.own, get(t));
     }
 
     /** A card's comparisons in the rolling-return view: their targets' returns (V-5 a), drawn as the detail draws them, the compared FX pairs' too (FB-11). */
