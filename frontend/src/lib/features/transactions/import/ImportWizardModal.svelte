@@ -85,6 +85,7 @@
     import {createParseEngine} from './parseEngine.svelte';
     import {createUploadFlow} from './uploadFlow.svelte';
     import {createFilePreview} from '$lib/features/files/filePreview.svelte';
+    import {createFxMarketLookup} from '$lib/features/fx/fxMarketLookup';
     import {createBrokerEditing} from './brokerEditing.svelte';
     import UploadStep from './UploadStep.svelte';
     import SelectFilesStep from './SelectFilesStep.svelte';
@@ -199,6 +200,7 @@
 
     const preview = createFilePreview({zIndex: () => zIndex, t: (key, options) => $t(key, options)});
     const {openPreview, loadPreview, closePreviewModal} = preview;
+    const fxRates = createFxMarketLookup();
 
     const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins: () => ensureImportPlugins()});
     const {handleFilesChanged, uploadAllPendingFiles, retryRefusedUploads, reviewDefaultPluginMismatches, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
@@ -934,6 +936,7 @@
 
     let step4Columns = $derived.by<ColumnDef<MergedTx>[]>(() =>
         buildReviewColumns((key, options) => $t(key, options), {
+            fxRates,
             get assetResolutions() {
                 return assetResolutions;
             },
@@ -1103,6 +1106,7 @@
         assetGroupConfirmed = new Set();
         assetGroupPrimary = {};
         duplicates.clearReview();
+        fxRates.clear();
         fix.reset();
         duplicates.clearRecheck({running: true});
         step4ShowResolveSection = true;
