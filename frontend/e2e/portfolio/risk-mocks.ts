@@ -152,6 +152,8 @@ function metadata(request: RiskRequest, analytic: RiskAnalyticRequest) {
         scope_reference: request.scope.kind === 'portfolio' ? (brokerIds ? `portfolio:${brokerIds.join(',')}` : 'portfolio:all') : request.scope.kind,
         ...(brokerIds ? {broker_ids: brokerIds} : {}),
         ...(request.scope.kind === 'portfolio' ? {composition_as_of: request.date_range.end ?? request.date_range.start} : {}),
+        // The rate a request states, echoed as the engine echoes it: the line of the risk/return chart starts there.
+        ...(typeof analytic.parameters?.risk_free_annual_rate === 'number' ? {risk_free: {annual_rate: analytic.parameters.risk_free_annual_rate, source: 'analytic_param', currency: request.target_currency}} : {}),
         method: analytic.analytic_code,
         params: analytic.parameters ?? {},
         mode: request.mode,
@@ -358,9 +360,10 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                         kind: 'risk_return',
                         portfolio_volatility: 0.139,
                         portfolio_expected_annual_return: 0.128,
+                        capital_market_line_slope: 0.92,
                         cash_weight: 0,
                         held_cash_weight: 0,
-                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128}],
+                        items: [{asset_id: request.scope.asset_id, weight: 1, volatility: 0.139, expected_annual_return: 0.128, capital_market_line_slope: 0.92}],
                     },
                 };
             }
@@ -371,11 +374,12 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
                     kind: 'risk_return',
                     portfolio_volatility: 0.118,
                     portfolio_expected_annual_return: 0.071,
+                    capital_market_line_slope: 0.6,
                     cash_weight: 0.05,
                     held_cash_weight: 0.05,
                     items: [
-                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094},
-                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041},
+                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
+                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
                     ],
                 },
             };
