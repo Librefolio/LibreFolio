@@ -90,6 +90,22 @@ describe('Sector, Type, Asset', () => {
         expect(screen.getByTestId('r-center')).toHaveStyle({top: dimension === 'asset' ? '50%' : '40%'});
     });
 
+    it('hands the type pie the family figures of the answer, read as numbers', () => {
+        mount({
+            dimension: 'type',
+            view: {
+                typeFamilies: [
+                    {name: 'ETF', value: '62.50', amount: '25.00'},
+                    {name: 'Liquidity', value: null, amount: '15.00'},
+                ],
+            },
+        });
+        expect(lastProps(mocks.pie).families).toEqual([
+            {name: 'ETF', value: 62.5, amount: 25},
+            {name: 'Liquidity', value: null, amount: 15},
+        ]);
+    });
+
     it('the middle of the pie holds the amount and nothing else (86, A5)', () => {
         mount();
         expect(screen.getByTestId('r-center').children).toHaveLength(1);

@@ -287,8 +287,14 @@ function ringsRecordingShade(entries: readonly Entry[], resolve: Resolver = reso
     return {hierarchy, layout, shade};
 }
 
+/** A caller that has no family figures to give: the family arcs then say none. */
+const noFamilyFigures = () => ({share: null, amount: null});
+
 /** The same handoff down to the arcs the pie draws, with this file's labels. */
-function ringDataFor(entries: readonly Entry[], {resolve = resolveByVehicle, round = roundTo2Decimals, familyFigures}: {resolve?: Resolver; round?: (value: number) => number; familyFigures?: (primary: string) => {share: number | null; amount: number | null}} = {}): {layout: Layout; data: RingData} {
+function ringDataFor(
+    entries: readonly Entry[],
+    {resolve = resolveByVehicle, round = roundTo2Decimals, familyFigures = noFamilyFigures}: {resolve?: Resolver; round?: (value: number) => number; familyFigures?: (primary: string) => {share: number | null; amount: number | null}} = {},
+): {layout: Layout; data: RingData} {
     const {layout} = ringsFor(entries, {resolve});
     const data = buildAllocationRingData(layout, {
         familyLabel: typeLabel,
@@ -897,30 +903,16 @@ describe('buildAllocationRingData — rounding', () => {
         expect(roundTo1Decimal(rawFamily)).not.toBe(roundTo2Decimals(rawFamily));
         expect(roundTo1Decimal(rawMember)).not.toBe(roundTo2Decimals(rawMember));
 
-        const equity = outerDatumOf(data, 'ETF_STOCK');
-        expect(equity.value).toBe(5.21);
-        expect(equity.primaryTotal).toBe(61.59);
-
-        const generic = outerDatumOf(data, 'ETF');
-        expect(generic.value).toBe(56.37);
-        expect(generic.primaryTotal).toBe(61.59);
-
-        const family = baseDatumOf(data, 'ETF');
-        expect(family.value).toBe(61.59);
-        expect(family.primaryTotal).toBe(61.59);
-
-        // Every arc of both rings quotes its family's total exactly as the family's own arc shows it.
-        const disagreeing = [...data.base, ...data.outer].filter((datum) => datum.primaryTotal !== baseDatumOf(data, datum.primaryKey).value).map((datum) => `${datum.ringRole} ${datum.rawName}: ${datum.primaryTotal} vs ${baseDatumOf(data, datum.primaryKey).value}`);
-        expect(disagreeing).toEqual([]);
+        expect(outerDatumOf(data, 'ETF_STOCK').value).toBe(5.21);
+        expect(outerDatumOf(data, 'ETF').value).toBe(56.37);
+        expect(baseDatumOf(data, 'ETF').value).toBe(61.59);
     });
 
-    it("applies the caller's rule to both fields, whatever the rule", () => {
+    it("applies the caller's rule to the angles, whatever the rule", () => {
         // Whole percent — a rule no built-in precision could guess.
         const {data} = ringDataFor(UNROUNDED_ENTRIES, {round: Math.round});
 
-        const equity = outerDatumOf(data, 'ETF_STOCK');
-        expect(equity.value).toBe(5);
-        expect(equity.primaryTotal).toBe(62);
+        expect(outerDatumOf(data, 'ETF_STOCK').value).toBe(5);
         expect(baseDatumOf(data, 'ETF').value).toBe(62);
     });
 });
@@ -1164,13 +1156,5 @@ describe("buildAllocationRingData — a family's figures are the caller's, its a
         const family = baseDatumOf(data, 'BOND');
         expect([family.share, family.amount, family.primaryTotal]).toEqual([null, null, null]);
         expect(family.value).toBe(33.33);
-    });
-
-    it('sums the members when the caller has no family figures at all', () => {
-        const {data} = ringDataFor(THIRDS);
-
-        const family = baseDatumOf(data, 'ETF');
-        expect([family.share, family.primaryTotal]).toEqual([66.66, 66.66]);
-        expect(family.amount).toBeCloseTo(66_660, 6);
     });
 });

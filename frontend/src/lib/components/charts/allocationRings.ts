@@ -157,7 +157,7 @@ export interface AllocationRingDatum {
     filler: boolean;
 }
 
-/** A family's own figures, as the backend sums them (`PortfolioSummary.allocation_by_type_family`). `null`: no figure. */
+/** A family's own figures, as the backend sums them (`allocation_by_type_family`). `null`: no figure. */
 export interface AllocationFamilyFigures {
     share: number | null;
     amount: number | null;
@@ -174,13 +174,10 @@ export interface AllocationRingDataOptions<T> {
      */
     genericCaption: (familyLabel: string) => string;
     amountOf: (item: T) => number;
-    /** Percent rounding, shared by every arc and every family total. */
+    /** Percent rounding of the arcs' angles and of a member's own share. */
     round: (value: number) => number;
-    /**
-     * The figures of a family, read by its arcs on both rings. A caller whose answer carries no family totals (the
-     * «Allocazione» view: `POST /portfolio/allocation` sends none) leaves it out, and the family is summed from its members.
-     */
-    familyFigures?: (primary: string) => AllocationFamilyFigures;
+    /** The figures of a family, read by its arcs on both rings; never summed from its members. */
+    familyFigures: (primary: string) => AllocationFamilyFigures;
 }
 
 /** Turn a ring layout into the arcs the pie draws, with the naming rules the legend and tooltip rely on. */
@@ -190,8 +187,8 @@ export function buildAllocationRingData<T>(layout: AllocationRingsLayout<T>, opt
         const family = familyLabel(arc.primary);
         const member = arc.role === 'member';
         const caption = !member ? family : arc.pure ? genericCaption(family) : memberLabel(arc.items[0]);
-        const sent = familyFigures?.(arc.primary);
-        const familyShare = sent ? sent.share : round(arc.primaryTotal);
+        const sent = familyFigures(arc.primary);
+        const familyShare = sent.share;
         return {
             name: family,
             caption,
@@ -203,7 +200,7 @@ export function buildAllocationRingData<T>(layout: AllocationRingsLayout<T>, opt
             groupSize: arc.memberCount,
             ringRole: arc.role,
             color: arc.color,
-            amount: member ? amountOf(arc.items[0]) : sent ? sent.amount : sumOf(arc.items, amountOf),
+            amount: member ? amountOf(arc.items[0]) : sent.amount,
             filler: arc.role === 'filler',
         };
     };
