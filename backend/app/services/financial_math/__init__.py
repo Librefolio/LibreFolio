@@ -90,5 +90,5 @@ Modules:
   «Allocazione» tab's filtered allocation —, ``engine``).
 * ``lots`` — the math of the lots analysis: price lookups, conversions (a closure's legs,
   each at its own date), economic events, lot histories and average cost lines (``prices``, ``conversions``, ``economic_events``,
-  ``histories``, ``average_cost_lines``).
+  ``histories``, ``average_cost_lines``, ``reward_groups`` — a broker's REWARD lots as one row of the Lots table).
 """

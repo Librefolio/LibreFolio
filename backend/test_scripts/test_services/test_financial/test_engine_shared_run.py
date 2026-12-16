@@ -483,6 +483,9 @@ class TestOneBuildPerPage:
                     view = await service.get_allocation(book.user_id, PortfolioAllocationQuery(broker_ids=broker_ids, date_range=_range(WINDOW), target_currency=EUR, dimension=dimension, **filters))
                     assert view.as_of == WINDOW[1] and view.assets, f"{dimension} {filters}: the view has data"
                     assert view.portfolio_total == report.summary.net_worth.amount, f"{dimension} {filters}: the total is the report's net worth"
+                    families = view.allocation_by_type_family
+                    assert (families is not None) == (dimension == "type"), f"{dimension} {filters}: the families only in the type dimension"
+                    assert families is None or sum((item.amount for item in families), Decimal("0")) == view.base, f"{dimension} {filters}: the families add up to the base"
         assert builds.count == 1, f"the allocation views made {builds.count - 1} new builds"
         print_success("the report's run answers every allocation view")
 
