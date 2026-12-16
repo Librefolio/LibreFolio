@@ -275,7 +275,8 @@
       },
       "inputTypePlaceholder": {
         "COINGECKO_ID": "ex. bitcoin"
-      }
+      },
+      "lastUpdate": "Historique mis à jour : {date}"
     },
     "schedule": {
       "title": "Calendrier d'intérêts",
@@ -330,8 +331,7 @@
       "late": "Retard",
       "graceSummary": "(+{days} j de grâce → ∞)",
       "gracePeriodTitle": "Intérêts de retard — Délai de grâce",
-      "graceTotalDays": "Jours au total :",
-      "eventValueSignificantDigits": "Au maximum {max} chiffres significatifs"
+      "graceTotalDays": "Jours au total :"
     },
     "probe": {
       "history": "Historique",
@@ -555,7 +555,8 @@
         "amount": "Montant : un nombre (ex. dividende par action, ratio de division)",
         "optional": "Devise et notes sont facultatives et peuvent rester vides :"
       }
-    }
+    },
+    "rangeChangeSince": "Variation depuis le {date}"
   },
   "events": {
     "deleteSuccess": "{n, plural, one {# événement supprimé} many {# événements supprimés} other {# événements supprimés}}",

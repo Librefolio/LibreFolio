@@ -99,7 +99,7 @@ En qué se diferencia del panel:
 - **El activo**: un punto (verde activo, rojo archivado), su nombre, tipo y divisa, una insignia **⇄ Transacciones** con su número cuando tiene alguna, y su insignia del proveedor (o **✏️ Manual**). Cuando el activo tiene una página web —la que hayas establecido en él o, en su defecto, la del proveedor—, la insignia del proveedor muestra ↗ y la abre en una nueva pestaña.
 - **‹ n/N ›**: el activo anterior o siguiente, manteniendo las mismas fechas (consulta el panel de abajo).
 - En un teléfono, ← y ‹ n/N › comparten la fila superior, el nombre ocupa la siguiente y las insignias van después.
-- **Rango de fechas** y **Convertir a**: el periodo y la divisa del [gráfico](chart.md).
+- **Rango de fechas** y **Convertir a**: el periodo y la divisa del [gráfico](chart.md). Pasa el ratón sobre la variación junto al precio para ver el día desde el que se mide.
 - **Exportación IA**: copia los datos del activo para un asistente de IA ([Exportación IA del activo](../../ai-export/asset.md)).
 - **Editar** (✏️): abre el formulario del activo ([Crear y editar](../create-edit/index.md)).
 - **Sincronizar** (🔄): descarga los últimos precios, junto con los de los activos comparados y los tipos de cambio que necesita el gráfico; se muestra como **Recalcular** para una inversión programada. No está disponible para un activo sin proveedor ni para uno archivado.

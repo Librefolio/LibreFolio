@@ -4,6 +4,7 @@
  * The component builds them inside a `$derived`: what is read while they are built (the rows, the brokers, the
  * translator) rebuilds them, and what a cell reads while it renders comes in as a function, so the cell keeps following it.
  */
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import type {CellContent, CellContext, ColumnDef, HeaderAction} from '$lib/components/table/types';
 import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
 import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
@@ -62,10 +63,10 @@ export function buildTxColumns({t, locale, mainRows, brokers, isExpanded, charge
             sortable: true,
             filterable: true,
             urlKey: 'types',
-            enumOptions: TX_TYPES.filter((tt) => mainRows.some((r) => r.type === tt)).map((tt) => ({value: tt, label: t(`transactions.types.${tt}`) || tt, iconUrl: getTransactionTypeIconUrl(tt)})),
+            enumOptions: TX_TYPES.filter((tt) => mainRows.some((r) => r.type === tt)).map((tt) => ({value: tt, label: transactionTypeName(t, tt), iconUrl: getTransactionTypeIconUrl(tt)})),
             getValue: (d) => d.tx.type,
             cell: (d) => {
-                const label = t(`transactions.types.${d.tx.type}`) || d.tx.type;
+                const label = transactionTypeName(t, d.tx.type);
                 const url = getTransactionTypeIconUrl(d.tx.type);
                 const docUrl = getTxTypeDocUrl(d.tx.type, locale() ?? 'en');
                 const count = d.chargeCount ?? 0;

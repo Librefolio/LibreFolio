@@ -301,7 +301,9 @@ class StressAnalytic(RiskAnalytic):
     analytic_code = "stress"
     # 3.0.1 — a historical replay outside the bounds replays the bounded window (R13-SEC8-1b) and its output states
     # that window, while metadata.params keeps the request as asked (J-52).
-    algorithm_version = "3.0.1"
+    # 3.1.0 (F-6 of release 1.5) — the numbers are unchanged; the payload adds each configured bucket's `weight` and,
+    # on a replay with nothing left, the error's `excluded_weight_total`, which the page derived.
+    algorithm_version = "3.1.0"
     name_i18n_key = "risk.analytics.stress.name"
     description_i18n_key = "risk.analytics.stress.description"
     output_kind = RiskOutputKind.STRESS
@@ -345,6 +347,7 @@ class StressAnalytic(RiskAnalytic):
         configured_asset_ids: dict[str, set[int]] = {bucket: set() for bucket in params.bucket_shocks}
         configured_exposures = dict.fromkeys(params.bucket_shocks, 0.0)
         configured_contributions = dict.fromkeys(params.bucket_shocks, 0.0)
+        configured_weights = dict.fromkeys(params.bucket_shocks, 0.0)
 
         for asset_id in scope_asset_ids:
             classification = context.asset_classifications[asset_id]
@@ -399,6 +402,7 @@ class StressAnalytic(RiskAnalytic):
                     configured_exposures[applied_bucket] += float(exposure)
                     if context.scope_kind == RiskScopeKind.PORTFOLIO:
                         configured_contributions[applied_bucket] += context.weights.get(asset_id, 0.0) * shock_contribution
+                        configured_weights[applied_bucket] += context.weights.get(asset_id, 0.0) * float(exposure)
             audits_by_asset[asset_id] = audits
             shocks[asset_id] = math.fsum(item.shock_contribution for item in audits)
 
@@ -433,6 +437,7 @@ class StressAnalytic(RiskAnalytic):
                 applied_asset_count=len(configured_asset_ids[bucket]),
                 asset_exposure_total=configured_exposures[bucket],
                 contribution_return=(configured_contributions[bucket] if weighted_scope else None),
+                weight=(configured_weights[bucket] if weighted_scope else None),
             )
             for bucket, shock in params.bucket_shocks.items()
         ]
@@ -515,6 +520,10 @@ class StressAnalytic(RiskAnalytic):
                 # do (D372): the reason and, on a weighted scope, the weight, as the audit would.
                 "excluded_assets": [{"asset_id": asset_id, "reason": exclusion_reasons[asset_id].value, "weight": context.weights.get(asset_id) if weighted_scope else None} for asset_id in sorted(all_excluded)],
             }
+            # The weight they held together, as the audit's `excluded_weight_total` when the replay runs: the sum of the
+            # weights listed, None when none is.
+            listed_weights = [item["weight"] for item in details["excluded_assets"] if item["weight"] is not None]
+            details["excluded_weight_total"] = sum(listed_weights) if listed_weights else None
             if replay.suggested_range is not None:
                 # With nothing left there is no audit to carry it, and this is when the proposal
                 # matters most: a scope made only of assets the window's edges exclude.

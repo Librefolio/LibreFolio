@@ -176,7 +176,8 @@
           "chargePicked": "Una spesa è una riga dell'editor collegata ora: da qui si può solo scollegare."
         }
       },
-      "newPair": "(nuova coppia)"
+      "newPair": "(nuova coppia)",
+      "eventCreateValueHelp": "Il valore di un evento è per unità, sull'asse del prezzo. Se nasce da un incasso, viene proposto come incasso ÷ quantità posseduta a inizio giornata × base della quotazione (le unità a cui si riferisce una quotazione). Esempio: 12,50 incassati su 2.000 di nominale quotato per 100 → 12,50 ÷ 2.000 × 100 = 0,625. Controllalo e correggilo se nel frattempo la quantità è cambiata."
     },
     "bulk": {
       "resetRow": "Reimposta riga",
@@ -476,7 +477,8 @@
       "marketRate": "Tasso di mercato",
       "spread": "Spread",
       "stale": "non agg. {days}g",
-      "marketNotAvailable": "Tasso di mercato non disponibile"
+      "marketNotAvailable": "Tasso di mercato non disponibile",
+      "loading": "Tasso di mercato in caricamento…"
     },
     "reconcile": {
       "button": "Ricollega eventi",

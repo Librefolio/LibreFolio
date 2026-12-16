@@ -6,7 +6,7 @@
  * on a miss, and a key mapped to "" is treated as a miss too.
  */
 import {describe, expect, it} from 'vitest';
-import {translateOr} from '../translateOr';
+import {isTranslated, translateOr} from '../translateOr';
 
 // A fake translator: known keys resolve, everything else echoes the key back
 // exactly like svelte-i18n's `$_` does on a miss.
@@ -42,5 +42,13 @@ describe('translateOr', () => {
         };
         translateOr(spy, 'a.b.c', 'fb');
         expect(seen).toEqual(['a.b.c']);
+    });
+});
+
+describe('isTranslated', () => {
+    it('is false for the key echoed back and for an empty string', () => {
+        expect(isTranslated('Value', 'a.b')).toBe(true);
+        expect(isTranslated('a.b', 'a.b')).toBe(false);
+        expect(isTranslated('', 'a.b')).toBe(false);
     });
 });

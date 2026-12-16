@@ -11,6 +11,7 @@
  * @module features/allocation/allocationView
  */
 import {assetColorRanks} from '$lib/features/dashboard/positionsSeries';
+import {safeDecimal} from '$lib/types';
 import type {AllocationDimension, AllocationResponse} from './allocationQuery';
 
 /** Buckets that hold no country on the map. */
@@ -50,6 +51,11 @@ export function pieEntries(view: AllocationResponse): PieEntry[] {
             assetType: asset?.asset_type ?? null,
         };
     });
+}
+
+/** The family figures of the type pie's inner ring, as the backend sums them (its `AllocationFamily`). */
+export function pieFamilies(view: AllocationResponse): Array<{name: string; value: number | null; amount: number | null}> {
+    return view.typeFamilies.map((family) => ({name: family.name, value: safeDecimal(family.value), amount: safeDecimal(family.amount)}));
 }
 
 /** The map's data: ISO3 → weight (0–1) of the selection, and ISO3 → amount. Buckets that are no country are not drawn. */

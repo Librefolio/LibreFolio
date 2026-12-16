@@ -6,6 +6,7 @@
  */
 
 import {formatCurrencyPairPlain} from '$lib/utils/currency/currencyFormat';
+import {isRecord} from '$lib/utils/core/guards';
 
 /** The part of the answer's `FxConversionIssue` the screens read. */
 export interface FxIssueLike {
@@ -15,10 +16,6 @@ export interface FxIssueLike {
     first_date: string;
     last_date: string;
     count: number;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** Whether a value is an issue as the answer sends it. */

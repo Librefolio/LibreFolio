@@ -8,6 +8,7 @@
 import {isAxiosError} from 'axios';
 import {ApiError, zodiosApi} from '$lib/api';
 import {invalidatePluginCatalogues} from '$lib/stores/reference/pluginCatalogues';
+import {finiteNumber as numberOrNull} from '$lib/utils/core/finiteNumber';
 
 /** The plugin families, and `group`: a shared settings group, the values several plugins read (project 76). */
 export type SettingsFamily = 'asset' | 'fx' | 'brim' | 'tool' | 'enricher' | 'group';
@@ -158,10 +159,6 @@ function record(value: unknown): Record<string, unknown> {
 
 function textOrNull(value: unknown): string | null {
     return typeof value === 'string' && value ? value : null;
-}
-
-function numberOrNull(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function plainOrNull(value: unknown): PlainValue | null {

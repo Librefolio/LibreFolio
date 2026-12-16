@@ -74,8 +74,6 @@ function stepProgressItem(stepId: string, overrides: Partial<OnboardingStepProgr
         update_available: false,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
-        completed_at: null,
-        skipped_at: null,
         ...overrides,
     };
 }
@@ -92,15 +90,11 @@ function progressItem(overrides: Partial<OnboardingProgressItem> = {}): Onboardi
         update_available: false,
         created_at: '2026-01-01T00:00:00Z',
         updated_at: '2026-01-01T00:00:00Z',
-        completed_at: null,
-        skipped_at: null,
         ...(managedStepIds
             ? {
                   steps: managedStepIds.map((stepId) =>
                       stepProgressItem(stepId, {
                           status,
-                          completed_at: status === 'completed' ? '2026-01-01T00:00:00Z' : null,
-                          skipped_at: status === 'skipped' ? '2026-01-01T00:00:00Z' : null,
                       }),
                   ),
               }
@@ -111,21 +105,6 @@ function progressItem(overrides: Partial<OnboardingProgressItem> = {}): Onboardi
 
 function progressResponse(items: OnboardingProgressItem[]): OnboardingProgressResponse {
     return {flows: items};
-}
-
-function wireProgressItem(item: OnboardingProgressItem): Record<string, unknown> {
-    const {completed_at: _completedAt, skipped_at: _skippedAt, steps, ...flowFields} = item;
-    return {
-        ...flowFields,
-        ...(steps
-            ? {
-                  steps: steps.map((step) => {
-                      const {completed_at: _stepCompletedAt, skipped_at: _stepSkippedAt, ...stepFields} = step;
-                      return stepFields;
-                  }),
-              }
-            : {}),
-    };
 }
 
 function deferred<T>() {
@@ -361,7 +340,7 @@ describe('onboarding controller — load', () => {
 describe('onboarding API — final contract', () => {
     it('requests and parses the 15-flow wire shape with Import/Bulk steps', async () => {
         const response = {
-            flows: ONBOARDING_FLOWS.map((flow) => wireProgressItem(progressItem({flow}))),
+            flows: ONBOARDING_FLOWS.map((flow) => progressItem({flow})),
         };
         const get = vi.spyOn(axiosInstance, 'get').mockResolvedValue({data: response} as never);
         try {
@@ -533,7 +512,7 @@ describe('onboarding controller — step transition', () => {
         api.completeStep.mockReturnValue(request.promise);
         const completedUpload = progressItem({
             flow: 'import_guide',
-            steps: imported.steps?.map((step) => (step.step_id === 'import.upload' ? stepProgressItem(step.step_id, {status: 'completed', completed_at: '2026-01-02T00:00:00Z'}) : step)),
+            steps: imported.steps?.map((step) => (step.step_id === 'import.upload' ? stepProgressItem(step.step_id, {status: 'completed'}) : step)),
         });
 
         const pending = controller.completeStep(api, 'import_guide', 'import.upload', 1);
@@ -559,7 +538,7 @@ describe('onboarding controller — step transition', () => {
         const updated = progressItem({
             flow: 'transaction_bulk_guide',
             status: 'pending',
-            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.validation' ? stepProgressItem(step.step_id, {status: 'skipped', skipped_at: '2026-01-02T00:00:00Z'}) : step)),
+            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.validation' ? stepProgressItem(step.step_id, {status: 'skipped'}) : step)),
         });
         api.skipStep.mockResolvedValue(updated);
 
@@ -1714,7 +1693,6 @@ describe('onboardingGuide — stored token terminal guards', () => {
             steps: IMPORT_GUIDE_STEP_IDS.map((stepId) =>
                 stepProgressItem(stepId, {
                     status: stepId === terminalStepId ? 'completed' : 'pending',
-                    completed_at: stepId === terminalStepId ? '2026-01-02T00:00:00Z' : null,
                 }),
             ),
         });
@@ -2063,7 +2041,7 @@ describe('onboardingGuide — final flow and step-managed Bulk contract', () => 
         const updated = progressItem({
             flow: 'transaction_bulk_guide',
             status: 'pending',
-            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.workspace' ? stepProgressItem(step.step_id, {status: 'completed', completed_at: '2026-01-02T00:00:00Z'}) : step)),
+            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.workspace' ? stepProgressItem(step.step_id, {status: 'completed'}) : step)),
         });
         api.completeStep.mockResolvedValue(updated);
 
@@ -2086,7 +2064,7 @@ describe('onboardingGuide — final flow and step-managed Bulk contract', () => 
         const updated = progressItem({
             flow: 'transaction_bulk_guide',
             status: 'pending',
-            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.validation' ? stepProgressItem(step.step_id, {status: 'skipped', skipped_at: '2026-01-02T00:00:00Z'}) : step)),
+            steps: initial.steps?.map((step) => (step.step_id === 'transaction.bulk.validation' ? stepProgressItem(step.step_id, {status: 'skipped'}) : step)),
         });
         api.skipStep.mockResolvedValue(updated);
 
@@ -2135,7 +2113,6 @@ describe('onboardingGuide — final flow and step-managed Bulk contract', () => 
             steps: TRANSACTION_BULK_STEP_IDS.map((stepId) =>
                 stepProgressItem(stepId, {
                     status: stepId === 'transaction.bulk.workspace' || stepId === 'transaction.bulk.selection' ? 'completed' : 'pending',
-                    completed_at: stepId === 'transaction.bulk.workspace' || stepId === 'transaction.bulk.selection' ? '2026-01-02T00:00:00Z' : null,
                 }),
             ),
         });
@@ -2301,7 +2278,6 @@ describe('onboardingGuide — import guide start / suspend', () => {
             steps: IMPORT_GUIDE_STEP_IDS.map((stepId) =>
                 stepProgressItem(stepId, {
                     status: stepId === 'import.assets' ? 'pending' : 'completed',
-                    completed_at: stepId === 'import.assets' ? null : '2026-01-02T00:00:00Z',
                 }),
             ),
         });
@@ -2324,8 +2300,6 @@ describe('onboardingGuide — import guide start / suspend', () => {
             steps: IMPORT_GUIDE_STEP_IDS.map((stepId) =>
                 stepProgressItem(stepId, {
                     status: stepId === 'import.assets' ? status : 'pending',
-                    completed_at: stepId === 'import.assets' && status === 'completed' ? '2026-01-02T00:00:00Z' : null,
-                    skipped_at: stepId === 'import.assets' && status === 'skipped' ? '2026-01-02T00:00:00Z' : null,
                 }),
             ),
         });
@@ -2634,7 +2608,7 @@ describe('onboardingGuide — finish/skip (automatic transitions and replay-loca
             progressItem({
                 flow: 'import_guide',
                 status: 'pending',
-                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'completed', completed_at: '2026-01-02T00:00:00Z'}) : step)),
+                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'completed'}) : step)),
             }),
         );
 
@@ -2725,7 +2699,7 @@ describe('onboardingGuide — finish/skip (automatic transitions and replay-loca
             progressItem({
                 flow: 'import_guide',
                 status: 'pending',
-                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'skipped', skipped_at: '2026-01-02T00:00:00Z'}) : step)),
+                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'skipped'}) : step)),
             }),
         );
 
@@ -2747,7 +2721,7 @@ describe('onboardingGuide — finish/skip (automatic transitions and replay-loca
             progressItem({
                 flow: 'import_guide',
                 status: 'pending',
-                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'completed', completed_at: '2026-01-03T00:00:00Z'}) : step)),
+                steps: initial.steps?.map((step) => (step.step_id === 'import.select' ? stepProgressItem(step.step_id, {status: 'completed'}) : step)),
             }),
         );
 
@@ -2839,7 +2813,7 @@ describe('onboardingGuide — finish/skip (automatic transitions and replay-loca
             progressItem({
                 flow: 'import_guide',
                 status: 'pending',
-                steps: initial.steps?.map((step) => (step.step_id === 'import.upload' ? stepProgressItem(step.step_id, {status: 'completed', completed_at: '2026-01-02T00:00:00Z'}) : step)),
+                steps: initial.steps?.map((step) => (step.step_id === 'import.upload' ? stepProgressItem(step.step_id, {status: 'completed'}) : step)),
             }),
         );
 

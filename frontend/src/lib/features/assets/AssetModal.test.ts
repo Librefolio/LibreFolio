@@ -125,7 +125,7 @@ beforeEach(async () => {
     // Default: no other assets → duplicate-name check finds nothing.
     catalogueFn().mockResolvedValue([]);
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);
-    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [], language: 'en'});
+    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: []});
     // A fake fetch for the embedded AssetSearchAutocomplete (never streamed here).
     vi.stubGlobal(
         'fetch',
@@ -589,7 +589,7 @@ describe('AssetModal — opt-in creation success links', () => {
             warnings: [],
         });
         vi.mocked(zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete).mockResolvedValueOnce({
-            results: [{asset_id: id, success: true, deleted_count: 0}],
+            results: [{asset_id: id, success: true}],
             success_count: 1,
         });
         render(AssetModal, {

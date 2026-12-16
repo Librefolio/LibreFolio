@@ -11,7 +11,7 @@ import {expect, test} from '../fixtures/playwright';
 import {login} from '../fixtures/auth-helpers';
 import {TEST_USER} from '../fixtures/test-users';
 import {uniqueToken} from '../fixtures/unique';
-import {todayIso} from '../fixtures/dates';
+import {daysAgoIso, todayIso} from '../fixtures/dates';
 import {t} from '../fixtures/i18n-data';
 import {API_BASE, goToAssetDetailPage, openEditAssetModal, openProfilePanels} from './assets-helpers';
 
@@ -147,6 +147,53 @@ test.describe('Profile data from the asset window (plan 68, E8b2)', () => {
             // The tab read the profile again, and is done reading
             await expect(tab).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
             await expect(tab).toHaveAttribute('data-busy', 'false');
+        } finally {
+            await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
+        }
+    });
+
+    test('a value written with «Vero dal» in the past is stored from that day (PF-M2)', async ({page}) => {
+        test.setTimeout(60_000);
+        const name = `E2E profile since ${uniqueToken(8)}`;
+        const day = daysAgoIso(30);
+        const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', profile: {description: 'A fund of the test'}}]});
+        expect(created.status(), `POST ${API_BASE}/assets: ${await created.text()}`).toBe(201);
+        const assetId = ((await created.json()) as {results: Array<{asset_id: number}>}).results[0].asset_id;
+        try {
+            await goToAssetDetailPage(page, String(assetId));
+            await page.getByTestId('asset-detail-tab-profile').click();
+            const tab = page.getByTestId('asset-profile-tab');
+            await expect(tab).toHaveAttribute('data-status', 'ready', {timeout: 15_000});
+            await tab.getByTestId('asset-profile-edit').click();
+            const window = page.getByTestId('profile-edit-modal');
+            await expect(window).toBeVisible({timeout: 10_000});
+
+            await window.getByTestId('profile-edit-add-row').click();
+            await window.getByTestId('profile-row-voice-row-1-trigger').click();
+            await window.getByTestId('profile-row-voice-row-1').getByTestId('search-select-option-ter').click();
+            const value = window.locator('tr[data-row-id="row-1"] td[data-column-id="value"] input');
+            await value.fill('0.19');
+            await value.blur();
+            const since = window.getByTestId('profile-row-since-row-1');
+            await since.fill(day);
+            await since.blur();
+            await expect(window.getByTestId('profile-edit-validity')).toHaveAttribute('data-valid', 'true');
+
+            const [patch] = await Promise.all([page.waitForRequest((request) => request.method() === 'PATCH' && new URL(request.url()).pathname === `${API_BASE}/assets`), window.getByTestId('profile-edit-save').click()]);
+            expect(patch.postDataJSON()).toEqual([{asset_id: assetId, profile: {ter: '0.0019'}, profile_since: {ter: day}}]);
+            await expect(window).toBeHidden({timeout: 15_000});
+
+            await expect
+                .poll(
+                    async () => {
+                        const read = await page.request.post(`${API_BASE}/assets/profile/query`, {data: [{asset_id: assetId, date_range: {start: day}, keys: ['ter']}]});
+                        const body = (await read.json()) as {items: Array<{voices?: Record<string, Array<{date: string; value: unknown}>>}>};
+                        const step = body.items[0]?.voices?.ter?.[0];
+                        return step ? `${step.date} ${String(step.value)}` : null;
+                    },
+                    {timeout: 10_000, message: 'the TER must be in the history from the day chosen'},
+                )
+                .toBe(`${day} 0.0019`);
         } finally {
             await page.request.delete(`${API_BASE}/assets?asset_ids=${assetId}`);
         }

@@ -1,22 +1,12 @@
 // How a number is written in the prompt: compacting, noise snapping and percentages.
+import {plainNumberText as plainDecimal} from '../../../../utils/core/parseDecimalInput';
+import {cldrCurrencyDigits} from '../../../../utils/currency/currencyDigits';
 import {type MutableSnapshotFormatDiagnostics, type PromptNumberSemantics, isRecord} from './types';
 
 export const BOUNDED_DISPLAY_EPSILON = 1e-10;
 export const EVENT_DIFFERENCE_EPSILON = 1e-10;
 
-export function plainDecimal(value: number): string {
-    const raw = String(value);
-    if (!/[eE]/.test(raw)) return raw;
-    const [coefficient, exponentText] = raw.toLowerCase().split('e');
-    const exponent = Number(exponentText);
-    const negative = coefficient.startsWith('-');
-    const unsigned = negative ? coefficient.slice(1) : coefficient;
-    const [integer, fraction = ''] = unsigned.split('.');
-    const digits = `${integer}${fraction}`;
-    const decimalIndex = integer.length + exponent;
-    const expanded = decimalIndex <= 0 ? `0.${'0'.repeat(-decimalIndex)}${digits}` : decimalIndex >= digits.length ? `${digits}${'0'.repeat(decimalIndex - digits.length)}` : `${digits.slice(0, decimalIndex)}.${digits.slice(decimalIndex)}`;
-    return negative ? `-${expanded}` : expanded;
-}
+export {plainDecimal};
 
 export function roundedFraction(integer: string, fraction: string, significantDigits: number): {readonly integer: string; readonly fraction: string} {
     const firstNonZero = fraction.search(/[1-9]/);
@@ -36,11 +26,7 @@ export function roundedFraction(integer: string, fraction: string, significantDi
 }
 
 export function currencyMinorUnit(currencyCode: string): number {
-    try {
-        return 10 ** -(new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2);
-    } catch {
-        return 0.01;
-    }
+    return 10 ** -cldrCurrencyDigits(currencyCode);
 }
 
 export function formatPromptNumberWithDiagnostics(value: number | string, semantics: PromptNumberSemantics = {}, diagnostics?: MutableSnapshotFormatDiagnostics): string {

@@ -2,23 +2,24 @@
  * The reward lots group of the Lots table (project 79, STK-2c; mockup approved by the developer, P-25; rules Q-5 of the
  * domain consultant). Pure logic, so the table only draws it:
  *
- * - the lots a REWARD opened (`opening_kind = REWARD`) at one broker become one group row when there are at least two;
- *   one alone stays a normal row. The table shows what the panel shows as lots of their own: with the rewards spread
- *   over the lots (MERGED) only the rewards that found no lot remain lots, so the same rule groups only those;
+ * - the backend forms the groups (`reward_lot_groups` of the lots analysis): the lots a REWARD opened at one broker,
+ *   two at least, with their sums, for each variant of the «Open | Closed» choice. The table gets the variant on screen;
  * - the group sorts as one row (by its own values, its date = the first reward) and its lots stay together under it,
- *   in the same order, shown only while the group is open;
+ *   in the backend's order, shown only while the group is open;
  * - selecting the group selects its lots; part of them is the mixed state;
  * - the table's totals count each lot once: never the group row beside its own lots.
- *
- * The group's figures are column sums of the backend's lots (declared frontend exception D-MF6(b), as the totals row).
  */
 
 /** The fields of a table row this module reads. */
 export interface GroupableRow {
     rowId: string;
     lotId: number;
-    openingBrokerId: number;
-    openingDate: string;
+}
+
+/** The fields of one of the backend's groups this module reads. */
+export interface RewardGroupLots {
+    opening_broker_id: number;
+    lot_ids: ReadonlyArray<number>;
 }
 
 /** The id of a group row: one per broker (the panel shows one asset). Never a number, so never a lot id. */
@@ -30,22 +31,18 @@ export function isRewardGroupId(rowId: string): boolean {
     return rowId.startsWith(REWARD_GROUP_PREFIX);
 }
 
-/** The groups of reward lots, by group id, each with its lots in opening order (date, then lot id). Fewer than 2: no group. */
-export function groupRewardLots<R extends GroupableRow>(rows: readonly R[], isRewardLot: (row: R) => boolean): Map<string, R[]> {
-    const byBroker = new Map<number, R[]>();
-    for (const row of rows) {
-        if (!isRewardLot(row)) continue;
-        const list = byBroker.get(row.openingBrokerId) ?? [];
-        list.push(row);
-        byBroker.set(row.openingBrokerId, list);
+/**
+ * The rows of each group, by group id, in the order of its `lot_ids`. A group with a lot the table does not show is
+ * left out: its sums would count a lot that is not there.
+ */
+export function rewardGroupRows<R extends GroupableRow>(rows: readonly R[], groups: ReadonlyArray<RewardGroupLots>): Map<string, R[]> {
+    const rowByLot = new Map(rows.map((row) => [row.lotId, row]));
+    const out = new Map<string, R[]>();
+    for (const group of groups) {
+        const members = group.lot_ids.flatMap((lotId) => rowByLot.get(lotId) ?? []);
+        if (members.length === group.lot_ids.length) out.set(rewardGroupId(group.opening_broker_id), members);
     }
-    const groups = new Map<string, R[]>();
-    for (const [brokerId, members] of [...byBroker.entries()].sort(([a], [b]) => a - b)) {
-        if (members.length < 2) continue;
-        members.sort((a, b) => a.openingDate.localeCompare(b.openingDate) || a.lotId - b.lotId);
-        groups.set(rewardGroupId(brokerId), members);
-    }
-    return groups;
+    return out;
 }
 
 /**

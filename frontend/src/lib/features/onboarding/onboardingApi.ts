@@ -29,16 +29,6 @@ const progressItemSchema = z
         update_available: z.boolean(),
         created_at: z.string(),
         updated_at: z.string(),
-        completed_at: z
-            .string()
-            .nullable()
-            .optional()
-            .transform((value) => value ?? null),
-        skipped_at: z
-            .string()
-            .nullable()
-            .optional()
-            .transform((value) => value ?? null),
         steps: z
             .array(
                 z
@@ -50,16 +40,6 @@ const progressItemSchema = z
                         update_available: z.boolean(),
                         created_at: z.string(),
                         updated_at: z.string(),
-                        completed_at: z
-                            .string()
-                            .nullable()
-                            .optional()
-                            .transform((value) => value ?? null),
-                        skipped_at: z
-                            .string()
-                            .nullable()
-                            .optional()
-                            .transform((value) => value ?? null),
                     })
                     .strict(),
             )

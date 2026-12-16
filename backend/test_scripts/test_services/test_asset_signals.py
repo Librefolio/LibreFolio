@@ -836,13 +836,9 @@ async def test_calendar_return_warmup_loads_pre_range_calendar_days(
     assert signal.status == SignalStatus.OK
     assert signal.availability.reason_code is None
     assert signal.availability.required_points == window_days
-    assert signal.warmup.requirement.model_dump(mode="python") == {
-        "minimum_points": 1,
-        "stabilization_points": window_days - 1,
-        "total_points": window_days,
-        "normalized_tolerance": 1e-6,
-        "full_history": False,
-    }
+    requirement = signal.warmup.requirement  # CF-7a: read on the object; three of these left the wire
+    assert (requirement.minimum_points, requirement.stabilization_points, requirement.total_points) == (1, window_days - 1, window_days)
+    assert (requirement.normalized_tolerance, requirement.full_history) == (1e-6, False)
     assert signal.warmup.loaded_points == window_days + 30
     assert signal.warmup.complete is True
     assert signal.warmup.used_points == window_days

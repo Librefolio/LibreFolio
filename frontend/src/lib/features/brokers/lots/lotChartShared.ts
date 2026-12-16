@@ -13,10 +13,8 @@
  * - `normalizeZero`, `clamp`, `withAlpha` were byte-identical copies → merged.
  *   `withAlpha` has since moved to `$lib/theme/colorAlpha`, the one home of the
  *   charts' alpha helpers (colour workstream R, R-4).
- * - `formatAxisNumber` was byte-identical in the WAC and Comparison charts →
- *   merged, with the machine locale made an explicit (defaulted) parameter so a
- *   test can pin the output; the charts still call it with no locale, so their
- *   behaviour is unchanged.
+ * - `formatAxisNumber` moved on to `$lib/components/charts/valueAxisTicks`, the
+ *   one home of the ticks of a value axis.
  * - `resolveBrokerName` had three copies that diverged only in the string shown
  *   for a broker that is present by id but has no name — a caller's choice, so
  *   it became a parameter rather than a reason for three functions.
@@ -55,26 +53,6 @@ export function isUnknownOrNonZero(value: number | null | undefined): boolean {
 /** The sum of two lot amounts, or `null` (unknown) when either is. A known zero is a value. */
 export function addOrNull(left: number | null, right: number | null): number | null {
     return left == null || right == null ? null : left + right;
-}
-
-/**
- * A compact numeric axis label. Magnitudes at or above 1000 use compact
- * notation ("1.2K"); smaller ones print with up to two decimals, and add a
- * second decimal only for the sub-10 fractional values where a single decimal
- * would read as a rounded-away difference. `-0` is normalized first so a tick
- * at zero never renders as "-0".
- *
- * `locale` defaults to the interface locale (`uiLocale()`, M-18): the figures
- * follow the interface language like the words around them, never the
- * browser's locale. Tests pass an explicit locale to stay deterministic.
- */
-export function formatAxisNumber(value: number, locale: string | string[] = uiLocale()): string {
-    const normalized = normalizeZero(value);
-    const abs = Math.abs(normalized);
-    if (abs >= 1000) {
-        return new Intl.NumberFormat(locale, {notation: 'compact', maximumFractionDigits: 1}).format(normalized);
-    }
-    return normalized.toLocaleString(locale, {minimumFractionDigits: abs < 10 && abs % 1 !== 0 ? 2 : 0, maximumFractionDigits: 2});
 }
 
 /** How to render a broker id that has no usable name. */

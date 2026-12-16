@@ -6,6 +6,7 @@
   as in the price providers' form (87 FIX-1).
 -->
 <script lang="ts">
+    import {isTranslated} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import CurrencySearchSelect from '$lib/components/ui/select/CurrencySearchSelect.svelte';
@@ -37,7 +38,7 @@
         const key = field['x-i18n-key'];
         if (key) {
             const translated = $t(key);
-            if (translated !== key) return translated;
+            if (isTranslated(translated, key)) return translated;
         }
         return field.label ?? field.key;
     }

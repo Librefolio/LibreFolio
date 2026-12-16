@@ -14,6 +14,7 @@
  * (`isFxPairSyncing`, reactive, so a button re-reads it by itself).
  */
 import {SvelteMap} from 'svelte/reactivity';
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
 
 /** pair key (alphabetical slug) → the moment this tab started syncing it */
 const inFlight = new SvelteMap<string, string>();
@@ -21,7 +22,7 @@ const inFlight = new SvelteMap<string, string>();
 /** The pair as the registry keeps it: upper case, alphabetical (`usd-eur` → `EUR-USD`), as the server keeps it. */
 export function fxPairKey(slug: string): string {
     const parts = slug.split('-').map((part) => part.trim().toUpperCase());
-    return parts.length === 2 ? [...parts].sort().join('-') : slug.trim().toUpperCase();
+    return parts.length === 2 ? joinPairCodes(parts) : slug.trim().toUpperCase();
 }
 
 /** Is a sync of this pair running in this tab? Reactive. */

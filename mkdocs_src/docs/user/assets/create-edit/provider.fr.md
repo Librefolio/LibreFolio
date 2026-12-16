@@ -23,6 +23,8 @@ Choisir un résultat de **Recherche en ligne** connecte son fournisseur pour vou
 Le test ne lit que les derniers jours : un nouvel actif obtient tout son historique de prix à sa création. Cochez
 **Aucun fournisseur** si vous saisirez vous-même les prix.
 
+Pour un fournisseur enregistré, **Historique mis à jour** sous ces réglages indique quand LibreFolio a téléchargé son historique de prix pour la dernière fois. Le prix affiché peut être plus récent.
+
 ??? info "⚠️ En pause pour trop de requêtes"
 
     *En pause pour trop de requêtes jusqu'à …* signifie que le fournisseur a refusé les requêtes de LibreFolio parce

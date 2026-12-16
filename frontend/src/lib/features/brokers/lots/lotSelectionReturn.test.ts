@@ -12,7 +12,7 @@ import {describe, expect, it} from 'vitest';
 import {aggregateReturnPoints, type LotValueSeriesPoint} from './lotComparisonChartHelpers';
 import type {HtmlCell} from '$lib/components/table/types';
 import {createLotCells} from './unifiedLotsCells';
-import {buildLotRows, groupCostBasis, groupHeadRow, type DisplayRow, type LotSummarySchema} from './unifiedLotsRows';
+import {buildLotRows, groupCostBasis, groupHeadRow, type DisplayRow, type LotSummarySchema, type RewardLotGroupSchema} from './unifiedLotsRows';
 import {selectionReturn, type LotCostBasisKind, type SelectionReturnLot} from './unifiedLotsTableHelpers';
 
 interface CaseLot extends SelectionReturnLot {
@@ -118,9 +118,10 @@ describe('the table: a group row and the footer follow the same rule', () => {
 
     const html = (cell: unknown): string => (typeof cell === 'string' ? cell : (cell as HtmlCell).html);
 
-    it('gives a group row the return of selectionReturn and the gain of its free rewards', () => {
-        const head = groupHeadRow('g', rowsOf([summary(1, '100', '1000', 'KNOWN'), summary(2, '60', '50', 'FREE_REWARD')]));
-        expect(head.totalReturn).toBe(selectionReturn([A, lot(2, 60, 50, 'FREE_REWARD')]).ratio);
+    it("reads a group row's return, cost basis and free rewards gain from the backend (selection_return)", () => {
+        const figures = {first_date: DAY, last_date: DAY, total_pnl: '160', total_return: '0.1', cost_basis: 'KNOWN', free_reward_gain: '60'} as unknown as RewardLotGroupSchema;
+        const head = groupHeadRow('g', rowsOf([summary(1, '100', '1000', 'KNOWN'), summary(2, '60', '50', 'FREE_REWARD')]), figures);
+        expect(head.totalReturn).toBe(0.1);
         expect(head.freeRewardGain).toBe(60);
         expect(head.costBasis).toBe('KNOWN');
     });

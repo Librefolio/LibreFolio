@@ -11,7 +11,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types/common';
 
     type BrokerBreakdownCard = {
@@ -141,7 +141,7 @@
             </div>
             <div class="flex items-center justify-between gap-3">
                 <span class="text-lf-muted">{$_('brokers.gainLoss')}</span>
-                <span class="font-medium {summary && toNumber(summary.gain_loss.amount) < 0 ? SIGN_TEXT.brokerCard.loss : SIGN_TEXT.brokerCard.gain}">
+                <span class="font-medium {signTone(summary ? toNumber(summary.gain_loss.amount) : 0, 'brokerCard')}">
                     {#if summary}
                         <CurrencyAmount amount={toNumber(summary.gain_loss.amount)} code={targetCurrency} options={{showSign: true}} />
                         <span class="ml-1 text-xs">({formatPercent(toNumber(summary.gain_loss_percent), {scale: 100, signed: false, locale: $uiLocaleStore})})</span>

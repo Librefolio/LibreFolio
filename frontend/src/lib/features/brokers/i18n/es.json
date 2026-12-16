@@ -124,7 +124,6 @@
       "fifoPnl": "P&L {method}",
       "noUnifiedLots": "Ningún lote coincide con los filtros actuales",
       "noGanttData": "Sin historial de custodia en el período seleccionado",
-      "inTransit": "En tránsito",
       "inTransitShort": "Tránsito",
       "brokersCount": "{count} brókers",
       "lotLabel": "Lote {date}",

@@ -19,6 +19,8 @@
   layout U4-B of the developer's review (plan, F2.0).
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {AlertTriangle, CheckCircle, CheckSquare, Info, ListChecks, Square, XCircle} from 'lucide-svelte';
     import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
@@ -105,14 +107,11 @@
 
     function noteText(note: GapFixNote): string {
         const key = `${P}note.${note.code}`;
-        const translated = $t(key);
-        return translated === key ? note.message : translated;
+        return translateOr($t, key, note.message);
     }
 
     function typeLabel(type: string): string {
-        const key = `transactions.types.${type}`;
-        const translated = $t(key);
-        return translated === key ? type : translated;
+        return transactionTypeName($t, type);
     }
 
     function pointLabel(kind: string): string {

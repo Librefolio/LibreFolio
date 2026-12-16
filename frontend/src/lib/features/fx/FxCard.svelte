@@ -25,7 +25,7 @@
     import {normalizeToPercentage} from '$lib/utils/chartUtils';
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Props
@@ -121,7 +121,7 @@
     let lastRate = $derived.by(() => {
         if (data.length === 0) return null;
         const last = data[data.length - 1];
-        return displayFxRate(last.rate, inverted);
+        return displayFxRate(last, inverted);
     });
 
     /** The backend's Δ over the range, the way the card shows the pair (X-R59). */
@@ -237,7 +237,7 @@
                     {formatPrice(lastRate, {minDecimals: 4})}
                 </span>
                 {#if deltaPercent !== null}
-                    <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="fx-range-delta">
+                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta">
                         {deltaPercent >= 0 ? '▲' : '▼'}
                         {formatPercent(deltaPercent)}
                     </span>

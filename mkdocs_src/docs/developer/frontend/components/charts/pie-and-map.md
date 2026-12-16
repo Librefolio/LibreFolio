@@ -28,6 +28,10 @@ and the pies of the allocation results (`AllocationResults`). It uses **segment 
 - As soon as one family on screen contains a subtype, the chart draws **two rings** (`buildAllocationRings`,
   `allocationRings.ts`). The inner ring holds one arc per family. The outer ring splits the families that have subtypes
   into their members and gives the others a filler drawn invisibly, so the two rings stay aligned.
+- An inner arc **spans** its members, but the share and the amount it **says** are the backend's
+  (`allocation_by_type_family`, passed as `families`): three slices of a third can draw 66.66 and say 66.67. Both
+  callers of the `type` mode (the Dashboard panel and the Allocation view) pass the list; a family it does not name
+  shows «—», and the pie never sums the members.
 - Without subtypes it draws a single ring; `mode="sector"` always draws one ring.
 - With two rings, a data-only update refreshes both series by id (`alloc-base`, `alloc-outer`): updating only the first
   would leave the outer ring on the previous numbers, with no error.

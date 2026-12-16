@@ -22,6 +22,7 @@
   Pattern: Svelte 5 runes, dark mode, `data-testid` everywhere.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t, locale} from '$lib/i18n';
     import {untrack, onMount} from 'svelte';
     import {goto} from '$app/navigation';
@@ -470,7 +471,7 @@
     let typeGuideAction = $derived<RowAction<DisplayRow>>({
         id: 'type-guide',
         icon: BookOpen,
-        label: (d: DisplayRow) => $t('transactions.actions.typeGuide', {values: {type: $t(`transactions.types.${d.tx.type}`) || d.tx.type}}),
+        label: (d: DisplayRow) => $t('transactions.actions.typeGuide', {values: {type: transactionTypeName($t, d.tx.type)}}),
         testid: 'context-menu-type-guide',
         onClick: (d: DisplayRow) => void window.open(getTxTypeDocUrl(d.tx.type, $locale ?? 'en'), '_blank', 'noopener,noreferrer'),
     });

@@ -43,6 +43,7 @@
     import ExposureTable from './ExposureTable.svelte';
     import ExposureTreemap from './ExposureTreemap.svelte';
     import ContributionTable from './ContributionTable.svelte';
+    import type {PointedPosition} from './rowPointing';
     import OtherPeriodEffectsTable from './OtherPeriodEffectsTable.svelte';
     import PerformanceChart from './PerformanceChart.svelte';
     import PositionsReturnChart from './PositionsReturnChart.svelte';
@@ -251,6 +252,10 @@
         setUserStorage(CHART_VIEW_KEY, view);
     }
 
+    /** The row of the table above the user points at, Holdings or Period: its line stands out in the chart and its slice in the pie. */
+    let pointedPosition = $state<PointedPosition | null>(null);
+    let pointedSlice = $derived(pointedPosition ? {name: pointedPosition.assetName, id: pointedPosition.assetId} : null);
+
     function toggleLine(id: string) {
         const next = new Set(hiddenIds);
         if (!next.delete(id)) next.add(id);
@@ -400,9 +405,10 @@
                 portfolioLabel={$_('dashboard.positionsChart.portfolio')}
                 note={$_('dashboard.positionsChart.portfolioNote')}
                 windowControls={rollingWindowControls}
+                pointed={pointedPosition?.key ?? null}
             />
         </div>
-        <AllocationPanel {summary} {loading} {displayCurrency} {brokerIds} {currentLanguage} {allocationHistory} {onRequestAllocationHistory} lockedTab="asset" viewStorageKey="dashboard-positions-allocation-view" onAnalyze={onAnalyzeAllocation} />
+        <AllocationPanel {summary} {loading} {displayCurrency} {brokerIds} {currentLanguage} {allocationHistory} {onRequestAllocationHistory} lockedTab="asset" viewStorageKey="dashboard-positions-allocation-view" pointed={pointedSlice} onAnalyze={onAnalyzeAllocation} />
     </div>
 {/snippet}
 
@@ -473,12 +479,12 @@
     {:else}
         <div class="flex-1 {visualMode === 'table' ? 'overflow-x-auto' : ''}">
             {#if semanticMode === 'holdings' && visualMode === 'table'}
-                <ExposureTable bind:this={exposureTableComponent} {holdings} {soldPositions} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} />
+                <ExposureTable bind:this={exposureTableComponent} {holdings} {soldPositions} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} onPoint={(row) => (pointedPosition = row)} />
                 {@render chartSection()}
             {:else if semanticMode === 'holdings' && visualMode === 'map'}
                 <ExposureTreemap {holdings} {holdingGroups} {displayCurrency} {onAnalyze} {globalView} />
             {:else if semanticMode === 'performance' && visualMode === 'table' && contribution}
-                <ContributionTable bind:this={contributionTableComponent} positions={contributionPositions} {holdings} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} />
+                <ContributionTable bind:this={contributionTableComponent} positions={contributionPositions} {holdings} {displayCurrency} {brokers} {onAnalyze} {analyzedAssetId} selectable {selectedKeys} onSelectionChange={handleSelectionChange} onPoint={(row) => (pointedPosition = row)} />
                 <OtherPeriodEffectsTable effects={otherEffects} {displayCurrency} />
                 {@render chartSection()}
             {:else if semanticMode === 'performance' && visualMode === 'map' && contribution}

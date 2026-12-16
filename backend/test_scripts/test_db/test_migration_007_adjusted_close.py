@@ -99,20 +99,14 @@ def test_the_downgrade_adds_the_column_back_empty_and_last(tmp_path):
     print_success("downgrade: the column back, empty and last; run again, nothing happens")
 
 
-#: What the step changes, of ``_full_shape``: the columns, their nullability and declared types. The rest of the table
-#: is not this step's: its foreign key reads ``CASCADE`` in the migration and ``NO ACTION`` in the model, since 001.
-SHAPE_OF_THE_STEP = ("columns (name: nullable)", "column types")
-
-
-def test_the_models_and_the_migration_build_the_same_price_columns(tmp_path):
+def test_the_models_and_the_migration_build_the_same_price_table(tmp_path):
     migrated = tmp_path / "migrated.db"
     _migrate(migrated, "upgrade", "head")
     built = _create_all(tmp_path / "models.db")
 
     assert COLUMN not in _table_info(built, TABLE), "the model no longer declares the column"
-    models, migration = _full_shape(built, TABLE), _full_shape(migrated, TABLE)
-    assert {key: models[key] for key in SHAPE_OF_THE_STEP} == {key: migration[key] for key in SHAPE_OF_THE_STEP}
-    print_success("create_all and upgrade head build the same price_history columns")
+    assert _full_shape(built, TABLE) == _full_shape(migrated, TABLE)
+    print_success("create_all and upgrade head build the same price_history table")
 
 
 def test_the_step_is_the_releases_own():

@@ -18,6 +18,7 @@
   Used by: PriceChartFull (candlestick mode)
 -->
 <script lang="ts">
+    import {describeTooltipPeriod} from './priceChartTooltip';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
@@ -34,7 +35,7 @@
     import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
     import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
     import {downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
-    import {bucketSpanUpTo, formatMonthLabel, getBucketInfo} from './priceChartHelpers';
+    import {getBucketInfo} from './priceChartHelpers';
     import {buildCandleSeriesData, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue} from './candlestickChartHelpers';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {truncateName} from '$lib/utils/text';
@@ -43,7 +44,6 @@
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
     import {CHART_TOOLTIP_COLORS, chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
@@ -236,18 +236,9 @@
 
     function buildTooltipHeader(date: string, bucketInfo?: {bucketStart: string; bucketEnd: string}): string {
         const heading = chartNeutrals(isDarkProp ?? isDarkTheme(), chartContainer).tooltip.candlestickBox.heading;
-        if (resolution === 'daily') {
-            return `<div style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${formatDayWithWeekday(date)}</div>`;
-        }
-
-        // The point stands for its bucket up to its own day, the last one with data: the period still running ends there.
-        const info = bucketSpanUpTo(date, bucketInfo ?? {bucketStart: date, bucketEnd: date});
-
-        if (resolution === 'weekly') {
-            return `<div style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${$t('chart.tooltip.weekRange', {values: {start: formatDay(info.bucketStart), end: formatDay(info.bucketEnd)}})}</div>`;
-        }
-
-        return `<div style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${$t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(info.bucketEnd)}})}</div><div style="font-size:11px;margin-bottom:3px;opacity:0.8">${$t('chart.tooltip.valueAt', {values: {date: formatDay(info.bucketEnd)}})}</div>`;
+        const {span, title, note} = describeTooltipPeriod(date, resolution, $t, bucketInfo);
+        const headline = `<div ${span} style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${title}</div>`;
+        return headline + (note === null ? '' : `<div style="font-size:11px;margin-bottom:3px;opacity:0.8">${escapeHtml(note)}</div>`);
     }
 
     // =========================================================================

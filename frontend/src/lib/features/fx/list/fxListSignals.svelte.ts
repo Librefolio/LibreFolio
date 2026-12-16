@@ -99,16 +99,17 @@ export function createFxListSignals(deps: FxListSignalsDeps) {
 
     /**
      * Where the cards — and their settings preview — get the series their saved comparisons read (Y-39a, Y-41): an FX
-     * pair from the FX stores, straight, each signal turning its pair by its own `_inverted`; an asset from the price
+     * pair from the FX stores, in the direction each signal shows by its own `_inverted` (the rate, or the backend's
+     * inverse: DF-8h-7); an asset from the price
      * cache, its daily series in its own currency (`comparisonSeries.ts`, as the FX detail page draws it). With `readMissing`
      * (the settings window) an asset the cache lacks is asked.
      */
     function signalSourcesFor(readMissing: boolean): SignalDataSources {
         return {
-            fxPairData: (pairSlug) =>
+            fxPairData: (pairSlug, inverted) =>
                 getFxStore(pairSlug)
                     .getAllSorted()
-                    .map((point) => fxPointToLineDataPoint(point, false)),
+                    .map((point) => fxPointToLineDataPoint(point, inverted)),
             comparisonTarget: (assetId) => {
                 void comparisonSeriesVersion;
                 const asset = deps.assets().find((candidate) => candidate.id === assetId);

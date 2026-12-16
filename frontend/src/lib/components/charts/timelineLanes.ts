@@ -18,6 +18,8 @@
  *
  * @module lib/components/charts/timelineLanes
  */
+import {isoToUtcMs, utcMsToIso} from '$lib/utils/dateOnly';
+import {clamp} from '$lib/utils/layout/dropdownPosition';
 
 export const DAY_MS = 86_400_000;
 
@@ -103,15 +105,13 @@ export interface ZoomWindow {
 // Days
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** A `YYYY-MM-DD` day as a UTC midnight, in milliseconds. */
+/** A `YYYY-MM-DD` day (a timestamp's day part too) as a UTC midnight, in milliseconds: `isoToUtcMs`. */
 export function dayMs(day: string): number {
-    return Date.parse(`${day.slice(0, 10)}T00:00:00Z`);
+    return isoToUtcMs(day.slice(0, 10));
 }
 
-/** Milliseconds, as the `YYYY-MM-DD` day they fall in (UTC). */
-export function msDay(ms: number): string {
-    return new Date(ms).toISOString().slice(0, 10);
-}
+/** Milliseconds, as the `YYYY-MM-DD` day they fall in (UTC): `utcMsToIso`. */
+export const msDay = utcMsToIso;
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Marks: groups
@@ -169,8 +169,6 @@ export function nextPick(selected: readonly string[], id: string | null): string
 // ---------------------------------------------------------------------------------------------------------------------
 // The window
 // ---------------------------------------------------------------------------------------------------------------------
-
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** The share of the axis, in percent, at `ms`. */
 export function percentOf(ms: number, startMs: number, endMs: number): number {

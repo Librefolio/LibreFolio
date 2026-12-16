@@ -569,7 +569,9 @@ def restart_for_restore(background_tasks: BackgroundTasks, response: Response, _
         raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
     background_tasks.add_task(_restart)
     response.headers["Cache-Control"] = "no-store"
-    return RestoreRestartAccepted(**_status_view(state).model_dump(), outcome_ticket=ticket)
+    view = _status_view(state)
+    # CF-7b: confirmed_via leaves model_dump (exclude=True) but stays on the object, as on the status.
+    return RestoreRestartAccepted(**view.model_dump(), confirmed_via=view.confirmed_via, outcome_ticket=ticket)
 
 
 @restore_router.get("/restore/outcome", response_model=RestoreOutcome, responses={404: _OUTCOME_NOT_FOUND})

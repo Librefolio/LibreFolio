@@ -10,6 +10,7 @@
     import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     type YieldOnCostStatus = 'available' | 'no_income' | 'unavailable';
     type YieldOnCostReason = 'insufficient_history' | 'income_without_eligible_quantity' | 'replay_inconsistent' | 'invalid_split' | 'missing_fx' | 'missing_wac' | 'non_positive_wac' | 'negative_net_income';
@@ -49,14 +50,12 @@
     ensureCurrenciesLoaded($currentLanguage);
 
     function label(key: string, fallback: string): string {
-        const translated = $t(key);
-        return translated === key ? fallback : translated;
+        return translateOr($t, key, fallback);
     }
 
     function labelWithValues(key: string, fallback: string, values: Record<string, string>): string {
-        const translated = $t(key, {values});
-        if (translated !== key) return translated;
-        return Object.entries(values).reduce((message, [name, value]) => message.replace(`{${name}}`, value), fallback);
+        const filled = Object.entries(values).reduce((message, [name, value]) => message.replace(`{${name}}`, value), fallback);
+        return translateOr((id) => $t(id, {values}), key, filled);
     }
 
     function reasonLabel(reason: string | null | undefined): string {

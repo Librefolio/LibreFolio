@@ -15,6 +15,7 @@
 
 import {zodiosApi} from '$lib/api';
 import type {buildProviderAssignItem} from './assetPayload';
+import {asRecord} from '$lib/utils/core/guards';
 
 export type ProviderImpactKind = 'regenerate' | 'switch' | 'remove';
 
@@ -34,10 +35,6 @@ const KIND_OF_REASON: Readonly<Record<string, ProviderImpactKind>> = {
     provider_changed: 'switch',
     provider_removed: 'remove',
 };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 function count(value: unknown): number {
     const n = Number(value);

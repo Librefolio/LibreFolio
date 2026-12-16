@@ -85,11 +85,11 @@
     // is L2's own (`uncoveredWeight`), so the two levels cannot tell it differently;
     // when it is unknown, neither sentence is said rather than call it all cash.
     /**
-     * The rate the answers on screen were charged (RN-21): the line starts there and the Sharpe and Sortino helps name it.
+     * The rate the answers on screen were charged (RN-21): the Sharpe and Sortino helps name it.
      * The risk/return answer's, else the benchmark's, else the KPI the cards show (L3 fallen back to the history has
-     * neither of the first two); 0 when none names one.
+     * neither of the first two); 0 when none names one. The line has its own, on the dot it runs through.
      */
-    let lineRate = $derived(usedRiskFreeRate(riskReturnResult) ?? usedRiskFreeRate(comparisonResult) ?? usedRiskFreeRate(resultByCode(wave.results, 'historical_kpi')) ?? 0);
+    let chargedRate = $derived(usedRiskFreeRate(riskReturnResult) ?? usedRiskFreeRate(comparisonResult) ?? usedRiskFreeRate(resultByCode(wave.results, 'historical_kpi')) ?? 0);
     let uncovered = $derived(uncoveredWeight(riskReturnResult));
     let outside = $derived(uncovered === null ? null : {cash: uncovered.cash, unpriced: uncovered.unpriced});
 
@@ -107,7 +107,7 @@
     let benchmarkApplies = $derived(figures.beta !== null || rows.some((row) => row.role === 'benchmark'));
 </script>
 
-<div class="space-y-4" data-testid="risk-l3" data-perimeter={wave.perimeter ?? ''} data-risk-free-rate={lineRate}>
+<div class="space-y-4" data-testid="risk-l3" data-perimeter={wave.perimeter ?? ''} data-risk-free-rate={chargedRate}>
     {#if loading && rows.length === 0}
         <div class="h-40 animate-pulse rounded-lg bg-lf-panel" data-testid="risk-l3-loading"></div>
     {:else if rows.length === 0}
@@ -131,7 +131,7 @@
                 return: $t('risk.levels.l3.scatter.axisReturn'),
                 capitalMarketLine: $t('risk.levels.l3.scatter.line'),
             }}
-            riskFreeRate={lineRate}
+            riskFreeRate={chargedRate}
             {outside}
             bind:tableRef
             {afterTable}

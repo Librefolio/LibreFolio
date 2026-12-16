@@ -27,6 +27,7 @@ import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
 import {_} from '$lib/i18n';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 
 vi.mock('$lib/api', () => {
     const cache = new Map<string, ReturnType<typeof vi.fn>>();
@@ -51,6 +52,7 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 vi.mock('$lib/stores/app/language', () => ({currentLanguage: writable('en')}));
 
 import EventCreateMiniModal from './EventCreateMiniModal.svelte';
+import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 
@@ -63,6 +65,12 @@ const SAVED = schemas.FABulkEventUpsertResponse.parse({
 });
 
 const upsert = vi.mocked(zodiosApi.upsert_events_bulk_api_v1_assets_events_post);
+
+// The event types on offer are the server's table: served once, as the form that opens the window has already loaded it.
+beforeAll(async () => {
+    vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(structuredClone(SERVER_TYPES_ANSWER));
+    await ensureTypesLoaded();
+});
 
 function mount(props: Record<string, unknown> = {}) {
     const oncreated = vi.fn();
@@ -316,7 +324,7 @@ describe('EventCreateMiniModal — an ADJUSTMENT row creates a SPLIT whose amoun
 
         expect(screen.getByTestId('event-create-type-button'), 'the select starts on SPLIT').toHaveTextContent(textOf('assetDetail.eventType.SPLIT'));
         const options = await typeOptions();
-        expect(options, 'two events on offer, not the three of a dividend').toHaveLength(2);
+        expect(options, 'the two events an adjustment can link').toHaveLength(2);
         expect(options[0]).toHaveTextContent(textOf('assetDetail.eventType.SPLIT'));
         expect(options[1]).toHaveTextContent(textOf('assetDetail.eventType.PRICE_ADJUSTMENT'));
     });
@@ -491,16 +499,25 @@ describe('EventCreateMiniModal — an ADJUSTMENT row creates a SPLIT whose amoun
 
     // Guards, green today: every type that is not an ADJUSTMENT row keeps its form.
     describe('guards: a row that is not an ADJUSTMENT keeps its dividend form', () => {
-        it('offers the three TX-compatible events and starts on DIVIDEND', async () => {
+        it('offers the dividend alone and starts on DIVIDEND', async () => {
             mount({defaultEventType: 'DIVIDEND'});
             await seededAmount();
 
             expect(screen.getByTestId('event-create-type-button')).toHaveTextContent(textOf('assetDetail.eventType.DIVIDEND'));
             const options = await typeOptions();
-            expect(options).toHaveLength(3);
+            expect(options, 'a dividend transaction can only link a dividend').toHaveLength(1);
             expect(options[0]).toHaveTextContent(textOf('assetDetail.eventType.DIVIDEND'));
-            expect(options[1]).toHaveTextContent(textOf('assetDetail.eventType.INTEREST'));
-            expect(options[2]).toHaveTextContent(textOf('assetDetail.eventType.PRICE_ADJUSTMENT'));
+        });
+
+        it('an INTEREST row offers the interest and the maturity settlement, and starts on INTEREST', async () => {
+            mount({defaultEventType: 'INTEREST'});
+            await seededAmount();
+
+            expect(screen.getByTestId('event-create-type-button')).toHaveTextContent(textOf('assetDetail.eventType.INTEREST'));
+            const options = await typeOptions();
+            expect(options).toHaveLength(2);
+            expect(options[0]).toHaveTextContent(textOf('assetDetail.eventType.INTEREST'));
+            expect(options[1]).toHaveTextContent(textOf('assetDetail.eventType.MATURITY_SETTLEMENT'));
         });
 
         it('keeps the money amount: its label, the currency beside it, two decimals at the blur, the suggestion at two decimals, no ratio hint', async () => {

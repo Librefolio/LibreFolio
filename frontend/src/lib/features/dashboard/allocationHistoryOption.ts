@@ -10,6 +10,7 @@
  * @module features/dashboard/allocationHistoryOption
  */
 
+import {translateOr} from '$lib/utils/core/translateOr';
 import type * as echarts from 'echarts';
 import {buildAllocationHierarchy} from '$lib/components/charts/allocationHierarchy';
 import {CHART_ANIMATION_CONFIG, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
@@ -100,16 +101,14 @@ export function localizeName({dimension, t, _}: AllocationLabelView, rawName: st
     }
     if (dimension === 'sector') {
         const key = `sectors.${sectorI18nKey(rawName)}`;
-        const localized = t(key);
-        return localized !== key ? localized : rawName;
+        return translateOr(t, key, rawName);
     }
     if (dimension === 'type') {
         // The engine injects the cash slice as "Liquidity" (capitalized) while every
         // other type is an uppercase enum — normalize so `assets.types.LIQUIDITY`
         // resolves instead of leaking the raw i18n path into the chart.
         const key = `assets.types.${rawName.toUpperCase()}`;
-        const localized = t(key);
-        return localized !== key ? localized : rawName;
+        return translateOr(t, key, rawName);
     }
     return rawName;
 }

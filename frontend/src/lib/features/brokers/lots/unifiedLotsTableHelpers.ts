@@ -19,10 +19,10 @@
  * @financial-math-exception The lots table footer (D-MF6(b)): sums, value-weighted averages and the total and net
  * return over the summed opening value, of the rows the user selects, else of every row the filters keep (on every
  * page). It aggregates what the user chooses, which no backend field can hold; the fixed total of every lot is the
- * backend's (`LotSummarySchema`). The same sums and returns make the group row of a broker's reward lots
- * (`groupHeadRow`, project 79): it adds the lots the «Open | Closed» choice leaves in view, and follows it at once. The
- * return of a selection is one rule for the table and the comparison chart (`selectionReturn`, EX-L1): Σ gains ÷ Σ costs
- * of the lots with a real cost, a free reward's gain apart, unknown with a lot whose cost is not known.
+ * backend's (`LotSummarySchema`), and so is the group row of a broker's reward lots (`RewardLotGroupSchema`, its fixed
+ * variants). The return of a selection is one rule for the footer and the comparison chart (`selectionReturn`, EX-L1):
+ * Σ gains ÷ Σ costs of the lots with a real cost, a free reward's gain apart, unknown with a lot whose cost is not
+ * known; the backend's group row follows the same rule (`financial_math/lots/summary.py`, `selection_return`).
  *
  * @module brokers/lots/unifiedLotsTableHelpers
  */

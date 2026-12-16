@@ -30,7 +30,7 @@ engine — those live in the core.
    Everything else is optional capability layered on top.
 2. **Sync I/O is allowed — do NOT wrap it in `asyncio.to_thread`.** Every provider call runs
    through `_run_provider_in_thread()`, in its own dedicated thread with its own event loop.
-   This is the **one place the app-wide "wrap sync I/O" rule is inverted**: call `requests`,
+   This is **one of the two places the app-wide "wrap sync I/O" rule is inverted** (the other: enrichers): call `requests`,
    `yf.Ticker().info`, an HTML scraper, etc. **directly**. The methods are `async def`, but
    their bodies may block — they are isolated.
 3. **Never manage your own price cache.** The manager owns the caches (history, current,
@@ -61,6 +61,16 @@ engine — those live in the core.
    other descriptive figure (TER, coupons, maturity…) are the asset's **profile**, read by an
    **enricher** (skill `enricher-plugin`); the patch item has no field for them. A source that
    has both writes two plugins, one in each family, with no import between them.
+10. **Settings are the instance's or the user's, declared.** A key, an account or a preference goes in
+    `settings_fields` and is read through `self.settings`; a required one left empty makes the provider «not
+    configured». An account whose credits two plugins share (CoinGecko's, with its enricher) is a settings group
+    (`settings_groups`): the core counts its calls, the plugin counts nothing. Guide:
+    `mkdocs_src/docs/developer/architecture/patterns/plugin_settings/`.
+11. **Common financial math comes from its one home.** Interest, day counts, FX conversion and valuation come from
+    `backend/app/services/financial_math/` (the scheduled-investment provider takes its interest from there), never
+    from a local copy.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 
@@ -93,12 +103,13 @@ worked examples — **always read the developer guide**, which is the source of 
 - **Borsa Italiana Provider** —
   `mkdocs_src/docs/developer/backend/assets/provider_borsa_italiana.md`
   (reference implementer of `provider_params` + `resolve_url` — funds by internal code)
-- **Instructions** — `.github/instructions/backend-providers-asset.instructions.md`
+- **Instructions** — `.claude/rules/backend-providers-asset.md`
   (base class, thread isolation, the 5-cache table, provider inventory)
 - **Reference code** — `backend/app/services/assets/`
   (base class `AssetSourceProvider` in `base.py` + the manager/orchestration), and the providers
   `yahoo_finance/plugin.py`, `justetf/plugin.py`, `borsa_italiana/plugin.py` (with its `i18n/`),
-  `css_scraper/plugin.py`.
+  `css_scraper/plugin.py`, `coingecko/plugin.py` (settings and an account shared with its enricher) and
+  `scheduled_investment/plugin.py` (a price computed from the asset's own schedule, with no outside source).
 
 Do not rely on this page for method signatures or exact conventions — they can change; the
 developer guide is kept up to date.

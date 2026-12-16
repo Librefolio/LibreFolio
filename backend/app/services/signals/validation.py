@@ -52,47 +52,45 @@ def normalize_computation(
     return SignalComputation.model_validate(sanitized)
 
 
+def rebuilt[ModelT: BaseModel](model: ModelT, **updates: Any) -> ModelT:
+    """The same model with ``updates`` applied, validated again, never through its wire form.
+
+    CF-7a: some fields stay in the process and leave the wire (``Field(exclude=True)``), so ``model_dump()`` no longer
+    holds them: a dump fed back to ``model_validate`` would lose them, or fail on a required one. The fields are read
+    from the object instead, nested models passed as they are, and every validator still runs.
+    """
+    data = {name: getattr(model, name) for name in type(model).model_fields}
+    data.update(updates)
+    return type(model).model_validate(data)
+
+
 def visible_history_unavailable(
     availability: SignalAvailability,
 ) -> SignalAvailability:
-    data = availability.model_dump(mode="python")
-    data.update(
-        {
-            "can_compute": False,
-            "partial_coverage_used": False,
-            "reason_code": SignalAvailabilityReason.INSUFFICIENT_HISTORY,
-        }
+    return rebuilt(
+        availability,
+        can_compute=False,
+        partial_coverage_used=False,
+        reason_code=SignalAvailabilityReason.INSUFFICIENT_HISTORY,
     )
-    return SignalAvailability.model_validate(data)
 
 
 def unavailable_availability(
     availability: SignalAvailability,
     reason: SignalAvailabilityReason,
 ) -> SignalAvailability:
-    data = availability.model_dump(mode="python")
-    data.update(
-        {
-            "can_compute": False,
-            "partial_coverage_used": False,
-            "reason_code": reason,
-        }
-    )
-    return SignalAvailability.model_validate(data)
+    return rebuilt(availability, can_compute=False, partial_coverage_used=False, reason_code=reason)
 
 
 def partial_metric_availability(
     availability: SignalAvailability,
 ) -> SignalAvailability:
-    data = availability.model_dump(mode="python")
-    data.update(
-        {
-            "can_compute": True,
-            "partial_coverage_used": False,
-            "reason_code": (SignalAvailabilityReason.PARTIAL_UNDEFINED_METRIC),
-        }
+    return rebuilt(
+        availability,
+        can_compute=True,
+        partial_coverage_used=False,
+        reason_code=SignalAvailabilityReason.PARTIAL_UNDEFINED_METRIC,
     )
-    return SignalAvailability.model_validate(data)
 
 
 def sanitize_output(

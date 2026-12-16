@@ -99,7 +99,7 @@
     const CAPTION_CLAMP = {2: 'line-clamp-2', 4: 'line-clamp-4', all: ''} as const;
 
     const accentClass = $derived(sentiment === 'positive' ? SIGN_BAR.accent.gain : sentiment === 'negative' ? SIGN_BAR.accent.loss : null);
-    const valueClass = $derived(sentiment === 'positive' ? SIGN_TEXT.headline.gain : sentiment === 'negative' ? SIGN_TEXT.headline.loss : SIGN_TEXT.headline.neutral);
+    const valueClass = $derived(sentiment === 'positive' ? SIGN_TEXT.headline.gain : sentiment === 'negative' ? SIGN_TEXT.headline.loss : SIGN_TEXT.headline.zero);
 </script>
 
 <div class="relative @container bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-5 flex flex-col gap-2 overflow-hidden" data-testid={testId} data-sentiment={sentiment}>

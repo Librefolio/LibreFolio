@@ -542,7 +542,7 @@ function calendarCatalogEntry(): BackendSignalCatalogDefinition {
             },
         },
         default_params: {window_days: 30},
-        input_requirements: {price_fields: ['close'], data_policy: 'allow_partial_contiguous', minimum_coverage: 0},
+        input_requirements: {price_fields: ['close']},
         output_specs: [
             {
                 key: CALENDAR_OUTPUT_KEY,
@@ -692,5 +692,15 @@ describe('calendar Rolling Return as a backend overlay', () => {
         expect(outcome.error).toBeNull();
         // One run per stretch between the two unavailable days (J-21).
         expect(outcome.signals).toHaveLength(3);
+    });
+});
+
+describe('a signal label whose translation is empty (FE-B7)', () => {
+    it('falls back to the output key, as for a missing one', () => {
+        const result = resultWithSeries('macd', [lineSeries('macd')]);
+        for (const translate of [(key: string) => key, () => '']) {
+            const [rendered] = renderBackendSignalResult(result, config, {baseData, viewMode: 'absolute', translate}).signals;
+            expect(rendered.label).toBe('MACD');
+        }
     });
 });

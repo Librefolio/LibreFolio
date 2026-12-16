@@ -46,7 +46,7 @@ Two or three sentences that present the release (optional).
 
   Why not `#####`: the modal's parser (`frontend/src/lib/features/changelog/changelog.ts`, `SUBSECTION_HEADING`)
   reads `####` to `######` as **the same** foldable level, so a `#####` would show as a sibling of its `####`, not
-  inside it. If one day a real fourth fold is wanted, extend the parser first (a frontend lot), then this rule.
+  inside it.
 - The four files keep **the same headings in the same order, with the same entries in the same order**: a script can
   then check or regroup all four with one map (as on 02/12/2026), and a reviewer reads them side by side.
 
@@ -94,6 +94,10 @@ goes with the feature; 🛠️ Server, API and command line is for changes whose
 
 ## 4. Checks
 
+A lane that adds its line runs only the first `translate-validate` line, through `~/.cache/librefolio-test-tmp/docs.sh`;
+the as-if-tagged lines and the Vitest line are the train's or the release's (agent `coordinated-workstream`, «Your
+checkpoint is light»).
+
 ```bash
 ./dev.py mkdocs translate-validate --file CHANGELOG.md --hide-localized
 V=$(grep -m1 -oE '^## \[[0-9][^]]*' CHANGELOG.md | sed 's/^## \[//')   # once a chapter is numbered: as if tagged
@@ -108,6 +112,4 @@ frontend/node_modules/.bin/vitest run --maxWorkers=4 src/lib/features/changelog 
 
 ## Lessons learned (append, one dated line each)
 
-- 02/12/2026 — The 1.4 chapter had 247 entries in four flat lists; regrouped into the themes above with one index map
-  applied to the four files (their entries were already in the same order: check that first, by comparing per entry
-  the number of `**`, backticks and issue links).
+(The regrouping of 02/12/2026 is now the rule of §1 and the multiset check of §4.)

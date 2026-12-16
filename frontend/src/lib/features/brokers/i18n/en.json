@@ -124,7 +124,6 @@
       "fifoPnl": "{method} P&L",
       "noUnifiedLots": "No lots match current filters",
       "noGanttData": "No lot custody history in selected range",
-      "inTransit": "In transit",
       "inTransitShort": "Transit",
       "brokersCount": "{count} brokers",
       "lotLabel": "Lot {date}",

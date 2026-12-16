@@ -7,6 +7,7 @@
   picked here (`pending` with `_bulkKey`, 66 PARENT-PICK).
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {Eye, Link2Off} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -57,7 +58,7 @@
     {#if pending}
         <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="grow min-w-0" data-testid="tx-form-parent-summary">
-                <span class="font-medium">{$t(`transactions.types.${pending.type}`)}</span>
+                <span class="font-medium">{transactionTypeName($t, pending.type)}</span>
                 <span class="text-lf-muted">{pendingKey ? (pending._rowRef ?? '') : `#${pending.id}`}</span>
                 <span class="text-lf-secondary">· {pending.date}</span>
                 {#if pending.cash}
@@ -82,7 +83,7 @@
     {:else}
         <div class="mt-2 flex flex-wrap items-center gap-2">
             <span class="grow min-w-0" data-testid="tx-form-parent-summary">
-                <span class="font-medium">{$t(`transactions.types.${shown.type}`)}</span>
+                <span class="font-medium">{transactionTypeName($t, shown.type)}</span>
                 <span class="text-lf-muted">{handed ? handed.ref : `#${shown.id}`}</span>
                 <span class="text-lf-secondary">· {shown.date}</span>
                 {#if shown.cash}

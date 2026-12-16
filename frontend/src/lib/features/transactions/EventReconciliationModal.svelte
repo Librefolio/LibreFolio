@@ -108,6 +108,8 @@
         loadFailed = false;
         linkFailed = false;
         try {
+            // The event types a row can take are the server's table: the list waits for it (a read that fails is a failed list)
+            await ensureTypesLoaded();
             const loaded = await loadEventReconciliation(filters);
             if (mine !== generation) return null;
             rows = loaded;
@@ -127,8 +129,6 @@
     // Open → read the list; closed → forget it (a reopening starts from the server's answer).
     $effect(() => {
         if (open) {
-            // The events' emojis come from the types the server lists: asked here too, for a page that has not
-            ensureTypesLoaded().catch((error) => console.warn('[event-reconciliation] the event types could not be read: the emoji stay generic', error));
             void load();
         } else {
             generation++;

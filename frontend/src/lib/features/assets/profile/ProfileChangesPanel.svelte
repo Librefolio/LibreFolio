@@ -40,6 +40,7 @@
     let page = $state(0);
     let rows = $state<ProfileChange[]>([]);
     let total = $state(0);
+    let pageSize = $state(0);
     /** The `as_of` of the read the table shows: «Dimentica» sends it back. */
     let asOf = $state('');
     let sources = $state<Record<string, ProfileSource>>({});
@@ -84,6 +85,7 @@
                 }
                 rows = changes?.items ?? [];
                 total = changes?.total ?? 0;
+                pageSize = changes?.page_size ?? 0;
                 asOf = read.asOf;
                 status = 'ready';
             },
@@ -113,7 +115,7 @@
             {#if status === 'failed'}
                 <p class="text-sm text-lf-warning-on-soft" role="status" data-testid="profile-changes-failed">{$t('assets.profile.changes.loadFailed')}</p>
             {:else}
-                <ProfileChangesTable {rows} {voices} {total} {page} {sources} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} {mapSteps} />
+                <ProfileChangesTable {rows} {voices} {total} {page} {pageSize} {sources} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} {mapSteps} />
             {/if}
         </div>
     {/if}

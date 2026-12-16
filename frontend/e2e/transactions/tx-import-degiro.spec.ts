@@ -17,8 +17,9 @@
  *     `data-row-id` its merged index, as for every row — stands for the pair;
  *   ② its cash cell holds `import-tx-pair-cash`: a From line (the paying leg's amount) and a To
  *     line (the receiving leg's) with one rule between them, the editor's `renderDualHtml`, and
- *     the chip `import-tx-pair-rate`: `<base> → <quote> @ <rate.toFixed(4)>`, base the paying
- *     currency, quote the receiving one, rate |to| / |from| (`computeFxConversionInfo`);
+ *     the chip `import-tx-pair-rate`: `<base> → <quote> @ <rate>`, base the paying currency,
+ *     quote the receiving one, the rate the parse computed for the pair (`pair_rates`, DF-8h-8),
+ *     every digit in the chip's `data-rate` (the screen shows it compact, H2-4);
  *   ③ its tick selects and deselects both legs, and shows "both legs selected";
  *   ④ the editor receives whole pairs only, each under a fresh `link_uuid` its two legs share.
  *
@@ -119,8 +120,8 @@ const SAMPLE_FACTS = {
     transactions: 17,
     notices: ['degiro_flatex_withdrawal'],
     conversions: [
-        {paying: 'EUR -770.16', receiving: 'USD 901.25', rate: '1.1702'},
-        {paying: 'USD -4.08', receiving: 'EUR 3.49', rate: '0.8554'},
+        {paying: 'EUR -770.16', receiving: 'USD 901.25', rate: '1.17021138464735'},
+        {paying: 'USD -4.08', receiving: 'EUR 3.49', rate: '0.855392156862745'},
     ],
 };
 
@@ -131,7 +132,8 @@ const SAMPLE_FACTS = {
 type HttpResponse = {ok(): boolean; status(): number; text(): Promise<string>; json(): Promise<unknown>};
 type Cash = {code: string; amount: string | number};
 type ParsedTx = {type: string; date: string; quantity?: string | number | null; asset_id?: number | null; cash?: Cash | null; description?: string | null; link_uuid?: string | null};
-type ParseResponse = {file_id: string; plugin_code: string; broker_id: number; transactions: ParsedTx[]; warnings?: Array<{code?: string}>; field_todos?: unknown[]};
+type PairRate = {link_uuid: string; from_currency: string; to_currency: string; implied_rate: string};
+type ParseResponse = {file_id: string; plugin_code: string; broker_id: number; transactions: ParsedTx[]; warnings?: Array<{code?: string}>; field_todos?: unknown[]; pair_rates?: PairRate[]};
 type UploadedInfo = {file_id: string; filename: string; uploaded_at: string; target_broker_id: number | null; compatible_plugins?: string[] | null};
 
 /** One FX_CONVERSION leg of the parse; `index` is its merged index, the review row's `data-row-id`. */
@@ -186,7 +188,6 @@ const TERMINAL_ONBOARDING_PROGRESS = {
         update_available: false,
         created_at: TERMINAL_ONBOARDING_AT,
         updated_at: TERMINAL_ONBOARDING_AT,
-        completed_at: TERMINAL_ONBOARDING_AT,
         ...(steps.length > 0
             ? {
                   steps: steps.map((stepId) => ({
@@ -197,7 +198,6 @@ const TERMINAL_ONBOARDING_PROGRESS = {
                       update_available: false,
                       created_at: TERMINAL_ONBOARDING_AT,
                       updated_at: TERMINAL_ONBOARDING_AT,
-                      completed_at: TERMINAL_ONBOARDING_AT,
                   })),
               }
             : {}),
@@ -419,7 +419,11 @@ function sampleFacts(parsed: ParseResponse): {pairs: FxPair[]; deposit: LoneRow}
         if (!paying || !receiving) throw new Error(`premise: a conversion pays one currency and receives another: ${JSON.stringify(legs)}`);
         expect(receiving.description, 'premise: one description per pair').toBe(paying.description);
         expect(receiving.date, 'premise: one date per pair').toBe(paying.date);
-        const rate = (Math.abs(receiving.amount) / Math.abs(paying.amount)).toFixed(4);
+        // The rate is the parse's (DF-8h-8): one entry per pair, From the paying leg, 15 significant digits.
+        const entries = (parsed.pair_rates ?? []).filter((entry) => entry.link_uuid === paying.link);
+        expect(entries, `premise: the parse gives one rate for the pair ${paying.link}`).toHaveLength(1);
+        expect([entries[0].from_currency, entries[0].to_currency], 'premise: the rate reads From the paying leg').toEqual([paying.code, receiving.code]);
+        const rate = entries[0].implied_rate;
         return {label: `${paying.code} → ${receiving.code} on ${paying.date}`, link: paying.link, date: paying.date, paying, receiving, rate};
     });
     const conversions = pairs.map((pair) => ({paying: legKey(pair.paying), receiving: legKey(pair.receiving), rate: pair.rate})).sort((a, b) => a.paying.localeCompare(b.paying));
@@ -547,7 +551,7 @@ function pairRowIds(step4: Locator): Promise<string[]> {
 /**
  * What the pair cell of `pair` says, read in its paying leg's row: how many cells, the rule between
  * the From and To lines, each line's label, currencies and amount, and the implied-rate chip reduced
- * to its tokens (codes, arrow, `@`, number: symbols and flags around the codes are presentation).
+ * to its tokens (codes, arrow, `@`, the rate's `data-rate`: symbols and flags around the codes are presentation).
  * Lines are split on the rule with the chip taken out, wherever the chip sits. Amounts are compared
  * on their digits, so the locale's separators do not matter. Null when the paying leg is no row.
  */
@@ -568,7 +572,8 @@ async function pairCellFacts(step4: Locator, pair: FxPair): Promise<PairCellFact
                 const clone = cells[0].cloneNode(true) as HTMLElement;
                 const chips = clone.querySelectorAll('[data-testid="import-tx-pair-rate"]');
                 const chip = chips.length === 1 ? chips[0] : null;
-                const rate = chip ? (chip.textContent?.match(/[A-Z]{3}|→|@|\d+(?:[.,]\d+)?/g) ?? []).join(' ') : null;
+                // Codes and arrow as drawn, then every digit of the rate from `data-rate` (the screen shows it compact).
+                const rate = chip ? [...(chip.textContent?.match(/[A-Z]{3}|→/g) ?? []), '@', chip.getAttribute('data-rate') ?? ''].join(' ') : null;
                 chips.forEach((element) => element.remove());
                 const rules = clone.querySelectorAll('hr');
                 let from: LineFacts | null = null;

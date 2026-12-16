@@ -56,7 +56,7 @@
         PortfolioMwrrLinePoint,
     } from '$lib/stores/portfolio/portfolioStore.svelte';
     import {setupTooltipAutoHide, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
-    import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
+    import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, zoomPercentOf} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {ChartLine, ChartCandlestick, Coins} from 'lucide-svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -548,17 +548,7 @@
     }
 
     function getZoomPercent(): {start: number; end: number} {
-        if (!chartInstance) return {start: 0, end: 100};
-
-        try {
-            const option = chartInstance.getOption() as {dataZoom?: Array<{start?: number; end?: number}>};
-            const zoom = option.dataZoom?.[0];
-            if (typeof zoom?.start === 'number' && typeof zoom?.end === 'number') {
-                return {start: zoom.start, end: zoom.end};
-            }
-        } catch (_) {}
-
-        return {start: 0, end: 100};
+        return zoomPercentOf(chartInstance);
     }
 
     function getLogicalRangeFromChart(): {startDate: string; endDate: string} | null {

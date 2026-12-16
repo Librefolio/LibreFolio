@@ -3,7 +3,7 @@
  * PerformanceChart: privacy masking of the amounts the chart paints (S2b).
  *
  * WHAT IS UNDER TEST. With privacy on, every personal amount the chart shows becomes the
- * placeholder, and nothing else changes. That covers the x-axis ticks (`axisTickAmount`), the
+ * placeholder, and nothing else changes. That covers the x-axis ticks (`formatAxisAmount`), the
  * net P&L label drawn at the end of each row (the `net-labels` custom series, through
  * `netValueText` and `shortMoney`), and the tooltip (`buildTooltip`, through
  * `formatCurrencyAmountPlain`). The sign, the currency symbol or code and the `(±x.x%)` return
@@ -15,7 +15,7 @@
  * WHY A COMPONENT TEST. ECharts paints to a canvas, so an axis tick or a net label has no DOM an
  * E2E could read. The formatters are closures inside the option the component hands to ECharts,
  * and that option is exactly what ECharts calls when it paints. The `moneyRenderSites` gate
- * cannot see `axisTickAmount` either, because its line carries no currency token, so this file
+ * cannot see `formatAxisAmount` either, because its line carries no currency token, so this file
  * is the only guard of the axis.
  *
  * WHAT IS MOCKED, AND WHY. Four things, each for a gap of the environment:
@@ -321,7 +321,7 @@ function forceInterfaceLocale(locale: string | undefined): void {
 }
 
 /**
- * What `axisTickAmount` prints, from the same call: compact, with exact digits, on the SIGNED
+ * What `formatAxisAmount` prints, from the same call: compact, with exact digits, on the SIGNED
  * value (S7b). The sign therefore comes out of the call as the locale writes it (D23), and two
  * ticks never share a label (D18). A negative zero prints as zero. `locale` defaults to the
  * interface locale, the one the chart writes in (M-18).
@@ -520,7 +520,7 @@ describe('PerformanceChart privacy masking (S2b)', () => {
         it.each(TICK_LOCALES)("masks the x-axis ticks, zero included, and keeps the locale's minus outside the mask: $title", async ({forced, minus}) => {
             // WHY: the ticks print the scale of the chart (-2K … 2K). A clear tick reveals the
             // size of the largest mover even when every label is masked, and the gate cannot
-            // see `axisTickAmount`. Catches the mask dropped from zero (D12) or from any other
+            // see `formatAxisAmount`. Catches the mask dropped from zero (D12) or from any other
             // tick, the compact suffix left outside the mask, or the minus moved inside it. The
             // minus kept outside is the interface locale's (D23, M-18): it comes from the same call
             // the tick makes. With sv-SE forced as the interface locale it must be U+2212, which a
@@ -769,7 +769,7 @@ describe('PerformanceChart net label sign (D23)', () => {
 // =============================================================================
 
 /**
- * The x axis prints the amount scale of the chart through `axisTickAmount`. Three decisions shape
+ * The x axis prints the amount scale of the chart through `formatAxisAmount`. Three decisions shape
  * it, and each has its case.
  *
  * D18, distinct ticks. ECharts spaces the ticks evenly between the bounds the chart fixes, often
@@ -876,7 +876,7 @@ describe('PerformanceChart amount axis ticks (S7b: D18, D23, D25)', () => {
 /**
  * M-18 CP2: every figure the chart writes follows the interface language.
  *
- * The ticks (`axisTickAmount`) and the net labels (`shortMoney`) are written by `Intl.NumberFormat`
+ * The ticks (`formatAxisAmount`) and the net labels (`shortMoney`) are written by `Intl.NumberFormat`
  * and `toLocaleString` with `undefined` — the browser's locale — and so are the returns beside them
  * (`formatSignedPercent`): an Italian on an en-US browser reads `+€2.3K (+53.2%)` beside amounts
  * written `2.299,21`. Every figure is written in the interface language (the developer's decision

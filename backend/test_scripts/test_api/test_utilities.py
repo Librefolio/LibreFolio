@@ -236,7 +236,7 @@ class TestListCurrenciesEndpoint:
             response = await client.get(f"{API_BASE}/utilities/currencies", timeout=TIMEOUT)
             assert response.status_code == 200
             data = response.json()
-            assert data["language"] == "en"
+            assert "language" not in data, "CF-7b: the query parameter is not echoed back"
             assert len(data["items"]) > 100
             codes = [c["code"] for c in data["items"]]
             assert "EUR" in codes
@@ -249,10 +249,15 @@ class TestListCurrenciesEndpoint:
         print_section("list_currencies: Italian")
         async with httpx.AsyncClient() as client:
             await create_user_and_login(client)
+            english = await client.get(f"{API_BASE}/utilities/currencies", timeout=TIMEOUT)
             response = await client.get(f"{API_BASE}/utilities/currencies", params={"language": "it"}, timeout=TIMEOUT)
-            assert response.status_code == 200
+            assert response.status_code == 200 and english.status_code == 200
             data = response.json()
-            assert data["language"] == "it"
+            # CF-7b: the language is no longer echoed back; the names say which one was used.
+            assert "language" not in data
+            in_english = {item["code"]: item["name"] for item in english.json()["items"]}
+            renamed = [item["code"] for item in data["items"] if item["code"] in in_english and item["name"] != in_english[item["code"]]]
+            assert renamed, "some currency names differ in Italian"
             print_success("✓ Italian currency list returned")
 
 

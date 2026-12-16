@@ -217,7 +217,7 @@ function classHolding(asset_id: number, weight: number, assetClass: string, shoc
     return holding(asset_id, weight, 'asset_class', [line]);
 }
 
-/** The output around those holdings: one configured bucket per shock, ordered by id, with Σ wᵢ·eᵢ_b·shock_b as its contribution. */
+/** The output around those holdings: one configured bucket per shock, ordered by id, with Σ wᵢ·eᵢ_b·shock_b as its contribution and Σ wᵢ·eᵢ_b as its weight. */
 function shockOutput(dimension: Dimension, shocks: Shocks, impacts: ShockImpact[]): RiskStressOutput {
     const configured_buckets = Object.keys(shocks)
         .sort()
@@ -227,6 +227,7 @@ function shockOutput(dimension: Dimension, shocks: Shocks, impacts: ShockImpact[
                 bucket_id,
                 shock: shocks[bucket_id],
                 contribution_return: applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.exposure * shocks[bucket_id], 0),
+                weight: applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.exposure, 0),
             };
         });
     const portfolio_return = impacts.reduce((sum, impact) => sum + Number(impact.contribution_return), 0);
