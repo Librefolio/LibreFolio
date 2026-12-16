@@ -623,7 +623,7 @@ async def test_x1_a_search_naming_a_switched_off_provider_answers_like_an_unknow
     query = _unique("x1 named ")
     monkeypatch.setenv(ASSET_VARIABLE, "yfinance")
     unknown = await AssetSearchService.search(query, provider_codes=[_unique("x1_nosuch_")])
-    assert unknown.providers_queried == [] and unknown.total_results == 0, f"barrier: today's answer to an unknown code: {unknown}"
+    assert unknown.providers_queried == [] and unknown.results == [], f"barrier: today's answer to an unknown code: {unknown}"
     switched_off = await AssetSearchService.search(query, provider_codes=["mockprov"])
     assert switched_off.model_dump() == unknown.model_dump()
 

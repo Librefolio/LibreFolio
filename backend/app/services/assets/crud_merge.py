@@ -213,8 +213,6 @@ class AssetMergeMixin:
                 await session.rollback()
                 return FAAssetMergeResponse(
                     success=True,
-                    source_asset_id=source_asset_id,
-                    target_asset_id=target_asset_id,
                     dry_run=True,
                     preview=preview,
                     message="Dry run: nothing was written",
@@ -243,8 +241,6 @@ class AssetMergeMixin:
         )
         return FAAssetMergeResponse(
             success=True,
-            source_asset_id=source_asset_id,
-            target_asset_id=target_asset_id,
             dry_run=False,
             preview=preview,
             message=f"Asset {source_asset_id} merged into {target_asset_id}",
