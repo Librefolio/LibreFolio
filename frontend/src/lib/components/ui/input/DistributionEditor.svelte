@@ -23,6 +23,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {isTranslated, translateOr} from '$lib/utils/core/translateOr';
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {RefreshCw, X as XIcon, Plus, Scale, Trash2, Upload} from 'lucide-svelte';
@@ -148,10 +149,9 @@
     let allSectorOptions = $derived(
         getSectorKeysList().map((key) => {
             const i18nKey = `sectors.${sectorI18nKey(key)}`;
-            const localized = $t(i18nKey);
             return {
                 value: key,
-                label: `${getSectorEmoji(key)} ${localized === i18nKey ? key : localized}`.trim(),
+                label: `${getSectorEmoji(key)} ${translateOr($t, i18nKey, key)}`.trim(),
             };
         }),
     );
@@ -180,7 +180,7 @@
             getSectorKeysList().flatMap((key) => {
                 const i18nKey = `sectors.${sectorI18nKey(key)}`;
                 const localized = $t(i18nKey);
-                return localized === i18nKey
+                return !isTranslated(localized, i18nKey)
                     ? [[key, key]]
                     : [
                           [key, key],
@@ -303,8 +303,7 @@
     function formatLabel(key: string): string {
         if (kind === 'sector') {
             const i18nKey = `sectors.${sectorI18nKey(key)}`;
-            const localized = $t(i18nKey);
-            return localized !== i18nKey ? localized : key;
+            return translateOr($t, i18nKey, key);
         }
         // Geographic: handle 'Other' specially, otherwise show flag + iso3
         if (key === 'Other') return `🏳️ Other`;
