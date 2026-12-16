@@ -21,7 +21,7 @@ from backend.app.schemas.prices import FAPriceDeleteResult, FAPricePoint, FARang
 from backend.app.schemas.provider import FAProviderAssignmentReadItem, FAProviderImpactSplit, FAProviderInfo, FAProviderRemovalResult, FAProviderSearchResponse
 
 OFF_THE_WIRE = {
-    FAProfileChange: ("previous_user_id", "created_at", "user_id"),
+    FAProfileChange: ("previous_user_id", "user_id"),
     FAProfileForgetResult: ("deleted_count",),
     FAProviderInfo: ("supports_meaningful_volume", "volume_kind"),
     FAProviderRemovalResult: ("deleted_count",),
@@ -42,6 +42,8 @@ KEPT = {
     FARangeChange: ("reference_date",),
     FAProviderAssignmentReadItem: ("last_fetch_at",),
     FAProfileChangesPage: ("page_size",),
+    # The «written by … on …» note of a hand row.
+    FAProfileChange: ("created_at",),
     FAPricePoint: ("original_close", "original_currency"),
 }
 

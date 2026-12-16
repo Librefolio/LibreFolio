@@ -255,7 +255,7 @@ class FAProfileChange(StrictModel):
     user_avatar_url: Optional[str] = Field(None, description="The avatar of who wrote a user row, when it has one")
     read_on: date
     source_date: Optional[date] = None
-    created_at: datetime = Field(..., exclude=True)
+    created_at: datetime = Field(..., description="When the row was written: the «written by … on …» note of a hand row")
     previous_source: Optional[str] = Field(None, description="Who gave the value before (an enricher's code, user, legacy); null for the voice's first row")
     previous_user_id: Optional[int] = Field(None, exclude=True, description="Who wrote the value before, when it was written by hand")
     previous_user_name: Optional[str] = Field(None, description="The username of who wrote the value before, when it was written by hand")
