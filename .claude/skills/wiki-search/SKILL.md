@@ -21,70 +21,19 @@ description: "Use this skill to quickly search the devWiki for relevant accumula
 
 ### Step 1 — Query the Graph (Primary)
 
-Run from `LibreFolio_devWiki/`:
+From the main checkout, where the graph lives (`wiki-file`, «Shared rules for every wiki writer», «Reading the graph»):
 
 ```bash
-cd LibreFolio_devWiki
-$(cat graphify-out/.graphify_python) -c "
-import sys, json
-import networkx as nx
-from networkx.readwrite import json_graph
-from pathlib import Path
-
-data = json.loads(Path('graphify-out/graph.json').read_text())
-G = json_graph.node_link_graph(data, edges='links')
-question = 'QUERY_TERMS'
-terms = [t.lower() for t in question.split() if len(t) > 3]
-
-scored = []
-for nid, ndata in G.nodes(data=True):
-    label = ndata.get('label', '').lower()
-    score = sum(1 for t in terms if t in label)
-    if score > 0:
-        scored.append((score, nid, ndata))
-scored.sort(reverse=True)
-
-for score, nid, ndata in scored[:8]:
-    print(f'[{score}] {ndata.get(\"label\", nid)} — {ndata.get(\"source_file\", \"\")}')
-    for neighbor in list(G.neighbors(nid))[:3]:
-        edge = G[nid][neighbor]
-        print(f'  → {G.nodes[neighbor].get(\"label\", neighbor)} [{edge.get(\"relation\", \"\")}]')
-"
+./dev.py graph query "FIFO cost calculation"
 ```
 
-Replace `QUERY_TERMS` with the topic keywords (e.g. `"FIFO cost calculation"`, `"async io blocking"`, `"FX provider fallback"`).
+Use the topic keywords (`"async io blocking"`, `"FX provider fallback"`). The answer lists the matching nodes and
+their neighbours — the relationships already extracted from wiki pages, English MkDocs pages and code.
 
-This returns matching nodes with their top neighbors — the key relationships already extracted from wiki pages and plans.
+### Step 2 — Narrow on One Node (Optional)
 
-### Step 2 — Explain a Specific Concept (Optional)
-
-If Step 1 identifies a key node, get its full neighborhood:
-
-```bash
-cd LibreFolio_devWiki
-$(cat graphify-out/.graphify_python) -c "
-import json
-import networkx as nx
-from networkx.readwrite import json_graph
-from pathlib import Path
-
-data = json.loads(Path('graphify-out/graph.json').read_text())
-G = json_graph.node_link_graph(data, edges='links')
-term = 'NODE_LABEL'
-term_lower = term.lower()
-
-scored = sorted([(sum(1 for w in term_lower.split() if w in G.nodes[n].get('label','').lower()), n) for n in G.nodes()], reverse=True)
-if not scored or scored[0][0] == 0:
-    print('Not found')
-else:
-    nid = scored[0][1]
-    d = G.nodes[nid]
-    print(f'NODE: {d.get(\"label\", nid)} ({d.get(\"source_file\",\"\")})')
-    for neighbor in G.neighbors(nid):
-        edge = G[nid][neighbor]
-        print(f'  --{edge.get(\"relation\",\"\")}[{edge.get(\"confidence\",\"\")}]--> {G.nodes[neighbor].get(\"label\", neighbor)}')
-"
-```
+If Step 1 points at one key node, ask about it alone (`./dev.py graph query "<node label>" --budget 800`) to see its
+whole neighbourhood.
 
 ### Step 3 — Read Source Files (Targeted)
 
@@ -98,7 +47,7 @@ Provide a brief "wiki context" block:
 
 ```markdown
 **Wiki context for this task:**
-- [[problems/event-loop-blocking]]: yfinance calls must be wrapped in `asyncio.to_thread()`
+- [[problems/event-loop-blocking]]: sync I/O in a route goes through `asyncio.to_thread()`; inside a provider plugin it is called directly
 - [[decisions/fifo-runtime-decision]]: FIFO is computed on-demand, never persisted
 - [[entities/asset-service]]: providers run in isolated threads via `_run_provider_in_thread()`
 ```
