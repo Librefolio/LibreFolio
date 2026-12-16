@@ -209,7 +209,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="cell-editable-date" onclick={(e) => e.stopPropagation()}>
-            <SingleDatePicker value={cellContent.value ?? ''} label="" compact inputStyle clearable allowFuture testid="cell-editable-date" onchange={(date) => cellContent.onchange(date === '' ? null : date)} />
+            <SingleDatePicker value={cellContent.value ?? ''} label="" ariaLabel={cellContent.ariaLabel} compact inputStyle clearable allowFuture testid={cellContent.testId ?? 'cell-editable-date'} onchange={(date) => cellContent.onchange(date === '' ? null : date)} />
         </div>
     {:else if cellContent.type === 'editable-amount'}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
