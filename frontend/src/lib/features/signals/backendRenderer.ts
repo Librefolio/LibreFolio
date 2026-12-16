@@ -13,6 +13,7 @@ import {
 import type {RenderedSignal, SignalConfig, SignalDefinition, SignalStyle, SignalVisualComponent, SignalVisualStyle} from './ChartSignal';
 import {defaultSignalVisualStyle, resolveVisualSignalStyle} from './signalVisualStyle';
 import {changePct} from '$lib/utils/core/changePct';
+import {translateOr} from '$lib/utils/core/translateOr';
 
 export interface BackendSignalRenderOutcome {
     signals: RenderedSignal[];
@@ -29,9 +30,7 @@ export interface BackendSignalRendererOptions {
 }
 
 function translatedLabel(key: string, fallback: string, translate?: (key: string) => string): string {
-    if (!translate) return fallback;
-    const translated = translate(key);
-    return translated !== key ? translated : fallback;
+    return translate ? translateOr(translate, key, fallback) : fallback;
 }
 
 function transformValue(value: number, baseValue: number | null, shouldTransform: boolean): number {
