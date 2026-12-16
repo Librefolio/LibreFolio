@@ -12,6 +12,7 @@
      * `onModeChange` when the user clicks a toggle button; the parent decides
      * whether to accept the change.
      */
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {t} from 'svelte-i18n';
     import {Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
@@ -562,7 +563,7 @@
                                     {#if getTransactionTypeIconUrl(qtx.type)}
                                         <img src={getTransactionTypeIconUrl(qtx.type)} alt="" class="w-3 h-3 object-contain" />
                                     {/if}
-                                    <span>{$t(`transactions.types.${qtx.type}`) ?? qtx.type}</span>
+                                    <span>{transactionTypeName($t, qtx.type)}</span>
                                 </span>
                             </td>
                             <td class="px-2 py-0.5">{qtx.date}</td>

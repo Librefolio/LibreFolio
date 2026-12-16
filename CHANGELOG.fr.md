@@ -71,6 +71,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : les avis et les lignes à corriger des fichiers Crédit Agricole nomment le titre, et ils s'affichent, avec les titres, colonnes et commentaires des tableaux de preuve que construisent les importateurs, dans votre langue ; les montants qu'ils contiennent sont masqués en mode confidentialité. Un avis enregistré auquel il manque un détail affiche la phrase de l'importateur au lieu d'un modèle inachevé.
 - Assistant d'import : pour les fichiers Crédit Agricole importés sans l'export du compte, une ligne et sa jambe de trésorerie sont cochées ensemble, et les opérations des jours déjà importés avec le compte sont listées comme déjà dans LibreFolio et ne sont plus proposées.
 - Assistant d'import : les tableaux de revue et de doublons affichent quantités et montants sous forme compacte (la valeur entière est copiée) ; la fenêtre de comparaison et les détails de la correction des trous affichent chaque chiffre.
+- **Aperçu de l'import** : le taux implicite d'une conversion de devises a la même infobulle que dans le formulaire de transaction et l'éditeur en masse : le taux de marché du jour, demandé à l'ouverture de l'infobulle, et l'écart par rapport à lui.
 
 #### 🧾 Transactions et frais liés
 
@@ -159,6 +160,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page de la paire de change** : ouvrir une autre paire affiche ses propres fournisseurs, l'historique « Tout » et la vue enregistrée, et ferme l'éditeur de données, ou l'éditeur de taux ouvert de la paire précédente.
 - Suppression de plusieurs paires de change à la fois : quand l'une échouait, la liste pouvait retirer la mauvaise paire jusqu'au rechargement suivant ; elle retire maintenant exactement celles qui ont été supprimées.
 - L'infobulle de la conversion FX affiche « — » au lieu d'un écart de 0 % quand aucun taux de marché n'est disponible.
+- **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
 
 #### 🧮 Analyse des lots
 

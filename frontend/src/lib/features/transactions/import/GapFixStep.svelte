@@ -20,6 +20,7 @@
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {AlertTriangle, CheckCircle, CheckSquare, Info, ListChecks, Square, XCircle} from 'lucide-svelte';
     import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
@@ -110,8 +111,7 @@
     }
 
     function typeLabel(type: string): string {
-        const key = `transactions.types.${type}`;
-        return translateOr($t, key, type);
+        return transactionTypeName($t, type);
     }
 
     function pointLabel(kind: string): string {

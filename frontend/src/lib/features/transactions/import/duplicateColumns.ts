@@ -1,8 +1,9 @@
 /** Columns of the duplicate resolver: the rows of one group, with the choice of which to keep. */
 import type {ColumnDef} from '$lib/components/table/types';
+import {cashOf} from '$lib/features/transactions/import/cashOf';
 import {outlierIndexSet} from '$lib/features/transactions/import/importDuplicateResolver';
 import type {DuplicateGroup, MergedTx} from '$lib/features/transactions/import/importTypes';
-import {getTypeRule} from '$lib/features/transactions/transactionTypeStore';
+import {transactionTypeCellHtml} from '$lib/features/transactions/transactionTypeCell';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {decimalDigitCounts} from '$lib/utils/core/parseDecimalInput';
 import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
@@ -27,9 +28,8 @@ export function buildResolverMemberColumns(t: (key: string) => string, ctx: Reso
             .replace(/\s+/g, ''),
     );
     const cashOutliers = outlierIndexSet(cmpMembers, (mt) => {
-        const cash = mt.tx.cash;
-        if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
-            const c = cash as {code: string; amount: string};
+        const c = cashOf(mt.tx);
+        if (c) {
             // The canonical text, not two decimals: the table shows the amount compact, and members that differ past the second decimal differ.
             return `${decimalDigitCounts(String(c.amount).trim())?.stripped ?? String(c.amount)}|${c.code}`;
         }
@@ -92,14 +92,7 @@ export function buildResolverMemberColumns(t: (key: string) => string, ctx: Reso
             getValue: (mt) => String(mt.tx.type ?? ''),
             cell: (mt) => {
                 const type = String(mt.tx.type ?? '');
-                const slug = type.toLowerCase().replace(/_/g, '-');
-                const label = t(`transactions.types.${type}`) || type;
-                const isPair = getTypeRule(type).requiresPair;
-                const arrow = isPair ? '<span class="shrink-0 mr-0.5">↔</span>' : '';
-                return {
-                    type: 'html',
-                    html: `<span class="inline-flex items-center gap-1.5 text-xs leading-snug"><img src="/icons/transactions/${slug}.png" alt="" style="width:1.5rem;height:1.5rem" class="object-contain shrink-0" data-hide-on-error="display"/>${arrow}<span>${escapeHtml(label)}</span></span>`,
-                };
+                return {type: 'html', html: transactionTypeCellHtml(type, t, {iconSize: '1.5rem'})};
             },
         },
         {
@@ -111,15 +104,11 @@ export function buildResolverMemberColumns(t: (key: string) => string, ctx: Reso
             width: 150,
             minWidth: 120,
             align: 'right' as const,
-            getValue: (mt) => {
-                const cash = mt.tx.cash;
-                return cash && typeof cash === 'object' && !Array.isArray(cash) ? Number((cash as {amount: string}).amount) : 0;
-            },
+            getValue: (mt) => Number(cashOf(mt.tx)?.amount ?? 0),
             cell: (mt) => {
-                const cash = mt.tx.cash;
+                const c = cashOf(mt.tx);
                 const hl = cashOutliers.has(mt.index) ? diffCls : '';
-                if (cash && typeof cash === 'object' && !Array.isArray(cash)) {
-                    const c = cash as {code: string; amount: string};
+                if (c) {
                     return {type: 'html', html: `<span class="inline-block${hl}">${formatCompactCurrencyAmountHtml(String(c.amount), c.code, {showSign: true})}</span>`};
                 }
                 return {type: 'html', html: `<span class="text-lf-muted${hl}">—</span>`};

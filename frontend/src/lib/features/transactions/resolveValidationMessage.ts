@@ -13,6 +13,7 @@
  */
 
 import {isTranslated} from '$lib/utils/core/translateOr';
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {formatCurrencyCodeHtml, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -177,9 +178,8 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     // Resolve type code → translated type name (e.g. "BUY" → "Acquisto")
     for (const typeParam of ['type', 'typeA', 'typeB']) {
         if (rawParams[typeParam] && typeof rawParams[typeParam] === 'string') {
-            const typeKey = `transactions.types.${rawParams[typeParam]}`;
-            const translatedType = t(typeKey);
-            if (isTranslated(translatedType, typeKey)) {
+            const translatedType = transactionTypeName(t, rawParams[typeParam]);
+            if (translatedType !== rawParams[typeParam]) {
                 enriched[typeParam] = translatedType;
             }
         }

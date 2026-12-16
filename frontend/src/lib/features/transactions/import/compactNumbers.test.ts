@@ -108,8 +108,9 @@ describe('the review table', () => {
             reviewContext([from, to], (mt) => (mt === from ? to : undefined)),
         );
 
-        const html = htmlOf(columns, 'cash', from);
-        expect(html.split(COPY).length - 1).toBe(2);
+        // A converted pair draws a component: its From and To lines are the HTML it receives.
+        const column = columns.find((c) => c.id === 'cash') as {cell: (mt: MergedTx) => {props: {linesHtml: string}}};
+        expect(column.cell(from).props.linesHtml.split(COPY).length - 1).toBe(2);
     });
 });
 

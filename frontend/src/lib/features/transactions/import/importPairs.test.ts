@@ -21,9 +21,11 @@
  * pairCellHtml
  *   renderFromToHtml       the editor's `renderDualHtml`: "<from>:" then the From value, a rule, "<to>:"
  *                          then the To value; both labels `min-width:<longer label + 2>ch`.
- *   renderImpliedRateHtml  a span `import-tx-pair-rate`: base → quote @ rate.toFixed(4), base the From
- *                          currency, rate |to| / |from| as `computeFxConversionInfo`; '' for one
- *                          currency or a zero amount.
+ *   parsedPairRate         the rate the parse computed for a pair (`pair_rates`, DF-8h-8), found by its
+ *                          `link_uuid`: only when its currencies are the cell's From and To, never inverted;
+ *                          null otherwise. The chip is `FxImpliedRateBadge` (H2-4).
+ *   keepsParsedAmount      a leg still holds the amount the parse read: same currency, same amount
+ *                          without its sign, compared as exact decimals; false when either is missing.
  *
  * The rows are plain objects of the `MergedTx` shape, modelled on the English sample's parse (merged
  * indices as the E2E run reads them): three INTEREST (0–2), the conversion without an Order Id
@@ -34,10 +36,10 @@
  */
 import {describe, expect, it} from 'vitest';
 import type {TransactionCreateItem} from '$lib/types';
-import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
 import type {MergedTx} from './importTypes';
 import {completePairsOnly, freshLinkFor, linkedPairs, pairKey, setPairSelected} from './importPairs';
-import {renderFromToHtml, renderImpliedRateHtml} from './pairCellHtml';
+import {renderFromToHtml} from '../fromToCellHtml';
+import {keepsParsedAmount, parsedPairRate, type ParsedPairRate} from './pairCellHtml';
 
 // ---------------------------------------------------------------------------
 // Rows
@@ -427,50 +429,47 @@ describe('renderFromToHtml', () => {
     });
 });
 
-/** The chip's tokens — codes, arrow, `@`, the number — whatever wraps the codes (symbol, flag). */
-function rateTokens(chip: Element): string {
-    return (chip.textContent?.match(/[A-Z]{3}|→|@|\d+(?:\.\d+)?/g) ?? []).join(' ');
-}
+/** The parse's `pair_rates` of the English sample: one entry per conversion, From the paying leg (DF-8h-8). */
+const PAIR_RATES: ParsedPairRate[] = [
+    {link_uuid: 'link-no-order', from_currency: 'USD', to_currency: 'EUR', implied_rate: '0.855392156862745'},
+    {link_uuid: 'link-apple', from_currency: 'EUR', to_currency: 'USD', implied_rate: '1.17021138464735'},
+];
 
-/** The one rate chip of `html`. */
-function chipOf(html: string): HTMLElement {
-    const chips = parse(html).querySelectorAll<HTMLElement>('[data-testid="import-tx-pair-rate"]');
-    expect(chips, 'one import-tx-pair-rate chip').toHaveLength(1);
-    return chips[0];
-}
-
-describe('renderImpliedRateHtml', () => {
-    it('USD → EUR @ 0.8554 for the conversion without an Order Id, in a span', () => {
-        const chip = chipOf(renderImpliedRateHtml({code: 'USD', amount: -4.08}, {code: 'EUR', amount: 3.49}));
-        expect(chip.tagName).toBe('SPAN');
-        expect(rateTokens(chip)).toBe('USD → EUR @ 0.8554');
+describe('parsedPairRate', () => {
+    it('is the rate the parse computed for the pair, every digit, From the paying leg', () => {
+        expect(parsedPairRate(PAIR_RATES, 'link-no-order', 'USD', 'EUR')).toEqual({impliedRate: '0.855392156862745', base: 'USD', quote: 'EUR'});
+        expect(parsedPairRate(PAIR_RATES, 'link-apple', 'EUR', 'USD')).toEqual({impliedRate: '1.17021138464735', base: 'EUR', quote: 'USD'});
     });
 
-    it('EUR → USD @ 1.1702 for the Apple order’s conversion', () => {
-        expect(rateTokens(chipOf(renderImpliedRateHtml({code: 'EUR', amount: -770.16}, {code: 'USD', amount: 901.25})))).toBe('EUR → USD @ 1.1702');
+    it('is null when the cell reads the pair the other way: a rate is never shown inverted', () => {
+        expect(parsedPairRate(PAIR_RATES, 'link-no-order', 'EUR', 'USD')).toBeNull();
     });
 
     it.each([
-        {from: {code: 'USD', amount: -4.08}, to: {code: 'EUR', amount: 3.49}},
-        {from: {code: 'EUR', amount: -770.16}, to: {code: 'USD', amount: 901.25}},
-        {from: {code: 'GBP', amount: -1234.5}, to: {code: 'CHF', amount: 1402.37}},
-        {from: {code: 'CZK', amount: -100}, to: {code: 'EUR', amount: 4.01}},
-    ])('is the rate computeFxConversionInfo implies, to four decimals: $from.code → $to.code', ({from, to}) => {
-        const info = computeFxConversionInfo(from.amount, from.code, to.amount, to.code);
-        expect(info).not.toBeNull();
-        expect(rateTokens(chipOf(renderImpliedRateHtml(from, to)))).toBe(`${info?.base} → ${info?.quote} @ ${info?.impliedRate.toFixed(4)}`);
+        ['no link', null],
+        ['an empty link', ''],
+        ['a link the parse has no rate for', 'link-unknown'],
+    ])('is null for %s', (_label, link) => {
+        expect(parsedPairRate(PAIR_RATES, link, 'USD', 'EUR')).toBeNull();
     });
 
-    it('reads both amounts without their sign', () => {
-        expect(rateTokens(chipOf(renderImpliedRateHtml({code: 'USD', amount: 4.08}, {code: 'EUR', amount: -3.49})))).toBe('USD → EUR @ 0.8554');
+    it('is null without pair_rates (a parse that failed, an older answer)', () => {
+        expect(parsedPairRate(undefined, 'link-no-order', 'USD', 'EUR')).toBeNull();
+        expect(parsedPairRate([], 'link-no-order', 'USD', 'EUR')).toBeNull();
     });
+});
 
-    it('is empty for two legs in one currency', () => {
-        expect(renderImpliedRateHtml({code: 'EUR', amount: -10}, {code: 'EUR', amount: 10})).toBe('');
-    });
-
-    it('is empty when an amount is zero', () => {
-        expect(renderImpliedRateHtml({code: 'USD', amount: 0}, {code: 'EUR', amount: 3.49})).toBe('');
-        expect(renderImpliedRateHtml({code: 'USD', amount: -4.08}, {code: 'EUR', amount: 0})).toBe('');
+describe('keepsParsedAmount', () => {
+    it.each([
+        {why: 'the same amount', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.08'}, keeps: true},
+        {why: 'the same value written otherwise', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.080'}, keeps: true},
+        {why: 'a sign a retype changed', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '4.08'}, keeps: true},
+        {why: 'a number from the parse', parsed: {code: 'EUR', amount: 3.49}, current: {code: 'EUR', amount: '3.49'}, keeps: true},
+        {why: 'an amount split into a trade and its charges', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'USD', amount: '-4.00'}, keeps: false},
+        {why: 'another currency', parsed: {code: 'USD', amount: '-4.08'}, current: {code: 'EUR', amount: '-4.08'}, keeps: false},
+        {why: 'no reading of the parse', parsed: null, current: {code: 'USD', amount: '-4.08'}, keeps: false},
+        {why: 'no cash in the table', parsed: {code: 'USD', amount: '-4.08'}, current: null, keeps: false},
+    ])('$why → $keeps', ({parsed, current, keeps}) => {
+        expect(keepsParsedAmount(parsed, current)).toBe(keeps);
     });
 });

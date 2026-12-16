@@ -5,13 +5,13 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {Link2, RefreshCw} from 'lucide-svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
     import {resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TransactionResultBanner from './TransactionResultBanner.svelte';
     import PossibleSplitRow from './PossibleSplitRow.svelte';
     import type {PossibleSplitEntry, RewardFillCounts} from './bulkTodos';
@@ -19,10 +19,10 @@
     import {getTransactionTypeIconUrl, getTypeRule} from '$lib/features/transactions/transactionTypeStore';
     import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
-    import {formatCurrencyPairHtml} from '$lib/utils/currency/currencyFormat';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
+    import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
+    import FxImpliedRateBadge from '$lib/features/fx/FxImpliedRateBadge.svelte';
+    import {fxMarketKey} from '$lib/features/fx/fxMarketLookup';
     import {promotePairOrder} from './promoteHelpers';
-    import {formatFixed} from '$lib/utils/core/formatFixed';
     import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {ValidationIssue} from '../types';
     import type {PendingOp, SuggestEntry} from './txBulkTypes';
@@ -33,6 +33,7 @@
     interface Props {
         commitFailed: boolean;
         formError: string | null;
+        /** The market rates asked, by `fxMarketKey`: absent while on its way, null when the pair has none. */
         fxMarketCache: Map<string, FxDataPoint | null>;
         issues: ValidationIssue[];
         issuesDismissed: boolean;
@@ -397,7 +398,7 @@
                     {@const typeA = opA?.fields.type ?? ''}
                     {@const typeB = opB?.fields.type ?? ''}
                     {@const deltaDays = opA && opB ? Math.round((new Date(opB.fields.date).getTime() - new Date(opA.fields.date).getTime()) / 86400000) : 0}
-                    {@const targetLabel = $t('transactions.types.' + sug.targetType) || sug.targetType}
+                    {@const targetLabel = transactionTypeName($t, sug.targetType)}
                     {@const refA = rowIdxA >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxA + 1}}) : typeA}
                     <li class="relative pl-3 flex items-center gap-1.5 flex-wrap" data-testid="promote-suggest-item-{idx}">
                         <span class="absolute left-0 top-1 text-lf-success-on-soft">•</span>
@@ -457,21 +458,19 @@
                             {@const fromOpFx = fxSides.from}
                             {@const toOpFx = fxSides.to}
                             {#if fromOpFx.fields.cash && toOpFx.fields.cash && fromOpFx.fields.cash.code !== toOpFx.fields.cash.code}
-                                {@const fxInfo = computeFxConversionInfo(Number(fromOpFx.fields.cash.amount), fromOpFx.fields.cash.code, Number(toOpFx.fields.cash.amount), toOpFx.fields.cash.code)}
+                                {@const fxInfo = computeFxConversionInfo(String(fromOpFx.fields.cash.amount), fromOpFx.fields.cash.code, String(toOpFx.fields.cash.amount), toOpFx.fields.cash.code)}
+                                {@const fxKey = fromOpFx.fields.date ? fxMarketKey(fromOpFx.fields.cash.code, toOpFx.fields.cash.code, fromOpFx.fields.date) : null}
                                 {#if fxInfo}
-                                    {@const cacheKey = `${fxInfo.base}-${fxInfo.quote}-${fromOpFx.fields.date}`}
-                                    {@const fxPoint = fxMarketCache.get(cacheKey)}
-                                    {@const tooltipData = buildFxTooltipData(fxInfo, fxPoint)}
                                     <span class="text-lf-muted mx-0.5">·</span>
-                                    <Tooltip html={buildFxTooltipHtml(tooltipData, $t)} position="bottom">
-                                        <span class="inline-flex items-center gap-0.5 text-xs text-violet-600 dark:text-violet-400 cursor-help" data-testid="promote-suggest-fx-info-{idx}">
-                                            {@html formatCurrencyPairHtml(fxInfo.base, fxInfo.quote, 'conversion')}
-                                            <span class="font-mono">@ {formatFixed(fxInfo.impliedRate, 4)}</span>
-                                            {#if tooltipData.staleDays != null && tooltipData.staleDays > 0}
-                                                <span class="text-lf-warning">⚠️</span>
-                                            {/if}
-                                        </span>
-                                    </Tooltip>
+                                    <FxImpliedRateBadge
+                                        from={{code: fromOpFx.fields.cash.code, amount: String(fromOpFx.fields.cash.amount)}}
+                                        to={{code: toOpFx.fields.cash.code, amount: String(toOpFx.fields.cash.amount)}}
+                                        marketPoint={fxKey ? fxMarketCache.get(fxKey) : null}
+                                        loading={fxKey !== null && !fxMarketCache.has(fxKey)}
+                                        variant="pair"
+                                        chipClass="gap-0.5 text-xs text-violet-600 dark:text-violet-400 cursor-help"
+                                        testId="promote-suggest-fx-info-{idx}"
+                                    />
                                 {/if}
                             {/if}
                         {/if}

@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {CheckCircle, HelpCircle, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -318,7 +319,7 @@
                         {#each txByType as [type, count]}
                             <div class="flex items-center gap-2 px-3 py-1.5 rounded bg-lf-panel">
                                 <img src={getTransactionTypeIconUrl(type)} alt={type} class="w-4 h-4" />
-                                <span class="text-xs font-medium text-lf-secondary flex-1">{$t('transactions.types.' + type)}</span>
+                                <span class="text-xs font-medium text-lf-secondary flex-1">{transactionTypeName($t, type)}</span>
                                 <span class="text-sm font-semibold text-lf-primary">{count}</span>
                             </div>
                         {/each}
