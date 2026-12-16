@@ -16,21 +16,22 @@ class PortfolioHistoryPoint(StepSpan):
 
     cash_value: Currency
     market_value: Currency = Field(..., description="Total mark-to-market value of held assets")
-    broker_nav_value: Optional[Currency] = Field(None, description="market_value + cash_value (before in-transit)")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    broker_nav_value: Optional[Currency] = Field(None, description="market_value + cash_value (before in-transit)", exclude=True)
     in_transit_cash_value: Optional[Currency] = Field(None, description="Cash in transit between brokers")
-    in_transit_asset_market_value: Optional[Currency] = Field(None, description="Market value of assets in transit")
-    in_transit_market_value: Optional[Currency] = Field(None, description="Total in-transit market value")
+    in_transit_asset_market_value: Optional[Currency] = Field(None, description="Market value of assets in transit", exclude=True)
+    in_transit_market_value: Optional[Currency] = Field(None, description="Total in-transit market value", exclude=True)
     nav_value: Currency
     open_cost_basis: Optional[Currency] = Field(None, description="WAC × quantity for all held assets")
-    in_transit_asset_cost_basis: Optional[Currency] = Field(None, description="Cost basis of assets in transit")
-    in_transit_book_value: Optional[Currency] = Field(None, description="Cost basis of all in-transit items")
-    book_value: Optional[Currency] = Field(None, description="open_cost_basis + cash + in_transit_book_value")
+    in_transit_asset_cost_basis: Optional[Currency] = Field(None, description="Cost basis of assets in transit", exclude=True)
+    in_transit_book_value: Optional[Currency] = Field(None, description="Cost basis of all in-transit items", exclude=True)
+    book_value: Optional[Currency] = Field(None, description="open_cost_basis + cash + in_transit_book_value", exclude=True)
     capital_baseline: Currency = Field(..., description="Net external capital contributed to scope (deposits − withdrawals + linked-external flows)")
     book_asset_like: Currency = Field(..., description="open_cost_basis + in_transit_asset_cost_basis (asset-like book value)")
     cash_from_contributed_capital: Currency = Field(..., description="Portion of cash attributable to undeployed external capital")
     cash_from_generated_returns: Currency = Field(..., description="Portion of cash from returns (interest, dividends, realized gains)")
     total_pnl: Currency = Field(..., description="NAV - Capital Baseline (total P&L vs external capital)")
-    unrealized_gain_loss: Optional[Currency] = Field(None, description="nav_value - book_value")
+    unrealized_gain_loss: Optional[Currency] = Field(None, description="nav_value - book_value", exclude=True)
     twrr: Optional[SafeDecimal] = Field(None, description="Time-Weighted Return series point")
     roi: Optional[SafeDecimal] = Field(None, description="Simple ROI series point")
     twrr_base100: Optional[SafeDecimal] = Field(None, description="The TWRR as an index of 100: 100 × (1 + twrr), unrounded; None where twrr is None. What the Dashboard positions chart draws in its percentage view")
@@ -42,7 +43,8 @@ class MwrrLinePoint(StrictModel):
     has a point at the start and the end of every history step, and one a month inside the steps longer than 62 days."""
 
     date: date_type
-    annualized: Optional[SafeDecimal] = Field(None, description="Annualized MWRR on this day; None where there is no rate")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    annualized: Optional[SafeDecimal] = Field(None, description="Annualized MWRR on this day; None where there is no rate", exclude=True)
     cumulative: Optional[SafeDecimal] = Field(None, description="Cumulative MWRR on this day: (1+r_ann)^(days/365)-1")
 
 
@@ -129,7 +131,8 @@ class IncomeHistorySeries(StrictModel):
     """
 
     points: List[IncomeHistoryPoint] = Field(default_factory=list)
-    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed", exclude=True)
 
 
 class CostHistoryPoint(BaseModel):
@@ -152,7 +155,8 @@ class CostHistorySeries(StrictModel):
     """The full signed cost history (batch 2 — GrowthChart Income submode's costs dimension)."""
 
     points: List[CostHistoryPoint] = Field(default_factory=list)
-    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed", exclude=True)
 
 
 class DepositHistoryPoint(BaseModel):
@@ -172,7 +176,8 @@ class DepositHistorySeries(StrictModel):
     """The full deposit history (batch 2 — GrowthChart Income submode's deposit-size dimension)."""
 
     points: List[DepositHistoryPoint] = Field(default_factory=list)
-    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    missing_fx_pairs: List[str] = Field(default_factory=list, description="'FROM/TO' pairs that could not be converted — affected days are excluded from the sums, not zeroed", exclude=True)
 
 
 class AcquisitionFundingPoint(BaseModel):
