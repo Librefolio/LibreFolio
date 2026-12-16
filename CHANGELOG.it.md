@@ -142,7 +142,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Piani di investimento programmati: un tasso con più di due decimali non viene più arrotondato a ogni salvataggio.
 - Asset: a est di Greenwich, i prezzi nelle finestre degli asset arrivano ora fino al tuo giorno.
-- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento.
+- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento, anche se apri un asset subito dopo aver scritto o mentre la pagina sta ancora caricando.
 - **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 

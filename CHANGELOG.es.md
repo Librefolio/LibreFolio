@@ -142,7 +142,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Planes de inversión programados: una tasa con más de dos decimales ya no se redondea en cada guardado.
 - Activos: al este de Greenwich, los precios de las ventanas de activos llegan ahora hasta tu propio día.
-- La lista de Activos conserva su búsqueda y sus filtros cuando vuelves de una página de detalle y tras recargar.
+- La lista de Activos conserva su búsqueda y sus filtros cuando vuelves de una página de detalle y tras recargar, incluso si abres un activo justo después de escribir o mientras la página aún se está cargando.
 - **Página del activo**: abrir otro activo ahora cierra el editor de datos. Antes, las filas editadas o marcadas para borrar y aún sin guardar se quedaban allí, y guardar las aplicaba al activo recién abierto; cambiar a otro activo mientras se está guardando ya no escribe los eventos de ese guardado en el nuevo activo.
 - Activos: la insignia Transacciones en la página de un activo, la columna «Tx» y los «N tx» de las tarjetas ahora cuentan solo las transacciones de los brókeres que puedes ver, no las de otros usuarios.
 
