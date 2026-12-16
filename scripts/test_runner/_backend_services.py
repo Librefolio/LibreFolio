@@ -1510,6 +1510,16 @@ def services_brim_gap_fix(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "BRIM gap-fix tests", verbose=verbose)
 
 
+def services_brim_pair_rates(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the implied rate of each linked From/To pair of a parse (DF-8h-8)."""
+    print_section("Services: BRIM Pair Rates")
+    print_info("Testing: backend/app/services/brim/pair_rates.py (pair_rates_of) + BRIMPairRate in backend/app/schemas/brim.py")
+    print_info("Tests: From is the paying leg, 15 significant digits half-even, no entry without a two-leg pair of two currencies, order, plain decimal text")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_pair_rates.py", test_names)
+    return run_command(cmd, "BRIM pair rates tests", verbose=verbose)
+
+
 def services_brim_linked_charges(verbose: bool = False, test_names: list = None) -> bool:
     """Test the linked-charge helpers of BRIMProvider (project 66, P1a): _create_linked_charge, _ensure_ref, the structure check, the reimport criterion."""
     print_section("Services: BRIM Linked Charges")
@@ -4170,6 +4180,15 @@ Note: No backend server required.
     add_test(cat, "brim-provider-base", services_brim_provider_base, name="BRIM Provider Base", desc="Abstract base defaults + text-encoding fallback")
     add_test(cat, "brim-report-sets", services_brim_report_sets, name="BRIM Report Sets", desc="Report-set schemas, contract defaults, combined-file storage")
     add_test(cat, "brim-gap-fix", services_brim_gap_fix, name="BRIM Gap-fix", desc="Gap-fix: bank truth points vs LibreFolio state, proposals and verifications")
+    add_test(
+        cat,
+        "brim-pair-rates",
+        services_brim_pair_rates,
+        name="BRIM Pair Rates",
+        desc="DF-8h-8: the implied rate of each linked From/To pair of a parse (pair_rates_of), From the paying leg, 15 significant digits",
+        # PURE: built TXCreateItem only; no database, no server.
+        isolation="pure",
+    )
     add_test(
         cat,
         "brim-report-set-core",
