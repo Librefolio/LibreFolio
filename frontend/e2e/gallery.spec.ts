@@ -7647,6 +7647,7 @@ test.describe('Gallery Screenshots', () => {
                     // The bars wait for the history: their colours are its order (87 B3b)
                     await expect(chart, 'the history read').toHaveAttribute('data-steps', 'ready', {timeout: 10_000});
                     await expect(chart.getByTestId('profile-map-chart-bars'), 'the countries that moved in the newest change').not.toHaveAttribute('data-shown', '0');
+                    await chartsDrawn(history, 'the lane of the countries');
                     await imagesSettled(history);
                     if (viewport === 'desktop') await fitScreenToDialog(page, page.getByTestId('profile-history-modal'), `desktop/${lang}/${theme}/assets/detail-profile-history-map`);
                     await screenshot(page, viewport, lang, theme, 'assets', 'detail-profile-history-map');

@@ -165,6 +165,10 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
             // Written today, true from ten days ago: the table says both
             await expect(history.locator('[data-testid^="profile-change-written-"]')).toHaveCount(1);
+            // PF-T3: a click on the row puts the lane's cursor on the day it is true from, not on the day it was written
+            const lane = history.getByTestId('profile-history-timeline');
+            await history.locator('[data-testid^="profile-change-written-"]').click();
+            await expect(lane).toHaveAttribute('data-cursor', day);
             const after = await page.request.post(`${API_BASE}/assets/profile/query`, {data: [{asset_id: assetId, date_range: {start: day}, keys: ['ter']}]});
             const [step] = ((await after.json()) as {items: Array<{voices: Record<string, Array<{date: string; value: string; source: string}>>}>}).items[0].voices.ter;
             expect([step.date, step.value, step.source]).toEqual([day, '0.0022', 'user']);
@@ -232,7 +236,9 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
             const history = page.getByTestId('profile-history');
             await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
             await expect(history).toHaveAttribute('data-voice', 'index_name');
-            await expect(page.getByTestId('profile-history-chart'), 'a text has no chart').toHaveCount(0);
+            await expect(page.getByTestId('profile-history-chart'), 'a text has no line chart').toHaveCount(0);
+            // PF-T3: every voice has its lane above the table
+            await expect(history.getByTestId('profile-history-timeline').locator('[data-chart-ready="true"]')).toHaveCount(1);
             await expect(history.locator('[data-testid^="profile-change-what-"]')).toHaveCount(1);
             // The identifiers (ISIN, ticker) are no voices of the profile: their rows open no history
             await expect(page.getByTestId('profile-detail-isin')).toBeVisible();
@@ -243,7 +249,7 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
         }
     });
 
-    test('the clocks beside the countries and «Descrizione» open their history: the window with only the table (E6b2)', async ({page}) => {
+    test('the clocks beside the countries and «Descrizione» open their history: the window with the lane and the table, no line chart (E6b2, PF-T3)', async ({page}) => {
         test.setTimeout(60_000);
         const name = `E2E profile history map ${uniqueToken(8)}`;
         const created = await page.request.post(`${API_BASE}/assets`, {data: [{display_name: name, currency: 'EUR', asset_type: 'ETF', profile: {geography: {USA: '0.6', JPN: '0.4'}, description: 'A fund of the test.'}}]});
@@ -264,7 +270,7 @@ test.describe('«Ultime variazioni» on the Profilo tab (plan 68, E6a)', () => {
                 await page.getByTestId(clock).click();
                 await expect(history).toHaveAttribute('data-status', 'ready', {timeout: 10_000});
                 await expect(history).toHaveAttribute('data-voice', voice);
-                await expect(page.getByTestId('profile-history-chart'), 'a map or a text has no chart').toHaveCount(0);
+                await expect(page.getByTestId('profile-history-chart'), 'a map or a text has no line chart').toHaveCount(0);
                 await expect(history.locator('[data-testid^="profile-change-what-"]')).toHaveCount(1);
                 if (voice === 'description') {
                     // Two columns wide enough to read (87 A3): the text is not squeezed into a strip
