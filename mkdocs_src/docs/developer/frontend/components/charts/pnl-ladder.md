@@ -128,6 +128,6 @@ The rungs are calendar periods (`growthLadderBuckets.ts`):
 - **Data.** The four flow series come from `POST /api/v1/portfolio/report` (`include_income_history`,
   `include_cost_history`, `include_deposit_history`, `include_acquisition_funding`).
 - The first three scan the transactions of each broker in scope, asset-linked or not, keep their sign, and leave out an
-  amount whose FX conversion fails, listing its pair in `missing_fx_pairs`.
+  amount whose FX conversion fails, listing its pair in the series' `missing_fx_pairs`, which the answer leaves out.
 - The funding split comes from the engine's per-broker cash pools, where a `BUY` spends the returns pool before
   capital.

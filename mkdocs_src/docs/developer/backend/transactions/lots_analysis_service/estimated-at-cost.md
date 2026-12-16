@@ -19,14 +19,14 @@ at_cost_until = last_day_without_observation(price_series, calendar)
 
 - **`actual_to`** is the requested `date_to` (today when not given), never later than `latest_range_end()` (tomorrow,
   `utils/datetime_utils.py`). The histories walk to that end, so a far-future end would hold the instance. The
-  response's `requested_date_to` and `computed_date_to` carry the bounded end.
+  response's `computed_date_to` carries the bounded end.
 - **`computed_from`** is the first transaction's date, whatever its year. The histories are steps, and prices and
   rates are read on the days that change something: a transaction of 1850 or of year 1 costs its changes, not its
   days. The year-1 test holds the price series to 2,000 reads and the peak under 150 MB.
 - From `computed_from` start `calendar`, the window `_load_prices()` reads, and the rates of the market series
   (`collect_fx_needs()`). The response's `computed_date_from` carries it.
 - **`display_from`**, the first day the histories are cut from (see [Change Days](change-days.md)), is the requested
-  `date_from` or `computed_from`. `requested_date_from` stays as requested; the response's `range` starts on the later
+  `date_from` or `computed_from`. The response's `range` starts on the later
   of `display_from` and `computed_from`.
 
 **`last_day_without_observation()`** (`financial_math/lots/prices.py`) returns the last day whose

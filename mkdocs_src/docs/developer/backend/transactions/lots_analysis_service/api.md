@@ -79,7 +79,7 @@ in `methods[<method>]`, one block per method asked.
 | `asset_id` | The requested asset |
 | `target_currency` | The response currency |
 | `quote_base_quantity` | The asset's quote base quantity, for the frontend's price and WAC axis |
-| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same), requested and computed date bounds, `matching_methods`, `reward_allocation`, generation date |
+| `calculation_metadata` | Broker scope, selection (one for every method: the lots are the same), computed date bounds, `matching_methods` |
 | `range` | The days the histories cover |
 | `market_price_history`, `broker_wac_history`, `cumulative_wac_history` | The three replay-free analyses (`_REPLAY_FREE_ANALYSES`), kept with `FAILED` |
 
@@ -90,8 +90,12 @@ in `methods[<method>]`, one block per method asked.
 | `calculation_status` | `COMPLETE`, `DEGRADED` or `FAILED` for that method's replay; an empty but valid analysis is `COMPLETE` (see below) |
 | `data_quality` | The method's **complete** report: its replay's issues, its conversion gaps, and those of the common parts (price assumed at cost, the WAC lines' gaps, the market price's gaps). `stale_fx_pairs` covers every currency either method asked |
 | `lots`, `gantt_segments`, `custody_history`, `lot_events`, `value_history`, `return_history`, `price_history`, `performance_history`, `income_events` | The lot sections, as requested |
-| `economic_allocation_groups` | The three-level economic audit mapped from the engine; `None` unless `LOT_SUMMARY` is requested |
-| `asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes` | Amounts that belong to no eligible lot, kept at asset level |
+
+No client reads some fields, so the models keep them for the backend and mark them `exclude=True`: the answer leaves
+them out. In `calculation_metadata`, the requested date bounds, `reward_allocation` and the generation date. In a
+method's block, `economic_allocation_groups` (the three-level economic audit, with `LOT_SUMMARY`) and the orphan totals
+`asset_orphan_income` / `asset_orphan_fees` / `asset_orphan_taxes`. In the histories, the value history's `net_pnl` and
+the return history's `reference_price_source`.
 
 - A `COMPLETE` run becomes `DEGRADED` when a conversion is missing — in a WAC line or in any other figure of the
   method — or a WAC line misses a cost basis (see [FX Conversion](fx-conversion.md) and
