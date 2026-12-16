@@ -14,7 +14,8 @@
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
     for another page (`onpage`).
   - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
-    with a chart of one change (`chosenId`, `onchoose`) tints the row it shows, and a click on a row picks another. With
+    that shows one change (`chosenId`, `onchoose`: the lane and the chart of «Storia del dato») tints its row, and a click
+    on a row, or Enter on it (PF-D24), picks another. With
     `mapSteps` («Ultime variazioni»), a change of a distribution has «Mostra il grafico», and its chart opens under the row.
 
   Pattern: Svelte 5 Runes, DataTable, colour roles only.
@@ -74,7 +75,7 @@
         /** «Correggi» on a row (PF-M2); without it the menu has no such entry. */
         oncorrect?: (row: ProfileChange) => void;
         onpage: (page: number) => void;
-        /** The row the host's chart shows (87 B3), tinted; a click on a row hands it to `onchoose`. */
+        /** The row the host shows (87 B3, PF-T3), tinted; a click or Enter on a row hands it to `onchoose`. */
         chosenId?: number | null;
         onchoose?: (row: ProfileChange) => void;
         /** «Mostra il grafico» under a change of a distribution (87 B3, «Ultime variazioni»): the reader of its steps,
@@ -300,6 +301,7 @@
             {bulkActions}
             selectionPanel={true}
             onRowClick={onchoose}
+            focusableRows={!!onchoose}
             rowDetail={mapSteps ? {open: (row) => charted(row) && !!charts[row.id], content: chartUnder} : undefined}
             getRowClass={(row) => (row.id === chosenId ? 'profile-change-chosen' : '')}
             pager={total > 0 ? pager : undefined}
