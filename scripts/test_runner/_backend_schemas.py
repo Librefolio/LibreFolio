@@ -146,6 +146,14 @@ def schemas_asset_contract_fields(verbose: bool = False, test_names: list = None
     return run_command(cmd, "Asset contract fields tests", verbose=verbose)
 
 
+def schemas_excluded_fields_gate(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-7a-bis: no field leaves the wire while staying required, so every answer reads back what it writes."""
+    print_section("Schemas: Excluded Fields Gate (CF-7a-bis)")
+    print_info("Testing: every model of backend.app.schemas and of the routes (fields with exclude=True and no default)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_excluded_fields_gate.py", test_names)
+    return run_command(cmd, "Excluded fields gate", verbose=verbose)
+
+
 def schemas_transactions(verbose: bool = False, test_names: list = None) -> bool:
     """Test transaction Pydantic schemas."""
     print_section("Schemas: Transactions (TXCreateItem, TXReadItem, etc.)")
@@ -285,6 +293,15 @@ Tests for Pydantic/SQLModel schema validation:
         name="Admin Contract Fields",
         desc="CF-7b: 27 fields of the restore, onboarding, scheduler, email, price refresh, file preview and currency answers stay on the models and leave the answers; the panel's restore views keep the origin, revisions and confirmed_via; the failures in a row, the retry pauses, the sealed recipients and the link's expiry stay",
         # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "excluded-fields-gate",
+        schemas_excluded_fields_gate,
+        name="Excluded Fields Gate",
+        desc="CF-7a-bis: a field with exclude=True has a default, so model_validate(model_dump()) holds for every schema and route model; the exceptions list starts empty and each entry says why",
+        # PURE: walks the models and the app's routes in memory; no row, no server, no network.
         isolation="pure",
     )
     add_test(cat, "brokers", schemas_brokers, name="Broker Schemas", desc="BRCreateItem, BRReadItem")
