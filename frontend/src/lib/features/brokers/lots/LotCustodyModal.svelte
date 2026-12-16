@@ -11,7 +11,7 @@
     import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types';
     import {ArrowRightLeft, Info, Minus, Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -36,7 +36,8 @@
     type EventDetailItem = {
         label: string;
         value: string;
-        tone?: 'positive' | 'negative';
+        /** The figure whose sign colours the value; a row without one reads as plain text. */
+        signed?: number;
     };
 
     interface Props {
@@ -127,15 +128,11 @@
 
     function signedToneClass(value: number | null): string {
         if (value == null) return 'text-lf-primary';
-        if (value > 0) return SIGN_TEXT.portfolio.gain;
-        if (value < 0) return SIGN_TEXT.portfolio.loss;
-        return SIGN_TEXT.portfolio.zero;
+        return signTone(value, 'portfolio');
     }
 
-    function eventDetailToneClass(tone?: EventDetailItem['tone']): string {
-        if (tone === 'positive') return SIGN_TEXT.portfolio.gain;
-        if (tone === 'negative') return SIGN_TEXT.portfolio.loss;
-        return 'text-lf-primary';
+    function eventDetailToneClass(signed: number | undefined): string {
+        return signed === undefined ? 'text-lf-primary' : signTone(signed, 'portfolio');
     }
 
     /* colour: closest role, to review: open/transfer/close markers on success/info/warning tints; "other" stays categorical violet until the categorical roles exist */
@@ -213,10 +210,10 @@
                 items.push({label: $_('brokers.lots.modal.historyDetail.closePrice'), value: formatUnitPrice(closePrice)});
             }
             if (proceeds != null) {
-                items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), tone: proceeds >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), signed: proceeds});
             }
             if (realizedPnl != null) {
-                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), signed: realizedPnl});
             }
             return items;
         }
@@ -558,7 +555,7 @@
                                                 {#each detailItems as item}
                                                     <span class="inline-flex items-center gap-1 rounded-full bg-lf-panel px-2 py-1 text-[11px]">
                                                         <span class="uppercase tracking-wide text-lf-muted">{item.label}</span>
-                                                        <span class={`font-semibold tabular-nums ${eventDetailToneClass(item.tone)}`}>{item.value}</span>
+                                                        <span class={`font-semibold tabular-nums ${eventDetailToneClass(item.signed)}`}>{item.value}</span>
                                                     </span>
                                                 {/each}
                                             </div>

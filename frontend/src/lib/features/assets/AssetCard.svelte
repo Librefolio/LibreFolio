@@ -26,7 +26,7 @@
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
@@ -262,13 +262,13 @@
             <span class="text-xs text-lf-muted emoji-flag">{currencyFlag(asset.currency)}</span>
             <span class="text-xs text-lf-muted">{asset.currency}</span>
             {#if cardViewMode === 'absolute' && deltaAbs !== null}
-                <span class="text-sm font-medium {deltaAbs >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="absolute">
+                <span class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute">
                     {deltaAbs >= 0 ? '▲' : '▼'}
                     {formatPrice(deltaAbs, {signed: true})}
                     {asset.currency}
                 </span>
             {:else if deltaPercent !== null}
-                <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="percentage">
+                <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage">
                     {deltaPercent >= 0 ? '▲' : '▼'}
                     {formatPercent(Number(deltaPercent))}
                 </span>
