@@ -5,10 +5,11 @@ from __future__ import annotations
 from typing import Optional, Set
 
 from fastapi import HTTPException
-from sqlalchemy import and_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import BrokerUserAccess, UserRole
+from backend.app.services.brokers.access import broker_role
 
 
 class TransactionAccessMixin:
@@ -25,17 +26,7 @@ class TransactionAccessMixin:
 
     async def _check_broker_access(self, broker_id: int, user_id: int, min_role: UserRole = UserRole.VIEWER) -> Optional[UserRole]:
         """Return the user's role (≥ min_role) or None if access is denied."""
-        stmt = select(BrokerUserAccess).where(and_(BrokerUserAccess.broker_id == broker_id, BrokerUserAccess.user_id == user_id))
-        result = await self.session.execute(stmt)
-        access = result.scalar_one_or_none()
-
-        if not access:
-            return None
-
-        role_order = {UserRole.OWNER: 3, UserRole.EDITOR: 2, UserRole.VIEWER: 1}
-        if role_order.get(access.role, 0) >= role_order.get(min_role, 0):
-            return access.role
-        return None
+        return await broker_role(self.session, broker_id, user_id, min_role)
 
     async def _check_broker_access_or_raise(self, broker_id: int, user_id: int, min_role: UserRole = UserRole.EDITOR) -> UserRole:
         """Enforce broker access at batch boundary; raise HTTPException(403) on miss."""
