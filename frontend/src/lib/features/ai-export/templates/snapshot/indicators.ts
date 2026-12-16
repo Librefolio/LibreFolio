@@ -207,8 +207,10 @@ export function renderIndicators(
     );
     const unlistedInstances = compactUnlistedIds(payload.compact_unlisted_instance_ids);
     if (unlistedInstances) {
+        // EX-S1, follow-up of S3: a portfolio's or a broker's coverage has one row per asset, not each instance's status
+        const coverageHint = componentId === 'portfolio.technical_indicators' || componentId === 'broker.technical_indicators' ? "technical_coverage gives each asset's coverage over all the requested instances, not instance by instance" : 'read the status in technical_coverage';
         blocks.push(
-            `compact_signal_set=reduced at Compact detail; signal instances not listed in this component: ${unlistedInstances}; indicator_entity_status covers the listed instances only; for the instances not listed, read the status in technical_coverage; their events are not listed either; use Standard or Full for all of them`,
+            `compact_signal_set=reduced at Compact detail; signal instances not listed in this component: ${unlistedInstances}; indicator_entity_status covers the listed instances only; for the instances not listed, ${coverageHint}; their events are not listed either; use Standard or Full for all of them`,
         );
     }
     if (payload.covered_asset_count !== undefined) {
