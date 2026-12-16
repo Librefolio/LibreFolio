@@ -7,6 +7,7 @@ import dataclasses
 from datetime import date as date_type
 
 from backend.app.schemas.portfolio.allocation import PortfolioAllocationQuery, PortfolioAllocationResponse
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.portfolio.allocation_view import (
     BUCKETS_BY_DIMENSION,
     EXCLUDABLE_BUCKETS,
@@ -30,7 +31,7 @@ class PortfolioAllocationMixin:
         report's).
         """
         today = date_type.today()
-        base_currency = query.target_currency or await self._get_base_currency(user_id)
+        base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
         date_from = query.date_range.resolved_start() if query.date_range else None
         date_to = query.date_range.resolved_end() if query.date_range else None
         if date_to is not None:
