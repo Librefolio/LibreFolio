@@ -58,7 +58,8 @@ backend/app/services/financial_math/
 │                            clipped (points_between), the steps of a list of change rows
 │                            (steps_from_rows, Decimals compared with their exponent)
 ├── yield_on_cost.py         Yield on Cost of holdings, replayed from the transaction ledger
-├── weights.py               a sum of parts that may be unknown (none if one is), a share of a total
+├── weights.py               a sum of parts that may be unknown (none if one is), the sum of the known
+│                            ones (sum_of_known: a group of holdings as the NAV counts it), a share of a total
 │                            (none on a total ≤ 0), allocation slices (none on a sum ≤ 0) and their
 │                            sums by group (amounts_by_group), gross weights, concentration (largest
 │                            weight, HHI), N_eff, the largest deviation from targets
@@ -134,7 +135,7 @@ backend/app/services/financial_math/
     │                        lot_change_days, through the top-level with_next_days), a lazy calendar
     │                        (DayRange) and the series as steps (history_steps)
     ├── summary.py           a lot's figures: the cost of its open quantity, value and P&L by direction,
-    │                        the lot summary
+    │                        the lot summary, its value per unit with all its P&L (the bubble's height)
     ├── scope_boundary.py    transfer legs whose partner sits outside the scope, read at its edge: in at
     │                        their cost, out at market
     ├── ownership.py         the replay at the owner's share of each broker: each piece at the share of

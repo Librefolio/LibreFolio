@@ -143,6 +143,10 @@ class LotSummarySchema(StrictModel):
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot, target_currency (positive magnitude); None when a TAX pool reaching the lot cannot be valued in target_currency.")
     net_total_pnl: Optional[SafeDecimal] = Field(None, description="total_pnl - allocated_fees - allocated_taxes, in target_currency.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="net_total_pnl / opening_value, when opening_value > 0.")
+    total_unit_value: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's value per unit with all its P&L: opening_unit_price × (1 + total_return), i.e. (original_cost + total_pnl) / original_quantity, per single unit in target_currency like opening_unit_price — the height of the lot's bubble on the price chart. None when either is unknown.",
+    )
     net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="AVAILABLE when net metrics are reliable; UNAVAILABLE when the lot belongs to a degraded economic pool.")
 
     @field_validator("currency")
