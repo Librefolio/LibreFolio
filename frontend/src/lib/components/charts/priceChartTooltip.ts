@@ -78,23 +78,48 @@ export interface EventMarkerTooltipView {
     t: PriceTooltipTranslate;
 }
 
-/** The tooltip header, tagged with the ISO days it stands for (`data-tooltip-from` / `data-tooltip-to`, read by the specs: the text is translated). */
-export function buildTooltipHeader(date: string, currentResolution: ChartResolution, t: PriceTooltipTranslate, bucketInfo?: BucketInfo): string {
+/** What the header of a tooltip stands for: the ISO days, its title and, for a month, the day its value is of. */
+export function describeTooltipPeriod(date: string, currentResolution: ChartResolution, t: PriceTooltipTranslate, bucketInfo?: BucketInfo): {span: string; title: string; note: string | null} {
     const asDay = (value: string): string => (/^\d+$/.test(value) ? dayOfAxisValue(Number(value)) : value.slice(0, 10));
+    // `data-tooltip-from` / `data-tooltip-to`: read by the specs, since the text is translated.
+    const spanOf = (from: string, to: string): string => `data-tooltip-from="${from}" data-tooltip-to="${to}"`;
     if (currentResolution === 'daily') {
         const day = asDay(date);
-        return `<strong data-tooltip-from="${day}" data-tooltip-to="${day}">${formatDayWithWeekday(date)}</strong>`;
+        return {span: spanOf(day, day), title: formatDayWithWeekday(date), note: null};
     }
 
     // The point stands for its bucket up to its own day, the last one with data: the period still running ends there.
     const info = bucketSpanUpTo(date, bucketInfo ?? {bucketStart: date, bucketEnd: date});
-    const span = `data-tooltip-from="${info.bucketStart}" data-tooltip-to="${info.bucketEnd}"`;
+    const span = spanOf(info.bucketStart, info.bucketEnd);
 
     if (currentResolution === 'weekly') {
-        return `<strong ${span}>${t('chart.tooltip.weekRange', {values: {start: formatDay(info.bucketStart), end: formatDay(info.bucketEnd)}})}</strong>`;
+        return {span, title: t('chart.tooltip.weekRange', {values: {start: formatDay(info.bucketStart), end: formatDay(info.bucketEnd)}}), note: null};
     }
 
-    return `<strong ${span}>${t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(info.bucketEnd)}})}</strong><br/><span style="font-size:11px;opacity:0.8">${t('chart.tooltip.valueAt', {values: {date: formatDay(info.bucketEnd)}})}</span>`;
+    return {span, title: t('chart.tooltip.monthLabel', {values: {month: formatMonthLabel(info.bucketEnd)}}), note: t('chart.tooltip.valueAt', {values: {date: formatDay(info.bucketEnd)}})};
+}
+
+/** The tooltip header of the line charts. */
+export function buildTooltipHeader(date: string, currentResolution: ChartResolution, t: PriceTooltipTranslate, bucketInfo?: BucketInfo): string {
+    const {span, title, note} = describeTooltipPeriod(date, currentResolution, t, bucketInfo);
+    return `<strong ${span}>${title}</strong>` + (note === null ? '' : `<br/><span style="font-size:11px;opacity:0.8">${note}</span>`);
+}
+
+/** What the rows of an axis tooltip need to know of the overlays: the helper series of the bands, which have no row, and each signal's axis with its name. */
+export function overlayTooltipIndex(signals: ReadonlyArray<{label: string; seriesType?: string; yAxisIndex?: number; axisLabel?: string}>): {bandHelperNames: Set<string>; signalAxisMap: Map<string, number>; signalAxisLabelMap: Map<number, string>} {
+    const bandHelperNames = new Set<string>();
+    const signalAxisMap = new Map<string, number>();
+    const signalAxisLabelMap = new Map<number, string>();
+    for (const sig of signals) {
+        if ((sig.seriesType ?? 'line') === 'band') {
+            bandHelperNames.add(`${sig.label} Lower`);
+            bandHelperNames.add(`${sig.label} Band`);
+        }
+        const axisIndex = sig.yAxisIndex ?? 0;
+        signalAxisMap.set(sig.label, axisIndex);
+        if (axisIndex > 0 && !signalAxisLabelMap.has(axisIndex)) signalAxisLabelMap.set(axisIndex, sig.axisLabel ?? `AXIS ${axisIndex}`);
+    }
+    return {bandHelperNames, signalAxisMap, signalAxisLabelMap};
 }
 
 const ASIDE_STYLE = 'font-size:10px;opacity:0.7';
@@ -235,22 +260,7 @@ export function buildAxisTooltip(params: any, view: PriceAxisTooltipView): strin
     if (!items.length) return '';
     const date = String(items[0].axisValue || items[0].name || '');
     let html = buildTooltipHeader(date, activeResolution, t, bucketInfoByDate.get(date));
-    const bandHelperNames = new Set<string>();
-    for (const sig of resolvedOverlaySignals) {
-        if ((sig.seriesType ?? 'line') === 'band') {
-            bandHelperNames.add(`${sig.label} Lower`);
-            bandHelperNames.add(`${sig.label} Band`);
-        }
-    }
-    const signalAxisMap = new Map<string, number>();
-    const signalAxisLabelMap = new Map<number, string>();
-    for (const sig of resolvedOverlaySignals) {
-        const axisIndex = sig.yAxisIndex ?? 0;
-        signalAxisMap.set(sig.label, axisIndex);
-        if (axisIndex > 0 && !signalAxisLabelMap.has(axisIndex)) {
-            signalAxisLabelMap.set(axisIndex, sig.axisLabel ?? `AXIS ${axisIndex}`);
-        }
-    }
+    const {bandHelperNames, signalAxisMap, signalAxisLabelMap} = overlayTooltipIndex(resolvedOverlaySignals);
     const shownNames = new Set<string>();
     const firstValue = resolvedLineData.find((point) => !point.missing)?.value ?? null;
     const conversionActive = hasOriginalValues && displayCurrencyProp && displayCurrencyFlag;

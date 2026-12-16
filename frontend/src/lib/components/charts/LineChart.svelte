@@ -15,13 +15,13 @@
   Used by: PriceChartCompact, PriceChartFull (line mode)
 -->
 <script lang="ts">
+    import {buildTooltipHeader, overlayTooltipIndex} from './priceChartTooltip';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
     import * as echarts from 'echarts';
     import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
     import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {attachChartReady} from '$lib/utils/chartReady';
-    import {dayOfAxisValue} from '$lib/utils/stepSeries';
     import {t} from '$lib/i18n';
     import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
@@ -37,7 +37,7 @@
     import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {chartNeutrals, PRICE_SERIES} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
@@ -780,29 +780,9 @@
                           const items = Array.isArray(params) ? params : [params];
                           if (!items.length) return '';
                           const date = items[0].axisValue || items[0].name;
-                          // `data-tooltip-from` / `data-tooltip-to`: the ISO day the header stands for, which the specs read (the text is translated)
-                          const shownDay = /^\d+$/.test(String(date)) ? dayOfAxisValue(Number(date)) : String(date).slice(0, 10);
-                          let html = `<strong data-tooltip-from="${shownDay}" data-tooltip-to="${shownDay}">${formatDayWithWeekday(String(date))}</strong>`;
+                          let html = buildTooltipHeader(String(date), 'daily', $t);
 
-                          // Build a set of band helper series names to skip in tooltip
-                          const bandHelperNames = new Set<string>();
-                          for (const sig of activeOverlaySignals) {
-                              if ((sig.seriesType ?? 'line') === 'band') {
-                                  bandHelperNames.add(`${sig.label} Lower`);
-                                  bandHelperNames.add(`${sig.label} Band`);
-                              }
-                          }
-
-                          // Build yAxisIndex lookup for overlay signals by name
-                          const signalAxisMap = new Map<string, number>();
-                          const signalAxisLabelMap = new Map<number, string>();
-                          for (const sig of activeOverlaySignals) {
-                              const axisIndex = sig.yAxisIndex ?? 0;
-                              signalAxisMap.set(sig.label, axisIndex);
-                              if (axisIndex > 0 && !signalAxisLabelMap.has(axisIndex)) {
-                                  signalAxisLabelMap.set(axisIndex, sig.axisLabel ?? `AXIS ${axisIndex}`);
-                              }
-                          }
+                          const {bandHelperNames, signalAxisMap, signalAxisLabelMap} = overlayTooltipIndex(activeOverlaySignals);
 
                           // Track already-shown series names to deduplicate segmented baseline entries
                           const shownNames = new Set<string>();
