@@ -1136,6 +1136,10 @@ class RiskAssetSetComparisonOutput(StrictModel):
     # The reference's own Sharpe and Sortino, on the same returns and factor as the two above.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskAssetSetComparisonItem]
 
     @model_validator(mode="after")
