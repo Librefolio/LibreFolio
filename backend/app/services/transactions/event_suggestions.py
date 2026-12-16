@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
-from typing import List, Optional
+from collections import defaultdict
+from datetime import date as date_type
+from decimal import Decimal
+from typing import List, Optional, Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.models import AssetEvent, AssetEventType, BrokerUserAccess, Transaction, TransactionType, UserRole
-from backend.app.schemas.transactions.event_suggest import TXEventReconciliationItem, TXEventSuggestCandidate, TXEventSuggestRequestItem, TXEventSuggestResultItem
+from backend.app.db.models import Asset, AssetEvent, AssetEventType, BrokerUserAccess, Transaction, TransactionType, UserRole
+from backend.app.schemas.transactions.event_suggest import (
+    TXEventReconciliationItem,
+    TXEventSuggestCandidate,
+    TXEventSuggestRequestItem,
+    TXEventSuggestResultItem,
+    TXEventValueBasisItem,
+    TXEventValueBasisRequestItem,
+)
 from backend.app.schemas.transactions.type_metadata import event_compatible, event_compatible_types
+from backend.app.services.financial_math.holding_window import quantity_at_start_of, quantity_moves
+from backend.app.services.financial_math.splits import split_linked_ids
+from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 
 
 class TransactionEventSuggestionsMixin:
@@ -122,6 +135,8 @@ class TransactionEventSuggestionsMixin:
         suggested = await self.suggest_events_bulk([TXEventSuggestRequestItem(asset_id=key[0], date=key[1], type=key[2]) for key in keys])
         candidates_by_key = {key: result.candidates for key, result in zip(keys, suggested, strict=True)}
 
+        basis = await self._value_basis([(tx.broker_id, tx.asset_id, tx.date) for tx in rows])
+
         items: List[TXEventReconciliationItem] = []
         for tx in rows:
             candidates = candidates_by_key[(tx.asset_id, tx.date, tx.type)]
@@ -138,6 +153,41 @@ class TransactionEventSuggestionsMixin:
                     amount=tx.amount,
                     currency=tx.currency,
                     quantity=tx.quantity,
+                    held_quantity=basis[(tx.broker_id, tx.asset_id, tx.date)][0],
+                    quote_base_quantity=basis[(tx.broker_id, tx.asset_id, tx.date)][1],
                 )
             )
         return items
+
+    # =========================================================================
+    # EVENT VALUE BASIS (PF-E1)
+    # =========================================================================
+
+    async def event_value_basis(self, user_id: int, requests: Sequence[TXEventValueBasisRequestItem]) -> List[TXEventValueBasisItem]:
+        """The quantity held at the start of a day and the quote base, for each (broker, asset, day) asked, on the brokers the caller can see.
+
+        What the transaction form needs to propose the value of a new dividend or interest event before its transaction exists
+        (PF-D49): the form divides the income by ``held_quantity`` and multiplies by ``quote_base_quantity``. A request on a
+        broker the caller cannot see is left out of the answer. Nothing is written.
+        """
+        visible = await self._get_accessible_broker_ids(user_id)
+        keys = list(dict.fromkeys((item.broker_id, item.asset_id, item.date) for item in requests if item.broker_id in visible))
+        basis = await self._value_basis(keys)
+        return [TXEventValueBasisItem(broker_id=broker_id, asset_id=asset_id, date=day, held_quantity=basis[(broker_id, asset_id, day)][0], quote_base_quantity=basis[(broker_id, asset_id, day)][1]) for broker_id, asset_id, day in keys]
+
+    async def _value_basis(self, keys: Sequence[tuple[int, int, date_type]]) -> dict[tuple[int, int, date_type], tuple[Decimal, int]]:
+        """For each (broker, asset, day): the quantity held at that broker at the start of the day (PF-D50, the whole of it, no
+        owner's share) and the asset's normalized quote base. One read of the movements of the brokers and assets involved, and one
+        of the assets, whatever the number of keys."""
+        if not keys:
+            return {}
+        broker_ids = sorted({key[0] for key in keys})
+        asset_ids = sorted({key[1] for key in keys})
+        rows = (await self.session.execute(select(Transaction).where(Transaction.broker_id.in_(broker_ids), Transaction.asset_id.in_(asset_ids), Transaction.quantity.is_not(None)))).scalars().all()
+        split_ids = await split_linked_ids(self.session, rows)
+        by_position: dict[tuple[int, int], list[Transaction]] = defaultdict(list)
+        for tx in rows:
+            by_position[(tx.broker_id, tx.asset_id)].append(tx)
+        moves = {position: quantity_moves(txs, split_ids) for position, txs in by_position.items()}
+        bases = dict((await self.session.execute(select(Asset.id, Asset.quote_base_quantity).where(Asset.id.in_(asset_ids)))).tuples().all())
+        return {(broker_id, asset_id, day): (quantity_at_start_of(moves.get((broker_id, asset_id), ()), day), normalize_quote_base_quantity(bases.get(asset_id))) for broker_id, asset_id, day in keys}
