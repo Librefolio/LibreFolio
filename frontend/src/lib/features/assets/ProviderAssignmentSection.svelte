@@ -10,6 +10,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
@@ -189,8 +190,7 @@
         const backend = (kind === 'label' ? field.label : field.description) ?? '';
         const code = selectedProvider?.code;
         if (!code) return backend;
-        const translated = $t(`assets.providerParams.${code}.${kind}.${field.key}`);
-        return translated !== `assets.providerParams.${code}.${kind}.${field.key}` ? translated : backend;
+        return translateOr($t, `assets.providerParams.${code}.${kind}.${field.key}`, backend);
     }
 
     // =========================================================================
