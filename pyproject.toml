@@ -146,6 +146,8 @@ ignore_decorators = [
     # SQLAlchemy ORM/event hooks
     "@event.listens_for",
     "@hybrid_property",
+    # SQLAlchemy compiler extension: a type's DDL, called by the compiler
+    "@compiles",
     # LibreFolio provider auto-discovery registries
     "@register_provider",
     "@register_plugin",
