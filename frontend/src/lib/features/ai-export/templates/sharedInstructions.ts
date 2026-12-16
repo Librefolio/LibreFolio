@@ -276,7 +276,7 @@ const REBALANCING_RULES = [
     'Give a bottom line: say plainly which course looks most reasonable under the stated assumptions, why, and what would change it. It is a reasoned opinion for the user to weigh, not an order; the decision stays with the user.',
 ] as const;
 
-/** The market, position and FX analyses in the new shape: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
+/** The broker, market, position and FX analyses in the new shape: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
 const FX_PAIR_ANALYSIS_TASK =
     'Explain what this exchange rate has done, what state it is in now and what moves it. The default questions, in this order:\n\n1. What has the rate done? Over the periods in the data, always as units of the quote currency per one unit of the base currency.\n2. What state is it in now? Trend, volatility, dated changes of state.\n3. What moves it? Central banks and official data, with dated sources.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.';
 
@@ -314,6 +314,20 @@ const MARKET_ANALYSIS_RULES = [
     'Give a bottom line: in one or two sentences, the state the holding is in and the one fact that would change that reading.',
 ] as const;
 
+const BROKER_REVIEW_TASK =
+    "Give the user a clear picture of this broker: what is in it, how it went, what it costs, and whether anything deserves attention. The default questions, in this order:\n\n1. What is in this broker and how did it do? Holdings, cash and the period's result; compare it with the whole portfolio only where the supplied data supports the comparison.\n2. What does it cost? Fees, taxes and currency conversions recorded in the period, set against what is held there and against what was traded.\n3. Is there anything to look at? Concentration, idle cash, holdings at a large gain or loss, missing or stale data.\n\nIf a User Question is present at the end of this message, answer that question first and use the default questions only as far as they serve it.";
+
+const BROKER_REVIEW_RULES = [
+    'One broker: this export covers this broker only. Keep its result distinct from the whole portfolio, and compare the two only where the data gives both figures.',
+    "Result: keep the period's result apart from new money. Deposits, withdrawals and transfers are flows, not gains; use the reconciliation the data gives to say how much of the change in value is result and how much is flow.",
+    'Costs: use the cost ratios the data gives (fees against the average value held and against the amount traded). Call a cost high or low only against a reference you name: another period of this broker, or a fee you looked up on the web in this chat, with its date. Without one, give the figure and say that you have no reference.',
+    "Idle cash: name cash as idle only when it has stayed large against what is held for most of the period; say what it is in the broker's currencies, and do not assume what it is for.",
+    'Lots: the lot summary gives each holding\'s realized and unrealized result for two matchings side by side, first in first out (FIFO) and last in first out (LIFO); "=" marks a figure equal in both. They are economic results, not taxable ones. When the two differ on a figure your answer uses, give both, say that which one counts for tax depends on the user\'s country and regime, and ask for it if the conversation does not say. This export has no individual lot rows: speak of holdings, not of lots.',
+    "Market context: the per-holding trend, momentum and drawdown are background for question 3, not a market analysis: mention a holding's state only where it changes what the user should look at.",
+    'Drawdown is how far a value fell from its peak in the past: it is not a volatility measure or a risk metric, and it does not say what comes next.',
+    'Give a bottom line: say plainly what, if anything, deserves attention first and why. When nothing does, say so in one line.',
+] as const;
+
 export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId, AiExportAnalysisInstructionTemplate>> = {
     'portfolio.pac_planning': defineTaskInstruction('portfolio.pac_planning', PAC_PLANNING_TASK, PAC_PLANNING_RULES),
     'portfolio.rebalancing': defineTaskInstruction('portfolio.rebalancing', REBALANCING_TASK, REBALANCING_RULES),
@@ -321,12 +335,7 @@ export const AI_EXPORT_ANALYSIS_INSTRUCTIONS: Readonly<Record<AiExportAnalysisId
     'portfolio.fiscal_lots': defineTaskInstruction('portfolio.fiscal_lots', PORTFOLIO_FISCAL_LOTS_TASK, PORTFOLIO_FISCAL_LOTS_RULES),
     'portfolio.protection_strategies': defineTaskInstruction('portfolio.protection_strategies', PROTECTION_STRATEGIES_TASK, PROTECTION_STRATEGIES_RULES),
     'portfolio.market_regime': defineTaskInstruction('portfolio.market_regime', MARKET_REGIME_TASK, MARKET_REGIME_RULES),
-    'broker.review': defineAnalysisInstruction('broker.review', 'Provide a neutral review of the selected broker scope using holdings, cash, performance, costs, concentration, FIFO, and market context.', [
-        'Use the selected broker holdings, cash, allocation and concentration, performance, flows, income, recorded costs, economic FIFO summary, compact per-Asset market context, and coverage to review the broker scope; mention only what changes the answer.',
-        'Keep broker-scoped results distinct from the whole portfolio. Make a whole-portfolio comparison only when the supplied data supports it.',
-        'Distinguish measured facts, user constraints, data-quality limits, and any conditional considerations.',
-        'If you introduce future alternatives, apply the shared Scenario Thesis rule; otherwise keep the review descriptive.',
-    ]),
+    'broker.review': defineTaskInstruction('broker.review', BROKER_REVIEW_TASK, BROKER_REVIEW_RULES),
     'broker.performance_market_drivers': defineTaskInstruction('broker.performance_market_drivers', BROKER_MARKET_DRIVER_TASK, BROKER_MARKET_DRIVER_RULES),
     'broker.fiscal_lots': defineTaskInstruction('broker.fiscal_lots', BROKER_FISCAL_LOTS_TASK, BROKER_FISCAL_LOTS_RULES),
     'asset.position_review': defineAnalysisInstruction('asset.position_review', 'Review the current position in the selected Asset across the accessible broker scope.', [

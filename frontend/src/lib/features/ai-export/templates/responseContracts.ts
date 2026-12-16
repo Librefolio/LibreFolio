@@ -58,7 +58,7 @@ const PAC_PLANNING_FOLLOW_UPS = "Usual follow-ups for this analysis: each altern
 /** The rebalancing's usual follow-ups (78 L4b): version 2 of `78_aiExportPrompts/bozze-AIX.md` §4 ter, copied as written. */
 const REBALANCING_FOLLOW_UPS = 'Usual follow-ups for this analysis: each way of closing the gap in detail; what a sale would realise, position by position, and its tax side; how long new contributions alone would take; what the holdings without a market price limit; the detail of one holding.';
 
-/** The usual follow-ups of the market, position and FX analyses: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
+/** The usual follow-ups of the broker, market, position and FX analyses: `05_aiExport/bozze-EX.md` (release 1.5), copied as written. */
 const FX_PAIR_ANALYSIS_FOLLOW_UPS = 'Usual follow-ups for this analysis: one period in detail; the central-bank calendar ahead, with dates; one indicator and how it is computed; the drivers source by source; how this rate affects my holdings (with the exposure data LibreFolio can add).';
 
 const FX_EXPOSURE_IMPACT_FOLLOW_UPS =
@@ -66,6 +66,9 @@ const FX_EXPOSURE_IMPACT_FOLLOW_UPS =
 
 const MARKET_ANALYSIS_FOLLOW_UPS =
     'Usual follow-ups for this analysis: one period in detail; one indicator and how it is computed; the news of one move, source by source; the fall from the peak and its recovery; how this holding compares with an index (a public figure to look up); what this means for my position (with the position data LibreFolio can add).';
+
+const BROKER_REVIEW_FOLLOW_UPS =
+    'Usual follow-ups for this analysis: the detail of one holding; the costs of the period item by item; how this broker compares with the rest of the portfolio; the realized result of the period, holding by holding; what the idle cash could do; the market state of the holdings one by one.';
 
 const facts = section('Key Facts', 'Cite only the supplied facts your conclusions rely on, briefly, with their units, currencies, signs, dates, periods, scope, coverage, and data-quality limits where they matter. Do not restate or summarize the rest of the Snapshot Data.');
 const evidence = section('Evidence and Interpretation', 'Connect conclusions to supplied evidence. Separate observation, calculation, interpretation, assumption, and uncertainty; never invent missing evidence.');
@@ -97,15 +100,7 @@ export const AI_EXPORT_RESPONSE_CONTRACTS: Readonly<Record<AiExportAnalysisId, A
     'portfolio.fiscal_lots': followUps('portfolio.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
     'portfolio.protection_strategies': followUps('portfolio.protection_strategies', PROTECTION_STRATEGIES_FOLLOW_UPS),
     'portfolio.market_regime': followUps('portfolio.market_regime', MARKET_REGIME_FOLLOW_UPS),
-    'broker.review': contract('broker.review', [
-        facts,
-        section('Holdings, Cash, and Concentration', 'Describe only the selected broker scope. Separate position, asset type, sector, geography, currency, and cash dimensions and disclose coverage gaps.'),
-        section('Performance, Flows, Income, and Costs', 'Keep performance methodologies, external flows, income, fees, taxes, ratios, and reconciliation distinct.'),
-        section('Economic FIFO and Market Context', 'Present FIFO as economic evidence and compact per-Asset market context as secondary historical evidence. Do not infer full histories or legal tax treatment.'),
-        evidence,
-        drawdownContext,
-        limits,
-    ]),
+    'broker.review': followUps('broker.review', BROKER_REVIEW_FOLLOW_UPS),
     'broker.performance_market_drivers': followUps('broker.performance_market_drivers', PERFORMANCE_MARKET_DRIVER_FOLLOW_UPS),
     'broker.fiscal_lots': followUps('broker.fiscal_lots', FISCAL_LOTS_FOLLOW_UPS),
     'asset.position_review': contract('asset.position_review', [
