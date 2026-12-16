@@ -45,6 +45,11 @@ from backend.app.services.signals.registry import SignalPluginRegistry
 from backend.app.services.signals.service import SignalService
 
 
+def _facts(model) -> dict:
+    """Every field of the model as the process holds it, the ones that left the wire (CF-7a) included."""
+    return {name: getattr(model, name) for name in type(model).model_fields}
+
+
 def _dates(count: int) -> list[date]:
     start = date(2026, 1, 1)
     return [start + timedelta(days=offset) for offset in range(count)]
@@ -995,7 +1000,7 @@ def test_calendar_window_requests_exact_pre_visible_calendar_day_warmup(
 
     requirement = CalendarRollingReturnPlugin.warmup_requirement(params, context)
 
-    assert requirement.model_dump(mode="python") == {
+    assert _facts(requirement) == {
         "minimum_points": 1,
         "stabilization_points": window_days - 1,
         "total_points": window_days,
@@ -1031,7 +1036,7 @@ async def test_one_day_calendar_window_uses_pre_range_reference_and_warmup():
     assert result.normalized_params == {"window_days": 1}
     assert result.availability.reason_code is None
     assert result.availability.required_points == 1
-    assert result.warmup.requirement.model_dump(mode="python") == {
+    assert _facts(result.warmup.requirement) == {
         "minimum_points": 1,
         "stabilization_points": 0,
         "total_points": 1,
@@ -1098,7 +1103,7 @@ async def test_calendar_window_beyond_date_domain_is_typed_unavailable():
 
     requirement = CalendarRollingReturnPlugin.warmup_requirement(params, context)
 
-    assert requirement.model_dump(mode="python") == {
+    assert _facts(requirement) == {
         "minimum_points": 1,
         "stabilization_points": huge_window - 1,
         "total_points": huge_window,
@@ -1263,7 +1268,7 @@ async def test_visible_range_without_enough_calendar_history_is_unavailable():
     params = CalendarRollingReturnPlugin.validate_params({"window_days": window_days})
 
     requirement = CalendarRollingReturnPlugin.warmup_requirement(params, context)
-    assert requirement.model_dump(mode="python") == {
+    assert _facts(requirement) == {
         "minimum_points": 1,
         "stabilization_points": window_days - 1,
         "total_points": window_days,
@@ -1471,11 +1476,9 @@ async def test_partial_and_unavailable_calendar_siblings_do_not_change_a_prepare
     partial_calendar = next(result for result in mixed if result.instance_id == "calendar-partial")
     unavailable_calendar = next(result for result in mixed if result.instance_id == "calendar-unavailable")
 
-    solo_payload = solo_prepared.model_dump(mode="json")
-    mixed_payload = mixed_prepared.model_dump(mode="json")
-    solo_payload["risk_metadata"]["computed_at"] = "<runtime>"
-    mixed_payload["risk_metadata"]["computed_at"] = "<runtime>"
-    assert mixed_payload == solo_payload
+    assert mixed_prepared.model_dump(mode="json") == solo_prepared.model_dump(mode="json")
+    # CF-7a: the risk metadata stays in the process; compared there, the runtime timestamp aside.
+    assert mixed_prepared.risk_metadata.model_dump(mode="json", exclude={"computed_at"}) == solo_prepared.risk_metadata.model_dump(mode="json", exclude={"computed_at"})
     assert mixed_prepared.status == SignalStatus.OK
     prepared_series = next(item for item in mixed_prepared.series if item.key == "rolling_volatility")
     # Two daily returns, 258/257 - 1 and 259/258 - 1, annualized on the 365-day factor of a daily calendar.
