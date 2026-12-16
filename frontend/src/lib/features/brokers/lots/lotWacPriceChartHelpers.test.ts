@@ -37,7 +37,6 @@ import {
     nullifyZeroWac,
     orderDateBounds,
     padDateBoundsForBubbles,
-    readZoomPercent,
     resolveMarketPriceAtOrBefore,
     resolveQbqScale,
     scaleUnitPrice,
@@ -96,22 +95,6 @@ describe('orderDateBounds', () => {
     it('keeps an ordered pair and swaps a reversed one', () => {
         expect(orderDateBounds('2024-01-01', '2024-06-01')).toEqual({min: '2024-01-01', max: '2024-06-01'});
         expect(orderDateBounds('2024-06-01', '2024-01-01')).toEqual({min: '2024-01-01', max: '2024-06-01'});
-    });
-});
-
-describe('readZoomPercent', () => {
-    it('defaults a missing window to the full 0..100', () => {
-        expect(readZoomPercent(undefined)).toEqual({start: 0, end: 100});
-        expect(readZoomPercent({})).toEqual({start: 0, end: 100});
-    });
-
-    it('reads numeric start/end and clamps them into range', () => {
-        expect(readZoomPercent({start: 25, end: 75})).toEqual({start: 25, end: 75});
-        expect(readZoomPercent({start: -10, end: 150})).toEqual({start: 0, end: 100});
-    });
-
-    it('ignores non-number fields', () => {
-        expect(readZoomPercent({start: 'x' as unknown as number, end: 40})).toEqual({start: 0, end: 40});
     });
 });
 

@@ -22,7 +22,7 @@
 
 import {safeDecimal, safeString} from '$lib/types';
 import {finiteNumber} from '$lib/utils/core/finiteNumber';
-import {mapDateToBucket, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
+import {mapDateToBucket, type ChartResolution, countDateBuckets} from '$lib/components/charts/timeSeriesAggregation';
 import {normalizeZero, formatAxisNumber, addOrNull} from './lotChartShared';
 import {maskCurrencyParts, maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -503,18 +503,7 @@ export function buildBucketInfos(sourceDates: ReadonlyArray<string>, resolution:
  * bucket-end counts; dates outside the window are ignored.
  */
 export function computeBucketCounts(sourceDates: ReadonlyArray<string>, startDate: string, endDate: string): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
-    let dailyCount = 0;
-    const weekly = new Set<string>();
-    const monthly = new Set<string>();
-
-    for (const date of sourceDates) {
-        if (date < startDate || date > endDate) continue;
-        dailyCount += 1;
-        weekly.add(mapDateToBucket(date, 'weekly').bucketEnd);
-        monthly.add(mapDateToBucket(date, 'monthly').bucketEnd);
-    }
-
-    return {dailyCount, weeklyCount: weekly.size, monthlyCount: monthly.size};
+    return countDateBuckets(sourceDates, {startDate, endDate});
 }
 
 /**

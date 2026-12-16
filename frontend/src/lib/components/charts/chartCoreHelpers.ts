@@ -451,6 +451,35 @@ export function getChartZoomWindow(chart: ECharts): {start: number; end: number}
     return {start: dz.start ?? 0, end: dz.end ?? 100};
 }
 
+/** A dataZoom window expressed as start/end percentages of the axis. */
+export interface ZoomPercent {
+    start: number;
+    end: number;
+}
+
+/**
+ * Read a raw dataZoom `{start, end}` (whatever ECharts stored) into a clean
+ * percentage window: a non-number start defaults to 0, a non-number end to 100,
+ * and both are clamped into `[0, 100]`.
+ */
+export function readZoomPercent(zoom: {start?: unknown; end?: unknown} | null | undefined): ZoomPercent {
+    const start = typeof zoom?.start === 'number' ? zoom.start : 0;
+    const end = typeof zoom?.end === 'number' ? zoom.end : 100;
+    return {
+        start: Math.min(100, Math.max(0, start)),
+        end: Math.min(100, Math.max(0, end)),
+    };
+}
+
+/** The window a chart shows, in percent: the whole axis while there is no chart, no dataZoom or nothing to read. */
+export function zoomPercentOf(chart: ECharts | null | undefined): ZoomPercent {
+    try {
+        return readZoomPercent(chart ? getChartZoomWindow(chart) : null);
+    } catch {
+        return readZoomPercent(null);
+    }
+}
+
 // =============================================================================
 // Grid right margin helper
 // =============================================================================
