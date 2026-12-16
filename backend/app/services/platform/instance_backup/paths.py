@@ -16,7 +16,6 @@ that asked the restart reads the outcome with a one-time ticket, whose hash wait
 
 from __future__ import annotations
 
-import contextlib
 import errno
 import os
 import re
@@ -207,17 +206,6 @@ def is_plain_dir(path: Path) -> bool:
         return stat.S_ISDIR(path.lstat().st_mode)
     except FileNotFoundError:
         return False
-
-
-def fsync_dir(folder: Path) -> None:
-    """Make the renames inside ``folder`` durable: after a power cut a renamed file is found under its new name, not lost
-    with the folder's entry. Nothing where the file system cannot sync a folder, nor for a folder that is not there."""
-    with contextlib.suppress(OSError):
-        fd = os.open(folder, os.O_RDONLY)
-        try:
-            os.fsync(fd)
-        finally:
-            os.close(fd)
 
 
 def ensure_private_dir(path: Path, data_dir: Path) -> Path:
