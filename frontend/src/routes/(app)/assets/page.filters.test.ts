@@ -114,10 +114,24 @@ describe('asset list: the filters live in the address (K-19)', () => {
         await waitFor(() => expect(address().search).toBe('?start=2026-03-01&end=2026-03-05'));
     });
 
+    it('writes the typed search at once, before the pause that filters the list', async () => {
+        await mount();
+        // Only the search's own pause is frozen: an asset opened right after typing must find the search in the address,
+        // which is what the app's ← returns to (the layout records it as the page is left).
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        try {
+            await fireEvent.input(search(), {target: {value: 'aurora'}});
+
+            expect(address().searchParams.get('q')).toBe('aurora');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('keeps the filters typed here across a change of tab', async () => {
         await mount();
         await fireEvent.input(search(), {target: {value: 'aurora'}});
-        // The search filters after a pause in typing: the address follows the filter, not the keys.
+        // The address follows the keys; the list filters after a pause in typing.
         await waitFor(() => expect(address().searchParams.get('q')).toBe('aurora'));
 
         await fireEvent.click(screen.getByTestId('assets-tab-correlation'));

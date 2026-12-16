@@ -319,13 +319,29 @@ describe('navigationStore — syncCurrentLocation (← restores the page as it w
         expect(backTrail()).toEqual([LIST, '/dashboard']);
     });
 
-    it('ignores an empty stack and an empty address', () => {
-        nav.syncCurrentLocation('/assets?x=9');
+    it('ignores an empty address', () => {
+        nav.syncCurrentLocation(undefined);
         expect(back()).toBe(FALLBACK);
         nav.trackNavigation('enter', LIST);
         nav.trackNavigation('link', DETAIL_3);
         nav.syncCurrentLocation(undefined);
         expect(backTrail()).toEqual([LIST]);
+    });
+
+    it('takes the page left, as its address shows it, as the floor when its entry was never tracked (K-19)', () => {
+        // A slow load: the layout mounted after the list's `enter`, and the list wrote its filters with a bare
+        // replaceState. SvelteKit's `from` never saw them; the address the layout reads before leaving does.
+        nav.syncCurrentLocation('/assets?q=Apple&status=all');
+        expect(nav.hasPreviousPage()).toBe(false);
+        nav.trackNavigation('link', '/assets/1', '/assets');
+        expect(backTrail()).toEqual(['/assets?q=Apple&status=all']);
+    });
+
+    it('keeps a stack the sidebar emptied empty, whatever address the page left has', () => {
+        nav.resetNavDepth();
+        nav.syncCurrentLocation('/assets?q=Apple');
+        nav.trackNavigation('link', '/fx', '/assets');
+        expect(get(nav.canGoBack)).toBe(false);
     });
 
     it('does not change whether there is a page to go back to', () => {

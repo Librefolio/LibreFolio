@@ -165,7 +165,7 @@ describe('buildFxTooltipHtml — the rates and the spread keep their significant
     it('1,000,000 VND into 41.20 USD: implied rate 0.0000412, market rate 0.0000391, spread +0.0000021 — not 0.0000, 0.0000, +0.0000', () => {
         const info = computeFxConversionInfo(-1_000_000, 'VND', 41.2, 'USD');
         if (!info) throw new Error('Expected non-null FX conversion info');
-        const data = buildFxTooltipData(info, {date: '2026-10-16', rate: 0.0000391, backwardFillInfo: null});
+        const data = buildFxTooltipData(info, {date: '2026-10-16', rate: 0.0000391, inverseRate: 25575.4475703325, backwardFillInfo: null});
         if (data.marketRate === null || data.spread === null) throw new Error('Expected a market rate and a spread');
         premise(data.impliedRate, '0.0000412', '0.0000');
         premise(data.marketRate, '0.0000391', '0.0000');

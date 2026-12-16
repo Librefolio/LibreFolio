@@ -146,7 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Scheduled investment plans: a rate with more than two decimals is no longer rounded at each save.
 - Assets: east of Greenwich, the prices in asset windows now run up to your own day.
-- The Assets list keeps its search and filters when you come back from a detail page and after a reload.
+- The Assets list keeps its search and filters when you come back from a detail page and after a reload, even when you open an asset right after typing or while the page is still loading.
 - **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
 
