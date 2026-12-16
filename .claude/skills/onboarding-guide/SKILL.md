@@ -68,7 +68,7 @@ the work with the page's own controls, and the guide follows.
 This skill is intentionally **high-level and durable**. For the current contract, read:
 
 - **Developer docs** — start from `mkdocs_src/docs/developer/frontend/onboarding/index.md` (the
-  sixteen flows, architecture), then its sub-pages: `login-to-first-guide.md` (layout gate),
+  flows, architecture), then its sub-pages: `login-to-first-guide.md` (layout gate),
   `contextual-guides.md` (anchors and stalls), `progress.md` (browser-stored positions and replays),
   `backend.md` (endpoints, accounts older than 1.2.0), `add-a-guide.md` (the checklist). For the
   Import guide specifics: `…/components/features/import-wizard/onboarding-guide.md#import-guide-wiring` and

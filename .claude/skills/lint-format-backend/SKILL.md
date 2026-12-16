@@ -1,5 +1,5 @@
 ---
-name: lint-format
+name: lint-format-backend
 description: "Use this skill when running lint or format on the backend Python code, fixing ruff/black errors, understanding rule decisions, or applying lint+format to new/modified files."
 ---
 
@@ -47,11 +47,12 @@ python -m black backend/app/services/some_file.py
 
 ### Output to file (for large codebases)
 
-Terminal output can be truncated. Always redirect to a file for full analysis:
+Terminal output can be truncated. Always redirect to a file for full analysis, in the lane's folder (`CLAUDE.md`,
+«Where scripts and logs go»):
 
 ```bash
-python -m ruff check backend/ > /tmp/ruff_out.txt 2>&1; cat /tmp/ruff_out.txt
-python -m ruff check backend/ --statistics > /tmp/ruff_stats.txt 2>&1; cat /tmp/ruff_stats.txt
+python -m ruff check backend/ > ~/.cache/librefolio-test-tmp/<lane>/ruff_out.txt 2>&1; cat ~/.cache/librefolio-test-tmp/<lane>/ruff_out.txt
+python -m ruff check backend/ --statistics > ~/.cache/librefolio-test-tmp/<lane>/ruff_stats.txt 2>&1; cat ~/.cache/librefolio-test-tmp/<lane>/ruff_stats.txt
 ```
 
 ## Enabled Rules
@@ -68,6 +69,9 @@ python -m ruff check backend/ --statistics > /tmp/ruff_stats.txt 2>&1; cat /tmp/
 | `C4` | flake8-comprehensions | Unnecessary list/dict/set calls |
 | `UP` | pyupgrade | Python version upgrades |
 | `PLC0415` | pylint | Imports inside functions (should be top-level) |
+| `S110` | flake8-bandit | `try`/`except`/`pass`: an error swallowed in silence |
+| `C901` | mccabe | Cyclomatic complexity above 10 (`[tool.ruff.lint.mccabe]`); a flat data packer carries a justified `# noqa: C901` |
+| `RUF022` | ruff | Unsorted `__all__`; the three comment-grouped barrels carry a justified `# noqa: RUF022` |
 
 ### Ignored (`ignore`) — with rationale
 
@@ -180,13 +184,13 @@ in `[tool.vulture]` rather than sprinkling `# noqa` in the code.
 
 ### Why `--all` is off by default
 
-At `min_confidence = 60` vulture reports ~460 items, but ~380 are `variable` and
-`attribute` findings dominated by **Enum members** (consumed by value, not by name) and
-**Pydantic model fields** (serialized reflectively). Filtering to
-`function / method / class / property` cuts that to ~60 genuinely actionable items.
+`--all` adds the `variable` and `attribute` findings, dominated by **Enum members** (consumed by value, not by name)
+and **Pydantic model fields** (serialized reflectively): almost only noise. The default keeps
+`function / method / class / property`, the actionable kinds.
 
+## Workflow: Single File
 
-1. **Run ruff on the file**: `python -m ruff check backend/path/file.py > /tmp/ruff_out.txt 2>&1`
+1. **Run ruff on the file**: `python -m ruff check backend/path/file.py > ~/.cache/librefolio-test-tmp/<lane>/ruff_out.txt 2>&1`
 2. **Read output**: check error codes and counts
 3. **Auto-fix safe rules**: `python -m ruff check backend/path/file.py --fix`
 4. **Fix manual issues**: B904, B023, F841, PLC0415, etc.
@@ -204,8 +208,8 @@ python -m ruff check backend/ --fix
 python -m black backend/
 
 # Step 3: Check remaining manual issues
-python -m ruff check backend/ --statistics > /tmp/ruff_stats.txt 2>&1
-cat /tmp/ruff_stats.txt
+python -m ruff check backend/ --statistics > ~/.cache/librefolio-test-tmp/<lane>/ruff_stats.txt 2>&1
+cat ~/.cache/librefolio-test-tmp/<lane>/ruff_stats.txt
 
 # Step 4: Fix remaining issues file by file
 ```
@@ -220,7 +224,5 @@ cat /tmp/ruff_stats.txt
 
 4. **B023 in async loops**: Lambda inside `async for` with `await` right after is usually safe (lambda executes before next iteration), but still best to bind variables for clarity.
 
-5. **black line-length 300**: With this setting, black almost never wraps lines. Its main effect is **normalizing closing parenthesis indentation** (PyCharm `    )` → PEP8 `)`) and **enforcing blank lines** between functions/classes.
-
-6. **Black vs PyCharm closing parens**: Black uses dedented `)` everywhere (PEP 8 style). PyCharm uses continuation indent (`)` aligned with args). **Decision: use Black style** — it's the industry standard and better for team collaboration. Do NOT reformat with PyCharm after Black.
+5. **black line-length 300, and Black wins over PyCharm**: black almost never wraps; its main effect is the dedented closing `)` (PEP 8, where PyCharm aligns it with the arguments) and the blank lines between functions and classes. Never reformat with PyCharm after Black.
 

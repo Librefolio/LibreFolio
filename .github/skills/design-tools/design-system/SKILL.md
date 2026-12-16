@@ -13,11 +13,17 @@ one place, [`tokens.css`](../../../../frontend/src/lib/theme/tokens.css). A comp
 themes, and every later change of the designer, with no `dark:` at all.
 
 - **This skill:** what to use when you build or change UI. The themes, the shared colour folder, the roles by family,
-  the rules, the decisions and what is still open.
+  the rules and the decisions that guide the work.
 - **[`palette.md`](palette.md), beside it:** every role, with its value in both themes and when to use it.
 - **The skill [`theme-roles`](../theme-roles/SKILL.md):** how to convert a component that still writes palette classes
   (the class → role table), and the colour ratchet's baseline (`--update`, `--split`, `--resolve`). Not repeated here.
 - **Paths** are under `frontend/` (`src/…`, `static/…`, `e2e/…`); the files of the colour folder go by their name.
+
+## Calculations: frontend or backend
+
+A component shows figures; it computes almost none of them.
+
+**Frontend or backend — the pole star** (DEC-4 of release 1.5; developer, 16/12/2026). A calculation stays in the frontend only if the user sees it change in real time while typing or choosing: form fields, a selection, column filters, a slider. If it waits for the backend's data anyway, it belongs to the backend. Every frontend exception is declared where it lives, and in the list of rule 6 of the financial-math rule. Example: the Lots table footer sums the rows the user selects or filters, so it stays in the frontend (D-MF6(b) of release 1.3); the reward group row has fixed variants, so it comes from the backend.
 
 ## The two themes
 
@@ -51,28 +57,28 @@ themes, and every later change of the designer, with no `dark:` at all.
 - **Components take their colours from it:** the role utilities of `tokens.css`, the class tables of `toneClasses.ts`,
   the palettes and the categories of the charts.
 - **At most, you add to it; never to a component.** A new colour is a new role in `tokens.css` with its contrast pair
-  in the gate (only T creates roles, see «Asking for a new role»), or a new entry in the right table below.
+  in the gate (a new role is the developer's decision, see «Asking for a new role»), or a new entry in the right table below.
 - **The gate enforces it** (`src/themeRoles.gate.test.ts`):
   - colour literals (m2) are not counted under `lib/theme/**`, and are counted everywhere else: an existing file can
     only lose them (R2);
   - a new file starts with no legacy class and no colour literal, unless it lives under `lib/theme/**` (R3).
-- **A table entry that needs a role which does not exist yet:** ask T for it, through the colour coordinator.
+- **A table entry that needs a role which does not exist yet:** ask for it as «Asking for a new role» says.
 
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
 | `tokens.css` | The 138 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 134 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
 | `components/media.css`, `table.css` | The last component tokens `--lf-cmp-<component>-<role>` (with `-dark` twins) that workstream R moved out of the `<style>` blocks at pixel parity, all categorical and waiting for the categorical roles: the image icon of `FileUploader` (`media.css`, 2 tokens, one colour per file type, AF-11) and the portfolio and benchmark row tints of `RiskReturnLevel` (`table.css`, 4, the designer's point 2.5). The dialogs, the files, the rest of the media and the tables, `CompactCashCell` included, read the roles | it is `FileUploader` or `RiskReturnLevel`; it loads its file with a side-effect import (`import '$lib/theme/components/table.css'`) | T | **Never a new token**: a new colour is a role. Migrating such a component replaces its `var(--lf-cmp-…)` with roles, deletes the tokens nobody reads any more, and deletes the file once it holds none (`src/themeComponentTokens.gate.test.ts`: each token defined once, imported where read, read by someone; every area file defines tokens) |
 | `toneClasses.ts` | Whole class strings on the roles: signed figures (`SIGN_TEXT`, `SIGN_BAR`, `SIGN_BADGE`), diverging measures (`POLARITY_TONES`), states (`STATUS_TONES`: sync, PAC, toasts, the chips and buttons inside a banner (`bannerChip`), import report and file sets, risk chips, data quality, live updates; `DATA_QUALITY_TONE`, the state a data-quality severity is drawn in). The kinds told apart by hue alone (`KIND_TONES`, `STATUS_TONES.fileSet.combined`) are categorical, still palette classes | it colours a sign, a polarity, a state or a kind: it takes the entry by name; the threshold (`>= 0`, `> 0`) stays with the caller | T | A new named entry, a whole literal string of role utilities (never assembled), in the table of its meaning. An entry keeps its own name even when its classes equal another's |
-| `chartCategories.ts` | The fixed colour of every sector and of «unclassified», in both themes (GR1–GR3), and the roles of the asset types and the cash (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
+| `chartCategories.ts` | The fixed colour of every sector and of «unclassified», in both themes (GR1–GR3), and the roles of the asset types and the cash (`CATEGORY_ROLES`, `--lf-cat-*`, DV-11); the key sequences (GR5); `categoryColor`, `sequenceColor`, `countryColors`, `lookupKey`, `isUnclassifiedCountry` | it draws a category: a chart, its legend, its tooltip | DV | A new sector takes the designer's pair, one literal per line (C2), in her table order; a new asset type takes a new `--lf-cat-*` role (T) and its line in `CATEGORY_ROLES` order. Until then it reads as unclassified |
 | `chartShades.ts` | The colour arithmetic of the category charts: `mixOklab`, `familyShade` (subtypes, GR4; rounds past a sequence, GR5), `shadePoles`, `scaleColor` | it draws a subtype, a sequence past its end, a value on a continuous scale | DV | A new mixing rule here, with its test. Never mix colours in a component |
-| `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; still one list for both themes, a default per theme is S9, waiting for Y4, Y8 and FE5c) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the first eight asset types at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
+| `chartPalettes.ts` | Two lists read as they are: `SIGNAL_DEFAULT_PALETTE` (a new signal's line; one list for both themes) and `GEO_CHOROPLETH_SCALE` (the world maps, GR5.1); and `growthBrokerColor` (the broker lines of the Growth chart), which reads `categoryColor` of the first eight asset types at each draw (TD-1b), so it follows the Designer Lab | it is one of those charts | DV | Through DV. A palette that colours categories goes through `chartCategories.ts` instead |
 | `chartColorScales.ts` | Colours computed from a value: `treemapPnlColor` (a treemap tile by its P&L; a legacy formula, for the designer), `timingEffectColor` (`color-mix` over `--lf-gain`/`--lf-loss`) | it is one of those | T and DV | A new value → colour formula here, on the roles: `color-mix(in oklab, var(--lf-…) …)` for CSS, `chartRoles` for a canvas |
 | `chartTheme.ts` | The colours of the ECharts charts, by meaning. **The neutrals on roles** (B4): `chartNeutrals(dark, scope)` reads, at each draw and on the chart's own element, the roles of the axes, grids and rules, labels, tooltip boxes, pointers and the gaps and rings in the card's colour, under the names of the tables they left. **The rest as named pairs**, `{light, dark}` or one string for both themes, each the nearest role of `tokens.css` through `seriesRoles.ts` (D-T28, «da rivedere» with the designer): series (prices, signals, income events, growth, performance, risk overlays, lots), gain and loss, states, the points of the risk-return chart, the map's land and highlight, divergences kept under two names | a neutral: `chartNeutrals`; a series, a state or a sign: `themed(pair, dark)` | DV | Reuse a name. A new neutral is a role in `chartNeutrals`, never a hex; a new series name only through DV; never a category: categories go to `chartCategories.ts` |
 | `seriesRoles.ts` | The roles the series of `chartTheme.ts` stand on, as tokens.css resolves them per theme (`SERIES_ROLE_VALUES`, kept equal by `seriesRoles.test.ts`) and the helpers: `rolePair`, `rolePairSplit` (a fill dark enough for white text in both themes), `rolePairAlpha`, and `roleNow`/`pairNow` for a string the same in both themes | `chartTheme.ts` builds a pair or a getter; a component never calls it | DV (C2) | A new series reuses a row; a role not yet in the table is added to it with its parity |
-| `roleColors.ts` | The bridge from roles to whatever draws outside CSS: `chartRoles(dark, scope)` reads `--lf-*` on the drawing's own element, once per draw. `color(role)` is always sRGB, `#rrggbb` or `rgba()` for a translucent role (`--lf-selected`), whatever the canvas reports (`oklab()`, `oklch()` and `color(srgb …)` are converted, anything else stands in); `readableText(background)` picks the primary or the inverse text. Stand-ins equal to `tokens.css` answer where no stylesheet is loaded. **22 roles (`ChartRole`):** the card, panel, neutral, field and hover surfaces; the primary, secondary, muted and inverse texts; the subtle, raised and input borders; focus, selected, checked; the primary button and its text; the text on a state fill; warning, danger, info; the mark. **Read by** the charts — the neutrals (`chartNeutrals`), the GR4 shades and the broker lines (the card), the correlation scale (danger, panel, info), the PAC's ideal weight (the secondary text), `readableText` — and by the colours drawn outside CSS (`drawnColors.ts`, 18 of them) | a canvas chart or a drawn colour needs a role: take `chartRoles(dark, element)` once per draw and read `roles.color('--lf-…')` | DV | A missing role is added to `ChartRole` with its stand-in (an `rgba()` if translucent), which the parity test `roleColors.test.ts` keeps equal to `tokens.css`, channels and alpha, and **with its first reader**: production code must read every role through a literal `.color('--lf-…')` or `readableText` — a read through a variable or a loop is invisible — or the test's dead-role check fails. A role declared ahead of its reader waits in the test's `PENDING_READERS`, named with the batch that will read it; the list only shrinks: once the role is read, the test goes red until that batch removes the line. Ask through the colour coordinator |
+| `roleColors.ts` | The bridge from roles to whatever draws outside CSS: `chartRoles(dark, scope)` reads `--lf-*` on the drawing's own element, once per draw. `color(role)` is always sRGB, `#rrggbb` or `rgba()` for a translucent role (`--lf-selected`), whatever the canvas reports (`oklab()`, `oklch()` and `color(srgb …)` are converted, anything else stands in); `readableText(background)` picks the primary or the inverse text. Stand-ins equal to `tokens.css` answer where no stylesheet is loaded. **22 roles (`ChartRole`):** the card, panel, neutral, field and hover surfaces; the primary, secondary, muted and inverse texts; the subtle, raised and input borders; focus, selected, checked; the primary button and its text; the text on a state fill; warning, danger, info; the mark. **Read by** the charts — the neutrals (`chartNeutrals`), the GR4 shades and the broker lines (the card), the correlation scale (danger, panel, info), the PAC's ideal weight (the secondary text), `readableText` — and by the colours drawn outside CSS (`drawnColors.ts`, 18 of them) | a canvas chart or a drawn colour needs a role: take `chartRoles(dark, element)` once per draw and read `roles.color('--lf-…')` | DV | A missing role is added to `ChartRole` with its stand-in (an `rgba()` if translucent), which the parity test `roleColors.test.ts` keeps equal to `tokens.css`, channels and alpha, and **with its first reader**: production code must read every role through a literal `.color('--lf-…')` or `readableText` — a read through a variable or a loop is invisible — or the test's dead-role check fails. A role declared ahead of its reader waits in the test's `PENDING_READERS`, named with the batch that will read it; the list only shrinks: once the role is read, the test goes red until that batch removes the line. Ask as «Asking for a new role» says |
 | `drawnColors.ts` | Colours drawn outside CSS — handed to a canvas library or baked into an SVG data URL, where a `var(--lf-…)` cannot reach: the spreadsheet preview (cheetah-grid, `FilePreviewModal`: the rows the caller points at, the light theme's borders, the whole dark theme), the `LazyImage` placeholders, the initial of an uploader's avatar (`FilesTable`); no chart. **Each colour is a role**, read when the caller draws, through the `chartRoles` it takes once per drawing: 18 of the 22 roles of `roleColors.ts`, and `readableText` for the initial (AF, 17/10). In the light theme the spreadsheet keeps cheetah-grid's `MATERIAL_DESIGN` theme, with only its two borders on roles (AF-14). Provisional choices, point 35 of the designer's collection: the pointed rows on the mark, the initial by `readableText`, the light spreadsheet | it draws one of those: it takes `chartRoles(dark, element)` and passes it in | T | Only for a colour that cannot be a `var()`, and then as a role read through the caller's `chartRoles`, never a hex. A translucent role is composited over its surface (`over()`) where the library does not clear what it fills, as cheetah-grid does. A role `roleColors.ts` lacks comes through DV, as its row says |
-| `colorAlpha.ts` | Alpha for a computed colour: `parseRgb`, `parseRgba`, `toRgba`, `withAlpha`, `withHexAlpha` | a chart or canvas colour needs transparency. Never build an `rgba(…)` string by hand | T and DV | With its test, through the colour coordinator |
-| `contrast.ts` | WCAG contrast at run time: `relativeLuminance`, `over`, `contrastRatio`, `readableOn` | a chart picks a readable text over a fill it computed | T and DV | With its test, through the colour coordinator |
+| `colorAlpha.ts` | Alpha for a computed colour: `parseRgb`, `parseRgba`, `toRgba`, `withAlpha`, `withHexAlpha` | a chart or canvas colour needs transparency. Never build an `rgba(…)` string by hand | T and DV | With its test |
+| `contrast.ts` | WCAG contrast at run time: `relativeLuminance`, `over`, `contrastRatio`, `readableOn` | a chart picks a readable text over a fill it computed | T and DV | With its test |
 | `themeMode.ts` | The one read and watch of the theme: `isDarkTheme`, `onThemeClassChange`; the Designer Lab's signal `onChartColorsChange`, `notifyChartColorsChange` (C4) | it draws by theme (charts, canvas) and redraws on a change | T and DV | Never read `document.documentElement.classList` yourself (`src/themeModeReads.gate.test.ts`) |
 | `themePair.ts` | `ThemePair` (`{light, dark}`) and `themed(pair, dark)`, the one place that picks between them | it reads a pair of the chart tables | T and DV | — |
 
@@ -108,8 +114,8 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   hand-written colour (hex, `rgb()`, `hsl()`, `oklch()`, a colour name) in markup, script or `<style>`.
 - In a `<style>` block or a `style` attribute: `var(--lf-…)`, or `color-mix(in oklab, var(--lf-…) 70%, transparent)` for
   a translucent role. An arbitrary utility only reads roles: `shadow-[0_0_0_5px_var(--lf-tour-glow)]`.
-- **The text role on the component's root** (`text-lf-primary`): in dark, `body` still passes the legacy text colour
-  down until the clean-up (B6).
+- **The text role on the component's root** (`text-lf-primary`): in dark, `body` passes the legacy text colour
+  down.
 - **Every `border` names its role** (`border border-lf-subtle`): Tailwind 4 draws an unnamed border in `currentColor`.
 - **A native field names its text and its placeholder:** an `<input>` of a text kind, a `<textarea>` and a `<select>`
   write `text-lf-primary` themselves, and `placeholder:text-lf-placeholder` when they have a placeholder, even where
@@ -402,8 +408,10 @@ draw. Owner: DV.
   - the owners of the semi-donut: by their key (the user id), never by the order of the data. Sorted by key, they take
     `sequenceColor()` over `CATEGORY_SEQUENCE`, the first eight asset types, with the poles of `shadePoles()` (§1.5);
   - the broker lines of the Growth chart: `growthBrokerColor()`, the same eight by the broker's index;
-  - the countries of the geography history: `sequenceColor()` over `COUNTRY_SEQUENCE`, fourteen references to types
-    and sectors (§1.4), so a country follows the colour of the category it shares it with;
+  - the countries of the geography history: `countryColors()` (`sequenceColor()` over `COUNTRY_SEQUENCE`, fourteen
+    references to types and sectors, §1.4), so a country follows the colour of the category it shares it with. A
+    country has no colour of its own: its place in an order decides, so two charts that must agree are handed the
+    same order (a profile's bars and «Area»: `mapColorOrder`, by `rankByAverageWeight` as the history ranks);
   - a sequence names categories (`CategoryRef`), never colours: the tables are the only colours of the file (C2);
   - past the end of a sequence, the same colours one shade further, never a silent repeat.
 - **Scales, values of their own (round 3, §1.6):**
@@ -436,18 +444,19 @@ draw. Owner: DV.
 - **Never a hex in a chart component, and never a category colour changed locally:** a change of the designer's
   list goes back to her, and lands in `chartCategories.ts`.
 - **A colour the user picked stays his** (signals, DV decisions 6 and 7): only the proposed colours change, and a saved
-  signal migrates only while it is still on the old default. This is S9, still to do.
+  signal migrates only while it is still on the old default.
 
 ## Asking for a new role
 
-**Only T creates roles** (D-T28). Most needs already have one: check the palette and `toneClasses.ts` first.
+**A new role is the developer's decision**, added by one lane at a time (D-T28: the roles have one owner). Most needs
+already have one: check the palette and `toneClasses.ts` first.
 
-1. **If none fits, do not write a colour.** Ask T through the colour coordinator, with:
+1. **If none fits, do not write a colour.** Ask the coordinator (outside coordinated work, the developer), with:
    - the element and what it means;
    - where it is (file, screen), in both themes;
    - why no role fits;
    - a value built from the designer's values, or the question for her.
-2. **T adds it, in one commit:**
+2. **The lane given the role adds it, in one commit:**
    - the variable in the light and the dark blocks of `tokens.css`, or in the derived block as a `var()` or a
      `color-mix()` of other roles, with a comment naming its source (the designer's value, a decision, or
      «provisional»);

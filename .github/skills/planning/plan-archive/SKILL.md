@@ -63,7 +63,8 @@ A follow-up plan links back at the top (`← Previous: [file](path)`), the origi
 
 ## 1. Bring loose notes in
 
-A release leaves working files outside the journal: in `LibreFolio_prj/` and in `salvataggi-worktrees-*/<wave>/`.
+A release leaves working files outside the journal: in `LibreFolio_prj/` and in any salvage folder a release left
+beside the checkout.
 
 - **Only ours.** Other coordinators (managed service, business plan) leave notes in the same places. A file wholly about
   them stays out. In a mixed file, remove the lines about the managed service: fleet, storage, the founder, customers,
@@ -115,7 +116,7 @@ A folder moves only when nothing is APERTO. A whole phase moves as `phases/Phase
    file was, maps it through the moves, and rewrites it from where the file is now. Links that were already broken
    are listed and left alone: their count must not grow.
    ```bash
-   python3 .claude/skills/plan-archive/fix_links.py --journal "$J" \
+   python3 .github/skills/planning/plan-archive/fix_links.py --journal "$J" \
        --moved Release_2/Phase_1.5/NN_theme=Release_2/phases/Phase_1.5/NN_theme [--moved …] [--dry-run]
    ```
    Paths written in backticks are text, not links: the helper does not touch them. Grep for the old path afterwards.
