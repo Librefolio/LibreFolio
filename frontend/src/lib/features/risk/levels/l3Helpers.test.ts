@@ -249,6 +249,47 @@ describe('buildRiskReturnPoints', () => {
  * The fixtures make every one of those sources disagree with the others, so a row that read the wrong
  * one shows the wrong number rather than a coincidentally right one.
  */
+// The Capital Market Line of a dot: the slope published for it and the rate of the same answer, never one from another.
+describe('buildRiskReturnPoints — the line of each dot it can run through', () => {
+    const base = {assetNames: {1: 'Apple', 2: 'Bitcoin'}, benchmarkName: 'MSCI World', portfolioLabel: 'Portfolio'};
+    const at = (result: RiskAnalyticResult, rate: number): RiskAnalyticResult => ({...result, metadata: {risk_free: {annual_rate: rate}}}) as unknown as RiskAnalyticResult;
+    const RISK_RETURN = at(
+        riskReturnResult({
+            portfolio_volatility: 0.06,
+            portfolio_expected_annual_return: 0.09,
+            capital_market_line_slope: 0.7,
+            items: [{asset_id: 2, weight: 0.2, volatility: 0.8, expected_annual_return: -0.1, capital_market_line_slope: -0.2}],
+        }),
+        0.02,
+    );
+    const lines = (points: ReturnType<typeof buildRiskReturnPoints>) => Object.fromEntries(points.map((point) => [point.id, point.line]));
+
+    it('gives the portfolio the risk/return answer’s pair and the benchmark nobody holds the comparison’s', () => {
+        const comparison = at(comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12, capital_market_line_slope: 0.5}), 0.03);
+
+        const points = buildRiskReturnPoints({...base, riskReturnResult: RISK_RETURN, comparisonResult: comparison});
+
+        expect(lines(points)).toEqual({portfolio: {riskFreeRate: 0.02, slope: 0.7}, 'asset-2': undefined, benchmark: {riskFreeRate: 0.03, slope: 0.5}});
+    });
+
+    it('gives a held benchmark the pair of its own dot, from the risk/return answer', () => {
+        const comparison = at(comparisonResult({comparison_asset_id: 2, comparison_volatility: 0.81, comparison_expected_annual_return: -0.11, capital_market_line_slope: 9}), 0.03);
+
+        const points = buildRiskReturnPoints({...base, riskReturnResult: RISK_RETURN, comparisonResult: comparison});
+
+        expect(lines(points)['asset-2']).toEqual({riskFreeRate: 0.02, slope: -0.2});
+    });
+
+    it('gives no line to an answer that names no rate or no slope', () => {
+        const unrated = riskReturnResult({portfolio_volatility: 0.06, portfolio_expected_annual_return: 0.09, capital_market_line_slope: 0.7, items: []});
+        const comparison = at(comparisonResult({comparison_volatility: 0.17, comparison_expected_annual_return: 0.12, capital_market_line_slope: null}), 0.03);
+
+        const points = buildRiskReturnPoints({...base, riskReturnResult: unrated, comparisonResult: comparison});
+
+        expect(lines(points)).toEqual({portfolio: undefined, benchmark: undefined});
+    });
+});
+
 describe('buildRiskReturnRows', () => {
     const base = {
         assetNames: {1: 'Apple', 2: 'Bitcoin', 3: 'Gold'},

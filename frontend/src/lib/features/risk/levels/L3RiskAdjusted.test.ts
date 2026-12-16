@@ -53,11 +53,9 @@ import {get} from 'svelte/store';
  */
 const scatter = vi.hoisted(() => {
     interface StandInProps {
-        points: readonly {id: string; role?: string}[];
+        points: readonly {id: string; role?: string; line?: {riskFreeRate: number; slope: number}}[];
         testId?: string;
         selectedId?: string | null;
-        /** Where the line of the risk-free rate starts, as an annual fraction. */
-        riskFreeRate?: number;
         onpointclick?: (pointId: string) => void;
     }
     const mounts: {testId: string | undefined; live: StandInProps}[] = [];
@@ -86,6 +84,11 @@ function result(instanceId: string, analyticCode: string, output: Record<string,
     return {instance_id: instanceId, analytic_code: analyticCode, status: 'ok', output, ...(mode ? {metadata: {mode}} : {})} as unknown as RiskAnalyticResult;
 }
 
+/** A current-composition answer that states the rate it was charged (0 %), as the engine does beside every line. */
+function charged(instanceId: string, analyticCode: string, output: Record<string, unknown>, mode: 'current_composition'): RiskAnalyticResult {
+    return {...result(instanceId, analyticCode, output), metadata: {mode, risk_free: {annual_rate: 0, source: 'analytic_param', currency: 'EUR'}}} as unknown as RiskAnalyticResult;
+}
+
 const ASSET_NAMES: Record<number, string> = {1: 'Invented holding A', 2: 'Invented holding B', 3: 'Invented holding C'};
 const BENCHMARK_ID = 90;
 const BENCHMARK_NAME = 'Invented index';
@@ -96,13 +99,14 @@ const BENCHMARK_NAME = 'Invented index';
  * absent — so it has a row and no dot. `excluded_weight` splits the 5% left out into cash and unpriced
  * holdings, so the "not plotted" note has both parts.
  */
-const RISK_RETURN = result(
+const RISK_RETURN = charged(
     'base-current_composition-asset_risk_return',
     'asset_risk_return',
     {
         kind: 'risk_return',
         portfolio_volatility: 0.118,
         portfolio_expected_annual_return: 0.071,
+        capital_market_line_slope: 0.3,
         cash_weight: 0.05,
         excluded_weight: 0.004,
         held_cash_weight: 0.046,
@@ -119,7 +123,7 @@ const CURRENT_KPI = result('base-current_composition-historical_kpi', 'historica
 /** The other wave's KPI, which the level must not draw while the current one answered. */
 const HISTORICAL_KPI = result('base-historical-historical_kpi', 'historical_kpi', {kind: 'kpi', volatility: 0.2, sharpe: 0.5, sortino: 0.7}, 'historical');
 /** A benchmark nobody holds: its own figures, and the portfolio's beta and correlation against it. */
-const COMPARISON_UNHELD = result('single-comparison', 'comparison', {kind: 'comparison', comparison_asset_id: BENCHMARK_ID, beta: 0.91, correlation: 0.62, comparison_volatility: 0.15, comparison_expected_annual_return: 0.058});
+const COMPARISON_UNHELD = charged('single-comparison', 'comparison', {kind: 'comparison', comparison_asset_id: BENCHMARK_ID, beta: 0.91, correlation: 0.62, comparison_volatility: 0.15, comparison_expected_annual_return: 0.058, capital_market_line_slope: 0.39}, 'current_composition');
 /** The lighter holding as the benchmark: held, so no row is added for it. */
 const COMPARISON_HELD = result('single-comparison', 'comparison', {kind: 'comparison', comparison_asset_id: 2, beta: 0.91, correlation: 0.62, comparison_volatility: 0.09, comparison_expected_annual_return: 0.04});
 /**
@@ -272,11 +276,23 @@ afterEach(() => {
 // RN-21: the line starts at the rate the answer was charged (`metadata.risk_free`), not at a value read beside it — so a
 // page whose rate just changed never draws the old answer's dots under the new rate's line.
 describe('L3RiskAdjusted — the line starts at the rate of the answer', () => {
-    const charged = (rate: number): RiskAnalyticResult => ({...RISK_RETURN, metadata: {mode: 'current_composition', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const answeredAt = (rate: number): RiskAnalyticResult =>
+        ({...RISK_RETURN, output: {...(RISK_RETURN.output as object), capital_market_line_slope: 0.3}, metadata: {mode: 'current_composition', risk_free: {annual_rate: rate, source: 'analytic_param', currency: 'EUR'}}}) as unknown as RiskAnalyticResult;
+    const portfolioLine = () => handedToScatter().points.find((point) => point.id === 'portfolio')?.line;
 
-    it('reads the risk/return answer’s own rate', () => {
-        mount({...BASE, currentResults: [charged(0.03), CURRENT_KPI]});
-        expect(handedToScatter().riskFreeRate).toBe(0.03);
+    it('hands the chart the portfolio’s published slope with the rate of the same answer', () => {
+        mount({...BASE, currentResults: [answeredAt(0.03), CURRENT_KPI]});
+        expect(portfolioLine()).toEqual({riskFreeRate: 0.03, slope: 0.3});
+    });
+
+    it('runs the line through a held benchmark’s own dot, with that holding’s slope', () => {
+        const answer = answeredAt(0.03);
+        const output = answer.output as {items: {asset_id: number}[]};
+        const items = output.items.map((item) => (item.asset_id === 2 ? {...item, capital_market_line_slope: 0.2} : item));
+        mount({...WITH_HELD, currentResults: [{...answer, output: {...output, items}} as unknown as RiskAnalyticResult, CURRENT_KPI]});
+
+        expect(handedToScatter().points.find((point) => point.role === 'benchmark')).toMatchObject({id: 'asset-2', line: {riskFreeRate: 0.03, slope: 0.2}});
+        expect(screen.getByTestId('risk-l3-scatter-line')).toHaveAttribute('data-anchor', 'benchmark');
     });
 
     it('on the fallback to the history, reads the rate of the KPI the cards show', () => {
@@ -285,9 +301,9 @@ describe('L3RiskAdjusted — the line starts at the rate of the answer', () => {
         expect(screen.getByTestId('risk-l3')).toHaveAttribute('data-risk-free-rate', '0.025');
     });
 
-    it('starts at 0 when the answer names no rate', () => {
-        mount(BASE);
-        expect(handedToScatter().riskFreeRate).toBe(0);
+    it('hands no line when the answer publishes none', () => {
+        mount({...BASE, currentResults: [{...answeredAt(0.03), output: {...(RISK_RETURN.output as object), capital_market_line_slope: null}} as unknown as RiskAnalyticResult, CURRENT_KPI]});
+        expect(portfolioLine()).toBeUndefined();
     });
 });
 
@@ -576,10 +592,10 @@ describe('L3RiskAdjusted — the notes under the chart, one idea per line (T10)'
     });
 });
 
-const ASSET_RISK_RETURN = result(
+const ASSET_RISK_RETURN = charged(
     'base-current_composition-asset_risk_return',
     'asset_risk_return',
-    {kind: 'risk_return', portfolio_volatility: 0.139, portfolio_expected_annual_return: 0.128, cash_weight: 0, excluded_weight: 0, items: [{asset_id: 1, weight: 1, volatility: 0.139, expected_annual_return: 0.128}]},
+    {kind: 'risk_return', portfolio_volatility: 0.139, portfolio_expected_annual_return: 0.128, capital_market_line_slope: 0.3, cash_weight: 0, excluded_weight: 0, items: [{asset_id: 1, weight: 1, volatility: 0.139, expected_annual_return: 0.128}]},
     'current_composition',
 );
 
