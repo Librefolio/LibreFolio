@@ -8,6 +8,7 @@ from decimal import Decimal
 from backend.app.db.models import Asset, Broker, BrokerUserAccess, PriceHistory
 from backend.app.schemas.broker_profile import stored_operating_profile
 from backend.app.schemas.portfolio.planner_source import PortfolioPlannerSourceAsset, PortfolioPlannerSourceBroker, PortfolioPlannerSourceCashBalance, PortfolioPlannerSourceHolding, PortfolioPlannerSourceIssue, PortfolioPlannerSourcePrice
+from backend.app.services.financial_math.native_cash import effective_share
 from backend.app.services.pac_allocator.source.keys import BROKER_PROVENANCE_ID, MARKET_PROVENANCE_ID, PORTFOLIO_PROVENANCE_ID, asset_key, broker_key, cash_key, field_issue, holding_key, price_key, validated_currency
 
 
@@ -176,7 +177,7 @@ def build_planner_holdings(
                 broker_id=broker_key(broker_id),
                 custody_quantity=custody_quantity,
                 ownership_share=access.share_percentage,
-                economic_quantity=custody_quantity * access.share_percentage,
+                economic_quantity=custody_quantity * effective_share(access.role, access.share_percentage),
                 quantity_unit="asset_unit",
                 provenance_id=PORTFOLIO_PROVENANCE_ID,
             )
@@ -229,7 +230,7 @@ def build_planner_cash_balances(
                     currency=currency,
                     custody_amount=custody_amount,
                     ownership_share=access.share_percentage,
-                    economic_amount=custody_amount * access.share_percentage,
+                    economic_amount=custody_amount * effective_share(access.role, access.share_percentage),
                     provenance_id=PORTFOLIO_PROVENANCE_ID,
                 )
             )
