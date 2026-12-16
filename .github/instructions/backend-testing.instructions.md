@@ -8,7 +8,7 @@ applyTo: "backend/test_scripts/**"
 
 ```text
 backend/test_scripts/
-├── test_api/               # 280+ tests — REST endpoints via httpx
+├── test_api/               # REST endpoints via httpx
 │   ├── test_transactions_api.py   # TX CRUD, linked pairs, partner_broker_id
 │   ├── test_broker_access_api.py  # Broker access/sharing, role hierarchy
 │   ├── test_brokers_api.py        # Broker CRUD
@@ -53,32 +53,16 @@ Extra positional args after `<category> <action>` are consumed as a pytest `-k` 
 
 ### Parallel worktree lanes
 
-Different worktrees may run test commands concurrently only with a unique port
-**and** data root for each lane:
-
-```bash
-./dev.py test --test-port 6151 --data-dir /tmp/librefolio-r2-b api all
-```
-
-The runner propagates both values to pytest, the shared backend, Playwright and
-setup children. Inside that invocation the database/backend are still shared:
-all normal isolation rules remain mandatory. Never run two suites against the
-same lane, and never point `--data-dir` at production data.
+Each concurrent worktree runs with its own port **and** data root
+(`./dev.py test --test-port 6151 --data-dir /tmp/librefolio-<lane> api all`); the rules are in skill `devpy-server`,
+«Independent worktree runtimes». Inside one lane the database and backend are still shared: all normal isolation rules
+remain mandatory. Never point `--data-dir` at production data.
 
 ## ⚠️ Coverage: partial runs report falsely LOW
 
-Coverage accumulates across categories in `.coverage_data/backend`. Measuring only the
-*unit* categories reported **75.65 %** on this repo, with `api/` at 31.6 % and
-`brim_providers/` at 34.8 %. The complete run reports **90.48 %**, 87.2 % and 84.8 %.
-
-- Always declare **which categories were run** next to any coverage number.
-- A comparable figure needs `services` + `schemas` + `utils` + `db` + `api all` +
-  `external {brim,fx,asset}-providers` (~50 min).
-- `coverage-report` reads `/tmp/cov_report.json`; regenerate it from the live DB first.
-- Coverage cannot see `multiprocessing` spawn children (`risk/quant/spawn_worker.py`
-  always reads 0 %) — never infer dead code from that alone.
-
-See skill `testing-backend` for the full command sequence and rationale.
+A coverage number from a subset of categories reads far lower than the real one (the unit categories alone read
+75.65 % against 90.48 %). The number to quote comes from `./dev.py test --quotable all` alone, with the categories
+declared next to it. Rationale, the summary file and the wiring of spawn children: skill `testing-backend`, «Coverage».
 
 ## Resume Interrupted Runs
 
@@ -136,7 +120,7 @@ class TestFeatureX:
 - **Formatted output**: use `print_section()`, `print_success()` from `test_utils.py`
 - **Timeout**: `TIMEOUT = 30` for API calls
 
-## ⛔ The three rules — normative
+## ⛔ The rules — normative
 
 Every backend test runs against **one shared database** and **one shared backend
 within its lane**, concurrently with its neighbours. A test that assumes it is
@@ -261,46 +245,7 @@ a one-line reason; its self-tests are `utils gate-aiosqlite-leak`.
 
 ## Test Runner Architecture (`scripts/test_runner/`)
 
-All tests are orchestrated by a modular Python test runner, invoked via `./dev.py test`.
-
-```text
-scripts/test_runner/
-├── _registry.py          # TEST_REGISTRY — single source of truth for all tests
-├── _cli.py               # Argument parsing, dispatch, main entry point
-├── _common.py            # Shared: run_command, _build_pytest_cmd, _run_test_suite
-├── _suites.py            # run_all_tests, run_all_backend/frontend_tests
-├── _coverage.py          # Coverage finalization and reporting
-├── _backend_api.py       # Backend API test runners (pytest) — registers "api" + "e2e"
-├── _backend_db.py        # DB create-clean, populate
-├── _backend_services.py  # Service layer tests
-├── _backend_external.py  # Provider/network tests with --providers filter
-├── _backend_schemas.py   # Pydantic schema tests
-├── _backend_utils.py     # Utility function tests
-└── _frontend_*.py        # Frontend E2E runners (one per domain)
-```
-
-### How it works
-
-1. Each `_backend_*.py` module exports a `populate_registry(registry)` function
-2. `_registry.py` calls all `populate_registry()` functions to build `TEST_REGISTRY`
-3. `_cli.py` generates argparse subcommands from `TEST_REGISTRY` dynamically
-4. `./dev.py test <category> <action>` dispatches to the registered function
-
-### Adding a new backend test
-
-Backend tests are **auto-discovered** by pytest from the `test_api/` directory. No manual registration needed:
-
-1. Add a `test_*` function to an existing `test_*.py` file (or create a new file)
-2. It will be picked up automatically by `./dev.py test api all`
-3. Run individually: `pipenv run pytest backend/test_scripts/test_api/test_file.py::test_function -v`
-
-The test runner modules (`_backend_api.py`) register **directories**, not individual files.
-
-### Key functions
-
-| Function | Module | Purpose |
-|----------|--------|---------|
-| `_build_pytest_cmd(path, test_names)` | `_common.py` | Builds pytest command with optional -k filter |
-| `run_command(cmd, description, verbose)` | `_common.py` | Runs subprocess with coverage integration |
-| `add_test(cat, action, func, ...)` | `_common.py` | Registers a test in the category dict |
-| `_run_test_suite(tests, ...)` | `_common.py` | Runs a list of tests with summary |
+`./dev.py test` runs a modular runner, `scripts/test_runner/`, described module by module in the developer guide
+(`mkdocs_src/docs/developer/test-walkthrough/runner_architecture/`). Its catalogue is the single source of truth: what
+is not registered does not run. Where a test goes and how it is registered: agent `test-author`, «Where a test goes»;
+then `./dev.py test check-orphans`.
