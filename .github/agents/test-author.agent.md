@@ -443,11 +443,16 @@ Frontend runner modules, one per category: `_frontend_{ai_export,asset,broker,fx
 portfolio,transaction,user,utility}.py`.
 
 A test that is not in the catalogue does not exist: `all-backend` and the `front-*`
-categories run the registry, not the filesystem. **Registering is part of writing it.**
+categories run the registry, not the filesystem. **Registering is part of writing it**,
+and this section is the one home of the procedure (the testing skills and rules point here):
 
-```bash
-./dev.py test check-orphans      # finds test files nobody registered
-```
+1. **A new backend test file** gets its own `add_test(...)` line in the category's
+   module above: one file per action (e.g. `api_auth` → `test_auth_api.py`), never a
+   whole directory. A function `<category>_<name>(verbose, test_names)` builds the pytest
+   command for the file; copy the shape of a neighbour in the same module.
+2. **A new frontend spec** gets its `add_test(...)` in its `_frontend_{area}.py`; the
+   category's `*_all()` list is built from the registry, never edited by hand.
+3. **Then** `./dev.py test check-orphans` — it finds test files nobody registered.
 
 Run it before declaring done. A file it lists is a file that never runs.
 
@@ -496,7 +501,7 @@ Useful flags — **global, so they go before the category**:
 | `--fail-fast` | stop at the first red instead of running everything |
 | `--assume-scoped` | ignore isolation declarations (experiment only, never commit under it) |
 
-`./dev.py test -q --workers 4 --log-dir /tmp/lf_logs services all`
+`./dev.py test -q --workers 4 --log-dir ~/.cache/librefolio-test-tmp/<lane>/logs services all`
 
 ### The cache: `--fresh-run` first, `--resume` after a fix
 
@@ -525,7 +530,7 @@ else: read the count before believing the summary.
 
 Extra positional args after `<category> <action>` become a pytest `-k` filter.
 
-Long or truncated output goes to `/tmp/libreFolio_<descr>.log` — never re-run an
+Long or truncated output goes to `~/.cache/librefolio-test-tmp/<lane>/libreFolio_<descr>.log` — never re-run an
 expensive suite just to see what scrolled past.
 
 ---
