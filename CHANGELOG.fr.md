@@ -162,6 +162,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🤖 Export IA
 
 - Export IA : la part d'un total nul est indiquée comme non disponible, un rendement agrégé est omis s'il manque un courtier, et les soldes en devises sont exacts.
+- Export IA : un utilisateur qui ne possède aucun courtier voit, avant le clic, quels choix demandent un courtier à lui et pourquoi ; ces choix restent dans la liste, désactivés.
 
 #### 📈 Graphiques
 

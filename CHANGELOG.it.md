@@ -162,6 +162,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🤖 AI Export
 
 - AI Export: la quota di un totale pari a zero è indicata come non disponibile, un rendimento aggregato viene omesso se manca un broker, e i saldi in valuta estera sono esatti.
+- AI Export: chi non possiede alcun broker vede, prima del clic, quali scelte richiedono un broker proprio e perché; quelle scelte restano nell'elenco, spente.
 
 #### 📈 Grafici
 

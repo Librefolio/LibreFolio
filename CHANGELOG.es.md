@@ -162,6 +162,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🤖 Exportación IA
 
 - Exportación IA: la cuota de un total cero se indica como no disponible, un rendimiento agregado se omite si falta un bróker, y los saldos en divisas son exactos.
+- Exportación IA: quien no posee ningún bróker ve, antes del clic, qué opciones requieren un bróker propio y por qué; esas opciones siguen en la lista, desactivadas.
 
 #### 📈 Gráficos
 
