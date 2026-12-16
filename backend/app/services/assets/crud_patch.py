@@ -54,7 +54,7 @@ CLEARED_BY_NULL: frozenset[str] = frozenset(
 )
 
 #: The fields of a create or patch item that are not columns of ``assets``: written to the profile and the bindings.
-_PROFILE_FIELDS = frozenset({"enrichers", "profile", "_profile_taken"})
+_PROFILE_FIELDS = frozenset({"enrichers", "profile", "profile_since", "_profile_taken"})
 
 
 class AssetPatchMixin:
@@ -127,7 +127,7 @@ class AssetPatchMixin:
                 updated_fields = AssetPatchMixin._apply_patch_item(assets_by_id[patch.asset_id], patch_dict)
                 await session.flush()
                 if today is not None and patch_dict.get("profile"):
-                    await write_values(session, patch.asset_id, _profile_writes(patch_dict.get("profile"), user_id, patch_dict.get("_profile_taken")), today=today)
+                    await write_values(session, patch.asset_id, _profile_writes(patch_dict.get("profile"), user_id, patch_dict.get("_profile_taken"), patch_dict.get("profile_since")), today=today)
                 if "enrichers" in patch_dict:
                     await save_config(session, patch.asset_id, patch_dict["enrichers"] or {})
                 results.append(FAAssetPatchResult(asset_id=patch.asset_id, success=True, message=f"Asset patched successfully ({len(updated_fields)} fields)", updated_fields=updated_fields))
@@ -172,6 +172,11 @@ class AssetPatchMixin:
             # purpose, and the order of the bindings is their priority
             if "profile" in patch.model_fields_set:
                 patch_dict["profile"] = dict(patch.profile) if patch.profile is not None else None
+            # The days the values by hand are true from (PF-M1): dates, not the strings ``model_dump(mode="json")`` made of them
+            if patch.profile_since:
+                patch_dict["profile_since"] = dict(patch.profile_since)
+            else:
+                patch_dict.pop("profile_since", None)
             if "enrichers" in patch.model_fields_set:
                 patch_dict["enrichers"] = {code: binding.model_dump() for code, binding in patch.enrichers.items()} if patch.enrichers is not None else None
             prepared.append((patch, patch_dict))
@@ -195,6 +200,8 @@ class AssetPatchMixin:
         """
         issues: list[FAAssetPatchIssue] = []
         warnings: list[FAAssetPatchIssue] = []
+        # The days «true from» are judged on the scheduler's calendar, here in the check: a dry run refuses a future day too
+        today = await profile_today(session) if any(patch_dict.get("profile_since") for _, patch_dict in prepared) else None
         # The type each asset would have, item after item: one batch may patch the same asset twice.
         projected_type = {asset_id: AssetType(asset.asset_type) for asset_id, asset in assets_by_id.items()}
         type_changes: list[tuple[int, int, AssetType, AssetType]] = []
@@ -204,7 +211,7 @@ class AssetPatchMixin:
             if patch.asset_id not in assets_by_id:
                 issues.append(FAAssetPatchIssue(asset_id=patch.asset_id, index=index, code=FAAssetPatchCode.ASSET_NOT_FOUND, message=f"Asset {patch.asset_id} not found"))
                 continue
-            issues.extend(_profile_issues(index, patch.asset_id, patch_dict.get("profile")))
+            issues.extend(_profile_issues(index, patch.asset_id, patch_dict.get("profile"), patch_dict.get("profile_since"), today))
             new_name = patch_dict.get("display_name")
             if new_name:
                 holder = held_by.get(new_name)
