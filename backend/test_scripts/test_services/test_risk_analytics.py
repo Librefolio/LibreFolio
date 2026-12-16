@@ -1126,7 +1126,9 @@ def test_comparison_compounds_the_benchmark_moves_inside_each_primary_span():
 # CF-6c (15/12/2026) adds the window of the pairs, both period returns and the calendar years, pinned by
 # `test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference`.
 CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return", "calendar_years"}
-K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS
+# F-6 of 1.5 adds the slope of the line through the reference, pinned in `test_risk_derived_figures.py`.
+F6_COMPARISON_FIELDS = {"capital_market_line_slope"}
+K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS | F6_COMPARISON_FIELDS
 
 
 @pytest.mark.parametrize(
@@ -1266,7 +1268,7 @@ def test_comparison_pairing_by_span_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
     # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
     # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
-    assert ComparisonAnalytic.algorithm_version == "1.3.0"
+    assert ComparisonAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: the payload adds the line's slope
 
 
 # CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
@@ -1433,9 +1435,11 @@ def test_comparison_rates_move_the_benchmark_ratios_and_nothing_else():
     charged = compare_holdings(context, risk_free_annual_rate=0.03, target_annual_return=0.05).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"comparison_sharpe", "comparison_sortino"}
+    ratios = {"comparison_sharpe", "comparison_sortino", "capital_market_line_slope"}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
     assert charged.comparison_sharpe != pytest.approx(implicit.comparison_sharpe, rel=1e-6)
+    # F-6 of 1.5: the line through the reference starts at the rate, so its slope falls by rf / volatility.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.comparison_volatility, abs=1e-12)
     assert charged.comparison_sortino != pytest.approx(implicit.comparison_sortino, rel=1e-6)
 
 
