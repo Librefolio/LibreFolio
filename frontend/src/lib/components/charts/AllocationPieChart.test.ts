@@ -180,6 +180,8 @@ import {categoryColor, CATEGORY_SEQUENCE, sequenceColor} from '$lib/theme/chartC
 import {familyShade, shadePoles} from '$lib/theme/chartShades';
 import {chartRoles, setRoleReader} from '$lib/theme/roleColors';
 import {notifyChartColorsChange} from '$lib/theme/themeMode';
+import {formatPercent} from '$lib/utils/core/formatPercent';
+import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 
 // =============================================================================
 // Fixtures
@@ -329,8 +331,8 @@ function genericCaptionOf(type: string): string {
 }
 
 /** Mount the pie as the Dashboard's allocation panel does, and read its first full build. */
-async function drawPie(data: Slice[], mode: 'type' | 'sector' = 'type') {
-    const view = render(AllocationPieChart, {props: {data, mode, legendPosition: 'bottom', currency: 'EUR'}});
+async function drawPie(data: Slice[], mode: 'type' | 'sector' = 'type', families?: Array<{name: string; value: number | null; amount: number | null}>) {
+    const view = render(AllocationPieChart, {props: {data, mode, legendPosition: 'bottom', currency: 'EUR', families}});
     await waitFor(() => expect(chartInstances[0]?.setOptionCalls.length ?? 0).toBeGreaterThan(0), {timeout: 5_000});
     return Object.assign(drawing(), {view});
 }
@@ -1577,5 +1579,59 @@ describe('AllocationPieChart — the element says which slice stands out', () =>
         expect(lit()).toBe('Energy');
         await live.set('pointed', {name: 'No such slice'});
         expect(lit()).toBeNull();
+    });
+});
+
+// =============================================================================
+// A family's figures are the backend's
+// =============================================================================
+
+describe("AllocationPieChart — a family's share and amount are the backend's (allocation_by_type_family)", () => {
+    /** Three slices of a third; the family figures are deliberately not their sums. */
+    const DATA: Slice[] = [slice('ETF_STOCK', 33.33), slice('ETF_BOND', 33.33), slice(CASH_BUCKET, 33.33)];
+    const FAMILIES = [
+        {name: 'ETF', value: 66.67, amount: 7000},
+        {name: CASH_BUCKET, value: 30.01, amount: 3001},
+    ];
+    const percent = (value: number) => formatPercent(value, {digits: 2, signed: false, trim: true});
+    const money = (amount: number) => formatCurrencyAmountPlain(amount, 'EUR', {showSign: false});
+    const familyArc = (arcs: readonly DrawnArc[], key: string) => {
+        const found = arcs.filter((arc) => arc.primaryKey.toUpperCase() === key.toUpperCase());
+        expect(found.map(describeArc), `inner arcs of ${key}`).toHaveLength(1);
+        return found[0];
+    };
+
+    it('says them on the inner arc and on the family line of a member, the cash matched without case', async () => {
+        const drawn = await drawPie(DATA, 'type', FAMILIES);
+
+        const etf = drawn.tooltipOf(familyArc(drawn.inner, 'ETF'));
+        expect(etf).toContain(percent(66.67));
+        expect(etf).toContain(money(7000));
+        // The angle stays the members': only what is written is the backend's.
+        expect(familyArc(drawn.inner, 'ETF').value).toBeCloseTo(66.66, 9);
+        expect(drawn.tooltipOf(sliceOf(drawn, 'ETF_STOCK'))).toContain(percent(66.67));
+
+        const cash = drawn.tooltipOf(familyArc(drawn.inner, CASH_BUCKET));
+        expect(cash).toContain(percent(30.01));
+        expect(cash).toContain(money(3001));
+    });
+
+    it('shows «—» for a family the answer does not give, and no amount of a sum or of a member', async () => {
+        const drawn = await drawPie(DATA, 'type', []);
+
+        const family = drawn.tooltipOf(familyArc(drawn.inner, CASH_BUCKET));
+        expect(family).toContain('—');
+        expect(family).not.toContain(money(3333));
+        expect(drawn.tooltipOf(sliceOf(drawn, 'ETF_STOCK'))).toContain('—');
+    });
+
+    it('redraws the figures when only the families change', async () => {
+        const drawn = await drawPie(DATA, 'type', []);
+        const etfAmount = () => latestSeriesData()[0].find((arc) => arc.primaryKey === 'ETF')?.amount;
+        expect(etfAmount()).toBeNull();
+
+        await drawn.view.rerender({data: DATA, mode: 'type', legendPosition: 'bottom', currency: 'EUR', families: FAMILIES});
+
+        await waitFor(() => expect(etfAmount()).toBe(7000), {timeout: 5_000});
     });
 });

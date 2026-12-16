@@ -29,6 +29,9 @@
  * so each subtype gets its own shade: the GR4 shade of its rank under the family's
  * colour (designer's round 2, D-T17), passed in by the caller as `shade`.
  *
+ * The geometry is computed here, a family's figures are not: the inner arc spans its members' weights so that the two
+ * rings stay aligned, while the percentage and the amount it says are the backend's (`familyFigures`).
+ *
  * Pure, no runes, and `resolvePrimary` stays upstream in the hierarchy it consumes:
  * nothing here imports the generated client.
  */
@@ -136,10 +139,12 @@ export interface AllocationRingDatum {
     name: string;
     /** What the arc says about itself: the tooltip title and the outer ring's caption. */
     caption: string;
-    /** Percent, rounded by the caller's rule. */
+    /** The arc's angle: a percent, summed over the arc's members and rounded by the caller's rule. */
     value: number;
-    /** The family total, rounded by the **same** rule, so a member and its family never disagree in precision. */
-    primaryTotal: number;
+    /** The percent the arc says about itself: a member's own, a family arc's family share. `null`: none to say. */
+    share: number | null;
+    /** The family's share, the figure of a family arc and of a member's family line. */
+    primaryTotal: number | null;
     /** Raw key: the family for base arcs and fillers, the member's own type for members. */
     rawName: string;
     /** The family key, as resolved by the hierarchy. */
@@ -147,9 +152,15 @@ export interface AllocationRingDatum {
     groupSize: number;
     ringRole: AllocationRingRole;
     color: string;
-    amount: number;
+    amount: number | null;
     /** An invisible spacer on the outer ring: no caption, no tooltip, no hover. */
     filler: boolean;
+}
+
+/** A family's own figures, as the backend sums them (`PortfolioSummary.allocation_by_type_family`). `null`: no figure. */
+export interface AllocationFamilyFigures {
+    share: number | null;
+    amount: number | null;
 }
 
 export interface AllocationRingDataOptions<T> {
@@ -165,25 +176,34 @@ export interface AllocationRingDataOptions<T> {
     amountOf: (item: T) => number;
     /** Percent rounding, shared by every arc and every family total. */
     round: (value: number) => number;
+    /**
+     * The figures of a family, read by its arcs on both rings. A caller whose answer carries no family totals (the
+     * «Allocazione» view: `POST /portfolio/allocation` sends none) leaves it out, and the family is summed from its members.
+     */
+    familyFigures?: (primary: string) => AllocationFamilyFigures;
 }
 
 /** Turn a ring layout into the arcs the pie draws, with the naming rules the legend and tooltip rely on. */
 export function buildAllocationRingData<T>(layout: AllocationRingsLayout<T>, opts: AllocationRingDataOptions<T>): {base: AllocationRingDatum[]; outer: AllocationRingDatum[]} {
-    const {familyLabel, memberLabel, genericCaption, amountOf, round} = opts;
+    const {familyLabel, memberLabel, genericCaption, amountOf, round, familyFigures} = opts;
     const toDatum = (arc: AllocationRingItem<T>): AllocationRingDatum => {
         const family = familyLabel(arc.primary);
-        const caption = arc.role !== 'member' ? family : arc.pure ? genericCaption(family) : memberLabel(arc.items[0]);
+        const member = arc.role === 'member';
+        const caption = !member ? family : arc.pure ? genericCaption(family) : memberLabel(arc.items[0]);
+        const sent = familyFigures?.(arc.primary);
+        const familyShare = sent ? sent.share : round(arc.primaryTotal);
         return {
             name: family,
             caption,
             value: round(arc.weight),
-            primaryTotal: round(arc.primaryTotal),
+            share: member ? round(arc.weight) : familyShare,
+            primaryTotal: familyShare,
             rawName: arc.key,
             primaryKey: arc.primary,
             groupSize: arc.memberCount,
             ringRole: arc.role,
             color: arc.color,
-            amount: sumOf(arc.items, amountOf),
+            amount: member ? amountOf(arc.items[0]) : sent ? sent.amount : sumOf(arc.items, amountOf),
             filler: arc.role === 'filler',
         };
     };
