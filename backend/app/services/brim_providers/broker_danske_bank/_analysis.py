@@ -250,18 +250,11 @@ class _Analysis:
     # ----------------------------------------------------------------- notices for the preview
 
     def set_notices(self) -> List[BRIMNotice]:
-        notices = []
-        for role, files in (("custody", self.custody_files), ("cash", self.cash_files)):
-            for index, rows in enumerate(files, start=1):
-                if not rows:
-                    notices.append(BRIMNotice(severity="warning", code="empty_member", message=f"A {role} export has no rows", context={"role": role, "file": index}))
+        notices = core.empty_member_notices([("custody", [len(rows) for rows in self.custody_files]), ("cash", [len(rows) for rows in self.cash_files])])
         for index, rows in enumerate(self.custody_files, start=1):
             if len({row.account for row in rows if row.account}) > 1:
                 notices.append(BRIMNotice(severity="warning", code="mixed_accounts_in_file", message="A custody export contains several custody accounts", context={"file": index}))
-        for role, days in self.mismatch.items():
-            if days:
-                message = f"Two {role} exports disagree on {len(days)} day(s) they both cover: the newer export is used for those days"
-                notices.append(BRIMNotice(severity="warning", code="overlap_mismatch", message=message, context={"role": role, "days": len(days), "first": days[0].isoformat(), "last": days[-1].isoformat()}))
+        notices.extend(core.overlap_mismatch_notices(self.mismatch, kept="the newer export"))
         for gap in self.gaps():
             message = f"No custody export covers {gap.start.isoformat()} to {gap.end.isoformat()}: the trades of that period are summarised. Export the custody transactions for it if the bank still has them"
             notices.append(BRIMNotice(severity="warning", code="gap", message=message, context={"start": gap.start.isoformat(), "end": gap.end.isoformat()}))
