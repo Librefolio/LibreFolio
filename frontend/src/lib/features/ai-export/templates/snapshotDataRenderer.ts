@@ -5,6 +5,7 @@ import {renderContinuousSeries} from './snapshot/continuousSeries';
 import {type EntityDirectory, collectDirectories} from './snapshot/entityDirectory';
 import {renderEvents} from './snapshot/events';
 import {renderGenericPayload} from './snapshot/genericPayload';
+import {METHOD_PAIRS_FORMAT_LINE, declaresMatchingMethods} from './snapshot/methodPairs';
 import {type IndicatorSampling, indicatorHistoryLimit, isIndicatorHistoryDetail, renderIndicators} from './snapshot/indicators';
 import {OMITTED_NULL_COLUMNS_KEY, scalar} from './snapshot/tables';
 import {type JsonRecord, type MutableSnapshotFormatDiagnostics, type RenderedSnapshotDataText, type SnapshotSignalMetric, createFormatDiagnostics, isRecord, records} from './snapshot/types';
@@ -40,7 +41,9 @@ function formatPreamble(sections: readonly JsonRecord[]): string {
         const componentId = String(section.component_id ?? '');
         return ['price', 'position', 'performance', 'ohlc', 'rate', 'valuation', 'fifo'].some((token) => componentId.includes(token));
     });
-    return [...BASE_FORMAT_PREAMBLE_LINES, ...(appliesMissingPricePolicy ? [MISSING_PRICE_POLICY] : []), ''].join('\n');
+    // EX-B1: the lot tables give FIFO and LIFO side by side; their `=` is explained once.
+    const hasMethodPairs = sections.some(declaresMatchingMethods);
+    return [...BASE_FORMAT_PREAMBLE_LINES, ...(hasMethodPairs ? [METHOD_PAIRS_FORMAT_LINE] : []), ...(appliesMissingPricePolicy ? [MISSING_PRICE_POLICY] : []), ''].join('\n');
 }
 
 function componentHeader(section: JsonRecord): string {

@@ -42,12 +42,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import Asset, Broker, BrokerUserAccess, Transaction
 from backend.app.schemas.common import Currency, OpenDateRangeModel, SafeDecimal, StrictModel
 from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
-from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisResponse, LotSummarySchema
+from backend.app.schemas.portfolio.lots import LotAnalysisType, LotsAnalysisMethodsResponse, LotSummarySchema
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import AllocationItem, AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PortfolioHolding, UnallocatedContribution
 from backend.app.schemas.risk.scope import PortfolioRiskScope
 from backend.app.schemas.risk.vocabulary import RiskScopeKind
 from backend.app.services.ai_export.components.broker_scope import scope_broker_ids
+from backend.app.services.ai_export.components.payloads.lot_methods import (
+    LOT_MATCHING_METHODS,
+    ORPHAN_AMOUNT_FIELDS,
+    MethodPair,
+    MoneyPair,
+    any_side_none,
+    eligible_lot_methods,
+    method_readings,
+    pair_fields,
+    reconstruction_failure_codes,
+    reconstruction_status,
+)
 from backend.app.services.ai_export.components.resources import LotsResultsResource
 from backend.app.services.ai_export.components.types import BuildScope, DetailLevel, Domain, ResourceKey
 from backend.app.services.ai_export.temporal.plan import Bucket, BucketPlan
@@ -57,13 +69,18 @@ from backend.app.services.financial_math.lots.summary import residual_cost
 from backend.app.services.financial_math.returns import index_base_100, price_return
 from backend.app.services.financial_math.series_steps import points_between
 from backend.app.services.financial_math.weights import sum_or_none
-from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, analysis_failure_codes
+from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 
 if TYPE_CHECKING:
     from backend.app.services.ai_export.dependencies import BuildContext
 
+# R7 (EX-B3): what the allocation slices are, one sentence for every component that gives them. The Liquidity slice
+# is what BC-03 pins: the brokers' cash plus the cash in transit between brokers.
+ALLOCATION_DIMENSION_SEMANTICS = "Asset type, sector, and geography are engine allocation slices; the Liquidity slice is the brokers' cash plus the cash in transit between brokers on the snapshot date."
+
 __all__ = [
+    "ALLOCATION_DIMENSION_SEMANTICS",
     "AllocationSlice",
     "ContributionRow",
     "EffectRow",
@@ -212,7 +229,7 @@ class PositionRow(StrictModel):
     broker_name: str | None = None
     quantity: SafeDecimal
     wac_per_unit: Currency | None = None
-    unit_price: Currency | None = None
+    unit_price: Currency | None = None  # the price as quoted, per the asset's quote_base_quantity units (EX-B2)
     current_value: Currency | None = None
     valuation_source: str | None = None
     gain_loss: Currency | None = None
@@ -441,6 +458,11 @@ class FifoAssetSummaryRow(StrictModel):
     income: Currency | None
     fees: Currency | None
     taxes: Currency | None
+    # 66 M3 (EX-B3): what the asset recorded when no lot was open to carry it (`asset_orphan_*` of the method's
+    # analysis), in no lot row; null when its pool has no rate. Set from the analysis, never from the lot rows.
+    orphan_income: Currency | None = None
+    orphan_fees: Currency | None = None
+    orphan_taxes: Currency | None = None
     valued_open_lot_count: int = Field(..., ge=0)
     unavailable_open_lot_count: int = Field(..., ge=0)
     value_coverage_status: str
@@ -507,6 +529,92 @@ class FifoLotRow(StrictModel):
     net_metrics_status: str
     states: list[str] = Field(default_factory=list)
     current_custody: list[FifoCustodyRow] = Field(default_factory=list)
+
+
+class PairedFifoLotRow(StrictModel):
+    """One public lot row in both matching methods (EX-B1): the lot's reading in each method (`FifoLotRow`), paired.
+
+    The fields no method can change appear once (`LOT_COMMON_FIELDS`); every other field is a FIFO/LIFO pair, an
+    amount a `MoneyPair` whose side is `None` when that method cannot value it (a missing FX rate). The row carries a
+    prompt-local audit reference, never a database ID.
+    """
+
+    lot_ref: str = Field(..., pattern=r"^L[1-9]\d*$")
+    asset_id: int
+    asset_name: str
+    asset_ticker: str | None = None
+    opening_broker_id: int
+    direction: str
+    opening_date: Date
+    opening_unit_price: Currency | None
+    original_quantity: SafeDecimal
+    original_cost: Currency | None
+    status: MethodPair[str]
+    closing_date: MethodPair[Date | None]
+    open_quantity: MethodPair[SafeDecimal]
+    realized_quantity: MethodPair[SafeDecimal]
+    residual_cost_basis: MoneyPair
+    cumulative_proceeds: MoneyPair
+    open_value: MoneyPair
+    realized_pnl: MoneyPair
+    unrealized_pnl: MoneyPair
+    total_pnl: MoneyPair
+    net_total_pnl: MoneyPair
+    income: MoneyPair
+    fees: MoneyPair
+    taxes: MoneyPair
+    value_source: MethodPair[str | None]
+    net_metrics_status: MethodPair[str]
+    states: MethodPair[list[str]]
+    current_custody: MethodPair[list[FifoCustodyRow]]
+
+
+LOT_COMMON_FIELDS: frozenset[str] = frozenset({"lot_ref", "asset_id", "asset_name", "asset_ticker", "opening_broker_id", "direction", "opening_date", "opening_unit_price", "original_quantity", "original_cost"})
+"""The fields of a lot row that no matching method can change: the lot is born the same in both (EX-B1)."""
+
+
+class PairedFifoAssetSummaryRow(StrictModel):
+    """One Asset's lot summary in both matching methods (EX-B1): its summary in each method (`FifoAssetSummaryRow`),
+    paired. The original quantity and cost are the same lots' in both methods, so they appear once."""
+
+    asset_id: int
+    asset_name: str
+    asset_ticker: str | None = None
+    original_quantity: SafeDecimal
+    original_cost: Currency | None
+    open_lot_count: MethodPair[int]
+    partial_lot_count: MethodPair[int]
+    closed_lot_count: MethodPair[int]
+    has_open_position: MethodPair[bool]
+    open_quantity: MethodPair[SafeDecimal]
+    realized_quantity: MethodPair[SafeDecimal]
+    residual_cost_basis: MoneyPair
+    cumulative_proceeds: MoneyPair
+    realized_pnl: MoneyPair
+    open_value: MoneyPair
+    unrealized_pnl: MoneyPair
+    potential_gain: MoneyPair
+    potential_loss: MoneyPair
+    total_pnl: MoneyPair
+    net_total_pnl: MoneyPair
+    income: MoneyPair
+    fees: MoneyPair
+    taxes: MoneyPair
+    orphan_income: MoneyPair
+    orphan_fees: MoneyPair
+    orphan_taxes: MoneyPair
+    valued_open_lot_count: MethodPair[int]
+    unavailable_open_lot_count: MethodPair[int]
+    value_coverage_status: MethodPair[str]
+    net_metrics_status: MethodPair[str]
+    broker_ids: MethodPair[list[int]]
+    custody_types: MethodPair[list[str]]
+    states: MethodPair[list[str]]
+    has_in_transit_custody: MethodPair[bool]
+
+
+_SUMMARY_COMMON_FIELDS: frozenset[str] = frozenset({"asset_id", "asset_name", "asset_ticker", "original_quantity", "original_cost"})
+_SUMMARY_MONEY_FIELDS: frozenset[str] = frozenset({"residual_cost_basis", "cumulative_proceeds", "realized_pnl", "open_value", "unrealized_pnl", "potential_gain", "potential_loss", "total_pnl", "net_total_pnl", "income", "fees", "taxes", "orphan_income", "orphan_fees", "orphan_taxes"})
 
 
 _FIFO_ROW_CURRENCY_FIELDS: tuple[str, ...] = (
@@ -655,10 +763,10 @@ _FIFO_LOT_CONVERTED_AMOUNTS: tuple[str, ...] = (
 )
 
 
-def count_unavailable_amount_lots(rows: Sequence[FifoLotRow]) -> int:
-    """Lots with at least one amount that cannot be valued in the target currency (a missing FX rate)."""
+def count_unavailable_amount_lots(rows: Sequence[PairedFifoLotRow]) -> int:
+    """Lots with at least one amount that cannot be valued in the target currency (a missing FX rate), in either method."""
 
-    return sum(1 for row in rows if any(getattr(row, field_name) is None for field_name in _FIFO_LOT_CONVERTED_AMOUNTS))
+    return sum(1 for row in rows if any_side_none([getattr(row, field_name) for field_name in _FIFO_LOT_CONVERTED_AMOUNTS]))
 
 
 def total_fifo_residual_cost_basis(rows: Sequence[FifoAssetSummaryRow], currency_code: str) -> Currency | None:
@@ -684,14 +792,132 @@ def fifo_scope_totals(rows: Sequence[FifoAssetSummaryRow], currency_code: str, *
     }
 
 
+def paired_fifo_scope_totals(rows_by_method: Mapping[LotMatchingMethod, Sequence[FifoAssetSummaryRow]], currency_code: str, *, failed_asset_count: int) -> dict[str, Any]:
+    """The four scope totals of a lot summary (`fifo_scope_totals`) in both matching methods, as pairs (EX-B1); every
+    total `None` while an Asset's reconstruction FAILED."""
+
+    if failed_asset_count:
+        return dict.fromkeys(("total_open_lots", "total_partial_lots", "total_closed_lots", "total_residual_cost_basis"))
+    totals = {method: fifo_scope_totals(rows_by_method[method], currency_code, failed_asset_count=0) for method in LOT_MATCHING_METHODS}
+    return pair_fields(totals, common=(), money=("total_residual_cost_basis",), currency_code=currency_code)
+
+
+def asset_orphan_amounts(reading: Any, currency_code: str) -> dict[str, Currency | None]:
+    """66 M3: one method's orphan amounts of an Asset (`ORPHAN_AMOUNT_FIELDS`), in `currency_code`; null when unknown."""
+
+    return {public: _currency(currency_code, getattr(reading, source)) for public, source in ORPHAN_AMOUNT_FIELDS.items()}
+
+
+def pair_fifo_asset_summaries(rows_by_method: Mapping[LotMatchingMethod, FifoAssetSummaryRow], currency_code: str) -> PairedFifoAssetSummaryRow:
+    """One Asset's summary in both matching methods, from its summary in each (`summarize_fifo_asset_rows`)."""
+
+    readings = {method: dict(rows_by_method[method]) for method in LOT_MATCHING_METHODS}
+    return PairedFifoAssetSummaryRow.model_validate(pair_fields(readings, common=_SUMMARY_COMMON_FIELDS, money=_SUMMARY_MONEY_FIELDS, currency_code=currency_code))
+
+
+def pair_fifo_lot_rows(rows_by_method: Mapping[LotMatchingMethod, FifoLotRow], currency_code: str) -> PairedFifoLotRow:
+    """One lot in both matching methods, from its row in each (`map_fifo_lot_row`)."""
+
+    readings = {method: dict(rows_by_method[method]) for method in LOT_MATCHING_METHODS}
+    money = set(_FIFO_ROW_CURRENCY_FIELDS) - LOT_COMMON_FIELDS
+    return PairedFifoLotRow.model_validate(pair_fields(readings, common=LOT_COMMON_FIELDS, money=money, currency_code=currency_code))
+
+
+class MethodLotRows(StrictModel):
+    """One exported lot, read in each matching method (`map_fifo_lot_row`); `lot_id` orders it, never exported."""
+
+    lot_id: int
+    rows: dict[LotMatchingMethod, FifoLotRow]
+
+
+def map_method_lot_rows(
+    lots_resource: LotsResultsResource,
+    asset_ids: Sequence[int],
+    assets_meta: Mapping[int, Any],
+    *,
+    cutoff: Date,
+    currency_code: str,
+) -> dict[int, list[MethodLotRows]]:
+    """The exported lots of each Asset in `asset_ids`, each read in every matching method (EX-B1).
+
+    A lot is exported when it is eligible (`lot_is_eligible`) in at least one method: closed before `cutoff` in both,
+    it stays out. Its L# reference is one, common to both methods (`build_fifo_lot_refs`).
+    """
+
+    eligible = {asset_id: eligible_lot_methods(method_readings(lots_resource.by_asset_id[asset_id]), lambda lot: lot_is_eligible(lot, cutoff=cutoff)) for asset_id in asset_ids}
+    lot_refs = build_fifo_lot_refs({asset_id: [lot[LOT_MATCHING_METHODS[0]] for lot in lots] for asset_id, lots in eligible.items()})
+    rows: dict[int, list[MethodLotRows]] = {}
+    for asset_id in asset_ids:
+        asset = assets_meta.get(asset_id)
+        asset_name = str(getattr(asset, "display_name", None) or f"Asset {asset_id}")
+        asset_ticker = getattr(asset, "identifier_ticker", None)
+        rows[asset_id] = [
+            MethodLotRows(
+                lot_id=lot[LOT_MATCHING_METHODS[0]].lot_id,
+                rows={
+                    method: map_fifo_lot_row(
+                        lot[method],
+                        lot_ref=lot_refs[lot[method].lot_id],
+                        asset_id=asset_id,
+                        currency_code=currency_code,
+                        asset_name=asset_name,
+                        asset_ticker=asset_ticker,
+                    )
+                    for method in LOT_MATCHING_METHODS
+                },
+            )
+            for lot in eligible[asset_id]
+        ]
+    return rows
+
+
+class LotTables(StrictModel):
+    """The lot tables of a Portfolio or Broker export in both matching methods (EX-B1): the lots, sorted; one summary row
+    per Asset with exported lots; the scope totals; the Assets whose lot reconstruction FAILED (J-12)."""
+
+    lots: list[PairedFifoLotRow]
+    assets: list[PairedFifoAssetSummaryRow]
+    scope_totals: dict[str, Any]
+    failed_rows: list[FifoFailedReconstructionRow]
+
+
+def build_lot_tables(lots_resource: LotsResultsResource, assets_meta: Mapping[int, Any], *, cutoff: Date, currency_code: str) -> LotTables:
+    """Every lot table a Portfolio or Broker export gives, from its lots read in both methods: each lot and each Asset
+    summary mapped per method first (`map_fifo_lot_row`, `summarize_fifo_asset_rows`), then paired."""
+
+    asset_ids, failed_rows = split_failed_reconstructions(lots_resource, assets_meta)
+    method_rows = map_method_lot_rows(lots_resource, asset_ids, assets_meta, cutoff=cutoff, currency_code=currency_code)
+    lot_pairs = [(lot.lot_id, pair_fifo_lot_rows(lot.rows, currency_code)) for asset_id in asset_ids for lot in method_rows[asset_id]]
+    summaries_by_method: dict[LotMatchingMethod, list[FifoAssetSummaryRow]] = {method: [] for method in LOT_MATCHING_METHODS}
+    assets: list[PairedFifoAssetSummaryRow] = []
+    for asset_id in asset_ids:
+        lots = method_rows[asset_id]
+        if not lots:
+            continue
+        readings = method_readings(lots_resource.by_asset_id[asset_id])
+        per_method = {method: summarize_fifo_asset_rows([lot.rows[method] for lot in lots]).model_copy(update=asset_orphan_amounts(readings[method], currency_code)) for method in LOT_MATCHING_METHODS}
+        for method, summary in per_method.items():
+            summaries_by_method[method].append(summary)
+        assets.append(pair_fifo_asset_summaries(per_method, currency_code))
+    return LotTables(
+        lots=sort_fifo_lots(lot_pairs),
+        assets=assets,
+        scope_totals=paired_fifo_scope_totals(summaries_by_method, currency_code, failed_asset_count=len(failed_rows)),
+        failed_rows=failed_rows,
+    )
+
+
 def split_failed_reconstructions(lots_resource: LotsResultsResource, assets_meta: Mapping[int, Any]) -> tuple[list[int], list[FifoFailedReconstructionRow]]:
-    """The Assets whose lots can be exported, sorted, and one row for each Asset whose lot reconstruction FAILED."""
+    """The Assets whose lots can be exported, sorted, and one row for each Asset whose lot reconstruction FAILED.
+
+    An Asset fails when either matching method FAILED, or when the two do not return the same lots (EX-B1): its codes
+    are those of both methods (`reconstruction_failure_codes`)."""
 
     exportable: list[int] = []
     failed: list[FifoFailedReconstructionRow] = []
     for asset_id in sorted(lots_resource.by_asset_id):
-        response = lots_resource.by_asset_id[asset_id]
-        if response.calculation_status != "FAILED":
+        readings = method_readings(lots_resource.by_asset_id[asset_id])
+        if reconstruction_status(readings) != "FAILED":
             exportable.append(asset_id)
             continue
         asset = assets_meta.get(asset_id)
@@ -700,7 +926,7 @@ def split_failed_reconstructions(lots_resource: LotsResultsResource, assets_meta
                 asset_id=asset_id,
                 asset_name=str(getattr(asset, "display_name", None) or f"Asset {asset_id}"),
                 asset_ticker=getattr(asset, "identifier_ticker", None),
-                failure_codes=analysis_failure_codes(response),
+                failure_codes=reconstruction_failure_codes(readings),
             )
         )
     return exportable, failed
@@ -716,8 +942,9 @@ def map_position_row(
     *,
     currency_code: str,
 ) -> PositionRow:
-    # A holding valued at cost has no price (J-17): its value per unit would be its unit cost, not a price.
-    unit_price = holding.current_value / holding.quantity if holding.current_value is not None and holding.quantity != 0 and holding.valuation_source != "ESTIMATED_AT_COST" else None
+    # EX-B2 (DEC-3): the price as quoted, per quote_base_quantity units (a bond 98.70 per 100, never its value per
+    # unit 0.987), as the engine marked it. A holding valued at cost has no price (J-17).
+    unit_price = holding.current_price if holding.valuation_source != "ESTIMATED_AT_COST" else None
     return PositionRow(
         asset_id=holding.asset_id,
         asset_name=holding.asset_name,
@@ -877,7 +1104,7 @@ def build_fifo_lot_refs(
     }
 
 
-def sort_fifo_lots(rows: Sequence[tuple[int, FifoLotRow]]) -> list[FifoLotRow]:
+def sort_fifo_lots(rows: Sequence[tuple[int, PairedFifoLotRow]]) -> list[PairedFifoLotRow]:
     """Sort `(lot_id, row)` pairs by `(asset_id, opening_date, lot_id)`.
 
     `lot_id` remains an internal tie-breaker only; returned rows expose `lot_ref`.
@@ -972,7 +1199,7 @@ async def load_lots_results(
     scope: BuildScope,
     resource_key: ResourceKey[LotsResultsResource],
 ) -> LotsResultsResource:
-    """Loads one `LotsAnalysisResponse` (LOT_SUMMARY) per historical asset, memoized under `resource_key`.
+    """Loads one `LotsAnalysisMethodsResponse` (LOT_SUMMARY, FIFO and LIFO) per historical asset, memoized under `resource_key`.
 
     Historical assets are discovered from transactions (never a fixed/limited
     universe), scoped to `scope`'s accessible brokers. An empty transacted-asset
@@ -984,9 +1211,9 @@ async def load_lots_results(
         broker_ids = scope_broker_ids(scope, reader="portfolio lots")
         asset_ids = await discover_transacted_asset_ids(session, scope)
         service = LotsAnalysisService(session)
-        results: dict[int, LotsAnalysisResponse] = {}
+        results: dict[int, LotsAnalysisMethodsResponse] = {}
         for asset_id in sorted(asset_ids):
-            results[asset_id] = await service.get_lots_analysis(
+            results[asset_id] = await service.get_lots_analysis_methods(
                 user_id=scope.user_id,
                 asset_id=asset_id,
                 broker_ids=broker_ids,
@@ -995,8 +1222,8 @@ async def load_lots_results(
                 target_currency=scope.target_currency,
                 selected_lot_ids=None,
                 requested_analyses=[LotAnalysisType.LOT_SUMMARY],
-                # The AI Export reads the lots in FIFO and says so (project 69, D7).
-                matching_method=LotMatchingMethod.FIFO,
+                # EX-B1 (J-10): every lot table gives FIFO and LIFO side by side; one replay request answers both.
+                matching_methods=LOT_MATCHING_METHODS,
                 # 78 Q: the lots at the owner's share, as the positions; the broker page reads its broker whole (R11)
                 apply_ownership_share=counts_ownership_share(scope),
             )

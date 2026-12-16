@@ -435,9 +435,44 @@ async def test_missing_rate_is_surfaced_not_zeroed(monkeypatch):
     assert gbp_row.conversion is None
     assert gbp_row.conversion_reason == REASON_RATE_NOT_FOUND
     assert payload.summary.conversion_status is ConversionStatus.PARTIAL
-    assert payload.summary.target_total is None  # never a misleading partial subtotal
+    # DEC-7: the total is what native cash converts (the Dashboard's rule), the missing pair named beside it.
+    assert payload.summary.target_total == Currency(code="USD", amount=Decimal("10"))
+    assert payload.summary.missing_fx_pairs == ("GBP/USD",)
     # Native totals remain deterministic and complete despite the missing rate.
     assert Currency(code="GBP", amount=Decimal("20")) in payload.summary.native_totals
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("detail_level", [DetailLevel.COMPACT, DetailLevel.STANDARD, DetailLevel.FULL])
+async def test_dec7_total_counts_the_converted_income_and_lists_the_unconverted_row(monkeypatch, detail_level):
+    """DEC-7 (release 1.5): a dividend of 10 EUR and one of 5 USD with no USD→EUR rate. The total is 10 EUR, as the
+    Dashboard's ``period_income`` (``native_cash.flows``) gives it; USD/EUR is among the missing pairs; the 5 USD
+    income stays listed in its own currency with the reason, never dropped and never summed."""
+    _patch_ledger(
+        monkeypatch,
+        _data(
+            [
+                _record(date(2024, 6, 1), asset_id=5, broker_id=1, currency="EUR", amount="10"),
+                _record(date(2024, 6, 2), asset_id=6, broker_id=1, currency="USD", amount="5"),
+            ]
+        ),
+    )
+    monkeypatch.setattr(income_module, "convert_bulk", _make_convert(fail_currencies=("USD",)))
+
+    payload = await _build_portfolio_income_timeline(_make_context(_scope(target_currency="EUR", detail_level=detail_level)), {})
+
+    assert payload.summary.target_total == Currency(code="EUR", amount=Decimal("10"))
+    assert payload.summary.missing_fx_pairs == ("USD/EUR",)
+    assert payload.summary.conversion_status is ConversionStatus.PARTIAL
+    assert Currency(code="USD", amount=Decimal("5")) in payload.summary.native_totals
+    if detail_level is DetailLevel.COMPACT:
+        usd_bucket = next(r for r in payload.aggregated_rows if r.native_amounts == (Currency(code="USD", amount=Decimal("5")),))
+        assert usd_bucket.target_amount is None and usd_bucket.conversion_complete is False
+    else:
+        usd_row = next(r for r in payload.rows if r.native_amount.code == "USD")
+        assert usd_row.native_amount.amount == Decimal("5")
+        assert usd_row.target_amount is None
+        assert usd_row.conversion_reason == REASON_RATE_NOT_FOUND
 
 
 @pytest.mark.asyncio
@@ -446,7 +481,9 @@ async def test_all_rates_missing_reports_unavailable_conversion(monkeypatch):
     monkeypatch.setattr(income_module, "convert_bulk", _make_convert(fail_currencies=("GBP",)))
     payload = await _build_portfolio_income_timeline(_make_context(_scope()), {})
     assert payload.summary.conversion_status is ConversionStatus.UNAVAILABLE
+    # Nothing converted: no total (never a zero standing for an unknown), the pair named.
     assert payload.summary.target_total is None
+    assert payload.summary.missing_fx_pairs == ("GBP/USD",)
 
 
 # =============================================================================
@@ -769,24 +806,25 @@ async def test_summary_total_follows_the_report_period_income_rule(monkeypatch):
     assert payload.summary.target_total == Currency(code="USD", amount=Decimal("80"))
 
 
-def test_income_timeline_is_component_version_3_in_the_production_catalog():
+def test_income_timeline_is_component_version_4_in_the_production_catalog():
     """Before MF-F2: version 1; MF-F2: version 2 (sign and share); 79 STK-5: version 3 (REWARD rows,
-    ``units``, ``reward_count``, ``income_value_missing``). schema_version stays 1, which is what keeps
-    the Snapshot Data renderer on its compact path for version 3 (``COMPACT_COMPONENT_VERSIONS``)."""
+    ``units``, ``reward_count``, ``income_value_missing``); DEC-7 (release 1.5): version 4 (native cash's total, also
+    when partial, and ``missing_fx_pairs``). schema_version stays 1, which is what keeps the Snapshot Data renderer on
+    its compact path for version 4 (``COMPACT_COMPONENT_VERSIONS``)."""
     spec = build_component_registry().get("portfolio.income_timeline")
 
-    assert (spec.version, spec.schema_version, spec.output_model) == (3, 1, IncomeTimelinePayload)
+    assert (spec.version, spec.schema_version, spec.output_model) == (4, 1, IncomeTimelinePayload)
 
 
 @pytest.mark.asyncio
-async def test_income_timeline_envelope_is_component_version_3_schema_version_1(monkeypatch):
-    """Before MF-F2: component_version 1; before 79 STK-5: 2."""
+async def test_income_timeline_envelope_is_component_version_4_schema_version_1(monkeypatch):
+    """Before MF-F2: component_version 1; before 79 STK-5: 2; before DEC-7: 3."""
     _patch_ledger(monkeypatch, _data([]))
     context = _make_context(_scope())
 
     envelope = await context.resolve("portfolio.income_timeline", required=True)
 
-    assert (envelope.component_id, envelope.component_version, envelope.schema_version) == ("portfolio.income_timeline", 3, 1)
+    assert (envelope.component_id, envelope.component_version, envelope.schema_version) == ("portfolio.income_timeline", 4, 1)
 
 
 # =============================================================================
