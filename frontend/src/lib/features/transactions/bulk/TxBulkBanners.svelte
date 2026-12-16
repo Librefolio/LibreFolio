@@ -5,6 +5,7 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {Link2, RefreshCw} from 'lucide-svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -397,7 +398,7 @@
                     {@const typeA = opA?.fields.type ?? ''}
                     {@const typeB = opB?.fields.type ?? ''}
                     {@const deltaDays = opA && opB ? Math.round((new Date(opB.fields.date).getTime() - new Date(opA.fields.date).getTime()) / 86400000) : 0}
-                    {@const targetLabel = $t('transactions.types.' + sug.targetType) || sug.targetType}
+                    {@const targetLabel = transactionTypeName($t, sug.targetType)}
                     {@const refA = rowIdxA >= 0 ? $t('transactions.promoteSuggest.rowRef', {values: {n: rowIdxA + 1}}) : typeA}
                     <li class="relative pl-3 flex items-center gap-1.5 flex-wrap" data-testid="promote-suggest-item-{idx}">
                         <span class="absolute left-0 top-1 text-lf-success-on-soft">•</span>
