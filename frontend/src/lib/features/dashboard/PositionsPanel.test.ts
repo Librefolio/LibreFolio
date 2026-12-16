@@ -146,10 +146,6 @@ function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string
         asset_name: `Asset ${assetId}`,
         asset_ticker: null,
         broker_name: brokerId == null ? null : `Broker ${brokerId}`,
-        first_date: '2026-01-02',
-        last_date: '2026-01-04',
-        held_at_start: true,
-        held_at_end: true,
         closed_on: null,
         complete: true,
         points: pnls.map(([pnl, pct], i) => ({
@@ -157,18 +153,15 @@ function seriesFor(assetId: number, brokerId: number | null, pnls: Array<[string
             through: `2026-01-0${i + 2}`,
             quantity: '10',
             market_value: '1000',
-            cost_basis: '900',
             pnl,
-            base: '900',
             pnl_percent: pct,
             base100: String(100 * (1 + Number(pct))),
-            valuation_source: 'MARKET_PRICE' as const,
             complete: true,
         })),
     };
 }
 
-const response = (...list: PositionSeries[]): PositionsSeriesResponse => ({currency: 'EUR', date_from: '2026-01-02', date_to: '2026-01-04', range: {start: '2026-01-02', end: '2026-01-04'}, series: list, missing_fx_pairs: []});
+const response = (...list: PositionSeries[]): PositionsSeriesResponse => ({currency: 'EUR', range: {start: '2026-01-02', end: '2026-01-04'}, series: list});
 
 type PanelProps = Record<string, unknown>;
 
