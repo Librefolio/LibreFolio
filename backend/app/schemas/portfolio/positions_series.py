@@ -66,8 +66,6 @@ class PositionsSeriesResponse(StrictModel):
 
     currency: str
     # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
-    date_from: date_type = Field(..., exclude=True)
-    date_to: date_type = Field(..., exclude=True)
     range: DateSpan = Field(..., description="The window of the chart: `date_from` to `date_to`. Every point of every series holds inside it, from its `date` to its `through`.")
     series: List[PositionSeries] = Field(default_factory=list, description="In the order asked; a position never held in the window has points = []")
     missing_fx_pairs: List[str] = Field(default_factory=list, description="Pairs the engine could not convert in the window: the values that depend on them are None", exclude=True)
