@@ -272,7 +272,7 @@
     const returnPctLotsWithData = $derived.by(() =>
         visibleLots.filter((lot) => {
             const openingValue = lotOpeningValueById.get(lot.lotId) ?? 0;
-            return openingValue > 0 && (returnPointsByLotId.get(lot.lotId)?.some((point) => point.totalReturn != null) ?? false);
+            return openingValue > 0 && (returnPointsByLotId.get(lot.lotId)?.some((point) => point.totalReturnPct != null) ?? false);
         }),
     );
 
@@ -309,7 +309,7 @@
             }
             for (const lot of returnPctLotsWithData) {
                 for (const point of returnPointsByLotId.get(lot.lotId) ?? []) {
-                    if (point.totalReturn != null) dates.add(point.date);
+                    if (point.totalReturnPct != null) dates.add(point.date);
                 }
             }
         } else {
@@ -356,7 +356,6 @@
             valuePointsByLotId,
             valuePointByLotDate,
             returnPointsByLotId,
-            lotOpeningValueById,
             activeReturnLotsWithData,
             returnPctUndefinedLots,
             aggregatedValuePoints,
@@ -620,7 +619,6 @@
         void valuePointsByLotId;
         void aggregatedValuePoints;
         void returnPointsByLotId;
-        void lotOpeningValueById;
         void returnAbsLotsWithData;
         void returnPctLotsWithData;
         void returnPctUndefinedLots;

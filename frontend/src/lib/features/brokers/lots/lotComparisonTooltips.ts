@@ -141,7 +141,7 @@ export function buildReturnTooltip(params: any[], view: LotComparisonView): stri
             const color = typeof param.color === 'string' ? param.color : lotColor(lot.lotId);
             const returnPoint = findPointAtOrBefore(returnPointsByLotId.get(lot.lotId) ?? [], paramTimestamp);
             const valuePoint = findPointAtOrBefore(valuePointsByLotId.get(lot.lotId) ?? [], paramTimestamp);
-            if (returnUnit === 'pct' && (!returnPoint || returnPoint.totalReturn == null)) return null;
+            if (returnUnit === 'pct' && (!returnPoint || returnPoint.totalReturnPct == null)) return null;
             if (returnUnit === 'abs' && !valuePoint) return null;
 
             const pointDate = (returnUnit === 'pct' ? returnPoint?.date : valuePoint?.date) ?? String(tooltipXValue(param));
@@ -150,8 +150,8 @@ export function buildReturnTooltip(params: any[], view: LotComparisonView): stri
             const headlineValue = returnDisplayValue(value, view);
             const rows: string[] = [buildTooltipRow(escapeHtml(headlineLabel), escapeHtml(headlineValue), color)];
 
-            if (returnPoint?.relativeReturn != null) {
-                rows.push(buildTooltipRow(escapeHtml(modeLabels.openReturn), escapeHtml(formatPercent(returnPoint.relativeReturn * 100))));
+            if (returnPoint?.relativeReturnPct != null) {
+                rows.push(buildTooltipRow(escapeHtml(modeLabels.openReturn), escapeHtml(formatPercent(returnPoint.relativeReturnPct))));
             }
             if (exactValuePoint) {
                 rows.push(buildTooltipRow(escapeHtml(modeLabels.residualValue), escapeHtml(formatCurrencyAmountPlain(exactValuePoint.openValue, currency))));
