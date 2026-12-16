@@ -29,6 +29,8 @@
  *   - the info tooltip of an FX_CONVERSION pair (DEC-4 of release 1.5, `fxConversionHelper.ts`): the implied rate, one
  *     quotient of the two amounts the user types, and its spread from the market rate already on the page — null, «—»,
  *     without a usable market rate.
+ *   - the weights of a distribution (F-2, `distributionWeights.ts`): the percentage the user types in a countries or
+ *     sectors panel as its share, and the check that they make 100 %, as they type.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -128,6 +130,7 @@ const ACCEPTABLE_COST = 'src/lib/features/tools/pac-allocator/planner/acceptable
 const LIMIT_SUMS = 'src/lib/features/tools/pac-allocator/planner/limitSums.ts';
 const SPLIT_CHARGES = 'src/lib/features/transactions/import/splitRowCharges.ts';
 const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
+const DISTRIBUTION_WEIGHTS = 'src/lib/utils/core/distributionWeights.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -157,6 +160,7 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: ACCEPTABLE_COST, annualizes: false, measure: "R1-F (b) of project 67, the Rebalancer's Strategy step: the table «Maximum acceptable cost» (2·λ·d²/F on the preview's total and the levels' λ) and the «Custom» λ from the euros the user types"},
     {file: LIMIT_SUMS, annualizes: false, measure: "TL-4 of project 67, the Targets step's summary row: the minimums typed together and the maximums typed together, an amount as typed and a percentage as share × the preview's total"},
     {file: SPLIT_CHARGES, annualizes: false, measure: "DEC-4, the import wizard's charge split: the charges the user types, summed, and the trade leg left over of the statement row, computed while they type"},
+    {file: DISTRIBUTION_WEIGHTS, annualizes: false, measure: "F-2, a distribution's weights: the percentage the user types as its share, and the check that they make 100 %, while they type"},
     {file: FX_CONVERSION, annualizes: false, measure: "DEC-4 of release 1.5, the FX_CONVERSION pair's tooltip: the implied rate from the two amounts the user types, and its spread from the market rate on the page"},
 ];
 
