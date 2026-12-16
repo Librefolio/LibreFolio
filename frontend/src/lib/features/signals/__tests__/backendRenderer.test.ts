@@ -542,7 +542,7 @@ function calendarCatalogEntry(): BackendSignalCatalogDefinition {
             },
         },
         default_params: {window_days: 30},
-        input_requirements: {price_fields: ['close'], data_policy: 'allow_partial_contiguous', minimum_coverage: 0},
+        input_requirements: {price_fields: ['close']},
         output_specs: [
             {
                 key: CALENDAR_OUTPUT_KEY,

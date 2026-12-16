@@ -42,7 +42,7 @@ function descriptor(toolCode: string, documentationPath: string): Json {
         input_schema: {},
         name: `${toolCode} name`,
         name_i18n_key: null,
-        operations: [{operation: 'analyze'}],
+        operations: [{operation: 'analyze', deterministic: true, engine_timeout_ms: 4000, memory_limit_bytes: 268435456}],
         output_schema: {},
         ui: {kind: 'custom', component_key: toolCode, version: '2.0.0'},
     };
@@ -61,7 +61,9 @@ const POLICY = {
     max_result_bytes: 524288,
     max_response_bytes: 2097152,
     envelope_reserve_bytes: 65536,
+    memory_limit_bytes: 1073741824,
     queue_timeout_ms: 15000,
+    engine_timeout_ms: 80000,
     job_timeout_ms: 120000,
     soft_timeout_ms: 90000,
     output_reserve_ms: 5000,
@@ -84,7 +86,9 @@ const UNITS: Record<keyof typeof POLICY, 'count' | 'bytes' | 'ms'> = {
     max_result_bytes: 'bytes',
     max_response_bytes: 'bytes',
     envelope_reserve_bytes: 'bytes',
+    memory_limit_bytes: 'bytes',
     queue_timeout_ms: 'ms',
+    engine_timeout_ms: 'ms',
     job_timeout_ms: 'ms',
     soft_timeout_ms: 'ms',
     output_reserve_ms: 'ms',
@@ -103,8 +107,7 @@ function snapshot(overrides: Json = {}): ToolDiagnosticsResponse {
         policy: {...POLICY},
         loaded: [descriptor('pac_allocator', 'tools/pac-allocator')],
         failures: [],
-        capabilities: {memory: {mode: 'process_tree_observed', observation_interval_ms: 100}},
-        pool: {available: true, active: 1201, queued: 1302, pending: 1403, degraded_lanes: 0, completed: 1605, failed: 1706, resources: {memory_capacity_bytes: 1, memory_reserved_bytes: 0}},
+        pool: {available: true, active: 1201, queued: 1302, pending: 1403, degraded_lanes: 0, completed: 1605, failed: 1706},
     };
     return {...base, ...overrides, pool: {...base.pool, ...(overrides.pool ?? {})}} as unknown as ToolDiagnosticsResponse;
 }
@@ -207,6 +210,28 @@ describe('a ready snapshot', () => {
             expect(screen.getByTestId(`tool-policy-${field}`).textContent?.trim(), field).toBe(expected);
         }
         expect(screen.getByTestId('tool-diagnostics-policy')).not.toHaveAttribute('open');
+    });
+
+    // CF-7a: each loaded Tool lists its operations, closed by default: the name, whether it is deterministic, its engine
+    // time and its memory, in the platform rows' own units so the two compare at a glance.
+    it('lists each operation of a loaded Tool with its determinism and its limits, in the platform units', () => {
+        const tool = descriptor('pac_allocator', 'tools/pac-allocator');
+        tool.operations = [
+            {operation: 'plan', deterministic: false, engine_timeout_ms: 40000, memory_limit_bytes: 536870912},
+            {operation: 'preview', deterministic: true, engine_timeout_ms: 8000, memory_limit_bytes: 268435456},
+        ];
+        mount({snapshot: snapshot({loaded: [tool]})});
+        const translate = get(t);
+        const block = screen.getByTestId('tool-diagnostics-operations-pac_allocator');
+        expect(block).not.toHaveAttribute('open');
+        expect(within(block).getByTestId('tool-diagnostics-operations-toggle-pac_allocator').textContent?.trim()).toBe(translate('tools.diagnostics.operations.title', {values: {count: number(2)}}));
+        for (const operation of tool.operations) {
+            const row = within(block).getByTestId(`tool-operation-pac_allocator-${operation.operation}`);
+            expect(row).toHaveAttribute('data-deterministic', String(operation.deterministic));
+            expect(within(row).getByTestId('tool-operation-deterministic').textContent?.trim()).toBe(translate(operation.deterministic ? 'tools.diagnostics.operations.yes' : 'tools.diagnostics.operations.no'));
+            expect(within(row).getByTestId('tool-operation-engine_timeout_ms').textContent?.trim()).toBe(translate('tools.metrics.milliseconds', {values: {value: number(operation.engine_timeout_ms)}}));
+            expect(within(row).getByTestId('tool-operation-memory_limit_bytes').textContent?.trim()).toBe(`${number(operation.memory_limit_bytes)} ${translate('common.bytes')}`);
+        }
     });
 
     // Pins the documentation `{#if}` false: a path the guide cannot serve gives no link (the entry stays).

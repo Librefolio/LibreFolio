@@ -29,7 +29,7 @@ Ouvrez **Diagnostics des outils** pour charger un instantané du processus serve
 - le **périmètre de l'instantané** et l'**identifiant du processus API** ;
 - l'**instantané du pool d'exécution** : si le pool est disponible, les tâches actives, en file d'attente, en attente,
   terminées et en échec, ainsi que les voies dégradées ;
-- les **outils chargés dans ce processus API**, chacun avec son nom, son code et sa version de contrat, et
+- les **outils chargés dans ce processus API**, chacun avec son nom, son code et sa version de contrat et, dans un bloc repliable **Opérations**, chaque opération : si elle est déterministe, sa durée maximale du moteur et sa mémoire maximale, dans les unités des limites de la plateforme ; et
   les éventuels **échecs de découverte** ;
 - les **limites effectives de la plateforme**, dans leur propre section dépliable.
 
