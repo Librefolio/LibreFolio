@@ -19,7 +19,7 @@ import {findAiExportResponseContract} from '../templates/responseContracts';
 import {findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
 import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
-/** The analyses in the new shape: the market drivers (L1), Protection Strategies (L3), PAC (L4a), rebalancing (L4b), market regime (R2), the fiscal lots (L5a), the market and FX analyses (EX-T1, EX-T2). */
+/** The analyses in the new shape: the market drivers (L1), Protection Strategies (L3), PAC (L4a), rebalancing (L4b), market regime (R2), the fiscal lots (L5a), the market and FX analyses (EX-T1, EX-T2), the broker review (EX-T3). */
 const NEW_SHAPE_IDS = [
     'portfolio.performance_market_drivers',
     'broker.performance_market_drivers',
@@ -32,6 +32,7 @@ const NEW_SHAPE_IDS = [
     'asset.market_analysis',
     'fx.pair_analysis',
     'fx.exposure_impact',
+    'broker.review',
 ] as const satisfies readonly AiExportAnalysisId[];
 const OLD_SHAPE_IDS = AI_EXPORT_ANALYSIS_IDS.filter((id) => !(NEW_SHAPE_IDS as readonly string[]).includes(id));
 
@@ -182,8 +183,8 @@ describe('the fiscal lots: one text, a variant for the broker (78 L5a)', () => {
     });
 });
 
-describe('the market and FX analyses in the new shape (EX-T1, EX-T2)', () => {
-    const MARKET_AND_FX_IDS = ['asset.market_analysis', 'fx.pair_analysis', 'fx.exposure_impact'] as const satisfies readonly AiExportAnalysisId[];
+describe('the analyses moved to the new shape by the EX-T lots (EX-T1, EX-T2, EX-T3)', () => {
+    const EX_T_IDS = ['asset.market_analysis', 'fx.pair_analysis', 'fx.exposure_impact', 'broker.review'] as const satisfies readonly AiExportAnalysisId[];
     const USER_QUESTION_ANCHOR = 'If a User Question is present at the end of this message';
     const FOLLOW_UPS_ANCHOR = 'Usual follow-ups for this analysis:';
 
@@ -198,7 +199,7 @@ describe('the market and FX analyses in the new shape (EX-T1, EX-T2)', () => {
         return contract.followUps;
     };
 
-    it.each(MARKET_AND_FX_IDS)('%s: the task opens with a sentence, lists exactly three default questions, and ends on the user-question paragraph', (id) => {
+    it.each(EX_T_IDS)('%s: the task opens with a sentence, lists exactly three default questions, and ends on the user-question paragraph', (id) => {
         const paragraphs = taskOf(id).task.split('\n\n');
         expect(paragraphs[0].trim(), 'an opening sentence').not.toBe('');
         expect(paragraphs[0], 'the opening is not itself a numbered line').not.toMatch(/^\d+\. /u);
@@ -210,20 +211,20 @@ describe('the market and FX analyses in the new shape (EX-T1, EX-T2)', () => {
         expect(paragraphs.at(-1)?.startsWith(USER_QUESTION_ANCHOR), 'the last paragraph steers the user question').toBe(true);
     });
 
-    it.each(MARKET_AND_FX_IDS)('%s: the rules are a list of distinct, non-empty rules', (id) => {
+    it.each(EX_T_IDS)('%s: the rules are a list of distinct, non-empty rules', (id) => {
         const {rules} = taskOf(id);
         expect(rules.length, 'at least one rule').toBeGreaterThan(0);
         for (const rule of rules) expect(rule.trim(), 'no empty rule').not.toBe('');
         expect(new Set(rules).size, 'no two rules equal').toBe(rules.length);
     });
 
-    it.each(MARKET_AND_FX_IDS)('%s: the response contract is the follow-ups form', (id) => {
+    it.each(EX_T_IDS)('%s: the response contract is the follow-ups form', (id) => {
         const contract = findAiExportResponseContract(id);
         expect(contract.shape).toBe('follow_ups');
         expect(followUpsOf(id).startsWith(FOLLOW_UPS_ANCHOR), 'the follow-ups line opens with its usual lead').toBe(true);
     });
 
-    it.each(MARKET_AND_FX_IDS)('%s: the rendered prompt carries the task, each rule and the follow-ups, each once', (id) => {
+    it.each(EX_T_IDS)('%s: the rendered prompt carries the task, each rule and the follow-ups, each once', (id) => {
         const diagnostics = render(selectionFixture('analysis', id), QUESTION);
         const template = taskOf(id);
         const task = onlySection(diagnostics, 'task');
