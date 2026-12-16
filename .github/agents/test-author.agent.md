@@ -535,9 +535,10 @@ expensive suite just to see what scrolled past.
 Do not report a test as finished until **all** of these are true.
 
 - [ ] It passes.
-- [ ] It passes **again**, in the same invocation as its whole category.
-- [ ] It passes with the category run in parallel (`./dev.py test --workers 4 <category> all`,
-      which is how the suite ships) — or the exclusivity is declared **with a reason**.
+- [ ] It passes **again**, in the same invocation as its whole category, run in parallel
+      (`./dev.py test --workers 4 <category> all`, which is how the suite ships) — or the exclusivity is declared
+      **with a reason**. Inside a coordinated lane this run is the train's, not yours: write the category in the
+      checkpoint note and leave it to the train (agent `coordinated-workstream`, «Your checkpoint is light»).
 - [ ] The green comes from a run that **actually executed it**: a `--resume` invocation
       skips whatever the cache already calls passed, so its summary is evidence about a
       handful of units, not about the suite. Open with `--fresh-run`.
