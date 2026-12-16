@@ -142,7 +142,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Plans d'investissement programmés : un taux de plus de deux décimales n'est plus arrondi à chaque enregistrement.
 - Actifs : à l'est de Greenwich, les prix dans les fenêtres des actifs vont désormais jusqu'à votre propre jour.
-- La liste des actifs conserve sa recherche et ses filtres quand vous revenez d'une page de détail et après un rechargement.
+- La liste des actifs conserve sa recherche et ses filtres quand vous revenez d'une page de détail et après un rechargement, même si vous ouvrez un actif juste après avoir tapé ou pendant que la page charge encore.
 - **Page de l'actif** : ouvrir un autre actif ferme désormais l'éditeur de données. Avant, les lignes modifiées ou marquées pour suppression et pas encore enregistrées restaient là, et l'enregistrement les appliquait à l'actif qu'on venait d'ouvrir ; passer à un autre actif pendant un enregistrement n'écrit plus les événements de cet enregistrement sur le nouvel actif.
 - Actifs : le badge Transactions sur la page d'un actif, la colonne « Tx » et les « N tx » sur les cartes comptent désormais seulement les transactions des courtiers que vous pouvez voir, pas celles des autres utilisateurs.
 
