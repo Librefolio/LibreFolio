@@ -642,8 +642,8 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
-    # request's risk-free rate and target.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.2.0"
+    # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.3.0"
     assert AssetRiskReturnAnalytic.catalog_definition().name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
@@ -965,7 +965,7 @@ def test_asset_risk_return_rates_move_the_two_ratios_and_nothing_else():
     assert mixed[1].sharpe != pytest.approx(mixed[0].sharpe, rel=1e-6)
     assert mixed[1].sortino != pytest.approx(mixed[0].sortino, rel=1e-6)
     # Two fields more on each point, none on the whole.
-    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "items"}
+    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "held_cash_weight", "items"}
     assert all(set(item) == {"asset_id", "weight", "volatility", "expected_annual_return", "sharpe", "sortino"} for item in implicit.model_dump()["items"])
 
 
@@ -3683,7 +3683,7 @@ def test_risk_contribution_leaves_cash_out_of_the_effective_count():
     no_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=invested, cash_weight=0.0)).output
     with_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=half_cash, cash_weight=0.5)).output
 
-    assert RiskContributionAnalytic.algorithm_version == "1.3.0"
+    assert RiskContributionAnalytic.algorithm_version == "1.4.0"  # 1.4.0 (F-6 of 1.5): divergence and held cash added
     assert with_cash.cash_weight == pytest.approx(0.5, abs=1e-12)
     assert with_cash.effective_number_of_assets == pytest.approx(no_cash.effective_number_of_assets, rel=1e-12)
     assert no_cash.effective_number_of_assets == pytest.approx(1.0 / (0.6**2 + 0.4**2), rel=1e-12)
@@ -3749,8 +3749,9 @@ def test_a_weighted_payload_states_the_excluded_part_of_its_cash(analytic, param
     assert output.excluded_weight == pytest.approx(0.1, abs=1e-15)
     # Still the whole residual.
     assert output.cash_weight == pytest.approx(context.cash_weight, abs=1e-15)
-    # A label on the residual, not a new residual: nothing else moves.
-    assert output.model_dump(exclude={"excluded_weight"}) == reference.model_dump(exclude={"excluded_weight"})
+    # A label on the residual, not a new residual: nothing else moves but the cash it leaves (F-6 of 1.5).
+    assert output.held_cash_weight == pytest.approx(context.cash_weight - 0.1, abs=1e-15)
+    assert output.model_dump(exclude={"excluded_weight", "held_cash_weight"}) == reference.model_dump(exclude={"excluded_weight", "held_cash_weight"})
 
 
 @pytest.mark.parametrize(("analytic", "params"), WEIGHTED_PLUGINS)
