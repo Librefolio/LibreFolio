@@ -37,7 +37,7 @@
         type SegmentDatum,
     } from './lotGanttData';
     import {buildLotTimeAxisPolicy} from './lotChartResolution';
-    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
+    import {scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {buildExplicitEventMarkers, buildInferredEventMarkers} from './lotGanttMarkers';
     import {computeMarkerOverlayRects, computeOverlayRects, type MarkerOverlayRect, type OverlayRect} from './lotGanttOverlays';
     import {buildEventMarkerSeries, buildLaneHighlightSeries, buildSegmentSeries, type LotGanttRenderView} from './lotGanttSeries';
@@ -46,6 +46,7 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     interface Props {
         lots: ReadonlyArray<LotSummarySchema>;
@@ -284,7 +285,7 @@
     const eventMarkerData = $derived.by((): EventMarkerDatum[] => (events.length > 0 ? buildExplicitEventMarkers(renderedLanes, events, translate) : buildInferredEventMarkers(renderedLanes, translate)));
 
     function tooltipView(): LotGanttTooltipView {
-        const qbqScale = resolveQbqScale(quoteBaseQuantity);
+        const qbqScale = quoteBaseScale(quoteBaseQuantity);
         return {t: translate, currency, scaleUnitPrice: (value) => scaleUnitPrice(value, qbqScale), brokerName, renderedLanes, segmentModelsByLot};
     }
 

@@ -21,7 +21,7 @@
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {attachIncomeMarkers} from './lotIncomeMarkers';
     import {formatAxisNumber as sharedFormatAxisNumber, normalizeZero, resolveBrokerName} from './lotChartShared';
-    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, resolveQbqScale, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
+    import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
@@ -38,6 +38,7 @@
     import {buildIncomeMarkerSeries, buildLotWacSeries, collectLegendNames, computeLotWacYBounds, type LotWacSeriesView} from './lotWacSeries';
     import {buildAxisTooltip, buildIncomeEventTooltip, buildMarkerTooltip, type LotWacTooltipView} from './lotWacTooltips';
     import type {LotIncomeEvent} from './lotIncomeMarkers';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     // Fixed (non-containLabel) grid bounds shared byte-for-byte with LotGanttChart.svelte so the
     // two charts' X axes are pixel-perfect aligned regardless of how wide either chart's Y-axis
@@ -209,7 +210,7 @@
 
     /** Positive quote_base_quantity scale factor (1 for stocks, e.g. 100 for bonds priced per 100
      * nominal). */
-    const qbqScale = $derived(resolveQbqScale(quoteBaseQuantity));
+    const qbqScale = $derived(quoteBaseScale(quoteBaseQuantity));
 
     /** Rescale a per-single-unit price up to the per-quote_base_quantity market scale that
      * market_price_history.market_price uses (see {@link scaleUnitPriceShared}); binds the reactive qbqScale. */

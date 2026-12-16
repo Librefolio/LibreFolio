@@ -69,9 +69,10 @@
     import {PortfolioBannerActions} from '$lib/features/portfolio-view/portfolioBannerActions.svelte';
     import LotAnalysisFailedNotice from './LotAnalysisFailedNotice.svelte';
     import {partitionLotIssues} from './lotDataQualityHelpers';
-    import {asArray, asObject, collectInvolvedLotIds, filterVisibleLots, keepSelection, lotIsOpenish, normalizeQuoteBaseQuantity} from './lotsAnalysisHelpers';
+    import {asArray, asObject, collectInvolvedLotIds, filterVisibleLots, keepSelection, lotIsOpenish} from './lotsAnalysisHelpers';
     import {waitForStableRect} from './waitForStableRect';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
     type GanttSegmentSchema = z.infer<typeof schemas.GanttSegmentSchema>;
@@ -226,7 +227,7 @@
         brokerWacHistory = asArray<BrokerWACHistoryPoint>(response.broker_wac_history);
         cumulativeWacHistory = asArray<CumulativeWACHistoryPoint>(response.cumulative_wac_history);
         mainRange = asObject<{start: string; end: string}>(response.range);
-        quoteBaseQuantity = normalizeQuoteBaseQuantity(response.quote_base_quantity);
+        quoteBaseQuantity = quoteBaseScale(response.quote_base_quantity);
         const metadata = response.calculation_metadata;
         const computedFrom = asObject<string>(metadata?.computed_date_from);
         const computedTo = asObject<string>(response.calculation_metadata?.computed_date_to);

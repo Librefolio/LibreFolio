@@ -21,9 +21,10 @@
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
     import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
     import {formatLotQuantity, lotQuantityText} from './unifiedLotsTableHelpers';
-    import {resolveQbqScale, scaleUnitPrice} from './lotWacPriceChartHelpers';
+    import {scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
     type LotTimelineEventSchema = z.infer<typeof schemas.LotTimelineEventSchema>;
@@ -102,7 +103,7 @@
      */
     function formatUnitPrice(value: unknown): string {
         // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
-        const scaled = scaleUnitPrice(parseNumber(value), resolveQbqScale(quoteBaseQuantity));
+        const scaled = scaleUnitPrice(parseNumber(value), quoteBaseScale(quoteBaseQuantity));
         const text = scaled == null ? null : floatDecimalText(scaled);
         return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {sensitivity: 'public'});
     }
