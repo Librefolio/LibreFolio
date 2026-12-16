@@ -8,6 +8,8 @@ description: >
 
 # Commit messages in LibreFolio
 
+> **Modified locally — never refresh it with `skills update`.** `skills-lock.json` still names its upstream (`JuliusBrussee/caveman`), but this copy carries LibreFolio's own rules; an update would overwrite them.
+
 The one source of the format is **`.github/git-commit-instructions.md`** (developer decision, 16/12/2026). Read it and
 follow it; this skill holds no rule of its own, so the two can never disagree.
 
