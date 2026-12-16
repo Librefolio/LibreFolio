@@ -670,6 +670,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/charts/PriceChartCompact.test.ts",
             "src/lib/features/fx/FxTable.test.ts",
             "src/lib/features/fx/FxPairAddModal.test.ts",
+            "src/lib/features/fx/FxDataEditorSection.import.test.ts",
             "src/lib/features/files/FilePreviewModal.test.ts",
             "src/lib/features/files/FilesTable.test.ts",
             "src/lib/features/files/FilesTable.brokerColor.test.ts",

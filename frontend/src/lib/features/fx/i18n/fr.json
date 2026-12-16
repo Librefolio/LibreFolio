@@ -108,7 +108,6 @@
     "invalidRates": "{n, plural, one {# ligne a un taux invalide} other {# lignes ont un taux invalide}} : un taux doit être strictement supérieur à zéro (0 n’est pas autorisé).",
     "savedSummary": "Taux FX : {details}",
     "savedCount": "{n, plural, one {# enregistré} other {# enregistrés}}",
-    "deletedCount": "{n, plural, one {# supprimé} other {# supprimés}}",
     "skippedCount": "{n, plural, one {# ignoré (invalide)} other {# ignorés (invalides)}}",
     "saveFailed": "Échec de l’enregistrement des taux FX : {error}",
     "refusedCount": "{n, plural, one {# refusé} other {# refusés}}"
