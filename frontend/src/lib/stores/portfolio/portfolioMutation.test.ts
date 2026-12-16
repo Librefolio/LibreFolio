@@ -101,7 +101,7 @@ function fxSyncAnswer(results: Array<ReturnType<typeof fxSyncResult>>, total?: n
 
 /** A merge answer (`FAAssetMergeResponse`). */
 function mergeAnswer(dryRun: boolean) {
-    return {success: true, source_asset_id: 42, target_asset_id: 7, dry_run: dryRun, preview: {transactions: 3, prices: 120, identifiers_added: []}, message: ''};
+    return {success: true, dry_run: dryRun, preview: {transactions: 3, prices: 120, identifiers_added: []}, message: ''};
 }
 
 describe('portfolio mutation classification reads the response (page cache, phase 1)', () => {
@@ -360,7 +360,7 @@ describe('the asset profile writes read the response, and the provider impact is
 
     /** A «Dimentica» answer (`FAProfileForgetResponse`). */
     function forgetAnswer(deleted: number) {
-        return {results: [{asset_id: 6, success: true, deleted_count: deleted, message: null}], success_count: 1, errors: [], total_deleted: deleted};
+        return {results: [{asset_id: 6, success: true, message: null}], success_count: 1, errors: [], total_deleted: deleted};
     }
 
     it('counts a profile refresh as a change only when one of its assets saved a voice', () => {

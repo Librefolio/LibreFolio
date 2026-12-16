@@ -33,7 +33,6 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
             name: 'Borsa Italiana',
             icon: 'https://www.borsaitaliana.it/media-rwd/assets/images/favicon.ico',
             help_url: null,
-            terms: 'price_source',
             accepted_identifier_types: ['ISIN', 'BI_FUND_CODE'],
             params_schema: [
                 {
@@ -123,7 +122,6 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
             name: 'CoinGecko',
             icon: 'https://www.coingecko.com/favicon.ico',
             help_url: '/mkdocs/user/assets/providers/coingecko/',
-            terms: 'self_hosted',
             accepted_identifier_types: ['COINGECKO_ID'],
             params_schema: [
                 {
@@ -214,7 +212,6 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
             name: 'ESMA (FIRDS)',
             icon: 'https://www.esma.europa.eu/themes/custom/esma_webst_theme/favicon.ico',
             help_url: 'https://registers.esma.europa.eu/publication/searchRegister?core=esma_registers_firds',
-            terms: 'open',
             accepted_identifier_types: ['ISIN'],
             params_schema: [],
             supports_search: false,
@@ -259,7 +256,6 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
             name: 'justETF',
             icon: 'https://www.justetf.com/android-chrome-144x144.png?v2',
             help_url: null,
-            terms: 'price_source',
             accepted_identifier_types: ['ISIN'],
             params_schema: [],
             supports_search: true,
@@ -301,7 +297,6 @@ export const GALLERY_ENRICHERS_CATALOGUE = {
             name: 'Yahoo Finance',
             icon: 'https://s.yimg.com/cv/apiv2/default/icons/favicon_y19_32x32_custom.svg',
             help_url: null,
-            terms: 'price_source',
             accepted_identifier_types: ['TICKER'],
             params_schema: [],
             supports_search: true,

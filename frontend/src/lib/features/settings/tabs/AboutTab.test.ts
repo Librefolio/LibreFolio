@@ -723,7 +723,7 @@ describe('AboutTab — the installed signals', () => {
 // =========================================================================
 describe('AboutTab — the enrichers (76 plan §3.10, lot C68)', () => {
     const enrichersHeader = /settings\.enrichers/;
-    const enricher = (code: string, name: string, extra: Record<string, unknown> = {}) => ({code, name, terms: 'open', accepted_identifier_types: ['ISIN'], default_priority: {}, ...extra});
+    const enricher = (code: string, name: string, extra: Record<string, unknown> = {}) => ({code, name, accepted_identifier_types: ['ISIN'], default_priority: {}, ...extra});
 
     it('has its own card in the plugin diagnostics, healthy when nothing failed to load', async () => {
         await mount();
