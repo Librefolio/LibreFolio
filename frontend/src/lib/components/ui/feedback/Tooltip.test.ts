@@ -23,6 +23,7 @@ import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$t
 import Tooltip from './Tooltip.svelte';
 import TooltipInControlHarness from './__tests__/TooltipInControlHarness.svelte';
 import TooltipInModalHarness from './__tests__/TooltipInModalHarness.svelte';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 /**
  * Evaluate `expression` in the page's own realm — the one inline handlers run in — and return the
@@ -116,6 +117,7 @@ describe('Tooltip — no callback survives destroy (K step 14, item 1)', () => {
     // they land on the real one, where `vi.getTimerCount()` cannot see them.
     beforeEach(() => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
     });
 
     // Inner hooks run first: this one precedes the file-level `afterEach` and testing-library's own cleanup
@@ -441,6 +443,7 @@ describe('Tooltip — insideControl: a part of a larger control (85 BTN-0c, D16)
 
     it('a mouse rest opens it after the delay, and leaving closes it', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         const {part} = harness(true);
         await fireEvent.mouseEnter(part);
         await vi.advanceTimersByTimeAsync(499);
@@ -454,6 +457,7 @@ describe('Tooltip — insideControl: a part of a larger control (85 BTN-0c, D16)
 
     it('a click while it shows does not pin it: leaving still closes it', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         const {part, badge, onpress} = harness(true);
         await fireEvent.mouseEnter(part);
         await vi.advanceTimersByTimeAsync(500);
@@ -597,6 +601,7 @@ describe('Tooltip — Escape closes it (85 BTN-9)', () => {
 
     it('opened by a resting mouse: Escape closes it and the key goes on — it opened by itself', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         const outer = vi.fn();
         document.body.addEventListener('keydown', outer);
         try {
@@ -618,6 +623,7 @@ describe('Tooltip — Escape closes it (85 BTN-9)', () => {
 
     it('opened by a resting mouse: Escape anywhere closes it', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         try {
             render(Tooltip, {props: {text: HELP, label: 'About it', children: icon()}});
             await fireEvent.mouseEnter(screen.getByRole('button'));
@@ -803,6 +809,7 @@ describe('Tooltip — an open help inside a dialog (85 BTN-9)', () => {
 describe('Tooltip — the body is placed before it shows (FIX-1d)', () => {
     beforeEach(() => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
     });
 
     // Same order as the destroy describe: unmount while the clock that issued the handles is installed.
