@@ -216,6 +216,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Un file di prezzi, eventi o cambi scaricato subito dopo la mezzanotte non porta più nel nome la data del giorno prima.
 - Pagina File e file importati di un broker: un'anteprima che non riesce ora lo dice nella tua lingua.
+- Nell'anteprima dei file, un'immagine ingrandita si può ora spostare anche con le frecce della tastiera, non solo trascinandola.
 
 #### ⚙️ Impostazioni, plugin e account
 

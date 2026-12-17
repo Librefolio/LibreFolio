@@ -216,6 +216,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Un archivo de precios, eventos o tipos de cambio descargado justo después de medianoche ya no se nombra con la fecha del día anterior.
 - Página Archivos y archivos importados de un bróker: una vista previa que falla ahora lo indica en su idioma.
+- En la vista previa de archivos, una imagen ampliada ahora se puede mover también con las flechas del teclado, no solo arrastrándola.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
