@@ -317,7 +317,8 @@ describe('SemiDonutChart — the initial on each disc, in the text that reads be
         // Text roles of the test's own, answered only for the donut's element: a text read anywhere else —
         // <html>, a stand-in, a literal — would be neither of them.
         const roles: Partial<Record<ChartRole, string>> = {'--lf-text-primary': '#102030', '--lf-text-on-inverse': '#f4ead8'};
-        const chartElement = () => (chartInstances[0]?.getDom() as Element | undefined) ?? null;
+        // The donut's own element, found by its test id: its roles are read before its chart is created.
+        const chartElement = () => document.querySelector('[data-testid="semi-donut"]');
         setRoleReader((role, scope) => (scope !== null && scope === chartElement() ? (roles[role] ?? '') : ''));
         document.documentElement.classList.toggle('dark', dark);
 
@@ -375,7 +376,8 @@ describe('SemiDonutChart — redrawn when the theme switches (R-7) or its colour
         const first: Partial<Record<ChartRole, string>> = {'--lf-text-primary': '#102030', '--lf-text-on-inverse': '#f4ead8', '--lf-surface-card': '#2a1f3d'};
         const next: Partial<Record<ChartRole, string>> = {'--lf-text-primary': '#301020', '--lf-text-on-inverse': '#e0f4d8', '--lf-surface-card': '#1f3d2a'};
         let roles = first;
-        const chartElement = () => (chartInstances[0]?.getDom() as Element | undefined) ?? null;
+        // The donut's own element, found by its test id: its roles are read before its chart is created.
+        const chartElement = () => document.querySelector('[data-testid="semi-donut"]');
         setRoleReader((role, scope) => (scope !== null && scope === chartElement() ? (roles[role] ?? '') : ''));
         // The dark theme: its shades go toward the card, so the second round follows the card too.
         document.documentElement.classList.add('dark');
