@@ -48,7 +48,8 @@
       "introRelease": "Ecco le novità della versione {version}.",
       "close": "Ho capito",
       "fullChangelog": "Tutte le note di rilascio"
-    }
+    },
+    "loadFailed": "Impossibile caricare il changelog. Ricarica la pagina e riprova."
   },
   "support": {
     "title": "Sostieni LibreFolio",

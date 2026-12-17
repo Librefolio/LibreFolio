@@ -96,11 +96,16 @@ const fixture = vi.hoisted(() => {
         const body = `- what changed in ${version}\n`;
         return {version, date, body, sections: [{title: null, body, subsections: []}]};
     };
-    return {chapters: [chapter('Unreleased', ''), chapter('1.2.1', '2026-10-15'), chapter('1.2.0', '2026-10-14'), chapter('1.1.0', '2026-09-07'), chapter('1.0.0', '2026-07-20')]};
+    return {chapters: [chapter('Unreleased', ''), chapter('1.2.1', '2026-10-15'), chapter('1.2.0', '2026-10-14'), chapter('1.1.0', '2026-09-07'), chapter('1.0.0', '2026-07-20')], reads: 0, broken: false};
 });
 
 vi.mock('$lib/features/changelog/changelog', () => ({
-    changelogChapters: fixture.chapters,
+    // Counted: the store reads the changelog only when there is something to show (FS-A3).
+    get changelogChapters() {
+        fixture.reads += 1;
+        if (fixture.broken) throw new Error('the changelog chunk was not fetched (whatsNewStore.test)');
+        return fixture.chapters;
+    },
     CHANGELOG_REMOTE_URL: 'https://github.com/Librefolio/LibreFolio/blob/main/CHANGELOG.md',
     baseLanguage: (locale: string | null | undefined) => (locale ?? '').trim().toLowerCase().split(/[-_]/)[0] || 'en',
     localizedChangelog: {
@@ -178,11 +183,18 @@ function account(whatsNew: WhatsNewInfo | null): Account {
     return {id, username: `whats-new-${id}`, email: `whats-new-${id}@example.com`, is_active: true, is_superuser: false, created_at: '2026-10-17T00:00:00Z', whats_new: whatsNew};
 }
 
+/** Lets the store's lazy load of the changelog land: the first read of `shouldShow` starts it (FS-A3). */
+async function settle(page: Page): Promise<void> {
+    if ('whatsNew' in page) void (page as Page & {whatsNew: WhatsNewStore}).whatsNew.shouldShow;
+    await vi.dynamicImportSettled();
+}
+
 /** Signs `user` in through `checkAuth()` against a programmed `GET /auth/me` (a page load of a signed-in browser). */
 async function signIn(page: Page, user: Account): Promise<void> {
     api.me.mockResolvedValueOnce({user});
     expect(await page.auth.checkAuth(), 'premise: the auth store signed the account in').toBe('authenticated');
     expect(page.getAuthState().user?.id, 'premise: the account of this step is the one signed in').toBe(user.id);
+    await settle(page);
 }
 
 /** Signs `user` in through `login()` against a programmed login. */
@@ -190,6 +202,7 @@ async function logIn(page: Page, user: Account): Promise<void> {
     api.login.mockResolvedValueOnce({user, user_settings: null, show_donation_popup: false});
     expect(await page.auth.login(user.username, 'password'), 'premise: the sign-in succeeds').toBe(true);
     expect(page.getAuthState().user?.id, 'premise: the account of this step is the one signed in').toBe(user.id);
+    await settle(page);
 }
 
 async function signOut(page: Page): Promise<void> {
@@ -233,6 +246,8 @@ beforeEach(() => {
     api.logout.mockReset().mockResolvedValue(undefined);
     api.seen.mockReset().mockResolvedValue(undefined);
     for (const fn of Object.values(logs)) fn.mockClear();
+    fixture.reads = 0;
+    fixture.broken = false;
     consoleWarn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -336,6 +351,39 @@ describe('whatsNewStore — when it shows', () => {
 
         expect(page.whatsNew.shouldShow).toBe(true);
         expect(versionsOf(page.whatsNew.chapters)).toEqual(['1.2.1', '1.2.0']);
+    });
+});
+
+describe('whatsNewStore — the changelog is loaded only for something new (FS-A3)', () => {
+    it.each([
+        ['nobody signed in', undefined],
+        ['whats_new: null, the release seen is the one running', null],
+        ['a whats_new whose release was already seen', {since: '1.2.1', release: '1.2.1'}],
+    ])('WNS-13: %s → the changelog is never read; an account with something new reads it', async (_label, whatsNew) => {
+        const page = await freshPageLoad();
+        if (whatsNew !== undefined) await signIn(page, account(whatsNew));
+
+        expect(page.whatsNew.shouldShow).toBe(false);
+        expect(page.whatsNew.chapters).toEqual([]);
+        await vi.dynamicImportSettled();
+        expect(fixture.reads, 'not read').toBe(0);
+
+        if (whatsNew !== undefined) await signOut(page);
+        await signIn(page, account(RANGE));
+        expect(page.whatsNew.shouldShow, 'control: something new is shown').toBe(true);
+        expect(fixture.reads, 'control: and then the changelog was read').toBeGreaterThan(0);
+    });
+});
+
+describe('whatsNewStore — the changelog cannot be loaded (FS-A3)', () => {
+    it('WNS-14: nothing is shown, nothing waits for it, and the failure is logged', async () => {
+        fixture.broken = true;
+        const page = await freshPageLoad();
+        await signIn(page, account(RANGE));
+
+        expect(page.whatsNew.shouldShow).toBe(false);
+        expect(page.whatsNew.loading, 'the popup queue is not held').toBe(false);
+        expect(logs.warn, 'logged').toHaveBeenCalled();
     });
 });
 
