@@ -185,6 +185,7 @@ def test_catalog_separates_datasets_and_analyses_without_prompt_text():
         instruction_template_version=AI_EXPORT_SELECTION_VERSION,
         response_contract_id="portfolio.trend_analysis.response",
         response_contract_version=AI_EXPORT_SELECTION_VERSION,
+        reads_brokers=True,
     )
     catalog = AiExportCatalogResponse(
         datasets=(dataset,),
