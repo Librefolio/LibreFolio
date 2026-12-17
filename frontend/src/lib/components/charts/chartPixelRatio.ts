@@ -23,8 +23,9 @@
  *
  * @module lib/components/charts/chartPixelRatio
  */
-import {getInstanceByDom, type EChartsInitOpts, type EChartsType} from 'echarts';
+import type {EChartsInitOpts, EChartsType} from 'echarts';
 import {debug} from '$lib/debug';
+import {chartLocale, echarts} from './echarts';
 
 /** The density a chart draws at: the screen's, never under 1 — zrender's own rule (`zrender/lib/config.js`). */
 export function chartPixelRatio(): number {
@@ -39,12 +40,13 @@ const followed = new Set<HTMLElement>();
 let densityQuery: MediaQueryList | null = null;
 
 /**
- * The options of `echarts.init` for a chart on `element`: the canvas renderer and the density of this moment, `extra`
- * in between. The element is followed: when the screen's density changes, its chart is brought to it.
+ * The options of `echarts.init` for a chart on `element`: the canvas renderer, the interface language's locale (the
+ * texts ECharts writes by itself, {@link chartLocale}) and the density of this moment, `extra` in between (it may name
+ * another locale). The element is followed: when the screen's density changes, its chart is brought to it.
  */
 export function chartInitOptions(element: HTMLElement | null | undefined, extra: EChartsInitOpts = {}): EChartsInitOpts {
     if (element) follow(element);
-    return {renderer: 'canvas', ...extra, devicePixelRatio: chartPixelRatio()};
+    return {renderer: 'canvas', locale: chartLocale(), ...extra, devicePixelRatio: chartPixelRatio()};
 }
 
 /** Follows `element`, and lets go of the elements no longer in the document: their chart went with them. */
@@ -73,7 +75,7 @@ function onDensityChange(): void {
     watchDensity();
     const ratio = chartPixelRatio();
     for (const element of followed) {
-        const chart = element.isConnected ? getInstanceByDom(element) : undefined;
+        const chart = element.isConnected ? echarts.getInstanceByDom(element) : undefined;
         if (!chart || chart.isDisposed()) {
             followed.delete(element);
             continue;

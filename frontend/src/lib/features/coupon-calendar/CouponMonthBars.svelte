@@ -12,22 +12,18 @@
   Pattern: Svelte 5 Runes, ECharts, colours from `lib/theme/` only.
 -->
 <script lang="ts">
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
+    import {tick} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import type {ECharts} from '$lib/components/charts/echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildTooltipTheme, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals, COUPON_CALENDAR_COLORS} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {themed} from '$lib/theme/themePair';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {formatAxisAmount} from '$lib/components/charts/valueAxisTicks';
     import {nextMonthPick, type MonthBar} from './couponMonthBars';
@@ -46,13 +42,20 @@
     let {bars, currency, selected = null, open, onpick, height = '220px', testId = 'coupon-month-bars'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let touchPan: DataZoomTouchPanHandle | null = null;
-    let dark = $state(false);
-    let chartColorsRevision = $state(0);
     /** The window on screen, as indices of the bars; follows the user's zoom and pan. */
     let view = $state<{first: number; last: number} | null>(null);
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
+    const host = createEChartHost({
+        name: () => testId,
+        setup: (chart, element) => {
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            chart.on('click', onChartClick);
+            chart.on('datazoom', () => onDataZoom(chart));
+            chart.getZr().on('click', (event: {target?: unknown}) => {
+                if (!event.target && selected !== null) onpick?.(null);
+            });
+            return () => touchPan.dispose();
+        },
+    });
 
     const openIndex = $derived.by(() => {
         if (bars.length === 0) return {first: 0, last: 0};
@@ -71,22 +74,9 @@
     });
     const zoomKeys = $derived(bars.length > 0 ? `${bars[win.first]?.key ?? ''}/${bars[win.last]?.key ?? ''}` : '');
 
-    onMount(() => {
-        dark = isDarkTheme();
-        const darkObserver = onThemeClassChange(() => (dark = isDarkTheme()));
-        const chartColors = onChartColorsChange(() => (chartColorsRevision += 1));
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            touchPan?.dispose();
-            chart?.dispose();
-        };
-    });
-
     $effect(() => {
         // Everything the drawing depends on, the privacy flag first: ECharts formatters run outside effect tracking.
-        void [bars, currency, selected, win, dark, chartColorsRevision, container, isPrivacyEnabled()];
+        void [bars, currency, selected, win, host.dark, host.colorsRevision, container, isPrivacyEnabled()];
         void uiLocale();
         void tick().then(render);
     });
@@ -111,23 +101,16 @@
     }
 
     function render(): void {
-        if (!container || bars.length === 0) return;
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, testId);
-            scheduleFirstRenderStabilityFix(chart, container);
-            touchPan = attachDataZoomTouchPan(chart, container);
-            chart.on('click', onChartClick);
-            chart.on('datazoom', onDataZoom);
-            chart.getZr().on('click', (event: {target?: unknown}) => {
-                if (!event.target && selected !== null) onpick?.(null);
-            });
-        }
-        resizeWatcher.observe(container);
+        const element = container;
+        if (!element || bars.length === 0) return;
+        host.draw(element, (chart) => draw(chart, element));
+    }
 
-        const neutrals = chartNeutrals(dark, container);
+    function draw(chart: ECharts, element: HTMLDivElement): void {
+        const dark = host.dark;
+        const neutrals = chartNeutrals(dark, element);
         const coupon = themed(COUPON_CALENDAR_COLORS.coupon, dark);
-        const box = buildTooltipTheme(dark, container);
+        const box = buildTooltipTheme(dark, element);
         const top = Math.max(...bars.map((bar) => bar.collected + bar.expected), 0);
         // A month with a coupon still to be fixed and nothing else would have no height: a small dashed column shows it.
         const placeholder = top > 0 ? top * 0.06 : 1;
@@ -196,8 +179,8 @@
         if (bar) onpick?.(nextMonthPick(selected, bar.key));
     }
 
-    function onDataZoom(): void {
-        const option = chart?.getOption() as {dataZoom?: {startValue?: number; endValue?: number}[]} | undefined;
+    function onDataZoom(chart: ECharts): void {
+        const option = chart.getOption() as {dataZoom?: {startValue?: number; endValue?: number}[]} | undefined;
         const zoom = option?.dataZoom?.[0];
         if (zoom?.startValue === undefined || zoom.endValue === undefined) return;
         view = {first: zoom.startValue, last: zoom.endValue};

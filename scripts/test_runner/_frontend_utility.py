@@ -755,6 +755,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/risk/AssetSetMoveComparisonSection.fonts.test.ts",
             "src/lib/features/risk/AssetSetRiskReturnSection.test.ts",
             "src/lib/components/charts/ScatterChart.test.ts",
+            "src/lib/components/charts/echartHost.test.ts",
             "src/lib/components/charts/TimelineLanesChart.test.ts",
             "src/lib/features/risk/AssetSetReplaySection.test.ts",
             "src/lib/features/risk/AssetSetComparisonLevels.test.ts",
