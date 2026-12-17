@@ -205,7 +205,8 @@
     },
     "days": "{days}g",
     "expand": "Espandi",
-    "collapse": "Comprimi"
+    "collapse": "Comprimi",
+    "addNoPoints": "Niente da misurare: servono almeno due punti sul grafico"
   },
   "signals": {
     "groups": {

@@ -35,8 +35,8 @@
     import {fetchSeriesRangeDelta, summaryRangeDelta} from '$lib/features/assets/detail/assetDetailRangeChange';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import type {AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
-    import AssetDetailSignalsPanel from '$lib/features/assets/detail/AssetDetailSignalsPanel.svelte';
-    import AssetDetailMeasuresSection from '$lib/features/assets/detail/AssetDetailMeasuresSection.svelte';
+    import DetailSignalsPanel from '$lib/features/detail-chart/DetailSignalsPanel.svelte';
+    import DetailMeasuresSection from '$lib/features/detail-chart/DetailMeasuresSection.svelte';
     import AssetDetailHeader from '$lib/features/assets/detail/AssetDetailHeader.svelte';
     import AssetProfileTab from '$lib/features/assets/detail/AssetProfileTab.svelte';
     import AssetProfileEditor from '$lib/features/assets/detail/AssetProfileEditor.svelte';
@@ -2255,7 +2255,7 @@
         <!-- ======================================================================= -->
         <!-- Foldable Panel: Signals (ABOVE chart, replaces old Aesthetics position) -->
         <!-- ======================================================================= -->
-        <AssetDetailSignalsPanel bind:open={showSignals}>
+        <DetailSignalsPanel idPrefix="asset" bind:open={showSignals}>
             <ChartSignalsSection
                 signals={signalPanelConfigs}
                 definitions={signalDefinitions}
@@ -2282,7 +2282,7 @@
                 }}
                 onsyncfxpair={sync.handleSyncPair}
             />
-        </AssetDetailSignalsPanel>
+        </DetailSignalsPanel>
 
         <!-- ======================================================================= -->
         <!-- Chart with left toolbar -->
@@ -2398,7 +2398,8 @@
         <!-- ======================================================================= -->
         <!-- Foldable Panel: Measures -->
         <!-- ======================================================================= -->
-        <AssetDetailMeasuresSection
+        <DetailMeasuresSection
+            idPrefix="asset"
             mode={primaryMode}
             open={activeMeasuresOpen()}
             measureModeActive={activeMeasureMode()}
@@ -2444,7 +2445,7 @@
                     storageKeyPrefix="asset-calendar-measure-summary"
                 />
             </div>
-        </AssetDetailMeasuresSection>
+        </DetailMeasuresSection>
     {:else if activeTab === 'profile'}
         {#if assetInfo}
             <AssetProfileTab
