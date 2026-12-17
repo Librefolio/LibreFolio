@@ -147,6 +147,7 @@ import {auth} from '$lib/stores/app/auth';
 import {currentLanguage} from '$lib/stores/app/language';
 import {_ as formatMessage} from '$lib/i18n';
 import {HOVER_DELAY_MS} from '$lib/components/ui/button/pressable.svelte';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 /** The JSDOM instance vitest exposes in this environment: its URL is the page's `window.location`. */
 const dom = (globalThis as unknown as {jsdom: {reconfigure(settings: {url: string}): void}}).jsdom;
@@ -410,6 +411,7 @@ describe('ConnectionSecurityIndicator — closing the details: the reason, and 3
     // fake clock must already be there, where `vi.getTimerCount()` sees it.
     beforeEach(() => {
         vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        keepSvelteEventTimerOffTheFakeClock();
     });
 
     // Inner hooks run first. A case that failed before its own unmount leaves the line mounted: unmount it while the
@@ -824,6 +826,7 @@ describe('ConnectionSecurityIndicator — the security-attention dot (N69b)', ()
      */
     async function restedTip(element: HTMLElement): Promise<string | null> {
         vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+        keepSvelteEventTimerOffTheFakeClock();
         try {
             expect(document.querySelector('[role="tooltip"]'), 'premise: no tooltip is open before the rest').toBeNull();
             const enter = new MouseEvent('pointerenter', {bubbles: false, cancelable: true, clientX: 10, clientY: 10});

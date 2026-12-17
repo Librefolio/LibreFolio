@@ -122,6 +122,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📈 Graphiques
 
 - Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue ; le volume dans l'infobulle des bougies prend la même forme courte, avec deux décimales au plus.
+- Bibliothèque des graphiques mise à jour (ECharts 6.1) : l'axe des dates de certains graphiques, dont ceux des lots, affiche désormais des jours un peu différents.
 
 #### 🗂️ Fichiers et stockage
 

@@ -122,6 +122,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📈 Gráficos
 
 - Los ejes de los gráficos escriben los importes con sus cifras exactas, en la forma corta de su idioma, y el valor irregular del borde de un eje ya no lleva etiqueta. Los ejes de precios y de tipos de cambio escriben los miles y más con todas sus cifras y el sufijo corto de su idioma; el volumen en la información de las velas tiene la misma forma corta, con dos decimales como máximo.
+- Biblioteca de gráficos actualizada (ECharts 6.1): el eje de fechas de algunos gráficos, entre ellos los de lotes, muestra ahora días algo distintos.
 
 #### 🗂️ Archivos y almacenamiento
 
