@@ -73,7 +73,7 @@
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
@@ -85,7 +85,7 @@
     import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
     import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
-    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+    import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
     import {createCardViews} from '$lib/features/signals/cardViews';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
@@ -370,9 +370,9 @@
     let settingsModalOpen = $state(false);
     let settingsTargetId = $state<string | null>(null);
     let settingsForModal = $derived(settingsTargetId ? getSettingsForPair(`asset-${settingsTargetId}`, 'assets') : getGlobalSettings('assets'));
-    let signalDefinitions = $state<SignalDefinition[]>([]);
+    const catalogue = createSignalCatalogueLoader('asset');
+    let signalDefinitions = $derived(catalogue.definitions);
     let signalResultsByAsset = $state(new Map<number, SignalInstanceResult[]>());
-    let signalCatalogFailed = $state(false);
     let signalRequestFailed = $state(false);
     const signalResultStates = new Map<number, SignalResultState>();
     /**
@@ -382,7 +382,7 @@
     let targetSamples = $state(new Map<string, ReducedEntry>());
     /** The plot width each card reported (`AssetCard`'s `onplotwidth`), in pixels; what its `max_points` is sized by. */
     const plotWidths = new Map<number, number>();
-    let signalBackendError = $derived(signalCatalogFailed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
+    let signalBackendError = $derived(catalogue.failed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
 
     // FX pair slugs for cross-domain signal selection (loaded lazily)
     let fxPairSlugs = $state<string[]>([]);
@@ -393,7 +393,7 @@
     // Derived
     // =========================================================================
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     // Extract unique currencies from all assets
     let configuredCurrencies = $derived([...new Set(assets.map((a) => a.currency))].sort());
@@ -477,10 +477,6 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadAssetSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
-    }
-
     function resultStateForAsset(assetId: number): SignalResultState {
         let state = signalResultStates.get(assetId);
         if (!state) {
@@ -491,17 +487,14 @@
     }
 
     async function retryBackendSignals() {
-        await pageBusy.track('assets-signals-retry', async () => {
-            await loadAssetSignalDefinitions(true);
-            // The prices and the signals only: the Δ columns do not depend on the signals (X-R60).
-            await fetchPriceSeries();
-        });
+        // The prices and the signals only: the Δ columns do not depend on the signals (X-R60).
+        await catalogue.retry('assets-signals-retry', () => fetchPriceSeries());
     }
 
     onMount(async () => {
         // The first load holds the page's Refresh button (Y11); the live poll never does (P3).
         await pageBusy.track('assets-first-load', async () => {
-            await loadAssetSignalDefinitions();
+            await catalogue.load();
             await loadAssets();
         });
         // Load FX pair slugs for cross-domain signal selection in settings modal

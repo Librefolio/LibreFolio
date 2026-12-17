@@ -38,7 +38,6 @@
     import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getFxStore, invalidateAllFxStores} from '$lib/features/fx/fxStoreRegistry';
@@ -57,7 +56,7 @@
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {fxPairConfigs, isManualOnlyPair} from '$lib/features/fx/fxRoutes';
-    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+    import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -176,8 +175,8 @@
         if (!pair) return settingsTargetSlug.replace('-', '/');
         return isCardInverted(settingsTargetSlug) ? `${pair.config.quote}/${pair.config.base}` : `${pair.config.base}/${pair.config.quote}`;
     });
-    let signalDefinitions = $state<SignalDefinition[]>([]);
-    let signalCatalogFailed = $state(false);
+    const catalogue = createSignalCatalogueLoader('fx');
+    let signalDefinitions = $derived(catalogue.definitions);
 
     // Asset list for cross-domain signal selection (loaded lazily)
     let availableAssetsList = $state<Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string | null; is_benchmark?: boolean}>>([]);
@@ -203,7 +202,7 @@
         loadPairPeriodChanges: (index) => loadPairPeriodChanges(index),
     });
     const {fetchAllPairSeries, fetchPairData, sayRatesNotReloaded} = rates;
-    let signalBackendError = $derived(signalCatalogFailed ? $_('chartSettings.signalCatalogUnavailable') : rates.requestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
+    let signalBackendError = $derived(catalogue.failed ? $_('chartSettings.signalCatalogUnavailable') : rates.requestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
 
     // The rolling return of the cards (Y-40): what each card shows in that view, and the one the settings preview draws.
     const calendar = createFxListCalendar({
@@ -244,7 +243,7 @@
     // Derived
     // =========================================================================
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     // Which delta periods are visible for the selected date range
     let visiblePeriods = $derived(periodChanges.visiblePeriods);
@@ -295,16 +294,9 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadFxSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
-    }
-
     async function retryBackendSignals() {
-        await pageBusy.track('fx-signals-retry', async () => {
-            await loadFxSignalDefinitions(true);
-            // The rates and the signals only: the Δ columns do not depend on the signals (X-R60).
-            await fetchAllPairSeries();
-        });
+        // The rates and the signals only: the Δ columns do not depend on the signals (X-R60).
+        await catalogue.retry('fx-signals-retry', () => fetchAllPairSeries());
     }
 
     onMount(async () => {
@@ -313,7 +305,7 @@
         // The first load holds the page's Refresh button (Y11): the catalog, the pairs, their rates.
         try {
             await pageBusy.track('fx-first-load', async () => {
-                await loadFxSignalDefinitions();
+                await catalogue.load();
                 await loadPairSources();
             });
         } finally {
