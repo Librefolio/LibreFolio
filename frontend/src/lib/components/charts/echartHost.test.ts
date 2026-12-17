@@ -12,7 +12,8 @@
  * - **one creation**: a chart is created at the first drawing and reused after it, with the K-13 theme and
  *   `chartInitOptions` (canvas, density, the interface language); `data-chart-ready` is published; `setup` runs once;
  *   the stability pass runs once, after the first drawing, never before it;
- * - **size**: the watcher points at the element; a resize calls `chart.resize()`, or `onResize` in its place;
+ * - **size**: the watcher points at the element; a resize calls `chart.resize()`, or `onResize` in its place; before
+ *   any chart, `watch()` lets the first size reach `onResizeBeforeChart`;
  * - **theme and colours**: `dark` and `colorsRevision` follow the class of `<html>` and the Designer Lab's signal, and
  *   their callbacks run;
  * - **the end**: unmounting disposes the chart, runs what `setup` gave back, stops the watcher and both observers;
@@ -188,7 +189,17 @@ describe('createEChartHost() — one creation', () => {
         expect(setup).toHaveBeenCalledTimes(1);
         expect(setup).toHaveBeenCalledWith(charts[0], element);
         expect(order).toEqual(['draw', 'stability', 'draw']);
-        expect(stabilityFix).toHaveBeenCalledWith(charts[0], element);
+        expect(stabilityFix).toHaveBeenCalledWith(charts[0], element, undefined);
+    });
+
+    it('hands afterStabilityResize to the stability pass', () => {
+        const afterStabilityResize = vi.fn();
+        const {host} = mount({afterStabilityResize});
+        const element = chartElement();
+
+        host.draw(element, () => {});
+
+        expect(stabilityFix).toHaveBeenCalledWith(charts[0], element, afterStabilityResize);
     });
 
     it('without an element: nothing is created', () => {
@@ -210,6 +221,27 @@ describe('createEChartHost() — size', () => {
         expect(observer.targets).toEqual([element]);
         observer.fire();
 
+        expect(charts[0].resize).toHaveBeenCalledTimes(1);
+    });
+
+    it('watch(): a size before any chart reaches onResizeBeforeChart, which may draw; after it, the chart resizes', () => {
+        const element = chartElement();
+        let host!: EChartHost;
+        const onResizeBeforeChart = vi.fn(() => host.draw(element, () => {}));
+        host = mount({onResizeBeforeChart}).host;
+
+        host.watch(element);
+        const [observer] = liveObservers();
+        expect(observer.targets).toEqual([element]);
+        expect(charts).toHaveLength(0);
+
+        observer.fire();
+        expect(onResizeBeforeChart).toHaveBeenCalledTimes(1);
+        expect(charts).toHaveLength(1);
+        expect(liveObservers()).toEqual([observer]);
+
+        observer.fire();
+        expect(onResizeBeforeChart).toHaveBeenCalledTimes(1);
         expect(charts[0].resize).toHaveBeenCalledTimes(1);
     });
 
@@ -266,6 +298,7 @@ describe('createEChartHost() — the end', () => {
         expect(undo).toHaveBeenCalledTimes(1);
         expect(liveObservers()).toEqual([]);
         expect(host.chart).toBeNull();
+        expect('__lfChart' in charts[0].dom, 'the element still holds the disposed chart').toBe(false);
         await setThemeClass(true);
         notifyChartColorsChange();
         expect(onThemeChange).not.toHaveBeenCalled();

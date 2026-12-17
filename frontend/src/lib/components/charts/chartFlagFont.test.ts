@@ -41,9 +41,10 @@
  * `GrowthChart.svelte:323`, and `chartPixelRatio.ts`, which documents the rule below). In a `.svelte` file only the
  * `<script>` blocks are read; the blanking skips strings, templates and regex literals; the arguments are split by a
  * scanner that respects brackets and literals, since a call may span lines. A guard checks that no production module
- * reaches ECharts' `init` under another name, which this scan could not see. Sanity, path-agnostic: at least 18 calls in
- * at least 17 files (today: 18 in 17 — 15 component files, `LotGanttChart.svelte` with two, and the two PAC files
- * `ExposureBars` and `ExposureMaps`).
+ * reaches ECharts' `init` under another name, which this scan could not see. Sanity: the scan reads at least 500
+ * sources, and finds the one call of the shared host (`echartHost.svelte.ts`, FS-C1), where every migrated chart is
+ * created; the charts not migrated yet keep their own call until their lot. No floor names a count of calls or a chart
+ * file: each lot of the migration lowers the count, and a floor on it would go red in the lane of the lot.
  *
  * The same scan holds DV's rule (`chartPixelRatio.ts`): every call passes `chartInitOptions(<its element>…)` as its
  * third argument — exactly that call, its first argument the call's own first argument (the same expression), more
@@ -857,26 +858,21 @@ describe('K-13 and DV — Part B: every chart is created with echarts.init(<el>,
         expect(lines).toEqual([5, 6, 10, 12]);
     });
 
-    it('sanity — the scan sees the charts: at least 18 calls in at least 17 files, LotGanttChart.svelte with two, no doc comment counted', () => {
+    it('sanity — the scan sees the charts: the host holds the one call of every migrated chart, no doc comment counted', () => {
         const {files, calls} = scanCharts();
         const count = (name: string): number => calls.filter((call) => basename(call.file) === name).length;
 
         expect(files.length, 'the scan read too few production sources: wrong directory, or a filter too strict').toBeGreaterThanOrEqual(500);
-        expect(calls.length, `the scan found ${calls.length} echarts.init calls, fewer than the 18 of today: a chart was removed (lower this floor) or the scanner lost some: ${calls.map(describeCall).join(' | ')}`).toBeGreaterThanOrEqual(18);
-        expect(new Set(calls.map((call) => call.file)).size, 'the calls sit in fewer than the 17 files of today').toBeGreaterThanOrEqual(17);
+        // The charts move to the shared host one lot at a time (FS-C1…C6, E8): the count of calls goes down with each one, so
+        // no floor names a number or a chart file. The host's call is the one that must always be there.
+        expect(calls.length, `the scan found no echarts.init call: the scanner lost them: ${calls.map(describeCall).join(' | ')}`).toBeGreaterThanOrEqual(1);
         expect({
-            'LineChart.svelte has a call': count('LineChart.svelte') > 0,
-            'CorrelationHeatmap.svelte has a call': count('CorrelationHeatmap.svelte') > 0,
-            'GrowthChart.svelte (its doc comment names echarts.init() too)': count('GrowthChart.svelte'),
-            'LotGanttChart.svelte': count('LotGanttChart.svelte'),
+            'echartHost.svelte.ts (the shared host: every migrated chart is created there)': count('echartHost.svelte.ts'),
             'echartsTooltipHelpers.ts (a doc comment only)': count('echartsTooltipHelpers.ts'),
             'echartsDataZoomTouchPan.ts (a doc comment only)': count('echartsDataZoomTouchPan.ts'),
             'chartPixelRatio.ts (a doc comment only)': count('chartPixelRatio.ts'),
         }).toEqual({
-            'LineChart.svelte has a call': true,
-            'CorrelationHeatmap.svelte has a call': true,
-            'GrowthChart.svelte (its doc comment names echarts.init() too)': 1,
-            'LotGanttChart.svelte': 2,
+            'echartHost.svelte.ts (the shared host: every migrated chart is created there)': 1,
             'echartsTooltipHelpers.ts (a doc comment only)': 0,
             'echartsDataZoomTouchPan.ts (a doc comment only)': 0,
             'chartPixelRatio.ts (a doc comment only)': 0,

@@ -5,15 +5,17 @@
  *   chartInitOptions(element))` — the theme of K-13, the density and the interface language of `chartPixelRatio.ts` —
  *   then the `data-chart-ready` signal (`attachChartReady`) and the component's own handlers (`setup`, once per
  *   instance). After the first drawing, the first-render stability pass (`scheduleFirstRenderStabilityFix`), as its
- *   doc asks: once, right after the first full `setOption`.
+ *   doc asks: once, right after the first full `setOption` (`afterStabilityResize` runs after each of its resizes).
  * - **Size**: one resize watcher (`createResizeWatcher`), pointed at the element of each drawing; by default it calls
- *   `chart.resize()`.
+ *   `chart.resize()`. A chart that cannot draw yet — its element has no size, in a tab not shown or a modal still
+ *   opening — points it with {@link EChartHost.watch}: the first size reaches `onResizeBeforeChart`, which draws.
  * - **Theme and colours**: `dark` follows the class of `<html>` (`onThemeClassChange`) and `colorsRevision` counts the
  *   Designer Lab's colour edits (`onChartColorsChange`, contract C4). Both are runes: a `$derived` or an `$effect` that
  *   reads them redraws. `onThemeChange` and `onColorsChange` are for a chart that redraws by hand instead.
  * - **The end**: when the component goes away, the observers are disconnected, the watcher too, and the chart is
- *   disposed with whatever `setup` gave back to undo. {@link EChartHost.dispose} drops the chart alone, for a component
- *   that removes its element (an empty state): the next drawing creates a new one.
+ *   disposed with whatever `setup` gave back to undo, and the element lets go of it (`__lfChart`).
+ *   {@link EChartHost.dispose} drops the chart alone, for a component that removes its element (an empty state): the
+ *   next drawing creates a new one.
  *
  * Call {@link createEChartHost} while the component initialises (its `<script>`): it registers its own `onMount`.
  *
@@ -38,6 +40,10 @@ export interface EChartHostOptions {
     setup?: (chart: ECharts, element: HTMLElement) => void | (() => void);
     /** The element changed size. Without it, `chart.resize()`. */
     onResize?: (chart: ECharts, entry?: ResizeObserverEntry) => void;
+    /** The element watched ({@link EChartHost.watch}) changed size while there is no chart yet: the time to draw it. */
+    onResizeBeforeChart?: (entry?: ResizeObserverEntry) => void;
+    /** After each resize of the first-render stability pass: what the chart keeps in pixels (arrow markers). */
+    afterStabilityResize?: (chart: ECharts) => void;
     /** The class of `<html>` changed, after `dark` was read again: for a chart that redraws by hand. */
     onThemeChange?: () => void;
     /** The chart colours changed without a theme switch, after `colorsRevision` moved: for a chart that redraws by hand. */
@@ -57,6 +63,8 @@ export interface EChartHost {
      * without an element.
      */
     draw(element: HTMLElement | null | undefined, apply: (chart: ECharts, first: boolean) => void): ECharts | null;
+    /** Points the resize watcher at `element` without drawing: its first size reaches `onResizeBeforeChart`. */
+    watch(element: HTMLElement | null | undefined): void;
     /** Disposes the chart (and what its `setup` gave back) and keeps the rest: the next {@link draw} creates a new one. */
     dispose(): void;
 }
@@ -69,8 +77,8 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
     let undoSetup: (() => void) | null = null;
 
     const resizeWatcher = createResizeWatcher((entry) => {
-        if (!chart || chart.isDisposed()) return;
-        if (options.onResize) options.onResize(chart, entry);
+        if (!chart || chart.isDisposed()) options.onResizeBeforeChart?.(entry);
+        else if (options.onResize) options.onResize(chart, entry);
         else chart.resize();
     });
 
@@ -81,6 +89,7 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
         undoSetup = null;
         undo?.();
         chart?.dispose();
+        if (element) delete (element as unknown as Record<string, unknown>).__lfChart;
         chart = null;
         element = null;
     }
@@ -128,8 +137,11 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
             resizeWatcher.observe(target);
             const drawn = chart;
             apply(drawn, first);
-            if (first && chart === drawn) scheduleFirstRenderStabilityFix(drawn, target);
+            if (first && chart === drawn) scheduleFirstRenderStabilityFix(drawn, target, options.afterStabilityResize);
             return drawn;
+        },
+        watch(target) {
+            resizeWatcher.observe(target);
         },
         dispose,
     };
