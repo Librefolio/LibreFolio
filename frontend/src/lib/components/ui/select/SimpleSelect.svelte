@@ -327,10 +327,11 @@
 
     <!-- Dropdown Menu — fixed position, moved to <body> so no ancestor's stacking context (a table's sticky header) can paint over it (H6-1) -->
     {#if isOpen}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- Focusable by script only: the keyboard stays on the trigger, which names the active option. -->
         <div
             id={listboxId}
             role="listbox"
+            tabindex="-1"
             aria-label={listboxAccessibleLabel}
             data-simpleselect-dropdown={listboxId}
             data-testid={testId ? `${testId}-dropdown` : undefined}

@@ -9,8 +9,7 @@
   Lives under `src/__tests__/`, excluded from coverage by `vitest.config.ts`.
 -->
 <script lang="ts">
-    let {data = [], getRowClass, ...rest}: {data?: unknown[]; getRowClass?: (row: unknown) => string; [key: string]: unknown} = $props();
-    void rest;
+    let {data = [], getRowClass}: {data?: unknown[]; getRowClass?: (row: unknown) => string; [key: string]: unknown} = $props();
 
     export function navigateToRowId(): void {}
     export function getSortedRowIds(): string[] {

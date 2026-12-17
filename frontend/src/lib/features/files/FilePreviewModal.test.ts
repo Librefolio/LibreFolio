@@ -547,6 +547,26 @@ describe('FilePreviewModal — interactions', () => {
         expect(img()).toHaveAttribute('width', '100');
     });
 
+    it('arrow keys move a zoomed image, and are left alone at zoom 1', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+        const stage = screen.getByTestId('file-preview-image');
+        // jsdom has no layout: the two offsets are plain values here, so the steps can be read back.
+        Object.defineProperty(stage, 'scrollLeft', {value: 0, writable: true});
+        Object.defineProperty(stage, 'scrollTop', {value: 0, writable: true});
+
+        expect(await fireEvent.keyDown(window, {key: 'ArrowRight'}), 'unzoomed: the key is not taken').toBe(true);
+        expect(stage.scrollLeft).toBe(0);
+
+        await fireEvent.click(screen.getByTestId('file-preview-zoom-in'));
+        expect(await fireEvent.keyDown(window, {key: 'ArrowRight'}), 'zoomed: the key is taken').toBe(false);
+        await fireEvent.keyDown(window, {key: 'ArrowDown'});
+        expect([stage.scrollLeft, stage.scrollTop]).toEqual([40, 40]);
+        await fireEvent.keyDown(window, {key: 'ArrowLeft'});
+        await fireEvent.keyDown(window, {key: 'ArrowUp'});
+        expect([stage.scrollLeft, stage.scrollTop]).toEqual([0, 0]);
+    });
+
     it('markdown toggle swaps the rendered mount node for the raw text body and back', async () => {
         await setupI18n();
         mount({preview: markdownPreview()});
