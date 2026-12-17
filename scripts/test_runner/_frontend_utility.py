@@ -621,6 +621,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/table/rowCopyText.test.ts",
             "src/lib/components/table/selectionDock.test.ts",
             "src/lib/features/assets/ScheduledInvestmentEditor.test.ts",
+            "src/lib/features/assets/BoundaryDateModal.test.ts",
             "src/lib/features/assets/ScheduledInvestmentEditor.decimals.test.ts",
             "src/lib/features/assets/AssetModal.test.ts",
             "src/lib/features/assets/AssetModal.providerLifecycle.test.ts",

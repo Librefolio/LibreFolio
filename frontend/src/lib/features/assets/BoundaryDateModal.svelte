@@ -8,6 +8,9 @@
 
   Supports single-gap mode (minDate/maxDate) and multi-gap mode (gaps array).
 
+  The frame is ModalBase: the focus goes into the window and Tab stays there, Escape closes this window only, and a
+  click on the backdrop cancels. Enter confirms, except on a button, whose own Enter it is.
+
   Props:
   - open: boolean (bindable)
   - mode: 'delete' | 'split'
@@ -22,6 +25,7 @@
     import {Scissors, Trash2} from 'lucide-svelte';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import {Button} from '$lib/components/ui/button';
+    import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
 
     interface GapInfo {
         minDate: string;
@@ -45,6 +49,7 @@
     }
 
     let {open = $bindable(false), mode, minDate = '', maxDate = '', defaultDate = '', gaps = [], onconfirm, onconfirmMulti, oncancel}: Props = $props();
+    const uid = $props.id();
 
     // Single-gap state
     let boundaryDate = $state('');
@@ -133,93 +138,84 @@
         open = false;
     }
 
+    /** Escape is ModalBase's. */
     function handleKeydown(e: KeyboardEvent) {
-        if (e.key === 'Escape') handleCancel();
-        if (e.key === 'Enter') handleConfirm();
+        if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) handleConfirm();
     }
 </script>
 
 {#if open}
-    <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-lf-overlay backdrop-blur-sm"
-        role="dialog"
-        tabindex="-1"
-        aria-modal="true"
-        onkeydown={handleKeydown}
-        onclick={(e) => {
-            if (e.target === e.currentTarget) handleCancel();
-        }}
-    >
-        <div
-            class="bg-lf-card text-lf-primary rounded-xl shadow-xl shadow-lf-shadow p-6 w-full max-w-sm mx-4 space-y-4
-                     {isMultiGap ? 'max-w-md' : 'max-w-sm'} max-h-[90vh] overflow-y-auto"
-        >
-            <!-- Header -->
-            <div class="flex items-center gap-3">
-                {#if mode === 'delete'}
-                    <div class="p-2 rounded-lg bg-lf-danger-soft">
-                        <Trash2 size={18} class="text-lf-danger" />
-                    </div>
-                    <h3 class="text-lg font-semibold text-lf-primary">
-                        {$t('assets.schedule.deletePeriodTitle')}
-                    </h3>
-                {:else}
-                    <div class="p-2 rounded-lg bg-lf-info-soft">
-                        <Scissors size={18} class="text-lf-info" />
-                    </div>
-                    <h3 class="text-lg font-semibold text-lf-primary">
-                        {$t('assets.schedule.splitPeriodTitle')}
-                    </h3>
-                {/if}
-            </div>
-
-            <!-- Description -->
-            <p class="text-sm text-lf-muted">
-                {#if mode === 'delete'}
-                    {$t('assets.schedule.deleteBoundaryHint')}
-                {:else}
-                    {$t('assets.schedule.splitBoundaryHint')}
-                {/if}
-            </p>
-
-            {#if isMultiGap}
-                <!-- Multi-gap mode: N boundary date pickers -->
-                <div class="space-y-4">
-                    {#each gaps as gap, i}
-                        <div class="space-y-2 p-3 bg-lf-panel rounded-lg border border-lf-subtle">
-                            <div class="text-xs font-medium text-lf-muted">
-                                {gap.label || `${$t('assets.schedule.boundaryDate')} ${i + 1}`}
-                            </div>
-                            <div class="flex justify-center">
-                                <SingleDatePicker value={boundaryDates[i] ?? gap.defaultDate} label={gap.label || $t('assets.schedule.boundaryDate')} compact={true} onchange={(d) => handleMultiDateSelected(i, d)} disabledDates={multiDisabledDates[i]} allowFuture={true} />
-                            </div>
-                            <p class="text-center text-[10px] text-lf-muted">
-                                {gap.minDate} → {gap.maxDate}
-                            </p>
+    <!-- Around ModalBase, without a box of its own: it hears Enter from the window and from all it holds. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="contents" onkeydown={handleKeydown}>
+        <ModalBase labelledBy="{uid}-title" maxWidth="max-w-sm" noTransition onRequestClose={handleCancel} {open} restoreFocus trapFocus>
+            <div class="p-6 space-y-4 overflow-y-auto">
+                <!-- Header -->
+                <div class="flex items-center gap-3">
+                    {#if mode === 'delete'}
+                        <div class="p-2 rounded-lg bg-lf-danger-soft">
+                            <Trash2 size={18} class="text-lf-danger" />
                         </div>
-                    {/each}
+                        <h3 class="text-lg font-semibold text-lf-primary" id="{uid}-title">
+                            {$t('assets.schedule.deletePeriodTitle')}
+                        </h3>
+                    {:else}
+                        <div class="p-2 rounded-lg bg-lf-info-soft">
+                            <Scissors size={18} class="text-lf-info" />
+                        </div>
+                        <h3 class="text-lg font-semibold text-lf-primary" id="{uid}-title">
+                            {$t('assets.schedule.splitPeriodTitle')}
+                        </h3>
+                    {/if}
                 </div>
-            {:else}
-                <!-- Single-gap mode: one DatePicker -->
-                <div class="space-y-2">
-                    <div class="text-xs font-medium text-lf-muted">
-                        {$t('assets.schedule.boundaryDate')}
-                    </div>
-                    <div class="flex justify-center">
-                        <SingleDatePicker value={boundaryDate} label={$t('assets.schedule.boundaryDate')} compact={true} onchange={handleDateSelected} {disabledDates} allowFuture={true} />
-                    </div>
-                    <p class="text-center text-[10px] text-lf-muted">
-                        {minDate} → {maxDate}
-                    </p>
-                </div>
-            {/if}
 
-            <!-- Actions -->
-            <div class="flex justify-end gap-2 pt-2">
-                <Button label={$t('common.cancel')} data-testid="boundary-modal-cancel" onclick={handleCancel} />
-                <Button label={mode === 'delete' ? $t('common.confirmDelete') : $t('assets.schedule.confirmSplit')} variant={mode === 'delete' ? 'danger-solid' : 'primary'} disabled={!isValid} data-testid="boundary-modal-confirm" onclick={handleConfirm} />
+                <!-- Description -->
+                <p class="text-sm text-lf-muted">
+                    {#if mode === 'delete'}
+                        {$t('assets.schedule.deleteBoundaryHint')}
+                    {:else}
+                        {$t('assets.schedule.splitBoundaryHint')}
+                    {/if}
+                </p>
+
+                {#if isMultiGap}
+                    <!-- Multi-gap mode: N boundary date pickers -->
+                    <div class="space-y-4">
+                        {#each gaps as gap, i}
+                            <div class="space-y-2 p-3 bg-lf-panel rounded-lg border border-lf-subtle">
+                                <div class="text-xs font-medium text-lf-muted">
+                                    {gap.label || `${$t('assets.schedule.boundaryDate')} ${i + 1}`}
+                                </div>
+                                <div class="flex justify-center">
+                                    <SingleDatePicker value={boundaryDates[i] ?? gap.defaultDate} label={gap.label || $t('assets.schedule.boundaryDate')} compact={true} onchange={(d) => handleMultiDateSelected(i, d)} disabledDates={multiDisabledDates[i]} allowFuture={true} />
+                                </div>
+                                <p class="text-center text-[10px] text-lf-muted">
+                                    {gap.minDate} → {gap.maxDate}
+                                </p>
+                            </div>
+                        {/each}
+                    </div>
+                {:else}
+                    <!-- Single-gap mode: one DatePicker -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-medium text-lf-muted">
+                            {$t('assets.schedule.boundaryDate')}
+                        </div>
+                        <div class="flex justify-center">
+                            <SingleDatePicker value={boundaryDate} label={$t('assets.schedule.boundaryDate')} compact={true} onchange={handleDateSelected} {disabledDates} allowFuture={true} />
+                        </div>
+                        <p class="text-center text-[10px] text-lf-muted">
+                            {minDate} → {maxDate}
+                        </p>
+                    </div>
+                {/if}
+
+                <!-- Actions -->
+                <div class="flex justify-end gap-2 pt-2">
+                    <Button label={$t('common.cancel')} data-testid="boundary-modal-cancel" onclick={handleCancel} />
+                    <Button label={mode === 'delete' ? $t('common.confirmDelete') : $t('assets.schedule.confirmSplit')} variant={mode === 'delete' ? 'danger-solid' : 'primary'} disabled={!isValid} data-testid="boundary-modal-confirm" onclick={handleConfirm} />
+                </div>
             </div>
-        </div>
+        </ModalBase>
     </div>
 {/if}
