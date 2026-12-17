@@ -88,7 +88,8 @@
     "loadFailed": "Impossible de charger les paires FX",
     "docsHelp": {
       "list": "Les paires de devises avec lesquelles LibreFolio convertit : leur dernier taux, la banque centrale qui le publie et le chemin utilisé quand aucune paire directe n'existe.",
-      "detail": "Une paire dans le temps : son graphique, les signaux que vous ajoutez, ses mesures et les taux que vous pouvez corriger à la main."
+      "detail": "Une paire dans le temps : son graphique, les signaux que vous ajoutez, ses mesures et les taux que vous pouvez corriger à la main.",
+      "measures": "Choisissez deux jours sur le graphique et lisez de combien le taux, et les lignes tracées avec lui, ont changé entre les deux."
     },
     "rateDirection": "Sens"
   },

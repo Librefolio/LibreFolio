@@ -20,7 +20,7 @@
     import {get} from 'svelte/store';
     import {comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
     import {goBack} from '$lib/stores/app/navigationStore';
-    import {ArrowLeft, ArrowLeftRight, Pencil, Plus, RefreshCw, RotateCw, Ruler, TrendingUp, Wrench} from 'lucide-svelte';
+    import {ArrowLeft, ArrowLeftRight, Pencil, RefreshCw, RotateCw, Wrench} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -33,6 +33,8 @@
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
+    import DetailSignalsPanel from '$lib/features/detail-chart/DetailSignalsPanel.svelte';
+    import DetailMeasuresSection from '$lib/features/detail-chart/DetailMeasuresSection.svelte';
     import FxDataEditorSection from '$lib/features/fx/FxDataEditorSection.svelte';
     import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import FxPriceSummary from '$lib/features/fx/FxPriceSummary.svelte';
@@ -1081,39 +1083,27 @@
     <!-- ======================================================================= -->
     <!-- Foldable Panel: Signals (ABOVE chart, replaces old Aesthetics position) -->
     <!-- ======================================================================= -->
-    <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <!-- 85 BTN-7: the head is one disclosure Button as wide as the card; it draws its own ▾. -->
-        <div class="p-1.5" data-testid="fx-detail-signals-header">
-            {#snippet signalsIcon()}
-                <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
-                <TrendingUp class="text-lf-info" size={15} />
-            {/snippet}
-            <Button label={$t('common.signals')} leading={signalsIcon} variant="ghost-strong" spread class="w-full" expanded={showSignals} onclick={() => (showSignals = !showSignals)} data-testid="fx-detail-signals-toggle" />
-        </div>
-        {#if showSignals}
-            <div data-testid="fx-detail-signals-panel" class="px-4 pb-4 border-t border-lf-subtle pt-3">
-                <ChartSignalsSection
-                    signals={signalPanelConfigs}
-                    definitions={signalDefinitions}
-                    allowedSignalTypes={primaryMode === 'calendar-return' ? ['fx-pair', 'asset-comparison'] : undefined}
-                    backendError={primaryMode === 'price' ? signalBackendError : null}
-                    {signalsLoading}
-                    onretrybackend={retryBackendSignals}
-                    availablePairs={allConfiguredSlugs}
-                    availableAssets={allAssets}
-                    mainPairSlug={data.canonicalSlug}
-                    onchange={handleSignalsChange}
-                    onsyncpair={handleSyncPair}
-                    ondetailpair={handleDetailPair}
-                    onsyncasset={handleSyncAsset}
-                    syncingAssetIds={sync.syncingAssetIds}
-                    ondetailasset={handleDetailAsset}
-                    {signalSummaries}
-                    {dateStart}
-                />
-            </div>
-        {/if}
-    </div>
+    <DetailSignalsPanel idPrefix="fx" bind:open={showSignals}>
+        <ChartSignalsSection
+            signals={signalPanelConfigs}
+            definitions={signalDefinitions}
+            allowedSignalTypes={primaryMode === 'calendar-return' ? ['fx-pair', 'asset-comparison'] : undefined}
+            backendError={primaryMode === 'price' ? signalBackendError : null}
+            {signalsLoading}
+            onretrybackend={retryBackendSignals}
+            availablePairs={allConfiguredSlugs}
+            availableAssets={allAssets}
+            mainPairSlug={data.canonicalSlug}
+            onchange={handleSignalsChange}
+            onsyncpair={handleSyncPair}
+            ondetailpair={handleDetailPair}
+            onsyncasset={handleSyncAsset}
+            syncingAssetIds={sync.syncingAssetIds}
+            ondetailasset={handleDetailAsset}
+            {signalSummaries}
+            {dateStart}
+        />
+    </DetailSignalsPanel>
 
     <!-- ======================================================================= -->
     <!-- Chart with left toolbar -->
@@ -1200,37 +1190,23 @@
     <!-- ======================================================================= -->
     <!-- Foldable Panel: Measures (below DataEditor, above Signals) -->
     <!-- ======================================================================= -->
-    <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <div class="flex items-center justify-between px-4 py-2.5">
-            {#snippet measuresIcon()}
-                <Ruler class="text-violet-500" size={15} />
-            {/snippet}
-            {#snippet measureActiveBadge()}
-                {#if measureMode}
-                    <span class="text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full">{$t('measure.active')}</span>
-                {/if}
-            {/snippet}
-            <Button label={$t('common.measures')} leading={measuresIcon} badge={measureActiveBadge} variant="ghost-strong" compact expanded={showMeasures} onclick={() => (showMeasures = !showMeasures)} data-testid="fx-detail-measures-toggle" />
-            <Button
-                label={$t('common.addMeasure')}
-                icon={Plus}
-                display="icon"
-                variant="secondary"
-                dashed
-                size="xs"
-                disabled={lineData.length < 2}
-                onclick={(e) => {
-                    e.stopPropagation();
-                    showMeasures = true;
-                    measurePanel?.addMeasureFromChartData();
-                }}
-            />
-        </div>
+    <DetailMeasuresSection
+        idPrefix="fx"
+        mode={primaryMode}
+        open={showMeasures}
+        measureModeActive={measureMode}
+        canAddMeasure={lineData.length >= 2}
+        ontoggle={() => (showMeasures = !showMeasures)}
+        onaddmeasure={() => {
+            showMeasures = true;
+            measurePanel?.addMeasureFromChartData();
+        }}
+    >
         <!-- Single MeasurePanel instance — always mounted, hidden via CSS to preserve state -->
         <div class={showMeasures ? 'px-4 pb-4 border-t border-lf-subtle pt-3' : 'hidden'} data-testid="fx-detail-measures-panel">
             <MeasurePanel bind:this={measurePanel} chartData={lineData} onmeasuremodechange={(active) => (measureMode = active)} onmeasureschange={(m) => (measureSignals = m)} {overlaySignals} {mainSignalInfo} {viewMode} />
         </div>
-    </div>
+    </DetailMeasuresSection>
 
     <!-- ======================================================================= -->
     <!-- Provider Configuration Modal (reuses FxPairAddModal in editMode) -->

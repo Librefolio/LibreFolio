@@ -101,6 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
 - The empty exchange-rate list now uses the same sage colours as the empty assets list.
 - FX pair page: the event markers of a compared asset show the flag beside the currency, as on the asset page.
+- FX pair page: the «Measures» panel links to its guide page and says why «Add measurement» is off, as on the asset page.
 
 #### 🧮 Lots analysis
 
