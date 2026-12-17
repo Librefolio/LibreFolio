@@ -62,7 +62,7 @@
     import type {PromoteAllStrategy} from './PromoteAllModal.svelte';
     import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
     import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
-    import {buildCreatePayload, buildBatchPayload, diffDualItem, applySign, applySignRules, magnitudeForRule, upgradeAutoToDetail, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
+    import {buildCreatePayload, buildBatchPayload, diffDualItem, applySign, applySignRules, upgradeAutoToDetail, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {
         buildBulkRowLabels,
         createBulkDateComparator,
@@ -97,22 +97,14 @@
         isUnderParent,
         isPairLeg,
         parentNeedsRef,
-        remapChargeOf,
         rowAnchor,
-        applyDeleteChoice,
         linkedChargesOf,
-        planBulkDelete,
-        withoutRows,
         bulkLinkSelection,
         unlinkableCharges,
         unlinkSelectedCharges,
         linkInBulk,
         rowsWithLinkedCharges,
         unlinkCharge,
-        type BulkDeletePlan,
-        type ChargesUnread,
-        cloneChargesUnder,
-        wireClonedRows,
         bulkChargeCandidates,
         bulkParentCandidates,
         type BulkChargeProbe,
@@ -121,7 +113,7 @@
         lostCharges,
         savedGroupInBulk,
     } from './bulkCharges';
-    import {SPLIT_TYPE_MAP, splitHalfType, postSplitType} from './splitTypes';
+    import {postSplitType} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
     import TxChargesActionModal from '../TxChargesActionModal.svelte';
@@ -138,6 +130,8 @@
     import {linkImportedCharges, linkPairedImportOps, txCreateItemToPendingOp} from './bulkImportRows';
     import {buildBulkColumns} from './bulkColumns';
     import {createBulkPayloads} from './bulkPayloads';
+    import {createBulkRowActions, type BulkDeletePanel} from './bulkRowActions.svelte';
+    import {CHARGES_READ_BATCH, createBulkOpen} from './bulkOpen.svelte';
     import {resolveInitialRows} from './bulkInitialRows';
     import BulkConfirmDialogs from './BulkConfirmDialogs.svelte';
     import TxBulkBanners from './TxBulkBanners.svelte';
@@ -485,7 +479,6 @@
 
     /** Snapshot of `ops` at modal-open time, used to detect unsaved changes
      *  for the close-confirmation guard (Bugfix-3 §C11). */
-    let initialOpsKey = $state('');
     let confirmCloseOpen = $state(false);
     /** B23 Step 4: confirm edit on a row marked for deletion. */
     let confirmEditDeleteOpen = $state(false);
@@ -524,6 +517,50 @@
     // Initial rows resolution
     // =========================================================================
 
+    // The initial rows, the nested Form or wizard opened by themselves, and the close guard (`bulkOpen.svelte.ts`).
+    const {buildInitialOps, readCloneCharges, notifyCloneChargesUnread, scheduleAutoOpen, setBaseline, enterOps, requestClose, confirmDiscardAndClose, joinBaseline, nextCloneGeneration, isCloneGeneration, getBaseline, replaceBaseline} = createBulkOpen({
+        get ops() {
+            return ops;
+        },
+        set ops(value) {
+            ops = value;
+        },
+        get expandedParents() {
+            return expandedParents;
+        },
+        set expandedParents(value) {
+            expandedParents = value;
+        },
+        get confirmCloseOpen() {
+            return confirmCloseOpen;
+        },
+        set confirmCloseOpen(value) {
+            confirmCloseOpen = value;
+        },
+        get intent() {
+            return intent;
+        },
+        get committing() {
+            return committing;
+        },
+        editOpFromTx,
+        createOpFromClone,
+        collapsePairedOps,
+        loadMissingCharges,
+        openEditRowForm: (row) => openEditRowForm(row),
+        openCreateForm: () => {
+            formOpen = true;
+            formMode = 'create';
+            formItems = null;
+            formEditingTempId = null;
+        },
+        openImportWizard: () => {
+            importWizardOpen = true;
+        },
+        shortIdList,
+        onClose: () => onClose(),
+    });
+
     // Reset on open — compute `next` locally first, then assign once (avoids
     // [[problems/svelte5-effect-read-write-loop]]).
     $effect(() => {
@@ -535,7 +572,7 @@
         const {rows, status: initSt, autoForm, cloneSources} = untrack(() => resolveInitialRows(intent));
         // 66 TL-3: «Clona» on a parent with linked charges reads them first (`GET ?parent_ids`), then builds the rows.
         const cloneParents = untrack(() => (cloneSources ?? []).filter((source) => (source.charges_count ?? 0) > 0).map((source) => source.id));
-        const cloneGeneration = ++cloneChargesGeneration;
+        const cloneGeneration = nextCloneGeneration();
         // K-2: the nested form or wizard opens automatically once per open. Set when it is scheduled before the load
         // ends; the load's end then opens nothing the user may have closed meanwhile.
         let autoOpenScheduled = false;
@@ -614,7 +651,7 @@
             await Promise.all([ensureBrokersLoaded(), ensureCurrenciesLoaded(untrack(() => $currentLanguage)), ensureAssetsLoaded(), ensureTypesLoaded()]);
             const cloneRead = cloneParents.length > 0 ? await readCloneCharges(cloneParents) : [];
             // An answer for an editor closed or reopened meanwhile changes nothing.
-            if (cloneGeneration !== cloneChargesGeneration || !untrack(() => open)) return;
+            if (!isCloneGeneration(cloneGeneration) || !untrack(() => open)) return;
             untrack(() => {
                 // B4-fix: if ops was deferred (slow path), rebuild + assign now.
                 if (ops.length === 0 && rows.length > 0) {
@@ -630,130 +667,6 @@
             });
         })();
     });
-
-    /**
-     * The operations of the rows an intent opens on: saved rows as edits (marked for deletion by a delete intent), clones
-     * as creates, the pairs collapsed, the charges adopted by their parent (66 F7-b). «Keep the charges» (66 F6, V1:
-     * `unlinkIds`) brings each charge kept as a row of its own, owned by its parent and unlinked (`parentUnlink`): the
-     * batch sends `parent_transaction_id: 0` beside the parent's deletion. A charge also marked for deletion is a delete.
-     * The charges of the page's choice (`chargeIds`, 66 F7-d: «Delete all» or «Keep») are the parent's choice
-     * (`byParentChoice`), so «Restore» on the parent takes them back; a charge the user selected is not among them.
-     */
-    function buildInitialOps(rows: TXReadItem[], initSt: 'delete' | undefined, clone?: {sources: TXReadItem[]; read: TXReadItem[] | null}): PendingOp[] {
-        let next: PendingOp[] = initSt === 'delete' ? rows.filter((r) => r.id > 0).map((r) => editOpFromTx(r.id, {markedDelete: true})) : rows.map((r) => (r.id > 0 ? editOpFromTx(r.id) : createOpFromClone(r, (r as any).link_uuid)));
-        if (clone) {
-            // 66 TL-3: each cloned charge under its parent's clone (66 TL-10: one cloned alone is free), and the charges read
-            // of each cloned parent as copies under its clone. Their groups start open: the user brought them.
-            const wired = wireClonedRows(clone.sources, next, clone.read, (charge) => createOpFromClone(charge));
-            next = wired.ops;
-            if (wired.expanded.length > 0) expandedParents = new Set([...expandedParents, ...wired.expanded]);
-        }
-        const unlinkIds = new Set(intent?.action === 'delete' ? (intent.unlinkIds ?? []) : []);
-        if (unlinkIds.size > 0) {
-            const present = new Set(next.map((op) => opTxId(op)).filter((id): id is number => id != null));
-            for (const id of unlinkIds) {
-                if (present.has(id) || !txStoreGet(id)) continue;
-                present.add(id);
-                next.push(editOpFromTx(id));
-            }
-        }
-        next = adoptCharges(collapsePairedOps(next), txStoreGet);
-        // An intent from before `chargeIds`: the charges unlinked are the parent's choice.
-        const chosenIds = new Set(intent?.action === 'delete' ? (intent.chargeIds ?? intent.unlinkIds ?? []) : []);
-        if (unlinkIds.size === 0 && chosenIds.size === 0) return next;
-        return next.map((op) => {
-            if (op.op !== 'edit') return op;
-            const unlinked = unlinkIds.has(op.txId) && !op.markedDelete;
-            const chosen = chosenIds.has(op.txId) && (unlinked || op.markedDelete);
-            if (!unlinked && !chosen) return op;
-            // The parent of an intent's charge is its saved one: `unlinkCharge` cuts that link (`parentUnlink`).
-            return {...(unlinked ? unlinkCharge(op, next, txStoreGet) : op), ...(chosen ? {byParentChoice: true as const} : {})};
-        });
-    }
-
-    /** 66 TL-3: bumped on every open, so the charges read for a clone answer only the open that asked for them. */
-    let cloneChargesGeneration = 0;
-
-    /** 66 TL-3: the linked charges of the parents a «Clona» copies, read in batches of `CHARGES_READ_BATCH`; `null` when a
-     *  read failed (the parents are then copied alone, and a toast says so). */
-    async function readCloneCharges(parentIds: number[]): Promise<TXReadItem[] | null> {
-        const found: TXReadItem[] = [];
-        try {
-            for (let at = 0; at < parentIds.length; at += CHARGES_READ_BATCH) {
-                const batch = parentIds.slice(at, at + CHARGES_READ_BATCH);
-                const answer = (await zodiosApi.query_transactions_api_v1_transactions_get({queries: {parent_ids: batch}} as never)) as unknown;
-                if (!Array.isArray(answer)) return null;
-                found.push(...(answer as TXReadItem[]).filter((charge) => charge.parent_transaction_id != null && batch.includes(charge.parent_transaction_id)));
-            }
-        } catch {
-            // The API client writes the failure to the console (H-60); the toast tells the user.
-            return null;
-        }
-        return found;
-    }
-
-    /** 66 TL-3: the charges of these parents could not be read: each parent was copied alone. */
-    function notifyCloneChargesUnread(parentIds: readonly number[]) {
-        notify({name: 'tx.bulk.clone.charges-read-failed', detail: {parentIds: [...parentIds]}, toast: {variant: 'warning', message: $t('transactions.bulk.cloneChargesReadFailed', {values: {ids: shortIdList(parentIds)}})}});
-    }
-
-    /** Schedule auto-open of the nested FormModal based on the mode. */
-    function scheduleAutoOpen(autoForm: string | null, opArr: PendingOp[]) {
-        if (autoForm === 'edit' && opArr.length > 0) {
-            queueMicrotask(() => openEditRowForm(opArr[0]));
-        } else if (autoForm === 'create' && opArr.length > 0) {
-            // Clone: row is 'new' so openEditRowForm uses create mode
-            queueMicrotask(() => openEditRowForm(opArr[0]));
-        } else if (opArr.length === 0 && intent?.action !== 'import') {
-            // Auto-open for brand-new empty grid (not import — bridge opens instead)
-            queueMicrotask(() => {
-                formOpen = true;
-                formMode = 'create';
-                formItems = null;
-                formEditingTempId = null;
-            });
-        } else if (opArr.length === 0 && intent?.action === 'import') {
-            queueMicrotask(() => {
-                importWizardOpen = true;
-            });
-        }
-    }
-
-    /** The close guard's baseline: the rows as the editor opened on them, plus the charges the Bulk read itself since
-     *  (66 F7-c1, `addLoadedCharges`). A plain snapshot: the live rows are mutated in place in a few places. */
-    let baselineOps: PendingOp[] = [];
-    function setBaseline(rows: PendingOp[]) {
-        baselineOps = $state.snapshot(rows) as PendingOp[];
-        initialOpsKey = serializeOps(baselineOps);
-    }
-
-    /**
-     * 66 F7-c1: rows that entered the editor with the intent. A parent that came with its charges opens its group (§14.7:
-     * the user brought them; a parent «del» too), and the charges of every saved parent not all held are read.
-     */
-    function enterOps(rows: readonly PendingOp[]) {
-        const parents = rows.filter((o) => o.chargeOf !== undefined && isUnderParent(o, rows)).map((o) => o.chargeOf!);
-        if (parents.length > 0) expandedParents = new Set([...expandedParents, ...parents]);
-        loadMissingCharges(rows);
-    }
-
-    function hasUnsavedChanges(): boolean {
-        return serializeOps(ops) !== initialOpsKey;
-    }
-
-    function requestClose() {
-        if (committing) return;
-        if (hasUnsavedChanges()) {
-            confirmCloseOpen = true;
-            return;
-        }
-        onClose();
-    }
-
-    function confirmDiscardAndClose() {
-        confirmCloseOpen = false;
-        onClose();
-    }
 
     /** Display lookups (names, icons, issue messages): every broker the user can see, read-only ones
      *  included, so a pair landing on a VIEWER broker names it. New rows default to an editable broker. */
@@ -945,38 +858,79 @@
     // Pair operations + row lifecycle
     // =========================================================================
 
-    function removeRow(tempId: string) {
-        // A pair is one row on screen and two ops: its hidden half leaves the batch with it.
-        const removed = new Set(ops.filter((d) => d.tempId === tempId || d.pairedWith === tempId).map((d) => d.tempId));
-        // 66 F7-c1 (§14.2): the charges the Bulk read itself for this parent leave with it while nobody changed them.
-        const takenAlong = new Set(ops.filter((d) => d.loadedWithParent && d.chargeOf !== undefined && removed.has(d.chargeOf) && deriveStatus(d) === 'original').map((d) => d.tempId));
-        // 66 F7-b (§11.2): no `chargeOf` left dangling. The parent's new charges born in its form (`followsParent`, F7-d)
-        // leave with it; every other charge stays, owned by nobody (an unlink typed on them stays theirs): `withoutRows`.
-        ops = withoutRows(
-            ops.filter((d) => !takenAlong.has(d.tempId)),
-            removed,
-        );
-    }
-
-    /** 66 F7-c1/F7-c2: whether the charges of this saved row are being read, or could not be read. */
-    function chargesUnread(row: PendingOp): ChargesUnread {
-        if (row.op !== 'edit') return null;
-        if (chargesInFlight.has(row.txId)) return 'loading';
-        if (chargesReadFailed.has(row.txId) && parentChargesMissing(row)) return 'failed';
-        return null;
-    }
-
-    /** 66 F7-c1 (§14.2): why «del» on this saved parent is off — its charges are being read, or could not be — or
-     *  `null` when it is not. */
-    function chargesUnreadReason(row: PendingOp): string | null {
-        const state = chargesUnread(row);
-        if (state === 'loading') return $t('transactions.form.charges.loading');
-        if (state === 'failed') return $t('transactions.chargesDelete.loadFailed');
-        return null;
-    }
+    // «Delete», «Remove», «Clone», «Reset», «Split pair» and the groups' open state (`bulkRowActions.svelte.ts`).
+    const {removeRow, chargesUnread, chargesUnreadReason, requestDelete, chooseDelete, cancelDelete, markDelete, setRowDeleted, cloneRow, resetRows, resetRow, openGroup, toggleGroup, resetAll, handleSplitRow, undoSplit} = createBulkRowActions({
+        get ops() {
+            return ops;
+        },
+        set ops(value) {
+            ops = value;
+        },
+        get expandedParents() {
+            return expandedParents;
+        },
+        set expandedParents(value) {
+            expandedParents = value;
+        },
+        get pendingSplits() {
+            return pendingSplits;
+        },
+        set pendingSplits(value) {
+            pendingSplits = value;
+        },
+        get pendingPromotes() {
+            return pendingPromotes;
+        },
+        set pendingPromotes(value) {
+            pendingPromotes = value;
+        },
+        get chargesReadFailed() {
+            return chargesReadFailed;
+        },
+        set chargesReadFailed(value) {
+            chargesReadFailed = value;
+        },
+        get deletePanel() {
+            return deletePanel;
+        },
+        set deletePanel(value) {
+            deletePanel = value;
+        },
+        get open() {
+            return open;
+        },
+        get chargesInFlight() {
+            return chargesInFlight;
+        },
+        get chargesLoadGeneration() {
+            return chargesLoadGeneration;
+        },
+        chargesReadOf: (txId) => chargesReads.get(txId),
+        editOpFromTx,
+        nextCreatedSeq,
+        collapsePairedOps,
+        syncFollowers,
+        getPartnerOp,
+        deriveStatus,
+        followedFields,
+        parentChargesMissing,
+        ensureParentCharges,
+        restartChargesLoad,
+        loadMissingCharges,
+        notifyCloneChargesUnread,
+        bulkRowRef,
+        panelItem,
+        clearSelection: () => {
+            tableRef?.clearSelection();
+            bulkTableSelectedRows = [];
+        },
+        invalidateSuggest: () => {
+            lastSuggestKey = ''; // B9: invalidate suggest
+        },
+    });
 
     /** 66 F7-c2: the panel V1 open inside the Bulk — the plan it decides, and what it shows. */
-    let deletePanel = $state<{plan: BulkDeletePlan; parents: TXReadItem[]; charges: TXReadItem[]; parentRefs: string[]; chargeRefs: string[]; fromSelection: boolean} | null>(null);
+    let deletePanel = $state<BulkDeletePanel | null>(null);
 
     /** 66 F7-d (§22.1): how a text names a row of the Bulk — `#123` saved, its label («row 3») new, «new» without one.
      *  The labels do not depend on the grid's filters (`visualRowLabels`). */
@@ -1032,390 +986,6 @@
         const item = opToTxLikeForForm(op);
         const {signedQty, signedCash} = applySignRules(item.quantity, item.cash, getTypeRule(item.type));
         return {...item, quantity: signedQty, cash: signedCash, ...(parentTxId !== undefined ? {parent_transaction_id: parentTxId} : {})};
-    }
-
-    /**
-     * 66 F7-c2 (§17, §18, §19): «Delete» (one row) and «Delete selected» go through one plan (`planBulkDelete`). A parent
-     * going «del» with linked charges asks first, in the panel V1, once for every such parent; nothing is marked before
-     * the choice. A parent whose charges are being read is waited for; a reset, «Reset all» or the Bulk closed meanwhile
-     * cancels the wait. A parent whose read failed is skipped, with a warning; the other rows proceed.
-     */
-    /** 66 F7-d (§20.3, §21.1): the rows of the delete requests waiting for a read, by `tempId`. A new request leaves them
-     *  out and proceeds with the others; each request releases its own rows when it ends, a cut wait included. */
-    const deleteHeld = new Set<string>();
-
-    async function requestDelete(tempIds: readonly string[], fromSelection: boolean) {
-        const mine = [...new Set(tempIds)].filter((id) => !deleteHeld.has(id));
-        // Every row already waits in another request: that one decides, this one changes nothing.
-        if (mine.length === 0) return;
-        for (const id of mine) deleteHeld.add(id);
-        try {
-            await planAndAskDelete(mine, fromSelection);
-        } finally {
-            for (const id of mine) deleteHeld.delete(id);
-        }
-    }
-
-    async function planAndAskDelete(tempIds: readonly string[], fromSelection: boolean) {
-        const generation = chargesLoadGeneration;
-        let plan = planBulkDelete(ops, tempIds, chargesUnread);
-        while (plan.waiting.length > 0) {
-            const reads = plan.waiting.map((id) => ops.find((d) => d.tempId === id)).map((d) => (d?.op === 'edit' ? chargesReads.get(d.txId) : undefined));
-            await Promise.all(reads.map((read) => read ?? Promise.resolve(false)));
-            await tick();
-            if (generation !== chargesLoadGeneration || !open) return;
-            // The rows taken at the click, resolved again (§19.7): a row gone meanwhile is simply not there.
-            const next = planBulkDelete(ops, tempIds, chargesUnread);
-            if (next.waiting.length > 0 && reads.every((read) => read === undefined)) return;
-            plan = next;
-        }
-        if (plan.skipped.length > 0) {
-            notify({
-                name: 'tx.bulk.delete.skipped-unread',
-                detail: {rowIds: plan.skipped},
-                toast: {variant: 'warning', message: $t('transactions.bulk.deleteSkippedUnread', {values: {n: plan.skipped.length}})},
-            });
-        }
-        if (plan.needsChoice.length === 0) {
-            applyDelete(plan, 'keep', fromSelection);
-            return;
-        }
-        const parents = plan.needsChoice.map((id) => ops.find((d) => d.tempId === id)).filter((d): d is PendingOp => d?.op === 'edit');
-        const own = new Set([...plan.toggles.map((t) => t.tempId), ...plan.removals]);
-        const charges = parents.flatMap((p) =>
-            linkedChargesOf(p, ops)
-                .filter((c) => !own.has(c.tempId))
-                .map((c) => ({op: c, parentTxId: p.op === 'edit' ? p.txId : undefined})),
-        );
-        deletePanel = {
-            plan,
-            parents: parents.map((p) => panelItem(p)),
-            charges: charges.map(({op, parentTxId}) => panelItem(op, parentTxId)),
-            parentRefs: parents.map((p) => bulkRowRef(p)),
-            chargeRefs: charges.map(({op}) => bulkRowRef(op)),
-            fromSelection,
-        };
-    }
-
-    /** The plan and the choice onto the rows: the groups of the parents gone «del» open, and a selection that asked is
-     *  emptied (§19.5). */
-    function applyDelete(plan: BulkDeletePlan, choice: 'keep' | 'all', fromSelection: boolean) {
-        const deleted = [...plan.needsChoice, ...plan.toggles.filter((t) => t.deleted).map((t) => t.tempId)];
-        ops = applyDeleteChoice(ops, plan, choice, txStoreGet);
-        // 66 C21 (§5.2): a charge back from «del» stays «unlink» when its parent cannot hold it (a leg of a pair, «del»).
-        keepUnlinkedFromUnfitParents(new Set(plan.toggles.filter((t) => !t.deleted).map((t) => t.tempId)));
-        // 66 F7-c1 (§14.7): a parent marked «del» opens its group, so its charges' state is on screen.
-        const opened = deleted.filter((id) => !expandedParents.has(id) && ops.some((d) => d.chargeOf === id));
-        if (opened.length > 0) expandedParents = new Set([...expandedParents, ...opened]);
-        if (fromSelection) {
-            tableRef?.clearSelection();
-            bulkTableSelectedRows = [];
-        }
-    }
-
-    function chooseDelete(choice: 'keep' | 'all') {
-        const panel = deletePanel;
-        deletePanel = null;
-        if (panel) applyDelete(panel.plan, choice, panel.fromSelection);
-    }
-
-    /** «Cancel» or Esc on the panel: nothing changes, the selection is kept (§18.5). */
-    function cancelDelete() {
-        deletePanel = null;
-    }
-
-    /** «Delete» on one row, through the same plan as «Delete selected». */
-    function markDelete(tempId: string) {
-        const target = ops.find((d) => d.tempId === tempId);
-        if (!target || target.op !== 'edit') return; // can't mark-delete a create — just remove it
-        // 66 F7-c1 (§14.2): «del» on a parent waits for its charges to be read (the menu says why).
-        if (!target.markedDelete && chargesUnreadReason(target) !== null) return;
-        void requestDelete([tempId], false);
-    }
-
-    /**
-     * Mark a saved row for deletion, or restore it, without asking: a restore (a row reset, «Restore and edit»), or a
-     * deletion whose choice is known. 66 F7-c2: a parent «del» no longer unlinks its charges by itself; restoring it
-     * takes back only what a delete choice set on them (`byParentChoice`); a charge restored under a parent still «del»
-     * is unlinked (`applyDeleteChoice`).
-     */
-    function setRowDeleted(tempId: string, deleted: boolean, choice: 'keep' | 'all' = 'keep') {
-        const target = ops.find((d) => d.tempId === tempId);
-        if (!target || target.op !== 'edit' || target.markedDelete === deleted) return;
-        applyDelete(
-            planBulkDelete(ops, [tempId], () => null),
-            choice,
-            false,
-        );
-    }
-
-    /**
-     * Clone a row as a new row. 66 TL-3: a parent brings a copy of each charge still linked under it (neither «del» nor
-     * «scollega»), owned by its copy, whose group opens; a saved parent whose charges are not all read yet is read first,
-     * and copied alone if that read fails (a toast says so). A charge cloned alone gives a free copy (66 TL-10). Every copy
-     * keeps its original's date.
-     */
-    async function cloneRow(tempId: string) {
-        let src = ops.find((d) => d.tempId === tempId);
-        if (!src) return;
-        if (src.op === 'edit' && parentChargesMissing(src)) {
-            const read = await ensureParentCharges(tempId);
-            src = ops.find((d) => d.tempId === tempId);
-            if (!src) return;
-            if (!read) notifyCloneChargesUnread([(src as PendingOp & {txId: number}).txId]);
-        }
-        const copyOf = (row: PendingOp): PendingOp => ({op: 'create', tempId: generateUUID(), createdSeq: nextCreatedSeq(), fields: structuredClone($state.snapshot(followedFields(row))) as DraftFields, link_uuid: null});
-        // T3: the source row's date is preserved (correction workflow) — not reset to today.
-        const clone: PendingOp = {...copyOf(src), link_uuid: getTypeRule(src.fields.type as TransactionTypeCode)?.requiresPair ? generateUUID() : null};
-        const added: PendingOp[] = [clone];
-        // Clone hidden partner if exists
-        const srcPartner = getPartnerOp(tempId);
-        if (srcPartner) {
-            added.push({...copyOf(srcPartner), link_uuid: clone.link_uuid, pairedWith: clone.tempId});
-        }
-        if (src.fields.type !== 'FEE' && src.fields.type !== 'TAX' && !srcPartner) {
-            const charges = cloneChargesUnder(src, clone.tempId, ops, copyOf);
-            added.push(...charges);
-            if (charges.length > 0) openGroup(clone.tempId);
-        }
-        ops = [...ops, ...added];
-    }
-
-    /** 66 C22 (§5.1): reset rows back to what is saved. A merge still waiting for the save (`pendingPromotes`) that
-     *  touches one of them is undone first, both halves, so «Save all» never sends a merge the grid no longer shows, and
-     *  the order of the rows does not change the outcome (a charge reset before its parent's merge is undone would
-     *  otherwise stay «unlink»). 66 C22b: a split still waiting for the save (`pendingSplits`) that touches one of them is
-     *  undone the same way, both halves reset, so the grid's joined pair is never split by the save. */
-    function resetRows(tempIds: readonly string[]) {
-        const rows = [...new Set(tempIds)];
-        const undone: string[] = [];
-        const rowTxIds = new Set(rows.map((tempId) => ops.find((d) => d.tempId === tempId)).flatMap((d) => (d?.op === 'edit' ? [d.txId] : [])));
-        const splitsUndone = pendingSplits.filter((s) => rowTxIds.has(s.id_a) || rowTxIds.has(s.id_b));
-        if (splitsUndone.length > 0) {
-            pendingSplits = pendingSplits.filter((s) => !splitsUndone.includes(s));
-            const halves = new Set(splitsUndone.flatMap((s) => [s.id_a, s.id_b]));
-            for (const d of ops) if (d.op === 'edit' && halves.has(d.txId)) undone.push(d.tempId);
-            lastSuggestKey = ''; // B9: invalidate suggest
-        }
-        for (const tempId of rows) {
-            const row = ops.find((d) => d.tempId === tempId);
-            // The partner is taken before the undo: afterwards neither half names the other.
-            const partner = row ? (row.pairedWith !== undefined ? ops.find((d) => d.tempId === row.pairedWith) : getPartnerOp(row.tempId)) : undefined;
-            if (row && partner && undoPendingPromote(row, partner)) undone.push(partner.tempId);
-        }
-        for (const tempId of new Set([...rows, ...undone])) resetOne(tempId);
-    }
-
-    function resetRow(tempId: string) {
-        resetRows([tempId]);
-    }
-
-    /** Reset one row (and the hidden half of its saved pair) to what is saved. */
-    function resetOne(tempId: string) {
-        // A saved pair is one row on screen: its hidden half is reset with it, in place, or an edit made through the
-        // pair's form would stay on it. A W4b placeholder has nothing to reset: its half is not in the store.
-        const partnerTempId = getPartnerOp(tempId)?.tempId;
-        // 66 F7-b: a parent reset from «del» is restored, so its charges come back from «del» and «scollega» as with
-        // «Restore»; an edited parent keeps what its charges hold.
-        const wasDeleted = ops.some((d) => d.tempId === tempId && d.op === 'edit' && d.markedDelete);
-        if (wasDeleted) setRowDeleted(tempId, false);
-        const renamed = new Map<string, string>();
-        let next = ops.map((d) => {
-            if ((d.tempId !== tempId && d.tempId !== partnerTempId) || d.op !== 'edit' || d.inaccessible) return d;
-            const reset = editOpFromTx(d.txId, {addedViaPicker: d.addedViaPicker, loadedWithParent: d.loadedWithParent});
-            renamed.set(d.tempId, reset.tempId);
-            return reset;
-        });
-        // 66 F7-b (§11.2): the charges follow their parent's new tempId.
-        for (const [from, to] of renamed) next = remapChargeOf(next, from, to);
-        remapExpanded(renamed);
-        // Re-collapse pairs from txStore, then the charges
-        ops = syncFollowers(adoptCharges(collapsePairedOps(next), txStoreGet));
-        const entered = new Set(renamed.values());
-        keepUnlinkedFromUnfitParents(entered);
-        // 66 F7-c1 (§14.2): the row enters again: its charges are read if they are not all held (a new generation). The
-        // reads in flight are asked again; a parent whose read failed and that was not reset keeps «del» off.
-        const failedBefore = chargesReadFailed;
-        const waiting = restartChargesLoad();
-        const resetTxIds = new Set(ops.filter((d) => entered.has(d.tempId)).map((d) => opTxId(d)));
-        chargesReadFailed = new Set([...failedBefore].filter((id) => !resetTxIds.has(id)));
-        loadMissingCharges(
-            ops.filter((d) => entered.has(d.tempId)),
-            waiting,
-        );
-    }
-
-    /** 66 C21 (§5.2): a reset or restored charge whose parent cannot hold it — «del», or a leg of a pair, saved or pending — stays
-     *  «unlink»; the reset brings back its other values only. A pair is named in a toast (the «Link» reason `paired`).
-     *  66 C22b: so does a charge of a reset row that the reset made a leg again — a half of a split undone by the reset,
-     *  whose charge was linked while the split was queued. 66 C22c: the link is undone by `unlinkCharge` — a saved link is
-     *  cut («unlink»), a link made only here is dropped (the charge back as before it). «Undo split» calls it on the two
-     *  halves too, with its own event name. */
-    function keepUnlinkedFromUnfitParents(resetTempIds: ReadonlySet<string>, eventName = 'tx.bulk.reset.charge.kept-unlinked') {
-        const ownerOfReset = (d: PendingOp): PendingOp | undefined => (d.chargeOf !== undefined && !d.parentUnlink && (resetTempIds.has(d.tempId) || resetTempIds.has(d.chargeOf)) ? ops.find((o) => o.tempId === d.chargeOf && o !== d) : undefined);
-        const unfit = (owner: PendingOp | undefined): boolean => !!owner && (isPairLeg(owner, ops) || (owner.op === 'edit' && owner.markedDelete === true));
-        const parent = ops.map(ownerOfReset).find((owner): owner is PendingOp => !!owner && isPairLeg(owner, ops));
-        const before = ops;
-        ops = ops.map((d) => (unfit(ownerOfReset(d)) ? unlinkCharge(d, before, txStoreGet) : d));
-        if (parent) {
-            notify({
-                name: eventName,
-                detail: {parentTempId: parent.tempId},
-                toast: {variant: 'warning', message: $t('transactions.chargesLink.reason.paired', {values: {type: transactionTypeName($t, parent.fields.type), ref: bulkRowRef(parent)}})},
-            });
-        }
-    }
-
-    /** 66 F7-c1: open the group of this parent (never closed by itself). */
-    function openGroup(parentTempId: string) {
-        if (!expandedParents.has(parentTempId)) expandedParents = new Set([...expandedParents, parentTempId]);
-    }
-
-    /** 66 F7-c1: the chip opens and closes the group of this parent. */
-    function toggleGroup(parentTempId: string) {
-        const next = new Set(expandedParents);
-        if (!next.delete(parentTempId)) next.add(parentTempId);
-        expandedParents = next;
-    }
-
-    /** 66 F7-c1: a reset regenerated these parents' `tempId`s: their groups stay as they were. */
-    function remapExpanded(renamed: ReadonlyMap<string, string>) {
-        if (![...renamed.keys()].some((from) => expandedParents.has(from))) return;
-        expandedParents = new Set([...expandedParents].map((id) => renamed.get(id) ?? id));
-    }
-
-    function resetAll() {
-        // 66 C22 (§1.5): every merge still waiting for the save is undone first, before the reset renames the rows: a
-        // reset brings back what is saved, and a queued merge is not (it stayed queued, unseen, and «Save all» sent it).
-        for (const hidden of ops.filter((d) => d.pairedWith !== undefined)) {
-            const visible = ops.find((d) => d.tempId === hidden.pairedWith);
-            if (visible) undoPendingPromote(visible, hidden);
-        }
-        // BUG-C2: also undo pending splits
-        // Remove partner rows added by split, then reset remaining edit rows
-        ops = ops.filter((d) => !(d as any).addedBySplit);
-        // K-3: a W4b placeholder has nothing to reset, its half is not in the store (as in `resetRow`).
-        const renamed = new Map<string, string>();
-        let next = ops.map((d) => {
-            if (d.op !== 'edit' || d.inaccessible) return d;
-            const reset = editOpFromTx(d.txId, {addedViaPicker: d.addedViaPicker, loadedWithParent: d.loadedWithParent});
-            renamed.set(d.tempId, reset.tempId);
-            return reset;
-        });
-        // 66 F7-b (§11.2): the charges follow their parent's new tempId (the saved ones are adopted again below).
-        for (const [from, to] of renamed) next = remapChargeOf(next, from, to);
-        remapExpanded(renamed);
-        // Re-collapse pairs, then the charges
-        ops = syncFollowers(adoptCharges(collapsePairedOps(next), txStoreGet));
-        pendingSplits = [];
-        pendingPromotes = [];
-        // 66 F7-c1 (§15.8): «Reset all» reads again the charges of every saved parent that lacks some.
-        restartChargesLoad();
-        loadMissingCharges(ops);
-    }
-
-    /** Split a paired row in the BulkModal.
-     *  Saved paired → backend split + 2 editable preview rows (DD-R2.1).
-     *  New paired (link_uuid shared or pairedWith) → local transformation only. */
-    /** «Split pair» on a merge still waiting for the save (`pendingPromotes`: two saved rows, or a saved and a new one):
-     *  undo it, whichever row the pair shows (J-67). Each row gets its own type back — a saved row's from the store, a
-     *  new row's `promoteFromType` — with its amount in the editor's convention (a withdrawal as its magnitude, as
-     *  `fieldsFromTx` reads it); the new row loses the promote's link; both rows are visible; the merge leaves the
-     *  queue, so the save sends neither it nor a split. False for any other pair: one saved as such (Case A), two new
-     *  rows merged locally (Case B/C). */
-    function undoPendingPromote(a: PendingOp, b: PendingOp): boolean {
-        const saved = [a, b].filter((op) => op.op === 'edit').map((op) => (op as any).txId as number);
-        const created = [a, b].find((op) => op.op === 'create');
-        const index = pendingPromotes.findIndex((promote) =>
-            saved.length === 2 ? (promote.id_a === saved[0] && promote.id_b === saved[1]) || (promote.id_a === saved[1] && promote.id_b === saved[0]) : saved.length === 1 && !!created?.link_uuid && promote.id_a === saved[0] && promote.link_uuid_b === created.link_uuid,
-        );
-        if (index < 0) return false;
-        pendingPromotes = pendingPromotes.filter((_, at) => at !== index);
-        for (const op of [a, b]) {
-            const sourceType = op.op === 'edit' ? txStoreGet((op as any).txId)?.type : op.promoteFromType;
-            if (sourceType) {
-                const rule = getTypeRule(sourceType);
-                op.fields.type = sourceType as TransactionTypeCode;
-                op.fields.quantity = magnitudeForRule(op.fields.quantity, rule.quantityRule);
-                if (op.fields.cash) op.fields.cash = {code: op.fields.cash.code, amount: magnitudeForRule(op.fields.cash.amount, rule.cashSign)};
-            }
-            op.promoteFromType = null;
-            if (op.op === 'create') op.link_uuid = null;
-            op.pairedWith = undefined;
-        }
-        ops = [...ops];
-        lastSuggestKey = ''; // B9: invalidate suggest
-        return true;
-    }
-
-    function handleSplitRow(row: PendingOp) {
-        const partnerOp = getPartnerOp(row.tempId);
-        if (partnerOp && undoPendingPromote(row, partnerOp)) return;
-
-        // Splitting undoes the pairing, so any pre-promote type kept for the wire is
-        // now stale — left behind it would silently override the standalone type each
-        // branch below assigns, and the row would be committed as what it used to be.
-        row.promoteFromType = null;
-        if (partnerOp) partnerOp.promoteFromType = null;
-
-        if (row.op === 'edit' && partnerOp && partnerOp.op === 'edit') {
-            // Case A: Saved paired → backend split + preview editable (DD-R2.1)
-            const txId = row.txId;
-            const partnerId = partnerOp.txId;
-            pendingSplits = [...pendingSplits, {id_a: txId, id_b: partnerId, originalType: row.fields.type}];
-
-            // Un-pair: partner becomes visible and independent
-            partnerOp.pairedWith = undefined;
-            (partnerOp as any).addedBySplit = true;
-
-            // BUG-C1: Insert partner adjacent to main row (not at end)
-            const mainIdx = ops.findIndex((o) => o.tempId === row.tempId);
-            const partnerIdx = ops.findIndex((o) => o.tempId === partnerOp.tempId);
-            if (partnerIdx !== mainIdx + 1) {
-                // Move partner right after main
-                const newOps = ops.filter((o) => o.tempId !== partnerOp.tempId);
-                const insertAt = newOps.findIndex((o) => o.tempId === row.tempId) + 1;
-                newOps.splice(insertAt, 0, partnerOp);
-                ops = newOps;
-            } else {
-                ops = [...ops]; // trigger reactivity
-            }
-            lastSuggestKey = ''; // B9: invalidate suggest
-        } else if (row.op === 'create' && partnerOp) {
-            // Case B/C: New paired (partner is a hidden create op) → local split
-            const splitTypes = SPLIT_TYPE_MAP[row.fields.type];
-            const rowType = splitHalfType(row.fields.type, row.fields);
-            if (!splitTypes || !rowType) return;
-            const [fromType, toType] = splitTypes;
-            const isFrom = rowType === fromType;
-
-            // Main row → standalone type
-            row.fields.type = rowType as TransactionTypeCode;
-            row.link_uuid = null;
-
-            // Partner → standalone type, becomes visible
-            partnerOp.fields.type = (isFrom ? toType : fromType) as TransactionTypeCode;
-            partnerOp.pairedWith = undefined;
-            if (partnerOp.op === 'create') partnerOp.link_uuid = null;
-
-            ops = [...ops]; // trigger reactivity
-        } else if (row.op === 'create' && row.link_uuid) {
-            // Case B legacy: link_uuid shared between two visible create ops
-            const partner = ops.find((o) => o !== row && o.op === 'create' && o.link_uuid === row.link_uuid);
-            if (partner) {
-                partner.promoteFromType = null;
-                const splitTypes = SPLIT_TYPE_MAP[row.fields.type];
-                const rowType = splitHalfType(row.fields.type, row.fields);
-                if (!splitTypes || !rowType) return;
-                const [fromType, toType] = splitTypes;
-                const isFrom = rowType === fromType;
-                row.fields.type = rowType as TransactionTypeCode;
-                partner.fields.type = (isFrom ? toType : fromType) as TransactionTypeCode;
-                row.link_uuid = null;
-                partner.link_uuid = null;
-                ops = [...ops];
-            }
-        }
     }
 
     // =========================================================================
@@ -1863,25 +1433,7 @@
             id: 'undo-split',
             icon: Undo2,
             label: () => $t('transactions.bulk.undoSplit') || 'Undo split',
-            onClick: (row: PendingOp) => {
-                const txId = (row as any).txId as number;
-                const splitEntry = pendingSplits.find((s) => s.id_a === txId || s.id_b === txId);
-                if (!splitEntry) return;
-                const partnerId = splitEntry.id_a === txId ? splitEntry.id_b : splitEntry.id_a;
-                // Remove from pendingSplits
-                pendingSplits = pendingSplits.filter((s) => s !== splitEntry);
-                // Find partner op (was made visible during split) → re-hide it
-                const partnerOp = ops.find((o) => o.op === 'edit' && (o as any).txId === partnerId);
-                if (partnerOp) {
-                    partnerOp.pairedWith = row.tempId;
-                    (partnerOp as any).addedBySplit = undefined;
-                }
-                ops = [...ops]; // reactivity
-                // 66 C22c: a charge linked to a half while the split was queued would now hang under a leg (rule 8): its
-                // link is undone as by a reset, with the same `paired` toast.
-                keepUnlinkedFromUnfitParents(new Set([row.tempId, ...(partnerOp ? [partnerOp.tempId] : [])]), 'tx.bulk.undo-split.charge.kept-unlinked');
-                lastSuggestKey = ''; // B9: invalidate suggest
-            },
+            onClick: (row: PendingOp) => undoSplit(row),
             visible: (row: PendingOp) => !indentedIds.has(row.tempId) && row.op === 'edit' && splitTxIdsSet.has((row as any).txId),
         },
         {
@@ -2351,22 +1903,10 @@
         handleEditRowClick(target, fromTxId, from && fromTxId === null ? `op-${from.tempId}` : null);
     }
 
-    /** 66 F7-d (§22.4): rows added by navigation join the close guard's baseline, adopted as in the rows, so an editor
-     *  nobody changed is still unchanged. */
-    function joinBaseline(added: readonly PendingOp[]) {
-        if (added.length === 0) return;
-        const addedIds = new Set(added.map((d) => d.tempId));
-        const current = ops.filter((d) => addedIds.has(d.tempId) || (d.pairedWith !== undefined && addedIds.has(d.pairedWith)));
-        baselineOps = adoptCharges([...baselineOps, ...($state.snapshot(current) as PendingOp[])], txStoreGet);
-        initialOpsKey = serializeOps(baselineOps);
-    }
-
     // -------------------------------------------------------------------------
     // 66 F7-c1 (§14.2): the linked charges of a saved parent, read when it enters the Bulk
     // -------------------------------------------------------------------------
 
-    /** How many parents one read asks for (`GET /transactions?parent_ids=…`): the query string stays short. */
-    const CHARGES_READ_BATCH = 100;
     /** Bumped on every open, reset and «Reset all»: an answer of an older generation changes nothing. */
     let chargesLoadGeneration = 0;
     /** The read in flight for each parent (by `txId`), so the Form of a parent waits for it instead of asking again. */
@@ -2452,14 +1992,17 @@
         ops = withLoadedCharges(ops, added);
         const opened = ops.filter((d) => d.loadedWithParent && d.chargeOf !== undefined && added.some((a) => a.tempId === d.tempId) && ops.some((p) => p.tempId === d.chargeOf && p.op === 'edit' && p.markedDelete)).map((d) => d.chargeOf!);
         if (opened.length > 0) expandedParents = new Set([...expandedParents, ...opened]);
-        const baseHeld = new Set(baselineOps.map((d) => opTxId(d)).filter((id): id is number => id != null));
+        const baseHeld = new Set(
+            getBaseline()
+                .map((d) => opTxId(d))
+                .filter((id): id is number => id != null),
+        );
         const forBaseline = added.filter((op) => {
             const parentId = txStoreGet(op.op === 'edit' ? op.txId : 0)?.parent_transaction_id;
             return op.op === 'edit' && !baseHeld.has(op.txId) && parentId != null && baseHeld.has(parentId);
         });
         if (forBaseline.length > 0) {
-            baselineOps = withLoadedCharges(baselineOps, $state.snapshot(forBaseline) as PendingOp[]);
-            initialOpsKey = serializeOps(baselineOps);
+            replaceBaseline(withLoadedCharges(getBaseline(), $state.snapshot(forBaseline) as PendingOp[]));
         }
     }
 
