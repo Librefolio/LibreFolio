@@ -90,14 +90,18 @@
  * starts every test without `password_rules`, so every case above A6c runs on
  * the defaults, exactly as it did before.
  *
+ * FS-A1 (release 1.5) loads zxcvbn's dictionaries on the first password, through `passwordScorer.ts`. Every case above
+ * runs with them already loaded (`beforeAll`), so the meter scores at once, as before; the last block holds the other
+ * state: what the meter shows, and what `valid` says, while they are on their way and when they never arrive.
+ *
  * Registered in `front_component_unit` (`scripts/test_runner/_frontend_utility.py`,
  * action `component-unit`).
  */
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick, type ComponentProps} from 'svelte';
 import {readable} from 'svelte/store';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
-import {cleanup, render, screen, within} from '$test/component';
+import {cleanup, render, screen, waitFor, within} from '$test/component';
 
 // The instance configuration and the translator, hoisted: the factories below run while the component is being
 // imported, before anything declared further down exists.
@@ -144,7 +148,21 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
     },
 }));
 
+// The real loader, watched: only the last block replaces it, one call at a time.
+vi.mock('./passwordScorer', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./passwordScorer')>();
+    return {
+        loadedPasswordScorer: vi.fn(actual.loadedPasswordScorer),
+        loadPasswordScorer: vi.fn(actual.loadPasswordScorer),
+    };
+});
+
 import PasswordStrength from './PasswordStrength.svelte';
+import {loadedPasswordScorer, loadPasswordScorer, type PasswordScorer} from './passwordScorer';
+
+beforeAll(async () => {
+    await loadPasswordScorer();
+});
 
 /** The five rules, in the order the checklist lists them. */
 const RULE_KEYS = ['minLength', 'hasUppercase', 'hasLowercase', 'hasNumber', 'hasSpecial'] as const;
@@ -611,5 +629,74 @@ describe('B4 — PasswordStrength given rules: the checklist and valid follow th
         expect(rulesDrawn().map(keyOf)).toEqual([...RULE_KEYS]);
         expect(screen.getByTestId('password-rule-minLength'), 'the instance asks twelve').toHaveAttribute('data-passed', 'false');
         expect(bound.value, 'valid, written by the meter').toBe(false);
+    });
+});
+
+describe('PasswordStrength — while the dictionaries are on their way (FS-A1)', () => {
+    /** The next meter finds nothing loaded; its load settles when the test says so. */
+    function holdTheLoad() {
+        let resolve!: (scorer: PasswordScorer) => void;
+        let reject!: (error: Error) => void;
+        const pending = new Promise<PasswordScorer>((ok, ko) => {
+            resolve = ok;
+            reject = ko;
+        });
+        vi.mocked(loadedPasswordScorer).mockImplementationOnce(() => null);
+        vi.mocked(loadPasswordScorer).mockImplementationOnce(() => pending);
+        return {resolve, reject};
+    }
+    const meter = (): HTMLElement => screen.getByTestId('password-strength-meter');
+    const bar = (): HTMLElement => screen.getByTestId('password-strength-bar');
+
+    it('says it is working, holds valid back, then scores and lets valid through', async () => {
+        const load = holdTheLoad();
+        const {bound} = mountBound(ALL_RULES, true);
+
+        expect(meter()).toHaveAttribute('data-busy', 'true');
+        expect(within(meter()).getByText('common.loading')).toBeInTheDocument();
+        expect(bar(), 'no score to publish yet').not.toHaveAttribute('data-strength');
+        expect(rulesPassed(), 'the checklist does not wait').toEqual(states({minLength: true, hasUppercase: true, hasLowercase: true, hasNumber: true, hasSpecial: true}));
+        expect(bound.value, 'valid waits for the score').toBe(false);
+
+        load.resolve(() => 3);
+
+        await waitFor(() => expect(meter()).toHaveAttribute('data-busy', 'false'));
+        expect(bar()).toHaveAttribute('data-strength', '3');
+        expect(within(meter()).getByText('auth.passwordStrength.strong')).toBeInTheDocument();
+        expect(bound.value, 'valid, once scored').toBe(true);
+    });
+
+    it('does not lock the form when the dictionaries never arrive: valid follows the rules, no bar', async () => {
+        const load = holdTheLoad();
+        const {bound} = mountBound(ALL_RULES, true);
+        expect(bound.value).toBe(false);
+
+        load.reject(new Error('chunk not fetched'));
+
+        await waitFor(() => expect(meter()).toHaveAttribute('data-busy', 'false'));
+        expect(screen.queryByTestId('password-strength-bar')).toBeNull();
+        expect(bound.value).toBe(true);
+    });
+
+    it('tries again on the next keystroke after a failed load, and brings the bar back', async () => {
+        const load = holdTheLoad();
+        const {rerender} = render(PasswordStrength, {password: ALL_RULES});
+        load.reject(new Error('chunk not fetched'));
+        await waitFor(() => expect(screen.queryByTestId('password-strength-bar')).toBeNull());
+
+        // No replacement here: the retry is the real loader, which has the dictionaries.
+        await rerender({password: STRONGEST});
+
+        await waitFor(() => expect(bar()).toHaveAttribute('data-strength', '4'));
+    });
+
+    it('does not load anything for an empty password', async () => {
+        vi.mocked(loadedPasswordScorer).mockImplementationOnce(() => null);
+        vi.mocked(loadPasswordScorer).mockClear();
+
+        render(PasswordStrength, {password: ''});
+        await tick();
+
+        expect(loadPasswordScorer).not.toHaveBeenCalled();
     });
 });
