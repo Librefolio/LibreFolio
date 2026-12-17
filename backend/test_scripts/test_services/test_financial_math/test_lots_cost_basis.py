@@ -33,6 +33,7 @@ from backend.app.services.financial_math.fifo.models import EconomicEvent, FifoE
 from backend.app.services.financial_math.lots.conversions import FxRateResolver
 from backend.app.services.financial_math.lots.cost_basis import LotCostBasis, lot_cost_bases
 from backend.app.services.financial_math.lots.histories import build_return_history, build_value_history
+from backend.app.services.financial_math.lots.reward_groups import reward_lot_groups
 from backend.app.services.financial_math.lots.summary import lot_summary_figures
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, ObservationKind, PriceObservation
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
@@ -396,3 +397,40 @@ class TestSummaryAndHistoryAgree:
             point = values[lot_id]
             chart_gain = None if point.pnl is None or point.income is None else point.pnl + point.income
             assert (summary.total_pnl, summary.original_cost) == (chart_gain, point.original_cost), (scenario, allocation, lot_id)
+
+
+# =============================================================================
+# The reward group row: the service's lot summaries, grouped by the backend
+# =============================================================================
+
+
+def _reward_at_elsewhere(tx_id: int, on: date, quantity: str) -> FifoInputTransaction:
+    """A reward at the broker where lot A is not held, worth 100 a unit on receipt."""
+    return _tx(tx_id, "REWARD", quantity, on, broker_id=ELSEWHERE, currency=None, cbo="100")
+
+
+def _group_of_all(rows: list[FifoInputTransaction], allocation: RewardAllocation):
+    """The group row of the rewards at the other broker, «Open | Closed» on All, as the service hands it to the table."""
+    summaries = _summaries(rows, allocation)
+    [group] = [group for group in reward_lot_groups(list(summaries.values())) if group.lot_ids == [2, 3] and group.visibility == "ALL"]
+    return group
+
+
+class TestRewardGroupRow:
+    """The group row reads the return of the lots with a real cost only (``summary.selection_return``, EX-L1): an
+    airdrop's gain is given apart and is never a return, as on its own row."""
+
+    @pytest.mark.parametrize("allocation", [OWN_LOT, MERGED])
+    def test_two_airdrops_make_a_group_with_their_gain_and_no_return(self, allocation):
+        """Two airdrops on one day at the other broker, 0.5 and 0.25 units, worth 55 + 27.50 today. In the normal view
+        each costs its arrival value (50 + 25) and earns it as income too: Σ gain ÷ Σ cost would read 110 %."""
+        group = _group_of_all([_lot_a(), _reward_at_elsewhere(2, REWARD_DAY, "0.5"), _reward_at_elsewhere(3, REWARD_DAY, "0.25")], allocation)
+        assert (group.cost_basis, group.free_reward_gain, group.total_pnl) == (LotCostBasis.FREE_REWARD, D("82.50"), D("82.50"))
+        assert (group.total_return, group.net_total_return) == (None, None)
+
+    def test_an_airdrop_and_a_staking_reward_give_the_stakings_return(self):
+        """The airdrop, then 0.25 units of staking a month later, when the airdrop is held: the staking lot costs 25 and
+        gains 2.50 (10 %); its income goes to the airdrop's lot, whose gain, 55 + 25 = 80, is given apart."""
+        group = _group_of_all([_lot_a(), _reward_at_elsewhere(2, REWARD_DAY, "0.5"), _reward_at_elsewhere(3, date(2026, 4, 1), "0.25")], OWN_LOT)
+        assert (group.cost_basis, group.free_reward_gain) == (LotCostBasis.KNOWN, D("80.00"))
+        assert (group.total_return, group.net_total_return) == (D("0.1"), D("0.1"))
