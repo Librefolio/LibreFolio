@@ -40,8 +40,8 @@
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {type RenderedSignal, type SignalConfig} from '$lib/features/signals';
-    import {DEFAULT_AXIS_SCALE, getGlobalLineShape, getSettingsForPair, normalizeAxisScaleSettings, setPairSettings, type AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import type {LineShape} from '$lib/components/charts/lineShape';
+    import {DEFAULT_AXIS_SCALE, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
@@ -224,6 +224,7 @@
     // Chart settings (from store) — keyed by canonical slug (not URL direction)
     let settings = $derived(getSettingsForPair(data.canonicalSlug, 'fx'));
     let signals = $derived<SignalConfig[]>([...settings.signals]);
+    const chartSettings = createChartPageSettings({key: () => data.canonicalSlug, settings: () => settings, signals: () => signals});
 
     // X5-F1 — the rolling return of the pair: a second primary mode of the chart (`fxDetailRollingReturn`).
     const rollingReturn = createFxDetailRollingReturn({
@@ -737,14 +738,12 @@
 
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = loadChartData(requestedSignalConfigs);
-        return chartLoad.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, loadChartData(requestedSignalConfigs), () => chartLoad.lastLoadAskedServer);
     }
 
     /** N64 (Q1): the comparisons under the busy token only when they ask the server; their memo answers without. */
     function trackComparisonLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = maybeLoadComparison(requestedSignalConfigs);
-        return comparisons.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, maybeLoadComparison(requestedSignalConfigs), () => comparisons.lastLoadAskedServer);
     }
 
     /**
@@ -920,54 +919,17 @@
         measurePanel?.addPoint(date, value);
     }
 
-    function handleAestheticsChange(values: {colorByBaseline: boolean; areaFill: boolean; gridLines: boolean; staleGradient: boolean; yAxisMode: 'auto' | 'include0' | 'custom'; yAxisMin: number | undefined; yAxisMax: number | undefined}) {
-        setPairSettings(data.canonicalSlug, {
-            ...settings,
-            colorByBaseline: values.colorByBaseline,
-            areaFill: values.areaFill,
-            gridLines: values.gridLines,
-            staleGradient: values.staleGradient,
-            signals: [...signals],
-        });
-    }
-
-    /** A shape equal to the global one is no override: the chart keeps following the global choice (FB-3). */
-    function handleLineShapeChange(shape: LineShape) {
-        setPairSettings(data.canonicalSlug, {...settings, lineShape: shape === getGlobalLineShape() ? undefined : shape, signals: [...signals]});
-    }
-
-    function handleAxisScaleChange(key: string, scale: AxisScaleSettings) {
-        const normalized = normalizeAxisScaleSettings(scale, DEFAULT_AXIS_SCALE);
-        const axisScales = {
-            absolute: {...settings.axisScales.absolute},
-            percentage: {...settings.axisScales.percentage},
-            secondary: {...settings.axisScales.secondary},
-        };
-        if (key === 'primary:absolute') {
-            axisScales.absolute = normalized;
-        } else if (key === 'primary:percentage') {
-            axisScales.percentage = normalized;
-        } else {
-            axisScales.secondary[key] = normalized;
-        }
-        setPairSettings(data.canonicalSlug, {
-            ...settings,
-            axisScales,
-            signals: [...signals],
-        });
-    }
-
     function handleSignalsChange(newSignals: SignalConfig[]) {
         const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadComparison = comparisonLoadFingerprint(signals) !== comparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals, data.canonicalSlug).join() !== fxPairSlugsOf(newSignals, data.canonicalSlug).join();
-        // Read before `setPairSettings`, which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
+        // Read before `chartSettings.saveSignals` (`setPairSettings`), which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
         const calendarTargetsFingerprint = (configs: SignalConfig[]) =>
             fxPairTargets(configs)
                 .map((t) => `${t.configId}:${t.pairSlug}:${t.inverted}`)
                 .join() + `|${comparisonAssetIds(configs).join()}`;
         const shouldReloadCalendarTargets = calendarTargetsFingerprint(signals) !== calendarTargetsFingerprint(newSignals);
-        setPairSettings(data.canonicalSlug, {...settings, signals: JSON.parse(JSON.stringify(newSignals))});
+        chartSettings.saveSignals($state.snapshot(newSignals));
         if (shouldLoadFxPairs) void loadSignalFxPairs(newSignals);
         if (primaryMode === 'calendar-return' && shouldReloadCalendarTargets) void rollingReturn.trackCalendarLoad('fx-detail-calendar-pairs', newSignals);
         if (shouldReloadComparison) void trackComparisonLoad('fx-detail-comparison', newSignals);
@@ -1190,9 +1152,9 @@
         onpointclick={(date) => fxDataEditorRef?.scrollToDate(date)}
         oninsertmanually={() => (showDataEditor = true)}
         onsync={handleSync}
-        onlineshapechange={handleLineShapeChange}
-        onaestheticschange={handleAestheticsChange}
-        onaxischange={handleAxisScaleChange}
+        onlineshapechange={chartSettings.setLineShape}
+        onaestheticschange={chartSettings.setAesthetics}
+        onaxischange={chartSettings.setAxisScale}
     />
 
     <!-- ======================================================================= -->
