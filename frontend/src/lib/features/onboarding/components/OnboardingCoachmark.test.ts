@@ -109,6 +109,7 @@ import {updateAvailable} from '$lib/features/update-check/updateCheckStore.svelt
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
 import {onboardingTourSurfaces} from '$lib/features/onboarding/onboardingTourSurfaces.svelte';
 import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 interface MatchMediaOptions {
     mobile?: boolean;
@@ -893,6 +894,7 @@ describe('OnboardingCoachmark — message opacity lifecycle', () => {
 
     it('restores opacity for hover/focus, then immediately re-subdues on leave/blur without another timer', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         try {
             const openedAt = Date.now();
             render(OnboardingCoachmark, {
