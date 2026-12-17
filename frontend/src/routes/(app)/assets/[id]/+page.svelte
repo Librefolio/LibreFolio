@@ -72,20 +72,8 @@
         type SignalInstanceResult,
         type SignalProblem,
     } from '$lib/features/signals';
-    import {
-        DEFAULT_AXIS_SCALE,
-        detailModesForPrimaryView,
-        effectiveCalendarReturnWindow,
-        normalizeAxisScaleSettings,
-        primaryViewForDetailModes,
-        resolveLineShape,
-        setPairSettings,
-        getGlobalLineShape,
-        lineShapeFollowsGlobal,
-        getSettingsForPair,
-        type AxisScaleSettings,
-    } from '$lib/stores/chartSettingsStore.svelte';
-    import type {LineShape} from '$lib/components/charts/lineShape';
+    import {DEFAULT_AXIS_SCALE, detailModesForPrimaryView, effectiveCalendarReturnWindow, primaryViewForDetailModes, resolveLineShape, lineShapeFollowsGlobal, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {loadAssetCatalogue, loadCatalogueAsset, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
@@ -331,6 +319,7 @@
     // Chart settings
     let settings = $derived(getSettingsForPair(`asset-${data.assetId}`, 'assets'));
     let signals = $derived<SignalConfig[]>([...settings.signals]);
+    const chartSettings = createChartPageSettings({key: () => `asset-${data.assetId}`, settings: () => settings, signals: () => signals});
     /**
      * Y-40: the rolling-return window in force, the one the asset's card shows too: the window chosen for this asset, else
      * the largest preset that fits the period on screen. Derived, so a change of period reads the new window at once.
@@ -623,16 +612,14 @@
     function persistPrimaryView(): void {
         const view = primaryViewForDetailModes(primaryMode, viewMode);
         if (settings.primaryView === view) return;
-        setPairSettings(`asset-${data.assetId}`, {...settings, primaryView: view, signals: [...signals]});
+        chartSettings.save({primaryView: view});
     }
 
     function persistCalendarWindow(selection: CalendarReturnWindowSelection): void {
-        setPairSettings(`asset-${data.assetId}`, {
-            ...settings,
+        chartSettings.save({
             calendarReturnWindow: {...selection},
             // Y-40: a window picked here is chosen, no longer the automatic one — also when it equals the window saved before.
             calendarReturnWindowAuto: false,
-            signals: [...signals],
         });
     }
 
@@ -1724,14 +1711,12 @@
 
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = loadChartData(false, requestedSignalConfigs);
-        return lastChartLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, loadChartData(false, requestedSignalConfigs), () => lastChartLoadAskedServer);
     }
 
     /** N64 (Q1): the price-mode comparisons under the busy token only when they ask the server; their memo answers without. */
     function trackComparisonLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = maybeLoadComparison(requestedSignalConfigs);
-        return comparisons.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, maybeLoadComparison(requestedSignalConfigs), () => comparisons.lastLoadAskedServer);
     }
 
     /**
@@ -1997,55 +1982,18 @@
         }
     }
 
-    function handleAestheticsChange(values: {colorByBaseline: boolean; areaFill: boolean; gridLines: boolean; staleGradient: boolean; yAxisMode: 'auto' | 'include0' | 'custom'; yAxisMin: number | undefined; yAxisMax: number | undefined}) {
-        setPairSettings(`asset-${data.assetId}`, {
-            ...settings,
-            colorByBaseline: values.colorByBaseline,
-            areaFill: values.areaFill,
-            gridLines: values.gridLines,
-            staleGradient: values.staleGradient,
-            signals: [...signals],
-        });
-    }
-
-    /** A shape equal to the global one is no override: the chart keeps following the global choice (FB-3). */
-    function handleLineShapeChange(shape: LineShape) {
-        setPairSettings(`asset-${data.assetId}`, {...settings, lineShape: shape === getGlobalLineShape() ? undefined : shape, signals: [...signals]});
-    }
-
-    function handleAxisScaleChange(key: string, scale: AxisScaleSettings) {
-        const normalized = normalizeAxisScaleSettings(scale, DEFAULT_AXIS_SCALE);
-        const axisScales = {
-            absolute: {...settings.axisScales.absolute},
-            percentage: {...settings.axisScales.percentage},
-            secondary: {...settings.axisScales.secondary},
-        };
-        if (key === 'primary:absolute') {
-            axisScales.absolute = normalized;
-        } else if (key === 'primary:percentage') {
-            axisScales.percentage = normalized;
-        } else {
-            axisScales.secondary[key] = normalized;
-        }
-        setPairSettings(`asset-${data.assetId}`, {
-            ...settings,
-            axisScales,
-            signals: [...signals],
-        });
-    }
-
     function handleSignalsChange(newSignals: SignalConfig[]) {
         const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadCalendarComparisons = calendarComparisonFingerprint(signals) !== calendarComparisonFingerprint(newSignals);
         const shouldReloadPriceComparisons = priceComparisonLoadFingerprint(signals) !== priceComparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals).join() !== fxPairSlugsOf(newSignals).join();
-        // FB-11: read before `setPairSettings`, which makes `signals` the new list at once
+        // FB-11: read before `chartSettings.saveSignals` (`setPairSettings`), which makes `signals` the new list at once
         const pairTargetsFingerprint = (configs: SignalConfig[]) =>
             fxPairTargetsOf(configs)
                 .map((t) => `${t.configId}:${t.pairSlug}:${t.inverted}`)
                 .join();
         const shouldReloadCalendarPairs = pairTargetsFingerprint(signals) !== pairTargetsFingerprint(newSignals);
-        setPairSettings(`asset-${data.assetId}`, {...settings, signals: JSON.parse(JSON.stringify(newSignals))});
+        chartSettings.saveSignals($state.snapshot(newSignals));
         if (shouldLoadFxPairs) void loadSignalFxPairs(newSignals);
         if (primaryMode === 'calendar-return' && shouldReloadCalendarPairs) void loadCalendarPairComparisons(newSignals);
         if (primaryMode === 'price' && shouldReloadPriceComparisons) {
@@ -2370,9 +2318,9 @@
             ontoggleeditor={() => (showDataEditor ? closeDataEditor() : openDataEditor())}
             ontoggleaesthetics={() => (showAesthetics = !showAesthetics)}
             oncloseaesthetics={() => (showAesthetics = false)}
-            onlineshapechange={handleLineShapeChange}
-            onaestheticschange={handleAestheticsChange}
-            onaxischange={handleAxisScaleChange}
+            onlineshapechange={chartSettings.setLineShape}
+            onaestheticschange={chartSettings.setAesthetics}
+            onaxischange={chartSettings.setAxisScale}
         >
             {#snippet emptyState()}
                 {#if isManualOnly}
