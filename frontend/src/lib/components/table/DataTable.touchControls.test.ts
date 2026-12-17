@@ -30,6 +30,7 @@ import Button from '$lib/components/ui/button/Button.svelte';
 import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
 import DataTable from './DataTable.svelte';
 import type {ColumnDef, RowAction} from './types';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 interface Row {
     id: string;
@@ -76,6 +77,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
     vi.useFakeTimers();
+    keepSvelteEventTimerOffTheFakeClock();
 });
 
 afterEach(() => {
