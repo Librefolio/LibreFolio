@@ -55,7 +55,9 @@
 
         if (!browser || !host || rows.length === 0 || cols === 0) {
             if (host) host.replaceChildren();
-            tableError = null;
+            // With rows to show, no grid host means the plain table took its place: keep the error. Clearing it here
+            // would bring the host back and build the failing grid again, in a loop.
+            if (rows.length === 0 || cols === 0) tableError = null;
             return;
         }
 
