@@ -216,6 +216,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Un fichier de prix, d'événements ou de taux de change téléchargé juste après minuit n'est plus nommé avec la date de la veille.
 - Page Fichiers et fichiers importés d'un courtier : un aperçu qui échoue le dit désormais dans votre langue.
+- Dans l'aperçu des fichiers, une image agrandie se déplace désormais aussi avec les flèches du clavier, et plus seulement en la faisant glisser.
 
 #### ⚙️ Paramètres, plugins et comptes
 

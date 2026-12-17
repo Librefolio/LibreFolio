@@ -216,6 +216,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A price, event or exchange-rate file downloaded just after midnight is no longer named with the previous day's date.
 - The Files page and a broker's imported files: a preview that fails now says so in your language.
+- In the file preview, a zoomed image can now be moved with the arrow keys, not only by dragging it.
 
 #### ⚙️ Settings, plugins and accounts
 

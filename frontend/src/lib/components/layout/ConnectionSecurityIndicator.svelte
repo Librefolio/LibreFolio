@@ -122,7 +122,9 @@
     }
 </script>
 
+<!-- A group, not a control: the pointer resting here only holds the auto-close, as the focus inside the details does. -->
 <div
+    role="group"
     data-testid="connection-security"
     data-level={level}
     data-reason={$connectionSecurity.reason}

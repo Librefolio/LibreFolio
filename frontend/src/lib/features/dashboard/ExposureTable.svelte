@@ -147,8 +147,8 @@
         sold?: boolean;
     }
 
-    let {holdings = [], soldPositions = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange, onPoint, ..._legacyProps}: Props & Record<string, unknown> = $props();
-    void _legacyProps;
+    // The type stays open: a retired prop (`navAmount`) may still be passed, and is ignored.
+    let {holdings = [], soldPositions = [], displayCurrency = 'EUR', brokers = [], onAnalyze, analyzedAssetId = null, selectable = false, selectedKeys = undefined, onSelectionChange, onPoint}: Props & Record<string, unknown> = $props();
 
     let tableRef: DataTable<DisplayRow> | undefined = $state(undefined);
     let tableWrapperEl: HTMLDivElement | undefined = $state(undefined);
