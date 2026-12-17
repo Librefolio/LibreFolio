@@ -2792,8 +2792,9 @@ describe('canonical overlay axis and reference helpers', () => {
                     // Why (re-pin, plan 47 C3): the compact formatter is replaced by the desktop policy's own, not dropped.
                     expect(rebuiltAxisLabel?.formatter).toBe(desktopPolicy.formatter);
                     expect(rebuiltAxisLabel?.interval).toBeUndefined();
-                    expect(rebuiltAxisLabel?.showMinLabel).toBe(false);
-                    expect(rebuiltAxisLabel?.showMaxLabel).toBe(false);
+                    // The time axis default: `false` until ECharts 6.0, `null` (auto: a round end date is labelled) since 6.1.
+                    expect(rebuiltAxisLabel?.showMinLabel).toBeNull();
+                    expect(rebuiltAxisLabel?.showMaxLabel).toBeNull();
                 } finally {
                     chart.dispose();
                 }
@@ -3363,8 +3364,9 @@ describe('canonical overlay axis and reference helpers', () => {
                 // Why (re-pin, plan 47 C3): the compact formatter is replaced by the desktop policy's own, not dropped.
                 expect(rebuiltXAxisLabel?.formatter).toBe(desktopPolicy.formatter);
                 expect(rebuiltXAxisLabel?.interval).toBeUndefined();
-                expect(rebuiltXAxisLabel?.showMinLabel).toBe(false);
-                expect(rebuiltXAxisLabel?.showMaxLabel).toBe(false);
+                // The time axis default: `false` until ECharts 6.0, `null` (auto: a round end date is labelled) since 6.1.
+                expect(rebuiltXAxisLabel?.showMinLabel).toBeNull();
+                expect(rebuiltXAxisLabel?.showMaxLabel).toBeNull();
                 expect(storedRebuiltZoom).toMatchObject(rebuiltZoom);
                 expect(storedRebuiltZoom).not.toMatchObject({start: 0, end: 100});
             } finally {

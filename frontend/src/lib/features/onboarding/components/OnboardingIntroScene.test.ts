@@ -26,6 +26,7 @@ import {tick} from 'svelte';
 import {locale} from '$lib/i18n';
 import {cleanup, fireEvent, render, screen} from '$test/component';
 import OnboardingIntroScene from './OnboardingIntroScene.svelte';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 const AUTO_START_HINT_KEY = 'onboarding.intro.autoStartHint';
 
@@ -71,6 +72,7 @@ async function mount(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
     vi.useFakeTimers();
+    keepSvelteEventTimerOffTheFakeClock();
     vi.setSystemTime(1_000);
     locale.set('en');
     translate.mockClear();
