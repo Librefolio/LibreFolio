@@ -1,11 +1,11 @@
 <script lang="ts">
     import {onMount} from 'svelte';
-    import WhatsNewModal from '$lib/features/changelog/WhatsNewModal.svelte';
     import {whatsNew} from '$lib/features/changelog/whatsNewStore.svelte';
     import DonationPopupModal from '$lib/features/support/DonationPopupModal.svelte';
     import UpdateAvailableModal from '$lib/features/update-check/UpdateAvailableModal.svelte';
     import {updateAvailable} from '$lib/features/update-check/updateCheckStore.svelte';
     import {donationPopup} from '$lib/stores/app/donationPopupStore.svelte';
+    import {debug} from '$lib/debug';
 
     interface Props {
         guideActive?: boolean;
@@ -16,6 +16,21 @@
 
     let modalDepth = $state(0);
     let activePopup = $state<'whats-new' | 'donation' | 'update' | null>(null);
+    /** «What's new» brings the changelog with it: loaded when the popup first takes its turn (FS-A3). */
+    let WhatsNewModal = $state.raw<typeof import('$lib/features/changelog/WhatsNewModal.svelte').default | null>(null);
+    /** The window could not be loaded: it gives its turn up, and comes back on the next page load. */
+    let whatsNewFailed = $state(false);
+
+    $effect(() => {
+        if (activePopup !== 'whats-new' || WhatsNewModal) return;
+        import('$lib/features/changelog/WhatsNewModal.svelte').then(
+            (module) => (WhatsNewModal = module.default),
+            (error: unknown) => {
+                whatsNewFailed = true;
+                debug.warn('WhatsNew', 'The window could not be loaded', error);
+            },
+        );
+    });
 
     function updateModalDepth() {
         modalDepth = Number(document.body.dataset.modalScrollLockCount || '0');
@@ -43,14 +58,16 @@
             activePopup = null;
             return;
         }
-        if (activePopup === 'whats-new' && whatsNew.shouldShow) return;
+        if (activePopup === 'whats-new' && whatsNew.shouldShow && !whatsNewFailed) return;
         if (activePopup === 'donation' && donationPopup.shouldShow) return;
         if (activePopup === 'update' && updateAvailable.release !== null) return;
 
         activePopup = null;
         if (modalDepth > 0) return;
+        // «What's new» comes first, so the others wait for its chapters.
+        if (whatsNew.loading) return;
         // «What's new» first (C-54): it tells what changed in the version the user is now using.
-        if (whatsNew.shouldShow) {
+        if (whatsNew.shouldShow && !whatsNewFailed) {
             activePopup = 'whats-new';
         } else if (donationPopup.shouldShow) {
             activePopup = 'donation';
@@ -61,7 +78,7 @@
 </script>
 
 <div class="contents" data-testid="deferred-app-popups" data-active-popup={activePopup ?? 'none'} data-modal-depth={modalDepth}>
-    {#if activePopup === 'whats-new'}
+    {#if activePopup === 'whats-new' && WhatsNewModal}
         <WhatsNewModal />
     {:else if activePopup === 'donation'}
         <DonationPopupModal />
