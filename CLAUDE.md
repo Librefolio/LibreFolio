@@ -105,6 +105,11 @@ In `async def` handlers, **every sync library doing I/O** MUST be wrapped in `aw
 - **Tailwind CSS 4**: config via `@theme {}` in `app.css` — no `tailwind.config.ts`
 - **Colours and dark mode**: the colour roles of `lib/theme/tokens.css` through their utilities (`bg-lf-card`, `text-lf-muted`, `border-lf-input`…), which change value under `html.dark` — never `dark:` on a role, no new palette class or hand-written colour (ratchet gate). For any new or changed UI: skill `design-system` (the two themes, the palette, the rules); details in `.claude/rules/frontend.md` «Design System»; migrating legacy classes: skill `theme-roles`
 - **Icons**: lucide-svelte
+- **Components and browser features** (the developer, 16/12/2026): our components first, a new one modular
+  (`.claude/rules/frontend.md` «Custom components»); every recent browser, *Baseline Widely available* features freely, newer ones as
+  progressive enhancement without polyfills; a browser feature that replaces hand-written code only inside the
+  shared component, with the same look. A shared component may be changed when a newer browser feature does its
+  job better, keeping its look and its callers. Which feature and how: skill `modern-web-guidance`
 - **Selectors**: always use `data-testid` — never CSS classes or text (fragile with i18n)
 - **Flag and emoji fonts**: the `'LF Flags'` and `'LF Emoji'` faces (`static/lf-flags.css`) lead every font stack, in this order. Flags: Apple's on Apple devices, the self-hosted Noto flags subset elsewhere. Other emoji: Apple's on Apple devices, elsewhere one self-hosted file holding only the emoji the app and the guide write (`scripts/update_js_cache.py` cuts it from a pinned Noto font, keeping what lies inside the face's `unicode-range`). Never name an emoji font in a `font-family`, and never put a digit, `#`, `*`, ©®™ or an arrow in an emoji face's range; a component with its own stack starts it with `'LF Flags', 'LF Emoji'` or wraps the flag in `.emoji-flag`
 
