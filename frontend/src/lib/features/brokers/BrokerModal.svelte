@@ -4,12 +4,11 @@
      */
     import {_} from '$lib/i18n';
     import {onDestroy} from 'svelte';
-    import {AlertTriangle} from 'lucide-svelte';
-    import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import BrokerForm from './BrokerForm.svelte';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -290,22 +289,17 @@
 </ModalBase>
 
 <!-- Discard Changes Confirmation Modal -->
-<ModalBase maxWidth="sm" onRequestClose={cancelDiscard} open={showDiscardConfirm} zIndex={zIndex + 10} testId="broker-modal-discard-confirm">
-    <div class="p-6">
-        <div class="flex items-center gap-3 mb-3">
-            <div class="p-2 bg-lf-warning-soft rounded-full">
-                <AlertTriangle class="text-lf-warning" size={20} />
-            </div>
-            <h2 class="text-lg font-semibold text-lf-primary">
-                {$_('common.discardChanges')}
-            </h2>
-        </div>
-        <p class="text-lf-secondary text-sm mb-4">
-            {$_('brokers.discardChangesWarning')}
-        </p>
-        <div class="flex justify-end gap-3">
-            <Button label={$_('common.continueEditing')} variant="secondary" onclick={cancelDiscard} data-testid="broker-modal-continue-editing" />
-            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmDiscard} data-testid="broker-modal-discard" />
-        </div>
-    </div>
-</ModalBase>
+<ConfirmModal
+    cancelTestId="broker-modal-continue-editing"
+    cancelText={$_('common.continueEditing')}
+    confirmTestId="broker-modal-discard"
+    confirmText={$_('common.discardAndClose')}
+    message={$_('brokers.discardChangesWarning')}
+    onCancel={cancelDiscard}
+    onConfirm={confirmDiscard}
+    open={showDiscardConfirm}
+    testId="broker-modal-discard-confirm"
+    title={$_('common.discardChanges')}
+    warning
+    zIndex={zIndex + 10}
+/>
