@@ -1,5 +1,6 @@
 <script lang="ts">
     import {onMount} from 'svelte';
+    import {MediaQuery} from 'svelte/reactivity';
     import {goto} from '$app/navigation';
     import {_, locale} from '$lib/i18n';
     import OnboardingCoachmark from './OnboardingCoachmark.svelte';
@@ -595,7 +596,8 @@
     };
 
     let modalDepth = $state(0);
-    let mobile = $state(false);
+    const mobileQuery = new MediaQuery('(max-width: 1023px)');
+    let mobile = $derived(mobileQuery.current);
     let activeLocale = $derived($locale);
     let active = $derived(onboardingGuide.active);
     let step = $derived(active ? steps[active.stepId] : null);
@@ -647,10 +649,6 @@
 
     onMount(() => {
         updateModalDepth();
-        const media = window.matchMedia('(max-width: 1023px)');
-        const updateMobile = () => (mobile = media.matches);
-        updateMobile();
-        media.addEventListener('change', updateMobile);
         const observer = new MutationObserver(updateModalDepth);
         observer.observe(document.body, {
             attributes: true,
@@ -658,7 +656,6 @@
         });
         return () => {
             observer.disconnect();
-            media.removeEventListener('change', updateMobile);
         };
     });
 

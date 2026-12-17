@@ -867,6 +867,44 @@ describe('AboutTab — the device pixel ratio label explains (85 BTN-9)', () => 
 });
 
 // =========================================================================
+describe('AboutTab — the client diagnostics follow the window', () => {
+    /** The three window facts, stubbed; `restoreStubs()` puts jsdom's own back. */
+    function windowIs(width: number, height: number, ratio: number) {
+        stubProperty(window, 'innerWidth', width);
+        stubProperty(window, 'innerHeight', height);
+        stubProperty(window, 'devicePixelRatio', ratio);
+    }
+
+    const viewportCell = () => screen.getByText('settings.viewport').parentElement!;
+    const ratioCell = () => screen.getByRole('button', {name: 'settings.devicePixelRatio'}).closest('p')!.parentElement!;
+
+    it('shows the viewport and the pixel ratio the window has when the page opens', async () => {
+        windowIs(1280, 720, 2);
+        await mount();
+
+        expect(within(viewportCell()).getByText('1280 × 720')).toBeInTheDocument();
+        expect(within(ratioCell()).getByText('2x')).toBeInTheDocument();
+    });
+
+    it('reads them again on a window resize, on the page and in the report', async () => {
+        windowIs(1280, 720, 2);
+        await mount();
+        expect(within(viewportCell()).getByText('1280 × 720')).toBeInTheDocument();
+
+        windowIs(800, 600, 1.25);
+        window.dispatchEvent(new Event('resize'));
+
+        await waitFor(() => expect(within(viewportCell()).getByText('800 × 600')).toBeInTheDocument());
+        expect(within(ratioCell()).getByText('1.25x')).toBeInTheDocument();
+
+        await fireEvent.click(copyButton());
+        await waitFor(() => expect(writeText).toHaveBeenCalled());
+        expect(writeText.mock.calls[0][0]).toContain('Viewport: 800x600\n');
+        expect(writeText.mock.calls[0][0]).toContain('Device Pixel Ratio: 1.25x\n');
+    });
+});
+
+// =========================================================================
 describe('AboutTab — its lists last the session (PERF-1)', () => {
     /** One entry in each of the six lists, `suffix` telling one answer from the next. */
     function installed(suffix = '') {

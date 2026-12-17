@@ -2,7 +2,7 @@
     import {_} from '$lib/i18n';
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
-    import {onDestroy, onMount} from 'svelte';
+    import {onMount} from 'svelte';
     import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
@@ -128,16 +128,7 @@
     let themeResolved = $state<'light' | 'dark'>('light');
     let currentLocale = $state<SupportedLocale>('en');
 
-    function updateViewport() {
-        viewportWidth = window.innerWidth;
-        viewportHeight = window.innerHeight;
-        devicePixelRatio = window.devicePixelRatio;
-    }
-
     onMount(async () => {
-        updateViewport();
-        window.addEventListener('resize', updateViewport);
-
         userAgent = navigator.userAgent;
         themePreference = getStoredThemePreference();
         themeResolved = getCurrentResolvedTheme();
@@ -168,12 +159,6 @@
             console.error('Failed to load system info', e);
         } finally {
             isLoading = false;
-        }
-    });
-
-    onDestroy(() => {
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('resize', updateViewport);
         }
     });
 
@@ -275,6 +260,8 @@ Generated: ${new Date().toISOString()}
         setTimeout(() => (copied = false), 2000);
     }
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} bind:innerHeight={viewportHeight} bind:devicePixelRatio />
 
 <div class="space-y-8 text-lf-primary" data-testid="about-tab" data-busy={isLoading ? 'true' : 'false'} aria-busy={isLoading}>
     <!-- App Info -->
