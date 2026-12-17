@@ -19,6 +19,7 @@
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
     import type {UploadScope} from '$lib/types';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
@@ -200,22 +201,19 @@
     </ModalBase>
 {/if}
 
-<!-- Confirmation dialog (uses ModalBase at higher z-index) -->
-<ModalBase maxWidth="max-w-sm" onRequestClose={cancelClose} open={showCloseConfirm} zIndex={zIndex + 10}>
-    <div class="confirm-content">
-        <div class="confirm-header">
-            <span class="confirm-icon">⚠️</span>
-            <h3>{$_('common.discardChanges')}</h3>
-        </div>
-        <p class="confirm-message">
-            {$_('common.discardChangesMessage')}
-        </p>
-        <div class="confirm-actions">
-            <Button label={$_('common.cancel')} variant="secondary" onclick={cancelClose} data-testid="file-edit-discard-cancel" />
-            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmClose} data-testid="file-edit-discard-confirm" />
-        </div>
-    </div>
-</ModalBase>
+<!-- Confirmation dialog for closing with unsaved changes -->
+<ConfirmModal
+    cancelTestId="file-edit-discard-cancel"
+    confirmTestId="file-edit-discard-confirm"
+    confirmText={$_('common.discardAndClose')}
+    message={$_('common.discardChangesMessage')}
+    onCancel={cancelClose}
+    onConfirm={confirmClose}
+    open={showCloseConfirm}
+    title={$_('common.discardChanges')}
+    warning
+    zIndex={zIndex + 10}
+/>
 
 <style>
     /* No backdrop/modal-content styles needed — handled by ModalBase */
@@ -333,40 +331,5 @@
         padding: 1rem 1.5rem;
         border-top: 1px solid var(--lf-border-subtle);
         background: var(--lf-surface-panel);
-    }
-
-    /* Confirmation Dialog Content */
-    .confirm-content {
-        padding: 1.5rem;
-    }
-
-    .confirm-header {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .confirm-icon {
-        font-size: 1.5rem;
-    }
-
-    .confirm-header h3 {
-        margin: 0;
-        font-size: 1.125rem;
-        font-weight: 600;
-        color: var(--lf-warning);
-    }
-
-    .confirm-message {
-        color: var(--lf-text-muted);
-        margin-bottom: 1.5rem;
-        line-height: 1.5;
-    }
-
-    .confirm-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.75rem;
     }
 </style>
