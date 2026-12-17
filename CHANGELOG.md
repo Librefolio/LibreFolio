@@ -122,6 +122,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📈 Charts
 
 - Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes write thousands and above with all their digits and the short suffix of your language; the volume in the candle tooltip takes the same short form, with at most two decimals.
+- Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
 
 #### 🗂️ Files and storage
 

@@ -122,6 +122,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📈 Grafici
 
 - Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua; il volume nel tooltip delle candele ha la stessa forma breve, con al massimo due decimali.
+- Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
 
 #### 🗂️ File e spazio di archiviazione
 
