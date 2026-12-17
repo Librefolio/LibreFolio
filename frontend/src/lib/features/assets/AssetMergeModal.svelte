@@ -34,9 +34,10 @@
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
+    import AssetPickerPanel from '$lib/components/ui/select/AssetPickerPanel.svelte';
+    import {assetSelectOrder} from '$lib/components/ui/select/assetPicker';
     import IdentifierPrimaryChooser, {type IdentifierChoice} from '$lib/features/assets/IdentifierPrimaryChooser.svelte';
-    import {getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
+    import {assetStoreVersion, getAssetInfo, getAllAssets, ensureAssetsLoaded, refreshAllAssets, type AssetInfo} from '$lib/stores/reference/assetStore';
     import {forgetMergedAssets} from '$lib/features/assets/assetMergeCache';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
 
@@ -85,6 +86,8 @@
     let errorMessage = $state<string | null>(null);
     /** Chosen primary per identifier column; absent = let the backend keep the target's. */
     let primaries = $state<Record<string, string>>({});
+    /** True while the catalogue of the target picker is being loaded. */
+    let catalogueLoading = $state(true);
 
     let targetAsset = $derived(targetId != null ? (getAssetInfo(targetId) ?? null) : null);
     let sourceInfo = $derived(sourceAsset ? (getAssetInfo(sourceAsset.id) ?? null) : null);
@@ -98,7 +101,11 @@
         preview = null;
         errorMessage = null;
         primaries = {};
-        void ensureAssetsLoaded();
+        catalogueLoading = true;
+        // A failed load leaves the list empty, with the «no targets» note.
+        void ensureAssetsLoaded()
+            .catch(() => undefined)
+            .finally(() => (catalogueLoading = false));
     });
 
     /**
@@ -225,7 +232,12 @@
     /** Alternate identifiers the target will gain — proof that nothing is lost. */
     let identifiersAdded = $derived(preview?.identifiers_added ?? []);
 
-    let hasTargets = $derived(getAllAssets().some(targetFilter));
+    /** The assets the source may be folded into: active ones first, then by name (the panel never sorts). */
+    let targets = $derived.by(() => {
+        void $assetStoreVersion;
+        return assetSelectOrder(getAllAssets().filter(targetFilter));
+    });
+    let hasTargets = $derived(targets.length > 0);
 </script>
 
 <!-- Step 1 needs `allowOverflow` for the target dropdown; step 2 has no dropdown and is
@@ -257,7 +269,7 @@
                 <span class="block text-sm font-medium text-lf-secondary">
                     {$t('assets.merge.chooseTarget')}
                 </span>
-                <AssetSelect bind:value={targetId} filter={targetFilter} placeholder={$t('assets.merge.targetPlaceholder')} testid="asset-merge-target-select" />
+                <AssetPickerPanel mode="single" testId="asset-merge-target-select" assets={targets} blockedLabel="" loading={catalogueLoading} bind:value={targetId} placeholder={$t('assets.merge.targetPlaceholder')} />
                 {#if !hasTargets}
                     <p class="text-sm text-lf-muted" data-testid="asset-merge-no-targets">
                         {$t('assets.merge.noTargets')}

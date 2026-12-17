@@ -62,6 +62,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/bulk/TxBulkBanners.fxRate.test.ts",
         "src/lib/features/transactions/import/ReviewStep.preFloor.test.ts",
         "src/lib/features/transactions/import/ReviewStep.represented.test.ts",
+        "src/lib/features/transactions/import/ReviewStep.resolveCard.test.ts",
         "src/lib/features/transactions/import/WizardFooter.importHint.test.ts",
         "src/lib/features/transactions/import/compactNumbers.test.ts",
         "src/lib/features/transactions/import/ImportPairCashCell.test.ts",
@@ -1232,7 +1233,7 @@ def populate_registry(registry: dict) -> None:
     add_test(cat, "tx-brim-import", front_tx_brim_import, name="TX BRIM Import Wizard Tests", desc="Import Wizard flow: open, select file, parse, resolve assets, import to BulkModal", tests="transactions/tx-brim-import.spec.ts")
     add_test(cat, "tx-ca-contract", front_tx_ca_contract, name="TX Import Plugin Contract Tests", desc="plugin->frontend channels: notices, evidence, field todos, split hints, asset notices", tests="transactions/tx-import-ca-contract.spec.ts")
     add_test(cat, "tx-asset-identity", front_tx_asset_identity, name="TX Import Asset Identity Tests", desc="Unification step: certain/proposed/lone states, merge, split, rename, primary ISIN election", tests="transactions/tx-import-asset-identity.spec.ts")
-    add_test(cat, "tx-import-resolution", front_tx_import_resolution, name="TX Import Resolution Tests", desc="Advanced resolve flow: resolve section, AssetSelect, identifier prompt, create asset, full E2E", tests="transactions/tx-import-resolution.spec.ts")
+    add_test(cat, "tx-import-resolution", front_tx_import_resolution, name="TX Import Resolution Tests", desc="Advanced resolve flow: resolve section, asset picker, identifier prompt, create asset, full E2E", tests="transactions/tx-import-resolution.spec.ts")
     add_test(cat, "tx-import-upload", front_tx_import_upload, name="TX Import Upload Tests", desc="Upload step: extension/size validation, error banner, broker assign, drop-zone collapse, discard guard", tests="transactions/tx-import-upload.spec.ts")
     add_test(
         cat,

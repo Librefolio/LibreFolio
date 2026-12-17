@@ -93,7 +93,6 @@ function mountReview(represented: number | undefined) {
         step4TotalCount: 0,
         step4UnresolvedCount: 0,
         autoFixBrokerOpening: vi.fn(),
-        clearResolution: vi.fn(),
         confidenceBadgeClass: () => '',
         openAssetInspector: vi.fn(),
         openBrokerOpeningEditById: vi.fn(),
