@@ -74,7 +74,6 @@
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
     import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
-    import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
     import {cardsOfAnotherStep, comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
@@ -83,7 +82,8 @@
     import {assetRangeDelta, rangeKey, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
-    import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
+    import {settleOnListedDays} from '$lib/stores/allPeriod';
+    import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
     import {createCardViews} from '$lib/features/signals/cardViews';
@@ -226,31 +226,23 @@
     // A navigation that stays on this page (the sidebar, a change of period) keeps the filters: the address gets them back.
     afterNavigate(writeFiltersInAddress);
 
-    // Date range — global store is source of truth; URL seeds only on fresh page load.
-    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved immediately)
-    // — used everywhere internally (queries, cache, URLs). displayDateStart is the ONLY
-    // thing bound to the picker; it shows the literal "min" sentinel (pending label) until
-    // the real earliest date is extracted from a backend response (see fetchAllPriceData).
-    let dateStart = $state(resolveDateSentinel(getStart()));
-    let dateEnd = $state(resolveDateSentinel(getEnd()));
-    const initialIsMaxPending = isMaxSentinel(getStart());
-    let isMaxPending = $state(initialIsMaxPending);
-    // Seeded from the plain `initialIsMaxPending`/`dateStart`'s initial value above (not from
-    // the isMaxPending/dateStart $state bindings) to avoid a state_referenced_locally warning —
-    // displayDateStart is manually resynced elsewhere and bound bidirectionally to
-    // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
-    let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
-    let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
-    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
-    const allPeriod = createAllPeriod({
-        selected: () => activePreset === 'MAX',
-        pending: () => isMaxPending,
-        write: (pending, start, shown) => {
-            isMaxPending = pending;
-            dateStart = start;
-            displayDateStart = shown;
-        },
+    // Date range — the shared controller holds it over the global store (the URL seeds it only on a fresh page load).
+    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved at once): used everywhere inside
+    // (queries, cache, URLs). Only the picker is bound to the controller's `displayStart`, which shows "min" until the
+    // real earliest date of «All» is read from a backend answer.
+    const dateRange = createDateRangeController((rawStart, rawEnd) => {
+        // Sync the URL for shareability + navigationStore tracking, with the generic "min"/"max" sentinel when «All» is
+        // picked, not the resolved date: the address stays meaningful across reloads and shares.
+        gotoDateRange(rawStart, rawEnd);
+        void pageBusy.track('assets-period', () => fetchAllPriceData());
+        // The compared pairs' rates over the new period (the stores gap-detect: a period already seen asks nothing).
+        if (fxPairSlugs.length > 0) void loadFxRateData();
     });
+    let dateStart = $derived(dateRange.start);
+    let dateEnd = $derived(dateRange.end);
+    let isMaxPending = $derived(dateRange.isMaxPending);
+    let activePreset = $derived(dateRange.activePreset);
+
     /** Mirrors the DateRangePicker's own effective 2-row max-width, so the Center filters block
      *  below it can be capped to the SAME pixel value when filtersStacked (matches the
      *  established dashboard/brokerDetail/fxList "giustificata" pattern). MUST start
@@ -701,7 +693,7 @@
      * When "All" (MAX) is pending resolution, extract the real earliest date
      * across ALL loaded assets (global minimum) and update dateStart/
      * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set in handleDateRangeChange) so the
+     * generic "min"/"max" sentinel (set by the date range controller) so the
      * "All" selection survives reloads/shares instead of freezing to a
      * specific historical date. No-op once already resolved or if no asset
      * has any price data yet. The earliest date of an asset is the first day of its fill (`base`):
@@ -728,7 +720,7 @@
     function resolveMaxStartFromAssets() {
         // No store is marked here, unlike the FX list: the prices read from `min` are already filed under the range «All» settles
         // on (`filedStart`, `assetListPrices.ts`), so an asset that starts later is not asked again
-        settleOnListedDays(allPeriod, 'asset', () => assets.map((asset) => ({id: asset.id, firstDay: firstDayOf(asset), loading: asset.loadingPrices})));
+        settleOnListedDays(dateRange.allPeriod, 'asset', () => assets.map((asset) => ({id: asset.id, firstDay: firstDayOf(asset), loading: asset.loadingPrices})));
     }
 
     /**
@@ -736,7 +728,7 @@
      * them, as a real day, and the cards are asked (and cached) from it, never from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        settleOnKnownDays(allPeriod, 'asset', () => assets.map((asset) => asset.id));
+        dateRange.adoptKnown('asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -751,7 +743,7 @@
      */
     function rearmMaxPendingBeforeReload() {
         // FB-7b: a sync, a refresh or a merge may have moved an asset's first day: the listed ones are asked again
-        rearmAllPeriod(allPeriod, 'asset', () => assets.map((asset) => asset.id));
+        dateRange.rearm('asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -1037,22 +1029,6 @@
         });
         for (const id of changed) widthReloaded.set(id, `${plotWidths.get(id)}|${dateStart}|${dateEnd}`);
         if (changed.length > 0) void fetchPriceSeries(new Set(changed));
-    }
-
-    function handleDateRangeChange(newStart: string, newEnd: string) {
-        isMaxPending = isMaxSentinel(newStart);
-        dateStart = resolveDateSentinel(newStart);
-        dateEnd = resolveDateSentinel(newEnd);
-        displayDateStart = isMaxPending ? 'min' : dateStart;
-        setDateRange(newStart, newEnd);
-        // Sync URL for shareability + navigationStore tracking. Keep the generic
-        // "min"/"max" sentinel when "All" is selected (instead of a concrete
-        // resolved date) so the URL stays meaningful across reloads/shares and
-        // the "All" badge doesn't look stuck on a specific historical date.
-        gotoDateRange(newStart, newEnd);
-        void pageBusy.track('assets-period', () => fetchAllPriceData());
-        // The compared pairs' rates over the new period (the stores gap-detect: a period already seen asks nothing).
-        if (fxPairSlugs.length > 0) void loadFxRateData();
     }
 
     /**
@@ -1669,7 +1645,18 @@
                  (denseRow bug report — most visible there since the picker's own 2-row content
                  doesn't grow to fill space the way oneRow's jolly-badge-fill does). -->
             <div class="contents" data-testid="assets-date-range">
-                <DateRangePicker bind:activePreset bind:end={dateEnd} bind:start={displayDateStart} compact={true} align="start" maxWidthTwoRow={410} {layoutMode} debugName="assetsList" onchange={handleDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker
+                    bind:activePreset={dateRange.activePreset}
+                    bind:end={dateRange.end}
+                    bind:start={dateRange.displayStart}
+                    compact={true}
+                    align="start"
+                    maxWidthTwoRow={410}
+                    {layoutMode}
+                    debugName="assetsList"
+                    onchange={dateRange.onDateRangeChange}
+                    bind:effectiveMaxWidth={pickerMaxWidth}
+                />
             </div>
 
             <!-- Filters 2×2 block, BESIDE the picker (denseRow only) / inline (oneRow) /
@@ -2017,8 +2004,8 @@
                 onfitperiod={(range) => {
                     // A period set by code must switch the preset of the picker off by hand:
                     // activePreset is bound to it, and would keep the old badge lit.
-                    activePreset = null;
-                    handleDateRangeChange(range.start, range.end);
+                    dateRange.activePreset = null;
+                    dateRange.onDateRangeChange(range.start, range.end);
                 }}
                 {assets}
                 {dateStart}
