@@ -21,7 +21,8 @@ The helpers beside it in `core.py`:
   [plugin settings](../../../architecture/patterns/plugin_settings/index.md) bound, the user's personal ones included;
 - `public_asset_url()`: withholds an asset URL that shows one of the provider's secrets;
 - `cooldown_scope_for()`: the part of a provider a pause covers, from the plugin's `cooldown_scope()` hook;
-- `settings_cache_part()` and `settings_cache_part_for()`: the part of a cache key that depends on the settings;
+- `settings_cache_part()` (from `plugin_settings/contract.py`) and `settings_cache_part_for()`: the part of a cache key
+  that depends on the settings;
 - `asset_cache_key()` and `drop_asset_cache_entries()`: the key of the history and current caches, and the drop of both
   entries of an assignment ([Caches](#cache-performance)).
 

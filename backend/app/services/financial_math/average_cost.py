@@ -326,6 +326,14 @@ def cost_movement_from_transaction(tx: Any, *, asset_currency: str, split_linked
     return CostMovement(movement_id=tx.id, transaction_type=transaction_type, date=tx.date, kind=CostMovementKind.ACQUISITION, quantity=quantity)
 
 
+def acquisition_cost_unknown(tx: Any, *, asset_currency: str, split_linked: bool) -> bool:
+    """Whether a transaction adds quantity at a cost nobody knows: an acquisition with no cash paid and no cost basis
+    (a reward without a value, an adjustment in without a cost), the movements the replay lists in
+    ``AverageCost.unknown_cost_movement_ids``. A known zero cost is a cost; a split's adjustment is never one."""
+    movement = cost_movement_from_transaction(tx, asset_currency=asset_currency, split_linked=split_linked)
+    return movement is not None and movement.kind == CostMovementKind.ACQUISITION and movement.cost_amount is None
+
+
 def determine_target_currency(movements: Sequence[CostMovement], asset_currency: str) -> str:
     """Currency of the most recent movement adding quantity — deterministic; the asset currency otherwise.
 

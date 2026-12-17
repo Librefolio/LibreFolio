@@ -53,14 +53,6 @@ const COPIED_STATS: AiExportPromptStats = {
         estimatedTokens: 11_925,
         estimationMethod: 'ceil_utf16_code_units_div_4_v1',
     },
-    snapshotBackendStats: {
-        dataset_count: 1,
-        section_count: 1,
-        serialized_characters: 129_704,
-        serialized_bytes: 131_072,
-        estimated_tokens: 32_426,
-        token_estimation_method: 'chars_div_4_v1',
-    },
 };
 
 /** The copied message's two figures as `locale` writes them: two fraction digits, thousands of tokens and kilobytes (1 024 bytes). */

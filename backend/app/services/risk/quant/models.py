@@ -12,7 +12,7 @@ import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, PositiveInt, model_validator
 
 from backend.app.schemas.risk.vocabulary import RiskSamplingStrategy, RiskSimulationProcess, RiskSimulationRegime
-from backend.app.services.financial_math.returns import calendar_days_to_observations
+from backend.app.services.financial_math.returns import DAYS_PER_YEAR, calendar_days_to_observations
 
 MAX_SOBOL_DIMENSION = 21_201
 MAX_HISTORY_OBSERVATIONS = 5_000
@@ -20,7 +20,7 @@ MAX_HISTORY_OBSERVATIONS = 5_000
 # the same ceiling for any caller that bypasses the plugin.
 MAX_SIMULATION_ASSETS = 100
 # A history with no declared frequency is read as one observation per calendar day.
-DEFAULT_STEPS_PER_YEAR = 365.0
+DEFAULT_STEPS_PER_YEAR = float(DAYS_PER_YEAR)
 
 
 def historical_returns_digest(matrix: Sequence[Sequence[float]]) -> str:

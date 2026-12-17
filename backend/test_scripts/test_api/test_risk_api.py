@@ -195,8 +195,8 @@ async def test_scenario_catalog_requires_auth_and_publishes_typed_entries(tmp_pa
     service = AsyncMock(spec=RiskService)
     unauthenticated = app_with_service(service, authenticated=False)
     authenticated = app_with_service(service, authenticated=True)
-    unauthenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog
-    authenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog
+    unauthenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog.response
+    authenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog.response
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=unauthenticated),
@@ -1043,22 +1043,19 @@ async def test_risk_query_answers_the_asset_detail_s_own_levels_on_one_asset():
 CF6A_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
     RiskAssetSetDrawdownOutput: ("available_end", "available_start", "calculation_basis"),
     RiskAssetSetVarCvarOutput: ("horizon_days", "horizon_observations"),
-    RiskCatalogDefinition: ("algorithm_version", "description_i18n_key", "min_observations", "name_i18n_key", "output_kind", "parameters_schema"),
+    RiskCatalogDefinition: ("parameters_schema",),
     RiskComparisonOutput: ("series",),
     RiskComparisonPoint: ("comparison_cumulative_return", "comparison_drawdown", "primary_cumulative_return", "primary_drawdown"),
     RiskContributionItem: ("component_contribution", "marginal_contribution"),
-    RiskGeographyGroupDefinition: ("members", "schema_version"),
     RiskHistoricalReplayAudit: ("excluded_count", "missing_history_policy", "proxy_count", "proxy_series_usage"),
     RiskHistoricalReplayDefaults: ("missing_history_policy",),
     RiskHistoricalReplayEditable: ("dates", "missing_history_policy", "proxies"),
     RiskHistoricalReplayLimits: ("maximum_calendar_days", "minimum_calendar_days"),
-    RiskHistoricalReplayScenario: ("editable", "limits", "schema_version", "tags"),
+    RiskHistoricalReplayScenario: ("editable", "limits", "tags"),
     RiskHypotheticalShockEditable: ("manual_overrides",),
     RiskHypotheticalShockLimits: ("maximum_buckets", "maximum_shock", "minimum_shock"),
-    RiskHypotheticalShockScenario: ("allowed_dimensions", "editable", "limits", "schema_version", "tags"),
-    RiskScenarioCatalogEntry: ("source_file",),
+    RiskHypotheticalShockScenario: ("editable", "limits", "tags"),
     RiskScenarioCatalogStatus: ("built_in_count", "host_count", "loaded_at", "schema_version", "warning_count"),
-    RiskScenarioCatalogWarning: ("source_file",),
     RiskSimulationOutput: ("horizon_days", "terminal_volatility"),
     RiskStressBucketAudit: ("bucket_shock", "candidate_bucket_ids", "shock_contribution"),
     RiskStressConfiguredBucketImpact: ("applied_asset_count", "asset_exposure_total"),
@@ -1066,8 +1063,19 @@ CF6A_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
     RiskStressOutput: ("replay_range",),
     RiskVarCvarOutput: ("horizon_days",),
     RiskWarning: ("degrades_result",),
-    # Every field of the catalogue status left, so the empty object goes too (coordinator, 15/12/2026).
+}
+
+# CF-7a-bis: off the wire since CF-6a, then off the answer's model too. The plugin class declares the catalogue's
+# five (its `validate_definition` checks them); the YAML file models hold the rest (B1), which no answer reuses.
+CF7A_BIS_FIELDS_REMOVED: dict[type, tuple[str, ...]] = {
+    RiskCatalogDefinition: ("algorithm_version", "description_i18n_key", "min_observations", "name_i18n_key", "output_kind"),
+    RiskGeographyGroupDefinition: ("members", "schema_version"),
+    RiskHistoricalReplayScenario: ("schema_version",),
+    RiskHypotheticalShockScenario: ("allowed_dimensions", "schema_version"),
+    # The load status and the files' paths: the loaded catalogue's alone (designer CF, 16/12/2026).
     RiskScenarioCatalogResponse: ("status",),
+    RiskScenarioCatalogEntry: ("source_file",),
+    RiskScenarioCatalogWarning: ("source_file",),
 }
 
 # Read by AI Export straight from the calculation: they stay on the wire too until a lot decides otherwise.
@@ -1099,13 +1107,16 @@ def test_risk_contract_publishes_no_field_without_a_reader():
         elif isinstance(node, list):
             pending.extend(node)
 
-    inventory = [(model, field) for model, fields in CF6A_FIELDS_OFF_THE_WIRE.items() for field in fields if model is not RiskScenarioCatalogResponse]
-    assert len(inventory) == 62
-    for model, field in [*inventory, (RiskScenarioCatalogResponse, "status")]:
+    inventory = [(model, field) for model, fields in CF6A_FIELDS_OFF_THE_WIRE.items() for field in fields]
+    assert len(inventory) == 50
+    for model, field in inventory:
         assert field in model.model_fields, (model.__name__, field)
         # A dropped container's children are no longer reached at all.
         published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
         assert field not in published, (model.__name__, field)
+    for model, fields in CF7A_BIS_FIELDS_REMOVED.items():
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert not set(fields) & (set(model.model_fields) | set(published)), (model.__name__, fields)
     for model, fields in CF6A_FIELDS_KEPT.items():
         assert model.__name__ in reachable and set(fields) <= set(components[model.__name__]["properties"]), model.__name__
     assert not {"RiskComparisonPoint", "RiskHistoricalReplayEditable", "RiskHistoricalReplayLimits", "RiskHypotheticalShockEditable", "RiskHypotheticalShockLimits", "RiskScenarioCatalogStatus"} & reachable
@@ -1121,4 +1132,4 @@ async def test_risk_catalog_answers_without_the_plugin_declaration_details():
     items = response.json()["items"]
     assert items
     for item in items:
-        assert not set(CF6A_FIELDS_OFF_THE_WIRE[RiskCatalogDefinition]) & set(item), item["analytic_code"]
+        assert not {*CF6A_FIELDS_OFF_THE_WIRE[RiskCatalogDefinition], *CF7A_BIS_FIELDS_REMOVED[RiskCatalogDefinition]} & set(item), item["analytic_code"]

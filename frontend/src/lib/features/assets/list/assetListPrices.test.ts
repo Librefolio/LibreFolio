@@ -11,8 +11,11 @@ const boundary = vi.hoisted(() => ({post: vi.fn()}));
 vi.mock('$lib/api', () => ({zodiosApi: {}, axiosInstance: {post: boundary.post}}));
 vi.mock('$lib/workers/priceProcessingPool', () => ({processPriceItemsInParallel: vi.fn(async () => ({results: []}))}));
 
+import {MIN_START} from '$lib/api/bulkBatches';
 import {SignalResultState} from '$lib/features/signals';
-import type {ReducedEntry} from '$lib/features/assets/reducedPriceCache';
+import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
+import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
+import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
 import {setPairSettings, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
 import {createAssetListPrices, type AssetListPricesInput, type AssetState} from './assetListPrices';
 
@@ -103,6 +106,56 @@ describe('assetListPrices — a request for the cards', () => {
         expect(sent).toContain('"asset_id":2');
         expect(sent).not.toContain('"asset_id":1');
         expect(input.assets.find((asset) => asset.id === 1)?.loadingPrices, 'a card nobody asked for is left as it was').toBe(true);
+    });
+});
+
+describe('assetListPrices — «All»', () => {
+    it('read while pending, the list asks nothing more once «All» is settled on the oldest first day, not even for a later asset', async () => {
+        reducedPrices.clear();
+        const oldest = '2026-02-27';
+        const later = '2026-03-03';
+        const firstDays = new Map([
+            [101, oldest],
+            [102, later],
+        ]);
+        const seriesOf = (first: string) => [
+            {date: first, value: 10},
+            {date: '2026-03-05', value: 11},
+        ];
+        // The server answers each item in its place, from that asset's own first day; a few days long, so one point a day
+        boundary.post.mockImplementation(async (_url: string, items: unknown[]) => ({data: {items}}));
+        vi.mocked(processPriceItemsInParallel).mockImplementationOnce(async (items) => ({
+            results: (items as unknown as Array<{asset_id: number}>).map((item, requestIndex) => {
+                const chartData = seriesOf(firstDays.get(item.asset_id)!);
+                return {requestIndex, resolution: 'daily', derived: {chartData, lastPrice: 11, base: chartData[0]}, signals: []} as unknown as ProcessedAssetResult;
+            }),
+            invalidItemErrors: [],
+        }));
+        const {input, prices} = setup([card(101), card(102)]);
+        Object.assign(input, {isMaxPending: true});
+
+        await prices.fetchPriceSeries();
+
+        expect(boundary.post).toHaveBeenCalledTimes(1);
+        const asked = boundary.post.mock.calls[0][1] as Array<{asset_id: number; date_range: {start: string}}>;
+        expect(asked.map((item) => [item.asset_id, item.date_range.start])).toEqual([
+            [101, MIN_START],
+            [102, MIN_START],
+        ]);
+        boundary.post.mockClear();
+
+        // What the page does next: «All» settles on the oldest first day of the listed assets, the end unchanged.
+        // The cards are blank again, so what they draw below can only come from what the first read filed
+        Object.assign(input, {isMaxPending: false, dateStart: oldest, assets: [card(101), card(102)]});
+        await prices.fetchPriceSeries();
+
+        expect(boundary.post).not.toHaveBeenCalled();
+        for (const [id, first] of firstDays) {
+            expect(
+                input.assets.find((asset) => asset.id === id),
+                `card ${id}`,
+            ).toMatchObject({chartData: seriesOf(first), loadingPrices: false});
+        }
     });
 });
 

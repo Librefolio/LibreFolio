@@ -996,8 +996,6 @@ async def _run_probe(
             "utf8_bytes": len(canonical.encode("utf-8")),
             "estimated_tokens": estimate_tokens_chars_div_4(chars),
             "token_estimation_method": "chars_div_4_v1",
-            "runtime_reported_chars": response.get("stats", {}).get("serialized_characters"),
-            "runtime_reported_tokens": response.get("stats", {}).get("estimated_tokens"),
         },
         "counts": counts,
         "sections": _component_measurements(response, chars),

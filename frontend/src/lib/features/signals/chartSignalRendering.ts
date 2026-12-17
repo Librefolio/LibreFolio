@@ -159,7 +159,7 @@ export function renderCalendarComparisons(
     configs: readonly SignalConfig[],
     views: ReadonlyMap<number, CalendarReturnSeries>,
     target: (assetId: number) => Pick<ComparisonTarget, 'displayName' | 'iconUrl' | 'assetType'> | null,
-    fallbackName: (assetId: number) => string,
+    fallbackName: (assetId: number, config: SignalConfig) => string,
     selfAssetId?: number | null,
 ): RenderedSignal[] {
     const rendered: RenderedSignal[] = [];
@@ -172,7 +172,7 @@ export function renderCalendarComparisons(
         const names = target(assetId);
         rendered.push({
             id: `${config.id}:calendar-return`,
-            label: names?.displayName ?? fallbackName(assetId),
+            label: names?.displayName ?? fallbackName(assetId, config),
             data: view.points,
             color: config.style.color,
             lineWidth: config.style.lineWidth,

@@ -629,7 +629,8 @@ class AssetLotDetailPayload(AssetComponentModel):
     are ever exposed, per this component's no-ID contract).
 
     `unavailable_amount_lot_count` states how many exported lots have an amount
-    that cannot be valued in the target currency (a missing FX rate). It is
+    that cannot be valued in the target currency (a missing FX rate), or whose
+    cost is not known (an acquisition recorded without a cost basis). It is
     always present, 0 included: a compact table drops a column that is null in
     every row, so the count is the trace that those amounts are unavailable.
 

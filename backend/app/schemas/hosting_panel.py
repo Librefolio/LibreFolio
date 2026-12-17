@@ -5,7 +5,7 @@ lists of fields (``extra="forbid"``), with codes, verdicts and counts only — n
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -18,7 +18,9 @@ _REPORT = RestoreStageReport.model_fields
 _STAGE = RestoreStage.model_fields
 _STATUS = RestoreStatus.model_fields
 _ReportAction = _REPORT["action"].annotation
-_ReportBackupOrigin = _REPORT["backup_origin"].annotation
+# CF-7a-bis: off the admin's wire the origin is optional (`… | None`, so the admin's report reads back what it writes);
+# the panel's view publishes it, always set: the type without its None.
+(_ReportBackupOrigin,) = [arg for arg in get_args(_REPORT["backup_origin"].annotation) if arg is not type(None)]
 _ReportBlockers = _REPORT["blockers"].annotation
 _ReportControlTotals = _REPORT["control_totals"].annotation
 _ReportWarnings = _REPORT["warnings"].annotation

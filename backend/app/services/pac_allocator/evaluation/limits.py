@@ -11,9 +11,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from backend.app.services.financial_math.weights import share_of
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, order_prices, to_valuation
 from backend.app.services.pac_allocator.models import ExactAccountingEvaluation, ExactLimit, ExactOrderRoute, ExactPlannerScenario
-from backend.app.services.pac_allocator.numeric import ExactRatio
+from backend.app.services.pac_allocator.numeric import ExactDivisionByZeroError, ExactRatio
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,6 +77,22 @@ def plan_reference(scenario: ExactPlannerScenario, accounting: ExactAccountingEv
     Rebalancer. A share limit reads it (specifica §15 n. 17); so do the targets, the uninvested ``N`` and the scale of the
     distance (lot SLIP of project 67, SLIP-0 §6.2). The money lost ``C = F − W`` does not: trapped cash is in both terms."""
     return accounting.initial_wealth if scenario.product == "rebalancer" else accounting.fixed_reference
+
+
+def zero_reference_share(value: ExactRatio, reference: ExactRatio) -> ExactRatio:
+    """``value / reference``: the home's ``share_of``, with the planner's declared exception at a zero reference.
+
+    A share needs a positive total (``financial_math.weights``). A weight field of the plan cannot be empty, though, and
+    is read as ``weight × R = value`` (SLIP-0 §5.2.2; DEC-5, kept by the coordinator on 16/12/2026): at ``R = 0`` a zero
+    value has the weight 0. Any other value has no weight there and fails, as a division by zero would. A reference below
+    zero never gets here: the normalization refuses negative cash and a current portfolio at or below zero.
+    """
+    share = share_of(value, reference)
+    if share is not None:
+        return share
+    if reference == ExactRatio(0) and value == ExactRatio(0):
+        return ExactRatio(0)
+    raise ExactDivisionByZeroError(f"no share of a reference at or below zero ({reference})")
 
 
 def resolve_scenario_limits(scenario: ExactPlannerScenario, reference: ExactRatio) -> ResolvedLimits:

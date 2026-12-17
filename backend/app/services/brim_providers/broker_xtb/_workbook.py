@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional
 
 import openpyxl
 
@@ -101,40 +101,26 @@ def read_workbook(file_path: Path, *, limit: Optional[int] = None) -> Workbook:
             book.close()
 
 
-def find_header(rows: Sequence[Sequence[Any]], required: Sequence[str]) -> Optional[int]:
-    """Index of the first row holding every ``required`` label (exact, trimmed), or ``None``."""
-    wanted = set(required)
-    for index, row in enumerate(rows):
-        labels = {cell_text(cell) for cell in row}
-        if wanted <= labels:
-            return index
-    return None
-
-
-def column_index(header: Sequence[Any]) -> Dict[str, int]:
-    """Label → column, first occurrence wins."""
-    index: Dict[str, int] = {}
-    for position, cell in enumerate(header):
-        label = cell_text(cell)
-        if label and label not in index:
-            index[label] = position
-    return index
+#: XTB's headers hold one label inside another (``"Time"`` in ``"Open time"``, ``"Type"`` in ``"Transaction type"``):
+#: a header is found with ``exact=True``, a label as a whole cell, or the default substring match could take a wrong row
+#: for the header. ``max_scan=None``: a sheet may open with a long summary block. Never drop either.
+HEADER_MATCH: Dict[str, Any] = {"exact": True, "max_scan": None}
 
 
 def is_xtb_workbook(book: Workbook) -> bool:
     """The three sheets' names, and a Cash Operations table whose header carries the identifying columns."""
     if CASH_SHEET not in book.sheets or OPEN_SHEET not in book.sheets:
         return False
-    return find_header(book.rows(CASH_SHEET), CASH_REQUIRED) is not None
+    return io.find_header_row(book.rows(CASH_SHEET), CASH_REQUIRED, **HEADER_MATCH) is not None
 
 
 def account_currencies(book: Workbook) -> List[str]:
     """The distinct currencies of the Open Positions summary (``Product / Metric / Amount / Currency``), in order."""
     rows = book.rows(OPEN_SHEET)
-    start = find_header(rows, ("Product", "Metric", "Amount", "Currency"))
+    start = io.find_header_row(rows, ("Product", "Metric", "Amount", "Currency"), **HEADER_MATCH)
     if start is None:
         return []
-    columns = column_index(rows[start])
+    columns = io.label_index(rows[start])
     found: List[str] = []
     for row in rows[start + 1 :]:
         if not any(cell not in (None, "") for cell in row):
@@ -161,10 +147,10 @@ class OpenPosition:
 def open_positions(book: Workbook) -> List[OpenPosition]:
     """The aggregate rows of Open Positions (``Category`` filled: one per instrument; lot rows leave it empty)."""
     rows = book.rows(OPEN_SHEET)
-    start = find_header(rows, ("Ticker", "Category", "Volume"))
+    start = io.find_header_row(rows, ("Ticker", "Category", "Volume"), **HEADER_MATCH)
     if start is None:
         return []
-    columns = column_index(rows[start])
+    columns = io.label_index(rows[start])
     headers = [cell_text(cell) for cell in rows[start]]
     result: List[OpenPosition] = []
     for offset, row in enumerate(rows[start + 1 :], start=start + 2):

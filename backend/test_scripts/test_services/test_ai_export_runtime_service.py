@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import decimal
-import json
 from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -52,7 +51,6 @@ from backend.app.services.ai_export.runtime_service import (
     AiExportUnsupportedSelectionError,
     AiExportVersionMismatchError,
     _api_section_envelope,
-    _stable_snapshot_stats,
 )
 
 START = date(2026, 1, 1)
@@ -63,12 +61,6 @@ class _ValuePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     value: int
-
-
-class _TextPayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    value: str
 
 
 class _RowsPayload(BaseModel):
@@ -271,6 +263,16 @@ def test_catalog_exposes_exact_public_v1_catalog_without_prompts():
     assert "prompt" not in serialized.lower()
     assert "web_research" not in serialized.lower()
 
+    dumped = catalog.model_dump(mode="json")
+    for entry in dumped["datasets"]:
+        assert {"period_semantics", "required_component_ids", "optional_component_ids"} <= set(entry), entry["id"]
+        assert entry["required_component_ids"], entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
+    for entry in dumped["analyses"]:
+        assert {"required_dataset_ids", "optional_dataset_ids"} <= set(entry), entry["id"]
+        assert entry["required_dataset_ids"], entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
+
 
 def test_default_services_share_immutable_registries_and_cached_catalog():
     first = AiExportSnapshotService(_session_with_accessible_brokers([1]))
@@ -299,39 +301,8 @@ def test_api_section_bridge_preserves_validated_payload_without_round_trip():
     assert bridged.payload is internal.payload
 
 
-@pytest.mark.parametrize(
-    ("base_characters", "base_bytes"),
-    (
-        (9, 9),
-        (10, 17),
-        (99, 106),
-        (100, 107),
-        (999, 1_006),
-        (9_999, 10_006),
-        (499_999, 500_006),
-    ),
-)
-def test_stable_snapshot_stats_solve_digit_boundaries(
-    base_characters,
-    base_bytes,
-):
-    stats = _stable_snapshot_stats(
-        base_characters=base_characters,
-        base_bytes=base_bytes,
-        dataset_count=1,
-        section_count=1,
-    )
-    digit_delta = len(str(stats.serialized_characters)) + len(str(stats.serialized_bytes)) + len(str(stats.estimated_tokens)) - 3
-
-    assert stats.serialized_characters == base_characters + digit_delta
-    assert stats.serialized_bytes == base_bytes + digit_delta
-    assert stats.estimated_tokens == (stats.serialized_characters + 3) // 4
-
-
 @pytest.mark.asyncio
-async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
-    monkeypatch,
-):
+async def test_dataset_selection_builds_manifest_and_sections_with_only_read_fields():
     session = _session_with_accessible_brokers([2, 1])
     component = _component(
         "portfolio.summary",
@@ -345,15 +316,6 @@ async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
         ("portfolio.summary",),
     )
     service = _service(session, (component,), (dataset,))
-    canonical_calls = 0
-    original_canonical_json = rs_module.canonical_json
-
-    def _counted_canonical_json(payload):
-        nonlocal canonical_calls
-        canonical_calls += 1
-        return original_canonical_json(payload)
-
-    monkeypatch.setattr(rs_module, "canonical_json", _counted_canonical_json)
 
     response = await service.build_snapshot(41, _portfolio_dataset_request())
 
@@ -362,45 +324,12 @@ async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
     assert response.sections[0].payload == {"value": 7}
     assert response.technical_sampling is None
     assert response.event_selection is None
-    serialized = json.dumps(
-        response.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    assert response.stats.serialized_characters == len(serialized)
-    assert response.stats.serialized_bytes == len(serialized.encode("utf-8"))
-    assert response.stats.estimated_tokens == (len(serialized) + 3) // 4
-    assert canonical_calls == 1
 
-
-@pytest.mark.asyncio
-async def test_snapshot_stats_remain_exact_with_large_unicode_payload():
-    session = _session_with_accessible_brokers([1])
-    component = _component(
-        "portfolio.summary",
-        Domain.PORTFOLIO,
-        _TextPayload,
-        _TextPayload(value="€" * 25_000),
-    )
-    dataset = _dataset(
-        "portfolio.overview_and_history",
-        Domain.PORTFOLIO,
-        ("portfolio.summary",),
-    )
-    service = _service(session, (component,), (dataset,))
-
-    response = await service.build_snapshot(41, _portfolio_dataset_request())
-    serialized = json.dumps(
-        response.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-
-    assert response.stats.serialized_characters == len(serialized)
-    assert response.stats.serialized_bytes == len(serialized.encode("utf-8"))
-    assert response.stats.serialized_bytes > response.stats.serialized_characters
+    dumped = response.model_dump(mode="json")
+    assert dumped["meta"]["snapshot_as_of"] == END.isoformat()
+    assert dumped["meta"]["exported_period"] == {"start": START.isoformat(), "end": END.isoformat()}
+    assert "stats" not in dumped
+    assert {"earliest_calculation_date", "warmup_policy"}.isdisjoint(dumped["meta"])
 
 
 @pytest.mark.asyncio

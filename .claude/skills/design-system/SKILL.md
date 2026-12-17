@@ -64,6 +64,12 @@ A component shows figures; it computes almost none of them.
   - a new file starts with no legacy class and no colour literal, unless it lives under `lib/theme/**` (R3).
 - **A table entry that needs a role which does not exist yet:** ask for it as «Asking for a new role» says.
 
+The «Owner» column names the half of the colour system a file belongs to, after the two workstreams of the 1.3 colour
+programme that built them: **T** (tokens and theme: the roles, `tokens.css`, the class tables, the gates) and **DV**
+(the chart colours: categories, palettes, the ECharts colours). Both workstreams are closed; the column tells whose
+decisions a change follows (T: the roles, a new one is the developer's; DV: the designer's chart lists), and «T and DV»
+means a helper both halves read.
+
 | File | What it holds | A component uses it when… | Owner | To add an entry |
 |---|---|---|---|---|
 | `tokens.css` | The 138 roles of the two themes (a light, a derived and a dark block) and the `@theme inline` table that turns 134 of them into utilities (`bg-lf-card`…) | it draws any colour: as a utility, or `var(--lf-…)` in a `<style>` | T | Only T: «Asking for a new role» below |
@@ -327,7 +333,7 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   `Button` or directly where a component cannot reach. Its colours are literals of roles; a state's colours come from
   `BUTTON_TONES` and `STATUS_TONES.bannerChip` of `lib/theme/toneClasses.ts`, imported, never copied. `class` on a
   `Button` carries size and position only: a colour there is refused by the button gate, because the colour gate cannot
-  see a class passed as a property. The behaviour and the gate: `frontend.instructions.md`, «Buttons».
+  see a class passed as a property. The behaviour and the gate: `.claude/rules/frontend.md`, «Buttons».
 - **The variants**, by what the button does:
 
   | `variant` | Roles | When |
@@ -448,6 +454,28 @@ draw. Owner: DV.
 - **A colour the user picked stays his** (signals, DV decisions 6 and 7): only the proposed colours change, and a saved
   signal migrates only while it is still on the old default.
 
+## Mockups
+
+A mockup shows the developer what a change will look like, so it is made of what the app is made of, never of HTML
+and colours written from scratch: then what is approved looks like what ships.
+
+- **Start from today's screen** and make the smallest change that does the job, at three widths (phone, tablet,
+  desktop).
+- **Built by a small script from the repository**, so the mockup reads the app's own files instead of copying values:
+  a template plus a `build.py` beside it. The model is the journal's
+  `Release_2/Phase_1.5/04_profileTimeline/mock/tools/build.py`:
+  - **colours:** it inlines `frontend/src/lib/theme/tokens.css` (without its `@theme inline` block), so every colour
+    is a `var(--lf-…)` and both themes work (the `dark` class on `<html>`). Never a hex;
+  - **icons:** it reads the lucide icons of the locked package (`frontend/node_modules/lucide-svelte`) into a sprite;
+  - **charts:** it inlines `frontend/node_modules/echarts/dist/echarts.min.js`, and the chart is built like the real
+    one: everything in scale, the detail through ECharts' zoom, never a point drawn off scale.
+- **The pieces look like ours:** the app's Tailwind classes do not exist in a page on its own, so each component is
+  drawn with a little CSS on the roles, copying the structure and the measures of the real component (its markup,
+  paddings, radius, states), not imitated by eye.
+- **Offline:** no CDN; what the mockup needs is inlined or read from the repository.
+- **A gap is said:** where the mockup cannot reuse a piece, a note beside it says so, so the gap is not mistaken for
+  the design.
+
 ## Asking for a new role
 
 **A new role is the developer's decision**, added by one lane at a time (D-T28: the roles have one owner). Most needs
@@ -552,7 +580,8 @@ colour backlog. When she answers, the answer becomes a row of «Decisions» and,
 - The skill [`theme-roles`](../theme-roles/SKILL.md): migrating a component, the class → role table, the baseline.
 - The skill [`designer-lab-apply`](../designer-lab-apply/SKILL.md): the Designer Lab (debug builds) tunes the roles
   live; an export of it is applied with that skill.
-- `.github/instructions/frontend.instructions.md`, «Design System»; the gates `src/themeRoles.gate.test.ts`,
+- The skill `modern-web-guidance`: a browser feature in place of hand-written code, inside our shared component.
+- `.claude/rules/frontend.md`, «Design System»; the gates `src/themeRoles.gate.test.ts`,
   `src/themeTokens.gate.test.ts`, `src/themeColorMeta.gate.test.ts`, `src/themeComponentTokens.gate.test.ts`,
   `src/themeModeReads.gate.test.ts`.
 - devWiki: [`decisions/colour-factorisation-at-pixel-parity`](../../../LibreFolio_devWiki/wiki/decisions/colour-factorisation-at-pixel-parity.md),

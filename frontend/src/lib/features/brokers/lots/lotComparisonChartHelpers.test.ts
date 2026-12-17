@@ -67,6 +67,7 @@ import {
     type BucketInfo,
     type LotValueSeriesPoint,
 } from './lotComparisonChartHelpers';
+import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
 
 describe('safeValueSource', () => {
     it('accepts the two known provenances', () => {
@@ -655,7 +656,7 @@ const LOT_3_UNKNOWN_ON_LAST = lotSeries([
     {date: '2024-01-03', openValue: 120, proceeds: 0, originalCost: 100, pnl: 20, income: null},
 ]);
 
-/** Lot 4: no positive original cost, so even when listed among the percent lots it stays out of the ratio (today's per-point guard). */
+/** Lot 4: a known cost of zero; its gain joins the ratio and adds nothing to the cost (EX-L1). */
 const LOT_4 = lotSeries([{date: '2024-01-02', openValue: 8, proceeds: 0, originalCost: 0, pnl: 8, income: 0}]);
 const LOT_4_UNKNOWN = lotSeries([{date: '2024-01-02', openValue: 8, proceeds: 0, originalCost: 0, pnl: 8, income: null}]);
 
@@ -666,12 +667,20 @@ const LOT_1_VALUE_ALONE: AggregatedValuePoint[] = [
     {date: '2024-01-04', openValue: 75, proceeds: 70, originalCost: 100, income: 5},
 ];
 
-/** Lot 1 alone, as a percent lot. */
+/** Lot 1 alone, a known cost. */
 const LOT_1_RETURN_ALONE: AggregateReturnPoint[] = [
-    {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-    {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-    {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+    {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+    {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
 ];
+
+/** What each lot's cost is; a lot not named has a known cost. */
+function bases(byLotId: Record<number, LotCostBasisKind> = {}): ReadonlyMap<number, LotCostBasisKind> {
+    return new Map(Object.entries(byLotId).map(([lotId, basis]): [number, LotCostBasisKind] => [Number(lotId), basis]));
+}
+
+/** Lot 5: its cost is not known (EX-L1): no cost, no P&L, its value only. */
+const LOT_5_COST_UNKNOWN = lotSeries([{date: '2024-01-02', openValue: 55, proceeds: 0, originalCost: null, pnl: null, income: 0}]);
 
 describe('parseValueSeriesPoint', () => {
     it('parses the four amounts and a known income from the API decimal strings', () => {
@@ -721,14 +730,25 @@ describe('parseValueSeriesPoint', () => {
         expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: '0', open_value: '280', original_cost: '300', pnl: '-20'}).income).toBeNull();
     });
 
-    it('still reads a missing or unparseable amount as 0, as before B3b', () => {
-        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: null, open_value: undefined, original_cost: '', pnl: 'n/a', income: '5'})).toEqual({
+    it('still reads a missing or unparseable proceeds or open value as 0, as before B3b', () => {
+        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: null, open_value: undefined, original_cost: '100', pnl: '-100', income: '5'})).toEqual({
             date: '2024-01-03',
             proceeds: 0,
             openValue: 0,
-            originalCost: 0,
-            pnl: 0,
+            originalCost: 100,
+            pnl: -100,
             income: 5,
+        });
+    });
+
+    it('reads the cost and the P&L of a lot whose cost is not known as unknown, never as 0 (EX-L1)', () => {
+        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: '0', open_value: '55', original_cost: null, pnl: null, income: '0'})).toEqual({
+            date: '2024-01-03',
+            proceeds: 0,
+            openValue: 55,
+            originalCost: null,
+            pnl: null,
+            income: 0,
         });
     });
 });
@@ -827,78 +847,85 @@ describe('aggregateValuePoints', () => {
 });
 
 describe('aggregateReturnPoints', () => {
-    it('sums P&L with income over every lot and the return over the percent lots, with the same totals as before B3b', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0.0625, openingValue: 400, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.125, openingValue: 400, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.375, openingValue: 400, pnlWithIncome: 150},
+    it("sums P&L with income over every lot and the return over their summed cost (EX-L1: the table's rule)", () => {
+        expect(aggregateReturnPoints([1, 2], bases(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.0625, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.125, pnlWithIncome: 50, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.375, pnlWithIncome: 150, freeRewardGain: null},
         ]);
     });
 
-    it('keeps an abs-only lot in the P&L but out of the ratio and of the opening value', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 150},
+    it('keeps a free reward in the P&L, out of the ratio, and gives its gain apart', () => {
+        expect(aggregateReturnPoints([1, 2], bases({2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 50, freeRewardGain: 25},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 150, freeRewardGain: 100},
         ]);
     });
 
-    it('has no percent return without a percent lot: opening value 0, return null', () => {
-        expect(aggregateReturnPoints([1, 2], new Set(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: null, openingValue: 0, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: null, openingValue: 0, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: null, openingValue: 0, pnlWithIncome: 150},
+    it('has no return for free rewards only, and still their gain', () => {
+        expect(aggregateReturnPoints([1, 2], bases({1: 'FREE_REWARD', 2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: 50, freeRewardGain: 50},
+            {date: '2024-01-04', totalReturn: null, pnlWithIncome: 150, freeRewardGain: 150},
         ]);
     });
 
-    it('walks only the abs lots: a percent id outside them contributes nothing', () => {
-        expect(aggregateReturnPoints([1], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual(LOT_1_RETURN_ALONE);
+    it('makes the return and the P&L unknown on a date a lot whose cost is not known has a point', () => {
+        expect(aggregateReturnPoints([1, 5], bases({5: 'UNKNOWN'}), seriesByLot({1: LOT_1, 5: LOT_5_COST_UNKNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
+        ]);
     });
 
-    it('keeps a percent lot out of the ratio on a date its original cost is not positive', () => {
-        // Lot 4's P&L counts on 2024-01-02; its cost and its return do not.
-        expect(aggregateReturnPoints([1, 4], new Set([1, 4]), seriesByLot({1: LOT_1, 4: LOT_4}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 8},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    it('walks only the lots it is given', () => {
+        expect(aggregateReturnPoints([1], bases(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual(LOT_1_RETURN_ALONE);
+    });
+
+    it('counts a known zero cost: its gain joins the ratio, as in the table', () => {
+        expect(aggregateReturnPoints([1, 4], bases(), seriesByLot({1: LOT_1, 4: LOT_4}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.08, pnlWithIncome: 8, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
     it('aggregates each date over the lots that have a point on it, sorting dates across lots', () => {
-        expect(aggregateReturnPoints([1, 3], new Set([1, 3]), seriesByLot({1: LOT_1, 3: LOT_3}))).toEqual([
-            {date: '2024-01-01', totalReturn: 0.125, openingValue: 100, pnlWithIncome: 12.5},
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 200, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+        expect(aggregateReturnPoints([1, 3], bases(), seriesByLot({1: LOT_1, 3: LOT_3}))).toEqual([
+            {date: '2024-01-01', totalReturn: 0.125, pnlWithIncome: 12.5, freeRewardGain: null},
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 50, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
     it('skips a lot id that has no series, and returns no points for no lots or an empty map', () => {
-        expect(aggregateReturnPoints([1, 99], new Set([1, 99]), seriesByLot({1: LOT_1}))).toEqual(LOT_1_RETURN_ALONE);
-        expect(aggregateReturnPoints([], new Set([1]), seriesByLot({1: LOT_1}))).toEqual([]);
-        expect(aggregateReturnPoints([1], new Set([1]), seriesByLot({}))).toEqual([]);
+        expect(aggregateReturnPoints([1, 99], bases(), seriesByLot({1: LOT_1}))).toEqual(LOT_1_RETURN_ALONE);
+        expect(aggregateReturnPoints([], bases(), seriesByLot({1: LOT_1}))).toEqual([]);
+        expect(aggregateReturnPoints([1], bases(), seriesByLot({}))).toEqual([]);
     });
 
-    it('makes P&L with income and the return unknown from the date a percent lot income is, keeping the opening value', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0.0625, openingValue: 400, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: null, openingValue: 400, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: null, openingValue: 400, pnlWithIncome: null},
+    it('makes P&L with income and the return unknown from the date a lot income is', () => {
+        expect(aggregateReturnPoints([1, 2], bases(), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.0625, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
         ]);
     });
 
-    it('keeps the return known when the unknown income belongs to an abs-only lot', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1]), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: null},
+    it('keeps the return known when the unknown income belongs to a free reward, whose gain is then unknown', () => {
+        expect(aggregateReturnPoints([1, 2], bases({2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: null, freeRewardGain: null},
         ]);
     });
 
     it('does not let a known income listed after an unknown one bring the totals back', () => {
         const series = seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND});
-        const reversed = aggregateReturnPoints([2, 1], new Set([1, 2]), series);
-        expect(reversed).toEqual(aggregateReturnPoints([1, 2], new Set([1, 2]), series));
+        const reversed = aggregateReturnPoints([2, 1], bases(), series);
+        expect(reversed).toEqual(aggregateReturnPoints([1, 2], bases(), series));
         expect(reversed.map((point) => [point.totalReturn, point.pnlWithIncome])).toEqual([
             [0.0625, 25],
             [null, null],
@@ -907,21 +934,19 @@ describe('aggregateReturnPoints', () => {
     });
 
     it('confines an unknown income to its own date', () => {
-        expect(aggregateReturnPoints([1, 3], new Set([1, 3]), seriesByLot({1: LOT_1, 3: LOT_3_UNKNOWN_ON_LAST}))).toEqual([
-            {date: '2024-01-01', totalReturn: 0.125, openingValue: 100, pnlWithIncome: 12.5},
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-            {date: '2024-01-03', totalReturn: null, openingValue: 200, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+        expect(aggregateReturnPoints([1, 3], bases(), seriesByLot({1: LOT_1, 3: LOT_3_UNKNOWN_ON_LAST}))).toEqual([
+            {date: '2024-01-01', totalReturn: 0.125, pnlWithIncome: 12.5, freeRewardGain: null},
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
-    it('keeps the return known when the unknown income belongs to a percent lot that adds nothing to the ratio that day', () => {
-        // Lot 4 is listed among the percent lots but has no positive cost on 2024-01-02, so it is not part of that day's
-        // ratio and its unknown income cannot make the ratio unknown. Its P&L with income is unknown, as for any lot.
-        expect(aggregateReturnPoints([1, 4], new Set([1, 4]), seriesByLot({1: LOT_1, 4: LOT_4_UNKNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: null},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    it('makes the return unknown when a zero-cost lot that joins the ratio has an unknown income', () => {
+        expect(aggregateReturnPoints([1, 4], bases(), seriesByLot({1: LOT_1, 4: LOT_4_UNKNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 });

@@ -213,7 +213,7 @@
             const parts: string[] = [];
             if (upsertedCount > 0) parts.push($t('fxDetail.savedCount', {values: {n: upsertedCount}}));
             if (refused.length > 0) parts.push($t('fxDetail.refusedCount', {values: {n: refused.length}}));
-            if (deletedCount > 0) parts.push($t('fxDetail.deletedCount', {values: {n: deletedCount}}));
+            if (deletedCount > 0) parts.push($t('dataEditor.counter.deleted', {values: {n: deletedCount}}));
             if (invalidCount > 0) parts.push($t('fxDetail.skippedCount', {values: {n: invalidCount}}));
             const summary = $t('fxDetail.savedSummary', {values: {details: parts.join(', ')}});
             // A refused rate is named, with its date and reason, in a warning instead of a success

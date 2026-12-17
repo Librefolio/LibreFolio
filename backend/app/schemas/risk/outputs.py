@@ -130,8 +130,8 @@ class RiskContributionItem(StrictModel):
     asset_id: PositiveInt
     weight: FiniteFloat
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    marginal_contribution: FiniteFloat = Field(exclude=True)
-    component_contribution: FiniteFloat = Field(exclude=True)
+    marginal_contribution: FiniteFloat | None = Field(default=None, exclude=True)
+    component_contribution: FiniteFloat | None = Field(default=None, exclude=True)
     percentage_contribution: Optional[FiniteFloat] = None
     # How much more of the risk the holding produces than its share of the money: percentage_contribution − weight,
     # both fractions; None when the contribution is. The L2 bars sort and diverge on it.
@@ -220,23 +220,27 @@ class RiskStressBucketAudit(StrictModel):
     exposure_bucket_id: str = Field(..., min_length=1, max_length=80)
     exposure: FiniteFloat = Field(..., ge=0, le=1)
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    candidate_bucket_ids: List[str] = Field(default_factory=list, max_length=100, exclude=True)
+    # CF-7a-bis: None, not an empty list, when read back from the wire, so the check below tells absent from empty.
+    candidate_bucket_ids: List[str] | None = Field(default=None, max_length=100, exclude=True)
     applied_bucket_id: Optional[str] = Field(None, min_length=1, max_length=80)
-    bucket_shock: FiniteFloat = Field(exclude=True)
-    shock_contribution: FiniteFloat = Field(exclude=True)
+    bucket_shock: FiniteFloat | None = Field(default=None, exclude=True)
+    shock_contribution: FiniteFloat | None = Field(default=None, exclude=True)
     rule: RiskStressApplicationRule
 
     @model_validator(mode="after")
     def validate_resolution(self) -> RiskStressBucketAudit:
-        if len(self.candidate_bucket_ids) != len(set(self.candidate_bucket_ids)):
-            raise ValueError("candidate_bucket_ids must be unique")
-        if self.applied_bucket_id is not None and self.applied_bucket_id not in self.candidate_bucket_ids:
-            raise ValueError("applied_bucket_id must be one of candidate_bucket_ids")
+        if self.candidate_bucket_ids is not None:  # CF-7a-bis: absent on the wire; the plugin always sets it
+            if len(self.candidate_bucket_ids) != len(set(self.candidate_bucket_ids)):
+                raise ValueError("candidate_bucket_ids must be unique")
+            if self.applied_bucket_id is not None and self.applied_bucket_id not in self.candidate_bucket_ids:
+                raise ValueError("applied_bucket_id must be one of candidate_bucket_ids")
         if self.rule == RiskStressApplicationRule.UNCONFIGURED_ZERO:
-            if self.applied_bucket_id is not None or self.bucket_shock != 0:
+            if self.applied_bucket_id is not None or self.bucket_shock not in (0, None):
                 raise ValueError("unconfigured-zero audit cannot apply a configured bucket")
         elif self.applied_bucket_id is None:
             raise ValueError("configured stress rules require applied_bucket_id")
+        if self.bucket_shock is None or self.shock_contribution is None:
+            return self  # CF-7a-bis: read back from the wire, where both are absent; the plugin always sets them
         expected = self.exposure * self.bucket_shock
         if not math.isclose(
             self.shock_contribution,
@@ -254,9 +258,9 @@ class RiskStressConfiguredBucketImpact(StrictModel):
     bucket_id: str = Field(..., min_length=1, max_length=80)
     shock: FiniteFloat
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    applied_asset_count: int = Field(..., ge=0, exclude=True)
-    asset_exposure_total: FiniteFloat = Field(
-        ...,
+    applied_asset_count: int | None = Field(default=None, ge=0, exclude=True)
+    asset_exposure_total: FiniteFloat | None = Field(
+        default=None,
         ge=0,
         description="Unweighted sum of this bucket's applied exposures across scope assets; may exceed 1 for multi-asset scopes.",
         exclude=True,
@@ -290,8 +294,12 @@ class RiskStressImpact(StrictModel):
         exposure_total = math.fsum(item.exposure for item in self.bucket_audit)
         if not math.isclose(exposure_total, 1.0, rel_tol=0.0, abs_tol=1e-9):
             raise ValueError("stress bucket exposures must sum to 1")
-        expected_shock = math.fsum(item.shock_contribution for item in self.bucket_audit)
-        if not math.isclose(
+        if any(item.shock_contribution is None for item in self.bucket_audit):
+            # CF-7a-bis: read back from the wire, where the contributions are absent; the plugin always sets them.
+            expected_shock = None
+        else:
+            expected_shock = math.fsum(item.shock_contribution for item in self.bucket_audit)
+        if expected_shock is not None and not math.isclose(
             self.shock_return,
             expected_shock,
             rel_tol=0.0,
@@ -487,7 +495,7 @@ class RiskVarCvarOutput(StrictModel):
     kind: Literal[RiskOutputKind.VAR_CVAR] = Field(default=RiskOutputKind.VAR_CVAR, json_schema_extra={"enum": ["var_cvar"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    horizon_days: PositiveInt = Field(exclude=True)
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
     horizon_observations: PositiveInt
     observations: PositiveInt
     value_at_risk: FiniteFloat = Field(..., ge=0)
@@ -553,7 +561,7 @@ class RiskSimulationOutput(StrictModel):
     regime: RiskSimulationRegime = RiskSimulationRegime.NONE
     sampling_method: RiskSamplingStrategy
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    horizon_days: PositiveInt = Field(exclude=True)
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
     path_count: PositiveInt
     block_length_days: PositiveInt | None = None
     regime_declared_days: PositiveInt | None = None
@@ -567,7 +575,7 @@ class RiskSimulationOutput(StrictModel):
     rebalanced: bool = False
     percentile_bands: List[RiskSimulationBandPoint] = Field(..., min_length=2)
     terminal_mean_return: FiniteFloat = Field(..., gt=-1)
-    terminal_volatility: FiniteFloat = Field(..., ge=0, exclude=True)
+    terminal_volatility: FiniteFloat | None = Field(default=None, ge=0, exclude=True)
     probability_of_loss: FiniteFloat = Field(..., ge=0, le=1)
     drift_uncertainty_factor: Optional[FiniteFloat] = Field(
         None,
@@ -645,7 +653,8 @@ class RiskSimulationOutput(StrictModel):
 
     @model_validator(mode="after")
     def validate_band_horizon(self) -> RiskSimulationOutput:
-        expected_days = list(range(self.horizon_days + 1))
+        # CF-7a-bis: `horizon_days` is absent when the answer is read back from the wire; the bands then start at day 0.
+        expected_days = list(range(self.horizon_days + 1)) if self.horizon_days is not None else list(range(len(self.percentile_bands)))
         if [point.day for point in self.percentile_bands] != expected_days:
             raise ValueError("simulation percentile bands must cover every day from zero through horizon_days")
         initial = self.percentile_bands[0]
@@ -969,8 +978,8 @@ class RiskAssetSetVarCvarOutput(StrictModel):
     kind: Literal[RiskOutputKind.VAR_CVAR_SET] = Field(default=RiskOutputKind.VAR_CVAR_SET, json_schema_extra={"enum": ["var_cvar_set"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    horizon_days: PositiveInt = Field(exclude=True)
-    horizon_observations: PositiveInt = Field(exclude=True)
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
+    horizon_observations: PositiveInt | None = Field(default=None, exclude=True)
     observations: PositiveInt
     items: List[RiskAssetSetVarCvarItem]
 
@@ -1056,15 +1065,15 @@ class RiskAssetSetDrawdownOutput(StrictModel):
 
     kind: Literal[RiskOutputKind.DRAWDOWN_SET] = Field(default=RiskOutputKind.DRAWDOWN_SET, json_schema_extra={"enum": ["drawdown_set"]})
     # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
-    available_start: date = Field(exclude=True)
-    available_end: date = Field(exclude=True)
-    calculation_basis: str = Field(..., min_length=1, exclude=True)
+    available_start: date | None = Field(default=None, exclude=True)
+    available_end: date | None = Field(default=None, exclude=True)
+    calculation_basis: str | None = Field(default=None, min_length=1, exclude=True)
     return_basis: RiskReturnBasis
     items: List[RiskAssetSetDrawdownItem]
 
     @model_validator(mode="after")
     def validate_window(self) -> RiskAssetSetDrawdownOutput:
-        if self.available_end < self.available_start:
+        if self.available_start is not None and self.available_end is not None and self.available_end < self.available_start:
             raise ValueError("available_end must not precede available_start")
         return self
 

@@ -307,7 +307,10 @@
         "close": "Ocultar las recompensas que entraron en este lote",
         "units": "+{quantity} unidades"
       },
-      "returnPctUndefined": "No definible (valor de apertura ≤ 0)"
+      "returnPctUndefined": "No definible (valor de apertura ≤ 0)",
+      "freeRewardGain": "De recompensas gratuitas",
+      "costUnknown": "Coste desconocido: no se puede calcular la ganancia",
+      "freeRewardNoReturn": "Recompensa gratuita: una ganancia sin coste no tiene porcentaje"
     },
     "createdInSystem": "Creado en el Sistema",
     "deleteBlockedTitle": "No se puede eliminar el bróker",

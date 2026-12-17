@@ -35,10 +35,10 @@
     import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {forgetCalendarConversions, forgetComparedAssetReturns} from '$lib/features/signals/calendarReturnAnswers';
-    import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
+    import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {getLocalSignalDefinitions, type SignalDefinition} from '$lib/features/signals';
+    import {type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getFxStore, invalidateAllFxStores} from '$lib/features/fx/fxStoreRegistry';
@@ -57,7 +57,7 @@
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {fxPairConfigs, isManualOnlyPair} from '$lib/features/fx/fxRoutes';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -113,6 +113,16 @@
     // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
     let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
     let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
+    const allPeriod = createAllPeriod({
+        selected: () => activePreset === 'MAX',
+        pending: () => isMaxPending,
+        write: (pending, start, shown) => {
+            isMaxPending = pending;
+            dateStart = start;
+            displayDateStart = shown;
+        },
+    });
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -286,14 +296,7 @@
     // =========================================================================
 
     async function loadFxSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('fx', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load FX signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
     }
 
     async function retryBackendSignals() {
@@ -383,24 +386,13 @@
      * has any rate data yet.
      */
     function resolveMaxStartFromPairs() {
-        if (!isMaxPending) return;
-        const firstDates = pairs.map((p) => p.data?.[0]?.date).filter((d): d is string => !!d);
-        if (firstDates.length === 0) return;
-        const oldest = firstDates.reduce((min, d) => (d < min ? d : min));
-        // FB-7b: each pair's first day is kept for the session; a pair that starts after the oldest has nothing between, so its
-        // store is marked fetched from the oldest and a later look at that range asks nothing
-        for (const pair of pairs) {
-            const first = pair.data?.[0]?.date;
-            if (!first) {
-                if (!pair.loading) rememberNoSeries('fx', pair.config.slug);
-                continue;
-            }
-            rememberFirstDate('fx', pair.config.slug, first);
-            if (first > oldest) getFxStore(pair.config.slug).markFetched(oldest, first);
+        const settled = settleOnListedDays(allPeriod, 'fx', () => pairs.map((pair) => ({id: pair.config.slug, firstDay: pair.data?.[0]?.date, loading: pair.loading})));
+        if (!settled) return;
+        // The rates are read back from each pair's store: a pair that starts after the oldest has nothing between, so its store is
+        // marked fetched from the oldest and a later look at that range asks nothing
+        for (const {id, firstDay} of settled.series) {
+            if (firstDay && firstDay > settled.oldest) getFxStore(String(id)).markFetched(settled.oldest, firstDay);
         }
-        dateStart = oldest;
-        displayDateStart = dateStart;
-        isMaxPending = false;
     }
 
     /**
@@ -408,13 +400,7 @@
      * as a real day, and the rates come from the stores, never asked from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        if (!isMaxPending || pairs.length === 0) return;
-        if (pairs.some((pair) => !isFirstDateKnown('fx', pair.config.slug))) return;
-        const days = pairs.map((pair) => firstDateOf('fx', pair.config.slug)).filter((day): day is string => day !== undefined);
-        if (days.length === 0) return;
-        dateStart = days.reduce((min, day) => (day < min ? day : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        settleOnKnownDays(allPeriod, 'fx', () => pairs.map((pair) => pair.config.slug));
     }
 
     /**
@@ -428,12 +414,8 @@
      * earliest date once the fresh (wide) query returns.
      */
     function rearmMaxPendingBeforeReload() {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a refresh or a catch-up may have moved a pair's first day: the listed ones are asked again
-        for (const pair of pairs) forgetFirstDate('fx', pair.config.slug);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        rearmAllPeriod(allPeriod, 'fx', () => pairs.map((pair) => pair.config.slug));
     }
 
     /**

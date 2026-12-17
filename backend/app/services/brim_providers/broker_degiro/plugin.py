@@ -50,7 +50,6 @@ import hashlib
 import io
 import json
 import re
-import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import date as date_type
@@ -67,7 +66,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.app.services.brim_providers._brim_io import read_date, read_rows, to_decimal_it, to_decimal_plain
+from backend.app.services.brim_providers._brim_io import fold_accents, read_date, read_rows, to_decimal_it, to_decimal_plain
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -245,8 +244,7 @@ def _repair_mojibake(text: str) -> str:
 
 def _fold(text: str) -> str:
     """Lowercase, without accents, mojibake repaired: what the word table matches against."""
-    decomposed = unicodedata.normalize("NFKD", _repair_mojibake(text))
-    return "".join(ch for ch in decomposed if not unicodedata.combining(ch)).lower().strip()
+    return fold_accents(_repair_mojibake(text))
 
 
 def _parse_degiro_date(value: str) -> Optional[date_type]:

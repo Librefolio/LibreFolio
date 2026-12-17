@@ -20,13 +20,12 @@ import {isCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import type {RenderedSignal, SignalConfig} from '$lib/features/signals';
 import {CALENDAR_RETURN_INSTANCE_ID, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {askMissing, splitHeldComparedAssets, splitHeldConversions} from '$lib/features/signals/calendarReturnAnswers';
-import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
 import {buildListAssetComparisonQuery, estimateListAssetDays, listAssetComparisonViews, type ListAssetEntry} from '$lib/features/signals/crossTypeCalendar';
-import {problemTranslator} from '$lib/features/signals/pageSignalHelpers';
 import {renderCalendarComparisons, renderCalendarPairComparisons} from '$lib/features/signals/chartSignalRendering';
+import {cardCalendarReturnOf, createCardViews} from '$lib/features/signals/cardViews';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {toasts} from '$lib/stores/app/toastStore.svelte';
-import {effectiveCalendarReturnWindow, getSettingsForPair, getSettingsVersion, setItemPrimaryView, setScopePrimaryView, type ChartPrimaryView} from '$lib/stores/chartSettingsStore.svelte';
+import {effectiveCalendarReturnWindow, getSettingsForPair, getSettingsVersion} from '$lib/stores/chartSettingsStore.svelte';
 import {todayIso} from '$lib/utils/dateOnly';
 import {buildFxCalendarQuery, estimateFxCalendarDays, fxCalendarRequest, type FxCalendarCardInput, type FxCalendarEntry} from '$lib/utils/reducedFxQuery';
 import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
@@ -65,31 +64,12 @@ export function createFxListCalendar(deps: FxListCalendarDeps) {
     let calendarAssetSeq = 0;
     let calendarAssetsLoading = $state(0);
 
-    /** The view a card shows: its own saved one, else the FX list's (Y-40). */
-    function cardPrimaryView(slug: string): ChartPrimaryView {
-        void getSettingsVersion();
-        return getSettingsForPair(slug, 'fx').primaryView;
-    }
-
-    /** The top bar (V-3 a): every card takes the view; the cards entering or leaving the rolling return ask it, or drop it. */
-    function handleListPrimaryView(view: ChartPrimaryView) {
-        const toCalendar = view === 'calendar-return';
-        const changed = new Set(
-            deps
-                .pairs()
-                .filter((pair) => (cardPrimaryView(pair.config.slug) === 'calendar-return') !== toCalendar)
-                .map((pair) => pair.config.slug),
-        );
-        setScopePrimaryView(view, 'fx');
-        if (changed.size > 0) void deps.track('fx-view', () => fetchCalendarReturns(changed));
-    }
-
-    /** A card's button (V-1 a): that card keeps the view; entering or leaving the rolling return, it asks it, or drops it. */
-    function handleCardPrimaryView(slug: string, view: ChartPrimaryView) {
-        const wasCalendar = cardPrimaryView(slug) === 'calendar-return';
-        setItemPrimaryView(slug, view, 'fx');
-        if (wasCalendar !== (view === 'calendar-return')) void deps.track('fx-view', () => fetchCalendarReturns(new Set([slug])));
-    }
+    const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView} = createCardViews<string>({
+        scope: 'fx',
+        settingsKey: (slug) => slug,
+        ids: () => deps.pairs().map((pair) => pair.config.slug),
+        reload: (slugs) => void deps.track('fx-view', () => fetchCalendarReturns(slugs)),
+    });
 
     /** The FX pairs a card's `fx-pair` signals compare, the way each shows its pair. */
     function pairTargetsOf(configs: SignalConfig[]): FxCalendarCardInput['pairTargets'] {
@@ -276,9 +256,7 @@ export function createFxListCalendar(deps: FxListCalendarDeps) {
 
     /** A card's rolling return, with the detail's message when the backend has none (V-7 a). */
     function cardCalendarReturn(slug: string) {
-        const view = calendarBySlug.get(slug)?.own ?? emptyCalendarReturnView('loading');
-        const problemMessage = view.problem ? formatSignalProblem(view.problem, problemTranslator(deps.t()), (field) => deps.t()(`signals.dataFields.${field}`)) : view.state === 'error' ? deps.t()('chartSettings.signalResultsUnavailable') : null;
-        return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
+        return cardCalendarReturnOf(calendarBySlug.get(slug)?.own, deps.t());
     }
 
     /** A card's compared pairs in the rolling-return view (V-5 a): their returns. */

@@ -31,6 +31,7 @@ from backend.app.logging_config import get_logger
 from backend.app.schemas.backup import InstanceBackupJob
 from backend.app.services.platform.hosting_panel.access import PanelCaller, PanelScope, panel_access
 from backend.app.services.platform.instance_key_check import instance_key_state
+from backend.app.utils.runtime.http_errors import coded_http_error
 
 logger = get_logger(__name__)
 
@@ -69,7 +70,7 @@ async def _refuse_on_instance_key_mismatch(session: AsyncSession = Depends(get_s
     if _awaiting_restore():
         return
     if await instance_key_state(session) == "mismatch":
-        raise job_views.backup_error(status.HTTP_409_CONFLICT, "backup_instance_key_mismatch", "The instance key is not the one this instance's data was written with: no backup starts")
+        raise coded_http_error(status.HTTP_409_CONFLICT, "backup_instance_key_mismatch", "The instance key is not the one this instance's data was written with: no backup starts")
 
 
 @panel_router.post("/panel/jobs", status_code=status.HTTP_202_ACCEPTED, response_model=InstanceBackupJob, responses={**_AUTH_RESPONSES, **job_views.START_RESPONSES, **_START_UNAVAILABLE, **_START_AWAITING_RESTORE})
@@ -77,7 +78,7 @@ def start_panel_backup(_token: PanelToken, _key: Annotated[None, Depends(_refuse
     """Start a backup of the whole instance for the hosting panel, and return the job to poll. Never with the instance key;
     sealed for ``LIBREFOLIO_BACKUP_RECIPIENTS`` when it is set (L3). Never on an instance that awaits a restore, nor with an instance key that is not the one its data was written with."""
     if _awaiting_restore():
-        raise job_views.backup_error(status.HTTP_409_CONFLICT, "backup_awaiting_restore", "The instance awaits a restore: a backup of its empty data never starts")
+        raise coded_http_error(status.HTTP_409_CONFLICT, "backup_awaiting_restore", "The instance awaits a restore: a backup of its empty data never starts")
     recipients = _recipients()
     if recipients is None:
         return job_views.start_job(PANEL_ORIGIN)
@@ -101,10 +102,10 @@ def _recipients() -> tuple[str, ...] | None:
         recipients = backup_recipients()
     except BackupConfigError as exc:
         logger.error("Hosting panel backup refused: the recipients cannot be used", variable=RECIPIENTS_VARIABLE, code=exc.code)
-        raise job_views.backup_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_panel_unavailable", "The backups of the hosting panel cannot be sealed: the configuration of the instance is unusable") from None
+        raise coded_http_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_panel_unavailable", "The backups of the hosting panel cannot be sealed: the configuration of the instance is unusable") from None
     if recipients is None and backup_requires_recipients():
         logger.error("Hosting panel backup refused: a managed instance has no recipients to seal it for", variable=RECIPIENTS_VARIABLE)
-        raise job_views.backup_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_panel_unavailable", "The backups of the hosting panel cannot be sealed: the configuration of the instance is unusable")
+        raise coded_http_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_panel_unavailable", "The backups of the hosting panel cannot be sealed: the configuration of the instance is unusable")
     return recipients
 
 

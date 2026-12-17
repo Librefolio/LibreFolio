@@ -5,7 +5,9 @@ leaves three sets in view, so a broker has up to three fixed variants of its gro
 open (OPEN: a quantity still open, or the OPEN state, as the toggle reads them) and the others (CLOSED).
 
 A sum is None as soon as one lot's amount is (:func:`~backend.app.services.financial_math.weights.sum_or_none`); the
-returns are Σ P&L ÷ Σ opening cost, as a lot's own, and None on a cost at or below zero.
+returns follow what each lot's cost is (EX-L1, :func:`~backend.app.services.financial_math.lots.summary.selection_return`):
+Σ P&L ÷ Σ opening cost of the lots with a real cost, a free reward's gain apart, none with a lot whose cost is not known,
+and none on a cost at or below zero, as a lot's own.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from collections.abc import Callable, Sequence
 from decimal import Decimal
 
 from backend.app.schemas.portfolio.lots import LotSummarySchema, LotTimelineEventKind, LotVisibility, RewardLotGroupSchema
-from backend.app.services.financial_math.returns import gain_loss_ratio
+from backend.app.services.financial_math.lots.summary import group_cost_basis, selection_return
 from backend.app.services.financial_math.weights import sum_or_none
 
 _ZERO = Decimal("0")
@@ -35,6 +37,8 @@ def _group(broker_id: int, visibility: LotVisibility, members: list[LotSummarySc
     original_cost = sum_or_none(lot.original_cost for lot in members)
     total_pnl = sum_or_none(lot.total_pnl for lot in members)
     net_total_pnl = sum_or_none(lot.net_total_pnl for lot in members)
+    gross = selection_return([(lot.total_pnl, lot.original_cost, lot.cost_basis) for lot in members])
+    net = selection_return([(lot.net_total_pnl, lot.original_cost, lot.cost_basis) for lot in members])
     return RewardLotGroupSchema(
         opening_broker_id=broker_id,
         visibility=visibility,
@@ -47,11 +51,13 @@ def _group(broker_id: int, visibility: LotVisibility, members: list[LotSummarySc
         open_value=sum_or_none(lot.open_value for lot in members),
         asset_income=sum_or_none(lot.asset_income for lot in members),
         total_pnl=total_pnl,
-        total_return=gain_loss_ratio(total_pnl, original_cost, positive_base=True),
+        total_return=gross.ratio,
         allocated_fees=sum_or_none(lot.allocated_fees for lot in members),
         allocated_taxes=sum_or_none(lot.allocated_taxes for lot in members),
         net_total_pnl=net_total_pnl,
-        net_total_return=gain_loss_ratio(net_total_pnl, original_cost, positive_base=True),
+        net_total_return=net.ratio,
+        cost_basis=group_cost_basis([lot.cost_basis for lot in members]),
+        free_reward_gain=gross.free_reward_gain,
         net_metrics_status="UNAVAILABLE" if any(lot.net_metrics_status == "UNAVAILABLE" for lot in members) else "AVAILABLE",
     )
 

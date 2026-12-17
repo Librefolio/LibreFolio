@@ -39,12 +39,7 @@ COL_OPERATION_ID = "Operation ID"
 
 def _parse_relai_datetime(value: str) -> Optional[date_type]:
     """Parse Relai ISO-Z datetime."""
-    return io.read_iso_date(value.strip().replace("Z", "+00:00"))
-
-
-def _parse_decimal(value: str) -> Optional[Decimal]:
-    """Parse Relai decimal."""
-    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
+    return io.read_iso_date(value.strip(), date_z=True)
 
 
 @register_provider(BRIMProviderRegistry)
@@ -124,8 +119,8 @@ class RelaiBrokerProvider(BRIMProvider):
                         skips.unreadable(row_num, row, "invalid date")
                         continue
 
-                    btc_amount = _parse_decimal(row.get(COL_BTC_AMOUNT, ""))
-                    fiat_amount = _parse_decimal(row.get(COL_FIAT_AMOUNT, ""))
+                    btc_amount = io.to_decimal_symbols(row.get(COL_BTC_AMOUNT, ""))
+                    fiat_amount = io.to_decimal_symbols(row.get(COL_FIAT_AMOUNT, ""))
                     fiat_currency = row.get(COL_FIAT_CURRENCY, "").strip().upper()
                     if btc_amount is None or btc_amount == 0:
                         skips.unreadable(row_num, row, "missing BTC amount")
@@ -154,7 +149,7 @@ class RelaiBrokerProvider(BRIMProvider):
                         tags=["import", "relai", "crypto"],
                     )
 
-                    fee_amount = _parse_decimal(row.get(COL_FEE, ""))
+                    fee_amount = io.to_decimal_symbols(row.get(COL_FEE, ""))
                     fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper() or fiat_currency
                     if fee_amount and fee_amount > 0:
                         self._create_charge_of(

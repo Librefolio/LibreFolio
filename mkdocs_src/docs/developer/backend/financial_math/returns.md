@@ -83,7 +83,8 @@ statistics read. `market_series.py`, which prepares those series, takes both fro
 annualization formula of its own.
 
 - `float_price_return(start, end)` is `price_return()` as a float. It raises `ValueError` on a missing price or a zero
-  start: a series never carries an unavailable return.
+  start: a series never carries an unavailable return. On two floats it is `end / start - 1` bit for bit: the
+  drawdowns, rallies and replayed wealth of `risk/metrics.py` read it too.
 - `observed_annualization(n_observations, baseline_date, final_date)` returns the series' calendar span and its
   [observed annualization factor](../../../financial-theory/technical-analysis/risk-metrics/observed-annualization.md#formula),
   observations × 365 / days. An empty series gives `(0, None)`; a span of zero days or less raises `ValueError`.

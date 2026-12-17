@@ -75,6 +75,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : pour les fichiers Crédit Agricole importés sans l'export du compte, une ligne et sa jambe de trésorerie sont cochées ensemble, et les opérations des jours déjà importés avec le compte sont listées comme déjà dans LibreFolio et ne sont plus proposées.
 - Assistant d'import : les tableaux de revue et de doublons affichent quantités et montants sous forme compacte (la valeur entière est copiée) ; la fenêtre de comparaison et les détails de la correction des trous affichent chaque chiffre.
 - **Aperçu de l'import** : le taux implicite d'une conversion de devises a la même infobulle que dans le formulaire de transaction et l'éditeur en masse : le taux de marché du jour, demandé à l'ouverture de l'infobulle, et l'écart par rapport à lui.
+- Revolut : les cryptomonnaies affichent désormais leur nom à l'étape **Résoudre les actifs** (« BTC (Crypto) »), comme dans Bitvavo et Crypto.com ; un nouvel actif créé depuis l'import reprend ce nom.
 
 #### 🧾 Transactions et frais liés
 
@@ -99,11 +100,17 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Un taux de change manuel très petit (jusqu'à 1E-100) peut être enregistré ; avant, tout ce qui était inférieur à 1E-10 était refusé. Après la mise à jour, la première synchronisation réécrit une fois les taux enregistrés qui avaient plus de 10 décimales ; la restauration d'une ancienne sauvegarde peut montrer que les totaux de contrôle ont changé.
 - La liste des taux de change vide utilise désormais les mêmes couleurs sauge que la liste des actifs vide.
+- Page d'une paire de devises : les repères d'événements d'un actif comparé montrent le drapeau à côté de la devise, comme sur la page de l'actif.
 
 #### 🧮 Analyse des lots
 
 - Analyse des lots : les marqueurs de revenus se lisent de la même façon dans le graphique des prix et dans celui de comparaison : une couleur par type (dividende, intérêt, récompense), la date avec son année et le montant avec son signe. Le graphique de conservation nomme un lot avec son année et appelle « Short » un lot à découvert, comme les autres graphiques.
 - La fenêtre de l'historique d'un lot écrit ses dates comme le reste de l'application, avec le nom court du mois.
+
+#### 🤖 Export IA
+
+- Export IA : les analyses de courtier, d'actif et de devises répondent d'abord et proposent des questions pour continuer, comme celles du portefeuille.
+- Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
 
 #### 🖥️ Interface et accessibilité
 
@@ -114,7 +121,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 #### 📈 Graphiques
 
-- Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change, et le volume dans l'infobulle des bougies, écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue.
+- Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue ; le volume dans l'infobulle des bougies prend la même forme courte, avec deux décimales au plus.
 
 #### 🗂️ Fichiers et stockage
 
@@ -124,6 +131,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, sauvegardes et documentation
 
 - Le guide ne charge plus Google Fonts, et le bouton café est servi par le guide lui-même.
+- Mise à jour des bibliothèques du front-end (Axios, DOMPurify, KaTeX, Svelte et d'autres) pour corriger la plupart des alertes de sécurité connues.
 
 ### 🐛 Corrections
 
@@ -176,6 +184,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Suppression de plusieurs paires de change à la fois : quand l'une échouait, la liste pouvait retirer la mauvaise paire jusqu'au rechargement suivant ; elle retire maintenant exactement celles qui ont été supprimées.
 - L'infobulle de la conversion FX affiche « — » au lieu d'un écart de 0 % quand aucun taux de marché n'est disponible.
 - **Le taux implicite d'une conversion de devises garde tous ses chiffres.** Dans le formulaire de transaction et l'éditeur en masse, il est calculé exactement à partir des deux montants (un taux de 0.0000412 ne s'affiche plus 0.0000), et l'aperçu de l'import montre le taux calculé par l'import lui-même, ou celui des nouveaux montants quand vous en modifiez un.
+- Page d'une paire de devises : si vous ouvrez une paire tout juste ajoutée avant l'arrivée de ses taux, les comparaisons apparaissent désormais à la fin de la première synchronisation, sans « Recharger ».
 
 #### 🧮 Analyse des lots
 
@@ -183,6 +192,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Analyse des lots : pour les actifs cotés pour plus d'une unité (comme les obligations cotées pour 100 de nominal), les prix d'achat, de vente et de split dans les infobulles du graphique des prix, le prix d'ouverture dans l'infobulle du graphique de conservation, le prix d'ouverture du tableau des lots et les prix d'ouverture et de clôture du détail du lot se lisent désormais sur la même échelle que le prix de marché. En mode confidentialité, le graphique de conservation montre le prix d'ouverture d'un lot, comme les autres vues des lots ; valeur et coût restent masqués.
 - Lots : un dividende ou un intérêt versé après la vente de toute la position va aux lots détenus le dernier jour, au lieu de rester non affecté avec un avertissement, quand il est versé dans les 90 jours suivant ce jour ; les taxes et frais qui lui appartiennent le suivent.
 - Analyse des lots : les infobulles du graphique du WAC montrent les mêmes quantités et le même coût unitaire que le tableau des lots, aussi après des transferts et des splits entre plusieurs courtiers.
+- Analyse des lots : le rendement des lots sélectionnés est le même dans le tableau et dans le graphique de comparaison ; un airdrop montre son gain en argent, pas en pourcentage, et une sélection le montre à part de son rendement ; un lot au coût inconnu ne montre aucun gain, et dit pourquoi.
 
 #### 📉 Analyse des risques
 
@@ -192,6 +202,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Export IA : la part d'un total nul est indiquée comme non disponible, un rendement agrégé est omis s'il manque un courtier, et les soldes en devises sont exacts.
 - Export IA : un utilisateur qui ne possède aucun courtier voit, avant le clic, quels choix demandent un courtier à lui et pourquoi ; ces choix restent dans la liste, désactivés.
+- L'Export IA donne le prix d'une obligation tel qu'il est coté (pour 100 de nominal), comme son historique de prix.
+- Le total des revenus de l'Export IA compte les revenus qu'il peut convertir, comme le fait le tableau de bord, et nomme les taux de change manquants.
+- Les résumés de lots de l'Export IA montrent les frais, taxes et revenus enregistrés sur un actif quand aucun lot n'était ouvert.
+- Un lot clôturé n'affiche plus dans le prompt un minuscule résultat latent.
 
 #### 📈 Graphiques
 
@@ -235,6 +249,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - `PortfolioHolding` (rapport du portefeuille) : `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` et `price_change_1d` disparaissent.
 - `PortfolioReportMetadata` (rapport du portefeuille) : `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` et `included_features` disparaissent.
 - Provenance du Yield on Cost (rapport du portefeuille) : `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` et `YieldOnCostFxProvenance.requested_date` disparaissent.
+- `GET /api/v1/ai-export/catalog` ne renvoie plus `applicability_code` dans les entrées des jeux de données et des analyses.
+- `POST /api/v1/ai-export/snapshot` ne renvoie plus `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), ni `meta.warmup_policy` et `meta.earliest_calculation_date`.
 - `POST /api/v1/portfolio/lots/analysis` refuse `CUSTODY_HISTORY`, `PRICE_HISTORY` et `PERFORMANCE_HISTORY` avec un 422, et sa réponse n'a plus `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` donne chaque ligne de garde dans `lot_events` ; `MARKET_PRICE_HISTORY` donne la courbe de prix de l'actif.
 - API des actifs : les champs qu'aucun écran ne lit ont disparu : `FAEnricherInfo.terms` ; dans `FAProfileChange`, `previous_user_id` et `user_id` ; `FAProfileForgetResult.deleted_count` ; dans `FAProviderInfo`, `supports_meaningful_volume` et `volume_kind` ; `FAProviderRemovalResult.deleted_count` ; `FAProviderImpactSplit.event_id` ; `FAProviderSearchResponse.total_results` (l'événement SSE `done` le garde) ; dans `FAPricePoint`, `original_open`, `original_high` et `original_low` ; dans `FAAssetMergeResponse`, `source_asset_id` et `target_asset_id`.
 - Les réponses d'administration, de paramètres et du système ne portent plus 27 champs qu'aucun écran ne lit : `required` du choix du propriétaire ; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` et `foreign_key_violations_after` du contrôle d'une restauration ; `confirmed_via` de l'état de la restauration de l'admin (le panneau d'hébergement les affiche encore) ; `completed_at` et `skipped_at` de l'onboarding ; `updated_by` des paramètres globaux ; `last_duration_s`, `last_items_ok`, `last_items_err` et `last_items_deferred` de l'état d'une tâche du planificateur, et `asset_id` des éléments de son journal ; `available` de `email` dans `GET /api/v1/system/instance` (`links` reste) ; `reason`, `job`, `since` et `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` et `last_refreshed` restent) ; `csv_delimiter` de l'aperçu d'un fichier ; `language` de la liste des devises.

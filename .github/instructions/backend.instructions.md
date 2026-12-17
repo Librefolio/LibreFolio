@@ -32,15 +32,16 @@ backend/
 
 | Scope | Instruction file |
 |-------|-----------------|
-| DB & Alembic | `backend-db.instructions.md` — models, enums, migrations, session |
-| Pydantic Schemas | `backend-schemas.instructions.md` — common.py, naming, design rules |
-| Asset Providers | `backend-providers-asset.instructions.md` — base class, cache, thread isolation |
-| FX Providers | `backend-providers-fx.instructions.md` — central banks, MANUAL sentinel |
-| BRIM Plugins | `backend-providers-brim.instructions.md` — broker import, fake asset ID flow |
-| Technical Signals | `backend-signals.instructions.md` — plugins, runtime, status and data policy |
-| Risk Engine | `backend-risk.instructions.md` — analytics, DB-free context, workers, i18n keys |
-| Tool Platform | `backend-tools.instructions.md` — Pydantic contracts, isolated jobs, registry |
-| Testing | `backend-testing.instructions.md` — pytest patterns, fixtures, coverage |
+| DB & Alembic | `.github/instructions/backend-db.instructions.md` — models, enums, migrations, session |
+| Pydantic Schemas | `.github/instructions/backend-schemas.instructions.md` — common.py, naming, design rules |
+| Asset Providers | `.github/instructions/backend-providers-asset.instructions.md` — base class, cache, thread isolation |
+| FX Providers | `.github/instructions/backend-providers-fx.instructions.md` — central banks, MANUAL sentinel |
+| BRIM Plugins | `.github/instructions/backend-providers-brim.instructions.md` — broker import, fake asset ID flow |
+| Every plugin family | `.github/instructions/backend-plugins.instructions.md` — the rules the seven plugin families share |
+| Technical Signals | `.github/instructions/backend-signals.instructions.md` — plugins, runtime, status and data policy |
+| Risk Engine | `.github/instructions/backend-risk.instructions.md` — analytics, DB-free context, workers, i18n keys |
+| Tool Platform | `.github/instructions/backend-tools.instructions.md` — Pydantic contracts, isolated jobs, registry |
+| Testing | `.github/instructions/backend-testing.instructions.md` — pytest patterns, fixtures, coverage |
 | Lint & Format | skill `lint-format-backend` — ruff + black, rules, workflow |
 | Dead code | skill `lint-format-backend` — `./dev.py lint --dead-code` (vulture), test-only detection |
 
@@ -57,7 +58,7 @@ backend/
 
 Every financial calculation — purchase cost, P&L, capital, NAV, returns, FX valuation, yields — has exactly one
 implementation. Its home is `backend/app/services/financial_math/` (developer decision, 2026-10-11). The rules of the
-layer — its boundaries, imports and guards — are in `financial-math.instructions.md`, auto-loaded for that folder.
+layer — its boundaries, imports and guards — are in `.github/instructions/financial-math.instructions.md`, auto-loaded for that folder.
 
 1. **Search before writing.** Before computing anything financial, look in `financial_math/` and in the table below. If
    the calculation exists, call it — with parameters when your case differs — instead of deriving it again.
@@ -80,20 +81,20 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 | An asset held at several brokers as one row (Dashboard «Globale», project 74): its holding, Performance row, Yield on Cost and other effects summed over its brokers, every ratio from the sums | `services/financial_math/portfolio/asset_groups.py` |
 | The filtered allocation of the «Allocazione» tab (lane 80): the slices of a selection of classes, without the excluded assets and buckets, what stays outside and what is excluded (base + outside + excluded = NAV), the class × dimension matrix, the selection's history in steps; an asset's class is `services/assets/type_rules.py`'s `asset_type_content` | `services/financial_math/portfolio/allocation_view.py` |
 | FIFO lots and realized gains | `services/financial_math/fifo/` |
-| Lots analysis: lot summary and histories, economic events, average cost lines, transfers at the scope's edge, the replay at the owner's share of each broker (`ownership.py`, 78 Q), the reward lots of a broker as one row of the Lots table with its sums and returns (`reward_groups.py`) | `services/financial_math/lots/` |
+| Lots analysis: lot summary and histories, what each lot's cost is (`cost_basis.py`: known, a free reward, not known), economic events, average cost lines, transfers at the scope's edge, the replay at the owner's share of each broker (`ownership.py`, 78 Q), the reward lots of a broker as one row of the Lots table with its sums and returns (`reward_groups.py`; the return of a group by what each lot's cost is, `summary.selection_return`, EX-L1) | `services/financial_math/lots/` |
 | Simple ROI, TWRR, MWRR (and the Dashboard's MWRR and TWRR rules for card and line, the simple ROI's capital), annualization, a period's start (rebasing), net holding return, G/L ratio (of a holding or a group), a change as a fraction of its base (a holding's one-day change percent too), the timing effect, realized gain, price return (also as a float for a return series, and a chart line's from its first value), a value rebased to 100 (`index_base_100`), the observed annualization factor of a return series (`DAYS_PER_YEAR`, its validator, and both conversions between calendar days and observations), the fixed-period changes of a price or rate (1D … 5Y, both orientations), the gain that recovers a drawdown | `services/financial_math/returns.py` |
-| Holding value from quantity and price | `services/financial_math/valuation.py` |
-| A trade's unit price on the quote's axis (`unit_price_on_quote_axis`, read by `price_marks.py` for a trade's mark); amount ↔ unit price, exact up to 15 significant digits (the transaction form computes its own in the browser since W5-9) | `services/financial_math/trade_amount.py` |
-| The orientation of a stored FX rate (a pair read from source to destination, either way); one over a rate at 15 significant digits, the opposite direction the frontend shows (`inverse_rate`); the rate a conversion's two amounts imply, at 15 significant digits, which the import's parse gives per pair and the AI Export's FX exposure reads (`implied_rate`, `pair_rates`, DF-8h-8); the unit rates a calculation reads by day, kept as steps and answered on the asked days only (`AskedDayRates`, P3) | `services/financial_math/fx_rates.py` |
+| Holding value from quantity and price; the price of one unit of a quote on a base (`price_per_unit`, in the caller's number type: the planner's too) | `services/financial_math/valuation.py` |
+| A trade's unit price on the quote's axis (`unit_price_on_quote_axis`, read by `price_marks.py` for a trade's mark) and the quantity an amount buys at a unit price (`quantity_for_amount`); amount ↔ unit price, exact up to 15 significant digits (the transaction form computes its own in the browser since W5-9) | `services/financial_math/trade_amount.py` |
+| The orientation of a stored FX rate (a pair read from source to destination, either way); one over a rate at 15 significant digits, the opposite direction the frontend shows (`inverse_rate`); the rate a conversion's two amounts imply, at 15 significant digits, which the import's parse gives per pair and the AI Export's FX exposure reads (`implied_rate`, `pair_rates`, DF-8h-8); the unit rates a calculation reads by day, kept as steps and answered on the asked days only (`AskedDayRates`, P3); a value under the day's unit rate (`at_unit_rate`: a quote's prices; an amount and a holding's value, open, high and low in the replay) | `services/financial_math/fx_rates.py` |
 | Day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360, and ACT/ACT ICMA on a bond's coupon periods), simple interest, daily compounding over a span in closed form, a bond's annual coupon from its period coupon (`annual_coupon_rate`) | `services/financial_math/interest.py` |
 | A bond's first-order price change from its modified duration, −D_mod × Δy (`duration_price_change`, the rates scenario of an asset, RN-25) | `services/financial_math/bond_duration.py` |
 | A bond's coupon calendar from its profile (dates, amount per 100, certainty, redemption, loyalty bonus, next payment from a reference day) and its holder's figures (amount for a nominal, income ↔ payment match, state, totals by month and of the summary), PF-C1; the holder's calendar of the portfolio report (payment days, nominal at the start of the day, state, redemption apart), PF-C5; the taxes linked to each income, at their broker's share (`linked_taxes`) | `services/financial_math/coupon_calendar.py` |
 | Daily price mark of an asset for valuation | `services/financial_math/price_marks.py` |
-| A series as steps (date … through): the value of a day, a window, the steps of the change rows | `services/financial_math/series_steps.py` |
+| A series as steps (date … through): the value of a day, a window, the steps of the change rows, the mean over days (`daily_mean`, the AI Export's average NAV) | `services/financial_math/series_steps.py` |
 | Yield on Cost | `services/financial_math/yield_on_cost.py` |
 | Stock splits linked to the ledger: their rows, the usable ratio, the incoming adjustments without a cost a SPLIT may not lose by a retype, and the ratio a share change implies (`exact_split_ratio`, an import's «possible split») | `services/financial_math/splits.py` |
 | The Rebalancer's table «maximum acceptable cost»: rows around a round reference (`base unit × 10^x` nearest to 5 % of the total, TL-9), `2·λ·d²/F`, the custom `λ` from euros | the page, `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts`: a declared frontend exception (developer decision, 2026-11-21, R1-F (b) of project 67), on the preview's `F` and the levels' `λ` of `services/pac_allocator/models/targets.py` (`FIDELITY_LEVEL_WEIGHTS`). Not to be moved back: the plan reads `λ`, never the table |
-| Weights and concentration: a sum of parts that may be unknown (`sum_or_none`), a sum of parts that may be absent, an absent part counting as zero (`sum_absent_as_zero`), the sum of the known ones (`sum_of_known`, a group of holdings as the NAV counts it), a share of a total, allocation slices and their sums by group (an asset type's family, `amounts_by_group`), gross weights, largest weight and Herfindahl index, the effective number of positions (N_eff = 10 000 ÷ HHI over the weights renormalized on their own sum, RN-15), the largest deviation of weights from their targets (the Rebalancer's, X14) | `services/financial_math/weights.py` |
+| Weights and concentration: a sum of parts that may be unknown (`sum_or_none`), a sum of parts that may be absent, an absent part counting as zero (`sum_absent_as_zero`: a group of holdings as the NAV counts it too), a share of a total (`share_of`, in the caller's number type; the planner's one declared exception, a zero value weighing 0 on a zero reference as SLIP-0 §5.2.2 asks, is `pac_allocator/evaluation/limits.py` `zero_reference_share`, DEC-5), allocation slices and their sums by group (an asset type's family, `amounts_by_group`), gross weights, largest weight and Herfindahl index, the effective number of positions (N_eff = 10 000 ÷ HHI over the weights renormalized on their own sum, RN-15), the largest deviation of weights from their targets (the Rebalancer's, X14) | `services/financial_math/weights.py` |
 | Holding window of a position: oldest lot still open, a closed position's flight time, the quantity at the start of a day and the stretches held (PF-D50, PF-D56) | `services/financial_math/holding_window.py` |
 | FX conversion | `services/fx/conversion.py` (`convert_bulk`) |
 | Technical indicators | `services/signal_plugins/` (the plugins), `services/signals/` (runtime, contract, registry) |
@@ -107,7 +108,7 @@ layer — its boundaries, imports and guards — are in `financial-math.instruct
 
 Risk, signals and the planner stay where they are, but take the common math — returns, annualization, conversions, average
 cost, valuation — from `financial_math/`. The frontend computes none of these (`.github/copilot-instructions.md`,
-decision 1), but for its declared exceptions (`financial-math.instructions.md`, rule 6). The line, in one sentence
+decision 1), but for its declared exceptions (`.github/instructions/financial-math.instructions.md`, rule 6). The line, in one sentence
 (DEC-4 of release 1.5): a calculation stays in the frontend only if the user sees it change in real time as they type
 or choose; if it waits for the backend's data anyway, it belongs to the backend.
 

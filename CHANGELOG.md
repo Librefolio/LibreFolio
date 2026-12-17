@@ -75,6 +75,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: for Crédit Agricole files imported without the account export, a row and its cash leg are ticked together, and operations on days already imported with the account are listed as already in LibreFolio and not offered again.
 - Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
 - **Import preview**: the implied rate of a currency conversion has the same tooltip as in the transaction form and the bulk editor: the day's market rate, asked when the tooltip opens, and the spread against it.
+- Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
 
 #### 🧾 Transactions and linked charges
 
@@ -99,11 +100,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
 - The empty exchange-rate list now uses the same sage colours as the empty assets list.
+- FX pair page: the event markers of a compared asset show the flag beside the currency, as on the asset page.
 
 #### 🧮 Lots analysis
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
+
+#### 🤖 AI Export
+
+- AI Export: the broker, asset and currency analyses answer first and offer follow-up questions, like the portfolio ones.
+- AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
 
 #### 🖥️ Interface and accessibility
 
@@ -114,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 #### 📈 Charts
 
-- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes, and the volume in the candle tooltip, write thousands and above with all their digits and the short suffix of your language.
+- Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes write thousands and above with all their digits and the short suffix of your language; the volume in the candle tooltip takes the same short form, with at most two decimals.
 
 #### 🗂️ Files and storage
 
@@ -124,6 +131,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐳 Docker, backups and documentation
 
 - The guide no longer loads Google Fonts, and the coffee button is served by the guide itself.
+- Updated front-end libraries (Axios, DOMPurify, KaTeX, Svelte and others) to clear most known security advisories.
 
 ### 🐛 Fixed
 
@@ -176,6 +184,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deleting several exchange-rate pairs at once: when one of them failed, the list could drop the wrong pair until the next reload; it now drops exactly the ones that were deleted.
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
 - **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
+- FX pair page: when a newly added pair is opened before its rates arrive, the comparisons now appear once the first sync ends, without «Reload».
 
 #### 🧮 Lots analysis
 
@@ -183,6 +192,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Lots analysis: for assets quoted per more than one unit (such as bonds quoted per 100 nominal), the purchase, sale and split prices in the price chart's tooltips, the opening price in the custody chart's tooltip, the lots table's opening price and the lot detail's opening and closing prices now read on the same scale as the market price. In privacy mode the custody chart shows a lot's opening price, as the other lot views do; value and cost stay hidden.
 - Lots: a dividend or interest paid after you sold the whole position goes to the lots you held on the last day, instead of staying unallocated with a warning, when it is paid within 90 days of that day; the taxes and fees that belong to it follow it.
 - Lots analysis: the tooltips of the WAC chart show the same quantities and unit cost as the lots table, also after transfers and splits across several brokers.
+- Lots analysis: the return of the selected lots is the same in the table and in the comparison chart; an airdrop shows its gain in money, not a percentage, and a selection shows it apart from its return; a lot with an unknown cost shows no gain, and says why.
 
 #### 📉 Risk Analysis
 
@@ -192,6 +202,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
 - AI Export: a user who owns no broker sees, before the click, which choices need a broker of their own and why; those choices stay in the list, turned off.
+- AI Export gives a bond's price as quoted (per 100 of nominal), like its price history.
+- AI Export's income total counts the income it can convert, as the Dashboard does, and names the missing exchange rates.
+- AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
+- A closed lot no longer shows a tiny unrealized result in the prompt.
 
 #### 📈 Charts
 
@@ -235,6 +249,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PortfolioHolding` (portfolio report): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` and `price_change_1d` are gone.
 - `PortfolioReportMetadata` (portfolio report): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` and `included_features` are gone.
 - Yield on Cost provenance (portfolio report): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` and `YieldOnCostFxProvenance.requested_date` are gone.
+- `GET /api/v1/ai-export/catalog` no longer returns `applicability_code` in its dataset and analysis entries.
+- `POST /api/v1/ai-export/snapshot` no longer returns `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), nor `meta.warmup_policy` and `meta.earliest_calculation_date`.
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
 - Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.

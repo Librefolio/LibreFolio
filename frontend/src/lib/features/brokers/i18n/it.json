@@ -307,7 +307,10 @@
         "close": "Nascondi i premi entrati in questo lotto",
         "units": "+{quantity} unità"
       },
-      "returnPctUndefined": "Non definibile (valore di apertura ≤ 0)"
+      "returnPctUndefined": "Non definibile (valore di apertura ≤ 0)",
+      "freeRewardGain": "Da premi gratuiti",
+      "costUnknown": "Costo mancante: il guadagno non si può calcolare",
+      "freeRewardNoReturn": "Premio gratuito: un guadagno senza costo non ha percentuale"
     },
     "createdInSystem": "Creato nel Sistema",
     "deleteBlockedTitle": "Impossibile eliminare il broker",

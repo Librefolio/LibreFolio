@@ -565,21 +565,22 @@ class TestSumOrNone:
 
 
 class TestSumOfKnown:
-    """F-5 (lane K8 of 1.5): the value of a group of holdings as the NAV counts it, ``sum_of_known``. A holding without
+    """F-5 (lane K8 of 1.5): the value of a group of holdings as the NAV counts it, ``sum_absent_as_zero`` (once
+    ``sum_of_known``, the same code: merged with train 4). A holding without
     a price adds nothing to the NAV, so it adds nothing to its group, and the group's share of the NAV stays a share of
     the same total. The treemap summed its tiles in the browser instead."""
 
     def test_the_known_parts_unrounded(self):
-        assert _weights().sum_of_known([_d("100"), None, Decimal(1) / Decimal(3)]) == _d("100") + Decimal(1) / Decimal(3)
+        assert _weights().sum_absent_as_zero([_d("100"), None, Decimal(1) / Decimal(3)]) == _d("100") + Decimal(1) / Decimal(3)
 
     def test_none_when_no_part_is_known(self):
-        assert _weights().sum_of_known([None, None]) is None
+        assert _weights().sum_absent_as_zero([None, None]) is None
 
     def test_none_for_no_parts(self):
-        assert _weights().sum_of_known([]) is None
+        assert _weights().sum_absent_as_zero([]) is None
 
     def test_a_known_zero_is_a_value(self):
-        assert _weights().sum_of_known([_d("0"), None]) == 0
+        assert _weights().sum_absent_as_zero([_d("0"), None]) == 0
 
     def test_it_reads_a_generator_once(self):
-        assert _weights().sum_of_known(value for value in (_d("1"), None, _d("2"))) == _d("3")
+        assert _weights().sum_absent_as_zero(value for value in (_d("1"), None, _d("2"))) == _d("3")

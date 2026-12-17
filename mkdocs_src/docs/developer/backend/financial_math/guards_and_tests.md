@@ -140,6 +140,7 @@ the loader tests of `test_splits.py` open private SQLite files under `tmp_path`)
 | `portfolio/contributions.py` | `closed_flight_too_short()`, `test_contributions_short_flight_and_open_base.py` |
 | `portfolio/asset_groups.py` | an asset summed over its brokers, `test_asset_groups.py` |
 | `interest.py` | `compound_growth()` against the day-by-day product in a 60-digit context, `test_compound_growth.py`; the ACT/ACT fraction across years, digit for digit with the year loop, and its memo, `test_act_act_fraction.py` |
+| `valuation.py`, `fx_rates.py`, `series_steps.py`, `trade_amount.py` | `price_per_unit()`, `at_unit_rate()`, `daily_mean()`, `quantity_for_amount()`, and `share_of()` on the planner's exact numbers with its declared exception at a zero reference (`zero_reference_share()`), `test_d0bis_k3b_homes.py` |
 | the layer | the layer guard, `test_layer_boundaries.py` |
 
 The folder holds one file per subject, more than this table lists: list it before you add a test, and add yours

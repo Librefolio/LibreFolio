@@ -30,6 +30,13 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def from_iso_text(text: str) -> datetime:
+    """``datetime.fromisoformat`` that also reads a trailing ``Z`` after a date alone (``"2024-03-05Z"``), which Python
+    3.13 refuses; a ``Z`` after a time it reads itself. A date alone comes back naive, as ``fromisoformat`` gives it.
+    Raises ``ValueError`` as ``fromisoformat`` does."""
+    return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+
+
 def ensure_utc(dt: datetime | str | None) -> datetime | None:
     """
     Ensure a datetime is timezone-aware (UTC).
@@ -48,7 +55,7 @@ def ensure_utc(dt: datetime | str | None) -> datetime | None:
 
     if isinstance(dt, str):
         # Parse ISO string
-        dt = datetime.fromisoformat(dt.replace("Z", "+00:00"))
+        dt = from_iso_text(dt)
 
     if dt.tzinfo is None:
         # Naive datetime - assume UTC
