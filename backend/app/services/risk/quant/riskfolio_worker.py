@@ -12,6 +12,7 @@ import pandas as pd
 import riskfolio as rp
 
 from backend.app.schemas.risk.vocabulary import RiskCovarianceEstimator, RiskOptimizationStrategy
+from backend.app.services.risk.metrics import daily_risk_free_rate
 from backend.app.services.risk.quant.optimization_models import (
     OptimizationEngineRequest,
     OptimizationEngineResult,
@@ -31,15 +32,6 @@ _ESTIMATOR_METHODS = {
 
 class OptimizationInfeasibleError(ValueError):
     """Riskfolio returned no feasible solution."""
-
-
-def _period_risk_free_rate(
-    annual_rate: float,
-    annualization_factor: float,
-) -> float:
-    return math.expm1(
-        math.log1p(annual_rate) / annualization_factor,
-    )
 
 
 def _configure_portfolio(
@@ -92,7 +84,7 @@ def _solve(
         request,
         covariance_estimator=covariance_estimator,
     )
-    risk_free = _period_risk_free_rate(
+    risk_free = daily_risk_free_rate(
         request.risk_free_annual_rate,
         request.annualization_factor,
     )
@@ -202,7 +194,7 @@ def _portfolio_metrics(
     expected_annual_return = expected_period_return * request.annualization_factor
     sharpe = None
     if request.strategy == RiskOptimizationStrategy.MAX_SHARPE:
-        risk_free = _period_risk_free_rate(
+        risk_free = daily_risk_free_rate(
             request.risk_free_annual_rate,
             request.annualization_factor,
         )

@@ -65,11 +65,6 @@ def _parse_cryptocom_datetime(value: str) -> Optional[date_type]:
     return io.read_date(value.strip(), ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"))
 
 
-def _parse_decimal(value: str) -> Optional[Decimal]:
-    """Parse Crypto.com decimal."""
-    return io.read_decimal(value, comma="decimal", drop=r"€$£\s")
-
-
 @register_provider(BRIMProviderRegistry)
 class CryptoComBrokerProvider(BRIMProvider):
     """Crypto.com CSV export import plugin."""
@@ -167,9 +162,9 @@ class CryptoComBrokerProvider(BRIMProvider):
                     tx_hash = row.get(COL_HASH, "").strip()
                     desc_suffix = f" ({tx_hash})" if tx_hash else ""
                     symbol = row.get(COL_CURRENCY, "").strip().upper()
-                    amount = _parse_decimal(row.get(COL_AMOUNT, "")) or Decimal("0")
+                    amount = io.to_decimal_symbols(row.get(COL_AMOUNT, "")) or Decimal("0")
                     native_currency = row.get(COL_NATIVE_CURRENCY, "").strip().upper()
-                    native_amount = _parse_decimal(row.get(COL_NATIVE_AMOUNT, "")) or Decimal("0")
+                    native_amount = io.to_decimal_symbols(row.get(COL_NATIVE_AMOUNT, "")) or Decimal("0")
 
                     if kind in BUY_KINDS:
                         if not symbol or is_fiat_currency(symbol):
@@ -219,7 +214,7 @@ class CryptoComBrokerProvider(BRIMProvider):
                         if symbol and not is_fiat_currency(symbol) and amount > 0:
                             # A reward in kind: its value on receipt per unit from the Native Amount (decision S4-Q1); a
                             # blank Native Amount or Currency leaves the value to the user, with a blocking todo.
-                            raw_native = _parse_decimal(row.get(COL_NATIVE_AMOUNT, ""))
+                            raw_native = io.to_decimal_symbols(row.get(COL_NATIVE_AMOUNT, ""))
                             unit_value = reward_unit_value(raw_native, amount) if native_currency else None
                             asset_id, next_fake_id = io.crypto_asset_id(symbol, asset_to_fake_id, extracted_assets, next_fake_id)
                             created = self._create_transaction(

@@ -10,6 +10,7 @@ import numpy as np
 import QuantLib as ql
 
 from backend.app.schemas.risk.vocabulary import RiskSamplingStrategy, RiskSimulationProcess
+from backend.app.services.financial_math.returns import DAYS_PER_YEAR
 from backend.app.services.risk.quant.models import (
     SimulationEngineRequest,
     SimulationEngineResult,
@@ -113,7 +114,7 @@ def _run_mc(
 ) -> tuple[np.ndarray, np.ndarray, dict[str, float]]:
     assert request.random_seed is not None
     time_grid = ql.TimeGrid(
-        request.horizon_days / 365.0,
+        request.horizon_days / DAYS_PER_YEAR,
         request.horizon_days,
     )
     dimension = process.factors() * request.horizon_days
@@ -192,7 +193,7 @@ def _run_qmc(
         (request.path_count, len(request.asset_ids)),
         dtype=np.float64,
     )
-    step_time = 1.0 / 365.0
+    step_time = 1.0 / DAYS_PER_YEAR
     rng_seconds = 0.0
     process_evolution_seconds = 0.0
     path_aggregation_seconds = 0.0

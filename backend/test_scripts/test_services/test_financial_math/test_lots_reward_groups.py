@@ -6,15 +6,17 @@ fixed variants per broker, and ``financial_math.lots.reward_groups.reward_lot_gr
 group in the table's order (opening date, then lot id), their column sums and the returns of those sums.
 
 The sums follow the lots' own rule for an unknown part: an amount is None as soon as one lot's is (``sum_or_none``),
-since a partial sum would read as the total. The returns are Σ P&L ÷ Σ opening cost, as a lot's own return, and None
-on a cost at or below zero. Quantities are always known.
+since a partial sum would read as the total. The returns are Σ P&L ÷ Σ opening cost of the lots with a real cost, as
+a lot's own return, and None on a cost at or below zero; a free reward's gain comes apart, and a lot whose cost is not
+known leaves the group without a return (EX-L1). Quantities are always known.
 
 What is tested (pure: hand-made ``LotSummarySchema``s, no database, no server, no network):
 
 1. ``TestWhichLots`` — REWARD lots only, by broker, two at least, in the table's order; the three variants and which
    lots each holds («open» = a quantity still open, or the OPEN state, as the table's toggle reads it).
 2. ``TestTotals`` — the sums, the returns of the sums, an unknown amount, a cost at zero, the net metrics status.
-3. ``TestTheContract`` — ``LotsMethodAnalysis.reward_lot_groups`` exists, None by default.
+3. ``TestWhatTheCostIs`` — the group's cost basis and returns with free rewards and a lot whose cost is not known.
+4. ``TestTheContract`` — ``LotsMethodAnalysis.reward_lot_groups`` exists, None by default.
 
 Runs in ``./dev.py test services financial-math`` (the runner collects the whole ``test_financial_math/`` directory).
 """
@@ -25,12 +27,13 @@ from datetime import date
 from decimal import Decimal
 
 from backend.app.schemas.portfolio.lots import LotsMethodAnalysis, LotSummarySchema, LotTimelineEventKind
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
 from backend.app.services.financial_math.lots.reward_groups import reward_lot_groups
 
 BROKER_A, BROKER_B = 7, 9
 
 
-def _lot(lot_id: int, *, broker: int = BROKER_A, kind: LotTimelineEventKind | None = LotTimelineEventKind.REWARD, day: int = 1, open_qty: str = "1", **figures: str | None) -> LotSummarySchema:
+def _lot(lot_id: int, *, broker: int = BROKER_A, kind: LotTimelineEventKind | None = LotTimelineEventKind.REWARD, day: int = 1, open_qty: str = "1", cost_basis: LotCostBasis = LotCostBasis.KNOWN, **figures: str | None) -> LotSummarySchema:
     """A LONG lot opened on 2026-01-``day``; ``figures`` set the summary's amounts (strings, or None for unknown)."""
     defaults: dict[str, str | None] = {
         "original_cost": "10",
@@ -53,6 +56,7 @@ def _lot(lot_id: int, *, broker: int = BROKER_A, kind: LotTimelineEventKind | No
         original_quantity=Decimal("1"),
         open_quantity=Decimal(open_qty),
         realized_quantity=Decimal("1") - Decimal(open_qty),
+        cost_basis=cost_basis,
         **amounts,
     )
 
@@ -121,6 +125,31 @@ class TestTotals:
         lots = [_lot(1).model_copy(update={"net_metrics_status": "UNAVAILABLE"}), _lot(2)]
         assert self._all(lots).net_metrics_status == "UNAVAILABLE"
         assert self._all([_lot(1), _lot(2)]).net_metrics_status == "AVAILABLE"
+
+
+class TestWhatTheCostIs:
+    """EX-L1: the group's returns follow what each lot's cost is, the rule of the table's footer (``selectionReturn``)."""
+
+    def _all(self, lots: list[LotSummarySchema]):
+        return next(group for group in reward_lot_groups(lots) if group.visibility == "ALL")
+
+    def test_a_free_reward_gives_its_gain_apart(self):
+        group = self._all([_lot(1), _lot(2, cost_basis=LotCostBasis.FREE_REWARD, original_cost="5", total_pnl="7", net_total_pnl="6")])
+        assert (group.cost_basis, group.total_return, group.net_total_return, group.free_reward_gain) == (LotCostBasis.KNOWN, Decimal("0.2"), Decimal("0.2"), Decimal("7"))
+        assert (group.original_cost, group.total_pnl) == (Decimal("15"), Decimal("9"))
+
+    def test_a_group_of_free_rewards_has_no_return(self):
+        free = {"cost_basis": LotCostBasis.FREE_REWARD}
+        group = self._all([_lot(1, **free), _lot(2, **free)])
+        assert (group.cost_basis, group.total_return, group.net_total_return, group.free_reward_gain) == (LotCostBasis.FREE_REWARD, None, None, Decimal("4"))
+
+    def test_a_lot_whose_cost_is_not_known_leaves_no_return(self):
+        group = self._all([_lot(1), _lot(2, cost_basis=LotCostBasis.UNKNOWN, original_cost=None, total_pnl=None, net_total_pnl=None)])
+        assert (group.cost_basis, group.total_return, group.net_total_return, group.free_reward_gain) == (LotCostBasis.UNKNOWN, None, None, None)
+
+    def test_known_costs_keep_the_plain_rule(self):
+        group = self._all([_lot(1), _lot(2)])
+        assert (group.cost_basis, group.total_return, group.free_reward_gain) == (LotCostBasis.KNOWN, Decimal("0.2"), None)
 
 
 class TestTheContract:

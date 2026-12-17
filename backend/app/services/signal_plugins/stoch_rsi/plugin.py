@@ -242,8 +242,8 @@ class StochRsiSignalPlugin(SignalPlugin):
         )
         if output is None:
             raise ValueError("pandas-ta-classic returned no StochRSI output")
-        k_values = self._column(output, "STOCHRSIk_")
-        d_values = self._column(output, "STOCHRSId_")
+        k_values = self._output_column(output, "STOCHRSIk_")
+        d_values = self._output_column(output, "STOCHRSId_")
         levels = [
             SignalReferenceLevel(
                 key="oversold",
@@ -324,13 +324,6 @@ class StochRsiSignalPlugin(SignalPlugin):
                 )
             )
         return SignalComputation(series=series)
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one StochRSI column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["StochRsiSignalParams", "StochRsiSignalPlugin"]

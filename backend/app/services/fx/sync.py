@@ -21,8 +21,9 @@ from backend.app.schemas.refresh import FXSyncBulkResponse, FXSyncLegDetail, FXS
 from backend.app.services.fx.base import FXProviderStartDate, FXRateLimitedError, FXServiceError
 from backend.app.services.fx.conversion import compute_chain_rate
 from backend.app.services.fx.registry import FXProviderRegistry
-from backend.app.services.fx.runtime import call_fx_provider, configured_fx_provider, settings_cache_part
+from backend.app.services.fx.runtime import call_fx_provider, configured_fx_provider
 from backend.app.services.fx.storage import normalize_storable_rate
+from backend.app.services.plugin_settings.contract import settings_cache_part
 from backend.app.utils.runtime.cache import clear_cache, get_ttl_cache
 from backend.app.utils.sql_chunks import chunks
 
@@ -448,8 +449,7 @@ async def _count_actual_changes(
     # Batch query — chunk if too many conditions (SQLite limit ~999 params)
     existing_lookup: dict[tuple, Decimal] = {}
     chunk_size = 200
-    for i in range(0, len(conditions), chunk_size):
-        chunk = conditions[i : i + chunk_size]
+    for chunk in chunks(conditions, chunk_size):
         stmt = select(FxRate.base, FxRate.quote, FxRate.date, FxRate.rate).where(or_(*chunk))
         result = await session.execute(stmt)
         for row in result.all():

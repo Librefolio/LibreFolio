@@ -26,7 +26,7 @@ def get_risk_service(
 
 def get_risk_scenario_catalog() -> RiskScenarioCatalogResponse:
     try:
-        return get_loaded_risk_scenario_catalog()
+        return get_loaded_risk_scenario_catalog().response
     except RuntimeError as exc:
         raise HTTPException(
             status_code=503,

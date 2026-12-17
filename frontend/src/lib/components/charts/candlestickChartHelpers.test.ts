@@ -25,7 +25,6 @@ import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import type {LineDataPoint} from './LineChart.svelte';
 import {buildCandleSeriesData, buildOhlcQuad, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue, toPercent, ECHARTS_EMPTY_VALUE} from './candlestickChartHelpers';
-import {formatAxisNumber} from './valueAxisTicks';
 
 function pt(overrides: Partial<LineDataPoint> & {date?: string; value?: number} = {}): LineDataPoint {
     return {date: '2024-01-01', value: 0, ...overrides};
@@ -210,14 +209,11 @@ describe('formatCandlePrice', () => {
 });
 
 describe('formatVolume', () => {
-    // The compact form of the interface language, as the axes write their figures: the language's own suffix
-    // (never a K or an M written by hand) and every digit of the volume.
-    it('writes a volume in the compact form of the axes, with all its digits', () => {
-        for (const volume of [2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 1000, 999, 0]) {
-            expect(formatVolume(volume), String(volume)).toBe(formatAxisNumber(volume));
-        }
-        expect(formatVolume(1_234_567).replace(/\D/g, '')).toBe('1234567');
-        expect(formatVolume(999)).toBe('999');
+    // The compact form of the interface language, as the axes (the language's own suffix, never a K or an M written by
+    // hand), but the tooltip keeps at most two decimals (developer's decision, 16/12/2026). The axes keep every digit.
+    it('writes a volume in the compact form of the language, with at most two decimals', () => {
+        const written = [2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 999, 0].map((volume) => formatVolume(volume));
+        expect(written).toEqual(['2.5B', '2.5M', '1.23M', '12.35K', '1.5K', '999', '0']);
     });
 });
 
@@ -288,8 +284,10 @@ describe('formatCandlePrice and formatVolume in the interface language (M-18)', 
     it('French UI: volumes in the French compact form, not a K or an M written by hand', async () => {
         await uiLanguage('fr');
         const volumes = [2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 999, 0];
-        const expected = Object.fromEntries(volumes.map((volume) => [String(volume), formatAxisNumber(volume, 'fr')]));
-        expect(expected['1500'], 'French differs from English').not.toBe(formatAxisNumber(1500, 'en'));
+        const inFrench = new Intl.NumberFormat('fr', {notation: 'compact', maximumFractionDigits: 2});
+        const expected = Object.fromEntries(volumes.map((volume) => [String(volume), inFrench.format(volume)]));
+        expect(expected['1500'], 'French differs from English').not.toBe('1.5K');
+        expect(expected['1234567'], 'two decimals, not every digit').toMatch(/^1,23\D/);
 
         const written = Object.fromEntries(volumes.map((volume) => [String(volume), formatVolume(volume)]));
         expect(written, spelled(expected)).toEqual(expected);

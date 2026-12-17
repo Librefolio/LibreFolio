@@ -20,7 +20,9 @@ A BRIM plugin is a **faithful transcriber, not a re-calculator**. These rules ar
   hardcode** `,` or `;`.
 - **Multiple export layouts.** When a broker ships more than one layout (with and without commission columns, say),
   detect the variant **dynamically**: locate the header row and branch on the actual column set, never on a fixed
-  line offset ([several export formats](#one-plugin-several-export-formats)).
+  line offset ([several export formats](#one-plugin-several-export-formats)). `io.find_header_row` finds the row
+  (`exact=True` when one label sits inside another, as XTB's «Time» in «Open time»); `io.label_index` and
+  `io.build_col_index` map the labels to columns, the first column winning a repeated label.
 - **Sign conventions.** Set signs per `TransactionType` ([the table](signs_and_pairs.md#sign-conventions)), but take
   the **magnitudes** verbatim from the report.
   A figure the broker signs, whose sign neither its type nor the charge inside it explains (a sale or a dividend of money
@@ -57,7 +59,8 @@ broker; the arguments say the rest. A plugin that must be stricter than that kee
 | `drop` | The characters written around or inside a number: the inside of a regex character class |
 | `dot_groups` | A lone dot groups thousands (Italian-style files) |
 
-`to_decimal_it` and `to_decimal_plain` are its shortcuts for cells that may already hold a number (XLSX).
+`to_decimal_it` and `to_decimal_plain` are its shortcuts for cells that may already hold a number (XLSX);
+`to_decimal_symbols` reads a decimal comma with € $ £ and spaces around (Bitvavo, Crypto.com, Relai).
 
 ### 📆 Dates written as text {: #dates-as-text }
 
@@ -68,10 +71,11 @@ Never write a `strptime` loop in a plugin. Remove what the broker writes around 
 |---|---|
 | `io.read_date(text, formats)` | The day, by the first format that takes the whole text |
 | `io.read_datetime(text, formats)` | The same, keeping the time |
-| `io.read_iso_date(text)` | The day of an ISO 8601 text |
+| `io.read_iso_date(text)` | The day of an ISO 8601 text; with `date_z=True` also a «Z» after a date alone (`2024-03-05Z`) |
 | `io.to_date(value, formats)` | A cell that may already hold a date (XLSX) |
 
-A date inside a longer text (a pattern) or one that needs a time zone stays the plugin's own reading.
+A date inside a longer text (a pattern) or one that needs a time zone stays the plugin's own reading. A label read
+without its accents goes through `io.fold_accents` (DEGIRO, Disnat).
 
 ---
 

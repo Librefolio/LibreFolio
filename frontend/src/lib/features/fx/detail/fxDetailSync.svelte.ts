@@ -19,6 +19,7 @@ import {toasts} from '$lib/stores/app/toastStore.svelte';
 import {comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
 import {formatProviderText, formatSyncDetail} from '$lib/utils/providerHelpers';
 import {buildAssetSyncToast, buildFxSyncToast} from '$lib/utils/sync/syncToastHelpers';
+import {createOneSyncPerAsset} from '$lib/features/signals/oneSyncPerAsset.svelte';
 
 /** What the page holds and the syncs read: getters, so that each read sees the page as it is now. */
 export interface FxDetailSyncDeps {
@@ -37,9 +38,7 @@ export interface FxDetailSyncDeps {
 }
 
 export function createFxDetailSync(deps: FxDetailSyncDeps) {
-    const assetSyncRequestGenerations = new Map<number, number>();
-    const activeAssetSyncRequests = new Map<number, number>();
-    let syncingComparisonAssetIds = $state<Set<number>>(new Set());
+    const assetSyncs = createOneSyncPerAsset();
 
     async function handleSyncPair(slug: string) {
         // One sync per pair at a time (81 U35): asked before the sync starts, so a refused press leaves the running sync's alone.
@@ -81,23 +80,9 @@ export function createFxDetailSync(deps: FxDetailSyncDeps) {
         }
     }
 
-    async function handleSyncAsset(assetId: number) {
-        if (activeAssetSyncRequests.has(assetId)) return;
-        const requestGeneration = (assetSyncRequestGenerations.get(assetId) ?? 0) + 1;
-        assetSyncRequestGenerations.set(assetId, requestGeneration);
-        activeAssetSyncRequests.set(assetId, requestGeneration);
-        syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        try {
-            await runSyncAsset(assetId, requestGeneration);
-        } finally {
-            if (activeAssetSyncRequests.get(assetId) === requestGeneration) {
-                activeAssetSyncRequests.delete(assetId);
-            }
-            syncingComparisonAssetIds = new Set(activeAssetSyncRequests.keys());
-        }
-    }
+    const handleSyncAsset = (assetId: number) => assetSyncs.run(assetId, () => runSyncAsset(assetId));
 
-    async function runSyncAsset(assetId: number, requestGeneration: number) {
+    async function runSyncAsset(assetId: number) {
         const {canonicalSlug: slug, urlBase: base, urlQuote: quote} = deps.pair();
         const sessionGeneration = getClientSessionGeneration();
         const requestedStart = deps.period().syncStart;
@@ -110,7 +95,6 @@ export function createFxDetailSync(deps: FxDetailSyncDeps) {
             deps.pair().canonicalSlug === slug &&
             deps.pair().urlBase === base &&
             deps.pair().urlQuote === quote &&
-            activeAssetSyncRequests.get(assetId) === requestGeneration &&
             deps.period().syncStart === requestedStart &&
             deps.period().end === requestedEnd &&
             deps.comparisonLoadFingerprint(deps.signals()) === requestedFingerprint;
@@ -144,7 +128,7 @@ export function createFxDetailSync(deps: FxDetailSyncDeps) {
     return {
         /** The ids of the compared assets whose sync is running. */
         get syncingAssetIds() {
-            return syncingComparisonAssetIds;
+            return assetSyncs.ids;
         },
         handleSyncPair,
         handleSyncAsset,

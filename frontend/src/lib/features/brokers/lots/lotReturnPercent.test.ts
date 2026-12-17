@@ -71,7 +71,7 @@ describe('absolute bubble height', () => {
 });
 
 describe('income markers of the return chart', () => {
-    const lot = (lotId: number): LotModel => ({lotId, label: `Lot ${lotId}`, valueSource: null});
+    const lot = (lotId: number): LotModel => ({lotId, label: `Lot ${lotId}`, valueSource: null, costBasis: 'KNOWN'});
 
     function markerValues(active: LotModel[]): unknown[] {
         const view = {

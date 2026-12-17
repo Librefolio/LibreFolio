@@ -75,6 +75,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: per i file di Crédit Agricole importati senza l'export del conto, una riga e la sua gamba di liquidità si spuntano insieme, e le operazioni nei giorni già importati con il conto sono elencate come già presenti in LibreFolio e non vengono riproposte.
 - Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
 - **Anteprima dell'importazione**: il tasso implicito di un cambio di valuta ha lo stesso tooltip del modulo della transazione e dell'editor bulk: il tasso di mercato del giorno, chiesto quando il tooltip si apre, e lo scarto rispetto a esso.
+- Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -99,11 +100,17 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
 - L'elenco dei tassi di cambio vuoto ora usa gli stessi colori salvia dell'elenco degli asset vuoto.
+- Pagina della coppia di valute: i marcatori degli eventi di un asset confrontato mostrano la bandierina accanto alla valuta, come nella pagina dell'asset.
 
 #### 🧮 Analisi dei lotti
 
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
 - La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
+
+#### 🤖 AI Export
+
+- AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
+- AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
 
 #### 🖥️ Interfaccia e accessibilità
 
@@ -114,7 +121,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 #### 📈 Grafici
 
-- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio, e il volume nel tooltip delle candele, scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua.
+- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua; il volume nel tooltip delle candele ha la stessa forma breve, con al massimo due decimali.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -124,6 +131,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🐳 Docker, backup e documentazione
 
 - La guida non carica più Google Fonts, e il pulsante del caffè è servito dalla guida stessa.
+- Aggiornate le librerie del front-end (Axios, DOMPurify, KaTeX, Svelte e altre) per risolvere la maggior parte degli avvisi di sicurezza noti.
 
 ### 🐛 Corretto
 
@@ -176,6 +184,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
 - Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
 - **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
+- Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
 
 #### 🧮 Analisi dei lotti
 
@@ -183,6 +192,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Analisi dei lotti: per gli asset quotati per più di un'unità (come le obbligazioni quotate per 100 di nominale), i prezzi di acquisto, vendita e split nei tooltip del grafico dei prezzi, il prezzo di apertura nel tooltip del grafico di custodia, il prezzo di apertura della tabella dei lotti e i prezzi di apertura e chiusura del dettaglio del lotto ora si leggono sulla stessa scala del prezzo di mercato. In modalità privacy il grafico di custodia mostra il prezzo di apertura di un lotto, come le altre viste dei lotti; valore e costo restano nascosti.
 - Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
 - Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
+- Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
 
 #### 📉 Analisi del rischio
 
@@ -192,6 +202,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - AI Export: la quota di un totale pari a zero è indicata come non disponibile, un rendimento aggregato viene omesso se manca un broker, e i saldi in valuta estera sono esatti.
 - AI Export: chi non possiede alcun broker vede, prima del clic, quali scelte richiedono un broker proprio e perché; quelle scelte restano nell'elenco, spente.
+- AI Export dà il prezzo di un'obbligazione come quotato (per 100 di nominale), come il suo storico dei prezzi.
+- Il totale dei proventi di AI Export conta i proventi che riesce a convertire, come fa la Dashboard, e nomina i tassi di cambio mancanti.
+- I riepiloghi dei lotti di AI Export mostrano le spese, le tasse e i proventi registrati su un asset quando nessun lotto era aperto.
+- Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 
 #### 📈 Grafici
 
@@ -235,6 +249,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `PortfolioHolding` (report del portafoglio): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` e `price_change_1d` non ci sono più.
 - `PortfolioReportMetadata` (report del portafoglio): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` non ci sono più.
 - Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
+- `GET /api/v1/ai-export/catalog` non restituisce più `applicability_code` nelle voci dei dataset e delle analisi.
+- `POST /api/v1/ai-export/snapshot` non restituisce più `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), né `meta.warmup_policy` e `meta.earliest_calculation_date`.
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 - API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.

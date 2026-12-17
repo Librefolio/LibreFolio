@@ -715,9 +715,8 @@ def test_asset_set_catalog_definitions_advertise_exactly_one_scope_and_one_mode(
         assert definition.supported_scopes == [RiskScopeKind.ASSET_SET], definition.analytic_code
         assert definition.supported_modes == [RiskMode.HISTORICAL], definition.analytic_code
         assert definition.analytic_code == analytic_class.analytic_code
-        assert definition.output_kind == analytic_class.output_kind
-        assert definition.min_observations == analytic_class.min_observations
-        assert definition.algorithm_version == analytic_class.algorithm_version
+        # CF-7a-bis: output kind, minimum observations and algorithm version are the class's alone, not the catalog's.
+        assert not {"output_kind", "min_observations", "algorithm_version"} & set(type(definition).model_fields)
 
 
 # ---------------------------------------------------------------------------

@@ -364,8 +364,7 @@ class PriceStoreOperations:
             # Per-date merge semantics are unaffected: each date only ever consults
             # its own stored row, so slicing changes nothing about the outcome.
             chunk_keys = list(valid_inputs.keys())
-            for chunk_start in range(0, len(chunk_keys), PRICE_UPSERT_CHUNK_SIZE):
-                chunk_dates = chunk_keys[chunk_start : chunk_start + PRICE_UPSERT_CHUNK_SIZE]
+            for chunk_dates in chunks(chunk_keys, PRICE_UPSERT_CHUNK_SIZE):
 
                 # Fetch existing rows for MERGE (F.4)
                 existing_rows: dict = {}

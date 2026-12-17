@@ -1036,13 +1036,8 @@ async def test_one_day_calendar_window_uses_pre_range_reference_and_warmup():
     assert result.normalized_params == {"window_days": 1}
     assert result.availability.reason_code is None
     assert result.availability.required_points == 1
-    assert _facts(result.warmup.requirement) == {
-        "minimum_points": 1,
-        "stabilization_points": 0,
-        "total_points": 1,
-        "normalized_tolerance": 1e-6,
-        "full_history": False,
-    }
+    # CF-7a-bis: the result answers the requirement's two counts; the planner's fields stay on the plugin's model.
+    assert _facts(result.warmup.requirement) == {"minimum_points": 1, "total_points": 1}
     assert result.warmup.loaded_points == 2
     assert result.warmup.used_points == 1
     assert result.warmup.complete is True
@@ -1296,7 +1291,7 @@ async def test_visible_range_without_enough_calendar_history_is_unavailable():
     assert result.availability.reason_code == SignalAvailabilityReason.INSUFFICIENT_HISTORY
     assert result.availability.required_points == window_days
     assert result.availability.warmup_complete is False
-    assert result.warmup.requirement == requirement
+    assert (result.warmup.requirement.minimum_points, result.warmup.requirement.total_points) == (requirement.minimum_points, requirement.total_points)
     assert result.warmup.used_points == 35
     assert result.warmup.complete is False
     assert result.series == []

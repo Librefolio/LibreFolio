@@ -192,9 +192,9 @@ class PpoSignalPlugin(SignalPlugin):
         )
         if output is None:
             raise ValueError("pandas-ta-classic returned no PPO output")
-        ppo_values = self._column(output, "PPO_")
-        histogram_values = self._column(output, "PPOh_")
-        signal_values = self._column(output, "PPOs_")
+        ppo_values = self._output_column(output, "PPO_")
+        histogram_values = self._output_column(output, "PPOh_")
+        signal_values = self._output_column(output, "PPOs_")
         raw_series = (
             (SignalLineSeries, ppo_values),
             (SignalLineSeries, signal_values),
@@ -234,13 +234,6 @@ class PpoSignalPlugin(SignalPlugin):
                 )
             )
         return SignalComputation(series=series)
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one PPO column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["PpoSignalParams", "PpoSignalPlugin"]

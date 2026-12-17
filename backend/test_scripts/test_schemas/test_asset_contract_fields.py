@@ -26,13 +26,14 @@ OFF_THE_WIRE = {
     FAProviderInfo: ("supports_meaningful_volume", "volume_kind"),
     FAProviderRemovalResult: ("deleted_count",),
     FAProviderImpactSplit: ("event_id",),
-    FAProviderSearchResponse: ("total_results",),
     FAPricePoint: ("original_open", "original_high", "original_low"),
-    FAAssetMergeResponse: ("source_asset_id", "target_asset_id"),
 }
 # Gone from the response model (developer decision, 16/12); an enricher still declares its ``terms``.
 REMOVED = {
     FAEnricherInfo: ("terms",),
+    # CF-7a-bis: off the wire since CF-2, and nothing in the process read them.
+    FAProviderSearchResponse: ("total_results",),
+    FAAssetMergeResponse: ("source_asset_id", "target_asset_id"),
 }
 # What the views show, or keep reading.
 KEPT = {

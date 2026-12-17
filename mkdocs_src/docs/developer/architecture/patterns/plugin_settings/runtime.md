@@ -122,7 +122,7 @@ uses. Nothing that exists is cleaned up: its calls answer `NOT_CONFIGURED` at th
 | A plugin that declares no field | Empty |
 
 The core adds it to the key of each cache of provider results, through `settings_cache_part(provider)`
-(`assets/core.py`, `fx/runtime.py`):
+(`plugin_settings/contract.py`):
 
 - the search queries (`search_queries`);
 - the current values and histories (`asset_current_fetch`, `asset_history_fetch`);

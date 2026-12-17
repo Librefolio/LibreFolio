@@ -22,6 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Literal
 
+from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import fx_pair_key
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, ResolvedBounds, ResolvedLimits, entries_with_limits, limited_entries, plan_reference, resolve_limit, resolve_scenario_limits
@@ -160,7 +161,7 @@ def check_maximum_below_current(scenario: ExactPlannerScenario, index: ScenarioI
     current_by_asset: dict[str, ExactRatio] = defaultdict(lambda: ExactRatio(0))
     for holding in scenario.holdings:
         asset = index.assets[holding.asset_id]
-        unit = asset.quote.price.amount / asset.quote.quote_base_quantity
+        unit = price_per_unit(asset.quote.price.amount, asset.quote.quote_base_quantity)
         current_by_asset[holding.asset_id] += to_valuation(index, holding.planning_quantity * unit, asset.quote.price.currency)
     problems = []
     for entry, _, maximum in entries_with_limits(scenario):

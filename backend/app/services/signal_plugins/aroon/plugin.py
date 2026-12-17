@@ -164,9 +164,9 @@ class AroonSignalPlugin(SignalPlugin):
         if output is None:
             raise ValueError("pandas-ta-classic returned no Aroon output")
         columns = (
-            self._column(output, "AROONU_"),
-            self._column(output, "AROOND_"),
-            self._column(output, "AROONOSC_"),
+            self._output_column(output, "AROONU_"),
+            self._output_column(output, "AROOND_"),
+            self._output_column(output, "AROONOSC_"),
         )
         series = []
         for index_position, (spec, column) in enumerate(
@@ -201,13 +201,6 @@ class AroonSignalPlugin(SignalPlugin):
                 )
             )
         return SignalComputation(series=series)
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one Aroon column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["AroonSignalParams", "AroonSignalPlugin"]

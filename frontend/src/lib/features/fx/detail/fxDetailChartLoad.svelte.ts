@@ -14,9 +14,9 @@ import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
 import {apiResultsToCanonicalFxDataPoints, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
-import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+import {buildBackendSignalRequestPlan, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
 import {parseBackendSignalResults} from '$lib/features/signals/chartPageSignals';
-import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {firstDateOf, rememberFirstDate} from '$lib/stores/firstSeriesDates';
 import {canonicalCacheKey, fxSignalAnswers} from '$lib/stores/signalResultCache';
@@ -56,14 +56,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
     let lastChartLoadAskedServer = false;
 
     async function loadFxSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('fx', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load FX signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
     }
 
     /** X-R16: the conversion read with signal isolation, as on the asset page, so an invalid signal result keeps the rates. */

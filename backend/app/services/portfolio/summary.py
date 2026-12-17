@@ -43,7 +43,7 @@ from backend.app.services.financial_math.returns import (
 )
 from backend.app.services.financial_math.splits import split_linked_ids
 from backend.app.services.financial_math.valuation import compute_holding_value
-from backend.app.services.financial_math.weights import percent_of, sum_of_known
+from backend.app.services.financial_math.weights import percent_of, sum_absent_as_zero
 from backend.app.services.financial_math.yield_on_cost import (
     YieldOnCostPositionInput,
     calculate_yield_on_cost_for_positions,
@@ -412,7 +412,7 @@ class PortfolioSummaryMixin:
             return [AssetAllocationItem(**item) for item in items]
 
         # Weights from the house (D-MF7): no share of a total at or below zero — the field stays None («—»).
-        total_market = sum_of_known(h.current_value for h in all_holdings) or Decimal("0")
+        total_market = sum_absent_as_zero(h.current_value for h in all_holdings) or Decimal("0")
         for h in all_holdings:
             if not h.current_value:
                 continue
@@ -640,7 +640,7 @@ class PortfolioSummaryMixin:
         holding_groups: list[HoldingGroupGainLoss] = []
         for (group_broker_id, group_asset_type), members in sorted(group_members.items(), key=lambda item: (item[0][0] or 0, item[0][1] is not None, item[0][1] or "")):
             group_gain, group_ratio = group_gain_loss(members)
-            group_value = sum_of_known(value for value, _gain in members)
+            group_value = sum_absent_as_zero(value for value, _gain in members)
             group_weight = percent_of(group_value, engine_nav) if group_value is not None else None
             holding_groups.append(
                 HoldingGroupGainLoss(

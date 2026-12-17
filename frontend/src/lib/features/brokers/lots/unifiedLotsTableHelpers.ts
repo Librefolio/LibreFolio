@@ -19,7 +19,10 @@
  * @financial-math-exception The lots table footer (D-MF6(b)): sums, value-weighted averages and the total and net
  * return over the summed opening value, of the rows the user selects, else of every row the filters keep (on every
  * page). It aggregates what the user chooses, which no backend field can hold; the fixed total of every lot is the
- * backend's (`LotSummarySchema`).
+ * backend's (`LotSummarySchema`), and so is the group row of a broker's reward lots (`RewardLotGroupSchema`, its fixed
+ * variants). The return of a selection is one rule for the footer and the comparison chart (`selectionReturn`, EX-L1):
+ * Σ gains ÷ Σ costs of the lots with a real cost, a free reward's gain apart, unknown with a lot whose cost is not
+ * known; the backend's group row follows the same rule (`financial_math/lots/summary.py`, `selection_return`).
  *
  * @module brokers/lots/unifiedLotsTableHelpers
  */
@@ -231,4 +234,49 @@ export function weightedAverageCompleteOrNull<T>(footerRows: readonly T[], getVa
  */
 export function ratioOrNull(numerator: number | null, denominator: number | null): number | null {
     return numerator != null && denominator != null && denominator !== 0 ? numerator / denominator : null;
+}
+
+/** What a lot's cost is, as the backend classifies it (`LotSummarySchema.cost_basis`, EX-L1). */
+export type LotCostBasisKind = 'KNOWN' | 'FREE_REWARD' | 'UNKNOWN';
+
+/** The backend's `cost_basis` as a kind; anything else, absent included, is a known cost. */
+export function parseLotCostBasis(value: unknown): LotCostBasisKind {
+    return value === 'FREE_REWARD' || value === 'UNKNOWN' ? value : 'KNOWN';
+}
+
+/** One lot of a selection: its gain and its cost in the view the user chose, and what that cost is. */
+export interface SelectionReturnLot {
+    gain: number | null;
+    cost: number | null;
+    /** Absent: a known cost. */
+    costBasis: LotCostBasisKind | null | undefined;
+}
+
+export interface SelectionReturn {
+    /** Σ gains ÷ Σ costs of the lots with a real cost; null with a lot whose cost is not known, or with none. */
+    ratio: number | null;
+    /** The gain of the free rewards (airdrops) of the selection, given apart; null without one, or when one is unknown. */
+    freeRewardGain: number | null;
+}
+
+/**
+ * The return of a selection of lots, the one rule of the table and the chart (EX-L1, DEC-2 of release 1.5).
+ *
+ * A free reward cost nothing: its gain is real, a return on it means nothing, so it stays out of the ratio and its gain
+ * comes apart. A lot whose cost is not known has no gain either: the selection has no ratio. A known zero cost is a
+ * cost: its gain joins the ratio.
+ */
+export function selectionReturn(lots: readonly SelectionReturnLot[]): SelectionReturn {
+    const paid = lots.filter((lot) => lot.costBasis !== 'FREE_REWARD' && lot.costBasis !== 'UNKNOWN');
+    const free = lots.filter((lot) => lot.costBasis === 'FREE_REWARD');
+    const unknown = lots.some((lot) => lot.costBasis === 'UNKNOWN');
+    const ratio =
+        unknown || paid.length === 0
+            ? null
+            : ratioOrNull(
+                  sumCompleteOrNull(paid, (lot) => lot.gain),
+                  sumCompleteOrNull(paid, (lot) => lot.cost),
+              );
+    const freeRewardGain = free.length === 0 ? null : sumCompleteOrNull(free, (lot) => lot.gain);
+    return {ratio, freeRewardGain};
 }

@@ -43,6 +43,17 @@ def unit_price_on_quote_axis(quantity: Decimal, amount: Decimal, quote_base_quan
     return amount / quantity * Decimal(normalize_quote_base_quantity(quote_base_quantity))
 
 
+def quantity_for_amount(amount: Decimal, unit_price: Decimal, quote_base_quantity: int | None) -> Decimal:
+    """The quantity ``amount`` buys at ``unit_price`` per ``quote_base_quantity`` units: ``amount / unit_price × base``,
+    unrounded, in the caller's decimal context — the inverse of :func:`amount_from_unit_price` (a bond's nominal from
+    the cash of its redemption and its price per 100, K3-4).
+
+    The division comes first, then the base, as :func:`unit_price_on_quote_axis`. A zero unit price raises
+    (``ZeroDivisionError``, or ``InvalidOperation`` for 0 / 0).
+    """
+    return amount / unit_price * Decimal(normalize_quote_base_quantity(quote_base_quantity))
+
+
 def unit_price_from_amount(quantity: Decimal, amount: Decimal, quote_base_quantity: int | None) -> Decimal:
     """The unit price (per ``quote_base_quantity`` units) that ``amount`` paid for ``quantity`` units: exact, or rounded
     half-even at its 15th significant digit when it has more (``round_to_significant``).

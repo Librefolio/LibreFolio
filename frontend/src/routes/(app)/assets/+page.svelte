@@ -57,7 +57,7 @@
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {historyStartsNote} from '$lib/utils/sync/syncToastHelpers';
     import type {ChartPrimaryView, ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import {getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setItemPrimaryView, setPairSettings, setScopePrimaryView} from '$lib/stores/chartSettingsStore.svelte';
+    import {getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {type CalendarReturnView} from '$lib/features/signals/calendarReturn';
     import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {CurrencySearchSelect} from '$lib/components/ui/select';
@@ -73,7 +73,7 @@
     import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {getLocalSignalDefinitions, readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+    import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
@@ -83,9 +83,10 @@
     import {assetRangeDelta, rangeKey, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
-    import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
+    import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
     import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+    import {createCardViews} from '$lib/features/signals/cardViews';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
     import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
@@ -240,6 +241,16 @@
     // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
     let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
     let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
+    const allPeriod = createAllPeriod({
+        selected: () => activePreset === 'MAX',
+        pending: () => isMaxPending,
+        write: (pending, start, shown) => {
+            isMaxPending = pending;
+            dateStart = start;
+            displayDateStart = shown;
+        },
+    });
     /** Mirrors the DateRangePicker's own effective 2-row max-width, so the Center filters block
      *  below it can be capped to the SAME pixel value when filtersStacked (matches the
      *  established dashboard/brokerDetail/fxList "giustificata" pattern). MUST start
@@ -467,14 +478,7 @@
     // =========================================================================
 
     async function loadAssetSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('asset', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load Asset signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
+        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
     }
 
     function resultStateForAsset(assetId: number): SignalResultState {
@@ -729,18 +733,9 @@
     }
 
     function resolveMaxStartFromAssets() {
-        if (!isMaxPending) return;
-        const firstDates = assets.map((a) => firstDayOf(a)).filter((d): d is string => !!d);
-        if (firstDates.length === 0) return;
-        // FB-7b: each asset's first day is kept for the session, so the next «All» starts from a real day, from the cache
-        for (const asset of assets) {
-            const first = firstDayOf(asset);
-            if (first) rememberFirstDate('asset', asset.id, first);
-            else if (!asset.loadingPrices) rememberNoSeries('asset', asset.id);
-        }
-        dateStart = firstDates.reduce((min, d) => (d < min ? d : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        // No store is marked here, unlike the FX list: the prices read from `min` are already filed under the range «All» settles
+        // on (`filedStart`, `assetListPrices.ts`), so an asset that starts later is not asked again
+        settleOnListedDays(allPeriod, 'asset', () => assets.map((asset) => ({id: asset.id, firstDay: firstDayOf(asset), loading: asset.loadingPrices})));
     }
 
     /**
@@ -748,13 +743,7 @@
      * them, as a real day, and the cards are asked (and cached) from it, never from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        if (!isMaxPending || assets.length === 0) return;
-        if (assets.some((asset) => !isFirstDateKnown('asset', asset.id))) return;
-        const days = assets.map((asset) => firstDateOf('asset', asset.id)).filter((day): day is string => day !== undefined);
-        if (days.length === 0) return;
-        dateStart = days.reduce((min, day) => (day < min ? day : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        settleOnKnownDays(allPeriod, 'asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -768,12 +757,8 @@
      * earliest date once the fresh (wide) query returns.
      */
     function rearmMaxPendingBeforeReload() {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a refresh or a merge may have moved an asset's first day: the listed ones are asked again
-        for (const asset of assets) forgetFirstDate('asset', asset.id);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        rearmAllPeriod(allPeriod, 'asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -1005,26 +990,12 @@
     };
     const {assetWithEntry, cardCalendarReturn, cardCalendarOverlays, fetchPriceSeries} = createAssetListPrices(listPricesInput);
 
-    /** The view a card shows: its own saved one, else the list's (Y-40). */
-    function cardPrimaryView(assetId: number): ChartPrimaryView {
-        void getSettingsVersion();
-        return getSettingsForPair(`asset-${assetId}`, 'assets').primaryView;
-    }
-
-    /** The top bar (V-3 a): every card takes the view; the cards that enter or leave the rolling return ask their data again. */
-    function handleListPrimaryView(view: ChartPrimaryView) {
-        const toCalendar = view === 'calendar-return';
-        const changed = assets.filter((asset) => (cardPrimaryView(asset.id) === 'calendar-return') !== toCalendar).map((asset) => asset.id);
-        setScopePrimaryView(view, 'assets');
-        if (changed.length > 0) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set(changed)));
-    }
-
-    /** A card's button (V-1 a): that card keeps the view; entering or leaving the rolling return, it asks its data again. */
-    function handleCardPrimaryView(assetId: number, view: ChartPrimaryView) {
-        const wasCalendar = cardPrimaryView(assetId) === 'calendar-return';
-        setItemPrimaryView(`asset-${assetId}`, view, 'assets');
-        if (wasCalendar !== (view === 'calendar-return')) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set([assetId])));
-    }
+    const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView} = createCardViews<number>({
+        scope: 'assets',
+        settingsKey: (assetId) => `asset-${assetId}`,
+        ids: () => assets.map((asset) => asset.id),
+        reload: (assetIds) => void pageBusy.track('assets-view', () => fetchPriceSeries(assetIds)),
+    });
 
     // =========================================================================
     // The cards' widths (Z-29b)

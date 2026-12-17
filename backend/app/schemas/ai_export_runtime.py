@@ -219,7 +219,6 @@ class AiExportDatasetCatalogEntry(AiExportModel):
     display_i18n_key: str = Field(..., min_length=1)
     description_i18n_key: str = Field(..., min_length=1)
     icon: str = Field(..., min_length=1)
-    applicability_code: str = Field(..., min_length=1, pattern=_ID_PATTERN)
     applicable_pages: tuple[str, ...]
     supported_detail_levels: tuple[AiExportDetailLevel, ...]
     period_semantics: AiExportPeriodSemantics
@@ -247,7 +246,6 @@ class AiExportAnalysisCatalogEntry(AiExportModel):
     display_i18n_key: str = Field(..., min_length=1)
     description_i18n_key: str = Field(..., min_length=1)
     icon: str = Field(..., min_length=1)
-    applicability_code: str = Field(..., min_length=1, pattern=_ID_PATTERN)
     applicable_pages: tuple[str, ...]
     supported_detail_levels: tuple[AiExportDetailLevel, ...]
     required_dataset_ids: tuple[SelectionId, ...]
@@ -423,8 +421,6 @@ class AiExportSnapshotMeta(AiExportModel):
     snapshot_as_of: date
     exported_period: AiExportPeriod
     calculation_range: AiExportPeriod | None = None
-    warmup_policy: Literal["component_owned"] = "component_owned"
-    earliest_calculation_date: date | None = None
     target_currency: CurrencyCode
     history_coverage: AiExportHistoryCoverage | None = None
 
@@ -461,15 +457,6 @@ class AiExportAnalysisContract(AiExportModel):
     instruction_template_version: PositiveInt
     response_contract_id: ContractId
     response_contract_version: PositiveInt
-
-
-class AiExportSnapshotStats(AiExportModel):
-    dataset_count: int = Field(..., ge=1)
-    section_count: int = Field(..., ge=1)
-    serialized_characters: int = Field(..., ge=0)
-    serialized_bytes: int = Field(..., ge=0)
-    estimated_tokens: int = Field(..., ge=0)
-    token_estimation_method: Literal["chars_div_4_v1"] = "chars_div_4_v1"
 
 
 class AiExportPriceSamplingPolicy(AiExportModel):
@@ -554,7 +541,6 @@ class AiExportSnapshotResponse(AiExportModel):
     technical_sampling: AiExportTechnicalSamplingManifest | None = None
     event_selection: AiExportEventSelectionManifest | None = None
     sections: tuple[AiExportSectionEnvelope, ...] = Field(..., min_length=1)
-    stats: AiExportSnapshotStats
 
     @model_validator(mode="after")
     def validate_response(self) -> Self:
@@ -568,10 +554,6 @@ class AiExportSnapshotResponse(AiExportModel):
         section_ids = [section.component_id for section in self.sections]
         if len(section_ids) != len(set(section_ids)):
             raise ValueError("section component_ids must be unique")
-        if self.stats.dataset_count != len(self.dataset_manifest):
-            raise ValueError("stats.dataset_count must match dataset_manifest")
-        if self.stats.section_count != len(self.sections):
-            raise ValueError("stats.section_count must match sections")
         expected_target_kind = {
             AiExportDomain.PORTFOLIO: "portfolio",
             AiExportDomain.BROKER: "broker",
@@ -706,7 +688,6 @@ __all__ = [
     "AiExportSnapshotRequest",
     "AiExportSnapshotResponse",
     "AiExportSnapshotSourceFailureProblem",
-    "AiExportSnapshotStats",
     "AiExportTargetReference",
     "AiExportTechnicalSamplingManifest",
     "AiExportUnsupportedSelectionProblem",
