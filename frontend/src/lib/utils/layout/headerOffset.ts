@@ -13,6 +13,8 @@
  * (the stuck state of the phone box) and cannot wait for a scroll.
  */
 
+import {prefersReducedMotion} from '$lib/utils/reducedMotion';
+
 export const HEADER_OFFSET_VAR = '--lf-header-offset';
 export const HEADER_HEIGHT_VAR = '--lf-header-height';
 export const HEADER_OFFSET_EVENT = 'lf-header-offset';
@@ -52,11 +54,6 @@ export function readHeaderOffset(): number {
 /** The header's whole height, shown or hidden; 0 without a header. */
 export function readHeaderHeight(): number {
     return readPx(HEADER_HEIGHT_VAR);
-}
-
-/** Whether the person asked the system for less motion. */
-export function prefersReducedMotion(): boolean {
-    return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
 /**

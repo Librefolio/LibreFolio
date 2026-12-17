@@ -107,11 +107,6 @@ export const DEFAULT_CHART_SETTINGS: ChartSettings = {
 // Helpers
 // ═══════════════════════════════════════════════════════════════════════════════
 
-/** Deep-clone that works with Svelte 5 $state proxy objects */
-function deepClone<T>(obj: T): T {
-    return JSON.parse(JSON.stringify(obj));
-}
-
 const STORAGE_VERSION = 3;
 const STORAGE_BASE_KEY = 'chartSettingsStore';
 const STORAGE_WRITE_DELAY_MS = 250;
@@ -213,7 +208,7 @@ function forScope(settings: ChartSettings, scope?: string): ChartSettings {
 }
 
 function sanitizeSettings(value: unknown, defaultView: ChartPrimaryView = DEFAULT_CHART_SETTINGS.primaryView): ChartSettings {
-    if (!isRecord(value)) return {...deepClone(DEFAULT_CHART_SETTINGS), primaryView: defaultView};
+    if (!isRecord(value)) return {...$state.snapshot(DEFAULT_CHART_SETTINGS), primaryView: defaultView};
     const calendarReturnWindow = sanitizeCalendarReturnWindow(value.calendarReturnWindow);
 
     const sanitized: ChartSettings = {
@@ -237,7 +232,7 @@ function normalizeSignalConfigs(value: unknown): SignalConfig[] {
     if (!Array.isArray(value)) return [];
     return value.flatMap((item) => {
         if (!isSignalConfig(item)) return [];
-        return [deepClone(item)];
+        return [$state.snapshot(item)];
     });
 }
 
@@ -329,7 +324,7 @@ function parsePersistedSettings(raw: string | null): PersistedChartSettings | nu
 // Module-level state (hydrated from localStorage on client)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-let globalSettings: ChartSettings = deepClone(DEFAULT_CHART_SETTINGS);
+let globalSettings: ChartSettings = $state.snapshot(DEFAULT_CHART_SETTINGS);
 let pairOverrides = new Map<string, ChartSettings>();
 /** The user settings the line shape of every chart is read from (lot UIP). */
 let lineShapeSettings: UserSettings | null = null;
@@ -359,7 +354,7 @@ function loadFromStorage(): void {
     }
 
     const persisted = parsePersistedSettings(raw);
-    globalSettings = persisted ? deepClone(persisted.globalSettings) : deepClone(DEFAULT_CHART_SETTINGS);
+    globalSettings = persisted ? $state.snapshot(persisted.globalSettings) : $state.snapshot(DEFAULT_CHART_SETTINGS);
     pairOverrides = new Map(persisted?.pairOverrides ?? []);
     legacyLineShape = persisted?.lineShape;
     hydratedStorageKey = storageKey;
@@ -434,9 +429,9 @@ export function getGlobalSettings(scope?: string): ChartSettings {
     void _version;
     if (scope) {
         const scoped = pairOverrides.get(`__global_${scope}__`);
-        if (scoped) return deepClone(scoped);
+        if (scoped) return $state.snapshot(scoped);
     }
-    return forScope(deepClone(globalSettings), scope);
+    return forScope($state.snapshot(globalSettings), scope);
 }
 
 /**
@@ -449,12 +444,12 @@ export function getSettingsForPair(slug: string, scope?: string): ChartSettings 
     // Access _version to register reactive dependency
     void _version;
     const override = pairOverrides.get(slug);
-    if (override) return deepClone(override);
+    if (override) return $state.snapshot(override);
     if (scope) {
         const scoped = pairOverrides.get(`__global_${scope}__`);
-        if (scoped) return deepClone(scoped);
+        if (scoped) return $state.snapshot(scoped);
     }
-    return forScope(deepClone(globalSettings), scope);
+    return forScope($state.snapshot(globalSettings), scope);
 }
 
 /** The shape of the lines of every chart that has none of its own (FB-3): the user's own, else the administrator's default (lot UIP). */
@@ -498,7 +493,7 @@ export function setGlobalSettings(settings: ChartSettings, scope?: string): void
     loadFromStorage();
     const sanitized = withWindowChoice(sanitizeSettings(settings), scope ? (pairOverrides.get(scopeKey(scope)) ?? globalSettings) : globalSettings);
     if (scope) {
-        pairOverrides.set(scopeKey(scope), deepClone(sanitized));
+        pairOverrides.set(scopeKey(scope), $state.snapshot(sanitized));
         // Clear per-item overrides for this scope only
         for (const key of [...pairOverrides.keys()]) {
             if (key.startsWith('__global_')) continue; // Don't clear scoped globals
@@ -509,7 +504,7 @@ export function setGlobalSettings(settings: ChartSettings, scope?: string): void
             }
         }
     } else {
-        globalSettings = deepClone(sanitized);
+        globalSettings = $state.snapshot(sanitized);
         pairOverrides.clear();
     }
     bump();
@@ -522,7 +517,7 @@ export function setGlobalSettings(settings: ChartSettings, scope?: string): void
  */
 export function setPairSettings(slug: string, settings: ChartSettings): void {
     loadFromStorage();
-    pairOverrides.set(slug, deepClone(withWindowChoice(sanitizeSettings(settings), pairOverrides.get(slug) ?? globalSettings)));
+    pairOverrides.set(slug, $state.snapshot(withWindowChoice(sanitizeSettings(settings), pairOverrides.get(slug) ?? globalSettings)));
     bump();
     schedulePersist();
 }
@@ -604,7 +599,7 @@ export function setScopePrimaryView(view: ChartPrimaryView, scope: string): void
     loadFromStorage();
     if (!isPrimaryView(view)) return;
     const key = scopeKey(scope);
-    pairOverrides.set(key, {...deepClone(pairOverrides.get(key) ?? globalSettings), primaryView: view});
+    pairOverrides.set(key, {...$state.snapshot(pairOverrides.get(key) ?? globalSettings), primaryView: view});
     for (const [slug, settings] of pairOverrides) {
         if (inScope(slug, scope)) pairOverrides.set(slug, {...settings, primaryView: view});
     }
@@ -623,7 +618,7 @@ export function setItemPrimaryView(slug: string, view: ChartPrimaryView, scope?:
     loadFromStorage();
     if (!isPrimaryView(view)) return;
     const current = pairOverrides.get(slug) ?? (scope ? pairOverrides.get(scopeKey(scope)) : undefined) ?? globalSettings;
-    pairOverrides.set(slug, {...deepClone(current), primaryView: view});
+    pairOverrides.set(slug, {...$state.snapshot(current), primaryView: view});
     bump();
     schedulePersist();
 }
