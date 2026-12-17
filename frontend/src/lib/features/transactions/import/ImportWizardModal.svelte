@@ -1798,7 +1798,6 @@
                 {step4TotalCount}
                 {step4UnresolvedCount}
                 {autoFixBrokerOpening}
-                {clearResolution}
                 {confidenceBadgeClass}
                 {openAssetInspector}
                 {openBrokerOpeningEditById}
