@@ -448,6 +448,19 @@
         imageStage.scrollTop = imageDragStartScrollTop - (event.clientY - imageDragStartY);
     }
 
+    const PAN_STEP_PX = 40;
+    const PAN_KEYS: Record<string, [x: number, y: number]> = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]};
+
+    /** The keyboard's way to do what dragging does: the arrow keys move a zoomed image, wherever the focus is in the dialog. */
+    function panWithKeys(event: KeyboardEvent) {
+        const step = PAN_KEYS[event.key];
+        if (!step || !open || previewType !== 'image' || !canPanImage || !imageStage) return;
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        imageStage.scrollLeft += step[0] * PAN_STEP_PX;
+        imageStage.scrollTop += step[1] * PAN_STEP_PX;
+    }
+
     function stopImagePan(event: PointerEvent) {
         if (imageDragPointerId !== event.pointerId) return;
         imageDragging = false;
@@ -651,6 +664,8 @@
     }
 </script>
 
+<svelte:window onkeydown={panWithKeys} />
+
 <ModalBase {open} {onRequestClose} maxWidth="5xl" contentClass="file-preview-modal" testId="file-preview-modal" {zIndex}>
     <div class="preview-shell" data-testid="file-preview-shell" aria-busy={loading} data-busy={loading}>
         <div class="preview-header">
@@ -735,7 +750,20 @@
         {:else if preview}
             <div class="preview-body">
                 {#if previewType === 'image'}
-                    <div class="image-stage" class:pannable={canPanImage} class:dragging={imageDragging} bind:this={imageStage} data-testid="file-preview-image" onpointerdown={startImagePan} onpointermove={handleImagePan} onpointerup={stopImagePan} onpointercancel={stopImagePan}>
+                    <!-- A group, not a control: the pointer drags the zoomed image, and the arrow keys move it from anywhere in the dialog. -->
+                    <div
+                        class="image-stage"
+                        class:pannable={canPanImage}
+                        class:dragging={imageDragging}
+                        bind:this={imageStage}
+                        role="group"
+                        aria-label={preview.filename}
+                        data-testid="file-preview-image"
+                        onpointerdown={startImagePan}
+                        onpointermove={handleImagePan}
+                        onpointerup={stopImagePan}
+                        onpointercancel={stopImagePan}
+                    >
                         <div class="image-canvas">
                             <img src={imageSource} alt={preview.filename} width={imageDisplayWidth ?? undefined} height={imageDisplayHeight ?? undefined} draggable="false" decoding="async" />
                         </div>

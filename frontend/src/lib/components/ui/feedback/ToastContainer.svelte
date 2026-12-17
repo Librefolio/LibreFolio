@@ -92,7 +92,9 @@
     {#each toasts.items as toast (toast.id)}
         {@const Icon = variantIcons[toast.variant]}
         {@const styles = variantStyles[toast.variant]}
+        <!-- A group, not a control: the swipe is a shortcut for the pointer, the ✕ is the way for every user. -->
         <div
+            role="group"
             class="pointer-events-auto relative rounded-lg shadow-lg overflow-hidden touch-pan-y select-none border {styles.container}"
             data-testid="toast-{toast.variant}"
             onpointercancel={(e) => onPointerUp(e, toast.id)}
