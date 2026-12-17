@@ -121,6 +121,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/core/__tests__/clickOutside.test.ts",
             "src/lib/utils/core/__tests__/formatDateTime.test.ts",
             "src/lib/utils/core/__tests__/clearTimer.test.ts",
+            "src/lib/utils/core/debounce.test.ts",
             "src/lib/utils/core/__tests__/chunkReload.test.ts",
             "src/lib/utils/core/__tests__/chunkReload.dom.test.ts",
             "src/lib/utils/docs/searchLanguage.test.ts",
