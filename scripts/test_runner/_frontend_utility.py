@@ -465,6 +465,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/backup/backupApi.storage.test.ts",
             "src/lib/features/files/storageBarModel.test.ts",
             "src/lib/features/files/storageI18n.test.ts",
+            "src/lib/features/files/imageEdit.test.ts",
+            "src/lib/features/files/brimAssignments.test.ts",
             "src/lib/features/backup/backupListI18n.test.ts",
             "src/lib/features/backup/backupJob.test.ts",
             "src/lib/features/backup/restoreFlow.test.ts",
