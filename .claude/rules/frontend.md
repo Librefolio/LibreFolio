@@ -281,7 +281,7 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `SyncModalBase`, `PageSyncModal` | a sync dialog: range, progress, results, retry | `ui/modals/` |
 | `ContextMenu` | a row's menu (right click, long press), a blocked item with its reason | `ui/` |
 | `SimpleSelect`, `SearchSelect`, `TreeSelect`, `CheckMenu` | a choice: plain, searchable, hierarchical, several ticks | `ui/select/` |
-| `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things; an asset with `AssetPickerPanel` (`mode="single"` for one, `mode="multi"` for several). `AssetSelect` is the older single picker, kept only for its last callers (the import's review step, «Unisci asset»): never for new code | `ui/select/` |
+| `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things; an asset with `AssetPickerPanel` (`mode="single"` for one, `mode="multi"` for several) | `ui/select/` |
 | `Switch`, `TagInput`, `ExactDecimalInput`, `PasswordInput` | an on/off, a list of tags, an exact decimal, a password | `ui/input/` |
 | `DateRangePicker`, `SingleDatePicker` | a period, a day | `ui/date/` |
 | `CurrencyAmount` | a money amount in a legacy component (privacy, «Privacy masking») | `ui/display/` |
