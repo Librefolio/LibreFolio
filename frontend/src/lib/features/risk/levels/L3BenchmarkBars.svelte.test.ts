@@ -260,3 +260,49 @@ describe('L3BenchmarkBars', () => {
         expect(screen.queryByTestId('risk-l3-bars')).toBeNull();
     });
 });
+
+describe('L3BenchmarkBars — the chart host (FS-C6)', () => {
+    beforeAll(async () => {
+        await setupI18n();
+    });
+
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+        chartInstances.length = 0;
+    });
+
+    /** Mounts the bars and waits for their first option; the chart that drew it. */
+    async function drawn() {
+        const {controller} = fakeController();
+        render(L3BenchmarkBars, {props: {controller}});
+        await settle();
+        await waitFor(() => expect(chartInstances.at(-1)?.options.length ?? 0).toBeGreaterThan(0));
+        return chartInstances.at(-1)!;
+    }
+
+    it('builds the option again on the same chart when the page turns dark, and when a chart colour changes', async () => {
+        const chart = await drawn();
+        const beforeDark = chart.options.length;
+        document.documentElement.classList.add('dark');
+        await waitFor(() => expect(chart.options.length, 'a new option after the switch to dark').toBeGreaterThan(beforeDark));
+
+        const {notifyChartColorsChange} = await import('$lib/theme/themeMode');
+        const beforeColours = chart.options.length;
+        notifyChartColorsChange();
+        await waitFor(() => expect(chart.options.length, 'a new option after a chart colour change').toBeGreaterThan(beforeColours));
+        expect(chartInstances.at(-1), 'the same instance throughout').toBe(chart);
+    });
+
+    it('makes no chart that outlives it when unmounted before its first drawing', async () => {
+        const {controller} = fakeController();
+        const view = render(L3BenchmarkBars, {props: {controller}});
+        flushSync();
+        view.unmount();
+        await tick();
+        await tick();
+        expect(
+            chartInstances.filter((chart) => !chart.isDisposed()),
+            'no live chart is left behind',
+        ).toHaveLength(0);
+    });
+});
