@@ -3738,10 +3738,14 @@ describe('canonical overlay axis and reference helpers', () => {
             // label is drawn whole. These pins hold the wiring the jsdom harnesses cannot reach: the measure each chart hands
             // the helper, the grid it lays out, its resize callback and GrowthChart's data-update path.
 
-            /** The three charts the defect touched, with the base inset and the label size each one draws its time axis with. */
+            /**
+             * The three charts the defect touched, with the base inset and the label size each one draws its time axis with.
+             * `measured` is the instance a measure may name, `|` between the names a chart uses at its call sites.
+             */
             const INSET_CHARTS = [
                 {chart: 'GrowthChart', path: new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), base: "'4%'", fontSize: 14, measured: 'chartInstance'},
-                {chart: 'AllocationHistoryChart', path: new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url), base: "'4%'", fontSize: 14, measured: 'chartInstance'},
+                // On the shared host since FS-C5: the option reads the instance the host holds, the resize the one it hands onResize.
+                {chart: 'AllocationHistoryChart', path: new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url), base: "'4%'", fontSize: 14, measured: 'host.chart|chart'},
                 // On the shared host since FS-C4: the option is built while the host holds the chart.
                 {chart: 'LotComparisonChart', path: new URL('../../features/brokers/lots/LotComparisonChart.svelte', import.meta.url), base: '18', fontSize: 12, measured: 'host.chart'},
             ] as const;
@@ -3774,9 +3778,13 @@ describe('canonical overlay axis and reference helpers', () => {
 
                 expect(importedNames, `${chart}: the names of its responsiveXAxis import`).toEqual(expect.arrayContaining(['timeAxisGridRight', 'axisLabelMeasure']));
                 expect(calls.length, `${chart}: timeAxisGridRight( call sites`).toBeGreaterThan(0);
+                const instances = measured
+                    .split('|')
+                    .map((name) => name.replace(/[.]/g, '\\.'))
+                    .join('|');
                 for (const args of calls) {
                     expect(args, `${chart}: the base of timeAxisGridRight(${args})`).toMatch(new RegExp(`\\bbase:\\s*${base}\\s*[,}]`));
-                    expect(args, `${chart}: the measure of timeAxisGridRight(${args})`).toContain(`measure: axisLabelMeasure(${measured}, ${fontSize})`);
+                    expect(args, `${chart}: the measure of timeAxisGridRight(${args})`).toMatch(new RegExp(`measure: axisLabelMeasure\\((?:${instances}), ${fontSize}\\)`));
                 }
             });
 
@@ -3846,13 +3854,13 @@ describe('canonical overlay axis and reference helpers', () => {
 
             it('AllocationHistoryChart re-lays its grid on resize only when the inset changes, lazily (E4)', () => {
                 // Why: the same width-dependent inset; this chart reads no plot geometry back, so its lazy axis write is enough.
+                // On the shared host since FS-C5: the resize callback is the host's onResize, the instance the chart it is handed.
                 const source = readFileSync(new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url), 'utf8');
-                const callback = blockAfter(source, 'resizeObserver = new ResizeObserver(', '=> {');
-                if (!callback) throw new Error('AllocationHistoryChart: the ResizeObserver callback not found');
+                const callback = hostOption(source, 'AllocationHistoryChart', 'const host = createEChartHost(', 'onResize');
 
                 expect(source).toMatch(APPLIED_GRID_RIGHT_DECLARATION);
                 expect(callback).toContain('timeAxisGridRight(');
-                expect(callback).toMatch(/if \(gridRight !== appliedGridRight\) \{(?:\s|\/\/[^\n]*)*appliedGridRight = gridRight;(?:\s|\/\/[^\n]*)*chartInstance\.setOption\(\{grid: \{right: gridRight\}\}, \{lazyUpdate: true\}\);/);
+                expect(callback).toMatch(/if \(gridRight !== appliedGridRight\) \{(?:\s|\/\/[^\n]*)*appliedGridRight = gridRight;(?:\s|\/\/[^\n]*)*chart\.setOption\(\{grid: \{right: gridRight\}\}, \{lazyUpdate: true\}\);/);
             });
 
             it('LotComparisonChart leaves the inset out of its resize callback: a px base does not depend on the width (E5)', () => {

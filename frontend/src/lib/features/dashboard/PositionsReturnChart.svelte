@@ -26,15 +26,12 @@
   Pattern: Svelte 5 runes, ECharts, dark mode, privacy masking (see .claude/rules/frontend.md).
 -->
 <script lang="ts">
-    import {onMount, tick, type Snippet} from 'svelte';
-    import * as echarts from 'echarts';
+    import {tick, type Snippet} from 'svelte';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CalendarSync, ChartLine, Flag, TriangleAlert} from 'lucide-svelte';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS, namedPoint} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme, fitTooltipToWidth, scheduleFirstRenderStabilityFix, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme, fitTooltipToWidth, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
     import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {axisLabelMeasure, buildResponsiveXAxisPolicy, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
@@ -44,7 +41,6 @@
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
@@ -104,21 +100,37 @@
     const REFERENCE_LEVEL: Record<PositionsChartView, number> = {absolute: 0, percentage: 100, rolling: 0};
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let touchPanHandle: {dispose: () => void} | null = null;
-    /** The marquee of the long names in the tooltip, which ECharts draws inside the chart's element (F-1). */
-    let stopTooltipMarquee: (() => void) | null = null;
     let lastWidth = 0;
     /** The day the pointer is on, kept from ECharts' `updateAxisPointer` (the tooltip of a step line reads it). */
     let pointedDay: string | null = null;
-    /** Bumped by a theme switch and by the Designer Lab's colour edits (C4): the whole option is built again. */
-    let redrawRevision = $state(0);
-    const resizeWatcher = createResizeWatcher(() => {
-        if (!chart || !chartContainer) return;
-        chart.resize();
-        const width = chartContainer.clientWidth;
-        // The x-axis labels and the right inset depend on the width: build them again, but only when it moved.
-        if (width !== lastWidth) renderChart(true);
+    /**
+     * The chart's life (FS-C5): creation, size, theme and colours, the end. A theme switch or a Designer Lab colour edit
+     * (C4) changes `host.dark` or `host.colorsRevision`, which the drawing effect reads: the whole option is built again.
+     */
+    const host = createEChartHost({
+        name: 'positions-return',
+        setup: (chart, element) => {
+            // The day the pointer is on, exact because the time axis sets `snap: false`.
+            chart.on('updateAxisPointer', (event: unknown) => {
+                const value = (event as {axesInfo?: Array<{value?: unknown}>}).axesInfo?.[0]?.value;
+                pointedDay = typeof value === 'number' && Number.isFinite(value) ? dayOfAxisValue(value) : null;
+            });
+            attachDaySnap(chart);
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            // A name too long for the tooltip's row scrolls by itself, as the legend's badges do (F-1).
+            const stopTooltipMarquee = attachOverflowMarqueeToDescendants(element);
+            return () => {
+                touchPan.dispose();
+                stopTooltipMarquee();
+                shownLine = null;
+            };
+        },
+        onResize: (chart) => {
+            chart.resize();
+            const width = chartContainer?.clientWidth ?? 0;
+            // The x-axis labels and the right inset depend on the width: build them again, but only when it moved.
+            if (width !== lastWidth) renderChart(true);
+        },
     });
 
     // =========================================================================
@@ -156,21 +168,6 @@
     // Lifecycle
     // =========================================================================
 
-    onMount(() => {
-        const darkObserver = onThemeClassChange(() => {
-            redrawRevision += 1;
-        });
-        const chartColors = onChartColorsChange(() => {
-            redrawRevision += 1;
-        });
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            disposeChart();
-        };
-    });
-
     /** The line standing out for the caller (`pointed`). */
     let shownLine: string | null = null;
 
@@ -180,6 +177,7 @@
      */
     function applyPointed(): void {
         const wanted = pointed && drawn.some((line) => line.id === pointed) ? pointed : null;
+        const chart = host.chart;
         if (!chart) return;
         if (shownLine && shownLine !== wanted) chart.dispatchAction({type: 'downplay', seriesId: shownLine});
         if (wanted) chart.dispatchAction({type: 'highlight', seriesId: wanted});
@@ -194,23 +192,14 @@
         applyPointed();
     });
 
-    function disposeChart(): void {
-        touchPanHandle?.dispose();
-        touchPanHandle = null;
-        stopTooltipMarquee?.();
-        stopTooltipMarquee = null;
-        chart?.dispose();
-        chart = null;
-        shownLine = null;
-    }
-
     $effect(() => {
         void drawn;
         void dashOf;
         void view;
         void currency;
         void colorOf;
-        void redrawRevision;
+        void host.dark;
+        void host.colorsRevision;
         // The axes and the tooltip are written in the interface locale, and ECharts runs its formatters outside
         // effect tracking: a language switch and the privacy toggle must redraw from here.
         void uiLocale();
@@ -219,7 +208,7 @@
         const container = chartContainer;
         if (chartState !== 'ready' || !container) {
             // Leaving `ready` removes the canvas host: an instance left on the detached node would draw into nothing.
-            disposeChart();
+            host.dispose();
             return;
         }
         void tick().then(() => {
@@ -254,7 +243,7 @@
 
     /** No wider than the chart, minus ECharts' box padding and `tooltipPositionSide`'s margins: on a phone a long name gives way (ellipsis) instead of leaving the screen. */
     function fitToChart(html: string): string {
-        const width = chart?.getWidth() ?? 0;
+        const width = host.chart?.getWidth() ?? 0;
         return width > 0 ? fitTooltipToWidth(html, width - 32) : html;
     }
 
@@ -327,7 +316,7 @@
         const width = chartContainer?.clientWidth ?? 0;
         lastWidth = width;
         const xAxisPolicy = buildResponsiveXAxisPolicy({width, values: dates, locale: uiLocale(), axisType: 'time'});
-        const gridRight = timeAxisGridRight({width, values: dates, locale: uiLocale(), base: '4%', measure: axisLabelMeasure(chart, 12)});
+        const gridRight = timeAxisGridRight({width, values: dates, locale: uiLocale(), base: '4%', measure: axisLabelMeasure(host.chart, 12)});
         const labelById = new Map(lines.map((line) => [line.id, labelOf(line)]));
         const steps = drawnShape() === 'steps';
 
@@ -406,25 +395,7 @@
     function renderChart(skipAnimation = false): void {
         const container = chartContainer;
         if (!container || chartState !== 'ready') return;
-
-        if (chart && chart.getDom() !== container) disposeChart();
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, 'positions-return');
-            // The day the pointer is on, exact because the time axis sets `snap: false`.
-            chart.on('updateAxisPointer', (event: unknown) => {
-                const value = (event as {axesInfo?: Array<{value?: unknown}>}).axesInfo?.[0]?.value;
-                pointedDay = typeof value === 'number' && Number.isFinite(value) ? dayOfAxisValue(value) : null;
-            });
-            attachDaySnap(chart);
-            touchPanHandle = attachDataZoomTouchPan(chart, container);
-            // A name too long for the tooltip's row scrolls by itself, as the legend's badges do.
-            stopTooltipMarquee = attachOverflowMarqueeToDescendants(container);
-            scheduleFirstRenderStabilityFix(chart, container);
-        }
-        resizeWatcher.observe(container);
-
-        chart.setOption(buildOption(isDarkTheme(), skipAnimation), CHART_SET_OPTION_OPTS);
+        host.draw(container, (chart) => chart.setOption(buildOption(host.dark, skipAnimation), CHART_SET_OPTION_OPTS));
         // A new option forgets what stood out: a line that has just appeared under the pointer is lit too.
         applyPointed();
     }
