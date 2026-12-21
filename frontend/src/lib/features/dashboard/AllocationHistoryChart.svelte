@@ -17,15 +17,13 @@
 -->
 <script lang="ts">
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {cascadeResolution, chooseInitialResolution, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {_, t} from '$lib/i18n';
-    import {setupTooltipAutoHide, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {setupTooltipAutoHide} from '$lib/components/charts/echartsTooltipHelpers';
     import {ensureCountriesLoaded} from '$lib/stores/reference/countryStore';
     import {currentLanguage} from '$lib/stores/app/language';
     import {ensureSectorsLoaded} from '$lib/stores/reference/sectorStore';
@@ -37,7 +35,6 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {effectiveLineShape} from '$lib/components/charts/lineShape';
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {buildAggregatedDataset, buildDailyDataset, bucketCountsForRange, drawableResolution as drawableResolutionOf, fullLogicalRange, sortAllocationSteps, visibleRangeFromDataZoom, type AggregatedAllocationDataset, type AllocationHistoryPoint, type LogicalRange} from './allocationHistoryData';
     import {buildAllocationOption} from './allocationHistoryOption';
 
@@ -73,14 +70,9 @@
     let hasShares = $derived(data.some(stepHasShares));
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | undefined = undefined;
     let responsiveXAxisCompact = false;
     /** The grid's right edge on screen: the time-axis inset that keeps the last label whole (plan 52), or the '4%' base. */
     let appliedGridRight: number | string = '4%';
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
-    let resizeObserver: ResizeObserver | null = null;
-    let darkModeObserver: MutationObserver | null = null;
-    let tooltipCleanup: (() => void) | null = null;
     let visibilityObservers: MutationObserver[] = [];
     let visibilityObserved = false;
     let lastKnownVisibility: boolean | null = null;
@@ -98,15 +90,62 @@
     const resolutionCheckTimer = createResolutionSyncTimer(checkResolution);
     let shouldPickInitialResolution = true;
     let suppressDataZoomHandling = false;
-    let needsInitialLayoutStabilityPass = false;
     /** The series ids, in order, last applied to the current instance; null before its first option. */
     let lastSeriesOrder: string | null = null;
 
-    onMount(() => {
-        darkModeObserver = onThemeClassChange(() => renderChart());
-        // A colour changed without a theme switch (a Designer Lab edit, contract C4): every render builds the whole option.
-        const chartColors = onChartColorsChange(() => renderChart());
+    /**
+     * The chart's life (FS-C5): creation, size, theme and colours, the end. A colour changed without a theme switch (a
+     * Designer Lab edit, contract C4) redraws as a theme switch does: every render builds the whole option.
+     */
+    const host = createEChartHost({
+        name: 'allocation-history',
+        setup: (chart, element) => {
+            // A new instance has no series yet: its first option is applied whole, whatever the order of the last one.
+            lastSeriesOrder = null;
+            const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            return () => {
+                tooltipCleanup();
+                touchPan.dispose();
+            };
+        },
+        onResize: (chart) => {
+            chart.resize();
+            if (chartContainer) {
+                const dataset = getResolutionDataset(currentResolution);
+                const policy = buildResponsiveXAxisPolicy({
+                    width: chartContainer.clientWidth,
+                    values: dataset.dates,
+                    locale: uiLocale(),
+                    axisType: 'time',
+                });
+                const wasCompact = responsiveXAxisCompact;
+                responsiveXAxisCompact = policy.compact;
+                if (policy.axisLabel) {
+                    chart.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
+                } else if (wasCompact) {
+                    renderChart();
+                }
+                // The '4%' base stands for other pixels at another width, so the inset may change with it.
+                const gridRight = timeAxisGridRight({
+                    width: chartContainer.clientWidth,
+                    values: dataset.dates,
+                    locale: uiLocale(),
+                    base: '4%',
+                    measure: axisLabelMeasure(chart, 14),
+                });
+                if (gridRight !== appliedGridRight) {
+                    appliedGridRight = gridRight;
+                    chart.setOption({grid: {right: gridRight}}, {lazyUpdate: true});
+                }
+            }
+            resolutionCheckTimer.schedule();
+        },
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
+    });
 
+    onMount(() => {
         const loadRefs = async () => {
             await Promise.allSettled([ensureCountriesLoaded($currentLanguage), ensureSectorsLoaded()]);
             refDataVersion++;
@@ -115,14 +154,7 @@
 
         return () => {
             resolutionCheckTimer.cancel();
-            tooltipCleanup?.();
             disconnectVisibilityObservers();
-            darkModeObserver?.disconnect();
-            chartColors.disconnect();
-            resizeObserver?.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            chartInstance?.dispose();
         };
     });
 
@@ -137,41 +169,6 @@
         if (chartContainer) {
             tick().then(() => {
                 setupVisibilityObservers();
-                if (!resizeObserver && chartContainer) {
-                    resizeObserver = new ResizeObserver(() => {
-                        chartInstance?.resize();
-                        if (chartInstance && chartContainer) {
-                            const dataset = getResolutionDataset(currentResolution);
-                            const policy = buildResponsiveXAxisPolicy({
-                                width: chartContainer.clientWidth,
-                                values: dataset.dates,
-                                locale: uiLocale(),
-                                axisType: 'time',
-                            });
-                            const wasCompact = responsiveXAxisCompact;
-                            responsiveXAxisCompact = policy.compact;
-                            if (policy.axisLabel) {
-                                chartInstance.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
-                            } else if (wasCompact) {
-                                renderChart();
-                            }
-                            // The '4%' base stands for other pixels at another width, so the inset may change with it.
-                            const gridRight = timeAxisGridRight({
-                                width: chartContainer.clientWidth,
-                                values: dataset.dates,
-                                locale: uiLocale(),
-                                base: '4%',
-                                measure: axisLabelMeasure(chartInstance, 14),
-                            });
-                            if (gridRight !== appliedGridRight) {
-                                appliedGridRight = gridRight;
-                                chartInstance.setOption({grid: {right: gridRight}}, {lazyUpdate: true});
-                            }
-                        }
-                        resolutionCheckTimer.schedule();
-                    });
-                    resizeObserver.observe(chartContainer);
-                }
                 syncVisibilityState();
                 renderChart();
             });
@@ -197,13 +194,11 @@
         lastKnownVisibility = visible;
 
         if (!visible) {
-            chartInstance?.dispatchAction({type: 'hideTip'});
+            host.chart?.dispatchAction({type: 'hideTip'});
             return;
         }
 
-        if (chartInstance) {
-            chartInstance.resize();
-        }
+        host.chart?.resize();
         renderChart({skipAnimation: true});
     }
 
@@ -268,6 +263,7 @@
 
     function getCurrentVisibleLogicalRange(): LogicalRange | null {
         const dataset = aggregatedDataCache.get(currentResolution);
+        const chartInstance = host.chart;
         if (!chartInstance || !dataset || dataset.rows.length === 0) return logicalRange;
 
         try {
@@ -292,7 +288,7 @@
             values: dataset.dates,
             locale: uiLocale(),
             base: '4%',
-            measure: axisLabelMeasure(chartInstance, 14),
+            measure: axisLabelMeasure(host.chart, 14),
         });
         appliedGridRight = gridRight;
         return buildAllocationOption(dataset, {
@@ -316,9 +312,7 @@
         });
     }
 
-    function attachDataZoomListener() {
-        if (!chartInstance) return;
-
+    function attachDataZoomListener(chartInstance: echarts.ECharts) {
         chartInstance.off('dataZoom');
         chartInstance.on('dataZoom', () => {
             if (suppressDataZoomHandling) return;
@@ -340,6 +334,7 @@
     // raw dataZoom/resize tick — otherwise it runs at interaction frequency (~60/sec) and
     // causes visible stutter.
     function checkResolution() {
+        const chartInstance = host.chart;
         if (!chartInstance) return;
 
         const range = getCurrentVisibleLogicalRange() ?? logicalRange ?? getFullLogicalRangeFromData();
@@ -360,28 +355,11 @@
 
         invalidateTemporalCacheIfNeeded();
 
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            chartInstance.dispose();
-            chartInstance = undefined;
-        }
+        host.draw(chartContainer, (chart) => drawHistory(chart, options));
+    }
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'allocation-history');
-            // ECharts draws to a canvas, so a colour has no DOM an E2E could read.
-            // Exposing the instance is the only way a test can assert that the
-            // hierarchy actually reached the option — same hook, same name, as
-            // PriceChartFull.svelte.
-            (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
-            needsInitialLayoutStabilityPass = true;
-            lastSeriesOrder = null;
-            tooltipCleanup?.();
-            tooltipCleanup = setupTooltipAutoHide(chartContainer, () => chartInstance);
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
-        }
-
+    /** One drawing on the chart the host holds: the resolution, the option, and the zoom listener. */
+    function drawHistory(chartInstance: echarts.ECharts, options: {skipAnimation?: boolean}): void {
         const fullRange = logicalRange ?? getFullLogicalRangeFromData();
         if (!logicalRange) logicalRange = fullRange;
 
@@ -391,7 +369,7 @@
         }
 
         const activeDataset = getResolutionDataset(currentResolution);
-        const isDark = isDarkTheme();
+        const isDark = host.dark;
         const skipAnimation = options.skipAnimation ?? (lastRenderedResolution !== null && lastRenderedResolution !== currentResolution);
         const option = buildChartOption(activeDataset, isDark, skipAnimation);
 
@@ -422,12 +400,7 @@
         Promise.resolve().then(() => {
             suppressDataZoomHandling = false;
         });
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
-
-        attachDataZoomListener();
+        attachDataZoomListener(chartInstance);
         lastRenderedResolution = currentResolution;
     }
 </script>
