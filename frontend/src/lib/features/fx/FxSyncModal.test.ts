@@ -23,7 +23,7 @@
  * label: the pair rows carry translated tooltips and the footer button changes
  * wording with `isTimeout`.
  */
-import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 
 vi.mock('$lib/api', () => ({
@@ -42,6 +42,8 @@ vi.mock('$lib/stores/currencyGraphStore', async (importOriginal) => ({
 
 import FxSyncModal from './FxSyncModal.svelte';
 import {zodiosApi} from '$lib/api';
+import * as currencyStore from '$lib/stores/reference/currencyStore';
+import {guardedFxSync, resetFxSyncGuard} from '$lib/features/fx/fxSyncGuard.svelte';
 
 const syncRates = vi.mocked(zodiosApi.sync_rates_api_v1_fx_currencies_sync_post);
 
@@ -82,6 +84,29 @@ function errorBanner(): HTMLElement | null {
     return [...document.querySelectorAll<HTMLElement>('[data-testid="info-banner-error"]')].find((el) => !el.closest('[data-testid="sync-modal-results"]')) ?? null;
 }
 
+/** Distinct flags for the pair under test: the unloaded store gives every code the same one, which shows no order. */
+function injectFlags(flags: Record<string, string>) {
+    const spy = vi.spyOn(currencyStore, 'getCurrencyInfo').mockImplementation((code) => ({code, name: code, symbol: code, flag_emoji: flags[code] ?? '🏳️', country_codes: [], country_names: []}));
+    onTestFinished(() => spy.mockRestore());
+}
+
+/** Holds these pairs as a sync running elsewhere in the tab does, until the returned function ends it. */
+function syncingElsewhere(pairs: string[]): () => Promise<void> {
+    let end!: () => void;
+    const running = guardedFxSync(
+        pairs,
+        () =>
+            new Promise<void>((resolve) => {
+                end = resolve;
+            }),
+    );
+    onTestFinished(() => resetFxSyncGuard());
+    return async () => {
+        end();
+        await running;
+    };
+}
+
 async function startSync() {
     await fireEvent.click(screen.getByTestId('sync-modal-start'));
 }
@@ -111,6 +136,24 @@ describe('FxSyncModal — the section it builds', () => {
         expect(screen.getByTestId('fx-sync-modal')).toBeInTheDocument();
         expect(num(screen.getByTestId('sync-modal-count'), 'data-section-count')).toBe(1);
         expect(num(screen.getByTestId('sync-modal-count'), 'data-item-count')).toBe(3);
+    });
+
+    it('turns Start off, with the reason, while one of its pairs is syncing elsewhere', async () => {
+        const end = syncingElsewhere(['EUR-USD']);
+        mount({pairs: ['EUR-USD', 'EUR-GBP']});
+
+        const start = screen.getByTestId('sync-modal-start');
+        expect(start).toBeDisabled();
+        expect(start).toHaveAttribute('data-disabled-reason', 'start-blocked');
+        // The reason names the busy pair only, by its codes: data, not catalogue text.
+        const reason = screen.getByTestId('sync-modal-blocked');
+        expect(reason).toHaveTextContent('EUR/USD');
+        expect(reason).not.toHaveTextContent('EUR/GBP');
+
+        // The registry is reactive: the dialog frees itself when that sync ends.
+        await end();
+        await waitFor(() => expect(screen.getByTestId('sync-modal-start')).toBeEnabled());
+        expect(screen.queryByTestId('sync-modal-blocked')).toBeNull();
     });
 
     it('has nothing to start when there are no pairs', async () => {
@@ -237,6 +280,46 @@ describe('FxSyncModal — mapping the response into rows', () => {
         const unknown = within(rowOf('RON-JPY')).getByTitle('frankfurter');
         expect(unknown.querySelector('img')).toBeNull();
         expect(unknown).toHaveTextContent('frankfurter');
+    });
+
+    it('names the pair by both flags and codes, base first, with the arrow icon between them', async () => {
+        injectFlags({RON: '🇷🇴', JPY: '🇯🇵'});
+        respondWith({pair: 'RON-JPY', status: 'ok'});
+        mount({pairs: ['RON-JPY']});
+
+        await startSync();
+        await settled();
+
+        // `.emoji-flag` is the flag font's contract, and the only handle the pair's cell has.
+        const flags = [...rowOf('RON-JPY').querySelectorAll<HTMLElement>('.emoji-flag')];
+        expect(flags.map((flag) => flag.textContent)).toEqual(['🇷🇴', '🇯🇵']);
+        const cell = flags[0].parentElement as HTMLElement;
+        expect(flags[1].parentElement).toBe(cell);
+        expect(cell.textContent?.replace(/\s+/g, '')).toBe('🇷🇴RON🇯🇵JPY');
+        const icons = cell.querySelectorAll('svg');
+        expect(icons).toHaveLength(1);
+        // lucide names its icon only in the class: the one way to tell which arrow this is.
+        expect(icons[0]).toHaveClass('lucide-arrow-left-right');
+        expect(flags[0].compareDocumentPosition(icons[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(icons[0].compareDocumentPosition(flags[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('puts one «→» between the two legs of a chain, and none beside a single provider', async () => {
+        respondWith({pair: 'RON-JPY', status: 'ok', provider_used: 'CHAIN:ecb+frankfurter'}, {pair: 'EUR-USD', status: 'ok', provider_used: 'ecb'});
+        mount({pairs: ['RON-JPY', 'EUR-USD']});
+
+        await startSync();
+        await settled();
+
+        const first = within(rowOf('RON-JPY')).getByTitle('ecb');
+        const second = within(rowOf('RON-JPY')).getByTitle('frankfurter');
+        const arrow = first.nextElementSibling as HTMLElement;
+        expect(arrow).toHaveTextContent(/^→$/);
+        expect(arrow.nextElementSibling).toBe(second);
+        expect(rowOf('RON-JPY').textContent?.match(/→/g)).toHaveLength(1);
+        // The single provider's badge is there, so the missing arrow says something.
+        expect(within(rowOf('EUR-USD')).getByTitle('ecb')).toBeInTheDocument();
+        expect(rowOf('EUR-USD').textContent).not.toContain('→');
     });
 
     /**
