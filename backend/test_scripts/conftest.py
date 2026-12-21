@@ -153,6 +153,28 @@ def restore_login_limit():
         yield
 
 
+@pytest.fixture(scope="session")
+def _session_work_folders(tmp_path_factory):
+    """The base of the work folder and of the cache folder for the tests of this process (CLD-3b): two folders of the
+    session's temporary tree, so that no test leaves a job's files in the lane's temporary folder."""
+    return tmp_path_factory.mktemp("lf-work"), tmp_path_factory.mktemp("lf-cache")
+
+
+@pytest.fixture(autouse=True)
+def session_work_folders(_session_work_folders):
+    """Point ``LIBREFOLIO_WORK_DIR`` and ``LIBREFOLIO_CACHE_DIR`` to the session's folders for a test that starts without
+    them: the lane's configuration drops them at collection, as ``restore_login_limit`` explains. A value present when the
+    test starts is left alone, and a test's own monkeypatch, after this fixture, still moves them."""
+    from backend.app.config.work_dir import CACHE_DIR_VARIABLE, WORK_DIR_VARIABLE  # noqa: PLC0415
+
+    work, cache = _session_work_folders
+    with pytest.MonkeyPatch.context() as patch:
+        for variable, folder in ((WORK_DIR_VARIABLE, work), (CACHE_DIR_VARIABLE, cache)):
+            if variable not in os.environ:
+                patch.setenv(variable, str(folder))
+        yield
+
+
 #: The limit on refused hosting panel credentials in every test process: none in practice (lot H-61).
 _TEST_PANEL_ATTEMPT_LIMIT = 1_000_000
 
