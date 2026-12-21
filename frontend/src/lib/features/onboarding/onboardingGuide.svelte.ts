@@ -1,25 +1,12 @@
 import {goto} from '$app/navigation';
 import {onboardingApi} from '$lib/features/onboarding/onboardingApi';
-import {
-    ASSET_GUIDE_STEP_IDS,
-    BROKER_GUIDE_STEP_IDS,
-    CORE_TOUR_STEP_IDS,
-    firstGuideStep,
-    FX_GUIDE_STEP_IDS,
-    guideSteps,
-    IMPORT_GUIDE_STEP_IDS,
-    isStepManagedFlow,
-    type ContextualOnboardingFlow,
-    type GuideStepId,
-    type GuidedOnboardingFlow,
-    type ImportGuideStepId,
-} from '$lib/features/onboarding/onboardingGuideCatalog';
+import {CORE_TOUR_STEP_IDS, firstGuideStep, guideSteps, IMPORT_GUIDE_STEP_IDS, isStepManagedFlow, type ContextualOnboardingFlow, type GuideStepId, type GuidedOnboardingFlow, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuideCatalog';
 import {registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {safeInternalPath} from '$lib/utils/internalPath';
 import {createReplayStorageListener, onboarding} from '$lib/stores/app/onboarding.svelte';
 import {isOnboardingProgressDue, isOnboardingStepProgressDue, type OnboardingApi, type OnboardingProgressItem} from '$lib/types/onboarding';
 
-export {ASSET_GUIDE_STEP_IDS, BROKER_GUIDE_STEP_IDS, CORE_TOUR_STEP_IDS, FX_GUIDE_STEP_IDS, IMPORT_GUIDE_STEP_IDS};
+export {CORE_TOUR_STEP_IDS, IMPORT_GUIDE_STEP_IDS};
 export const INTRO_TOUR_STEP_IDS = CORE_TOUR_STEP_IDS;
 export type IntroTourStepId = (typeof CORE_TOUR_STEP_IDS)[number];
 export type {GuideStepId, ImportGuideStepId};

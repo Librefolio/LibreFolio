@@ -103,10 +103,3 @@ function getPoolSizeHint(): number {
     if (!Number.isFinite(hardwareConcurrency) || hardwareConcurrency < 1) return 4;
     return Math.min(8, Math.max(1, Math.floor(hardwareConcurrency)));
 }
-
-/** Terminate the pool (e.g. for tests, or explicit app-level cleanup). Safe to call even
- *  if the pool was never created. */
-export function destroyPriceProcessingPool(): void {
-    pool?.destroy();
-    pool = null;
-}
