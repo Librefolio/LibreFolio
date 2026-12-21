@@ -25,7 +25,8 @@ import {safeDecimal, safeString} from '$lib/types';
 import {finiteNumber} from '$lib/utils/core/finiteNumber';
 import {mapDateToBucket, type ChartResolution, countDateBuckets} from '$lib/components/charts/timeSeriesAggregation';
 import {normalizeZero, addOrNull} from './lotChartShared';
-import {formatAxisNumber} from '$lib/components/charts/valueAxisTicks';
+import {formatCompactNumber} from '$lib/utils/core/formatFixed';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import {selectionReturn, sumCompleteOrNull, type LotCostBasisKind, type SelectionReturnLot} from './unifiedLotsTableHelpers';
 import {maskCurrencyParts, maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -210,16 +211,16 @@ export function incomeEventColor(type: LotIncomeKind, isDark: boolean): string {
 }
 
 /**
- * Format a value that is already a percentage: the sign-normalised number with a
- * `%` suffix, using two fraction digits only for small non-integers (|v| < 10 and
- * not whole), one otherwise. `locale` is exposed for deterministic tests; it
- * defaults to the interface locale (`uiLocale()`, M-18).
+ * Format a value that is already a percentage, through `formatPercent` (FS-B9): unsigned, with two fraction digits only
+ * for small non-integers (|v| < 10 and not whole), one otherwise, trailing zeros dropped — and the `%` the language
+ * writes («12,5 %» in French). `locale` is exposed for deterministic tests; it defaults to the interface locale
+ * (`uiLocale()`, M-18).
  */
 export function formatAxisPercent(value: number, locale: string = uiLocale()): string {
     const normalized = normalizeZero(value);
     const abs = Math.abs(normalized);
-    const decimals = abs < 10 && abs % 1 !== 0 ? 2 : 1;
-    return `${normalized.toLocaleString(locale, {minimumFractionDigits: 0, maximumFractionDigits: decimals})}%`;
+    const digits = abs < 10 && abs % 1 !== 0 ? 2 : 1;
+    return formatPercent(normalized, {signed: false, trim: true, digits, locale});
 }
 
 /**
@@ -244,7 +245,7 @@ export function formatAxisCurrency(value: number, currency: string, locale: stri
         });
         return maskCurrencyParts(formatter.formatToParts(normalized));
     } catch (_) {
-        return `${maskFormattedNumber(formatAxisNumber(normalized, locale))} ${currency}`;
+        return `${maskFormattedNumber(formatCompactNumber(normalized, {locale}))} ${currency}`;
     }
 }
 

@@ -271,6 +271,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/assets/detail/assetDetailFxRequirements.test.ts",
             "src/lib/features/assets/detail/assetDetailLive.svelte.test.ts",
             "src/lib/components/table/dataTableLogic.test.ts",
+            "src/lib/components/table/filters/rangeControls.test.ts",
             "src/lib/components/table/selectionActions.test.ts",
             "src/lib/features/transactions/resolveFormItems.test.ts",
             "src/lib/features/transactions/events/eventSaveError.test.ts",
