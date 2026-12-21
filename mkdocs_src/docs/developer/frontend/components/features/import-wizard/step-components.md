@@ -91,7 +91,7 @@ second pass when the filter emptied their section: a title over an emptied secti
 ## 🔗 `ReviewStep.svelte` — linked charges {: #review-linked-charges }
 
 A charge a plugin ties to a row (`parent_ref` naming that row's `ref`, or a leg of the split, named `split:<index>`)
-is drawn in the type cell (`step4Columns`, built in `ImportWizardModal.svelte` and passed to `ReviewStep`) with the
+is drawn in the type cell (`step4Columns`, built in `reviewState.svelte.ts` and passed to `ReviewStep`) with the
 Transactions table's language (`TxTypeIconCell`):
 
 - `↳` before the charge's icon (`import-wizard-charge-arrow-<index>`, `data-charge-of` = the parent's index);

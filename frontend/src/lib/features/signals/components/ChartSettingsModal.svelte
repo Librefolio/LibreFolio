@@ -125,11 +125,11 @@
     let areaFill = $state(true);
     let gridLines = $state(true);
     let staleGradient = $state(true);
-    let axisScales: ChartAxisSettings = $state(deepClone(DEFAULT_CHART_SETTINGS.axisScales));
+    let axisScales: ChartAxisSettings = $state($state.snapshot(DEFAULT_CHART_SETTINGS.axisScales));
     let signals: SignalConfig[] = $state([]);
     /** The view of the preview: the saved view of the chart, which Apply saves (Y-40, V-3 a). */
     let previewView: ChartPrimaryView = $state(untrack(() => openingView(settings)));
-    let calendarWindow: CalendarReturnWindowSelection = $state(deepClone(DEFAULT_CHART_SETTINGS.calendarReturnWindow));
+    let calendarWindow: CalendarReturnWindowSelection = $state($state.snapshot(DEFAULT_CHART_SETTINGS.calendarReturnWindow));
     let calendarWindowAuto = $state(true);
     let calendarCustomAmount = $state(DEFAULT_CHART_SETTINGS.calendarReturnWindow.customAmount);
     let calendarCustomUnit: CalendarReturnWindowUnit = $state(DEFAULT_CHART_SETTINGS.calendarReturnWindow.customUnit);
@@ -139,7 +139,7 @@
     $effect(() => {
         if (open && settings) {
             previewView = openingView(settings);
-            calendarWindow = deepClone(settings.calendarReturnWindow);
+            calendarWindow = $state.snapshot(settings.calendarReturnWindow);
             calendarWindowAuto = settings.calendarReturnWindowAuto;
             calendarCustomAmount = settings.calendarReturnWindow.customAmount;
             calendarCustomUnit = settings.calendarReturnWindow.customUnit;
@@ -148,8 +148,8 @@
             areaFill = settings.areaFill;
             gridLines = settings.gridLines;
             staleGradient = settings.staleGradient;
-            axisScales = deepClone(settings.axisScales);
-            signals = JSON.parse(JSON.stringify(settings.signals));
+            axisScales = $state.snapshot(settings.axisScales);
+            signals = $state.snapshot(settings.signals);
         }
     });
 
@@ -162,10 +162,6 @@
     // =========================================================================
     // Save / Close
     // =========================================================================
-
-    function deepClone<T>(obj: T): T {
-        return JSON.parse(JSON.stringify(obj));
-    }
 
     function isDirty(): boolean {
         if (!settings) return false;
@@ -210,10 +206,10 @@
             gridLines,
             staleGradient,
             axisScales: normalizedAxisScales(),
-            calendarReturnWindow: deepClone(calendarWindow),
+            calendarReturnWindow: $state.snapshot(calendarWindow),
             calendarReturnWindowAuto: calendarWindowAuto,
             primaryView: previewView,
-            signals: deepClone(signals),
+            signals: $state.snapshot(signals),
         };
         onsave?.(result);
         open = false;
@@ -306,7 +302,7 @@
             return;
         }
         const resolver = calendarPreviewResolver!;
-        const configs = untrack(() => deepClone(signals));
+        const configs = untrack(() => $state.snapshot(signals));
         const firstShown = mode === 'global' || !pairData?.length ? syntheticData[0].date : null;
         const token = ++calendarPreviewToken;
         calendarPreview = {...untrack(() => calendarPreview), state: 'loading'};

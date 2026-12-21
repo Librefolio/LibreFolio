@@ -152,7 +152,7 @@ export function createIdentifierPrompt({t, assetResolutions, resolveAsset, clear
     }
 
     /**
-     * Called when the user manually picks an existing asset via AssetSelect (not a candidate chip).
+     * Called when the user manually picks an existing asset in the review's picker (not a candidate chip).
      * Resolves the asset and, if the selected asset is missing the extracted identifier, opens the
      * "add identifier" prompt.
      */
@@ -229,7 +229,7 @@ export function createIdentifierPrompt({t, assetResolutions, resolveAsset, clear
      * Nothing is dropped. Whatever the user did not elect lands in `identifier_other`, where it no
      * longer quotes but still *recognises* — which is what makes a dual-ISIN bond resolvable from
      * either code on any future import. Then the store is refreshed (so the new code is visible to
-     * AssetSelect and to the second pass) and the candidates are re-queried, so confidence comes
+     * the review's picker and to the second pass) and the candidates are re-queried, so confidence comes
      * from the database rather than from an assumption.
      */
     async function confirmAddIdentifier() {

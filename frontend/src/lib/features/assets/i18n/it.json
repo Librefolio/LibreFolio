@@ -73,8 +73,7 @@
       "measures": "Scegli due giorni sul grafico e leggi di quanto sono cambiati, tra l'uno e l'altro, l'asset e le linee disegnate con lui.",
       "dataEditor": "Correggi e completa a mano i dati dell'asset: i prezzi giornalieri e gli eventi, come dividendi e frazionamenti.",
       "profile": "Cos'è l'asset: paesi e settori, descrizione, numeri chiave e dettagli, letti dai suoi arricchitori o scritti a mano."
-    },
-    "addMeasureNoPoints": "Niente da misurare: servono almeno due punti sul grafico"
+    }
   },
   "assets": {
     "create": "Nuovo asset",

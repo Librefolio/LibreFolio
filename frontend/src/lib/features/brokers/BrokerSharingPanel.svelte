@@ -263,7 +263,7 @@
                 role: item.role as 'OWNER' | 'EDITOR' | 'VIEWER',
                 share_percentage: parseFloat(String(item.share_percentage)) || 0,
             }));
-            originalAccesses = JSON.parse(JSON.stringify(accesses));
+            originalAccesses = $state.snapshot(accesses);
             accessLoadState = 'ready';
         } catch {
             errorKey = 'brokers.sharing.loadFailedBlocking';
@@ -412,7 +412,7 @@
         const result = await trySave(() => zodiosApi.bulk_update_broker_access_api_v1_brokers__broker_id__access_put(body, {params: {broker_id: brokerId}}), {toast: false, fallback: $_('brokers.sharing.saveFailed')});
 
         if (result.status === 'success') {
-            originalAccesses = JSON.parse(JSON.stringify(accesses));
+            originalAccesses = $state.snapshot(accesses);
             onChanged?.();
             toasts.success($_('brokers.sharing.saved'));
             saving = false;
@@ -469,7 +469,7 @@
                 variant="ghost"
                 tone="warning"
                 onclick={() => {
-                    accesses = JSON.parse(JSON.stringify(originalAccesses));
+                    accesses = $state.snapshot(originalAccesses);
                 }}
                 data-testid="sharing-reset-btn"
             />

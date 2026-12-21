@@ -29,6 +29,7 @@ import type HelpMenuComponent from './HelpMenu.svelte';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
 import {BUY_ME_A_COFFEE_URL} from '$lib/features/support/supportLinks';
+import {currentLanguage} from '$lib/stores/app/language';
 
 const mocks = await vi.hoisted(async () => {
     const {reactiveBox} = await import('$test/runes.svelte');
@@ -224,5 +225,36 @@ describe('HelpMenu — open before the answer, the panel follows it in place', (
 
         expectIssuesItem();
         expectNoDonationItem();
+    });
+});
+
+describe('HelpMenu — the guide links, in the interface language', () => {
+    afterEach(() => currentLanguage.set('en'));
+
+    it.each([
+        ['en', ['/mkdocs/community/faq/', '/mkdocs/']],
+        ['it', ['/mkdocs/it/community/faq/', '/mkdocs/it/']],
+    ] as const)('%s: the FAQ and the guide’s home', async (language, hrefs) => {
+        // Both halves of the choice, as picking a language leaves them: the stored word and the store.
+        vi.stubGlobal('localStorage', {getItem: (key: string) => (key === 'librefolio-locale' ? language : null), setItem: () => {}, removeItem: () => {}});
+        currentLanguage.set(language);
+
+        await mountOpen();
+
+        const links = [...panel().querySelectorAll<HTMLAnchorElement>('a[href^="/mkdocs/"]')];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(hrefs);
+        for (const link of links) expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('nothing stored, the interface in Italian: the links follow the interface', async () => {
+        // The interface follows the browser's language: the store says it, no word is stored. The suite's storage keeps
+        // nothing, so the write `set` makes is dropped.
+        currentLanguage.set('it');
+        expect(localStorage.getItem('librefolio-locale'), 'premise: nothing stored').toBeNull();
+
+        await mountOpen();
+
+        const links = [...panel().querySelectorAll<HTMLAnchorElement>('a[href^="/mkdocs/"]')];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/mkdocs/it/community/faq/', '/mkdocs/it/']);
     });
 });

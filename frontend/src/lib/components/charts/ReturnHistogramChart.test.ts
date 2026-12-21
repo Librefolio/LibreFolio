@@ -47,6 +47,18 @@ const {charts, echartsModule} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
+/** KaTeX comes with the first formula (FS-A2): here it arrives when a case lets it. */
+const katexGate = vi.hoisted(() => {
+    let open = () => {};
+    const arrival = new Promise<void>((resolve) => (open = resolve));
+    return {arrival, open: () => open(), requested: false};
+});
+vi.mock('katex', async (importOriginal) => {
+    katexGate.requested = true;
+    await katexGate.arrival;
+    return importOriginal();
+});
+
 import {tick} from 'svelte';
 
 import {cleanup, render, screen, waitFor} from '$test/component';
@@ -54,6 +66,7 @@ import {cleanup, render, screen, waitFor} from '$test/component';
 import {buildTooltipTheme} from './echartsTooltipHelpers';
 import {histogramTooltipPosition} from './returnHistogramChartHelpers';
 import ReturnHistogramChart from './ReturnHistogramChart.svelte';
+import {loadKatex} from '$lib/utils/katexLoader.svelte';
 import type {HistogramBin} from './returnHistogramChartHelpers';
 
 const BINS: HistogramBin[] = [
@@ -106,7 +119,42 @@ describe('ReturnHistogramChart', () => {
         expect(option.tooltip.position).toBe(histogramTooltipPosition);
     });
 
+    // Before every case that lets KaTeX in: the module keeps it once it has arrived.
+    it('asks for KaTeX when drawn, and fills a box hovered before it arrived', async () => {
+        const hover = (ticket: string) => {
+            const option = charts.at(-1)!.setOptionCalls.at(-1)!.option as {tooltip: {formatter: (params: unknown, ticket: string, callback: (ticket: string, html: string) => void) => string}};
+            const callback = vi.fn();
+            const first = option.tooltip.formatter({data: {binIndex: 0}}, ticket, callback);
+            return {first, callback};
+        };
+        const lines = () => ['$[−1{,}2\\%;\\,−0{,}8\\%)$', '14 days · 5.6%'];
+
+        mount({tooltipLines: lines});
+        await waitFor(() => expect(charts[0]?.setOptionCalls.length).toBeGreaterThan(0));
+        await waitFor(() => expect(katexGate.requested, 'asked before anyone hovers').toBe(true));
+        const gone = hover('gone');
+        cleanup();
+
+        mount({tooltipLines: lines});
+        await waitFor(() => expect(charts[1]?.setOptionCalls.length).toBeGreaterThan(0));
+        const shown = hover('item_1');
+        expect(shown.first, 'the source, until KaTeX is here').toContain('$[');
+        expect(shown.callback).not.toHaveBeenCalled();
+
+        katexGate.open();
+        await loadKatex();
+
+        expect(shown.callback).toHaveBeenCalledTimes(1);
+        const [ticket, html] = shown.callback.mock.calls[0] as [string, string];
+        expect(ticket, 'ECharts drops an answer whose ticket is not the hovered one').toBe('item_1');
+        expect(html).toContain('class="katex"');
+        expect(html).not.toContain('$');
+        expect(gone.callback, 'a disposed chart has no box to fill').not.toHaveBeenCalled();
+    });
+
     it('typesets a $…$ stretch as LaTeX and leaves the rest as text', async () => {
+        katexGate.open();
+        await loadKatex();
         mount({tooltipLines: () => ['$[−1{,}2\\%;\\,−0{,}8\\%)$', '14 days · 5.6%']});
         await waitFor(() => expect(charts[0]?.setOptionCalls.length).toBeGreaterThan(0));
 

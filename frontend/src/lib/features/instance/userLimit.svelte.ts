@@ -8,7 +8,7 @@
  */
 import {userLimitState} from '$lib/features/instance/userLimitState';
 
-export {USER_LIMIT_CODE, USER_LIMIT_STATUS, isUserLimitError} from '$lib/features/instance/userLimitState';
+export {USER_LIMIT_CODE, isUserLimitError} from '$lib/features/instance/userLimitState';
 
 let exceeded = $state(userLimitState.exceeded);
 

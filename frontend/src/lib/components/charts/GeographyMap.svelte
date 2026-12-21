@@ -24,13 +24,10 @@
 -->
 <script lang="ts">
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
+    import type {EChartsOption} from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import type {ECharts} from '$lib/components/charts/echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {_ as t} from '$lib/i18n';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
@@ -41,7 +38,6 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
     import {GEO_CHOROPLETH_SCALE} from '$lib/theme/chartPalettes';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     // =========================================================================
     // Props
@@ -71,15 +67,39 @@
     // =========================================================================
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | null = null;
-    const resizeWatcher = createResizeWatcher(() => {
-        chartInstance?.resize();
+    // Re-render on dark mode toggle, and on the Designer Lab's colour edits (C4).
+    const host = createEChartHost({
+        name: 'geography-map',
+        setup: (chart, element) => {
+            chart.on('georoam', () => {
+                const opt = chart.getOption() as {series?: Array<{zoom?: number}>} | undefined;
+                const zoom = opt?.series?.[0]?.zoom ?? 1;
+                isZoomedIn = zoom > 1.01;
+            });
+            chart.on('click', (params) => {
+                const iso3 = geoNameToIso3[params.name];
+                if (iso3 && doublePress(iso3)) onCountryDoubleClick?.(iso3);
+            });
+            // {passive: false} is required — we conditionally call preventDefault() in
+            // handleTouchPanMove, which a passive listener would silently ignore.
+            element.addEventListener('touchstart', handleTouchPanStart, {passive: true});
+            element.addEventListener('touchmove', handleTouchPanMove, {passive: false});
+            element.addEventListener('touchend', handleTouchPanEnd, {passive: true});
+            element.addEventListener('touchcancel', handleTouchPanEnd, {passive: true});
+            return () => {
+                element.removeEventListener('touchstart', handleTouchPanStart);
+                element.removeEventListener('touchmove', handleTouchPanMove);
+                element.removeEventListener('touchend', handleTouchPanEnd);
+                element.removeEventListener('touchcancel', handleTouchPanEnd);
+            };
+        },
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
     });
     /** A map mounted after another one finds the world registered, and draws without waiting. */
     const known = registeredWorldMap();
     let mapRegistered = $state(known !== null);
     let mapError = $state<string | null>(null);
-    let needsInitialLayoutStabilityPass = false;
     /** True once the user has zoomed in beyond the default "whole world" fit
      *  (scaleLimit.min is 1) — i.e. there is actually something to pan. Gates the
      *  two-finger pan handler below so it never bothers dispatching a guaranteed no-op
@@ -119,14 +139,6 @@
 
     onMount(() => {
         registerWorldMap();
-        // Re-render on dark mode toggle, and on the Designer Lab's colour edits (C4)
-        const observer = onThemeClassChange(() => renderChart());
-        const chartColors = onChartColorsChange(() => renderChart());
-        return () => {
-            observer.disconnect();
-            chartColors.disconnect();
-            cleanup();
-        };
     });
 
     // Load country data from backend via countryStore when language changes
@@ -147,10 +159,7 @@
         for (const key of Object.keys(data)) void data[key];
 
         if (chartContainer && mapRegistered) {
-            tick().then(() => {
-                setupResizeObserver();
-                renderChart();
-            });
+            tick().then(() => renderChart());
         }
     });
 
@@ -162,27 +171,12 @@
     /** Draws the country the caller points at as under the mouse, and puts the one before it back. */
     function applyPointed() {
         const wanted = pointed;
+        const chartInstance = host.chart;
         if (!chartInstance) return;
         const name = wanted ? (iso3ToGeoName[wanted] ?? null) : null;
         if (shownPoint && shownPoint !== name) chartInstance.dispatchAction({type: 'downplay', seriesId: GEO_SERIES_ID, name: shownPoint});
         if (name) chartInstance.dispatchAction({type: 'highlight', seriesId: GEO_SERIES_ID, name});
         shownPoint = name;
-    }
-
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
-    function cleanup() {
-        resizeWatcher.disconnect();
-        if (chartContainer) {
-            chartContainer.removeEventListener('touchstart', handleTouchPanStart);
-            chartContainer.removeEventListener('touchmove', handleTouchPanMove);
-            chartContainer.removeEventListener('touchend', handleTouchPanEnd);
-            chartContainer.removeEventListener('touchcancel', handleTouchPanEnd);
-        }
-        chartInstance?.dispose();
-        chartInstance = null;
     }
 
     /** Manual TWO-finger drag-to-pan bridge for touch devices.
@@ -227,6 +221,7 @@
             touchPanState = null;
             return;
         }
+        const chartInstance = host.chart;
         if (!touchPanState || !chartInstance) return;
         const centroid = centroidOf(e.touches);
         const dx = centroid.x - touchPanState.x;
@@ -267,30 +262,13 @@
     // =========================================================================
 
     function renderChart() {
-        if (!chartContainer || !mapRegistered) return;
+        const element = chartContainer;
+        if (!element || !mapRegistered) return;
+        host.draw(element, (chart) => drawMap(chart, element));
+    }
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'geography-map');
-            needsInitialLayoutStabilityPass = true;
-            chartInstance.on('georoam', () => {
-                const opt = chartInstance?.getOption() as {series?: Array<{zoom?: number}>} | undefined;
-                const zoom = opt?.series?.[0]?.zoom ?? 1;
-                isZoomedIn = zoom > 1.01;
-            });
-            chartInstance.on('click', (params) => {
-                const iso3 = geoNameToIso3[params.name];
-                if (iso3 && doublePress(iso3)) onCountryDoubleClick?.(iso3);
-            });
-            // {passive: false} is required — we conditionally call preventDefault() in
-            // handleTouchPanMove, which a passive listener would silently ignore.
-            chartContainer.addEventListener('touchstart', handleTouchPanStart, {passive: true});
-            chartContainer.addEventListener('touchmove', handleTouchPanMove, {passive: false});
-            chartContainer.addEventListener('touchend', handleTouchPanEnd, {passive: true});
-            chartContainer.addEventListener('touchcancel', handleTouchPanEnd, {passive: true});
-        }
-
-        const isDark = isDarkTheme();
+    function drawMap(chartInstance: ECharts, chartContainer: HTMLDivElement) {
+        const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, chartContainer);
 
         // Convert ISO A3 → GeoJSON country name + percentage (skip unclassified)
@@ -318,7 +296,7 @@
             padding: [1, 3],
         };
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             visualMap: {
                 min: 0,
                 max: maxValue,
@@ -367,10 +345,6 @@
         chartInstance.setOption(option, CHART_SET_OPTION_OPTS);
         // A new series starts with nothing highlighted.
         applyPointed();
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
     }
 </script>
 

@@ -7,7 +7,7 @@
  * @module components/charts/lineChartHelpers
  */
 
-import * as echarts from 'echarts';
+import {echarts, type ECharts} from './echarts';
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import {toRgba} from '$lib/theme/colorAlpha';
 import {CHART_GAIN_LOSS, chartNeutrals, PRICE_SERIES} from '$lib/theme/chartTheme';
@@ -591,7 +591,7 @@ function hasArrowMarker(series: unknown): boolean {
  * marker: call it right after every full render. On a chart whose last full option drew none, `updateArrowRotations`
  * returns before its `getOption()`, a deep copy of the whole option; a chart never noted is aimed as before (Y-25).
  */
-export function noteArrowMarkers(chart: echarts.ECharts, option: {series?: unknown}): void {
+export function noteArrowMarkers(chart: ECharts, option: {series?: unknown}): void {
     const series = Array.isArray(option.series) ? option.series : option.series ? [option.series] : [];
     if (series.some(hasArrowMarker)) chartsWithoutArrows.delete(chart);
     else chartsWithoutArrows.add(chart);
@@ -618,7 +618,7 @@ export function noteArrowMarkers(chart: echarts.ECharts, option: {series?: unkno
  * Writes the series back only when an arrow turns by more than `ARROW_ROTATE_EPSILON_DEG`, and
  * reads nothing on a chart whose last full option, noted by `noteArrowMarkers`, drew no arrow (Y-25).
  */
-export function updateArrowRotations(chart: echarts.ECharts): void {
+export function updateArrowRotations(chart: ECharts): void {
     if (!chart || chart.isDisposed?.()) return;
     if (chartsWithoutArrows.has(chart)) return;
 

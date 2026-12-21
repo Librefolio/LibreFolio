@@ -17,7 +17,7 @@
 import {colorKey, COLOR_TOKEN_RE, parseColor} from '../color.js';
 import {canvasString, type Target} from './targets';
 
-type EChartsModule = typeof import('echarts');
+type EChartsModule = (typeof import('$lib/components/charts/echarts'))['echarts'];
 type Instance = ReturnType<EChartsModule['init']>;
 type AnyFn = (this: unknown, ...args: unknown[]) => unknown;
 
@@ -229,7 +229,7 @@ function objectPatch(obj: Record<string, unknown>, plan: Map<string, ChartRule>,
 }
 
 async function loadEcharts(): Promise<EChartsModule> {
-    echarts ??= await import('echarts');
+    echarts ??= (await import('$lib/components/charts/echarts')).echarts;
     return echarts;
 }
 

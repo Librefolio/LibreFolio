@@ -23,7 +23,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
 
-const SOURCE = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'DataTable.svelte'), 'utf-8');
+const SOURCE = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'DataTableRow.svelte'), 'utf-8');
 
 /** The rules of the `<style>` block whose selector names `tr.row-deleted`: selector → declarations. */
 function deletedRowRules(source: string): Map<string, string> {

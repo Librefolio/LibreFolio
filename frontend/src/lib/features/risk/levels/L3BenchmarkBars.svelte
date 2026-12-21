@@ -13,19 +13,16 @@
 -->
 <script lang="ts">
     import {onMount, tick, untrack} from 'svelte';
-    import * as echarts from 'echarts';
+    import type * as echarts from 'echarts';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {TriangleAlert} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {Button} from '$lib/components/ui/button';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildGridColors, buildMarqueeTooltipBlockRow, buildTooltipHeader, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
     import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG} from '$lib/components/charts/chartCoreHelpers';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -35,7 +32,6 @@
     import {growthBrokerColor} from '$lib/theme/chartPalettes';
     import {RISK_RETURN_COLORS} from '$lib/theme/chartTheme';
     import {themed} from '$lib/theme/themePair';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
     import {benchmarkBarsId, benchmarkOrder, buildYearBars, initialLit, PORTFOLIO_BARS_ID, type YearBarsModel} from './benchmarkBars';
     import {createBenchmarkBarsRequests} from './benchmarkBarsRequests.svelte';
@@ -108,36 +104,27 @@
     }
 
     // ── Chart ────────────────────────────────────────────────────────────────
-    let dark = $state(false);
-    let colorsVersion = $state(0);
     let container = $state<HTMLDivElement>();
-    let chart: echarts.ECharts | null = null;
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
+    /**
+     * The chart's life (FS-C6): creation, size, theme and colours, the end, and a new chart when the element is a new
+     * one. A theme switch or a Designer Lab colour edit changes `host.dark` or `host.colorsRevision`: the option is
+     * rebuilt whole.
+     */
+    const host = createEChartHost({name: 'risk-l3-bars'});
+    const dark = $derived(host.dark);
+    /** Bumped on unmount too: a drawing queued by the effect never lands after the component is gone. */
     let renderGeneration = 0;
 
     onMount(() => {
         void ensureAssetsLoaded().catch((error: unknown) => console.error('[Risk] benchmark bars: asset list failed:', error));
-        const readTheme = () => {
-            dark = isDarkTheme();
-        };
-        readTheme();
-        const observer = onThemeClassChange(readTheme);
-        const colours = onChartColorsChange(() => {
-            colorsVersion += 1;
-        });
         return () => {
             renderGeneration += 1;
-            observer.disconnect();
-            colours.disconnect();
-            resizeWatcher.disconnect();
-            chart?.dispose();
-            chart = null;
         };
     });
 
     /** The colour of a series: the scatter's own for the portfolio and the chosen benchmark, the brokers' scale for the others. */
     function colorOf(id: string, isDark: boolean): string {
-        void colorsVersion;
+        void host.colorsRevision;
         if (id === PORTFOLIO_BARS_ID) return themed(RISK_RETURN_COLORS.portfolio, isDark);
         if (chosenId !== null && id === benchmarkBarsId(chosenId)) return themed(RISK_RETURN_COLORS.benchmark, isDark);
         const rank = order.filter((item) => item.id !== chosenId).findIndex((item) => benchmarkBarsId(item.id) === id);
@@ -221,22 +208,17 @@
         const bars = model;
         const isDark = dark;
         void uiLocale();
-        void colorsVersion;
+        void host.colorsRevision;
         if (!element || !bars) return;
         const next = option(bars, isDark);
         const generation = ++renderGeneration;
         tick().then(() => {
             if (generation !== renderGeneration) return;
-            const fresh = chart === null || chart.getDom() !== element;
-            if (fresh) {
-                chart?.dispose();
-                chart = echarts.init(element, CHART_INIT_THEME, chartInitOptions(element));
-                attachChartReady(chart, element, 'risk-l3-bars');
-            }
-            chart?.setOption(next, {...CHART_SET_OPTION_OPTS, notMerge: true});
-            chart?.resize();
-            if (fresh && chart) scheduleFirstRenderStabilityFix(chart, element);
-            resizeWatcher.observe(element);
+            // A new element (the chart's block shown again) gets a new chart: the host lets the old one go.
+            host.draw(element, (chart) => {
+                chart.setOption(next, {...CHART_SET_OPTION_OPTS, notMerge: true});
+                chart.resize();
+            });
         });
     });
 </script>

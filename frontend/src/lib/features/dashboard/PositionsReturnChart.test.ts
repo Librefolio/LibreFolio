@@ -752,3 +752,24 @@ describe('PositionsReturnChart — the pointed line (`pointed`)', () => {
         expect(lastChart().actions.at(-1)).toEqual({type: 'highlight', seriesId: '7-0'});
     });
 });
+
+// =============================================================================
+// A theme switch draws the chart again (FS-C5)
+// =============================================================================
+
+describe('PositionsReturnChart — a theme switch draws it again', () => {
+    it('hands ECharts a whole new option, series and tooltip, when the page turns dark and back', async () => {
+        await mountReady();
+        const chart = chartInstances[chartInstances.length - 1];
+        const fullSince = (since: number) => chart.setOptionCalls.slice(since).filter(({option}) => option.series !== undefined && option.tooltip !== undefined);
+
+        const beforeDark = chart.setOptionCalls.length;
+        document.documentElement.classList.add('dark');
+        await waitFor(() => expect(fullSince(beforeDark).length, 'a new option after the switch to dark').toBeGreaterThan(0), {timeout: 5_000});
+
+        const beforeLight = chart.setOptionCalls.length;
+        document.documentElement.classList.remove('dark');
+        await waitFor(() => expect(fullSince(beforeLight).length, 'a new option after the switch back to light').toBeGreaterThan(0), {timeout: 5_000});
+        expect(chartInstances.at(-1), 'the same instance draws both: a theme switch does not make a new chart').toBe(chart);
+    });
+});

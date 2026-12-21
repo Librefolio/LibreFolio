@@ -95,12 +95,14 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📦 Actifs : liste, recherche et modification
 
 - Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
+- Le choix d'un actif dans **Fusionner des actifs** et dans la vérification de l'importation utilise le même sélecteur que le reste de l'application, avec des filtres par type et par devise.
 
 #### 💱 Taux de change
 
 - Un taux de change manuel très petit (jusqu'à 1E-100) peut être enregistré ; avant, tout ce qui était inférieur à 1E-10 était refusé. Après la mise à jour, la première synchronisation réécrit une fois les taux enregistrés qui avaient plus de 10 décimales ; la restauration d'une ancienne sauvegarde peut montrer que les totaux de contrôle ont changé.
 - La liste des taux de change vide utilise désormais les mêmes couleurs sauge que la liste des actifs vide.
 - Page d'une paire de devises : les repères d'événements d'un actif comparé montrent le drapeau à côté de la devise, comme sur la page de l'actif.
+- Page d'une paire de devises : le panneau « Mesures » renvoie à sa page du guide et explique pourquoi « Ajouter une mesure » est désactivé, comme sur la page de l'actif.
 
 #### 🧮 Analyse des lots
 
@@ -118,11 +120,15 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les graphiques et le sélecteur d'événements utilisent les mêmes emojis d'événements que le reste de l'application.
 - Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
 - Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
+- Les questions « Annuler les Modifications? » de l'éditeur d'images, du renommage d'un fichier, de la fenêtre du courtier et du profil ont désormais l'aspect de toutes les autres confirmations, avec une ✕ pour fermer.
+- L'application s'ouvre plus vite : son premier téléchargement fait environ un cinquième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
 
 #### 📈 Graphiques
 
 - Les axes des graphiques écrivent les montants avec leurs chiffres exacts, sous la forme courte de votre langue, et la valeur irrégulière au bord d'un axe n'a plus d'étiquette. Les axes des prix et des taux de change écrivent les milliers et au-delà avec tous leurs chiffres et le suffixe court de votre langue ; le volume dans l'infobulle des bougies prend la même forme courte, avec deux décimales au plus.
+- Les filtres par plage écrivent les valeurs sous le curseur dans la forme courte de votre langue à partir de mille (12,345 k), avec tous les chiffres ; l'axe en pourcentage de la comparaison des lots écrit le signe de pourcentage comme votre langue (12,5 % en français).
 - Bibliothèque des graphiques mise à jour (ECharts 6.1) : l'axe des dates de certains graphiques, dont ceux des lots, affiche désormais des jours un peu différents.
+- Les textes qu'un graphique écrit de lui-même — les noms des mois sur les axes des dates, la barre de zoom — suivent la langue de l'application au lieu de celle du navigateur.
 
 #### 🗂️ Fichiers et stockage
 
@@ -150,6 +156,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Assistant d'import : les en-têtes des tableaux et les messages « échec du téléversement » et « échec de l'aperçu » sont maintenant traduits.
 - L'assistant d'import ne garde plus l'avis de limite d'espace d'un téléversement refusé après que vous l'avez fermé et rouvert.
 - Assistant d'import : l'avis sur un titre arrivé à échéance, dans le formulaire de l'actif, est maintenant dans votre langue.
+- Assistant d'import : la vérification affiche les étiquettes d'une ligne exactement comme elles sont écrites dans le fichier.
 
 #### 🧾 Transactions et frais liés
 
@@ -161,6 +168,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Nouveau courtier : la date d'ouverture proposée est votre jour local, même juste après minuit ; la page d'un courtier n'affiche plus la date d'ouverture un jour trop tôt à l'ouest de Greenwich.
 - Sélecteur d'événements programmés : une fenêtre de dates à cheval sur un changement d'heure ne perd plus un jour à une extrémité.
 - Éditeur Bulk : un montant payé long ou très petit garde tous ses chiffres.
+- Appuyer sur Échap quand la liste des actifs est ouverte ne ferme plus que la liste, et non la fenêtre qui la contient (par exemple le formulaire de transaction).
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
@@ -178,6 +186,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La liste des actifs conserve sa recherche et ses filtres quand vous revenez d'une page de détail et après un rechargement, même si vous ouvrez un actif juste après avoir tapé ou pendant que la page charge encore.
 - **Page de l'actif** : ouvrir un autre actif ferme désormais l'éditeur de données. Avant, les lignes modifiées ou marquées pour suppression et pas encore enregistrées restaient là, et l'enregistrement les appliquait à l'actif qu'on venait d'ouvrir ; passer à un autre actif pendant un enregistrement n'écrit plus les événements de cet enregistrement sur le nouvel actif.
 - Actifs : le badge Transactions sur la page d'un actif, la colonne « Tx » et les « N tx » sur les cartes comptent désormais seulement les transactions des courtiers que vous pouvez voir, pas celles des autres utilisateurs.
+- **Calendrier d'intérêts** : les fenêtres « Supprimer la période » et « Diviser la période » gardent le focus du clavier à l'intérieur ; Échap ne ferme que cette fenêtre, pas celle de l'actif en dessous, et Entrée sur un bouton actionne ce bouton au lieu de confirmer.
 
 #### 💱 Taux de change
 
@@ -198,6 +207,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📉 Analyse des risques
 
 - Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
+- Analyse des risques, « Comment chacun a-t-il bougé ? » : le ratio « Gains / pertes » et les « Jours extrêmes » utilisent désormais les séparateurs décimaux et de milliers de votre langue.
 
 #### 🤖 Export IA
 
@@ -208,6 +218,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les résumés de lots de l'Export IA montrent les frais, taxes et revenus enregistrés sur un actif quand aucun lot n'était ouvert.
 - Un lot clôturé n'affiche plus dans le prompt un minuscule résultat latent.
 
+#### 🖥️ Interface et accessibilité
+
+- Les liens vers le guide s'ouvrent désormais dans la langue de l'interface, même lorsqu'elle n'a jamais été choisie à la main et suit celle du navigateur.
+
 #### 📈 Graphiques
 
 - Vue en pourcentage : un graphique dont la première valeur est 0 n'affiche plus de valeurs brutes sur l'axe % ; bougies et signaux laissent un trou, comme le faisait déjà la ligne des prix.
@@ -217,6 +231,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Un fichier de prix, d'événements ou de taux de change téléchargé juste après minuit n'est plus nommé avec la date de la veille.
 - Page Fichiers et fichiers importés d'un courtier : un aperçu qui échoue le dit désormais dans votre langue.
 - Dans l'aperçu des fichiers, une image agrandie se déplace désormais aussi avec les flèches du clavier, et plus seulement en la faisant glisser.
+- Quand l'aperçu d'un tableur ne parvient pas à dessiner sa grille, il affiche désormais le tableau simple au lieu de réessayer sans fin et de figer la page.
 
 #### ⚙️ Paramètres, plugins et comptes
 

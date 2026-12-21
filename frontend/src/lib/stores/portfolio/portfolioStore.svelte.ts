@@ -141,10 +141,6 @@ export type PortfolioAcquisitionFundingSeries = {
 type RawAlloc = PortfolioReport['allocation_history'];
 export type AllocationHistoryDimensions = Extract<NonNullable<RawAlloc>, {type?: unknown}>;
 
-// Data quality also from report
-type RawDQ = PortfolioReport['data_quality'];
-export type DataQualityReport = Extract<NonNullable<RawDQ>, {issues?: unknown}>;
-
 // Positions contribution also from report
 type RawContrib = PortfolioReport['positions_contribution'];
 export type PositionsContribution = Extract<NonNullable<RawContrib>, {positions?: unknown}>;
@@ -191,7 +187,6 @@ let cacheGeneration = 0;
 /** Bumped by `invalidate()`: entries and requests from before it are stale, and kept. */
 let markSeq = 0;
 
-let _isLoading = $state(false);
 let _error = $state<string | null>(null);
 
 // ============================================================================
@@ -235,11 +230,6 @@ function reportKey(
 // ============================================================================
 // PUBLIC API
 // ============================================================================
-
-/** Reactive loading indicator — true while a fetch is in-flight. */
-export function portfolioIsLoading(): boolean {
-    return _isLoading;
-}
 
 /** Last error message, or null if no error. */
 export function portfolioError(): string | null {
@@ -358,7 +348,6 @@ async function requestReport(key: CacheKey, body: Record<string, unknown>, slot:
     const requestSessionGeneration = getClientSessionGeneration();
     const requestCacheGeneration = cacheGeneration;
     const discarded = () => !isClientSessionCurrent(requestSessionGeneration) || requestCacheGeneration !== cacheGeneration;
-    _isLoading = true;
     _error = null;
     try {
         const data = await zodiosApi.get_portfolio_report_api_v1_portfolio_report_post(body);
@@ -371,7 +360,6 @@ async function requestReport(key: CacheKey, body: Record<string, unknown>, slot:
         return null;
     } finally {
         if (reportInflight.get(key) === slot) reportInflight.delete(key);
-        if (reportInflight.size === 0) _isLoading = false;
     }
 }
 
@@ -384,11 +372,6 @@ export function peekReport(brokerIds?: number[], dateFrom?: string, dateTo?: str
     const entry = reportCache.get(reportKey(brokerIds, dateFrom, dateTo, targetCurrency, includeContribution, includeBreakdown, includeHistory, includeAllocationHistory, options));
     return entry ? {report: entry.report, stale: entry.seq < markSeq} : null;
 }
-
-// Keep legacy exports for backward compatibility with any direct consumers of summary/history
-export const fetchSummary = (brokerIds?: number[], _includeBreakdown = false, targetCurrency?: string, force = false) => fetchReport(brokerIds, undefined, undefined, targetCurrency, force).then((r) => r?.summary ?? null);
-
-export const fetchHistory = (brokerIds?: number[], dateFrom?: string, dateTo?: string, targetCurrency?: string, force = false) => fetchReport(brokerIds, dateFrom, dateTo, targetCurrency, force).then((r) => r?.history ?? []);
 
 /**
  * Mark every cached report stale, and keep it: the next `fetchReport` of each key asks again,
@@ -406,7 +389,6 @@ export function resetPortfolioCache(): void {
     cacheGeneration += 1;
     reportCache = new Map();
     reportInflight.clear();
-    _isLoading = false;
     _error = null;
 }
 

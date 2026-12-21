@@ -95,12 +95,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📦 Assets: list, search and editing
 
 - Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
+- Choosing an asset in **Merge assets** and in the import review now uses the same picker as the rest of the app, with filters by type and currency.
 
 #### 💱 Exchange rates
 
 - A very small manual exchange rate (down to 1E-100) can be saved; before, anything under 1E-10 was refused. After the update, the first sync rewrites once the stored rates that had more than 10 decimals; restoring an older backup may show that the control totals changed.
 - The empty exchange-rate list now uses the same sage colours as the empty assets list.
 - FX pair page: the event markers of a compared asset show the flag beside the currency, as on the asset page.
+- FX pair page: the «Measures» panel links to its guide page and says why «Add measurement» is off, as on the asset page.
 
 #### 🧮 Lots analysis
 
@@ -118,11 +120,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Charts and the event picker use the same event emoji as the rest of the app.
 - Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
 - A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
+- The «Discard Changes?» questions of the image editor, the file rename, the broker window and the profile settings now look like every other confirmation, with a ✕ to close.
+- The app opens faster: its first download is about a fifth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
 
 #### 📈 Charts
 
 - Chart axes write amounts with their exact digits, in the short form of your language, and the uneven value at the very edge of an axis is no longer labelled. Price and exchange-rate axes write thousands and above with all their digits and the short suffix of your language; the volume in the candle tooltip takes the same short form, with at most two decimals.
+- Range filters write the values under the slider in the short form of your language from a thousand up (12.345K), with every digit; the percentage axis of the lot comparison writes the percent sign the way your language does (12,5 % in French).
 - Charts library updated (ECharts 6.1): the date axis of some charts, the lot charts among them, now labels slightly different days.
+- The texts a chart writes by itself — month names on date axes, the zoom bar — follow the app language instead of the browser's.
 
 #### 🗂️ Files and storage
 
@@ -150,6 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the table headers and the «upload failed» and «preview failed» messages are now translated.
 - The import wizard no longer keeps the space-limit notice of a refused upload after you close it and open it again.
 - Import wizard: the notice about a security that has matured, in the asset form, is now in your language.
+- Import wizard: the review shows a row's tags exactly as written in the file.
 
 #### 🧾 Transactions and linked charges
 
@@ -161,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - New broker: the proposed opening date is your local day, also just after midnight; a broker's page no longer shows the opening date one day early west of Greenwich.
 - Scheduled event picker: a date window across a daylight-saving change no longer loses a day at one end.
 - Bulk editor: a long or very small paid amount keeps all its digits.
+- Pressing Esc while an asset list is open now closes only the list, not the window around it (such as the transaction form).
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -178,6 +186,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Assets list keeps its search and filters when you come back from a detail page and after a reload, even when you open an asset right after typing or while the page is still loading.
 - **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
+- **Interest Schedule**: the «Delete Period» and «Split Period» windows keep the keyboard focus inside; Escape closes only that window, not the asset window under it, and Enter on a button presses that button instead of confirming.
 
 #### 💱 Exchange rates
 
@@ -198,6 +207,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📉 Risk Analysis
 
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
+- Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
 
 #### 🤖 AI Export
 
@@ -208,6 +218,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AI Export lot summaries show the fees, taxes and income recorded on an asset when no lot was open.
 - A closed lot no longer shows a tiny unrealized result in the prompt.
 
+#### 🖥️ Interface and accessibility
+
+- Links to the guide now open in the language of the interface, also when it was never chosen by hand and follows the browser's.
+
 #### 📈 Charts
 
 - Percentage view: a chart whose first value is 0 no longer shows raw values on the % axis; candles and signals leave a gap, as the price line already did.
@@ -217,6 +231,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A price, event or exchange-rate file downloaded just after midnight is no longer named with the previous day's date.
 - The Files page and a broker's imported files: a preview that fails now says so in your language.
 - In the file preview, a zoomed image can now be moved with the arrow keys, not only by dragging it.
+- When the spreadsheet preview cannot draw its grid, it now shows the plain table instead of retrying without end and freezing the page.
 
 #### ⚙️ Settings, plugins and accounts
 

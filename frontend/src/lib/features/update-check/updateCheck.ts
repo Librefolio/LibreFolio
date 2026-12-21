@@ -197,10 +197,6 @@ async function probeImage(version: string, imageProbe: ImageProbe = probeImageWi
     }
 }
 
-export async function isImagePublished(version: string, imageProbe?: ImageProbe): Promise<boolean> {
-    return (await probeImage(version, imageProbe)) === 'published';
-}
-
 /**
  * Shared automatic/manual flow. Manual checks force a fresh probe and may
  * ignore prompt dismissal, without changing the stable channel or image gate.

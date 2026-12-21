@@ -13,23 +13,20 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {onDestroy, untrack} from 'svelte';
-    import {zodiosApi} from '$lib/api';
     import {debug} from '$lib/debug';
-    import {ChevronDown, ChevronRight, Search} from 'lucide-svelte';
-    import {Button, CloseButton} from '$lib/components/ui/button';
+    import {CloseButton} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
+    import FoldPanel from '$lib/components/ui/display/FoldPanel.svelte';
+    import AssetModalSearch from './AssetModalSearch.svelte';
     import AssetModalDetails from './AssetModalDetails.svelte';
     import AssetEnrichersModal from './enrichers/AssetEnrichersModal.svelte';
     import {type EnricherBinding, type EnricherReadState} from './enrichers/enrichersEditState';
-    import {invalidateAssetProfile} from './profile/profileStore';
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
     import {userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
     import {profilePatch, profileSince, type PendingChanges} from './profile/profileEditState';
-    import {todayIso} from '$lib/utils/dateOnly';
     import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
     import {createAssetComparison, suggestionHint, type QuoteBaseHint} from './modal/assetModalComparison.svelte';
     import {createIdentifierChoice} from './modal/assetModalIdentifierChoice.svelte';
@@ -43,23 +40,20 @@
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import ProviderComparisonModal from './ProviderComparisonModal.svelte';
     import AssetCurrencyChangeModal from './AssetCurrencyChangeModal.svelte';
-    import {getIndexColor} from '$lib/utils/colors';
     import ImagePickerWrapper from '$lib/components/ui/media/ImagePickerWrapper.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {userSettings} from '$lib/stores/app/settings';
     import {get} from 'svelte/store';
     import {trySave} from '$lib/utils/trySave';
-    import {formatDay} from '$lib/utils/core/formatAxisDate';
-    import {wipeRefusalMessage} from './currencyChangeErrors';
-    import {assertPatchCommitted} from './assetPatchResult';
-    import {IMPACT_DIALOG, impactValues, loadProviderImpact, type ProviderImpact} from './providerImpact';
+    import {IMPACT_DIALOG, impactValues, type ProviderImpact} from './providerImpact';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {columnsToIdentifierRows, identifierValue, withIdentifier} from './assetIdentifiers';
+    import {identifierValue, withIdentifier} from './assetIdentifiers';
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
-    import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
-    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
-    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSuggestion} from './assetFormState';
-    import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
+    import {type CurrencyChangeImpact} from './currencyImpact';
+    import {savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
+    import {createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
+    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, blankFormValues, storedFormValues, prefillFormValues, type AssetFormValues, type QuoteBaseSuggestion} from './assetFormState';
+    import {getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
@@ -294,7 +288,7 @@
     let showDiscardConfirm = $state(false);
 
     // Badge-driven search query — updated by clicking initialSearchBadges chips.
-    // Using a separate state allows {#key} remount of AssetSearchAutocomplete.
+    // Using a separate state allows {#key} remount of AssetSearchAutocomplete (in AssetModalSearch).
     let activeSearchQuery = $state(untrack(() => initialSearchQuery));
 
     // X5-1 — one confirmation for every provider change that deletes something: new parameters of a parametric provider
@@ -638,24 +632,15 @@
         }
     });
 
+    /** Writes the form's fields (./assetFormState.ts); the rest of the window's state is set by the caller. */
+    function applyValues(values: AssetFormValues) {
+        ({displayName, currency, assetType, iconUrl, quoteBaseQuantity, active, isBenchmark, identifierRows, providerCode, providerIdentifier, providerIdentifierType, providerParams, providerUserUrl, providerNoProvider} = values);
+    }
+
     function populateFromEditData(data: AssetData) {
-        displayName = data.display_name;
-        currency = data.currency;
-        assetType = data.asset_type ?? 'STOCK';
-        iconUrl = data.icon_url ?? null;
-        quoteBaseQuantity = data.quote_base_quantity && data.quote_base_quantity > 0 ? data.quote_base_quantity : 1;
+        applyValues(storedFormValues(data));
         quoteBaseHint = null;
-        active = data.active !== false;
-        isBenchmark = data.is_benchmark === true;
-        identifierRows = columnsToIdentifierRows(data);
         prefilledIdentifiers = new Set();
-        // Provider
-        providerCode = data.provider_code ?? '';
-        providerIdentifier = data.provider_identifier ?? '';
-        providerIdentifierType = data.provider_identifier_type ?? 'TICKER';
-        providerParams = data.provider_params ?? null;
-        providerUserUrl = data.provider_user_url ?? '';
-        providerNoProvider = !data.provider_code;
         resetDraftReads(data.provider_url ?? null);
         providerLastFetchAt = data.provider_last_fetch_at ?? null;
         // #R3-4 — snapshot initial params to detect scheduled_investment changes at save.
@@ -679,24 +664,11 @@
     }
 
     function resetForm() {
-        displayName = '';
-        currency = get(userSettings)?.base_currency ?? 'EUR';
-        assetType = 'STOCK';
+        applyValues(blankFormValues(get(userSettings)?.base_currency ?? 'EUR'));
         blankCurrency = currency;
         blankAssetType = assetType;
-        iconUrl = null;
-        quoteBaseQuantity = 1;
         quoteBaseHint = null;
-        active = true;
-        isBenchmark = false;
-        identifierRows = [];
         prefilledIdentifiers = new Set();
-        providerCode = '';
-        providerIdentifier = '';
-        providerIdentifierType = 'TICKER';
-        providerParams = null;
-        providerUserUrl = '';
-        providerNoProvider = false;
         providerLastFetchAt = null;
         resetDraftReads();
         moreInfoExpanded = false;
@@ -713,18 +685,13 @@
     /** Pre-populate create form with partial data (e.g. from BRIM import wizard). */
     function populateFromPrefill(data: Partial<AssetData>) {
         resetForm();
-        displayName = data.display_name?.trim() || data.identifier_isin?.trim() || data.identifier_ticker?.trim() || '';
-        if (data.currency) currency = data.currency;
-        if (data.asset_type) assetType = data.asset_type;
-        // A base the import gives stays; else the type's default (Z-32 d: 100 for a bond)
-        quoteBaseQuantity = data.quote_base_quantity && data.quote_base_quantity > 0 ? data.quote_base_quantity : defaultQuoteBaseQuantity(assetType);
-        // Build identifier rows from prefilled columns (handles OTHER as a JSON list)
-        const rows = columnsToIdentifierRows(data as AssetData);
-        if (rows.length > 0) {
-            identifierRows = rows;
+        const prefill = prefillFormValues(data, {currency, assetType});
+        ({displayName, currency, assetType, quoteBaseQuantity} = prefill);
+        if (prefill.identifierRows.length > 0) {
+            identifierRows = prefill.identifierRows;
             // Remember which codes came from the documents: it is the only way to tell the user
             // later *where* a value came from when a provider proposes a different one.
-            prefilledIdentifiers = new Set(rows.map((r) => r.value.trim().toUpperCase()).filter((v) => v !== ''));
+            prefilledIdentifiers = prefill.prefilledIdentifiers;
             moreInfoExpanded = true;
         }
         naLog(`prefill from import → name="${data.display_name ?? ''}" type=${data.asset_type ?? '—'} currency=${data.currency ?? '—'} qbq=${data.quote_base_quantity ?? '—'} · suggested identifiers: ${identifiersSummary()}`);
@@ -967,45 +934,26 @@
         return {code: providerCode, identifier: providerIdentifier, identifierType: providerIdentifierType, params: providerParams};
     }
 
+    /** Create mode (the requests are in ./assetModalSave.ts). */
     async function saveCreate() {
-        // Step 1: Create asset
-        const createItem = buildCreateItem(formFields());
-        const createPayload = [createItem];
+        const {assetId, item, provider} = await createAsset({
+            fields: formFields(),
+            provider: () => (hasProvider ? providerAssignment() : null),
+            onCreated: (createdId, createdItem) => {
+                // Created: what «Riconosci» and the automatic «Chiedi» still have in flight is dropped (round 28)
+                assetProfile.recognition.cancel();
+                assetProfile.autoAsk.cancel();
+                naLog(`created asset #${createdId} "${displayName.trim()}" type=${assetType} currency=${currency} qbq=${createdItem.quote_base_quantity} · identifiers: ${identifiersSummary()} · provider=${hasProvider ? providerCode : 'none'}`);
+            },
+        });
+        const enrichersSaved = savesEnrichers(item);
 
-        const createResp = (await zodiosApi.create_assets_bulk_api_v1_assets_post(createPayload as any)) as any;
-        const result = createResp?.results?.[0];
-        if (!result?.success) {
-            throw new Error(result?.message || 'Failed to create asset');
-        }
-        const assetId = result.asset_id;
-        // Created: what «Riconosci» and the automatic «Chiedi» still have in flight is dropped (round 28)
-        assetProfile.recognition.cancel();
-        assetProfile.autoAsk.cancel();
-        invalidateAssetProfile(assetId);
-        naLog(`created asset #${assetId} "${displayName.trim()}" type=${assetType} currency=${currency} qbq=${createItem.quote_base_quantity} · identifiers: ${identifiersSummary()} · provider=${hasProvider ? providerCode : 'none'}`);
-
-        // Upsert the new asset into the shared cache so other pages
-        // (transactions cell, AssetCard, AssetTable, …) reflect the entry
-        // immediately. The BE response only carries `asset_id`; we merge the
-        // fields the FE just submitted (no extra round-trip).
-        // The asset's own fields only: its enrichers and its profile are not the shared asset cache's
-        const {enrichers: _enrichers, profile: _profile, ...cachedCreate} = createItem as Record<string, unknown>;
-        mergeAssets([{id: assetId, ...cachedCreate}]);
-
-        // Step 2: Assign provider (separate try/catch — asset already created)
-        // Skip assignment for scheduled_investment if no schedule is configured yet
-        const skipProviderAssignment = providerCode === 'scheduled_investment' && (!providerParams || !providerParams.schedule?.length);
-        if (hasProvider && !skipProviderAssignment) {
-            try {
-                const assignPayload = [buildProviderAssignItem(assetId, providerAssignment())];
-                await zodiosApi.assign_providers_bulk_api_v1_assets_provider_post(assignPayload as any);
-            } catch (assignErr: any) {
-                console.error('Provider assignment failed after asset creation:', assignErr);
-                toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
-                open = false;
-                oncreated?.(assetId, {syncing: false, enrichersSaved: savesEnrichers(createItem)});
-                return;
-            }
+        // The asset exists, its provider does not
+        if (provider === 'failed') {
+            toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
+            open = false;
+            oncreated?.(assetId, {syncing: false, enrichersSaved});
+            return;
         }
 
         // Success UX first — close the modal and notify immediately. The historical price
@@ -1014,165 +962,63 @@
         const createdLabel = linkCreatedAsset ? entityDetailLinkHtml({kind: 'asset', id: assetId}, displayName) : escapeHtml(displayName);
         toasts.success($t('assets.modal.createSuccess', {values: {name: createdLabel}}));
         open = false;
-        const syncing = hasProvider && !skipProviderAssignment;
-        oncreated?.(assetId, {syncing, enrichersSaved: savesEnrichers(createItem)});
+        const syncing = provider === 'assigned';
+        oncreated?.(assetId, {syncing, enrichersSaved});
 
-        // The one price sync of a new asset with a provider (O-20): fire-and-forget, so the modal
-        // closes at once, and reported through `onsynced`, so the caller can show it and reload —
-        // the Assets page used to start a second sync of its own. Parametric providers (e.g.
-        // scheduled_investment) need it too: assigning one stores no price, the sync generates
-        // the series. Errors are non-blocking (the chart stays empty until the next sync).
-        //
-        // `start: 'resume'` is the backend sentinel for "the day after the last price I already
-        // have, or the provider's full history if I have none". A just-created asset has none,
-        // so this is a full-history fetch — expressed as the same rule every other auto-sync
-        // uses, instead of a hardcoded date that silently truncates whatever precedes it.
-        if (syncing) {
-            const end = todayIso();
-            void zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end}}]).then(
-                (response) => onsynced?.(assetId, ((response as any)?.results?.[0] ?? null) as AssetCreateSyncResult | null),
-                // Only the request's failure: an error of the caller's handler must not report the sync a second time.
-                (syncErr) => {
-                    console.warn('Post-create full-history sync failed (non-blocking):', syncErr);
-                    onsynced?.(assetId, null);
-                },
-            );
-        }
+        // Reported through `onsynced`, so the caller can show it and reload (O-20)
+        if (syncing) startFirstPriceSync(assetId, (result) => onsynced?.(assetId, result));
     }
 
+    /**
+     * Edit mode (the requests are in ./assetModalSave.ts). A change that deletes something stops here and asks: confirming
+     * the provider change re-enters with `pendingSaveAssetId` set, which skips the question; the currency's dialog sends the
+     * PATCH itself.
+     */
     async function saveEdit(assetId: number) {
-        // X5-1 — a change of provider, of its parameters, or its removal is first measured by the server (a dry run that
-        // writes nothing): when it would delete something, the user is told how much and confirms; when it would delete
-        // nothing, or the measure fails, the save goes on and the server judges the real call. Confirming re-enters here
-        // with `pendingSaveAssetId` set, which skips the question.
-        await ensureAssetProvidersCached();
-        if (!pendingSaveAssetId) {
-            const paramsChanged = !!initialProviderParamsJson && JSON.stringify(providerParams ?? null) !== initialProviderParamsJson;
-            let impact: ProviderImpact | null = null;
-            if (providerNoProvider && initialProviderCode) {
-                impact = await loadProviderImpact(assetId, {action: 'remove'});
-            } else if (!providerNoProvider && hasProvider && initialProviderCode && (providerCode !== initialProviderCode || paramsChanged)) {
-                impact = await loadProviderImpact(assetId, {action: 'assign', item: buildProviderAssignItem(assetId, providerAssignment())});
-            }
-            if (impact) {
-                pendingSaveAssetId = assetId;
-                providerImpactDialog = {
-                    impact,
-                    from: getAssetProviderName(initialProviderCode) || initialProviderCode,
-                    to: getAssetProviderName(providerCode) || providerCode,
-                };
-                return; // wait for the confirmation; the dialog re-invokes saveEdit()
-            }
+        const outcome = await updateAsset(assetId, {
+            fields: formFields,
+            initialEnrichers: () => assetProfile.initialEnrichers,
+            storedCurrency: () => editData?.currency,
+            currency: () => currency,
+            saved: {providerCode: initialProviderCode, paramsJson: initialProviderParamsJson},
+            noProvider: () => providerNoProvider,
+            hasProvider: () => hasProvider,
+            assignment: providerAssignment,
+            impactConfirmed: !!pendingSaveAssetId,
+            translate: $t,
+        });
+
+        if (outcome.kind === 'confirmProvider') {
+            pendingSaveAssetId = assetId;
+            providerImpactDialog = {
+                impact: outcome.impact,
+                from: getAssetProviderName(initialProviderCode) || initialProviderCode,
+                to: getAssetProviderName(providerCode) || providerCode,
+            };
+            return; // wait for the confirmation; the dialog re-invokes saveEdit()
+        }
+        if (outcome.kind === 'confirmCurrency') {
+            currencyChangeImpact = outcome.impact;
+            currencyChangePatchPayload = outcome.patchItem;
+            currencyChangeProviderAssigned = hasProvider && !providerNoProvider;
+            currencyChangeModalOpen = true;
+            return; // abort save — the modal sends the PATCH on confirm, or the user cancels
+        }
+        if (outcome.kind === 'providerRefused') {
+            // Said inline, the modal stays open on the draft
+            formError = outcome.message;
+            pendingSaveAssetId = null;
+            scrollToFormError();
+            return;
         }
 
-        // Step 1: Patch asset (the profile's changes ride along as `profile`)
-        const patchItem = buildPatchItem(assetId, formFields(), assetProfile.initialEnrichers);
-        const patchPayload = [patchItem];
-
-        // N68 — a currency change is never refused, but the PATCH that makes it deletes, in the same call, the asset's prices and
-        // its events that are not SPLITs, and disconnects the transactions linked to them (the SPLITs stay). So the server's
-        // dry run comes first: when something would go, the user is told how much and confirms (the modal sends the PATCH);
-        // when nothing would, the PATCH goes on its own. The dry run is a gate: when it fails the save fails, nothing is sent.
-        const storedCurrency = editData?.currency;
-        if (storedCurrency && currency !== storedCurrency) {
-            const impact = await loadCurrencyChangeImpact(assetId, storedCurrency, currency);
-            if (hasSomethingToLose(impact)) {
-                currencyChangeImpact = impact;
-                currencyChangePatchPayload = patchItem;
-                currencyChangeProviderAssigned = hasProvider && !providerNoProvider;
-                currencyChangeModalOpen = true;
-                return; // abort save — the modal sends the PATCH on confirm, or the user cancels
-            }
-        }
-
-        // Lane 65: the PATCH is all or nothing and answers 200 either way. Not `committed` → nothing was saved: the sentence of
-        // the first issue (the INDEX block, a name another asset has, …) lands in the inline banner, in the interface language.
-        assertPatchCommitted(await zodiosApi.patch_assets_bulk_api_v1_assets_patch(patchPayload as any), $t, $t('assets.modal.saveFailed'));
-
-        // PATCH succeeded — sync the patched fields into the shared cache so
-        // every consumer (transactions cell, AssetCard, AssetTable, …) sees
-        // the new icon/name/etc. without a manual reload. The BE response
-        // only carries the per-item results; we merge the fields
-        // the FE just submitted.
-        const {enrichers: _enrichers, profile: _profile, ...cachedPatch} = patchItem as unknown as Record<string, unknown>;
-        mergeAssets([{id: assetId, ...cachedPatch}]);
-        // The profile may have changed (its row, the enrichers' read): the pages read it again
-        invalidateAssetProfile(assetId);
-
-        // Step 2: Handle provider change
-        if (providerNoProvider) {
-            // Remove provider
-            try {
-                await zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete(undefined, {
-                    queries: {asset_ids: [assetId]},
-                });
-            } catch (removeErr: unknown) {
-                // X-R62: a removal refused because transactions are linked to the events the provider generated (or to
-                // one linked meanwhile) is said here, inline and in the user's language, as X-R49's refusal below; the
-                // modal stays open on the draft, whose 409 would otherwise read «duplicate name». Any other error goes on.
-                const refusal = wipeRefusalMessage(removeErr, $t, (iso) => formatDay(iso));
-                if (refusal === null) throw removeErr;
-                formError = refusal;
-                pendingSaveAssetId = null;
-                scrollToFormError();
-                return;
-            }
-        } else if (hasProvider) {
-            const assignPayload = [buildProviderAssignItem(assetId, providerAssignment())];
-            try {
-                await zodiosApi.assign_providers_bulk_api_v1_assets_provider_post(assignPayload as any);
-            } catch (assignErr: unknown) {
-                // X-R49: a change refused because a split the provider generated has adjustments without a purchase cost
-                // is said here, inline and in the user's language, and the modal stays open (every way in: the regenerate
-                // and switch-away confirms, and the plain save, whose 409 would read «duplicate name»). Any other error goes on.
-                const refusal = wipeRefusalMessage(assignErr, $t, (iso) => formatDay(iso));
-                if (refusal === null) throw assignErr;
-                formError = refusal;
-                pendingSaveAssetId = null;
-                scrollToFormError();
-                return;
-            }
-        }
-
-        // #R3-4 — after a confirmed scheduled_investment regenerate, trigger an
-        // immediate sync so the prices are regenerated with the new params and
-        // the chart refreshes on close.
-        //
-        // #R6-5 (2026-04-24, retest Batch 4) — extended to cover non-parametric
-        // provider changes too. Scenario 1.3: user changes provider Yahoo →
-        // JustETF with a valid identifier. Without this auto-sync, the page
-        // reloads after save but the chart keeps showing the OLD prices (from
-        // Yahoo) because nothing regenerated the series. The user perceived
-        // this as "no reload happened" and had to F5 manually. Now, any
-        // change to ``providerCode``, ``providerIdentifier`` or
-        // ``providerIdentifierType`` triggers an opportunistic sync so the
-        // new provider fetches fresh data on close. ``providerDirty`` already
-        // covers all four fields including ``providerParams``.
-        const didRegenerate = pendingSaveAssetId === assetId;
+        const impactConfirmed = pendingSaveAssetId === assetId;
         pendingSaveAssetId = null;
-        const providerChanged = providerDirty && !providerNoProvider && hasProvider;
-        const shouldAutoSync = (didRegenerate && isParametricProvider(providerCode)) || providerChanged;
-        if (shouldAutoSync && !providerNoProvider) {
-            try {
-                const end = todayIso();
-                // One rule for both cases: resume from the day after the last price we already
-                // have, and fall back to the provider's full history when there is none.
-                //
-                // It covers the parametric regenerate without a special case, because the backend
-                // wipes every price row before this runs (services/assets/provider_management.py: "params changed … wiped
-                // N price row(s)") — nothing left to resume from, so 'resume' resolves to 'min' by
-                // itself. A provider change wipes nothing, so the old series stays and the new
-                // provider only fills the gap.
-                await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end}}]);
-            } catch (syncErr) {
-                console.warn('Post-save auto-sync failed (non-blocking):', syncErr);
-                // Non-blocking: the user can manually re-sync if needed.
-            }
-        }
+        if (needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode})) await resyncPrices(assetId);
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.({assetId, enrichersSaved: savesEnrichers(patchItem)});
+        onupdated?.({assetId, enrichersSaved: savesEnrichers(outcome.patchItem)});
     }
 
     /**
@@ -1233,38 +1079,7 @@
                 <AssetModalImportNotices groups={groupedNotices} />
             {/if}
             <!-- Search Online -->
-            <div use:guideAnchor={'asset.search'} data-testid="asset-tour-search">
-                {#if !editMode && initialSearchBadges.length > 0}
-                    <!-- All three (title, badges, input) in one space-y-1.5 wrapper → uniform 6px gaps -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2 text-xs font-semibold text-lf-muted uppercase tracking-wider">
-                            <Search size={12} />
-                            <span>{$t('assets.modal.searchOnline')}</span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="flex items-center gap-1 text-xs text-lf-muted shrink-0">
-                                <Search size={11} class="opacity-60" />
-                                {$t('assets.modal.searchSuggestions')}:
-                            </span>
-                            {#each initialSearchBadges as badge, i}
-                                {@const color = getIndexColor(i, 200)}
-                                <!-- The suggestion's colour belongs to the data: a swatch beside the word, the button keeps its look (rule 13) -->
-                                {#snippet swatch()}
-                                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:{color.vivid}" aria-hidden="true"></span>
-                                {/snippet}
-                                <Button label={badge.label} size="xs" pill leading={swatch} data-testid="asset-modal-search-badge-{i}" onclick={() => (activeSearchQuery = badge.value)} />
-                            {/each}
-                        </div>
-                        {#key activeSearchQuery}
-                            <AssetSearchAutocomplete onselect={handleSearchSelect} initialQuery={activeSearchQuery} hideTitle={true} hints={searchHints} reportContext={searchReportContext} />
-                        {/key}
-                    </div>
-                {:else}
-                    {#key activeSearchQuery}
-                        <AssetSearchAutocomplete onselect={handleSearchSelect} initialQuery={editMode ? '' : activeSearchQuery} hints={searchHints} reportContext={searchReportContext} />
-                    {/key}
-                {/if}
-            </div>
+            <AssetModalSearch {editMode} badges={initialSearchBadges} bind:query={activeSearchQuery} hints={searchHints} reportContext={searchReportContext} onselect={handleSearchSelect} />
 
             <AssetModalDetails
                 bind:displayName
@@ -1298,39 +1113,12 @@
             <AssetModalProfileRow summary={assetProfile.profileSummary} onopen={assetProfile.openProfile} disabled={tourPreview} />
 
             <!-- More Info (collapsible — Identifiers) -->
-            <div class="border border-lf-subtle rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-lf-secondary bg-lf-panel hover:bg-lf-neutral transition-colors cursor-pointer select-none"
-                    role="button"
-                    tabindex="0"
-                    data-testid="asset-modal-more-info"
-                    data-expanded={moreInfoExpanded}
-                    onclick={() => {
-                        moreInfoExpanded = !moreInfoExpanded;
-                    }}
-                    onkeydown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            moreInfoExpanded = !moreInfoExpanded;
-                        }
-                    }}
-                >
-                    <div class="flex items-center gap-2">
-                        {#if moreInfoExpanded}
-                            <ChevronDown size={16} />
-                        {:else}
-                            <ChevronRight size={16} />
-                        {/if}
-                        <span>{$t('assets.modal.moreInfo')}</span>
-                    </div>
-                </div>
-
-                {#if moreInfoExpanded}
-                    <div class="px-4 py-3 space-y-4 border-t border-lf-subtle">
+            <div class="rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
+                <FoldPanel filled lazy title={$t('assets.modal.moreInfo')} toggleTestId="asset-modal-more-info" bind:open={moreInfoExpanded}>
+                    <div class="space-y-4">
                         <AssetModalIdentifiers bind:rows={identifierRows} {hasProvider} {askingProvider} onmanualedit={markManualField} onaskprovider={() => comparison.handleAskProviderSection('identifiers')} onbulkdelete={handleIdentifierBulkDelete} />
                     </div>
-                {/if}
+                </FoldPanel>
             </div>
 
             <AssetModalProvider

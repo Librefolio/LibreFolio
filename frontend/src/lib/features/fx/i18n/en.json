@@ -88,7 +88,8 @@
     "loadFailed": "Failed to load FX pairs",
     "docsHelp": {
       "list": "The currency pairs LibreFolio converts with: their latest rate, the central bank that publishes it, and the route used when no direct pair exists.",
-      "detail": "One pair over time: its chart, the signals you add to it, its measures, and the rates you can correct by hand."
+      "detail": "One pair over time: its chart, the signals you add to it, its measures, and the rates you can correct by hand.",
+      "measures": "Pick two days on the chart and read how much the rate, and the lines drawn with it, changed between them."
     },
     "rateDirection": "Direction"
   },

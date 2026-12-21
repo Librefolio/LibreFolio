@@ -106,5 +106,3 @@ export function createProfileAutoAsk(ask: (request: AutoAskRequest) => Promise<A
         },
     };
 }
-
-export type ProfileAutoAsk = ReturnType<typeof createProfileAutoAsk>;
