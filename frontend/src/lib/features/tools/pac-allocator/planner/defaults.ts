@@ -5,6 +5,8 @@
  * recommendation, and none is sent without appearing in the draft first.
  */
 
+import {localIso} from '$lib/utils/dateOnly';
+
 /** Lower is preferred (N13); negative priorities are rejected by the backend. */
 export const DEFAULT_ROUTE_PRIORITY = '0';
 export const DEFAULT_FUNDING_PRIORITY = '0';
@@ -23,7 +25,7 @@ export const DEFAULT_FEE = {
 
 /** Today in the local calendar, clamped to the UTC date: `as_of` may not pass the snapshot date (N26). */
 export function defaultAsOf(now: Date = new Date()): string {
-    const local = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+    const local = localIso(now);
     const utc = now.toISOString().slice(0, 10);
     return local < utc ? local : utc;
 }

@@ -272,6 +272,7 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `InfoBanner` | an inline notice inside the content (not a toast) | `ui/feedback/` |
 | `DataQualityBanner` | data-quality issues (`DataQualityIssue`), grouped (dashboard) or flat (detail pages) | `ui/feedback/` |
 | `LoadingSpinner` | a loading state | `ui/feedback/` |
+| `ProgressBar` | a progress bar: a value, or a moving segment while it is unknown (native `<progress>`) | `ui/feedback/` |
 | `DataTable` | every table: sort, filter, pin, selection, row menu, long press | `table/` |
 | `DataTableToolbar` | a table's selection bar and bulk actions | `table/` |
 | `PageToolbar` | a page's toolbar: filters, summary, actions, tabs, its responsive tiers (`showActionLabels`) | `ui/toolbar/` |
