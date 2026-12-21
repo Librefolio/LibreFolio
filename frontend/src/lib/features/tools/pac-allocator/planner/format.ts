@@ -26,6 +26,7 @@ import {defaultAsOf} from './defaults';
 import type {PlannerExactMoney, PlannerExactNumber, PlannerExactPrice, PlannerObjectiveUnit} from './types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
+import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 
 export type CurrencyDigits = (currencyCode: string) => number;
 
@@ -382,9 +383,7 @@ export function solverNumberCopyText(value: string | null | undefined, unit: Pla
 /** A calendar date (`YYYY-MM-DD`) in the interface locale (`uiLocale()`, M-18), with no timezone shift. Public. */
 export function formatPlannerDate(value: string | null | undefined, locale?: string | null): string {
     if (!value) return EMPTY;
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (!match) return value;
-    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString(locale ?? uiLocale(), {year: 'numeric', month: '2-digit', day: '2-digit'});
+    return formatNumericDay(value, locale ?? uiLocale());
 }
 
 /** When a fact was copied or entered. Public. */

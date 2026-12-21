@@ -77,6 +77,7 @@ import {formatDecimalForDisplay} from '../formatDecimal';
 import {NO_DECIMAL_CAP} from '../parseDecimalInput';
 import * as formatFixedModule from '../formatFixed';
 import {formatFixed} from '../formatFixed';
+import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 
 type UiLanguage = 'en' | 'it' | 'fr' | 'es';
 
@@ -704,5 +705,84 @@ describe('alignedFractionDigits / alignedMinFraction — the decimals of a colum
     it('an empty column, or one of missing or unreadable values, has no decimals to line up', () => {
         expect(mod.alignedFractionDigits([])).toBe(0);
         expect(mod.alignedFractionDigits([null, undefined, '', 'abc'])).toBe(0);
+    });
+});
+
+/**
+ * formatCompactNumber (FS-B9). The compact form of the interface language — «1.25K» in English, «2,5 Mln» in Italian —
+ * one function for the chart axes, the volume of a candle, the labels of a bar and the slider of a range filter:
+ *
+ *     formatCompactNumber(value, {fractionDigits, signed = false, masked = false, locale = uiLocale()})
+ *
+ *   - without `fractionDigits`, exact digits (D18: two ticks never share a label); with it, at most that many decimals;
+ *   - `signed` puts a `+` before a positive value, never before zero; `-0` is `0`;
+ *   - `masked` hides the number under privacy and keeps the sign outside the mask, the suffix inside it (D8: `•••K`
+ *     would still say the order of magnitude); off, or with privacy off, the plain text.
+ * The localized expectations are Intl's own compact output in this runtime (the suffixes are ICU data), each checked to
+ * differ from English. Read through the module namespace: absent, each case fails on its assertion and names it.
+ */
+describe('formatCompactNumber', () => {
+    const compact = (value: number, options?: Record<string, unknown>): string => {
+        const fn = (formatFixedModule as Record<string, unknown>).formatCompactNumber;
+        expect(typeof fn, 'formatCompactNumber is exported by formatFixed.ts').toBe('function');
+        return (fn as (value: number, options?: Record<string, unknown>) => string)(value, options);
+    };
+    const intlCompact = (value: number, locale: string, extra: Intl.NumberFormatOptions = {maximumSignificantDigits: 15}) => new Intl.NumberFormat(locale, {notation: 'compact', ...extra}).format(value);
+
+    afterEach(() => setPrivacyEnabled(false));
+
+    it.each([
+        [1250, '1.25K'],
+        [12345, '12.345K'],
+        [2_500_000, '2.5M'],
+        [-1250, '-1.25K'],
+        [2000, '2K'],
+        [999, '999'],
+        [0, '0'],
+        [-0, '0'],
+    ])('writes %s as %s in English, with exact digits', (value, text) => {
+        expect(compact(value, {locale: 'en-US'})).toBe(text);
+    });
+
+    it.each(['it-IT', 'fr-FR', 'es-ES'])('writes the compact form of %s, not English', (locale) => {
+        for (const value of [1500, 12345, 2_500_000, -1_234_567]) {
+            expect(compact(value, {locale})).toBe(intlCompact(value, locale));
+            expect(compact(value, {locale}), `${value} in ${locale}`).not.toBe(compact(value, {locale: 'en-US'}));
+        }
+    });
+
+    it('cuts at fractionDigits when given', () => {
+        expect(compact(12345, {locale: 'en-US', fractionDigits: 1})).toBe('12.3K');
+        expect(compact(1_234_567, {locale: 'en-US', fractionDigits: 2})).toBe('1.23M');
+        expect(compact(12345, {locale: 'it-IT', fractionDigits: 1})).toBe(intlCompact(12345, 'it-IT', {maximumFractionDigits: 1}));
+    });
+
+    it('signs a positive value when asked, never zero', () => {
+        expect(compact(1250, {locale: 'en-US', signed: true})).toBe('+1.25K');
+        expect(compact(-1250, {locale: 'en-US', signed: true})).toBe('-1.25K');
+        expect(compact(0, {locale: 'en-US', signed: true})).toBe('0');
+        expect(compact(-0, {locale: 'en-US', signed: true})).toBe('0');
+    });
+
+    it('masks only when asked and only under privacy: the sign outside, the suffix inside', () => {
+        expect(compact(-1250, {locale: 'en-US', masked: true})).toBe('-1.25K');
+        setPrivacyEnabled(true);
+        expect(compact(1250, {locale: 'en-US'})).toBe('1.25K');
+        expect([1250, -1250, 2_500_000].map((value) => compact(value, {locale: 'en-US', masked: true}))).toEqual(['•••', '-•••', '•••']);
+        expect(compact(1250, {locale: 'en-US', masked: true, signed: true})).toBe('+•••');
+        expect(compact(-2_500_000, {locale: 'it-IT', masked: true})).toBe('-•••');
+    });
+
+    it('writes the interface language without a locale', async () => {
+        currentLanguage.set('it');
+        await waitLocale('it');
+        try {
+            const values = [1500, 2_500_000];
+            expect(values.map((value) => compact(value))).toEqual(values.map((value) => compact(value, {locale: uiLocale()})));
+            expect(values.map((value) => compact(value))).not.toEqual(values.map((value) => compact(value, {locale: 'en-US'})));
+        } finally {
+            currentLanguage.set('en');
+            await waitLocale('en');
+        }
     });
 });

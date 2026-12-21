@@ -19,12 +19,13 @@
   the trigger, and moves to the trigger's right edge when it would cross the viewport's. With a
   `placement`, it is placed in viewport coordinates instead (`dropdownPlacement`): on the side with
   room, at least `minWidth` wide (and `readableWidth` from 640 px of viewport), inside the screen on a phone, and out
-  of any clipping container.
+  of any clipping container; a panel of another size gives its own room, margin and height bounds (`AssetEventPicker`).
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
-    import {dropdownPlacement} from './assetPicker';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
+    import {dropdownPlacement, type DropdownPlacementOptions} from './assetPicker';
 
     interface Props {
         open?: boolean;
@@ -35,7 +36,7 @@
         /** Classes of the root, which holds the trigger and the panel. */
         rootClass?: string;
         /** Viewport placement, as `SearchSelect` places its dropdown. Without it, the panel hangs under the trigger. */
-        placement?: {position: 'top' | 'bottom' | 'auto'; minWidth: number; readableWidth?: number};
+        placement?: DropdownPlacementOptions;
     }
 
     let {open = $bindable(false), trigger, children, panelClass = '', testId, rootClass = 'relative inline-flex', placement}: Props = $props();
@@ -66,9 +67,8 @@
 
     function place(): void {
         if (!placement || !root) return;
-        const anchor = root.getBoundingClientRect();
-        const where = dropdownPlacement({top: anchor.top, bottom: anchor.bottom, left: anchor.left, width: anchor.width}, {width: window.innerWidth, height: window.innerHeight}, placement);
-        const vertical = where.side === 'bottom' ? `top:${anchor.bottom + 4}px` : `bottom:${window.innerHeight - anchor.top + 4}px`;
+        const where = dropdownPlacement(root.getBoundingClientRect(), {width: window.innerWidth, height: window.innerHeight}, placement);
+        const vertical = where.side === 'bottom' ? `top:${where.top}px` : `bottom:${where.bottom}px`;
         fixedStyle = `position:fixed; ${vertical}; left:${where.left}px; width:${where.width}px; max-height:${where.maxHeight}px; z-index:9999;`;
     }
 
@@ -76,12 +76,7 @@
     $effect(() => {
         if (!open || !placement) return;
         place();
-        window.addEventListener('scroll', place, true);
-        window.addEventListener('resize', place);
-        return () => {
-            window.removeEventListener('scroll', place, true);
-            window.removeEventListener('resize', place);
-        };
+        return followViewport(place);
     });
 
     function handlePointerDown(event: PointerEvent): void {

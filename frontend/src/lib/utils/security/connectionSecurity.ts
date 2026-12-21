@@ -6,6 +6,8 @@
  * the browser's verdict or make it uncertain, never make it secure.
  */
 
+import {docsUrl} from '$lib/utils/docs/docsUrl';
+
 export type HostClass = 'loopback' | 'vpn' | 'lan' | 'public';
 export type ServerClientClass = HostClass | 'unknown';
 export type ConnectionLevel = 'secure' | 'local' | 'insecure';
@@ -136,6 +138,6 @@ export function assessConnection({protocol, hostname, server}: ConnectionInput):
 
 /** The connection-security page, in the user's documentation language. */
 export function connectionSecurityDocsUrl(lang: string): string {
-    const prefix = lang && lang !== 'en' ? `${lang}/` : '';
-    return `/mkdocs/${prefix}${CONNECTION_SECURITY_DOCS_PATH}`;
+    // The mount is written here for the guide's link check, which reads it from the source.
+    return docsUrl(`/mkdocs/${CONNECTION_SECURITY_DOCS_PATH}`, lang);
 }

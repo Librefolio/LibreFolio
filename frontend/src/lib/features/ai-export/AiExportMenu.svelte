@@ -6,7 +6,8 @@
 
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
+    import {followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {FIXED_DROPDOWN, UNMEASURED_PANEL} from '$lib/utils/layout/dropdownPosition';
 
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
 
@@ -168,7 +169,7 @@
 
     async function reposition() {
         await tick();
-        if (open) position = getFixedDropdownPosition(triggerEl ?? null, panelEl, align);
+        if (open && triggerEl) position = placeAgainst(triggerEl, panelEl, {...FIXED_DROPDOWN, align}, UNMEASURED_PANEL);
     }
 
     async function openMenu() {
@@ -371,9 +372,7 @@
     $effect(() => {
         if (!open) return;
 
-        const handleViewportChange = () => void reposition();
-        window.addEventListener('resize', handleViewportChange);
-        window.addEventListener('scroll', handleViewportChange, true);
+        const stopFollowing = followViewport(() => void reposition());
 
         const observer =
             typeof ResizeObserver !== 'undefined' && panelEl
@@ -384,8 +383,7 @@
         if (panelEl) observer?.observe(panelEl);
 
         return () => {
-            window.removeEventListener('resize', handleViewportChange);
-            window.removeEventListener('scroll', handleViewportChange, true);
+            stopFollowing();
             observer?.disconnect();
         };
     });

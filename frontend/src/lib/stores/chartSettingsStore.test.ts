@@ -1209,3 +1209,20 @@ describe('chartSettingsStore — the FX list opens on absolute rates (Y-40, FX)'
         expect([viewOf(getGlobalSettings('fx')), viewOf(getSettingsForPair('EUR-USD', 'fx'))]).toEqual(['percentage', 'percentage']);
     });
 });
+
+describe('chartSettingsStore — the key without a session user', () => {
+    it('reads and writes lf_anon_chartSettingsStore', () => {
+        freshUser();
+        backing.set('lf_anon_chartSettingsStore', JSON.stringify({version: 3, globalSettings: settings(), pairOverrides: [['EUR-USD', settings({gridLines: false})]]}));
+        transitionClientSession(null);
+
+        expect(getSettingsForPair('EUR-USD').gridLines).toBe(false);
+
+        setItem.mockClear();
+        setPairSettings('EUR-USD', settings({areaFill: false}));
+        flushWrite();
+
+        expect(setItem.mock.calls.map(([key]) => key)).toEqual(['lf_anon_chartSettingsStore']);
+        expect(JSON.parse(backing.get('lf_anon_chartSettingsStore')!)).toMatchObject({version: 3, pairOverrides: [['EUR-USD', {areaFill: false}]]});
+    });
+});

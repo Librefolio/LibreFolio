@@ -1,6 +1,6 @@
 <!--
   AssetCard — Card displaying an asset with mini chart and quick actions.
-  Layout: Header (icon + name + % toggle + type badge), Live Price row, Mini chart, Footer (settings + sync + refresh | delete).
+  Layout: Header (icon + name + % toggle + type badge), Live Price row, Mini chart, Footer (`EntityCardFooter`: settings + sync + refresh | merge + delete).
   Live price flashes green/red on value changes.
   Svelte 5 runes, dark mode.
   Used by: /assets list page (grid view)
@@ -8,7 +8,8 @@
 <script lang="ts">
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
-    import {CalendarSync, ChartLine, Merge, Percent, RefreshCw, RotateCw, Settings, Trash2} from 'lucide-svelte';
+    import {CalendarSync, ChartLine, Percent} from 'lucide-svelte';
+    import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import {compactPlotWidth, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import AssetIcon from './AssetIcon.svelte';
@@ -330,74 +331,21 @@
         </div>
     </div>
 
-    <!-- Footer: actions -->
-    <div class="px-4 py-2.5 flex items-center justify-between border-t border-lf-subtle">
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('chartSettings.title')}
-                icon={Settings}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                data-testid="asset-card-settings"
-                onclick={(e) => {
-                    stop(e);
-                    onsettings?.(asset);
-                }}
-            />
-            <!-- Off without a provider (the reason at the first tap: the click stops there, the card does not open); busy while it syncs. -->
-            <Button
-                label={$t('assetDetail.syncPrices')}
-                icon={RotateCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                reason={asset.provider_code ? undefined : $t('assetDetail.syncDisabledManual')}
-                reasonCode="no-provider"
-                busy={syncing}
-                data-testid="asset-card-sync-btn"
-                onclick={(e) => {
-                    stop(e);
-                    if (asset.provider_code) onsync?.(asset);
-                }}
-            />
-            <Button
-                label={$t('common.refresh')}
-                icon={RefreshCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                onclick={(e) => {
-                    stop(e);
-                    onrefresh?.(asset);
-                }}
-            />
-        </div>
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('assets.merge.action')}
-                icon={Merge}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                data-testid="asset-card-merge"
-                onclick={(e) => {
-                    stop(e);
-                    onmerge?.(asset);
-                }}
-            />
-            <Button
-                label={$t('common.delete')}
-                icon={Trash2}
-                display="icon"
-                variant="danger"
-                size="sm"
-                data-testid="asset-card-delete-btn"
-                onclick={(e) => {
-                    stop(e);
-                    ondelete?.(asset);
-                }}
-            />
-        </div>
-    </div>
+    <!-- Footer: actions. The sync is off without a provider and busy while it runs. -->
+    <EntityCardFooter
+        settings={{testId: 'asset-card-settings', onclick: () => onsettings?.(asset)}}
+        sync={{
+            label: $t('assetDetail.syncPrices'),
+            testId: 'asset-card-sync-btn',
+            reason: asset.provider_code ? undefined : $t('assetDetail.syncDisabledManual'),
+            reasonCode: 'no-provider',
+            busy: syncing,
+            onclick: () => {
+                if (asset.provider_code) onsync?.(asset);
+            },
+        }}
+        onrefresh={() => onrefresh?.(asset)}
+        merge={{label: $t('assets.merge.action'), testId: 'asset-card-merge', onclick: () => onmerge?.(asset)}}
+        remove={{label: $t('common.delete'), testId: 'asset-card-delete-btn', onclick: () => ondelete?.(asset)}}
+    />
 </div>

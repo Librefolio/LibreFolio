@@ -280,3 +280,30 @@ describe('AssetCard — the day the change is measured from (CF-2)', () => {
         expect(delta).not.toHaveAttribute('data-reference-date');
     });
 });
+
+describe('AssetCard — its footer', () => {
+    it('draws settings, sync, reload, merge and delete in this order; each hands the page the asset and never opens the detail', async () => {
+        const calls = {onsettings: vi.fn(), onsync: vi.fn(), onrefresh: vi.fn(), onmerge: vi.fn(), ondelete: vi.fn()};
+        const {card} = mount({primaryView: 'percentage', ...calls});
+        const footer = [...card.querySelectorAll('button')].filter((button) => button.dataset.testid !== 'asset-card-view-toggle');
+
+        expect(footer.map((button) => [button.dataset.testid, button.getAttribute('aria-label')])).toEqual([
+            ['asset-card-settings', get(t)('chartSettings.title')],
+            ['asset-card-sync-btn', get(t)('assetDetail.syncPrices')],
+            [undefined, get(t)('common.refresh')],
+            ['asset-card-merge', get(t)('assets.merge.action')],
+            ['asset-card-delete-btn', get(t)('common.delete')],
+        ]);
+
+        for (const button of footer) await fireEvent.click(button);
+
+        for (const [name, call] of Object.entries(calls)) expect(call.mock.calls, name).toEqual([[ASSET]]);
+        expect(navigation.goto).not.toHaveBeenCalled();
+    });
+
+    it('its Sync is busy while the asset syncs', () => {
+        const {card} = mount({primaryView: 'percentage', syncing: true});
+
+        expect(within(card).getByTestId('asset-card-sync-btn')).toHaveAttribute('aria-busy', 'true');
+    });
+});

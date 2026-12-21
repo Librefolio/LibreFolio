@@ -5,6 +5,7 @@
  */
 import {tick} from 'svelte';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {formatCompactNumber} from '$lib/utils/core/formatFixed';
 
 /**
  * Snap threshold: if the slider position is within this many units (out of 0–100) of an extreme, snap to the
@@ -32,9 +33,13 @@ export function linearSliderValue(pos: number, min: number, max: number, integer
     return Math.round(raw);
 }
 
-/** Format number for slider labels */
+/**
+ * A slider label, and the bounds a currency row of the filter shows. From a thousand on, the language's compact form
+ * (FS-B9, «12.345K», «1,2 Mln») of the whole value with every digit: no decimals, as before, and as on the axes (D18)
+ * two labels of a narrow range never read the same («1.01K», «1.02K»).
+ */
 export function formatSliderNumber(v: number): string {
-    if (Math.abs(v) >= 1000) return v.toLocaleString(uiLocale(), {maximumFractionDigits: 0});
+    if (Math.abs(v) >= 1000) return formatCompactNumber(Math.round(v));
     if (Math.abs(v) >= 1) return v.toLocaleString(uiLocale(), {maximumFractionDigits: 2});
     return v.toLocaleString(uiLocale(), {minimumSignificantDigits: 3, maximumSignificantDigits: 3});
 }

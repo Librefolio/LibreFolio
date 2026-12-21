@@ -1484,6 +1484,83 @@ describe('ImportWizardModal — 66 P1b: the names of the linked charges at the h
             expect(rowOrder(review)).toEqual([1, 2]);
         });
     });
+
+    // -----------------------------------------------------------------------
+    // E5: the walk through the steps and the protected close (pins: green before and after the split)
+    // -----------------------------------------------------------------------
+
+    const press = (testid: string) => fireEvent.click(screen.getByTestId(testid));
+    const stepTab = (id: string) => screen.getByTestId('import-wizard-stepper').querySelector<HTMLElement>(`[data-step-id="${id}"]`);
+    const barSteps = () => [...screen.getByTestId('import-wizard-stepper').querySelectorAll('[data-step-id]')].map((tab) => tab.getAttribute('data-step-id'));
+
+    /** Parse a file with one blocked row, settle it and land on the review: the longest walk without a report set. */
+    async function walkThroughFix(): Promise<ReturnType<typeof mount>> {
+        answerParse([buy()], [typeBlocker(0)]);
+        const mounted = await walkPastAnalysis();
+        fixStep().apply(0, {type: 'BUY'});
+        await continueFromFix();
+        return mounted;
+    }
+
+    it('E5: Back walks the visible steps one at a time, from the review to the upload', async () => {
+        await walkThroughFix();
+        for (const previous of ['fix', 'analyze', 'select', 'upload']) {
+            await press('import-wizard-back');
+            await waitFor(() => expect(currentStepId()).toBe(previous));
+        }
+    });
+
+    it('E5: a finished step is reachable from the bar, a later one is not, and the selection drops what was built after it', async () => {
+        await walkThroughFix();
+        expect(barSteps()).toEqual(['upload', 'select', 'analyze', 'fix', 'review']);
+
+        await fireEvent.click(stepTab('select') as HTMLElement);
+
+        await waitFor(() => expect(currentStepId()).toBe('select'));
+        expect(stepTab('fix'), 'the corrections of the old parse are gone').toBeNull();
+        await fireEvent.click(stepTab('review') as HTMLElement);
+        expect(currentStepId(), 'a later step is not reachable from the bar').toBe('select');
+    });
+
+    it('E5: with work in progress Close asks first; Cancel keeps the step, Discard closes once and resets', async () => {
+        answerParse([buy()]);
+        const {onClose} = await walkPastAnalysis();
+        await reviewSettled();
+
+        await press('import-wizard-close');
+        await fireEvent.click(await screen.findByTestId('confirm-modal-cancel'));
+        await waitFor(() => expect(screen.queryByTestId('confirm-modal-cancel')).toBeNull());
+        expect(currentStepId()).toBe('review');
+        expect(onClose).not.toHaveBeenCalled();
+
+        await press('import-wizard-close');
+        await fireEvent.click(await screen.findByTestId('confirm-modal-confirm'));
+
+        await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(currentStepId()).toBe('upload'));
+    });
+
+    it('E5: a parser notice is acknowledged before the wizard leaves the analysis', async () => {
+        answerParse([buy()]);
+        const answer = await vi.mocked(zodiosApi.parse_file_api_v1_brokers_import_files__file_id__parse_post).getMockImplementation()!({} as never, {} as never);
+        vi.mocked(zodiosApi.parse_file_api_v1_brokers_import_files__file_id__parse_post).mockResolvedValue({...(answer as object), warnings: [{severity: 'warning', code: 'e5_notice', message: 'e5 probe'}]} as never);
+        mount();
+        await waitFor(() => expect(screen.getByTestId('import-wizard-step1')).toHaveAttribute('data-busy', 'false'));
+        await press('import-wizard-next');
+        await waitFor(() => expect(screen.getByTestId('import-wizard-step2')).toHaveAttribute('data-busy', 'false'));
+        const checkbox = screen.getByTestId(`dt-row-checkbox-${FILE_ID}`);
+        if (checkbox.getAttribute('data-state') !== 'checked') await fireEvent.click(checkbox);
+        await waitFor(() => expect(screen.getByTestId('import-wizard-parse')).toBeEnabled());
+        await press('import-wizard-parse');
+        await waitFor(() => expect(screen.getByTestId('import-wizard-continue')).toBeEnabled());
+
+        await press('import-wizard-continue');
+        const confirm = await screen.findByTestId('import-wizard-warning-confirm');
+        expect(currentStepId(), 'nothing moves while the notice is unanswered').toBe('analyze');
+        await fireEvent.click(confirm);
+
+        await waitFor(() => expect(currentStepId()).toBe('review'));
+    });
 });
 
 // ---------------------------------------------------------------------------

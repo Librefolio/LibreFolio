@@ -1,14 +1,12 @@
 <script lang="ts">
-    import {tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import {onMount, tick} from 'svelte';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {_ as t} from '$lib/i18n';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom} from '$lib/components/charts/chartCoreHelpers';
     import {attachDataZoomSync, type DataZoomSyncHandle} from '$lib/components/charts/echartsDataZoomSync';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
     import {buildGridColors, buildTooltipTheme, setupTooltipAutoHide, tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {type BrokerLike} from '$lib/utils/broker/brokerColors';
@@ -16,7 +14,6 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {lotNameLabel, resolveBrokerName, type LotTranslate} from './lotChartShared';
     import {applySharedZoomWindow as sharedApplyZoomWindow} from './lotGanttChartHelpers';
     import {
@@ -45,7 +42,6 @@
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     interface Props {
@@ -107,46 +103,79 @@
     let lanesScrollEl: HTMLDivElement | undefined = $state(undefined);
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
     let axisContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | undefined = undefined;
-    let axisInstance: echarts.ECharts | undefined = undefined;
-    // Up only while axisInstance holds a full option (the LineChart guard). init() and clear() leave a model
+    // Up only while the axis chart holds a full option (the LineChart guard). init() and clear() leave a model
     // without a grid, and the lazy x-axis patch merged into it throws on `axisBuilder` in ECharts' next frame.
     // Only the sticky axis is patched on resize, so the lanes instance needs no flag.
     let axisOptionSet = false;
     let responsiveXAxisCompact = false;
-    const resizeWatcher = createResizeWatcher(() => {
-        syncAxisViewport();
-        chartInstance?.resize();
+    /**
+     * Two charts (FS-C4): the lanes, and the sticky time axis above them. Each has its host; the lanes' host also redraws
+     * both on a theme or a colour change. The axis publishes its own `data-chart-ready` (`lot-gantt-axis`).
+     */
+    const host = createEChartHost({
+        name: 'lot-gantt',
+        setup: (chart, element) => {
+            const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            dataZoomSyncHandle = attachDataZoomSync(chart, (start, end) => onZoomChange?.(start, end));
+            chart.on('click', (params: any) => {
+                const lotId = params.info?.lotId;
+                if (typeof lotId === 'number') toggleLotSelection(lotId);
+            });
+            chart.on('dblclick', (params: any) => {
+                const lotId = params.info?.lotId;
+                if (typeof lotId === 'number') handleLaneDoubleClick(lotId);
+            });
+            chart.on('rendered', refreshOverlayRects);
+            return () => {
+                tooltipCleanup();
+                touchPan.dispose();
+                dataZoomSyncHandle?.dispose();
+                dataZoomSyncHandle = null;
+            };
+        },
+        onResize: (chart) => {
+            syncAxisViewport();
+            chart.resize();
+        },
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
     });
-    const axisResizeWatcher = createResizeWatcher(() => {
-        axisInstance?.resize();
-        if (axisInstance) {
+    const axisHost = createEChartHost({
+        name: 'lot-gantt-axis',
+        setup: (chart, element) => {
+            axisOptionSet = false;
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            axisDataZoomSyncHandle = attachDataZoomSync(chart, (start, end) => onZoomChange?.(start, end));
+            return () => {
+                axisOptionSet = false;
+                touchPan.dispose();
+                axisDataZoomSyncHandle?.dispose();
+                axisDataZoomSyncHandle = null;
+            };
+        },
+        onResize: (axis) => {
+            axis.resize();
             const policy = buildLotXAxisPolicy();
             const wasCompact = responsiveXAxisCompact;
             responsiveXAxisCompact = policy.compact;
             if (policy.axisLabel) {
-                if (axisOptionSet) axisInstance.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
+                if (axisOptionSet) axis.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
             } else if (wasCompact) {
-                if (axisOptionSet) axisInstance.setOption(buildAxisOption(isDark), true);
+                if (axisOptionSet) axis.setOption(buildAxisOption(isDark), true);
             }
-        }
+        },
     });
-    let darkModeObserver: MutationObserver | null = null;
-    let tooltipCleanup: (() => void) | null = null;
     let activeTooltipDataIndex: number | null = null;
     /** The series the active tooltip belongs to: a segment's or a marker point's. */
     let activeTooltipSeries: '__segments' | '__event-markers' = '__segments';
     let lastPointerViewPos: [number, number] | null = null;
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
     let dataZoomSyncHandle: DataZoomSyncHandle | null = null;
-    let axisDataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
     let axisDataZoomSyncHandle: DataZoomSyncHandle | null = null;
-    let isDark = $state(false);
-    /** Bumped by the Designer Lab's colour edits (C4): the chart's roles are read again at the next draw. */
-    let chartColorsRevision = $state(0);
-    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour changes. */
+    const isDark = $derived(host.dark);
+    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour (C4) changes. */
     let neutrals = $derived.by(() => {
-        void chartColorsRevision;
+        void host.colorsRevision;
         return chartNeutrals(isDark, chartContainer);
     });
     let overlayRects = $state<OverlayRect[]>([]);
@@ -158,11 +187,6 @@
     let pulseNonce = 0;
     let lastSelectionToggleAt = 0;
     let lastSelectionToggleLotId: number | null = null;
-
-    function syncTheme() {
-        if (typeof document === 'undefined') return;
-        isDark = isDarkTheme();
-    }
 
     /** The translator of the moment, for the modules: ECharts calls some of them outside any Svelte effect. */
     const translate: LotTranslate = (key, options) => $t(key, options);
@@ -448,14 +472,9 @@
         return buildLotTimeAxisPolicy({width: axisContainer?.clientWidth ?? chartContainer?.clientWidth ?? 0, range, horizontalPadding: GRID_LEFT_PX + GRID_RIGHT_PX});
     }
 
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-        axisResizeWatcher.observe(axisContainer);
-    }
-
     function refreshOverlayRects() {
-        overlayRects = computeOverlayRects(chartInstance, axisRangeMs, segmentSeriesData);
-        markerOverlayRects = computeMarkerOverlayRects(chartInstance, axisRangeMs, eventMarkerData, (meta) => markerTooltipBlocks(meta, tooltipView()).map((block) => block.title));
+        overlayRects = computeOverlayRects(host.chart ?? undefined, axisRangeMs, segmentSeriesData);
+        markerOverlayRects = computeMarkerOverlayRects(host.chart ?? undefined, axisRangeMs, eventMarkerData, (meta) => markerTooltipBlocks(meta, tooltipView()).map((block) => block.title));
     }
 
     function syncAxisViewport() {
@@ -476,7 +495,7 @@
     }
 
     function seriesIndexByName(name: '__segments' | '__event-markers'): number | null {
-        const series = (chartInstance?.getOption() as {series?: Array<{name?: string}>} | undefined)?.series;
+        const series = (host.chart?.getOption() as {series?: Array<{name?: string}>} | undefined)?.series;
         if (!series) return null;
         const index = series.findIndex((entry) => entry?.name === name);
         return index >= 0 ? index : null;
@@ -511,7 +530,7 @@
         }
         activeTooltipDataIndex = rect.dataIndex;
         activeTooltipSeries = '__segments';
-        chartInstance?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: rect.dataIndex});
+        host.chart?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: rect.dataIndex});
     }
 
     /** A marker point's hover, focus or tap -> the native tooltip of its first datum, which lists every event of the
@@ -527,13 +546,13 @@
         }
         activeTooltipDataIndex = rect.dataIndex;
         activeTooltipSeries = '__event-markers';
-        chartInstance?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: rect.dataIndex});
+        host.chart?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: rect.dataIndex});
     }
 
     function hideSegmentTooltip() {
         activeTooltipDataIndex = null;
         lastPointerViewPos = null;
-        chartInstance?.dispatchAction({type: 'hideTip'});
+        host.chart?.dispatchAction({type: 'hideTip'});
     }
 
     /** Re-assert the currently hovered/tapped segment's tooltip after a selection re-render.
@@ -544,88 +563,53 @@
         if (activeTooltipDataIndex == null) return;
         const seriesIndex = seriesIndexByName(activeTooltipSeries);
         if (seriesIndex == null) return;
-        chartInstance?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: activeTooltipDataIndex});
+        host.chart?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: activeTooltipDataIndex});
     }
 
     function renderChart() {
         if (!chartContainer) {
-            chartInstance?.clear();
-            axisInstance?.clear();
+            host.chart?.clear();
+            axisHost.chart?.clear();
             axisOptionSet = false;
             overlayRects = [];
             markerOverlayRects = [];
             return;
         }
+        // The axis row may leave the page on its own: its chart goes with it.
+        if (!axisContainer) axisHost.dispose();
 
-        syncTheme();
-
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            tooltipCleanup?.();
-            resizeWatcher.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            dataZoomSyncHandle?.dispose();
-            dataZoomSyncHandle = null;
-            chartInstance.dispose();
-            chartInstance = undefined;
-        }
-        if (axisInstance && (!axisContainer || axisInstance.getDom() !== axisContainer)) {
-            axisResizeWatcher.disconnect();
-            axisDataZoomTouchPanHandle?.dispose();
-            axisDataZoomTouchPanHandle = null;
-            axisDataZoomSyncHandle?.dispose();
-            axisDataZoomSyncHandle = null;
-            axisInstance.dispose();
-            axisInstance = undefined;
-            axisOptionSet = false;
-        }
-
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'lot-gantt');
-            tooltipCleanup?.();
-            tooltipCleanup = setupTooltipAutoHide(chartContainer, () => chartInstance);
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
-            dataZoomSyncHandle = attachDataZoomSync(chartInstance, (start, end) => onZoomChange?.(start, end));
-            chartInstance.on('click', (params: any) => {
-                const lotId = params.info?.lotId;
-                if (typeof lotId === 'number') toggleLotSelection(lotId);
-            });
-            chartInstance.on('dblclick', (params: any) => {
-                const lotId = params.info?.lotId;
-                if (typeof lotId === 'number') handleLaneDoubleClick(lotId);
-            });
-            chartInstance.on('rendered', refreshOverlayRects);
-        }
-        if (axisContainer && !axisInstance) {
-            axisInstance = echarts.init(axisContainer, CHART_INIT_THEME, chartInitOptions(axisContainer));
-            axisOptionSet = false;
-            axisDataZoomTouchPanHandle = attachDataZoomTouchPan(axisInstance, axisContainer);
-            axisDataZoomSyncHandle = attachDataZoomSync(axisInstance, (start, end) => onZoomChange?.(start, end));
-        }
-        setupResizeObserver();
-
-        if (!chartHasData) {
-            chartInstance.clear();
-            axisInstance?.clear();
-            axisOptionSet = false;
-            overlayRects = [];
-            markerOverlayRects = [];
-            return;
-        }
-
-        syncAxisViewport();
-        chartInstance.setOption(buildOption(isDark), CHART_SET_OPTION_OPTS);
-        if (axisInstance) {
-            axisInstance.setOption(buildAxisOption(isDark), CHART_SET_OPTION_OPTS);
+        // `false` when there is nothing to draw: each host keeps its stability pass for the first real drawing.
+        host.draw(chartContainer, (chart) => {
+            if (!chartHasData) {
+                chart.clear();
+                return false;
+            }
+            syncAxisViewport();
+            chart.setOption(buildOption(isDark), CHART_SET_OPTION_OPTS);
+            return true;
+        });
+        axisHost.draw(axisContainer, (axis) => {
+            if (!chartHasData) {
+                axis.clear();
+                axisOptionSet = false;
+                return false;
+            }
+            axis.setOption(buildAxisOption(isDark), CHART_SET_OPTION_OPTS);
             axisOptionSet = true;
+            return true;
+        });
+        if (!chartHasData) {
+            overlayRects = [];
+            markerOverlayRects = [];
+            return;
         }
-        chartInstance.resize();
-        axisInstance?.resize();
+        host.chart?.resize();
+        axisHost.chart?.resize();
         refreshOverlayRects();
     }
 
     function refreshSelectionRendering() {
+        const chartInstance = host.chart;
         if (!chartInstance || !chartHasData) return;
         chartInstance.setOption(
             {
@@ -644,38 +628,8 @@
         reassertActiveTooltip();
     }
 
-    $effect(() => {
-        if (typeof document === 'undefined') return;
-        syncTheme();
-        darkModeObserver = onThemeClassChange(() => {
-            syncTheme();
-            renderChart();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-            renderChart();
-        });
-
-        return () => {
-            tooltipCleanup?.();
-            darkModeObserver?.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            axisResizeWatcher.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            dataZoomSyncHandle?.dispose();
-            dataZoomSyncHandle = null;
-            axisDataZoomTouchPanHandle?.dispose();
-            axisDataZoomTouchPanHandle = null;
-            axisDataZoomSyncHandle?.dispose();
-            axisDataZoomSyncHandle = null;
-            chartInstance?.dispose();
-            chartInstance = undefined;
-            axisInstance?.dispose();
-            axisInstance = undefined;
-            if (pulseTimeoutId != null) clearTimeout(pulseTimeoutId);
-        };
+    onMount(() => () => {
+        if (pulseTimeoutId != null) clearTimeout(pulseTimeoutId);
     });
 
     $effect(() => {
@@ -696,7 +650,7 @@
         void segmentSeriesData;
         void eventMarkerData;
         void pulseState;
-        if (!chartInstance || !chartHasData) return;
+        if (!host.chart || !chartHasData) return;
         tick().then(refreshSelectionRendering);
     });
 

@@ -106,6 +106,7 @@ list of declared files: adding an exception means extending that list on purpose
 | The split of an imported row into a trade and its charges | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` | the trade leg, the row's amount less the charges the user types, so the legs add back up to the row |
 | The weights of a distribution while typed (countries, sectors) | `frontend/src/lib/utils/core/distributionWeights.ts` | a typed percentage as its share, to four decimals, the total of the percentages and the check that they make 100 % |
 | The charts' change from a base | `frontend/src/lib/utils/core/changePct.ts` | `(value − base) ÷ base` of the series on screen, in percent; no value on a zero base |
+| The charts' flows by bucket | `frontend/src/lib/components/charts/timeSeriesAggregation.ts` | `aggregateSumSeries`: the income, costs and deposits of the days a chart groups into a week, a month or a year, summed at the resolution the user's zoom and the chart's width choose (DEC-4 of release 1.5); the days and their amounts are the backend's |
 
 ??? info "Details of the exceptions"
 

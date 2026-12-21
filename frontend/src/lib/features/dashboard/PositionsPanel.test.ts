@@ -70,6 +70,15 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
+// The signed-in user, as `utils/storage` reads it: nobody unless a case signs one in.
+const session = vi.hoisted(() => ({currentUser: null as null | {set: (user: {id: number} | null) => void}}));
+vi.mock('$lib/stores/app/auth', async (importOriginal) => {
+    const {writable} = await import('svelte/store');
+    const currentUser = writable<{id: number} | null>(null);
+    session.currentUser = currentUser;
+    return {...(await importOriginal<typeof import('$lib/stores/app/auth')>()), currentUser};
+});
+
 vi.mock('$lib/api', () => ({
     zodiosApi: new Proxy(
         {},
@@ -92,6 +101,7 @@ vi.stubGlobal('localStorage', {
 
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {getUserStorageKey} from '$lib/utils/storage';
+import {transitionClientSession} from '$lib/stores/app/clientSession';
 import type {ComponentProps} from 'svelte';
 import PositionsPanel from './PositionsPanel.svelte';
 import {makePositionKey} from './positionKey';
@@ -226,6 +236,7 @@ afterAll(() => {
 beforeEach(() => {
     storage.clear();
     chartInstances.length = 0;
+    session.currentUser?.set(null);
 });
 
 // =============================================================================
@@ -970,5 +981,75 @@ describe('PositionsPanel — the performance table points at its chart', () => {
         await waitFor(() => expect(litLine()).toBe('22-1'));
         await fireEvent.pointerOver(cell('11-1'), {pointerType: 'mouse'});
         await waitFor(() => expect(litLine()).toBeNull());
+    });
+});
+
+// =============================================================================
+// The two view choices on disk: literal keys and raw strings
+// =============================================================================
+
+describe('PositionsPanel — the view choices on disk', () => {
+    const SEMANTIC = 'lf_7_dashboard-positions-semantic';
+    const VISUAL = 'lf_7_dashboard-positions-visual';
+
+    /** currentUser is 7; the client session says 99, so a key built from the wrong one shows. */
+    function signIn(): void {
+        transitionClientSession(99);
+        session.currentUser?.set({id: 7});
+    }
+
+    const pressed = (testId: string) => waitFor(() => expect(screen.getByTestId(testId)).toHaveAttribute('aria-pressed', 'true'));
+    const viewKeys = () => [...storage.keys()].filter((key) => /dashboard-positions-(semantic|visual)$/.test(key)).sort();
+
+    it('writes the defaults as raw strings under lf_anon_ when nobody is signed in', async () => {
+        await mountPanel();
+        await waitFor(() => expect(storage.get('lf_anon_dashboard-positions-semantic')).toBe('holdings'));
+        expect(storage.get('lf_anon_dashboard-positions-visual')).toBe('table');
+        expect(viewKeys()).toEqual(['lf_anon_dashboard-positions-semantic', 'lf_anon_dashboard-positions-visual']);
+    });
+
+    it('reads a stored choice under the currentUser’s id, not the client session’s', async () => {
+        signIn();
+        storage.set(SEMANTIC, 'performance');
+        storage.set(VISUAL, 'map');
+        render(PositionsPanel, {props: panelProps({contribution: CONTRIBUTION()})});
+
+        await pressed('positions-toggle-performance');
+        await pressed('positions-toggle-map');
+        expect(viewKeys()).toEqual([SEMANTIC, VISUAL]);
+    });
+
+    it('writes a new choice as a raw string under the currentUser’s id', async () => {
+        signIn();
+        await mountPanel({contribution: CONTRIBUTION()});
+
+        await fireEvent.click(screen.getByTestId('positions-toggle-map'));
+        await waitFor(() => expect(storage.get(VISUAL)).toBe('map'));
+        await fireEvent.click(screen.getByTestId('positions-toggle-performance'));
+        await waitFor(() => expect(storage.get(SEMANTIC)).toBe('performance'));
+        expect(viewKeys()).toEqual([SEMANTIC, VISUAL]);
+    });
+
+    it.each([
+        ['contribution', 'performance'],
+        ['exposure', 'holdings'],
+    ])('remaps the legacy semantic value %s to %s, and stores the new word', async (legacy, current) => {
+        signIn();
+        storage.set(SEMANTIC, legacy);
+        render(PositionsPanel, {props: panelProps({contribution: CONTRIBUTION()})});
+
+        await pressed(`positions-toggle-${current}`);
+        await waitFor(() => expect(storage.get(SEMANTIC)).toBe(current));
+    });
+
+    it('keeps the chart view under lf_<currentUser>_dashboard-positions-chart-view', async () => {
+        signIn();
+        storage.set('lf_7_dashboard-positions-chart-view', 'absolute');
+        await mountPanel();
+
+        await waitFor(() => expect(chartRoot()).toHaveAttribute('data-view', 'absolute'));
+        await fireEvent.click(screen.getByTestId('positions-chart-view-percentage'));
+        await waitFor(() => expect(storage.get('lf_7_dashboard-positions-chart-view')).toBe('percentage'));
+        expect([...storage.keys()].filter((key) => key.endsWith('dashboard-positions-chart-view'))).toEqual(['lf_7_dashboard-positions-chart-view']);
     });
 });

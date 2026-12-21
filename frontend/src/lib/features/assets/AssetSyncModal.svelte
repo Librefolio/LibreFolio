@@ -6,17 +6,14 @@
 -->
 <script lang="ts">
     import {untrack} from 'svelte';
-    import {zodiosApi} from '$lib/api';
     import SyncModalBase from '$lib/components/ui/modals/SyncModalBase.svelte';
     import SyncResultRow from '$lib/components/ui/modals/SyncResultRow.svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import SyncProviderBadge from '$lib/components/ui/modals/SyncProviderBadge.svelte';
     import {_ as t} from '$lib/i18n';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {writeExportToClipboard} from '$lib/utils/clipboard';
     import type {SyncRequestOptions, SyncResult, SyncSection} from '$lib/utils/sync/syncHelpers';
-    import {DEFAULT_PROVIDER_COLOR, ensureAssetProvidersCached, getAssetProviderIconUrl, PROVIDER_COLORS} from '$lib/utils/providerHelpers';
-    import {clearTimer} from '$lib/utils/core/clearTimer';
+    import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
     import {loadStoredPriceCounts, type StoredPriceCount} from '$lib/utils/sync/storedPriceCounts';
+    import {requestAssetSync, storedPriceWarning} from '$lib/utils/sync/syncRequests';
 
     import ProfileBulkRefreshSection from './profile/ProfileBulkRefreshSection.svelte';
     import {createProfileBulkRefresh} from './profile/profileBulkRefresh.svelte';
@@ -43,7 +40,6 @@
     let {open = $bindable(), dateStart, dateEnd, assets, profileAssets, onsynced, onclose}: Props = $props();
 
     let syncModalBase: SyncModalBase | undefined = $state(undefined);
-    let longPressTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Build a lookup for quick name/icon resolution from asset id
     let assetMap = $derived(new Map(assets.map((a) => [a.id.toString(), a])));
@@ -70,43 +66,8 @@
         });
     });
 
-    async function doSyncFn(targetIds: string[], options: SyncRequestOptions): Promise<SyncResult[]> {
-        const items = targetIds.map((id) => ({
-            asset_id: parseInt(id),
-            date_range: {start: dateStart, end: dateEnd},
-        }));
-        const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post(items, {timeout: options.timeoutMs});
-        const r = response as any;
-        return (r.results ?? []).map(
-            (ar: any) =>
-                ({
-                    id: ar.asset_id.toString(),
-                    status: ar.status,
-                    points_fetched: ar.points_fetched ?? 0,
-                    points_changed: ar.points_changed ?? 0,
-                    provider_used: ar.provider_used,
-                    message: ar.message,
-                    errors: ar.errors ?? [],
-                    elapsed_ms: ar.elapsed_ms,
-                    inserted_count: ar.inserted_count,
-                    updated_count: ar.updated_count,
-                    events_fetched: ar.events_fetched,
-                    events_changed: ar.events_changed,
-                    history_starts: ar.history_starts,
-                }) satisfies SyncResult,
-        );
-    }
-
-    async function copyErrorToClipboard(text: string) {
-        await writeExportToClipboard(text, toasts, $t('common.copiedToClipboard'), (count) => $t('common.clipboardSizeK', {values: {count}}));
-    }
-
-    function handleTouchStart(text: string) {
-        longPressTimer = setTimeout(() => copyErrorToClipboard(text), 500);
-    }
-
-    function handleTouchEnd() {
-        longPressTimer = clearTimer(longPressTimer);
+    function doSyncFn(targetIds: string[], options: SyncRequestOptions): Promise<SyncResult[]> {
+        return requestAssetSync(targetIds, {start: dateStart, end: dateEnd}, options);
     }
 
     let targetIds = $derived(assets.filter((a) => !!a.provider_code).map((a) => a.id.toString()));
@@ -141,8 +102,7 @@
             targetIds,
             resultRow,
             countLabel: $t('assets.sync.assetsCount') ?? 'assets',
-            existingIds: [...stored].filter(([, count]) => count.stored > 0).map(([id]) => String(id)),
-            manualCount: [...stored.values()].reduce((sum, count) => sum + count.manual, 0),
+            ...storedPriceWarning(stored),
         },
     ]);
 </script>
@@ -181,12 +141,5 @@
 {/snippet}
 
 {#snippet provider(code: string)}
-    {@const iconUrl = getAssetProviderIconUrl(code)}
-    <span class="inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-medium rounded {PROVIDER_COLORS[code] ?? DEFAULT_PROVIDER_COLOR}" title={code}>
-        {#if iconUrl}
-            <img src={iconUrl} alt={code} class="w-3.5 h-3.5 rounded-sm object-contain" />
-        {:else}
-            {code}
-        {/if}
-    </span>
+    <SyncProviderBadge {code} iconUrl={getAssetProviderIconUrl(code)} />
 {/snippet}

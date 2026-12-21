@@ -8,7 +8,22 @@
  */
 import {describe, expect, it} from 'vitest';
 import {ASSET_TYPES} from '$lib/utils/assetTypes';
-import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, QUOTE_BASE_TYPE_DEFAULTS, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, type QuoteBaseSource, computeHasProvider, computeProviderDirty, groupImportNotices} from './assetFormState';
+import {
+    isQuoteBaseQuantityInvalid,
+    quoteBaseQuantityErrorKey,
+    QUOTE_BASE_TYPE_DEFAULTS,
+    defaultQuoteBaseQuantity,
+    proposeQuoteBase,
+    quoteBaseNote,
+    type QuoteBaseSource,
+    computeHasProvider,
+    computeProviderDirty,
+    groupImportNotices,
+    blankFormValues,
+    storedFormValues,
+    prefillFormValues,
+    type AssetFormSource,
+} from './assetFormState';
 
 describe('isQuoteBaseQuantityInvalid', () => {
     it('accepts a positive integer', () => {
@@ -224,5 +239,131 @@ describe('groupImportNotices — the reason code', () => {
 
     it('treats an empty code as no code', () => {
         expect(groupImportNotices([{kind: 'k', reason: 'r', reason_code: ''}])[0].reasons).toEqual([{reason: 'r', code: null}]);
+    });
+});
+
+// =========================================================================
+// The values the form opens with: blank, a stored asset, an import's prefill.
+// =========================================================================
+
+/** An identifier row without its id, which is random. */
+const typeAndValue = ({type, value}: {type: string; value: string}) => ({type, value});
+
+const STORED: AssetFormSource = {display_name: 'Synthetic Atlas', currency: 'USD', asset_type: 'ETF'};
+
+describe('blankFormValues', () => {
+    it('is an empty active STOCK quoted per unit, in the currency given, with no provider and none removed', () => {
+        expect(blankFormValues('CHF')).toEqual({
+            displayName: '',
+            currency: 'CHF',
+            assetType: 'STOCK',
+            iconUrl: null,
+            quoteBaseQuantity: 1,
+            active: true,
+            isBenchmark: false,
+            identifierRows: [],
+            providerCode: '',
+            providerIdentifier: '',
+            providerIdentifierType: 'TICKER',
+            providerParams: null,
+            providerUserUrl: '',
+            providerNoProvider: false,
+        });
+    });
+});
+
+describe('storedFormValues', () => {
+    it.each<{label: string; quoteBase: number | null | undefined}>([
+        {label: 'missing', quoteBase: undefined},
+        {label: 'null', quoteBase: null},
+        {label: 'zero', quoteBase: 0},
+        {label: 'negative', quoteBase: -100},
+    ])('reads a $label quote base as 1, a BOND’s too', ({quoteBase}) => {
+        expect(storedFormValues({...STORED, asset_type: 'BOND', quote_base_quantity: quoteBase}).quoteBaseQuantity).toBe(1);
+    });
+
+    it('keeps a positive quote base', () => {
+        expect(storedFormValues({...STORED, quote_base_quantity: 100}).quoteBaseQuantity).toBe(100);
+    });
+
+    it.each<{label: string; code: string | null | undefined}>([
+        {label: 'missing', code: undefined},
+        {label: 'null', code: null},
+        {label: 'empty', code: ''},
+    ])('marks a $label provider code as «no provider»', ({code}) => {
+        expect(storedFormValues({...STORED, provider_code: code})).toMatchObject({providerNoProvider: true, providerCode: '', providerIdentifier: '', providerIdentifierType: 'TICKER', providerParams: null, providerUserUrl: ''});
+    });
+
+    it('carries the stored provider, flags and identifiers into the form', () => {
+        const values = storedFormValues({
+            ...STORED,
+            active: false,
+            is_benchmark: true,
+            identifier_isin: 'XS0000000001',
+            provider_code: 'synthetic_atlas',
+            provider_identifier: 'SYN-ATLAS',
+            provider_identifier_type: 'ISIN',
+            provider_params: {note: 'n'},
+            provider_user_url: 'https://example.test/atlas',
+        });
+
+        expect(values).toMatchObject({
+            displayName: 'Synthetic Atlas',
+            currency: 'USD',
+            assetType: 'ETF',
+            active: false,
+            isBenchmark: true,
+            providerNoProvider: false,
+            providerCode: 'synthetic_atlas',
+            providerIdentifier: 'SYN-ATLAS',
+            providerIdentifierType: 'ISIN',
+            providerParams: {note: 'n'},
+            providerUserUrl: 'https://example.test/atlas',
+        });
+        expect(values.identifierRows.map(typeAndValue)).toEqual([{type: 'ISIN', value: 'XS0000000001'}]);
+    });
+});
+
+describe('prefillFormValues', () => {
+    // Not the blank form's defaults, so «kept» is seen.
+    const blank = {currency: 'CHF', assetType: 'ETF'};
+
+    it.each<{label: string; data: Partial<AssetFormSource>; name: string}>([
+        {label: 'the name, trimmed', data: {display_name: '  Synthetic Atlas  ', identifier_isin: 'XS0000000001'}, name: 'Synthetic Atlas'},
+        {label: 'the ISIN without a name', data: {identifier_isin: ' XS0000000001 ', identifier_ticker: 'SYNA'}, name: 'XS0000000001'},
+        {label: 'the ISIN when the name is only spaces', data: {display_name: '   ', identifier_isin: 'XS0000000001'}, name: 'XS0000000001'},
+        {label: 'the ticker without a name or an ISIN', data: {identifier_ticker: ' SYNA '}, name: 'SYNA'},
+        {label: 'nothing when the import has none of the three', data: {}, name: ''},
+    ])('names the asset from $label', ({data, name}) => {
+        expect(prefillFormValues(data, blank).displayName).toBe(name);
+    });
+
+    it('keeps the blank form’s currency and type when the import lacks them', () => {
+        expect(prefillFormValues({currency: '', asset_type: ''}, blank)).toMatchObject({currency: 'CHF', assetType: 'ETF', quoteBaseQuantity: 1});
+        expect(prefillFormValues({}, blank)).toMatchObject({currency: 'CHF', assetType: 'ETF'});
+    });
+
+    it('takes the currency and type the import gives, and a BOND is quoted per 100 by default', () => {
+        expect(prefillFormValues({currency: 'USD', asset_type: 'BOND'}, blank)).toMatchObject({currency: 'USD', assetType: 'BOND', quoteBaseQuantity: 100});
+        expect(prefillFormValues({asset_type: 'BOND', quote_base_quantity: 0}, blank).quoteBaseQuantity).toBe(100);
+    });
+
+    it('keeps a quote base the import gives, even 1 for a BOND', () => {
+        expect(prefillFormValues({asset_type: 'BOND', quote_base_quantity: 1}, blank).quoteBaseQuantity).toBe(1);
+        expect(prefillFormValues({asset_type: 'STOCK', quote_base_quantity: 1000}, blank).quoteBaseQuantity).toBe(1000);
+    });
+
+    it('turns the import’s identifiers into rows as written, and lists them trimmed and upper-cased', () => {
+        const prefill = prefillFormValues({identifier_isin: 'xs0000000001', identifier_ticker: ' syna ', identifier_other: ['soft-code', '   ']}, blank);
+
+        expect(prefill.identifierRows.map(typeAndValue)).toEqual(
+            expect.arrayContaining([
+                {type: 'ISIN', value: 'xs0000000001'},
+                {type: 'TICKER', value: ' syna '},
+                {type: 'OTHER', value: 'soft-code'},
+            ]),
+        );
+        expect(prefill.identifierRows).toHaveLength(3);
+        expect(prefill.prefilledIdentifiers).toEqual(new Set(['XS0000000001', 'SYNA', 'SOFT-CODE']));
     });
 });

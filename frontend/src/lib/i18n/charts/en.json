@@ -205,7 +205,8 @@
     },
     "days": "{days}d",
     "expand": "Expand",
-    "collapse": "Collapse"
+    "collapse": "Collapse",
+    "addNoPoints": "Nothing to measure: the chart needs at least two points"
   },
   "signals": {
     "groups": {

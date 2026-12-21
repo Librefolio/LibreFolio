@@ -44,7 +44,7 @@ export interface BadgeCell {
 export interface DateCell {
     type: 'date';
     value: Date | string;
-    format?: 'date' | 'datetime' | 'time' | 'relative';
+    format?: 'date' | 'datetime' | 'time';
 }
 
 /**

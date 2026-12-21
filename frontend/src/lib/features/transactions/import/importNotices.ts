@@ -9,6 +9,8 @@
  */
 import type {CustomCell} from '$lib/components/table/types';
 import NoticeCounts from '$lib/features/transactions/import/NoticeCounts.svelte';
+import type {BrimNotice} from '$lib/types/files';
+import type {ParsedFileResult} from './wizardTypes';
 
 export type NoticeSeverity = 'info' | 'warning';
 
@@ -50,4 +52,28 @@ export function noticeSortValue(notices: readonly SeverityCarrier[] | null | und
 export function noticeCountsCell(notices: readonly SeverityCarrier[] | null | undefined): CustomCell | '—' {
     if (notices == null) return '—';
     return {type: 'custom', component: NoticeCounts, props: noticeCounts(notices)};
+}
+
+/**
+ * The parser's notices grouped by *severity first, file second*, over the files that parsed.
+ *
+ * Severity is the axis the reader acts on: an `info` explains a deliberate plugin decision, a `warning` asks for
+ * attention. Grouping by file alone mixed the two, so a single warning buried among informational notes looked identical
+ * to them. Warnings are emitted first so the section that needs action is on top.
+ */
+export function noticeSections(results: readonly ParsedFileResult[]) {
+    return (['warning', 'info'] as const)
+        .map((severity) => ({
+            severity,
+            files: results
+                .filter((r) => r.status === 'done' && (r.response?.warnings?.length ?? 0) > 0)
+                .map((r) => ({
+                    fileName: r.fileName,
+                    fileId: r.fileId,
+                    pluginCode: r.pluginUsed,
+                    warnings: (r.response!.warnings as BrimNotice[]).filter((w) => noticeSeverity(w) === severity),
+                }))
+                .filter((f) => f.warnings.length > 0),
+        }))
+        .filter((section) => section.files.length > 0);
 }
