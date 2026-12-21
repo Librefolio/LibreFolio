@@ -99,7 +99,7 @@ plan** re-reads the copied-and-unchanged facts first (`refreshCopiedFacts` in `p
 
 The repository rule is one implementation per financial calculation, in
 [`services/financial_math/`](../financial_math/index.md). The planner stays where it is but takes the common math from there
-(`.github/instructions/backend.instructions.md`, «Financial Math — One Home»):
+(`.claude/rules/backend.md`, «Financial Math — One Home»):
 
 | Calculation | Home |
 |---|---|

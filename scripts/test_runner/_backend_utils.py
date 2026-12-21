@@ -312,15 +312,6 @@ def utils_docs_mermaid_colours(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Docs Mermaid colours tests", verbose=verbose)
 
 
-def utils_instruction_twins(verbose: bool = False, test_names: list = None) -> bool:
-    """Test that each Copilot instruction file says what its Claude Code source says (release 1.5, lane SK)."""
-    print_section("Utils: Instruction twins")
-    print_info("Testing: .claude/rules, agents and skills against their .github twins, and CLAUDE.md against .github/copilot-instructions.md")
-    print_info("Tests: paths and relative links compared in their .claude form, twin markers left out and balanced, no orphan Copilot file, skills without a twin are the declared ones")
-    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_instruction_twins.py", test_names)
-    return run_command(cmd, "Instruction twins tests", verbose=verbose)
-
-
 def utils_release_image_contract(verbose: bool = False, test_names: list = None) -> bool:
     """Test the release.yml / Dockerfile contract that keeps the gallery's debug build out of the images."""
     print_section("Utils: Release Image Contract")
@@ -903,15 +894,6 @@ Tests for utility modules and helper functions:
         name="Docs Mermaid Colours",
         desc="every Mermaid style or classDef line of the documentation that sets a fill also sets the text colour, and the early script appends the rule that lets a node's <p> inherit it (Material colours .nodeLabel p with the theme's light label colour in the dark theme: a pale box showed white text)",
         # Reads Markdown under mkdocs_src/docs: no DB, no server, no network, no writes.
-        isolation="pure",
-    )
-    add_test(
-        cat,
-        "instruction-twins",
-        utils_instruction_twins,
-        name="Instruction twins",
-        desc="each .claude rule, agent and skill page has its .github twin for Copilot and says the same thing (rules after their frontmatter; Copilot paths, skill group folders and relative links read in their .claude form; <!-- twin:claude-only --> and <!-- twin:copilot-only --> blocks left out and balanced); CLAUDE.md against .github/copilot-instructions.md; no Copilot file without a .claude source; the skills without a twin are the declared ones; the mkdocs rule is the one declared exception",
-        # Reads the instruction files only: no DB, no server, no network, no writes.
         isolation="pure",
     )
     add_test(

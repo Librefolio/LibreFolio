@@ -5,7 +5,7 @@ capital. Every reader of the ledger that must recognise them — the portfolio e
 the average-cost replays of the WAC preview, the broker summary and the auto cost — loads them here, with one query,
 and judges a ratio with one rule. The event store asks here which incoming adjustments of a SPLIT have no cost, before
 it lets the SPLIT change type. A named point where the layer reads the database (rule 1 of
-``financial-math.instructions.md``): the rows of the given transactions, or linked to the given events, nothing else.
+``.claude/rules/financial-math.md``): the rows of the given transactions, or linked to the given events, nothing else.
 """
 
 from __future__ import annotations

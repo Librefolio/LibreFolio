@@ -40,7 +40,7 @@ data directories under `tmp_path` and runs its own child processes on them (the 
 
 Every spec shares **one database and one backend** with every other spec, at the same time. A spec that assumes it
 is alone is not simpler: it is broken, and a run on one worker only hides it. The normative form of the rules is in
-`.github/instructions/frontend-testing.instructions.md`; what follows is why they exist.
+`.claude/rules/frontend-testing.md`; what follows is why they exist.
 
 ### 📍 Position
 

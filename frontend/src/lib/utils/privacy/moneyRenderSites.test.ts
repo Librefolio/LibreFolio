@@ -35,7 +35,7 @@
  * statements, nor an amount rendered with no currency marker at all (those are
  * registered below as judgement sites). The gate is deterministic about the forms
  * it knows; it is not a proof of completeness, and the note in
- * `.github/skills/devpy-tools/testing-frontend/SKILL.md` says so where someone
+ * `.claude/skills/testing-frontend/SKILL.md` says so where someone
  * adding a rule will read it.
  */
 

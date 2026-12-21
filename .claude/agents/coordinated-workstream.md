@@ -21,9 +21,8 @@ previously approved is not sufficient to skip analysis or baseline verification.
 
 Start by:
 
-1. Reading the project instructions: `CLAUDE.md` (Claude: already loaded) or its twin
-   `.github/copilot-instructions.md` (Copilot).
-2. Reading every applicable rule: `.claude/rules/*.md` (Copilot: `.github/instructions/*.instructions.md`).
+1. Reading the project instructions: `CLAUDE.md` (already loaded).
+2. Reading every applicable rule: `.claude/rules/*.md`.
 3. Loading the relevant skills.
 4. Running `wiki-search` for domains with project history.
 5. Reading the assigned backlog entry, master plan, and linked reports.
@@ -428,25 +427,23 @@ and the developer decides archival. A clean worktree alone is not proof that you
 is safely integrated.
 
 
-<!-- twin:claude-only -->
 ---
 
-## Claude Code adaptation (added on the Linux migration)
+## Claude Code tools
 
-This file was written for GitHub Copilot Desktop. In Claude Code the same coordination primitives are:
+The coordination primitives this file names, as Claude Code tools:
 
-| Copilot wording in this file | Claude Code |
+| Wording in this file | Claude Code |
 |---|---|
-| `send_session_message` / message a session | `SendMessage` (`to` = the session's `local_…` id; find it with `ListAgents` or `mcp__ccd_session_mgmt__list_sessions`) |
-| `list_sessions_and_chats` | `mcp__ccd_session_mgmt__list_sessions` |
+| message a session | `SendMessage` (`to` = the session's `local_…` id; find it with `ListAgents` or `mcp__ccd_session_mgmt__list_sessions`) |
+| list the sessions | `mcp__ccd_session_mgmt__list_sessions` |
 | start a child workstream session | `mcp__ccd_session__start_session` (one session per worktree) |
-| `ask_user` | `AskUserQuestion` |
-| session SQL todos | the task list (`mcp__ccd_turn__update_plan`) plus the plan file in the journal |
-| `read_agent` / `write_agent` on a background agent | `Agent` tool and `SendMessage` to the agent id |
+| ask the developer | `AskUserQuestion` |
+| the session's todos | the task list (`mcp__ccd_turn__update_plan`) plus the plan file in the journal |
+| a background agent | `Agent` tool and `SendMessage` to the agent id |
 
 Worktrees live in `.claude/worktrees/<name>/` inside the main checkout. Skills live flat in `.claude/skills/`.
 
 **Sub-agents:** small, bounded tasks with a precise brief, the lightest model that can do them, short structured
 reports, and you check each result before building on it: agent `release-coordinator`, «Token efficiency». Sub-agents
 follow «Shell hygiene» and never queue a run under the heavy lock while yours is waiting.
-<!-- /twin:claude-only -->

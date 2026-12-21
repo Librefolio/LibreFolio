@@ -28,7 +28,7 @@ Where the Lab's code lives, how it keeps its own colours apart, its language, an
 | `frontend/src/lib/theme/chartCategories.ts`, `themeMode.ts` | Not the Lab's: the app's side of the [chart categories](chart-categories.md#chart-categories) contract, the tables and `categoryColor` (C1–C3), the redraw signal (C4) |
 | `scripts/visual_review/designer_live.sh` | The review server for a designer (port 6160) |
 | `scripts/visual_review/color_inventory.py` | The Python inventory kept in parity with the scanner |
-| `.claude/skills/designer-lab-apply/SKILL.md` | The agent's skill (mirrored in `.github/skills/design-tools/designer-lab-apply/SKILL.md`) |
+| `.claude/skills/designer-lab-apply/SKILL.md` | The agent's skill |
 
 ---
 

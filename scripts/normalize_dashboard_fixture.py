@@ -7,7 +7,7 @@ worth lands on TARGET_NET_WORTH (50,000). Ratios, percentages, quantities, dates
 ids and counts are scale-invariant and are left untouched.
 
 Policy (keep this logic stable; if the report schema evolves, extend the lists —
-see `.github/agents/test-author.agent.md` rule 12 and the frontend-testing rules):
+see `.claude/agents/test-author.md` rule 12 and the frontend-testing rules):
 
 - Currency objects `{"code": ..., "amount": ...}` → amount × ratio.
 - Plain numeric strings under MONEY-ish field names (see SCALE_NAME_RE) → × ratio.

@@ -46,8 +46,8 @@
  * P5): red while they computed their aggregates undeclared. (C) cannot find them — a sum, a weighted average or a
  * rebase raises nothing to 365 — so the list alone holds them to their declaration.
  *
- * The rule lives in `.github/instructions/frontend.instructions.md` («Financial numbers»),
- * `.github/instructions/financial-math.instructions.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math/layer_rules.md`
+ * The rule lives in `.claude/rules/frontend.md` («Financial numbers»),
+ * `.claude/rules/financial-math.md` (rule 6) and `mkdocs_src/docs/developer/backend/financial_math/layer_rules.md`
  * (rule 6, which names every declared file).
  *
  * ## The rule, as this file checks it
@@ -592,7 +592,7 @@ const inScript = (rows: readonly string[]): string => ['<script lang="ts">', ...
 const HOW_TO_DECLARE = [
     '',
     'The frontend computes no financial quantity; an interactive measure (the measuring tool, a what-if curve, an aggregate of the lots the user chooses) is the only exception,',
-    'and it is declared where it lives (frontend.instructions.md «Financial numbers»; financial-math.instructions.md, rule 6):',
+    'and it is declared where it lives (.claude/rules/frontend.md «Financial numbers»; .claude/rules/financial-math.md, rule 6):',
     "a line of the module's leading JSDoc block — its first /** comment, before any code — opens with the tag, then describes the measure:",
     '',
     '    /**',
@@ -640,7 +640,7 @@ describe('Financial math exceptions: the browser computes only the interactive m
         it('raises to an exponent holding 365 only in the files declared to annualize (annualizes: true)', () => {
             const offenders = annualizationOffenders(hits, ANNUALIZING_FILES);
             const rule = [
-                'The frontend computes no financial quantity (frontend.instructions.md «Financial numbers»; financial-math.instructions.md, rule 6).',
+                'The frontend computes no financial quantity (.claude/rules/frontend.md «Financial numbers»; .claude/rules/financial-math.md, rule 6).',
                 "A power whose exponent holds 365 annualizes a return, and returns are the backend's (backend/app/services/financial_math/returns.py): call the field the backend computes instead.",
                 'A declaration is no licence to annualize (Y-29): a file of DECLARED_EXCEPTIONS whose entry says annualizes: false stays under this rule, like any other source.',
                 `Or, if annualizing is part of an interactive measure (the measuring tool, a what-if curve, an aggregate of the lots the user chooses), say so on purpose: an entry in DECLARED_EXCEPTIONS of src/financialMathExceptions.gate.test.ts with annualizes: true, and ${TAG} in the file's leading JSDoc block.`,

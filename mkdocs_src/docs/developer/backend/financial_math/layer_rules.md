@@ -191,7 +191,7 @@ list of declared files: adding an exception means extending that list on purpose
     runs as a whole, as a pure unit.
 
 5. **Update the maps.** The module map in the docstring of `financial_math/__init__.py` (and of the sub-package, for a
-   module of `fifo/`, `portfolio/` or `lots/`), the table in `.github/instructions/financial-math.instructions.md`, the
-   map in `.github/instructions/backend.instructions.md` (section «Financial Math — One Home»), and the
+   module of `fifo/`, `portfolio/` or `lots/`), the table in `.claude/rules/financial-math.md`, the
+   map in `.claude/rules/backend.md` (section «Financial Math — One Home»), and the
    [package map](package_map.md#package-map) of this guide.
 6. **Look for copies** of what you changed, and report them ([The Rule](index.md#rule)).

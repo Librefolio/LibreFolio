@@ -94,7 +94,7 @@ annualization formula of its own.
   with it, and the validators of `schemas/risk/` check a factor against it.
 
 The schema import is the one kind a schema may make from the layer: a pure function, never a service (rule 8 of
-`.github/instructions/financial-math.instructions.md`).
+`.claude/rules/financial-math.md`).
 
 ---
 

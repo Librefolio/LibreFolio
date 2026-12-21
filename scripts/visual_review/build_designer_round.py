@@ -6,7 +6,7 @@ role palette — every page in HTML and in Markdown (LibreFolio visual review).
         --before <work>/snapshots/<before> --diff <work>/diffs/<before>__vs__<after> \\
         --inventory <work>/inventory/<after> --reasons <reasons.csv> --questions <questions.md> \\
         --name LibreFolio_review_colori_giro3_2026-10-16 [--round 3] [--lang it] [--format webp|png] \\
-        [--palette .github/skills/design-tools/design-system/palette.md] [--copy-to ~/Downloads] [--work-dir <dir>]
+        [--palette .claude/skills/design-system/palette.md] [--copy-to ~/Downloads] [--work-dir <dir>]
 
 Inputs:
     after, before   two gallery snapshots (gallery_snapshot.sh); the package shows the language --lang of both
@@ -55,7 +55,7 @@ from scripts.visual_review._common import REPO, work_dir
 from scripts.visual_review.build_designer_package import NOTE_TEMPLATE, THEME_IT, VIEWPORTS, image_size, md_inline, page
 from scripts.visual_review.navmap import load_navmap, resolve_ids
 
-PALETTE_MD = REPO / ".github/skills/design-tools/design-system/palette.md"
+PALETTE_MD = REPO / ".claude/skills/design-system/palette.md"
 EXTRA_CSS = """
 table.cmp{border-collapse:collapse;width:100%}table.cmp td,table.cmp th{border:1px solid var(--line);padding:4px;vertical-align:top}
 table.cmp th{font-size:12px;text-align:left;background:#fafafa}.mobile-cmp td{width:50%}

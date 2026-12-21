@@ -308,4 +308,4 @@ labels and prompt filenames are anonymized.
 - [AI Export Runtime](ai_export_snapshot.md)
 - [Composition and Prompt](ai_export_composition/index.md)
 - [Technical Sampling](ai_export_sampling.md)
-- Project skill: `.github/skills/ai-export-probe-tuning/SKILL.md`
+- Project skill: `.claude/skills/ai-export-probe-tuning/SKILL.md`

@@ -16,7 +16,7 @@ Every button in the app is the standard `Button`, in `lib/components/ui/button/`
 `MOVE_TOLERANCE_PX`, `HOVER_DELAY_MS` and `LONG_PRESS_CLICK_WINDOW_MS` from `pressable.svelte.ts`.
 
 These pages are the long version, with examples, for a contributor. The short rules live in
-`.github/instructions/frontend.instructions.md` («Buttons» and «Help beside a text (R1–R5)»). The variants and the
+`.claude/rules/frontend.md` («Buttons» and «Help beside a text (R1–R5)»). The variants and the
 colour roles each one draws live in the skill `.claude/skills/design-system/SKILL.md` («13. Buttons»). When these pages
 and the code disagree, the code wins: the header comment of `Button.svelte` and the tests in `Button.test.ts`.
 

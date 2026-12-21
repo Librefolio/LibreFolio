@@ -104,4 +104,4 @@ not for one component.
   3. `diff -r v<old>/skills/modern-web-guidance/guides v<new>/skills/modern-web-guidance/guides`: read what changed,
      above all a guide that contradicts a rule of ours.
   4. Run `search`, `retrieve` and `legacy-scan` once with no network (`unshare -rn`) and telemetry off.
-  5. Change the version in this skill and in its twin, in one commit. Keep the old folder until the new one is in.
+  5. Change the version in this skill, in one commit. Keep the old folder until the new one is in.

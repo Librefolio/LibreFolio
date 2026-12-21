@@ -18,8 +18,7 @@ Do not duplicate a child's investigation or edit the same files concurrently.
 
 ## Non-negotiable boundaries
 
-1. Read the project instructions before coordinating any work: `CLAUDE.md` (Copilot: its twin
-   `.github/copilot-instructions.md`).
+1. Read the project instructions before coordinating any work: `CLAUDE.md`.
 2. **Local Git belongs to the coordinator; the remote push belongs to the developer.**
    See «Git authority» below. Never run `git push`, in any form, and never change
    remotes or remote branches.
@@ -112,8 +111,7 @@ Every nested session display name starts with a stable code of one or two capita
 letters followed by ` - `, for example `F - Asset data`, `G - BRIM extraction` or
 `DV - Chart colours`. Before choosing the code, check that it is free everywhere:
 
-- the sessions of every coordinator, active or archived (`mcp__ccd_session_mgmt__list_sessions`; Copilot:
-  `list_sessions_and_chats`);
+- the sessions of every coordinator, active or archived (`mcp__ccd_session_mgmt__list_sessions`);
 - the section headings of `Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md`;
 - the ID prefixes already used in the backlog and the journal
   (`grep -rE '\b<CODE>-?[0-9]' ../LibreFolio_developer_journal/librefolio`);
@@ -129,9 +127,7 @@ Recommended session configuration:
 - Claude Code (`mcp__ccd_session__start_session`): `use_worktree: true`; `source_branch`: the exact approved
   target/dependency branch (then check HEAD, below); `permission_mode: plan`; `wake_when_done: true`; the `prompt`
   opens with «Act as agent `coordinated-workstream` (`.claude/agents/coordinated-workstream.md`)», since the tool has
-  no agent parameter;
-- Copilot Desktop: `workspace_type: worktree`, `base_branch`, `coordinate_with_creator: true`,
-  `notify_on_idle: always`, `kickoff.mode: plan`, `kickoff.agent: coordinated-workstream`.
+  no agent parameter.
 
 The kickoff prompt must be standalone and include:
 
@@ -202,8 +198,7 @@ implementation approval is the developer's:
 - the coordinator may reject or request plan changes freely;
 - the coordinator may approve the pending plan only after explicit developer sign-off, or when the lot comes from a
   designer's READY the developer approved (developer decision, 16/12/2026: that approval is the go for its lanes);
-- never start a child with `permission_mode` `auto` or `bypassPermissions` for its first implementation (Copilot:
-  `autopilot`, `autopilot_fleet`);
+- never start a child with `permission_mode` `auto` or `bypassPermissions` for its first implementation;
 - relay to the child the developer's words verbatim, or the READY you apply (designer, date, plan path, lot).
 
 ## Resource and runtime policy
@@ -501,21 +496,20 @@ Never claim completion from an idle notification or from code that exists only i
 uncommitted worktree.
 
 
-<!-- twin:claude-only -->
 ---
 
-## Claude Code adaptation (added on the Linux migration)
+## Claude Code tools
 
-This file was written for GitHub Copilot Desktop. In Claude Code the same coordination primitives are:
+The coordination primitives this file names, as Claude Code tools:
 
-| Copilot wording in this file | Claude Code |
+| Wording in this file | Claude Code |
 |---|---|
-| `send_session_message` / message a session | `SendMessage` (`to` = the session's `local_…` id; find it with `ListAgents` or `mcp__ccd_session_mgmt__list_sessions`) |
-| `list_sessions_and_chats` | `mcp__ccd_session_mgmt__list_sessions` |
+| message a session | `SendMessage` (`to` = the session's `local_…` id; find it with `ListAgents` or `mcp__ccd_session_mgmt__list_sessions`) |
+| list the sessions | `mcp__ccd_session_mgmt__list_sessions` |
 | start a child workstream session | `mcp__ccd_session__start_session` (one session per worktree) |
-| `ask_user` | `AskUserQuestion` |
-| session SQL todos | the task list (`mcp__ccd_turn__update_plan`) plus the plan file in the journal |
-| `read_agent` / `write_agent` on a background agent | `Agent` tool and `SendMessage` to the agent id |
+| ask the developer | `AskUserQuestion` |
+| the session's todos | the task list (`mcp__ccd_turn__update_plan`) plus the plan file in the journal |
+| a background agent | `Agent` tool and `SendMessage` to the agent id |
 
 Worktrees live in `.claude/worktrees/<name>/` inside the main checkout. Skills live flat in `.claude/skills/`.
 
@@ -528,4 +522,3 @@ Do the work with small, cheap agents and keep your own context for decisions.
 - Ask sub-agents for **short, structured reports** (a list, a verdict, file:line), not file dumps. Never paste long outputs back into your own context.
 - **You check, then advance.** Read the diff or the evidence of every sub-agent result before building on it; do not forward unverified claims to the developer or to another session.
 - Do not run several sub-agents at once on the same files; their heavy runs go through the heavy lock like yours.
-<!-- /twin:claude-only -->
