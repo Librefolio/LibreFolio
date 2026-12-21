@@ -24,7 +24,7 @@ For backups made without anyone at the keyboard, with no password on the server'
 
 ??? info "💽 The clear archive on the server, while the backup is made"
 
-    The clear archive is written first, in the work folder of the backup inside `backups/`, which only the server's user can open. It is removed as soon as the `.lfbk` is written, and when the backup fails.
+    The clear archive is written first, in the [work folder](../filesystem.md#work-folder) of the backup, outside the data directory, which only the server's user can open. It is removed as soon as the `.lfbk` is written, and when the backup fails.
 
     After an abrupt interruption (power cut, `kill -9`), the next start of LibreFolio removes what was left in clear, and the backup must be made again. A check decrypts the backup the same way: [Check a Backup](check.md#check).
 

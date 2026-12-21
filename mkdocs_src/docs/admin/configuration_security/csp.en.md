@@ -33,7 +33,8 @@ need to restart it.
 
     The first time, **the server** downloads the font from
     `cdn.jsdelivr.net` (fixed address and version), keeps it only if its checksum (sha256) matches the list shipped
-    with LibreFolio, and stores it in `cache/pdf-fonts/` inside the [data directory](../filesystem.md).
+    with LibreFolio, and stores it in `pdf-fonts/` of the [cache folder](../filesystem.md#cache), outside the data
+    directory.
 
     - You can delete that folder: the fonts are downloaded again when a PDF needs them. It is not part of a
       backup.

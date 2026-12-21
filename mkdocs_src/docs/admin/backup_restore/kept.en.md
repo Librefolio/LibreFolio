@@ -32,7 +32,7 @@ Each backup has a folder of its own in `backups/` of the data directory: the mom
 backups/librefolio-backup-20261015-121500-ui-1a2b3c4d/librefolio-backup-20261015-121500.zip
 ```
 
-`backups/.jobs/` holds a backup in progress, one that failed (removed after an hour), and a backup the hosting panel asked for. The panel downloads its backup and deletes it; one it did not delete is removed about an hour after it ended.
+`backups/.jobs/` holds the state of a backup in progress, of one that failed (removed after an hour), and of a backup the hosting panel asked for; their files are in the [work folder](../filesystem.md#work-folder). The panel downloads its backup and deletes it; one it did not delete is removed about an hour after it ended, its archive already at the next start of LibreFolio.
 
 A hosting panel's backup never shows in this list, and the automatic clean-up never counts it. The backups of the command line stay in the same place: [Where the Backups Stay](../cli_backup/create.md#backup-kept).
 
