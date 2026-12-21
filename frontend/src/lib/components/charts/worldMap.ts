@@ -5,7 +5,7 @@
  *
  * @module charts/worldMap
  */
-import * as echarts from 'echarts';
+import {echarts} from './echarts';
 import {buildGeoNameMaps, type GeoNameMaps} from './geographyMapHelpers';
 
 /** The name the map is registered under: what a `map` series asks for. */
