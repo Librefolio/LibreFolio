@@ -100,7 +100,8 @@
                     {:else if item.glyph}
                         <span class="w-4 shrink-0 text-center leading-none" aria-hidden="true">{item.glyph}</span>
                     {/if}
-                    <span class="min-w-0 flex-1 truncate">{item.label}</span>
+                    <!-- The full form wraps a long name (its list is framed and scrolls); the short one keeps one line per value. -->
+                    <span class={selectAll ? 'flex-1' : 'min-w-0 flex-1 truncate'}>{item.label}</span>
                     {#if item.count !== undefined}
                         <span class="font-mono text-[10px] tabular-nums text-lf-muted">{item.count}</span>
                     {/if}
