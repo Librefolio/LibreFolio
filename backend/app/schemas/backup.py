@@ -9,9 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from backend.app.schemas.auth import PasswordRuleRead
 
-# One-line docstrings without backticks on purpose: the API client generator pastes a model's docstring unescaped into
-# the TypeScript client wherever the model types a field, and a text over several lines with backticks breaks it at
-# import (E2b; guard `schemas openapi-client-text`, E-5). The detail lives in the comment above each model.
+# Docstrings stay on one line; the detail lives in the comment above each model.
 
 
 # The password of a secure backup (decisions 38, 39, P12): the rules of GET /backup/instance/options; the archive is
