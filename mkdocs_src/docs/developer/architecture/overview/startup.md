@@ -49,74 +49,84 @@ request, in this order.
 4. `signal-plugins`: checks the signal-plugin runtime (`validate_signal_runtime()`) and discovers the signal plugins.
 5. `tool-catalog`: loads the [Tool](../patterns/tool_plugins/index.md) catalogue (`ToolPluginRegistry.get_snapshot()`, in a
    thread).
-6. `pending-restore`: applies a [restore](../security/backup-restore.md#backup-restore) confirmed for the next start
+6. `sqlite-tmp`: creates and empties `.sqlite-tmp/` of the data directory (`prepare_sqlite_tmp_dir()`, in
+   `backend/app/config/work_dir.py`), unless the operator set `SQLITE_TMPDIR` to another folder, before the restore's
+   steps open a database. The variable itself is set at the top of `backend/app/main.py`, before `sqlite3` is
+   imported: SQLite reads it then ([SQLite Temporary Files](../database/data_directory.md#sqlite-tmp)).
+7. `work-folders`: checks and creates the [work and cache folders](../database/data_directory.md#outside-folders),
+   outside the data directory (`ensure_work_dir()`, `ensure_cache_dir()`, in a thread): one that breaks the rules
+   raises `WorkDirError` and stops the start, naming the folder and its variable. It runs before the restore's steps,
+   so a misconfigured folder stops a start before a pending restore is applied, never between the swap and its commit.
+   Then `sweep_work_folder()` empties the work folder's `jobs/`, skipping what a running backup or check holds, and
+   `remove_legacy_cache()` removes `cache/pdf-fonts/` from the data directory when it finds one.
+8. `pending-restore`: applies a [restore](../security/backup-restore.md#backup-restore) confirmed for the next start
    (`apply_pending_restore()`, in `backend/app/services/platform/instance_backup/apply.py`, in a thread), before any
    step reads the data. It swaps the folders with the checked copy ([The Swap](../security/backup-restore-apply.md#backup-restore-swap)),
    leaves the restore waiting with its reason, or undoes a swap that a killed start left half done.
-7. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in
+9. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in
    `backend/app/services/platform/restore_guard.py`, in a thread). It never stops the start; see
    [A process that serves no data](#serving-no-data).
 
 **Data on disk and database**
 
-8. `data-directories`: creates the [data directories](../database/data_directory.md#data-directory) (`ensure_data_dirs()`).
-9. `serving-lock`: takes the shared serving lock on the data directory (`hold_serving_lock()`, in a thread), held until
-   the process exits. From here on no restore swaps or undoes the data under this process.
-10. `risk-scenarios`: loads the [risk](../../backend/risk/architecture/index.md) scenario catalogue
+10. `data-directories`: creates the [data directories](../database/data_directory.md#data-directory) (`ensure_data_dirs()`).
+11. `serving-lock`: takes the shared serving lock on the data directory (`hold_serving_lock()`, in a thread), held until
+    the process exits. From here on no restore swaps or undoes the data under this process.
+12. `risk-scenarios`: loads the [risk](../../backend/risk/architecture/index.md) scenario catalogue
     (`initialize_risk_scenario_catalog()`).
-11. `default-avatars`: seeds the default avatars (`seed_default_avatars()`).
-12. `database`: creates or [migrates](../database/migrations.md#migrations) the database (`ensure_database_exists()` in
+13. `default-avatars`: seeds the default avatars (`seed_default_avatars()`).
+14. `database`: creates or [migrates](../database/migrations.md#migrations) the database (`ensure_database_exists()` in
     `database_bootstrap.py`). A failed `alembic upgrade head` stops the server (`sys.exit(1)`).
-13. `post-migration-fixes`: runs the [post-migration fixes](../database/post_migration.md#post-migration-fixes) in a thread; they
+15. `post-migration-fixes`: runs the [post-migration fixes](../database/post_migration.md#post-migration-fixes) in a thread; they
     never stop the startup.
-14. `lone-transfer-legs`: turns the [lone giving legs](../database/post_migration.md#lone-transfer-legs) of `TRANSFER`s, left by
+16. `lone-transfer-legs`: turns the [lone giving legs](../database/post_migration.md#lone-transfer-legs) of `TRANSFER`s, left by
     broker deletions of earlier versions, into `ADJUSTMENT`s that take the units out, without a value
     (`convert_lone_giving_legs_at_startup()`). With something to convert, it first runs `PRAGMA quick_check` and leaves
     a damaged database as it is. It never stops the startup.
-15. `global-settings`: seeds the missing [global settings](../settings/index.md) (`_initialize_global_settings()`).
+17. `global-settings`: seeds the missing [global settings](../settings/index.md) (`_initialize_global_settings()`).
 
 **Accounts and the restore commit**
 
-16. `admin-bootstrap`: applies the variables of the [initial administrator](../access_control/initial_admin.md#initial-admin)
+18. `admin-bootstrap`: applies the variables of the [initial administrator](../access_control/initial_admin.md#initial-admin)
     (`startup_admin_bootstrap()`, in `backend/app/services/accounts/bootstrap_admin_service.py`). On an instance
     without accounts it creates the administrator, inactive, with its setup link. A generated link goes out by email in
     a background task, so the step never waits for the mail server.
-17. `restore-commit`: completes a restore this start applied (`finish_pending_restore()`, in a thread): every session
+19. `restore-commit`: completes a restore this start applied (`finish_pending_restore()`, in a thread): every session
     ends, the backup's one-time links are revoked, and the restore is recorded as committed. A step **before** it that
     raises rolls the restore back at the next start; a step after it does not.
-18. `restore-owner`: after a restore from the app on a managed instance, gives the owner the account the administrator
+20. `restore-owner`: after a restore from the app on a managed instance, gives the owner the account the administrator
     chose (`assign_restored_owner()`, in `backend/app/services/platform/instance_backup/owner.py`). Then it asks whether
     anything still keeps the owner from it (`probe_owner_assignment()`, in `restore_guard.py`). It never raises; see
     [A process that serves no data](#serving-no-data).
-19. `owner-sync`: compares the owner's address with `LIBREFOLIO_ADMIN_EMAIL` (`startup_owner_sync()`, in
+21. `owner-sync`: compares the owner's address with `LIBREFOLIO_ADMIN_EMAIL` (`startup_owner_sync()`, in
     `backend/app/services/accounts/instance_owner.py`). The address is recorded, or a new one is confirmed by a link
     sent by email in a background task. It runs after `restore-commit`, which revokes every live one-time link, and
     never stops the startup.
-20. `backup-leftovers`: removes what backup runs killed outright left in clear (`sweep_backup_leftovers()`, in
+22. `backup-leftovers`: removes what backup runs killed outright left in clear (`sweep_backup_leftovers()`, in
     `backend/app/services/platform/instance_backup/leftovers.py`, in a thread) — see
     [What a run killed outright leaves](#backup-leftovers).
 
 **Key checks**
 
-21. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
+23. `instance-key-check`: checks the instance key against its stored check value (`run_instance_key_check_at_start()`).
     The value is written on the first start; a mismatch is said in the log; a deliberate change is accepted with
     `LIBREFOLIO_INSTANCE_KEY_ACCEPT`. It also runs while the instance awaits a restore, and never raises.
-22. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
+24. `plugin-secrets-check`: runs the [plugin secrets check](../security/configuration-checks.md#plugin-secrets-check)
     (`log_plugin_secrets_check()`). Stored system secrets of the plugin settings that the instance key cannot read are
     one error in the log, with their count. It never stops the startup.
 
 **Background work**
 
-23. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
+25. `stored-currencies`: starts the audit of the stored currency codes in a worker thread and goes on at once
     (`log_stored_currency_audit()` in `backend/app/services/platform/stored_currencies.py`) — see
     [The stored currency audit](#stored-currencies).
-24. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
-25. `market-holidays`: starts building the market-holiday table in the background, in its own process
+26. `provider-prewarm`: starts the provider cache pre-warm in the background (`_prewarm_provider_caches()`).
+27. `market-holidays`: starts building the market-holiday table in the background, in its own process
     (`start_market_holiday_prewarm()`).
-26. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
+28. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
-27. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
-28. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup` on
+29. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
+30. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup` on
     the activity record and starts the idle monitor (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The
     monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
     `LIBREFOLIO_IDLE_SUSPEND_MINUTES`.
@@ -151,10 +161,12 @@ restore's own steps and the idle monitor always run.
 
 `backup-leftovers` removes:
 
-- the checks a stopped server left running, and the decrypted archives in the copies;
-- the folders of a `dev.py backup inspect` older than an hour;
-- the work files of the backups that died with their process;
-- the backups past their hour.
+- the checks a stopped server left running;
+- the jobs of the backups that died with their process, ended `backup_interrupted`, and their work folders;
+- the backups past their hour;
+- clear files found in the data directory: decrypted archives in the copies, `.decrypt-*` folders of `backups/`.
+
+The work folder itself, where the running jobs write, is emptied earlier, by `work-folders`.
 
 It never touches what a running process holds, nor anything through a link. Details:
 [What a Run Killed Outright Leaves](../security/secure-backups-leftovers.md#backup-leftovers). It never raises, because after `restore-commit` a
