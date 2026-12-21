@@ -1,7 +1,8 @@
 <!--
   AssetTable — Table view for assets list using DataTable.
-  Columns: Icon, Name, Type (badge), Currency (flag), Last Price, Δ multi-period, Provider, Active, Actions.
-  Dynamic Δ columns based on visiblePeriods prop.
+  Columns: Icon, Name, Type (badge), Currency (flag), Last Price, Δ 1D, Δ Abs and Δ % over the range, Δ multi-period,
+  Provider, Active, Actions. Dynamic Δ columns based on visiblePeriods prop. The Δ columns read as FxTable's (FS-B9):
+  a missing value sorts last, a percent column is 100 px wide (92 at least).
   Svelte 5 runes, dark mode.
   Used by: /assets list page (table/list view)
 -->
@@ -19,6 +20,7 @@
     import {assetProviderBadgeHtml, assetProvidersVersion, ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
     import {assetTypeBadgeHtml, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import type {RangeDelta} from '$lib/utils/rangeChange';
     import {publishAssetTableOrder, type AssetPanelId} from './assetBrowse';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
@@ -47,6 +49,8 @@
         quote_base_quantity?: number | null;
         lastPrice?: number | null;
         deltas?: Record<string, number | null>;
+        /** The asset's Δ over the range on screen, from the backend (X-R59), the cards' own: the Δ Abs and Δ % columns. */
+        rangeDelta?: RangeDelta | null;
         /** F15 — transactions using this asset. */
         txCount?: number;
         /** F15 — usage scope: own (tx in your brokers) / others / analysis (unused). */
@@ -147,10 +151,20 @@
         return `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-lf-link">${iconSvg(chartColumnRaw, {width: 12})}</div>`;
     }
 
-    function formatDelta(val: number | null | undefined, suffix: string = ''): string {
-        if (val === null || val === undefined) return '—';
-        const num = Number(val);
-        return suffix === '%' ? formatPercent(num) : `${formatFixed(num, 2, {signed: true})}${suffix}`;
+    /** A Δ in percent as a cell: the sign's market tone, «—» when there is none. */
+    function deltaPctHtml(val: number | null): string {
+        return `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`;
+    }
+
+    /**
+     * The Δ over the range in the asset's currency as a cell: written as the Last Price column writes a quote (compact, public:
+     * a market move, the same for every user), with its sign; «—» when there is none.
+     */
+    function deltaAbsHtml(row: AssetRow): string {
+        const abs = row.rangeDelta?.abs ?? null;
+        if (abs === null) return `<span class="font-mono ${marketDeltaClass(null)}">—</span>`;
+        const inner = formatCompactCurrencyAmountHtml(floatDecimalText(abs) ?? String(abs), row.currency, {sensitivity: 'public', showSign: true});
+        return `<span class="font-mono ${marketDeltaClass(abs)}">${inner}</span>`;
     }
 
     function typeBadgeHtml(type: string | null | undefined): string {
@@ -312,16 +326,37 @@
             {
                 id: 'delta_1D',
                 header: () => `Δ ${deltaPeriodLabel('1D', $t)}`,
-                cell: (row) => {
-                    const val = row.deltas?.['1D'] ?? null;
-                    return {
-                        type: 'html',
-                        html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDelta(val, '%')}</span>`,
-                    };
-                },
+                cell: (row) => ({type: 'html', html: deltaPctHtml(row.deltas?.['1D'] ?? null)}),
                 type: 'number',
-                getValue: (row) => row.deltas?.['1D'] ?? 0,
+                // A missing Δ sorts last (DataTable), never as a zero between gains and losses.
+                getValue: (row) => row.deltas?.['1D'] ?? null,
                 // 81 U33: «+423,30 %» (French, with its space) needs 92 px; at 80 it ran into the next column.
+                width: 100,
+                minWidth: 92,
+            },
+            {
+                id: 'deltaAbs',
+                header: () => $t('measure.table.deltaAbs'),
+                cell: (row) => {
+                    void $currencyStoreVersion;
+                    return {type: 'html', html: deltaAbsHtml(row)};
+                },
+                type: 'currency-stack',
+                getCurrencyValue: (row) => {
+                    const abs = row.rangeDelta?.abs ?? null;
+                    return abs !== null ? {code: row.currency, amount: abs} : null;
+                },
+                getValue: (row) => row.rangeDelta?.abs ?? null,
+                // As wide as Last Price: the same figure, a quote's, with its sign.
+                width: 170,
+                minWidth: 160,
+            },
+            {
+                id: 'deltaPct',
+                header: () => $t('measure.table.deltaPct'),
+                cell: (row) => ({type: 'html', html: deltaPctHtml(row.rangeDelta?.pct ?? null)}),
+                type: 'number',
+                getValue: (row) => row.rangeDelta?.pct ?? null,
                 width: 100,
                 minWidth: 92,
             },
@@ -329,15 +364,9 @@
             ...visiblePeriods.map((period) => ({
                 id: `delta_${period.key}`,
                 header: () => `Δ ${deltaPeriodLabel(period.key, $t)}`,
-                cell: (row: AssetRow) => {
-                    const val = row.deltas?.[period.key] ?? null;
-                    return {
-                        type: 'html' as const,
-                        html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDelta(val, '%')}</span>`,
-                    };
-                },
+                cell: (row: AssetRow) => ({type: 'html' as const, html: deltaPctHtml(row.deltas?.[period.key] ?? null)}),
                 type: 'number' as const,
-                getValue: (row: AssetRow) => row.deltas?.[period.key] ?? 0,
+                getValue: (row: AssetRow) => row.deltas?.[period.key] ?? null,
                 width: 100,
                 minWidth: 92,
             })),
