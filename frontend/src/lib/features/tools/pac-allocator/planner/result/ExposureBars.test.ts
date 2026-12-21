@@ -566,7 +566,7 @@ describe('ExposureBars — built again, whole, at a theme switch and at a chart-
 
 describe('ExposureBars — unmounted before its first drawing (FS-C6)', () => {
     it('makes no chart that outlives it: a drawing queued before the unmount never lands', async () => {
-        const view = render(ExposureBars, {props: {rows: TYPE_FIXTURE.rows, dimension: TYPE_FIXTURE.dimension}});
+        const view = render(ExposureBars, {props: {rows: weightRows(TYPE_FIXTURE), dimension: TYPE_FIXTURE.dimension}});
         // The drawing waits for a tick: the unmount comes first, as when a result section closes at once.
         view.unmount();
         await tick();
