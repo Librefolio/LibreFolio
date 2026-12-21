@@ -3,9 +3,9 @@
  *
  * The schema of one item of `POST /api/v1/assets/prices/query`, for the price worker alone (FS-A6 of release 1.5). The
  * generated module holds every schema of the API in one object, `schemas`, so importing it for this one schema put the
- * whole of `generated.ts` in the worker's bundle. These are the schemas this answer needs, and no others, without their
- * `.describe()` texts: they validate exactly as the generated ones do, defaults and stripped keys included. The types come
- * from the generated module through `import type`, which the build erases.
+ * whole of `generated.ts` in the worker's bundle. These are the schemas this answer needs, and no others: they validate
+ * exactly as the generated ones do, defaults and stripped keys included. The types come from the generated module through
+ * `import type`, which the build erases.
  *
  * @module workers/priceQuerySchema
  */
@@ -21,14 +21,7 @@ const SignalPriceField = z.enum(['open', 'high', 'low', 'close', 'volume']);
 
 const Currency_Output = z.object({code: z.string(), amount: z.string()});
 
-const FxConversionIssue = z.object({
-    code: z.enum(['rate_not_found', 'event_rate_missing']),
-    from_currency: z.string(),
-    to_currency: z.string(),
-    first_date: z.string(),
-    last_date: z.string(),
-    count: z.number().int().gte(1),
-});
+const FxConversionIssue = z.object({code: z.enum(['rate_not_found', 'event_rate_missing']), from_currency: z.string(), to_currency: z.string(), first_date: z.string(), last_date: z.string(), count: z.number().int().gte(1)});
 
 const SignalStatus = z.enum(['ok', 'partial', 'unavailable', 'failed']);
 
@@ -44,15 +37,7 @@ const SignalColorRole = z.enum(['primary', 'secondary', 'positive', 'negative', 
 
 const SignalLinePattern = z.enum(['solid', 'dashed', 'dotted']);
 
-const SignalOutputStyle = z
-    .object({
-        color_role: SignalColorRole,
-        line_pattern: z.union([SignalLinePattern, z.null()]),
-        width_delta: z.number().int().gte(-3).lte(3).default(0),
-        opacity: z.number().gt(0).lte(1).default(1),
-        fill_opacity: z.number().gte(0).lte(1).default(0.2),
-    })
-    .partial();
+const SignalOutputStyle = z.object({color_role: SignalColorRole, line_pattern: z.union([SignalLinePattern, z.null()]), width_delta: z.number().int().gte(-3).lte(3).default(0), opacity: z.number().gt(0).lte(1).default(1), fill_opacity: z.number().gte(0).lte(1).default(0.2)}).partial();
 
 const SignalReferenceLevel = z.object({key: z.string().regex(/^[a-z][a-z0-9_.-]*$/), label_key: z.string().min(1), semantic: z.string().min(1), value: z.number()});
 
@@ -207,16 +192,9 @@ const SignalAvailability = z.object({
     reason_code: z.union([SignalAvailabilityReason, z.null()]).optional(),
 });
 
-const SignalWarmupRequirementSummary = z.object({
-    minimum_points: z.number().int().gte(0),
-    total_points: z.number().int().gte(0),
-});
+const SignalWarmupRequirementSummary = z.object({minimum_points: z.number().int().gte(0), total_points: z.number().int().gte(0)});
 
-const SignalWarmupMetadata = z.object({
-    requirement: SignalWarmupRequirementSummary,
-    used_points: z.number().int().gte(0),
-    complete: z.boolean(),
-});
+const SignalWarmupMetadata = z.object({requirement: SignalWarmupRequirementSummary, used_points: z.number().int().gte(0), complete: z.boolean()});
 
 const SignalAnnotationDirection = z.enum(['up', 'down']);
 
@@ -315,14 +293,7 @@ const SignalResult = z.object({
     data_quality: z.union([DataQualityReport, z.null()]).optional(),
 });
 
-const AssetBackwardFillInfo = z
-    .object({
-        fx_rate_date: z.union([z.string(), z.null()]).optional(),
-        fx_days_back: z.union([z.number(), z.null()]).optional(),
-        actual_rate_date: z.string(),
-        days_back: z.number().int(),
-    })
-    .passthrough();
+const AssetBackwardFillInfo = z.object({fx_rate_date: z.union([z.string(), z.null()]).optional(), fx_days_back: z.union([z.number(), z.null()]).optional(), actual_rate_date: z.string(), days_back: z.number().int()}).passthrough();
 
 const FAPricePoint = z.object({
     date: z.string(),
@@ -355,10 +326,7 @@ const FAAssetEventPointOut = z.object({
     fx_info: z.union([FxBackwardFillInfo, z.null()]).optional(),
 });
 
-const FAPriceSampleBounds = z.object({
-    first: FAPricePoint,
-    last: FAPricePoint,
-});
+const FAPriceSampleBounds = z.object({first: FAPricePoint, last: FAPricePoint});
 
 const FAPriceQueryResult = z.object({
     asset_id: z.number().int(),
