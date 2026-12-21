@@ -24,6 +24,7 @@
     import PendingEmailChangeBox from '$lib/features/settings/PendingEmailChangeBox.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
 
     /** The change of address a user waits for, read from the account. The generated type of the field is `PendingEmailChangeRead | null | an array of them` (a quirk of the client generator, as for `whats_new`): only an object with both values counts. */
     function readPendingChange(value: unknown): {email: string; expires_at: string} | null {
@@ -747,24 +748,17 @@
 <PasswordChangeModal isOpen={showPasswordModal} onclose={() => (showPasswordModal = false)} />
 
 <!-- Discard Changes Confirmation -->
-{#if showDiscardConfirm}
-    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_no_noninteractive_element_interactions -->
-    <div class="fixed inset-0 bg-lf-overlay z-50 flex items-center justify-center p-4" onclick={cancelDiscard} onkeydown={(e) => e.key === 'Escape' && cancelDiscard()} role="dialog" data-testid="profile-discard-dialog" aria-modal="true" tabindex="-1">
-        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-        <div class="bg-lf-card text-lf-primary border border-lf-raised rounded-2xl shadow-xl shadow-lf-shadow w-full max-w-sm p-6" role="document" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.stopPropagation()}>
-            <h2 class="text-lg font-semibold text-lf-primary mb-2">
-                {$_('common.discardChanges')}
-            </h2>
-            <p class="text-lf-secondary text-sm mb-4">
-                {$_('settings.discardChangesWarning')}
-            </p>
-            <div class="flex justify-end gap-3">
-                <Button label={$_('common.continueEditing')} onclick={cancelDiscard} />
-                <Button label={$_('settings.discardAndLock')} variant="warning" onclick={confirmDiscard} />
-            </div>
-        </div>
-    </div>
-{/if}
+<ConfirmModal
+    cancelText={$_('common.continueEditing')}
+    confirmText={$_('settings.discardAndLock')}
+    message={$_('settings.discardChangesWarning')}
+    onCancel={cancelDiscard}
+    onConfirm={confirmDiscard}
+    open={showDiscardConfirm}
+    testId="profile-discard-dialog"
+    title={$_('common.discardChanges')}
+    warning
+/>
 
 <!-- Delete Account: what the deletion would take, then the username typed (AccountDeletionDialog, shared with the Users tab) -->
 {#if showDeleteModal && $currentUser}

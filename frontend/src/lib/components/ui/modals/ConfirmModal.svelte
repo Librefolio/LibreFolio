@@ -68,6 +68,9 @@
          * them apart is the localized text — which the project forbids as a selector.
          */
         testId?: string;
+        /** The test ids of the two buttons, for a confirmation whose own are already known by name. */
+        confirmTestId?: string;
+        cancelTestId?: string;
         /** Optional content under the message, always open: what the user must read before confirming (a list of changes). */
         details?: Snippet;
         /** An optional third button, the look of the buttons that delete (66 TL-15): «Delete…» beside «Cancel» and the confirm.
@@ -99,6 +102,8 @@
         zIndex = 60,
         results = [],
         testId = '',
+        confirmTestId = 'confirm-modal-confirm',
+        cancelTestId = 'confirm-modal-cancel',
         details,
         extraAction,
         headerData = {},
@@ -137,7 +142,7 @@
 
 <!-- The confirm button, one markup for the footers that confirm. Top level on purpose: a snippet written inside <ModalBase> is one of its props. -->
 {#snippet confirmButton()}
-    <Button label={confirmText} icon={confirmIcon} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid="confirm-modal-confirm" data-tone={tone} />
+    <Button label={confirmText} icon={confirmIcon} variant={tone === 'danger' ? 'danger-solid' : tone === 'warning' ? 'warning' : 'primary'} onclick={onConfirm} data-testid={confirmTestId} data-tone={tone} />
 {/snippet}
 
 <ModalBase maxWidth="max-w-md" onRequestClose={onCancel} {open} {zIndex}>
@@ -220,7 +225,7 @@
                 {#if button.id === 'extra'}
                     <Button label={extraAction.label} variant={extraAction.tone === 'primary' ? 'primary' : 'danger-solid'} class={layout === 'row' ? 'me-auto' : ''} onclick={extraAction.onclick} data-testid={extraAction.testId} data-tone={extraAction.tone ?? 'danger'} />
                 {:else if button.id === 'cancel'}
-                    <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />
+                    <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid={cancelTestId} />
                 {:else}
                     {@render confirmButton()}
                 {/if}
@@ -228,7 +233,7 @@
         </div>
     {:else}
         <div class="modal-footer" data-testid="confirm-modal-footer">
-            <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid="confirm-modal-cancel" />
+            <Button label={cancelText} variant="secondary" onclick={onCancel} data-testid={cancelTestId} />
             {@render confirmButton()}
         </div>
     {/if}

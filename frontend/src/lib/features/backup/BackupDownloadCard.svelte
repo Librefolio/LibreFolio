@@ -28,6 +28,7 @@
     import {getInstanceBackupOptions, instanceBackupFileUrl, type BackupPhase, type BackupWarning} from './backupApi';
     import {notifyBackupListChanged} from './backupList.svelte';
     import {BackupJobController} from './backupJob.svelte';
+    import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
 
     const PHASE_KEYS: Record<BackupPhase, string> = {
         preparing: 'backup.download.phase.preparing',
@@ -166,13 +167,7 @@
                     </span>
                 {/if}
             </div>
-            <div class="h-2 overflow-hidden rounded-full bg-lf-neutral" role="progressbar" aria-label={$_('backup.download.creating')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? undefined}>
-                {#if percent === null}
-                    <div class="h-full w-1/3 animate-pulse rounded-full bg-lf-checked"></div>
-                {:else}
-                    <div class="h-full rounded-full bg-lf-checked transition-[width] duration-300" style:width="{percent}%"></div>
-                {/if}
-            </div>
+            <ProgressBar label={$_('backup.download.creating')} value={percent} indeterminate="pulse" />
         </div>
     {/if}
 

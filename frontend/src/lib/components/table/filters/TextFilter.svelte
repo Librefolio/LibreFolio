@@ -7,6 +7,7 @@
     import {t} from '$lib/i18n';
     import {Search, X} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {debounce} from '$lib/utils/core/debounce';
     import type {FilterValue} from '../types';
 
     type TextMatchMode = 'contains' | 'startsWith' | 'endsWith' | 'equals';
@@ -30,22 +31,13 @@
     let textMatchMode: TextMatchMode = $state(getInitialTextMatchMode());
 
     // Auto-apply for text filter with debounce
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
-
-    function autoApplyTextFilter() {
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-            applyFilter();
-        }, 300);
-    }
+    const autoApplyTextFilter = debounce(() => applyFilter(), 300);
 
     function applyFilter() {
         onApply(textValue.trim() ? {type: 'text', value: textValue.trim(), matchMode: textMatchMode} : null);
     }
 
-    onDestroy(() => {
-        if (debounceTimer) clearTimeout(debounceTimer);
-    });
+    onDestroy(autoApplyTextFilter.cancel);
 
     /** Back to an empty field; the popover reports the cleared filter. */
     export function reset() {
@@ -57,7 +49,7 @@
 <div class="text-filter">
     <div class="search-input-wrapper">
         <Search size={14} class="search-icon" />
-        <input type="text" class="filter-input" placeholder={$t('common.search')} bind:value={textValue} oninput={autoApplyTextFilter} id="text-filter-input" data-testid="filter-text-input" />
+        <input type="text" class="filter-input" placeholder={$t('common.search')} bind:value={textValue} oninput={() => autoApplyTextFilter()} id="text-filter-input" data-testid="filter-text-input" />
         {#if textValue}
             <span class="clear-input-slot">
                 <Button

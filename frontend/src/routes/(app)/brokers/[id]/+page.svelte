@@ -13,7 +13,6 @@
     import {zodiosApi} from '$lib/api';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
     import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerModal from '$lib/features/brokers/BrokerModal.svelte';
@@ -37,6 +36,7 @@
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 
     let {data}: {data: {brokerId: number}} = $props();
 
@@ -122,14 +122,7 @@
     function formatDate(dateStr: unknown, locale: string): string {
         const str = safeString(dateStr);
         if (!str) return '-';
-        // A date without a time is that calendar day: `new Date('YYYY-MM-DD')` is UTC midnight, the day before west of Greenwich.
-        const date = parseDisplayDate(str);
-        if (!date) return str;
-        return date.toLocaleDateString(locale, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
+        return formatAxisDate(locale, str, true);
     }
 
     function toNumber(value: number | string | (string | null)[] | null | undefined): number {

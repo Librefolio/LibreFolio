@@ -333,6 +333,26 @@ describe('AssetSearchAutocomplete — provider toggle', () => {
         expect(lastUrl).toContain('providers=alpha');
         expect(lastUrl).not.toContain('beta');
     });
+
+    // The field's typing (300 ms) and a toggle (100 ms) share one pending slot: each replaces the other's wait.
+    it('a toggle while a typed query waits runs one search, 100 ms after the toggle', async () => {
+        await mountReady();
+        const calls = () => (global.fetch as ReturnType<typeof vi.fn>).mock.calls;
+        vi.useFakeTimers();
+        try {
+            await type('apple');
+            await fireEvent.click(screen.getByTestId('asset-search-provider-beta'));
+            await vi.advanceTimersByTimeAsync(99);
+            expect(calls()).toHaveLength(0);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(calls()).toHaveLength(1);
+            expect(String(calls()[0][0])).toContain('providers=alpha');
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(calls()).toHaveLength(1);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });
 
 describe('AssetSearchAutocomplete — the pending-query race', () => {

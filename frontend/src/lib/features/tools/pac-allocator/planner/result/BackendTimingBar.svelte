@@ -18,6 +18,7 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import LinkedStackedBar from '$lib/components/ui/display/LinkedStackedBar.svelte';
     import {getPlannerProfile, domId, testId} from '../profile';
+    import {formatMs} from '$lib/utils/core/formatCount';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -85,7 +86,6 @@
     });
 
     const formats = $derived({
-        ms: new Intl.NumberFormat(uiLocale(), {maximumFractionDigits: 0}),
         share: new Intl.NumberFormat(uiLocale(), {style: 'percent', maximumFractionDigits: 1}),
     });
 
@@ -100,7 +100,7 @@
     const barSegments = $derived(segments.map((segment) => ({...segment, percent: segment.share * 100, fill: segment.colour})));
 
     function duration(ms: number): string {
-        return $t('tools.metrics.milliseconds', {default: '{value} ms', values: {value: formats.ms.format(ms)}});
+        return formatMs($t, ms);
     }
 </script>
 
