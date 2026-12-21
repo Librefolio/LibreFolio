@@ -20,7 +20,9 @@
     import type {ColumnType, EnumOption, FilterValue} from './types';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {clamp, DROPDOWN_VIEWPORT_MARGIN} from '$lib/utils/layout/dropdownPosition';
+    import {DROPDOWN_VIEWPORT_MARGIN} from '$lib/utils/layout/dropdownPosition';
+    import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import CurrencyStackFilter from './filters/CurrencyStackFilter.svelte';
     import EnumFilter from './filters/EnumFilter.svelte';
@@ -105,42 +107,39 @@
         // Calculate fixed position from anchor element
         if (anchorElement) {
             const anchor = anchorElement;
+            // The placement engine (FS-P3). Never wider than the viewport less 8 px a side (a phone otherwise gets a
+            // popover wider than the screen), its left edge on the trigger's and 8 px from both side edges; 4 px under
+            // the trigger, or over it when the room below (less 4 + 4 px) is short and the room above is not.
             const updatePosition = () => {
-                const rect = anchor.getBoundingClientRect();
-                // Never let the popover be wider than the viewport (minus a safety
-                // margin on each side) — narrow/mobile screens otherwise get a
-                // popover wider than the screen itself.
                 const maxPopW = window.innerWidth - DROPDOWN_VIEWPORT_MARGIN * 2;
-                const popW = Math.min(popoverElement?.offsetWidth ?? 240, maxPopW);
-                const popH = popoverElement?.offsetHeight ?? 300;
-                // Clamp horizontal position on BOTH edges — previously only the right
-                // edge was guarded, so a popover wider than the viewport (or anchored
-                // near the left edge) could still spill off-screen to the left.
-                const minLeft = DROPDOWN_VIEWPORT_MARGIN;
-                const maxLeft = Math.max(minLeft, window.innerWidth - popW - DROPDOWN_VIEWPORT_MARGIN);
-                const left = clamp(rect.left, minLeft, maxLeft);
-                // Smart top/bottom: open upward if not enough space below
-                const spaceBelow = window.innerHeight - rect.bottom - 8;
-                const openAbove = spaceBelow < popH && rect.top > popH;
-                const top = openAbove ? rect.top - popH - 4 : rect.bottom + 4;
-                popoverStyle = `position: fixed; top: ${top}px; left: ${left}px; max-width: ${maxPopW}px;`;
+                const panel = {width: Math.min(popoverElement?.offsetWidth ?? 240, maxPopW), height: popoverElement?.offsetHeight ?? 300};
+                const placed = anchoredPlacement(
+                    anchor.getBoundingClientRect(),
+                    panel,
+                    {width: window.innerWidth, height: window.innerHeight},
+                    {
+                        side: 'bottom',
+                        flip: 'fit',
+                        fallback: 'bottom',
+                        gap: 4,
+                        margin: 4,
+                        crossMargin: DROPDOWN_VIEWPORT_MARGIN,
+                    },
+                );
+                popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; max-width: ${maxPopW}px;`;
             };
             updatePosition();
             // Re-measure after first render to get actual popover height
             const measureFrame = requestAnimationFrame(updatePosition);
-            // Close on scroll (parent containers + window)
-            const scrollParent = anchor.closest('.table-wrapper');
-            const handleScroll = () => {
+            // Follow the trigger on scroll (a table's own scroll included) and resize; close once it leaves the screen.
+            const stopFollowing = followViewport((event) => {
                 const rect = anchor.getBoundingClientRect();
-                if (rect.bottom < 0 || rect.top > window.innerHeight) {
+                if (event?.type === 'scroll' && (rect.bottom < 0 || rect.top > window.innerHeight)) {
                     onClose();
                 } else {
                     updatePosition();
                 }
-            };
-            scrollParent?.addEventListener('scroll', handleScroll);
-            window.addEventListener('scroll', handleScroll, true);
-            window.addEventListener('resize', updatePosition);
+            });
 
             const timer = setTimeout(() => {
                 document.addEventListener('click', handleClickOutside, true);
@@ -150,9 +149,7 @@
                 cancelAnimationFrame(measureFrame);
                 clearTimeout(timer);
                 document.removeEventListener('click', handleClickOutside, true);
-                scrollParent?.removeEventListener('scroll', handleScroll);
-                window.removeEventListener('scroll', handleScroll, true);
-                window.removeEventListener('resize', updatePosition);
+                stopFollowing();
             };
         }
 
