@@ -29,6 +29,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - **Calendrier des coupons** dans l'onglet « Vue d'ensemble » du Tableau de bord et de la page d'un courtier : les coupons de vos obligations « Par mois » (encaissés et attendus) ou « Par obligation », avec « Encaissé sur la période », « Attendus dans les 12 prochains mois, brut », le prochain coupon et un tableau des jours de paiement avec votre nominal, l'attendu brut et l'encaissé. Les obligations sans calendrier sont listées avec un lien vers leur profil.
 
+#### 📦 Actifs : liste, recherche et modification
+
+- Le tableau des actifs montre la variation sur la période choisie, en valeur absolue et en pourcentage, comme celui des taux de change ; la variation absolue s'écrit comme le prix, avec sa devise.
+
 #### 🧬 Profil de l'actif et enrichisseurs
 
 - **Coupons dans le profil d'une obligation** : la carte « Coupons » montre le prochain coupon (son jour et les jours qui restent), la règle du titre, un graphique du taux et des coupons et le tableau des jours de paiement pour 100 de nominal, du début de la période de la page à l'échéance. Un clic sur un coupon du graphique choisit sa ligne, et un clic sur une ligne choisit son coupon ; sans assez de données, la carte dit ce qui manque et ouvre « Modifier les données ».
@@ -96,6 +100,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Formulaire de l'actif, section du fournisseur : le libellé indique désormais « Historique mis à jour : … », avec la date et l'heure de la dernière lecture du fournisseur.
 - Le choix d'un actif dans **Fusionner des actifs** et dans la vérification de l'importation utilise le même sélecteur que le reste de l'application, avec des filtres par type et par devise.
+- Dans les tableaux des actifs et des taux de change, un tri par variation place les valeurs manquantes à la fin, dans les deux sens, au lieu de les compter comme zéro.
 
 #### 💱 Taux de change
 
@@ -121,7 +126,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
 - Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
 - Les questions « Annuler les Modifications? » de l'éditeur d'images, du renommage d'un fichier, de la fenêtre du courtier et du profil ont désormais l'aspect de toutes les autres confirmations, avec une ✕ pour fermer.
-- L'application s'ouvre plus vite : son premier téléchargement fait environ un cinquième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
+- L'application s'ouvre plus vite : son premier téléchargement fait environ un sixième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
 
 #### 📈 Graphiques
 
@@ -169,6 +174,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sélecteur d'événements programmés : une fenêtre de dates à cheval sur un changement d'heure ne perd plus un jour à une extrémité.
 - Éditeur Bulk : un montant payé long ou très petit garde tous ses chiffres.
 - Appuyer sur Échap quand la liste des actifs est ouverte ne ferme plus que la liste, et non la fenêtre qui la contient (par exemple le formulaire de transaction).
+- Appuyer sur Échap quand la liste des événements liés est ouverte ne ferme plus que la liste, et non le formulaire de transaction ou l'éditeur groupé qui la contient.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
