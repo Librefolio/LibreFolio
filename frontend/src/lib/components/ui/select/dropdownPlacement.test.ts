@@ -28,3 +28,27 @@ describe('dropdownPlacement — the vertical edge', () => {
         expect(dropdownPlacement({top: 700, bottom: 736, left: 40, width: 320}, VIEWPORT, {position: 'bottom', minWidth: 280})).toMatchObject({side: 'bottom', top: 740});
     });
 });
+
+describe('dropdownPlacement — a panel with its own room (FS-P2, the event picker)', () => {
+    const PICKER = {position: 'auto' as const, minWidth: 240, enoughRoom: 200, margin: 20, heightRange: [140, 280] as [number, number]};
+
+    it('stays below while 200 px are left there, 20 px from the bottom edge', () => {
+        // Below: 800 − 580 − 20 = 200, enough.
+        expect(dropdownPlacement({top: 544, bottom: 580, left: 40, width: 200}, VIEWPORT, PICKER)).toMatchObject({side: 'bottom', top: 584, maxHeight: 200});
+    });
+
+    it('opens above under 200 px when above is larger; the height between 140 and 280 px', () => {
+        expect(dropdownPlacement({top: 545, bottom: 581, left: 40, width: 200}, VIEWPORT, PICKER)).toMatchObject({side: 'top', bottom: 259, maxHeight: 280});
+        // 100 px above, 64 below: above, and never under 140 px high.
+        expect(dropdownPlacement({top: 120, bottom: 156, left: 40, width: 200}, {width: 1280, height: 240}, PICKER)).toMatchObject({side: 'top', maxHeight: 140});
+    });
+
+    it('keeps 20 px from the side edges, and is at least 240 px wide', () => {
+        expect(dropdownPlacement({top: 100, bottom: 136, left: 1200, width: 200}, VIEWPORT, PICKER)).toMatchObject({left: 1020, width: 240});
+        expect(dropdownPlacement({top: 100, bottom: 136, left: 4, width: 200}, VIEWPORT, PICKER)).toMatchObject({left: 20, width: 240});
+    });
+
+    it('without the new options nothing changes: 420 px of room, 8 px from the edges, the height the room less 8', () => {
+        expect(dropdownPlacement({top: 300, bottom: 336, left: 1200, width: 200}, VIEWPORT, AUTO)).toMatchObject({side: 'bottom', left: 992, width: 280, maxHeight: 448});
+    });
+});

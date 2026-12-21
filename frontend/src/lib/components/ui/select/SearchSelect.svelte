@@ -16,6 +16,9 @@
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {pressable} from '$lib/components/ui/button/pressable.svelte';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
 
     interface Props {
         /** Currently selected value */
@@ -149,48 +152,30 @@
             return;
         }
 
+        // The placement engine, with this select's parameters. Bugfix-3 §U15: 80 px from the top and bottom edges, so
+        // the list never covers a modal's footer (~60 px + slack); 8 px from the sides. The side is chosen by the whole
+        // rows that fit (`auto` stays below with as many rows as above, or with all of them), and the height is those
+        // rows, at most `maxVisibleItems`, at least 2. A fixed position escapes overflow:hidden containers.
         const rect = containerRef.getBoundingClientRect();
-        // Bugfix-3 §U15: 80px padding from viewport edges so the dropdown
-        // doesn't overlap modal footers (typical footer height ~60px + slack).
-        const padding = 80;
-
-        const spaceBelow = window.innerHeight - rect.bottom - padding;
-        const spaceAbove = rect.top - padding;
-
-        // Calculate how many items can fit in each direction
-        const itemsFitBelow = Math.floor(spaceBelow / ITEM_HEIGHT);
-        const itemsFitAbove = Math.floor(spaceAbove / ITEM_HEIGHT);
-
-        // Cap at maxVisibleItems
-        const maxBelow = Math.min(itemsFitBelow, maxVisibleItems);
-        const maxAbove = Math.min(itemsFitAbove, maxVisibleItems);
-
-        // If explicit position set (not auto), use it
-        if (dropdownPosition !== 'auto') {
-            computedPosition = dropdownPosition;
-            dynamicMaxHeight = (dropdownPosition === 'top' ? maxAbove : maxBelow) * ITEM_HEIGHT;
-            // Ensure at least 2 items visible
-            dynamicMaxHeight = Math.max(dynamicMaxHeight, ITEM_HEIGHT * 2);
-        } else {
-            // Auto: choose direction with more space, prefer bottom if equal
-            if (maxBelow >= maxAbove || maxBelow >= maxVisibleItems) {
-                computedPosition = 'bottom';
-                dynamicMaxHeight = Math.max(maxBelow, 2) * ITEM_HEIGHT;
-            } else {
-                computedPosition = 'top';
-                dynamicMaxHeight = Math.max(maxAbove, 2) * ITEM_HEIGHT;
-            }
-        }
-
-        // Compute fixed position style to escape overflow:hidden containers
-        const totalDropdownHeight = dynamicMaxHeight + 50; // account for search bar
         const w = Math.max(rect.width, dropdownMinWidth);
-        const left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8));
-        if (computedPosition === 'bottom') {
-            dropdownStyle = `position:fixed; top:${rect.bottom + 4}px; left:${left}px; width:${w}px; z-index:9999;`;
-        } else {
-            dropdownStyle = `position:fixed; bottom:${window.innerHeight - rect.top + 4}px; left:${left}px; width:${w}px; z-index:9999;`;
-        }
+        const placed = anchoredPlacement(
+            rect,
+            {width: w, height: 0},
+            {width: window.innerWidth, height: window.innerHeight},
+            {
+                side: dropdownPosition === 'top' ? 'top' : 'bottom',
+                flip: dropdownPosition === 'auto' ? 'room' : 'none',
+                enoughRoom: maxVisibleItems * ITEM_HEIGHT,
+                roomStep: ITEM_HEIGHT,
+                gap: 4,
+                margin: 80,
+                crossMargin: 8,
+            },
+        );
+        computedPosition = placed.side === 'top' ? 'top' : 'bottom';
+        dynamicMaxHeight = Math.max(Math.min(Math.floor(placed.room / ITEM_HEIGHT), maxVisibleItems), 2) * ITEM_HEIGHT;
+        const vertical = computedPosition === 'bottom' ? `top:${placed.top}px` : `bottom:${placed.bottom}px`;
+        dropdownStyle = `position:fixed; ${vertical}; left:${placed.left}px; width:${w}px; z-index:9999;`;
     }
 
     // Reset highlight when filtered options change — never onto a section title
@@ -224,9 +209,7 @@
         if (!isOpen) return;
 
         const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef && !containerRef.contains(event.target as Node)) {
-                closeDropdown();
-            }
+            if (isOutsideClick(event.target, (el) => !containerRef || containerRef.contains(el))) closeDropdown();
         };
 
         document.addEventListener('mousedown', handleClickOutside, true);
@@ -237,13 +220,7 @@
     $effect(() => {
         if (!isOpen) return;
 
-        const reposition = () => updateDropdownPosition();
-        window.addEventListener('scroll', reposition, true);
-        window.addEventListener('resize', reposition);
-        return () => {
-            window.removeEventListener('scroll', reposition, true);
-            window.removeEventListener('resize', reposition);
-        };
+        return followViewport(updateDropdownPosition);
     });
 
     // Focus search input when dropdown opens
