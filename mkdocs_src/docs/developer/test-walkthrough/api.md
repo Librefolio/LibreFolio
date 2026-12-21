@@ -30,7 +30,7 @@ remember.
 ## ⛔ The semantics: verify, never assume
 
 Modules share one database, at the same time. Three rules follow; their normative form is in
-`.github/instructions/backend-testing.instructions.md`.
+`.claude/rules/backend-testing.md`.
 
 - **Never identify data by position.** `response.json()[0]` is a claim about everybody else's rows. Search the
   response for the id you created.

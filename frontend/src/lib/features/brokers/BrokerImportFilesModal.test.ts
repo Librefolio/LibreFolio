@@ -322,7 +322,7 @@ describe('BrokerImportFilesModal bulk delete — the files the user may not dele
     // It reads no console line: until H-60 it read the refusal's issues off the error the modal printed,
     // `console.error('Failed to load files:', e)`, a line H-60 took out (an API error holds the request, a
     // ZodiosError's message the whole refused answer). The client's own sanitised `[API]` line is for the human who
-    // investigates, never a signal a test reads (frontend.instructions.md, «API errors in the console»). The refusal
+    // investigates, never a signal a test reads (.claude/rules/frontend.md, «API errors in the console»). The refusal
     // is proved where the client decides it: the list the harness served fails the response schema the generated
     // client applies to the modal's operation, at the missing flag, and the same item with its flag passes it.
     it('control: a listed file without can_delete is refused by the generated client, and nothing is listed', async () => {

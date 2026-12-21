@@ -61,7 +61,7 @@ is not validated (`Settings` has no `validate_assignment`): the test guards the 
 2. Add the same entry to `MANAGED_DEFAULTS` in the test file. The parametrised cases then cover the new field.
 
 A new security `Settings` field states its managed value there in the same change, or says why `managed` keeps the code
-default: a review rule, row «Config & Data Paths» of `.github/instructions/backend.instructions.md`.
+default: a review rule, row «Config & Data Paths» of `.claude/rules/backend.md`.
 
 ??? info "Nothing refuses a lost entry at run time"
 

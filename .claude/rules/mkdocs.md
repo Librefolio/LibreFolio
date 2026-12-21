@@ -10,6 +10,3 @@ Before writing or changing any page under `mkdocs_src/docs/`, load the skill **`
 MkDocs mechanics (admonitions, tabs, diagrams, tables, gallery images, translations).
 
 Commands (build, serve, gallery, translations, links): skill `devpy-mkdocs`. The writer agent: `docs-writer`.
-
-`.github/instructions/mkdocs.instructions.md` is GitHub Copilot's copy of the old rules; it follows its own flow and is
-not kept in step with the skill.

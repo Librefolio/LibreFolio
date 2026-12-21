@@ -97,7 +97,7 @@ test.describe('BRIM Import Wizard', () => {
     // Each test now uploads, parses and deletes its own copy of the sample, so no two tests share
     // a file; nothing else here writes — the review is handed to the BulkModal, never saved.
     //
-    // Removing a declared exception takes a run as evidence (frontend-testing.instructions.md,
+    // Removing a declared exception takes a run as evidence (.claude/rules/frontend-testing.md,
     // "There is no flag to un-serialise a block"): comment this out, run the spec at --workers 4,
     // then delete it — and its entry in the exception lists of the instructions and of
     // playwright.config.ts — or restore it with the reason that run finds.

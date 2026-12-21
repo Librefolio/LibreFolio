@@ -1,7 +1,7 @@
 # Git Commit Message Format
 
-The one source for LibreFolio commit messages (developer decision, 16/12/2026): `CLAUDE.md`, its Copilot twin and the
-skill `caveman-commit` point here.
+The one source for LibreFolio commit messages (developer decision, 16/12/2026): `CLAUDE.md` and the skill
+`caveman-commit` point here.
 
 ## Language
 

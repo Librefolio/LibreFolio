@@ -33,7 +33,7 @@ else `~/LibreFolio_visual_review`.
 - Run everything from the repository root. Python tools use the project venv, which already has Pillow and numpy:
   `pipenv run python -m scripts.visual_review.<tool> …`.
 - **Linked worktrees** must reuse the main venv. Export `PIPENV_CUSTOM_VENV_NAME=<main venv name>` before
-  `pipenv run` (see `.github/copilot-instructions.md`); otherwise pipenv creates an empty venv. The shell
+  `pipenv run` (see `CLAUDE.md`, «Writing Tests»); otherwise pipenv creates an empty venv. The shell
   scripts refuse to start without it.
 - The gallery needs `frontend/node_modules`. In a fresh worktree, run the approved `npm ci` first.
 

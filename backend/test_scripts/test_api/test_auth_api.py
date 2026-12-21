@@ -1655,7 +1655,7 @@ class TestLoginAlwaysRunsBcrypt:
 #
 # bcrypt costs about a quarter of a second per call (BCRYPT_ROUNDS = 12), and login, register and
 # change-password are `async def` handlers: a bcrypt call made in them holds the worker's event loop,
-# which serves no other request meanwhile. The Async I/O Rule (copilot-instructions) wants the call
+# which serves no other request meanwhile. The Async I/O Rule (CLAUDE.md) wants the call
 # in `await asyncio.to_thread(...)`. These tests replace the password function a handler calls with
 # a stand-in that holds the thread calling it, as bcrypt does, and keep a heartbeat on the test's
 # event loop while the handler runs in-process on a private database. Called in the loop, the

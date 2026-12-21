@@ -65,7 +65,7 @@ Rules every plugin family shares (folder, imports, registry, labels, settings, f
 4. Give it an icon: `icon` returns a URL — the source's own favicon, as the shipped providers do, or a file in
    `backend/app/services/fx_providers/static/<folder>/` served through `generate_static_url()`, never in the
    provider's folder.
-5. Add the provider's row to `.claude/rules/backend-providers-fx.md` and to its twin, its unit test registered in the
+5. Add the provider's row to `.claude/rules/backend-providers-fx.md`, its unit test registered in the
    runner (agent `test-author`), and its page under `mkdocs_src/docs/developer/backend/fx/providers/`.
 
 ## 📚 Where to find the technical details

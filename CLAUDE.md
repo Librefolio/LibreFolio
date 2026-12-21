@@ -1,6 +1,4 @@
-<!-- twin:claude-only -->
 # LibreFolio — Claude Code Instructions
-<!-- /twin:claude-only -->
 
 ## What is LibreFolio
 
@@ -25,7 +23,7 @@ LibreFolio/
 ├── mkdocs_src/        # Documentation (MkDocs Material, i18n)
 ├── scripts/           # CLI tools (imported by dev.py)
 ├── dev.py             # Main CLI — ALWAYS use this, never manual commands
-└── .github/           # Copilot instructions, skills
+└── .github/           # CI workflows, issue templates, commit message rules
 ```
 
 ## Key Architectural Decisions

@@ -20,7 +20,7 @@
  * in afterEach; cleanup never infers ownership from a global before/after delta.
  *
  * State handles added to the product for this spec (they publish states a user also benefits
- * from — see frontend-testing.instructions.md rule 4):
+ * from — see .claude/rules/frontend-testing.md rule 4):
  *   import-wizard-view-all / import-wizard-reparse   — analyze aggregate actions
  *   import-wizard-select-all / import-wizard-deselect-all — review selection toolbar
  *   parse-detail-close                                — ParseDetailModal close button

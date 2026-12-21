@@ -12,7 +12,7 @@
  *   3. Components use the *-lf-* utilities only. The dark theme comes from the variables: never write `dark:` on a role
  *      utility. Every `border` names its role, since Tailwind v4 draws an unnamed border in currentColor.
  *
- * Migrating a component (skill .github/skills/design-tools/theme-roles/SKILL.md)
+ * Migrating a component (skill .claude/skills/theme-roles/SKILL.md)
  *   - An element migrates whole: it never mixes role utilities with palette classes. The legacy dark remap in app.css
  *     (P1) exempts every element that carries a `-lf-` class, so a half-migrated element would escape it with half of
  *     its old colours.
