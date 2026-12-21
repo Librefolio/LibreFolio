@@ -9,9 +9,14 @@
  * 140 and 280 px. jsdom lays nothing out, so the trigger's box is stubbed (200 × 36 at each grid point) and so is
  * the list's (`PANEL_HEIGHT` high); the geometry is read from the list's inline style, and a list anchored by its
  * `bottom` edge is reported with the `top` its height gives.
+ *
+ * The keys: an open list consumes its Escape, from the trigger or from inside the list, so the transaction form's
+ * modal around it stays open (the developer's decision, as the asset picker's); a closed list leaves Escape to the
+ * page. The modal cases mount the real `ModalBase`, whose delegated handler is the one an Escape would reach.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
-import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import AssetEventPickerInModalHarness from '$test/harness/AssetEventPickerInModalHarness.svelte';
 
 vi.mock('$lib/api', () => ({
     zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: []}]}))},
@@ -137,8 +142,8 @@ describe('AssetEventPicker — where the list opens', () => {
 });
 
 describe('AssetEventPicker — the keys', () => {
-    it('Escape closes the list and goes on up, as before the move (a modal around the picker sees it too)', async () => {
-        const outside = vi.fn();
+    it('Escape closes the open list and stops there (declared: before, it went on up and closed the modal too)', async () => {
+        const outside = vi.fn<(event: KeyboardEvent) => void>();
         document.addEventListener('keydown', outside);
         try {
             const trigger = renderPicker();
@@ -147,14 +152,14 @@ describe('AssetEventPicker — the keys', () => {
             await fireEvent.keyDown(trigger, {key: 'Escape'});
             expect(screen.queryByTestId(PANEL_ID)).toBeNull();
             expect(trigger).toHaveAttribute('aria-expanded', 'false');
-            expect(outside).toHaveBeenCalledTimes(1);
+            expect(outside).not.toHaveBeenCalled();
         } finally {
             document.removeEventListener('keydown', outside);
         }
     });
 
     it('Escape with the list closed is left to the page', async () => {
-        const outside = vi.fn();
+        const outside = vi.fn<(event: KeyboardEvent) => void>();
         document.addEventListener('keydown', outside);
         try {
             const trigger = renderPicker();
@@ -175,5 +180,66 @@ describe('AssetEventPicker — the keys', () => {
         await fireEvent.keyDown(trigger, {key: 'Enter'});
         expect(onChange).toHaveBeenCalledWith(null);
         expect(screen.queryByTestId(PANEL_ID)).toBeNull();
+    });
+});
+
+describe('AssetEventPicker inside a modal: Escape closes the list, not the modal', () => {
+    function mountInModal() {
+        const onRequestClose = vi.fn<() => void>();
+        render(AssetEventPickerInModalHarness, {props: {onRequestClose, onCreateNew: vi.fn<() => void>()}});
+        const panelOf = () => screen.getByTestId(PANEL_ID);
+        return {onRequestClose, trigger: screen.getByTestId(TRIGGER_ID), panelOf};
+    }
+
+    it('from the trigger, and the next Escape closes the modal once', async () => {
+        const {onRequestClose, trigger} = mountInModal();
+        await fireEvent.click(trigger);
+
+        await fireEvent.keyDown(trigger, {key: 'Escape'});
+        expect(screen.queryByTestId(PANEL_ID)).toBeNull();
+        expect(onRequestClose).not.toHaveBeenCalled();
+
+        await fireEvent.keyDown(trigger, {key: 'Escape'});
+        expect(onRequestClose).toHaveBeenCalledOnce();
+    });
+
+    it('from the days slider, with the focus back on the trigger', async () => {
+        const {onRequestClose, trigger} = mountInModal();
+        await fireEvent.click(trigger);
+        const slider = within(screen.getByTestId('tx-form-event-slider')).getByRole('slider');
+        slider.focus();
+
+        await fireEvent.keyDown(slider, {key: 'Escape'});
+
+        expect(screen.queryByTestId(PANEL_ID)).toBeNull();
+        expect(trigger).toHaveAttribute('aria-expanded', 'false');
+        expect(trigger).toHaveFocus();
+        expect(onRequestClose).not.toHaveBeenCalled();
+    });
+
+    it('from an option and from the «new event» foot', async () => {
+        const {onRequestClose, trigger, panelOf} = mountInModal();
+        await fireEvent.click(trigger);
+        const option = await within(panelOf()).findByRole('option');
+        option.focus();
+        await fireEvent.keyDown(option, {key: 'Escape'});
+        expect(screen.queryByTestId(PANEL_ID)).toBeNull();
+        expect(trigger).toHaveFocus();
+
+        await fireEvent.click(trigger);
+        const foot = within(panelOf()).getByTestId('tx-form-event-create-new');
+        foot.focus();
+        await fireEvent.keyDown(foot, {key: 'Escape'});
+        expect(screen.queryByTestId(PANEL_ID)).toBeNull();
+        expect(trigger).toHaveFocus();
+        expect(onRequestClose).not.toHaveBeenCalled();
+    });
+
+    it('leaves a closed picker’s Escape to the modal', async () => {
+        const {onRequestClose, trigger} = mountInModal();
+
+        await fireEvent.keyDown(trigger, {key: 'Escape'});
+
+        expect(onRequestClose).toHaveBeenCalledOnce();
     });
 });
