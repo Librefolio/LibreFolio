@@ -3,9 +3,10 @@ app's schema on the copy, and described in a report. The live data directory is 
 
 The steps, each refusing with a stable ``code`` (``StagingError``):
 
-0. **A secure backup** (an ``.lfbk`` envelope, lot B4) is first decrypted beside the copy with the key its password
-   gave (``envelope.unlock``): without one, ``password_required``; a chunk that fails, ``envelope_damaged``. The
-   decrypted archive is removed once unpacked. A secure backup's archive carries the instance key when LibreFolio
+0. **A secure backup** (an ``.lfbk`` envelope, lot B4) is first decrypted in the work folder, outside the data
+   directory (``<work>/jobs/check-<stage id>/``, ``config/work_dir.py``), with the key its password gave
+   (``envelope.unlock``): without one, ``password_required``; a chunk that fails, ``envelope_damaged``. The decrypted
+   archive is removed with its folder once the check ends, whatever its end. A secure backup's archive carries the instance key when LibreFolio
    generated it, announced by its manifest: it is read, never unpacked, and ``secrets/`` is never part of the copy.
 1. **A LibreFolio backup.** The archive is a zip whose manifest LibreFolio wrote: a copy of a data directory made by
    hand is not restored from here (decision 42: it is put back by pointing the server at it). Every entry is checked
@@ -75,6 +76,8 @@ from backend.app.services.platform.instance_backup.paths import (
     STAGE_REPORT_FILE,
     BackupPathError,
     NotRegularFileError,
+    check_work_dir,
+    ensure_check_work_dir,
     ensure_private_dir,
     is_plain_dir,
     read_regular_file,
@@ -305,6 +308,9 @@ def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = 
         except BaseException:
             shutil.rmtree(root, ignore_errors=True)
             raise
+        finally:
+            # The decrypted archive holds the instance's data in clear: gone with its folder, under the lock
+            shutil.rmtree(check_work_dir(data_dir, stage_id), ignore_errors=True)
     finally:
         if owned:
             lock.release()
@@ -383,7 +389,8 @@ def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgres
     data_root = root / STAGE_DATA_FOLDER
     encrypted = is_envelope(archive_path)
     if encrypted:
-        archive_path = _decrypt(archive_path, root, key, progress)
+        work = ensure_check_work_dir(data_dir, stage_id) if data_dir is not None else root
+        archive_path = _decrypt(archive_path, work, key, progress)
     progress("checking", 0, 0)
     with _open_archive(archive_path) as archive:
         manifest = _read_manifest(archive)
@@ -451,7 +458,8 @@ def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgres
 
 
 def _decrypt(envelope: Path, root: Path, key: EnvelopeKey | None, progress: StageProgress) -> Path:
-    """Decrypt a secure backup beside its copy, once the space for it is checked; the archive it holds."""
+    """Decrypt a secure backup into the folder ``root`` (the check's work folder), once the space for it is checked
+    there; the archive it holds."""
     if key is None:
         raise StagingError("password_required", "The backup is protected by a password")
     size = envelope.stat().st_size

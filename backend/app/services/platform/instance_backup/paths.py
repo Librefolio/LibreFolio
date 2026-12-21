@@ -6,9 +6,12 @@ scheduler state, the secrets (the instance key travels only inside a password-pr
 themselves and the files the database writes beside itself (``-wal``, ``-shm``, locks, the copies of the post-migration
 fixes).
 
-Backups are written under ``backups/``, the instance's own folder for them, which is never archived. The background
-jobs of the API keep their state and their work files in ``backups/.jobs/<job id>/``. A restore unpacks and checks an
-archive in ``.restore/stage/<stage id>/``, never archived either. A confirmed restore waits there too
+Backups are kept under ``backups/``, the instance's own folder for them, which is never archived. The background
+jobs of the API keep their state in ``backups/.jobs/<job id>/``, and build their archive in the work folder, outside the
+data directory (``config/work_dir.py``, CLD-3b): ``<work>/jobs/backup-<job id>/``. The archives uploaded for a restore
+wait in ``<work>/jobs/upload/``, a secure one decrypted for its check in ``<work>/jobs/check-<stage id>/``, and
+``dev.py backup inspect`` reads one in ``<work>/jobs/inspect-<random>/``. A restore unpacks and checks an archive in
+``.restore/stage/<stage id>/``, never archived either. A confirmed restore waits there too
 (``.restore/restore.json``) for the next start, which swaps the folders of ``SWAPPED_FOLDERS`` with the copy's. The page
 that asked the restart reads the outcome with a one-time ticket, whose hash waits in ``.restore/outcome-ticket.json``
 (lot B5c).
@@ -22,6 +25,9 @@ import re
 import stat
 from datetime import UTC, datetime
 from pathlib import Path
+
+from backend.app.config.work_dir import JOBS_FOLDER as WORK_JOBS_FOLDER
+from backend.app.config.work_dir import WorkDirError, ensure_work_subdir, work_dir
 
 #: The database entry of an archive: a consistent copy (``VACUUM INTO``), never the live file.
 DATABASE_ENTRY = "sqlite/app.db"
@@ -49,8 +55,14 @@ STAGE_REPORT_FILE = "report.json"
 STAGE_DECRYPTED_ARCHIVE = "archive.zip"
 #: The lock that lets one archive be checked at a time.
 STAGE_LOCK_FILE = ".stage.lock"
-#: Inside ``.restore``: the archives uploaded for a check (lot B2b), and the state of each check.
+#: Inside the work folder's ``jobs/``: the archives uploaded for a check (lot B2b, CLD-3b). Inside ``.restore``: the
+#: state of each check.
 UPLOAD_FOLDER = "upload"
+#: Inside the work folder's ``jobs/`` (CLD-3b): the folder of a backup job, of a check's decrypted archive, of an
+#: ``inspect``.
+BACKUP_WORK_PREFIX = "backup-"
+CHECK_WORK_PREFIX = "check-"
+INSPECT_WORK_PREFIX = "inspect-"
 CHECKS_FOLDER = "checks"
 #: Inside ``.restore`` (lot B3): the state of the restore confirmed for the next start, the lock its startup steps take
 #: turns on, the live folders it replaced (kept until its first start completes) and the restored ones a rollback sets
@@ -145,9 +157,67 @@ def stage_dir(data_dir: Path, stage_id: str) -> Path:
     return stages_dir(data_dir) / stage_id
 
 
+def work_jobs_dir(data_dir: Path) -> Path:
+    """The folder of the jobs in the work folder (CLD-3b): ``<work>/jobs``, emptied at every start. Not created."""
+    return work_dir(data_dir) / WORK_JOBS_FOLDER
+
+
+def backup_work_dir(data_dir: Path, job_id: str) -> Path:
+    """Where one backup job builds its archive: ``<work>/jobs/backup-<job id>``. Not created; ``ValueError`` for anything
+    that is not a job id."""
+    if not is_job_id(job_id):
+        raise ValueError("not a backup job id")
+    return work_jobs_dir(data_dir) / f"{BACKUP_WORK_PREFIX}{job_id}"
+
+
+def ensure_backup_work_dir(data_dir: Path, job_id: str) -> Path:
+    """``backup_work_dir``, created and checked as the work folder is (``_work_subdir``)."""
+    backup_work_dir(data_dir, job_id)
+    return _work_subdir(data_dir, f"{BACKUP_WORK_PREFIX}{job_id}")
+
+
+def check_work_dir(data_dir: Path, stage_id: str) -> Path:
+    """Where a check decrypts a secure archive: ``<work>/jobs/check-<stage id>``. Not created; ``ValueError`` for anything
+    that is not a stage id."""
+    if not is_job_id(stage_id):
+        raise ValueError("not a restore stage id")
+    return work_jobs_dir(data_dir) / f"{CHECK_WORK_PREFIX}{stage_id}"
+
+
+def ensure_check_work_dir(data_dir: Path, stage_id: str) -> Path:
+    """``check_work_dir``, created and checked as the work folder is (``_work_subdir``)."""
+    check_work_dir(data_dir, stage_id)
+    return _work_subdir(data_dir, f"{CHECK_WORK_PREFIX}{stage_id}")
+
+
 def uploads_dir(data_dir: Path) -> Path:
-    """Where archives uploaded for a check are received: ``<data dir>/.restore/upload``."""
-    return restore_dir(data_dir) / UPLOAD_FOLDER
+    """Where archives uploaded for a check are received: ``<work>/jobs/upload`` (CLD-3b). Not created."""
+    return work_jobs_dir(data_dir) / UPLOAD_FOLDER
+
+
+def ensure_uploads_dir(data_dir: Path) -> Path:
+    """``uploads_dir``, created and checked as the work folder is (``_work_subdir``)."""
+    return _work_subdir(data_dir, UPLOAD_FOLDER)
+
+
+def ensure_work_jobs_dir(data_dir: Path) -> Path:
+    """``<work>/jobs``, created and checked as the work folder is (``_work_subdir``): where ``inspect`` makes its folder."""
+    return _work_subdir(data_dir)
+
+
+def _work_subdir(data_dir: Path, *names: str) -> Path:
+    """``<work>/jobs/<name>``, created and checked as the work folder is, its failures in the terms the backup's callers
+    answer: the ``OSError`` that stopped a folder's creation as it is (so a full disk stays ``backup_no_space``), a folder
+    that breaks the rules (a link, a file, another user's, readable by others) as ``BackupPathError`` with its
+    ``WorkDirError`` as the cause, which names the variable that moves it."""
+    try:
+        return ensure_work_subdir(data_dir, WORK_JOBS_FOLDER, *names)
+    except WorkDirError as exc:
+        cause = exc.__cause__
+        if isinstance(cause, OSError):
+            # A new error of the same kind: re-raising the cause itself would make the chain a loop
+            raise type(cause)(cause.errno, cause.strerror, cause.filename) from exc
+        raise BackupPathError(exc.path) from exc
 
 
 def upload_path(data_dir: Path, upload_id: str) -> Path:

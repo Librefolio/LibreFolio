@@ -620,10 +620,11 @@ def test_a_panel_or_command_line_backup_is_never_asked_about_the_limit(backup_wo
 
 
 def _check_world(data_dir: Path, stage_id: str):
-    from backend.app.services.platform.instance_backup.paths import STAGE_DATA_FOLDER, STAGE_REPORT_FILE, checks_dir, ensure_private_dir, stage_dir, stages_dir, uploads_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import STAGE_DATA_FOLDER, STAGE_REPORT_FILE, checks_dir, ensure_private_dir, ensure_uploads_dir, stage_dir, stages_dir  # noqa: PLC0415
 
-    for folder in (stages_dir(data_dir), checks_dir(data_dir), uploads_dir(data_dir)):
+    for folder in (stages_dir(data_dir), checks_dir(data_dir)):
         ensure_private_dir(folder, data_dir)
+    ensure_uploads_dir(data_dir)  # in the work folder, outside the data directory (CLD-3b)
     root = stage_dir(data_dir, stage_id)
     root.mkdir()
     _write(root / STAGE_DATA_FOLDER / "sqlite" / "app.db", MB)

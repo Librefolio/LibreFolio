@@ -294,12 +294,12 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     lock_path,
     restore_dir,
     stage_dir,
     stages_dir,
     upload_path,
-    uploads_dir,
 )
 from backend.app.services.platform.instance_backup.restore_jobs import RestoreCheck
 from backend.app.services.platform.instance_backup.staging import StagingReport, stage_archive
@@ -816,7 +816,7 @@ def build(root: Path, databases: cases.Databases, checked: Checked, layout: dict
         set_versions(copy / DATABASE_ENTRY, BACKUP_VERSIONS)
         write_check(root, stage_id, checked.report)
         write_check(root, UNRELATED_CHECK, checked.report, status="failed", error_code="checksum_mismatch", upload_id=UNRELATED_UPLOAD)
-        ensure_private_dir(uploads_dir(root), root)
+        ensure_uploads_dir(root)
         upload_path(root, UNRELATED_UPLOAD).write_bytes(b"PK an archive being uploaded for another check")
     instance = Instance(root=root, stage_id=stage_id, report=checked.report, layout=dict(layout), live={}, staged={}, before=cases.fingerprint(root))
     instance.live = {name: tree(root / name) for name in SWAPPED}
