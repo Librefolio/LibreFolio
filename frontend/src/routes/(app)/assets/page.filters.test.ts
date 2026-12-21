@@ -152,3 +152,50 @@ describe('asset list: the filters live in the address (K-19)', () => {
         expect(address().searchParams.get('q')).toBe('aurora');
     });
 });
+
+/**
+ * The type filter of the list, as the user and the E2E reach it: the button names how many types are on, the panel is a
+ * multi-select list with «Select all» and «Clear all», and a pick narrows the list at once without closing the panel.
+ */
+describe('asset list: the type filter', () => {
+    const trigger = () => screen.getByTestId('assets-type-filter');
+    const option = (type: string) => screen.getByTestId(`assets-type-filter-option-${type}`);
+    const optionIds = () => screen.getAllByRole('option').map((element) => element.getAttribute('data-testid'));
+
+    it('offers the types that have an asset, and narrows the list to the picked ones', async () => {
+        open('/assets?status=all');
+        await mount();
+        expect(screen.queryByRole('listbox')).toBeNull();
+
+        await fireEvent.click(trigger());
+
+        expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+        expect(optionIds()).toEqual(['assets-type-filter-option-STOCK', 'assets-type-filter-option-ETF']);
+        expect(option('ETF')).toHaveAttribute('aria-selected', 'false');
+        // Each row draws its type through the shared icon map, which `asset-list.spec.ts` reads too.
+        expect(option('ETF').querySelector('img')?.getAttribute('src')).toMatch(/^\/icons\/asset-types\//);
+
+        boundary.cards.clear();
+        await fireEvent.click(option('STOCK'));
+
+        expect(option('STOCK')).toHaveAttribute('aria-selected', 'true');
+        expect(trigger().textContent).toContain('(1)');
+        expect(address().searchParams.get('type')).toBe('STOCK');
+    });
+
+    it('«Select all» and «Clear all» act on every type offered; the button closes the panel', async () => {
+        await mount();
+        await fireEvent.click(trigger());
+
+        await fireEvent.click(screen.getByRole('button', {name: /select all/i}));
+        expect(trigger().textContent).toContain('(2)');
+
+        await fireEvent.click(screen.getByRole('button', {name: /clear all/i}));
+        expect(trigger().textContent).not.toContain('(');
+        expect(address().searchParams.has('type')).toBe(false);
+
+        await fireEvent.click(trigger());
+        expect(screen.queryByRole('listbox')).toBeNull();
+        expect(screen.queryByTestId('assets-type-filter-option-STOCK')).toBeNull();
+    });
+});
