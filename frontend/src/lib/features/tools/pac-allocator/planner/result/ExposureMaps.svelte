@@ -6,9 +6,8 @@
   does not know) is listed under the maps, so no weight is left out.
 -->
 <script lang="ts" module>
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
+    import type * as echarts from 'echarts';
+    import {createEChartHost, type EChartHost} from '$lib/components/charts/echartHost.svelte';
     // The world map is fetched and registered once per visit, shared with the portfolio map (`GeographyMap`).
     import {loadWorldMap, registeredWorldMap, WORLD_MAP_NAME} from '$lib/components/charts/worldMap';
 </script>
@@ -17,10 +16,8 @@
     import {onMount, tick} from 'svelte';
     import {t} from '$lib/i18n';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildTooltipTheme, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
     import {centroidOf} from '$lib/components/charts/geographyMapHelpers';
     import {formatExactPercent, formatPlannerPercentUnits} from '../format';
     import {HINT} from '../ui';
@@ -29,7 +26,6 @@
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, GEO_MAP_COLORS} from '$lib/theme/chartTheme';
     import {GEO_CHOROPLETH_SCALE} from '$lib/theme/chartPalettes';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -56,16 +52,25 @@
     /** Mounted after another map, it finds the world registered and draws without waiting. */
     let geoNames = $state<Record<string, string> | null>(registeredWorldMap()?.iso3ToGeoName ?? null);
     let failed = $state(false);
-    let dark = $state(false);
-    /** Bumped by the Designer Lab's colour edits (C4): the options are rebuilt and their roles read again. */
-    let colorsVersion = $state(0);
     let frame = $state<HTMLDivElement | null>(null);
     const containers = $state<Record<Side, HTMLDivElement | null>>({target: null, final: null});
-    const charts: Record<Side, echarts.ECharts | null> = {target: null, final: null};
-    const touchCleanups: Record<Side, (() => void) | null> = {target: null, final: null};
-    const resizeWatcher = createResizeWatcher(() => {
-        for (const side of SIDES) charts[side]?.resize();
-    });
+    /**
+     * The life of one side's map (FS-C6): creation, size, theme and colours, the end, and a new chart when the maps come
+     * back on a new node after being hidden. Its handlers follow the other map (`follow`) and pan it on touch.
+     */
+    function mapHost(side: Side): EChartHost {
+        return createEChartHost({
+            name: testId(`exposure-map-${side}`, profile),
+            setup: (chart, element) => {
+                follow(side, chart);
+                return touchPan(side, element);
+            },
+        });
+    }
+    const hosts: Record<Side, EChartHost> = {target: mapHost('target'), final: mapHost('final')};
+    /** Both hosts read the same `<html>`: the target's stands for the two. */
+    const dark = $derived(hosts.target.dark);
+    /** Bumped on unmount too: a drawing queued by the effect never lands after the component is gone. */
     let renderGeneration = 0;
 
     function geoName(row: MapWeightRow): string | null {
@@ -88,14 +93,6 @@
     const colours = $derived(dark ? SCALE.dark : SCALE.light);
 
     onMount(() => {
-        const readTheme = () => {
-            dark = isDarkTheme();
-        };
-        readTheme();
-        const observer = onThemeClassChange(readTheme);
-        const chartColors = onChartColorsChange(() => {
-            colorsVersion += 1;
-        });
         if (!geoNames)
             loadWorldMap()
                 .then((maps) => {
@@ -107,10 +104,6 @@
                 });
         return () => {
             renderGeneration += 1;
-            observer.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            for (const side of SIDES) release(side);
         };
     });
 
@@ -123,12 +116,12 @@
         tick().then(() => {
             if (generation !== renderGeneration) return;
             for (const side of SIDES) draw(side, elements[side] as HTMLDivElement, options[side]);
-            resizeWatcher.observe(wrapper);
         });
     });
 
     function option(side: Side): echarts.EChartsOption {
-        void colorsVersion;
+        // A Designer Lab colour edit (C4) bumps the revision: the options are rebuilt and their roles read again.
+        void hosts.target.colorsRevision;
         // The roles of the maps' own frame: both maps sit in it.
         const neutrals = chartNeutrals(dark, frame);
         const theme = buildTooltipTheme(dark, frame);
@@ -166,31 +159,12 @@
         };
     }
 
-    function release(side: Side): void {
-        touchCleanups[side]?.();
-        touchCleanups[side] = null;
-        charts[side]?.dispose();
-        charts[side] = null;
-    }
-
     function draw(side: Side, element: HTMLDivElement, next: echarts.EChartsOption): void {
-        // The maps come back on a new node after being hidden: start again on it.
-        if (charts[side] && charts[side]?.getDom() !== element) release(side);
-        let chart = charts[side];
-        const fresh = chart === null;
-        if (!chart) {
-            chart = echarts.init(element, CHART_INIT_THEME, chartInitOptions(element));
-            charts[side] = chart;
-            attachChartReady(chart, element, testId(`exposure-map-${side}`, profile));
-            follow(side, chart);
-            touchCleanups[side] = touchPan(side, element);
-        }
-        chart.setOption(next, CHART_SET_OPTION_OPTS);
-        if (fresh) scheduleFirstRenderStabilityFix(chart, element);
+        hosts[side].draw(element, (chart) => chart.setOption(next, CHART_SET_OPTION_OPTS));
     }
 
     function other(side: Side): echarts.ECharts | null {
-        return charts[side === 'target' ? 'final' : 'target'];
+        return hosts[side === 'target' ? 'final' : 'target'].chart;
     }
 
     function viewOf(chart: echarts.ECharts): MapView {
@@ -212,17 +186,17 @@
      * Two fingers pan a zoomed map on a touch screen, as on the portfolio map: one finger always
      * scrolls the page, and ECharts does not pan on touch by itself (see `GeographyMap`).
      */
-    function touchPan(side: Side, element: HTMLDivElement): () => void {
+    function touchPan(side: Side, element: HTMLElement): () => void {
         let last: {x: number; y: number} | null = null;
         const zoomedIn = () => {
-            const chart = charts[side];
+            const chart = hosts[side].chart;
             return chart !== null && (viewOf(chart).zoom ?? 1) > 1.01;
         };
         const start = (event: TouchEvent) => {
             last = event.touches.length === 2 && zoomedIn() ? centroidOf(event.touches) : null;
         };
         const move = (event: TouchEvent) => {
-            const chart = charts[side];
+            const chart = hosts[side].chart;
             if (event.touches.length !== 2) {
                 last = null;
                 return;

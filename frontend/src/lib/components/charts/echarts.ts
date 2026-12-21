@@ -2,9 +2,11 @@
  * ECharts, as the app reads it: the one module that imports the library's values. A chart takes `echarts` from here,
  * never from `'echarts'` (type-only imports from `'echarts'` stay legal).
  *
- * - **Today** it hands over the whole library. Lot FS-A5 turns this module into `echarts/core` plus the series, the
- *   components and the renderer the charts use, in this one place; a gate then refuses a value import from `'echarts'`
- *   anywhere else.
+ * - **What it registers**: `echarts/core` plus only the series, the components, the feature and the renderer the charts
+ *   use (the list below), never the whole library: the build carries only what is drawn. A chart that starts using a
+ *   new series type or option component adds it here; a forgotten one draws an empty chart, which Vitest cannot see
+ *   (its tests run on the whole library, `src/__mocks__/echartsCore.ts`), so the gallery and the E2E are the check.
+ *   The gate `src/echartsImport.gate.test.ts` refuses a value import from `'echarts'` anywhere else.
  * - **The language** of what ECharts writes by itself — the month and day names of a time axis, the texts of the
  *   dataZoom, the aria description — is the interface language: {@link chartLocale}, which `chartInitOptions` passes to
  *   every `echarts.init`. The locale is handed over as ECharts' own object, not registered by name: a locale object
@@ -18,12 +20,49 @@
  *
  * @module lib/components/charts/echarts
  */
-import * as echarts from 'echarts';
+import {BarChart, CandlestickChart, CustomChart, HeatmapChart, LineChart, MapChart, PieChart, ScatterChart, TreemapChart} from 'echarts/charts';
+import {AriaComponent, AxisPointerComponent, DataZoomComponent, DatasetComponent, GeoComponent, GraphicComponent, GridComponent, LegendComponent, MarkAreaComponent, MarkLineComponent, MarkPointComponent, TooltipComponent, VisualMapComponent} from 'echarts/components';
+import * as echarts from 'echarts/core';
+import {LegacyGridContainLabel} from 'echarts/features';
+import {CanvasRenderer} from 'echarts/renderers';
 import langEN from 'echarts/lib/i18n/langEN.js';
 import langES from 'echarts/lib/i18n/langES.js';
 import langFR from 'echarts/lib/i18n/langFR.js';
 import langIT from 'echarts/lib/i18n/langIT.js';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+
+echarts.use([
+    // The series types the charts draw.
+    LineChart,
+    BarChart,
+    ScatterChart,
+    CandlestickChart,
+    PieChart,
+    HeatmapChart,
+    TreemapChart,
+    MapChart,
+    CustomChart,
+    // The option components; `DataZoomComponent` holds the inside and the slider zoom, `LegendComponent` the plain and
+    // the scrolling legend, `VisualMapComponent` the continuous and the piecewise scale.
+    GridComponent,
+    TooltipComponent,
+    AxisPointerComponent,
+    DataZoomComponent,
+    LegendComponent,
+    MarkLineComponent,
+    MarkAreaComponent,
+    MarkPointComponent,
+    VisualMapComponent,
+    GraphicComponent,
+    DatasetComponent,
+    GeoComponent,
+    AriaComponent,
+    // `grid.containLabel`, which ECharts 6 keeps outside its core: without it a grid no longer makes room for its
+    // axis labels, silently.
+    LegacyGridContainLabel,
+    // Without a renderer nothing is drawn at all.
+    CanvasRenderer,
+]);
 
 export {echarts};
 export type {ECharts, EChartsOption} from 'echarts';
