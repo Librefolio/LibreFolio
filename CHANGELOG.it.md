@@ -187,6 +187,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 - **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
+- **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
 
 #### 💱 Tassi di cambio
 
