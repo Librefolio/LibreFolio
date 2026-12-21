@@ -115,7 +115,7 @@ export default defineConfig(({mode, command}) => ({
                     // Split large dependencies into separate chunks
                     if (id.includes('node_modules')) {
                         // zxcvbn-ts (password strength) - very large (~1.7MB)
-                        // Split into separate chunks for lazy loading
+                        // Imported lazily by `passwordScorer.ts`; these names keep its chunks apart
                         if (id.includes('@zxcvbn-ts/language-common')) {
                             return 'vendor-zxcvbn-dict-common';
                         }
@@ -125,20 +125,12 @@ export default defineConfig(({mode, command}) => ({
                         if (id.includes('@zxcvbn-ts/core')) {
                             return 'vendor-zxcvbn-core';
                         }
-                        // Lucide icons
-                        if (id.includes('lucide')) {
-                            return 'vendor-icons';
-                        }
-                        // Date/time libraries
-                        if (id.includes('date-fns') || id.includes('dayjs') || id.includes('moment')) {
-                            return 'vendor-date';
-                        }
                     }
                 },
             },
         },
-        // zxcvbn dictionaries are ~1.7MB - this is expected for password strength
-        // The library uses frequency lists for common passwords/words
+        // zxcvbn dictionaries are ~1.7MB (frequency lists of common passwords and words), fetched only when a
+        // password is typed
         chunkSizeWarningLimit: 2000,
     },
 }));

@@ -12,8 +12,8 @@
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import ChangelogModal from './ChangelogModal.svelte';
     import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
+    import {notify} from '$lib/stores/app/notify.svelte';
     import ConnectionSecurityIndicator from './ConnectionSecurityIndicator.svelte';
     import LegalLinks from '$lib/features/legal/LegalLinks.svelte';
 
@@ -39,6 +39,20 @@
 
     // The app's one changelog window lives as long as the sidebar that mounts it (A-CL1)
     onDestroy(() => changelogModal.close());
+
+    /** The window brings the changelog with it: loaded when first asked for, then kept (FS-A3). */
+    let ChangelogModal = $state.raw<typeof import('./ChangelogModal.svelte').default | null>(null);
+    $effect(() => {
+        if (!changelogModal.open || ChangelogModal) return;
+        import('./ChangelogModal.svelte').then(
+            (module) => (ChangelogModal = module.default),
+            () => {
+                // Closed again, so that the next click asks once more.
+                changelogModal.close();
+                notify({name: 'app.changelog.load-failed', toast: {variant: 'error', message: $_('changelog.loadFailed')}});
+            },
+        );
+    });
 
     // Navigation groups
     // Group 1: My Portfolio (user-specific data)
@@ -295,7 +309,7 @@
 
         <!-- Version — click opens the bundled changelog (F12) -->
         {#if !collapsed}
-            <Button variant="bar-link" size="sm" label="LibreFolio {APP_VERSION} — {$_('changelog.title')}" shortLabel={APP_VERSION} class="w-full mt-2" onclick={() => changelogModal.show()} data-testid="sidebar-version" />
+            <Button variant="bar-link" size="sm" label="LibreFolio {APP_VERSION} — {$_('changelog.title')}" shortLabel={APP_VERSION} class="w-full mt-2" busy={changelogModal.open && !ChangelogModal} onclick={() => changelogModal.show()} data-testid="sidebar-version" />
             <!-- The compact legal notice of the instance (F09, workstream A) -->
             <div class="px-2 text-center" data-testid="sidebar-legal-links">
                 <LegalLinks tone="bar" />
@@ -307,4 +321,6 @@
 <!-- The app's one changelog window (A-CL1): every entry point opens it through changelogModal.show().
      Rendered OUTSIDE <nav>: the sidebar's transform/overflow-hidden would trap
      the modal's fixed positioning inside the narrow drawer (F12 round-2). -->
-<ChangelogModal open={changelogModal.open} onClose={changelogModal.close} currentVersion={APP_VERSION} />
+{#if ChangelogModal}
+    <ChangelogModal open={changelogModal.open} onClose={changelogModal.close} currentVersion={APP_VERSION} />
+{/if}

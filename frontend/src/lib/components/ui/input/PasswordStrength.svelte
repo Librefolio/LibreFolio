@@ -1,16 +1,14 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {zxcvbn, zxcvbnOptions} from '@zxcvbn-ts/core';
-    import * as zxcvbnCommonPackage from '@zxcvbn-ts/language-common';
-    import * as zxcvbnEnPackage from '@zxcvbn-ts/language-en';
     import {Check, X} from 'lucide-svelte';
+    import {loadedPasswordScorer, loadPasswordScorer, type PasswordScorer} from './passwordScorer';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {DEFAULT_PASSWORD_RULES, RULE_UI_KEYS, ruleMet, type PasswordRule} from '$lib/features/auth/passwordRules';
 
     interface Props {
         password?: string;
         showRules?: boolean;
-        /** Every rule is met. A form that needs a valid password binds to it (`bind:valid`) instead of keeping its own copy of the rules. */
+        /** Every rule is met, and the score has been computed (the dictionaries load on the first password). A form that needs a valid password binds to it (`bind:valid`) instead of keeping its own copy of the rules. */
         valid?: boolean;
         /**
          * Rules a server published for another password than an account's, such as a secure backup's (lot B4, P12: the
@@ -21,17 +19,6 @@
     }
 
     let {password = '', showRules = true, valid = $bindable(false), rules: givenRules = null}: Props = $props();
-
-    // Initialize zxcvbn with dictionaries
-    const options = {
-        translations: zxcvbnEnPackage.translations,
-        graphs: zxcvbnCommonPackage.adjacencyGraphs,
-        dictionary: {
-            ...zxcvbnCommonPackage.dictionary,
-            ...zxcvbnEnPackage.dictionary,
-        },
-    };
-    zxcvbnOptions.setOptions(options);
 
     // The rules come from the server (`GET /system/instance`, decision 37), or those a caller got from it for another
     // password; until it answers, or if it sends none, the rules of release 1.3. A rule this app does not know is neither
@@ -44,9 +31,24 @@
         return (served?.length ? served : DEFAULT_PASSWORD_RULES).filter((rule) => Object.hasOwn(RULE_UI_KEYS, rule.code));
     });
 
-    // Calculate strength
-    const strength = $derived(password ? zxcvbn(password) : null);
-    const score = $derived(strength?.score ?? 0);
+    // The score waits for the dictionaries (`passwordScorer.ts`). A load that failed leaves no score: the rules still
+    // judge the password, which the server checks again anyway.
+    let scorer = $state.raw<PasswordScorer | null>(loadedPasswordScorer());
+    let scoreUnavailable = $state(false);
+    const scorePending = $derived(password !== '' && !scorer && !scoreUnavailable);
+    const score = $derived(password && scorer ? scorer(password) : null);
+
+    $effect(() => {
+        if (!password || scorer) return;
+        // A keystroke after a failed load tries again.
+        loadPasswordScorer().then(
+            (loaded) => {
+                scorer = loaded;
+                scoreUnavailable = false;
+            },
+            () => (scoreUnavailable = true),
+        );
+    });
 
     // Check rules
     const ruleResults = $derived(
@@ -58,7 +60,7 @@
     );
 
     $effect.pre(() => {
-        valid = ruleResults.every((r) => r.passed);
+        valid = ruleResults.every((r) => r.passed) && !scorePending;
     });
 
     // Strength labels and colours: three states for five scores (decision D-T13). The label says the level in words;
@@ -71,22 +73,24 @@
         {label: 'veryStrong', color: 'bg-lf-success', textColor: 'text-lf-success'},
     ];
 
-    const currentConfig = $derived(strengthConfig[score]);
+    const currentConfig = $derived(score === null ? null : strengthConfig[score]);
 </script>
 
 {#if password.length > 0}
-    <div class="mt-2 space-y-2" data-testid="password-strength-meter">
+    <div class="mt-2 space-y-2" data-testid="password-strength-meter" data-busy={scorePending} aria-busy={scorePending}>
         <!-- Strength Bar -->
-        <div class="flex items-center gap-2">
-            <div class="flex-1 h-2 bg-lf-neutral rounded-full overflow-hidden flex gap-0.5" data-testid="password-strength-bar" data-strength={score}>
-                {#each [0, 1, 2, 3, 4] as i}
-                    <div class="flex-1 h-full transition-all duration-300 rounded-full {i <= score ? currentConfig.color : 'bg-lf-neutral'}"></div>
-                {/each}
+        {#if !scoreUnavailable}
+            <div class="flex items-center gap-2">
+                <div class="flex-1 h-2 bg-lf-neutral rounded-full overflow-hidden flex gap-0.5" data-testid="password-strength-bar" data-strength={score ?? undefined}>
+                    {#each [0, 1, 2, 3, 4] as i}
+                        <div class="flex-1 h-full transition-all duration-300 rounded-full {currentConfig && score !== null && i <= score ? currentConfig.color : 'bg-lf-neutral'}"></div>
+                    {/each}
+                </div>
+                <span class="text-xs font-medium {currentConfig?.textColor ?? 'text-lf-muted'} min-w-20 text-right">
+                    {currentConfig ? $_(`auth.passwordStrength.${currentConfig.label}`) : $_('common.loading')}
+                </span>
             </div>
-            <span class="text-xs font-medium {currentConfig.textColor} min-w-20 text-right">
-                {$_(`auth.passwordStrength.${currentConfig.label}`)}
-            </span>
-        </div>
+        {/if}
 
         <!-- Rules Checklist: ✓ and ✗ say which rule holds, the colour only repeats it -->
         {#if showRules}

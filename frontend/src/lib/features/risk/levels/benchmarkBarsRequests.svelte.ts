@@ -67,5 +67,3 @@ export function createBenchmarkBarsRequests(run: (assetId: number) => Promise<Ba
         },
     };
 }
-
-export type BenchmarkBarsRequests = ReturnType<typeof createBenchmarkBarsRequests>;

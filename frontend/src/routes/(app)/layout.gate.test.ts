@@ -28,6 +28,8 @@
  *   - `instanceBlock` (workstream H, CP6) is a fake of the real store's shape, an enumerable getter over
  *     `$state` (`reactiveBox`), off unless a case turns it on; `InstanceBlockedPage` is
  *     `InstanceBlockedPageStub`, one element with a testid of its own that calls the `onlogout` it is handed.
+ *   - `userLimit` (A5-7) is the same kind of fake, and `UserLimitPage` is `UserLimitPageStub`. The two instance pages are
+ *     loaded on demand (FS-A4), so a case waits for the page rather than reading the DOM at once.
  *
  * Assertions read `data-testid` only: the stubbed `$_` returns keys, and nothing reads text.
  */
@@ -42,6 +44,8 @@ const mocks = await vi.hoisted(async () => {
         bootstrap: reactiveBox<{state: AppBootstrapState}>({state: 'loading'}),
         // The instance block of workstream H (CP6): off unless a case turns it on.
         block: reactiveBox<{blocked: boolean}>({blocked: false}),
+        // The account limit (A5-7): off unless a case turns it on.
+        limit: reactiveBox<{exceeded: boolean}>({exceeded: false}),
         authLogout: vi.fn(() => Promise.resolve()).mockName('auth.logout'),
         i18nLoading: writable(false),
         resolveDestination: vi.fn<(path: string) => string>(),
@@ -132,10 +136,19 @@ vi.mock('$lib/features/instance/instanceBlock.svelte', () => ({
     },
 }));
 vi.mock('$lib/features/instance/components/InstanceBlockedPage.svelte', async () => ({default: (await import('$test/harness/InstanceBlockedPageStub.svelte')).default}));
+vi.mock('$lib/features/instance/userLimit.svelte', () => ({
+    userLimit: {
+        get exceeded() {
+            return mocks.limit.exceeded;
+        },
+    },
+}));
+vi.mock('$lib/features/instance/components/UserLimitPage.svelte', async () => ({default: (await import('$test/harness/UserLimitPageStub.svelte')).default}));
 
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
 import {assertEffectsRun} from '$test/runes.svelte';
 import AppLayoutGateHarness from '$test/harness/AppLayoutGateHarness.svelte';
+import layoutSource from './+layout.svelte?raw';
 
 const REQUESTED_PATH = '/dashboard';
 const WELCOME_REDIRECT = '/welcome?returnTo=%2Fdashboard';
@@ -167,6 +180,7 @@ beforeEach(() => {
     assertEffectsRun();
     mocks.bootstrap.state = 'loading';
     mocks.block.blocked = false;
+    mocks.limit.exceeded = false;
     mocks.authLogout.mockClear();
     mocks.i18nLoading.set(false);
     mocks.resolveDestination.mockReset();
@@ -238,8 +252,8 @@ describe('(app) layout — a later catalogue load keeps the requested page mount
 // so that the app shell never starts and its requests never pile up refusals.
 describe('(app) layout — the instance block wins over the bootstrap (workstream H, CP6)', () => {
     /** The block page is the one branch on screen: no bootstrap wrapper, no shell, no requested page. */
-    function expectOnlyTheBlockPage(): void {
-        expect(screen.getByTestId('instance-blocked-page-stub')).toBeInTheDocument();
+    async function expectOnlyTheBlockPage(): Promise<void> {
+        expect(await screen.findByTestId('instance-blocked-page-stub')).toBeInTheDocument();
         for (const testId of ['app-bootstrap-loading', 'onboarding-redirecting', 'welcome-shell', 'app-shell', 'app-layout-requested-page']) {
             expect(screen.queryByTestId(testId), `${testId} is on screen beside the block page`).toBeNull();
         }
@@ -253,7 +267,7 @@ describe('(app) layout — the instance block wins over the bootstrap (workstrea
         render(AppLayoutGateHarness);
         await tick();
 
-        expectOnlyTheBlockPage();
+        await expectOnlyTheBlockPage();
         expectNothingNavigated();
     });
 
@@ -267,7 +281,7 @@ describe('(app) layout — the instance block wins over the bootstrap (workstrea
 
         mocks.block.blocked = true;
         await tick();
-        expectOnlyTheBlockPage();
+        await expectOnlyTheBlockPage();
 
         mocks.block.blocked = false;
         await tick();
@@ -282,8 +296,50 @@ describe('(app) layout — the instance block wins over the bootstrap (workstrea
         render(AppLayoutGateHarness);
         await tick();
 
-        await fireEvent.click(screen.getByTestId('instance-blocked-page-stub'));
+        await fireEvent.click(await screen.findByTestId('instance-blocked-page-stub'));
 
         expect(mocks.authLogout, 'the logout button of the block page signs the user out').toHaveBeenCalledTimes(1);
+    });
+});
+
+// The two pages replace the app in rare states only, and the block page carries the backups and their table: the
+// layout, which every page loads, names them with `import()` alone.
+describe('(app) layout — the instance pages are loaded only when they are shown (FS-A4)', () => {
+    const PAGES = ['InstanceBlockedPage', 'UserLimitPage'] as const;
+
+    it.each(PAGES)('names %s with a dynamic import and with no static one', (name) => {
+        const specifier = `\\$lib/features/instance/components/${name}\\.svelte`;
+
+        expect(layoutSource).not.toMatch(new RegExp(`^[ \\t]*import\\s+(?!type\\s)[^;(]*?['"]${specifier}['"]`, 'm'));
+        expect(layoutSource).toMatch(new RegExp(`import\\(\\s*['"]${specifier}['"]\\s*\\)`));
+    });
+
+    it('shows the account-limit page, not the app, once it has loaded', async () => {
+        mocks.resolveDestination.mockImplementation((path) => path);
+        mocks.bootstrap.state = 'ready';
+        mocks.limit.exceeded = true;
+
+        render(AppLayoutGateHarness);
+
+        expect(await screen.findByTestId('user-limit-page-stub')).toBeInTheDocument();
+        expect(screen.queryByTestId('instance-blocked-page-stub')).toBeNull();
+        expect(screen.queryByTestId('app-shell')).toBeNull();
+        expectNothingNavigated();
+    });
+
+    it('offers a reload, not an endless spinner, when a page cannot be fetched', async () => {
+        vi.resetModules();
+        vi.doMock('$lib/features/instance/components/UserLimitPage.svelte', () => {
+            throw new Error('the chunk is not there');
+        });
+        mocks.bootstrap.state = 'ready';
+        mocks.limit.exceeded = true;
+
+        render(AppLayoutGateHarness);
+
+        expect(await screen.findByTestId('server-unreachable-retry')).toBeInTheDocument();
+        expect(screen.queryByTestId('app-instance-page-loading')).toBeNull();
+        expect(screen.queryByTestId('app-shell')).toBeNull();
+        vi.doUnmock('$lib/features/instance/components/UserLimitPage.svelte');
     });
 });
