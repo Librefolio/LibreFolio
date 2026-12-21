@@ -22,7 +22,7 @@ import pytest
 
 from backend.app.services.platform.instance_backup import restore_jobs
 from backend.app.services.platform.instance_backup.jobs import _RunLock
-from backend.app.services.platform.instance_backup.paths import STAGE_LOCK_FILE, checks_dir, ensure_private_dir, stages_dir, uploads_dir
+from backend.app.services.platform.instance_backup.paths import STAGE_LOCK_FILE, checks_dir, ensure_private_dir, ensure_uploads_dir, stages_dir
 from backend.test_scripts.test_utils import print_section, print_success
 
 NOW = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)
@@ -32,8 +32,9 @@ NOW = datetime(2026, 11, 7, 12, 0, tzinfo=UTC)
 def data_dir(tmp_path, monkeypatch) -> Path:
     root = tmp_path / "data"
     root.mkdir()
-    for folder in (stages_dir(root), checks_dir(root), uploads_dir(root)):
+    for folder in (stages_dir(root), checks_dir(root)):
         ensure_private_dir(folder, root)
+    ensure_uploads_dir(root)
     monkeypatch.setattr(restore_jobs, "protected_stage", lambda _data_dir: None)
     return root
 

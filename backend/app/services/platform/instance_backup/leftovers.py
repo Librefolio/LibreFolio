@@ -8,7 +8,11 @@ itself, and three runs of the backup leave clear data on disk while they work:
 - a backup writes the database's copy and the clear zip into its job folder (``backups/.jobs/<id>/``): a secure one
   keeps them there until it is encrypted.
 
-``sweep_backup_leftovers`` removes them at every start (the step ``backup-leftovers``, right after ``restore-commit``),
+Their work files are in the work folder (CLD-3b, ``config/work_dir.py``), which ``sweep_work_folder`` empties at every
+start, before anything reads the data (the step ``work-folders``): the jobs still running are skipped, since the server
+and the command line share the folder.
+
+``sweep_backup_leftovers`` removes the rest at every start (the step ``backup-leftovers``, right after ``restore-commit``),
 each under its own rule: nothing a running process holds (the run lock of the backups, the lock of the checks, an
 ``inspect`` younger than an hour), nothing through a link. It never raises: after ``restore-commit`` a step that raises
 would stop every start of the server.
@@ -24,7 +28,18 @@ from pathlib import Path
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import jobs, restore_jobs, retention
-from backend.app.services.platform.instance_backup.paths import backups_dir, is_plain_dir
+from backend.app.services.platform.instance_backup.paths import (
+    BACKUP_WORK_PREFIX,
+    CHECK_WORK_PREFIX,
+    INSPECT_WORK_PREFIX,
+    STAGE_LOCK_FILE,
+    UPLOAD_FOLDER,
+    backups_dir,
+    is_plain_dir,
+    lock_path,
+    stages_dir,
+    work_jobs_dir,
+)
 
 logger = get_logger(__name__)
 
@@ -34,14 +49,15 @@ DECRYPT_FOLDER_PREFIX = ".decrypt-"
 DECRYPT_FOLDER_LIFETIME = timedelta(hours=1)
 
 
-def remove_stale_decrypt_folders(backups: Path, *, now: datetime | None = None) -> int:
-    """Remove the ``.decrypt-*`` folders of ``backups`` older than ``DECRYPT_FOLDER_LIFETIME``, with what they hold; how
-    many. A younger one may be another run's; a link or a file of that name is never followed nor removed."""
+def remove_stale_decrypt_folders(backups: Path, *, now: datetime | None = None, prefix: str = DECRYPT_FOLDER_PREFIX) -> int:
+    """Remove the ``<prefix>*`` folders of ``backups`` older than ``DECRYPT_FOLDER_LIFETIME``, with what they hold; how
+    many. A younger one may be another run's; a link or a file of that name is never followed nor removed. The default
+    prefix is the one an earlier version used in ``backups/``; ``inspect`` works in the work folder (``inspect-*``)."""
     if not is_plain_dir(backups):
         return 0
     cutoff = (now or datetime.now(UTC)).timestamp() - DECRYPT_FOLDER_LIFETIME.total_seconds()
     removed = 0
-    for entry in backups.glob(f"{DECRYPT_FOLDER_PREFIX}*"):
+    for entry in backups.glob(f"{prefix}*"):
         try:
             info = entry.lstat()
         except OSError:
@@ -82,3 +98,37 @@ def sweep_backup_leftovers(data_dir: Path | None = None) -> None:
             logger.error("A cleanup of backup leftovers failed", part=part, error=type(exc).__name__)
     if any(counts.values()):
         logger.info("Backup leftovers removed at startup", **counts)
+
+
+def sweep_work_folder(data_dir: Path | None = None, *, now: datetime | None = None) -> int:
+    """Empty the ``jobs/`` folder of the work folder (CLD-3b): how many entries were removed. Skipped, since the server
+    and the command line share it: the backup folders while a backup runs (its run lock is held), the uploads and the
+    decrypted archives while a check runs (the lock of the checks), an ``inspect`` folder younger than
+    ``DECRYPT_FOLDER_LIFETIME``. Never the work folder itself; nothing through a link. A missing folder is nothing to do.
+    """
+    data_dir = data_dir or get_data_dir()
+    folder = work_jobs_dir(data_dir)
+    if not is_plain_dir(folder):
+        return 0
+    backup_runs = jobs._lock_held(lock_path(data_dir))
+    check_runs = jobs._lock_held(stages_dir(data_dir) / STAGE_LOCK_FILE)
+    cutoff = (now or datetime.now(UTC)).timestamp() - DECRYPT_FOLDER_LIFETIME.total_seconds()
+    removed = 0
+    for entry in list(folder.iterdir()):
+        name = entry.name
+        if (name.startswith(BACKUP_WORK_PREFIX) and backup_runs) or ((name == UPLOAD_FOLDER or name.startswith(CHECK_WORK_PREFIX)) and check_runs):
+            continue
+        try:
+            info = entry.lstat()
+        except FileNotFoundError:
+            continue
+        if name.startswith(INSPECT_WORK_PREFIX) and info.st_mtime >= cutoff:
+            continue
+        if stat.S_ISDIR(info.st_mode):
+            shutil.rmtree(entry, ignore_errors=True)
+        else:
+            entry.unlink(missing_ok=True)
+        removed += 1
+    if removed:
+        logger.info("Work folder emptied at startup", removed=removed, backup_running=backup_runs, check_running=check_runs)
+    return removed

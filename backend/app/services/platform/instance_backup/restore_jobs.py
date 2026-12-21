@@ -1,7 +1,7 @@
 """The restore's background work for the API (lot B2b): the archive an administrator uploads, and its check on a copy
 (``staging.py``), run in a thread and followed through a state file, so that every worker of the server sees one check.
 
-- ``UploadWriter`` receives an archive in pieces into ``.restore/upload/``: never beyond the limit the hosting provider
+- ``UploadWriter`` receives an archive in pieces into the work folder (``<work>/jobs/upload/``, CLD-3b): never beyond the limit the hosting provider
   set (``LIBREFOLIO_BACKUP_MAX_UPLOAD_MB``, decision 43), never past the free space. A finished upload replaces the
   previous one, unless a check is reading it.
 - ``start_check`` checks an upload in the background, one check at a time: the lock of the checks is taken by the
@@ -44,6 +44,7 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     is_job_id,
     is_plain_dir,
     read_regular_file,
@@ -153,7 +154,7 @@ class UploadWriter:
         if max_bytes is not None and declared is not None and declared > max_bytes:
             raise UploadTooLargeError(max_bytes)
         try:
-            folder = ensure_private_dir(uploads_dir(data_dir), data_dir)
+            folder = ensure_uploads_dir(data_dir)
         except OSError as exc:
             if out_of_space(exc):
                 raise UploadNoSpaceError("Not enough free space for the archive") from None
@@ -256,7 +257,7 @@ def upload_from_kept(job_id: str, *, data_dir: Path | None = None) -> RestoreUpl
         raise KeptBackupNotFoundError("The archive of this backup is gone")
     if kept.job.sealed or archive.name.endswith(SEALED_SUFFIX):
         raise KeptBackupSealedError("A sealed backup opens only with the private key of its recipients")
-    folder = ensure_private_dir(uploads_dir(data_dir), data_dir)
+    folder = ensure_uploads_dir(data_dir)
     upload_id = new_stage_id()
     target = upload_path(data_dir, upload_id)
     try:
@@ -282,7 +283,7 @@ def upload_from_kept(job_id: str, *, data_dir: Path | None = None) -> RestoreUpl
 
 def remove_replaced_uploads(data_dir: Path, *, keep: str) -> None:
     """Remove the finished uploads other than ``keep``, but the one a running check reads."""
-    if not _plain_folders(data_dir, uploads_dir(data_dir)):
+    if not is_plain_dir(uploads_dir(data_dir)):
         return
     reading = {check.upload_id for check in _checks(data_dir) if check.status == "running"}
     for path in uploads_dir(data_dir).iterdir():
@@ -308,8 +309,9 @@ def start_check(upload_id: str, *, data_dir: Path | None = None, password: str |
     data_dir = data_dir or get_data_dir()
     if not is_job_id(upload_id):
         raise UploadNotFoundError("No uploaded archive has this id")
-    for folder in (stages_dir(data_dir), checks_dir(data_dir), uploads_dir(data_dir)):
+    for folder in (stages_dir(data_dir), checks_dir(data_dir)):
         ensure_private_dir(folder, data_dir)
+    ensure_uploads_dir(data_dir)
     prune(data_dir)
     if not upload_path(data_dir, upload_id).is_file():
         raise UploadNotFoundError("No uploaded archive has this id")
@@ -615,7 +617,8 @@ def _plain_folders(data_dir: Path, folder: Path) -> bool:
 
 
 def _remove_upload(data_dir: Path, upload_id: str) -> None:
-    if _plain_folders(data_dir, uploads_dir(data_dir)):
+    """Remove an uploaded archive from the work folder (CLD-3b); nothing through a link."""
+    if is_plain_dir(uploads_dir(data_dir)):
         upload_path(data_dir, upload_id).unlink(missing_ok=True)
 
 

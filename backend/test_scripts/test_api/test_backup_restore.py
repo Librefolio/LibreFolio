@@ -8,21 +8,26 @@ restore_jobs.py`` (the upload, the check in a thread followed through a state fi
 
 (a) ``PUT /backup/restore/upload``, the archive as the raw body: 201 with a new id (32 lowercase hex), its size and its
     kind (``zip``; ``envelope`` for a file that starts with ``LFBK``, lot B4), the bytes kept whole in
-    ``.restore/upload/<id>`` (0600, its folders 0700), written in pieces of 1 MiB off the event loop.
+    ``<work>/jobs/upload/<id>`` (CLD-3b: the work folder, outside the data directory; 0600, its folders 0700), written in
+    pieces of 1 MiB off the event loop.
     The limit (``LIBREFOLIO_BACKUP_MAX_UPLOAD_MB``, decision 43): a ``Content-Length`` above it is 413
     ``backup_too_large`` with ``limit_mb`` before anything is created, whatever the body; a body without one is refused at
     the piece that passes it, and what was written of it removed; the limit itself is received. Unset: no limit on a
     self-hosted instance, 500 MB in the managed profile; the variable wins over the profile. A value that cannot be read:
     503 ``backup_upload_unavailable``, nothing written, one error logged naming the variable. No room for the declared
     size (``shutil.disk_usage`` replaced), or a disk that fills during the upload: 507 ``backup_no_space``, no file left.
-    B-30: a full disk or a quota (``ENOSPC``, ``EDQUOT``) where a first upload creates ``.restore/upload``, or at the end
+    B-30: a full disk or a quota (``ENOSPC``, ``EDQUOT``) where a first upload creates ``<work>/jobs/upload``, or at the end
     of the upload (its ``fsync``, or its ``close``, where a network file system reports it), is 507 ``backup_no_space``
     too: no partial and no final file left, the partial's descriptor closed exactly once, a failing ``close`` included.
     Any other failure to write the archive (a write, its ``fsync`` or its rename failing): 500 ``backup_upload_failed``,
     one error logged, no file left, neither the system's words nor a path in the answer. An empty body: 400
     ``backup_upload_empty``; a client that leaves before the end: 400 ``backup_upload_incomplete``, no partial left. A
-    finished upload replaces the previous one, but the one a running check reads. ``.restore`` or ``.restore/upload`` a
-    link (dangling too) or a file: 500 ``restore_folder_unusable``, nothing written through it, no path in the answer.
+    finished upload replaces the previous one, but the one a running check reads. ``.restore`` a link (dangling too) or
+    a file: the upload, which never touches it since CLD-3b, is received, and its check refuses 500
+    ``restore_folder_unusable``; ``<work>/jobs/upload`` a link: 500, nothing written through it, no path in the answer.
+    Where the work folder breaks its rules (``WorkDirError``) the answer keeps the codes: a folder that cannot be created
+    for lack of space is 507 ``backup_no_space``, one that cannot be created otherwise 500 ``backup_upload_failed``, a
+    link in its place 500 ``restore_folder_unusable``.
 (b) ``POST /backup/restore/stage`` → 202, the check running; ``GET /backup/restore/stage/{id}`` → its end: ``done`` with
     the report mapped from staging's (a backup at the head; an older one, upgraded, with its migrations and warnings;
     one without an active administrator, not restorable), or ``failed`` with the code of the refusal (staging's, or
@@ -142,6 +147,7 @@ from backend.app.api.v1.backup import backup_router, restore
 from backend.app.api.v1.instance_block import ALLOWED_WHEN_BLOCKED
 from backend.app.config import backup as backup_config
 from backend.app.config.backup import BackupConfigError, backup_max_upload_mb
+from backend.app.config.work_dir import ensure_work_subdir, work_dir
 from backend.app.schemas.backup import RestoreErrorCode, RestoreStageReport
 from backend.app.services.platform.instance_backup import restore_jobs
 from backend.app.services.platform.instance_backup import staging as staging_service
@@ -155,11 +161,13 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     restore_dir,
     stage_dir,
     stages_dir,
     upload_path,
     uploads_dir,
+    work_jobs_dir,
 )
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, read_report
 from backend.app.utils.runtime.version import get_git_version
@@ -444,8 +452,8 @@ def age_check(root: Path, stage_id: str, by: timedelta) -> None:
 
 
 def left_upload(root: Path, name: str, by: timedelta) -> Path:
-    """A file left in ``.restore/upload`` ``by`` ago: an upload nobody checked, or the partial of one that never ended."""
-    path = ensure_private_dir(uploads_dir(root), root) / name
+    """A file left in ``<work>/jobs/upload`` (CLD-3b) ``by`` ago: an upload nobody checked, or the partial of one that never ended."""
+    path = ensure_uploads_dir(root) / name
     path.write_bytes(b"an archive nobody checked")
     age(path, by)
     return path
@@ -462,6 +470,22 @@ def left_copy(root: Path, stage_id: str, by: timedelta) -> Path:
 
 #: The restore's folders a link may stand in place of, by name.
 RESTORE_FOLDERS: dict[str, Callable[[Path], Path]] = {".restore": restore_dir, "checks": checks_dir, "stage": stages_dir, "upload": uploads_dir}
+
+
+def restore_trees(root: Path) -> dict[str, tuple]:
+    """``tree`` of ``.restore`` and of the uploads' folder (``<work>/jobs/upload`` since CLD-3b), each name prefixed by
+    its folder: ``.restore/…`` or ``upload/…``."""
+    found = {f".restore/{name}": entry for name, entry in tree(restore_dir(root)).items()}
+    if uploads_dir(root).is_dir():
+        found.update({f"upload/{name}": entry for name, entry in tree(uploads_dir(root)).items()})
+    return found
+
+
+def restore_name(root: Path, path: Path) -> str:
+    """The name of ``path`` in ``restore_trees``."""
+    if path.is_relative_to(uploads_dir(root)):
+        return f"upload/{path.relative_to(uploads_dir(root)).as_posix()}"
+    return f".restore/{path.relative_to(restore_dir(root)).as_posix()}"
 
 
 def moved_behind_a_link(root: Path, name: str, elsewhere: Path) -> Path:
@@ -536,7 +560,8 @@ def too_large(response: httpx.Response, limit_mb: int) -> bool:
 @pytest.mark.asyncio
 async def test_an_archive_is_received_whole_under_a_new_id_for_the_server_only(instance):
     """(a) 201 with a new id, the size and the kind (``zip``: the body does not start with ``LFBK``); the bytes as sent, in
-    ``.restore/upload/<id>``, nothing else beside them."""
+    ``<work>/jobs/upload/<id>`` (CLD-3b: the work folder, outside the data directory), nothing else beside them; the
+    work folder, its ``jobs/`` and ``upload/`` readable by the server only, the file too."""
     print_section("PUT /backup/restore/upload")
     root = instance.root
     body = bytes(range(256)) * (4 * 1024 + 3)  # 1 MiB and a bit: more than one piece written
@@ -549,11 +574,13 @@ async def test_an_archive_is_received_whole_under_a_new_id_for_the_server_only(i
     kept = upload_path(root, answer["upload_id"])
     assert cases.sha256(kept.read_bytes()) == cases.sha256(body), "the archive is kept byte for byte"
     assert files_in(uploads_dir(root)) == [answer["upload_id"]], f"one file under its id, no partial beside it: {files_in(uploads_dir(root))}"
-    modes = {path.relative_to(root).as_posix(): oct(cases.mode(path)) for path in (restore_dir(root), uploads_dir(root), kept)}
-    assert modes == {".restore": "0o700", ".restore/upload": "0o700", f".restore/upload/{answer['upload_id']}": "0o600"}, f"an archive holds every user's data: for the server only: {modes}"
+    assert not kept.resolve().is_relative_to(root.resolve()), f"the archive is kept outside the data directory: {kept}"
+    work = work_dir(root)
+    modes = {path.relative_to(work).as_posix(): oct(cases.mode(path)) for path in (work, work_jobs_dir(root), uploads_dir(root), kept)}
+    assert modes == {".": "0o700", "jobs": "0o700", "jobs/upload": "0o700", f"jobs/upload/{answer['upload_id']}": "0o600"}, f"an archive holds every user's data: for the server only: {modes}"
     second = (await upload(body)).json()
     assert second["upload_id"] != answer["upload_id"], "every upload gets an id of its own"
-    print_success(f"201, {answer['size']} bytes, 0600 under .restore/upload")
+    print_success(f"201, {answer['size']} bytes, 0600 under <work>/jobs/upload")
 
 
 @pytest.mark.asyncio
@@ -746,28 +773,28 @@ async def test_any_other_failure_to_write_the_archive_is_500_and_leaves_nothing(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("error_number", NO_SPACE)
 async def test_a_first_upload_whose_folder_cannot_be_created_for_lack_of_space_is_507(instance, monkeypatch, error_number):
-    """(a) B-30 (1): the first upload of an instance creates ``.restore/upload``; a full disk or a quota there (mkdir(2):
-    ENOSPC, EDQUOT) is 507 ``backup_no_space``, as the same disk a byte later, never 500 ``backup_upload_failed``.
+    """(a) B-30 (1): the first upload of an instance creates its folder, ``<work>/jobs/upload`` since CLD-3b; a full disk
+    or a quota there (mkdir(2): ENOSPC, EDQUOT) is 507 ``backup_no_space``, as the same disk a byte later, never 500.
     Nothing written; neither the system's words nor a path in the answer. Barriers: the folder did not exist, and the
-    failure came from its creation, through ``restore_jobs.ensure_private_dir`` (the real one for any other folder)."""
+    failure came from its creation, the ``os.mkdir`` of that folder (the real one for any other folder)."""
     root = instance.root
     folder = uploads_dir(root)
-    assert not folder.exists(), f"precondition: the first upload of the instance creates {folder.relative_to(root)}"
+    assert not folder.exists(), f"precondition: the first upload of the instance creates {folder}"
     asked: list[Path] = []
-    real = restore_jobs.ensure_private_dir
+    real = os.mkdir
 
-    def ensure_private_dir(path: Path, data_dir: Path) -> Path:
+    def mkdir(path, *args, **kwargs):
         asked.append(Path(path))
         if Path(path) == folder:
             raise OSError(error_number, os.strerror(error_number))
-        return real(path, data_dir)
+        return real(path, *args, **kwargs)
 
-    monkeypatch.setattr(restore_jobs, "ensure_private_dir", ensure_private_dir)
+    monkeypatch.setattr(os, "mkdir", mkdir)
     response = await upload(b"the first archive of an instance on a full disk")
-    assert folder in asked, f"barrier: the folder of the uploads is created through restore_jobs.ensure_private_dir: {asked}"
+    assert folder in asked, f"barrier: the folder of the uploads is created with os.mkdir: {asked}"
     assert code(response) == (507, "backup_no_space"), f"{errno.errorcode[error_number]} creating the folder: 507 backup_no_space, not {shown(response)}"
     written = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if not path.is_dir())
-    assert written == [], f"nothing written: {written}"
+    assert written == [] and files_in(work_jobs_dir(root)) == [], f"nothing written: {written}, {files_in(work_jobs_dir(root))}"
     leaked = [word for word in (os.strerror(error_number), str(root)) if word in response.text]
     assert leaked == [], f"the answer carries neither the system's words nor a path: {leaked}"
 
@@ -914,21 +941,55 @@ def file_restore(root: Path, elsewhere: Path) -> None:
 
 
 def link_upload(root: Path, elsewhere: Path) -> None:
-    ensure_private_dir(restore_dir(root), root)
+    """``<work>/jobs/upload`` a link (CLD-3b: the uploads are in the work folder)."""
+    ensure_work_subdir(root, "jobs")
     uploads_dir(root).symlink_to(elsewhere, target_is_directory=True)
 
 
 @cases.needs_symlinks
 @pytest.mark.asyncio
-@pytest.mark.parametrize("make", [link_restore, dangling_restore, file_restore, link_upload], ids=["restore-a-link", "restore-a-dangling-link", "restore-a-file", "upload-a-link"])
-async def test_a_link_or_a_file_in_place_of_a_restore_folder_is_500_and_nothing_goes_through_it(instance, tmp_path, make):
+@pytest.mark.parametrize("make", [link_restore, dangling_restore, file_restore], ids=["restore-a-link", "restore-a-dangling-link", "restore-a-file"])
+async def test_a_link_or_a_file_in_place_of_the_restore_folder_never_has_an_upload_go_through_it(instance, tmp_path, make):
+    """(a) Since CLD-3b an upload is received in the work folder and never touches ``.restore``: with ``.restore`` a
+    link (dangling too) or a file, it is 201, kept in ``<work>/jobs/upload``, and nothing goes through ``.restore``; the
+    check that would read it refuses then, 500 ``restore_folder_unusable``, no path in the answer."""
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     make(instance.root, elsewhere)
     response = await upload(b"an archive that must not land elsewhere")
-    assert code(response) == (500, "restore_folder_unusable"), f"500 restore_folder_unusable: {shown(response)}"
+    assert response.status_code == 201, f"the upload is received in the work folder: {shown(response)}"
+    assert files_in(uploads_dir(instance.root)) == [response.json()["upload_id"]], f"kept in <work>/jobs/upload: {files_in(uploads_dir(instance.root))}"
     assert cases.listing(elsewhere) == [] and not (elsewhere / "gone").exists(), f"nothing written through it: {cases.listing(elsewhere)}"
-    assert str(tmp_path) not in response.text and RESTORE_FOLDER not in response.text, f"no path in the answer: {response.text}"
+    started = await start(response.json()["upload_id"])
+    assert code(started) == (500, "restore_folder_unusable"), f"its check refuses: 500 restore_folder_unusable: {shown(started)}"
+    assert cases.listing(elsewhere) == [], f"nothing written through it by the check: {cases.listing(elsewhere)}"
+    assert str(tmp_path) not in started.text and RESTORE_FOLDER not in started.text, f"no path in the answer: {started.text}"
+
+
+@cases.needs_symlinks
+@pytest.mark.asyncio
+async def test_a_link_in_place_of_the_upload_folder_is_500_and_nothing_goes_through_it(instance, tmp_path):
+    """(a) ``<work>/jobs/upload`` a link: the work folder breaks its rules, the upload is refused with a 500, nothing
+    written through the link, no path in the answer."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    link_upload(instance.root, elsewhere)
+    response = await upload(b"an archive that must not land elsewhere")
+    assert response.status_code == 500, f"500: {shown(response)}"
+    assert cases.listing(elsewhere) == [], f"nothing written through it: {cases.listing(elsewhere)}"
+    assert str(tmp_path) not in response.text, f"no path in the answer: {response.text}"
+
+
+@cases.needs_symlinks
+@pytest.mark.asyncio
+async def test_a_link_in_place_of_the_upload_folder_answers_its_code(instance, tmp_path):
+    """(a) The same link: the answer carries a code the client can act on, ``restore_folder_unusable`` as for a link in
+    place of any other folder of the restore."""
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    link_upload(instance.root, elsewhere)
+    response = await upload(b"an archive that must not land elsewhere")
+    assert code(response) == (500, "restore_folder_unusable"), f"500 restore_folder_unusable: {shown(response)}"
 
 
 # =============================================================================
@@ -1479,18 +1540,19 @@ async def test_prune_removes_what_no_check_records_after_24_hours_only_while_no_
     stranger = stages_dir(root) / "notes.txt"
     stranger.write_bytes(b"not a copy")
     age(stranger, OLD)
-    before = tree(restore_dir(root))
+    before = restore_trees(root)
+    assert {restore_name(root, path) for path in old} <= set(before), f"precondition: the old leftovers are seen: {sorted(before)}"
     lock = _RunLock(stages_dir(root) / STAGE_LOCK_FILE)
     assert lock.try_acquire(), "precondition: the test holds the lock of the checks, as a running check would"
     try:
         restore_jobs.prune(root)
     finally:
         lock.release()
-    held = tree(restore_dir(root))
+    held = restore_trees(root)
     assert held == before, f"while a check runs, nothing of it is removed: {cases.changed(before, held)}"
     restore_jobs.prune(root)
-    after = tree(restore_dir(root))
-    old_names = {path.relative_to(restore_dir(root)).as_posix() for path in old}
+    after = restore_trees(root)
+    old_names = {restore_name(root, path) for path in old}
     gone = {name for name in before if name in old_names or any(name.startswith(prefix + "/") for prefix in old_names)}
     assert after == {name: entry for name, entry in before.items() if name not in gone}, f"once none runs, exactly the old leftovers are removed: {cases.changed(before, after)}"
     assert check_state_path(root, checked["stage_id"]).is_file() and stage_dir(root, checked["stage_id"]).is_dir(), "the recent check is kept, with its copy"
@@ -1591,11 +1653,12 @@ async def test_a_start_with_a_link_in_place_of_a_restore_folder_is_500_and_prune
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     moved_behind_a_link(root, linked, elsewhere)
-    before = (tree(root), tree(elsewhere))
+    # The uploads are in the work folder since CLD-3b: its jobs/ is looked at too
+    before = (tree(root), tree(elsewhere), tree(work_jobs_dir(root)))
     response = await start("a" * 32)
     assert code(response) == (500, "restore_folder_unusable"), f"{linked} a link: 500 restore_folder_unusable: {shown(response)}"
-    after = (tree(root), tree(elsewhere))
-    assert after == before, f"{linked} a link: pruned all the same: {cases.changed(before[0], after[0]) + cases.changed(before[1], after[1])}"
+    after = (tree(root), tree(elsewhere), tree(work_jobs_dir(root)))
+    assert after == before, f"{linked} a link: pruned all the same: {cases.changed(before[0], after[0]) + cases.changed(before[1], after[1]) + cases.changed(before[2], after[2])}"
     assert str(tmp_path) not in response.text, f"no path in the answer: {response.text}"
 
 
@@ -1828,16 +1891,17 @@ def test_anything_but_ascii_digits_is_refused_naming_the_variable(monkeypatch, v
 
 @cases.needs_permission_checks
 @pytest.mark.asyncio
-@pytest.mark.parametrize("read_only", [".restore", "upload"])
+@pytest.mark.parametrize("read_only", ["jobs", "upload"])
 async def test_an_upload_whose_file_cannot_be_created_is_500_backup_upload_failed(instance, read_only):
     """(f) Found in the second round, fixed since. A folder of the restore the server cannot write in (owned by another
     user, a read-only mount: here really, mode 0500): the upload's file cannot be created, and the ``OSError`` comes from
     the creation of the ``UploadWriter``, before ``_receive``. ``upload_restore_archive`` maps it through
     ``_upload_failure``, as the same failure a byte later: 500 ``backup_upload_failed``, nothing written, which this test
     pins. Before the fix it mapped only ``BackupPathError`` and the limit's and space's errors there, and the answer was
-    a plain 500 without a code."""
+    a plain 500 without a code. Since CLD-3b the folders are the work folder's: ``<work>/jobs`` (the upload folder cannot
+    be created) and ``<work>/jobs/upload`` (its file cannot be)."""
     root = instance.root
-    folder = ensure_private_dir(RESTORE_FOLDERS[read_only](root), root)
+    folder = ensure_work_subdir(root, "jobs") if read_only == "jobs" else ensure_uploads_dir(root)
     folder.chmod(0o500)
     try:
         response = await upload(b"an archive the server cannot write down")
