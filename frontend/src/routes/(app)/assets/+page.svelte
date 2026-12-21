@@ -346,6 +346,8 @@
             quote_base_quantity: a.quote_base_quantity,
             lastPrice: a.lastPrice,
             deltas: period.deltasOf(a.id) ?? {},
+            // The Δ over the range the cards show: the backend's (X-R59), for the Δ Abs and Δ % columns (FS-B9).
+            rangeDelta: period.rangeDeltaOf(a.id) ?? null,
             txCount: a.tx_count_visible ?? 0,
             txScope: assetScope(a),
         })),

@@ -1797,7 +1797,9 @@
                         onsave={async (expandedRange) => {
                             closeDataEditor();
                             if (expandedRange) {
+                                // The period shown is no longer the preset chosen: switch it off, as the FX page does.
                                 dateRange.widen(expandedRange.start, expandedRange.end);
+                                dateRange.activePreset = null;
                             }
                             await pageBusy.track('asset-reload', () => handleRefresh());
                         }}

@@ -1,9 +1,11 @@
 /**
- * signalCatalogueLoader.svelte.ts — the signal catalog a list page holds, and its «retry».
+ * signalCatalogueLoader.svelte.ts — the signal catalog a page holds, and its «retry».
  *
- * The Assets and FX list pages keep the same three things: the definitions, those by type, and whether the server could
- * give them (`loadSignalCatalog` falls back to the local ones). «Retry» reads the catalog again, then lets the page ask
- * its own data again, the whole as one busy step.
+ * The Assets and FX pages, list and detail, keep the same three things: the definitions, those by type, and whether the
+ * server could give them (`loadSignalCatalog` falls back to the local ones). The list pages create the loader
+ * themselves; on the detail pages it lives in the module of the chart load (`assetDetailChartLoad`, `fxDetailChartLoad`),
+ * which builds its signal requests on the definitions. «Retry» reads the catalog again, then lets the page ask its own
+ * data again, the whole as one busy step.
  *
  * @module features/signals/signalCatalogueLoader
  */

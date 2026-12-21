@@ -330,7 +330,7 @@ Tests for Pydantic/SQLModel schema validation:
         "openapi-client-text",
         schemas_openapi_client_text,
         name="OpenAPI Client Text",
-        desc="Text the API client generator writes unescaped: describe(), endpoint descriptions, JSDoc",
+        desc="Text the API client generator writes unescaped: endpoint descriptions, JSDoc",
         # No isolation= on purpose, so the category's write-scoped holds: no row, no server, no network, but importing
         # backend.app.main (the real document, read as api sync reads it) runs configure_logging, which creates
         # <data dir>/logs/ and opens librefolio.log there, the lane's log that the shared backend writes too.

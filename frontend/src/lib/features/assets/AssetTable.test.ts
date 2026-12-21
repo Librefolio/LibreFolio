@@ -50,6 +50,9 @@ import AssetCard from './AssetCard.svelte';
 import AssetTable, {type AssetRow} from './AssetTable.svelte';
 import {matchesAssetLifecycle, orderAssetsByLifecycle} from './assetLifecycle';
 import {getUserStorageKey} from '$lib/utils/storage';
+import {isPrivacyEnabled, setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
+import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 
 function row(id: number, txCount: number, txScope: AssetRow['txScope'], active = true): AssetRow {
     return {
@@ -539,5 +542,126 @@ describe('AssetTable — the row menu says why Sync is off (77 SEL-M)', () => {
 
         menu = await openRowMenu(33);
         expect(within(menu).getByTestId('asset-table-sync-action')).not.toHaveAttribute('aria-disabled');
+    });
+});
+
+/**
+ * FS-B9, option B (the developer, 21/12/2026): the asset table shows the Δ over the range on screen as the FX table does —
+ * «Δ Abs» and «Δ %», headed from the catalogues — and its Δ columns read the way the FX table's do: a missing value sorts
+ * last, never as a zero, and a column is 100 px wide, 92 at least (the French «+423,30 %»).
+ *
+ * The Δ over the range is the backend's (`range_change`, X-R59), the one the cards show (`period.rangeDeltaOf`): the row
+ * carries it as `rangeDelta`, the table only writes it. Δ Abs is written as the Last Price column writes a quote — compact,
+ * in the row's currency, public — with its sign; Δ % as the period columns, `formatPercent`.
+ *
+ * Reading: the cell DataTable stamps with the column's id in the row of the id this test gave it; a header by its
+ * `dt-header-<id>` testid; the order of the rows by their `data-row-id`, after a click on the `dt-sort-<id>` title. The
+ * headers in Italian, whose «Δ Ass» is not the literal «Δ Abs»: the expected text is read from the Italian catalogue.
+ */
+describe('AssetTable — the Δ over the range, and Δ columns as the FX table has them (FS-B9, option B)', () => {
+    const IT_DELTA_ABS = 'Δ Ass';
+
+    /** The value behind a dotted key of a catalogue, if any. */
+    const leafOf = (catalogue: unknown, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);
+
+    /** The text of the `column` cell in the row `id`, whitespace runs collapsed. */
+    const cellText = (id: number, column: string): string => {
+        const cell = rowEl(id).querySelector<HTMLElement>(`td[data-column-id="${column}"]`);
+        if (!cell) throw new Error(`row ${id} has no ${column} cell`);
+        return (cell.textContent ?? '').replace(/\s+/g, ' ').trim();
+    };
+
+    /** The row ids of the table, in the order shown. */
+    const shownOrder = (): number[] => Array.from(document.querySelectorAll('tbody tr[data-row-id]'), (tr) => Number(tr.getAttribute('data-row-id')));
+
+    async function mountRows(rows: AssetRow[], visiblePeriods: ReadonlyArray<{key: string; days: number}> = []): Promise<void> {
+        render(AssetTable, {data: rows, visiblePeriods, storageKey: `fs-b9-${rows.map((r) => r.id).join('-')}`});
+        await waitFor(() => {
+            for (const {id} of rows) expect(document.querySelector(`tbody tr[data-row-id="${id}"]`), `barrier: row ${id} is rendered`).not.toBeNull();
+        });
+    }
+
+    beforeEach(() => {
+        expect(uiLocale(), 'control: an English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
+    });
+
+    it('a rise of 1.5 EUR and 2.5 % reads +1.50 … EUR and +2.50%; a fall of 0.0000012 keeps its digits; no Δ reads —', async () => {
+        await mountRows([
+            {...row(61, 0, 'analysis'), rangeDelta: {abs: 1.5, pct: 2.5}},
+            {...row(62, 0, 'analysis'), rangeDelta: {abs: -0.0000012, pct: -0.4}},
+            {...row(63, 0, 'analysis'), rangeDelta: null},
+        ]);
+
+        expect.soft(cellText(61, 'deltaAbs')).toMatch(/^\+1\.50 .*EUR$/);
+        expect.soft(cellText(61, 'deltaPct')).toBe('+2.50%');
+        expect.soft(cellText(62, 'deltaAbs')).toMatch(/^-0\.0000012 .*EUR$/);
+        expect.soft(cellText(62, 'deltaPct')).toBe('-0.40%');
+        expect.soft(cellText(63, 'deltaAbs')).toBe('—');
+        expect.soft(cellText(63, 'deltaPct')).toBe('—');
+    });
+
+    it('privacy keeps Δ Abs clear: mounted with privacy on, then off in place — a market move, public like its quote', async () => {
+        onTestFinished(() => setPrivacyEnabled(false));
+        setPrivacyEnabled(true);
+        expect(isPrivacyEnabled(), 'control: the flag moved').toBe(true);
+        expect(formatCurrencyAmountHtml(1234.5, 'EUR'), 'control: a personal amount is masked now').toContain(PRIVACY_PLACEHOLDER);
+        await mountRows([{...row(65, 0, 'analysis'), rangeDelta: {abs: 1234.5, pct: 2.5}}]);
+        expect(cellText(65, 'deltaAbs'), 'mounted with privacy on').toMatch(/^\+1,234\.50 .*EUR$/);
+
+        setPrivacyEnabled(false);
+        await waitFor(() => expect(cellText(65, 'deltaAbs'), 'privacy off').toMatch(/^\+1,234\.50 .*EUR$/));
+    });
+
+    it('the Δ Abs and Δ % columns are headed from the catalogues: «Δ Ass» and «Δ %» in Italian', async () => {
+        expect(leafOf(itCatalogue, 'measure.table.deltaAbs'), 'premise: the Italian catalogue heads the absolute Δ «Δ Ass»').toBe(IT_DELTA_ABS);
+        await setupI18n('it');
+        onTestFinished(async () => {
+            await setupI18n('en');
+        });
+        render(AssetTable, {data: [{...row(64, 0, 'analysis'), rangeDelta: {abs: 1, pct: 1}}], storageKey: 'fs-b9-headers'});
+        await waitFor(() => expect(document.querySelector('tbody tr[data-row-id="64"]')).not.toBeNull());
+
+        expect.soft(screen.getByTestId('dt-header-deltaAbs').textContent?.trim()).toBe(IT_DELTA_ABS);
+        expect.soft(screen.getByTestId('dt-header-deltaPct').textContent?.trim()).toBe(leafOf(itCatalogue, 'measure.table.deltaPct'));
+    });
+
+    it('a missing Δ sorts last both ways, never as a zero between gains and losses: Δ 1D, Δ % and a period column', async () => {
+        await mountRows(
+            [
+                {...row(71, 0, 'analysis'), deltas: {'1D': 5, '3M': 5}, rangeDelta: {abs: 5, pct: 5}},
+                {...row(72, 0, 'analysis'), deltas: {'1D': null, '3M': null}, rangeDelta: null},
+                {...row(73, 0, 'analysis'), deltas: {'1D': -3, '3M': -3}, rangeDelta: {abs: -3, pct: -3}},
+            ],
+            [{key: '3M', days: 91}],
+        );
+        for (const column of ['delta_1D', 'deltaPct', 'delta_3M']) {
+            await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
+            const first = shownOrder();
+            await fireEvent.click(screen.getByTestId(`dt-sort-${column}`));
+            const second = shownOrder();
+            expect.soft(screen.getByTestId(`dt-header-${column}`).getAttribute('data-sort'), `barrier: ${column} was sorted descending`).toBe('desc');
+            expect.soft({first, second}, column).toEqual({first: [73, 71, 72], second: [71, 73, 72]});
+        }
+    });
+
+    it('every Δ % column is 100 px wide, 92 at least; Δ Abs as wide as Last Price, 170 and 160', async () => {
+        await mountRows([{...row(81, 0, 'analysis'), deltas: {'1D': 1, '3M': 1}, rangeDelta: {abs: 1, pct: 1}}], [{key: '3M', days: 91}]);
+        const widthOf = (column: string) => {
+            const style = screen.getByTestId(`dt-header-${column}`).getAttribute('style') ?? '';
+            return {width: /(?:^|;\s*)width:\s*(\d+)px/.exec(style)?.[1], min: /min-width:\s*(\d+)px/.exec(style)?.[1]};
+        };
+        expect({
+            delta_1D: widthOf('delta_1D'),
+            deltaPct: widthOf('deltaPct'),
+            delta_3M: widthOf('delta_3M'),
+            deltaAbs: widthOf('deltaAbs'),
+            lastPrice: widthOf('lastPrice'),
+        }).toEqual({
+            delta_1D: {width: '100', min: '92'},
+            deltaPct: {width: '100', min: '92'},
+            delta_3M: {width: '100', min: '92'},
+            deltaAbs: {width: '170', min: '160'},
+            lastPrice: {width: '170', min: '160'},
+        });
     });
 });
