@@ -2867,16 +2867,46 @@ describe('canonical overlay axis and reference helpers', () => {
             return withoutComments(body);
         }
 
+        /**
+         * The undo a chart's `setup` gives the shared ECharts host (`createEChartHost`): what runs when the host lets the chart
+         * go, on unmount or when the element changes. The first `return () => {…}` after `setup:`, comments removed.
+         * Shared by 47-1 and Y-25.
+         */
+        function hostSetupUndo(source: string, chart: string): string {
+            const setupAt = source.indexOf('setup: (');
+            const body = setupAt < 0 ? undefined : blockAfter(source.slice(setupAt), 'return () =>', '{');
+            if (body === undefined) throw new Error(`${chart}: no undo given back by the host's setup (setup: (…) => {… return () => {…}})`);
+            return withoutComments(body);
+        }
+
+        /**
+         * What a drawn chart does when its container changes size, comments removed. The shared ECharts host watches the size
+         * and calls the chart's `onResize` option: written there (`onResize: () => {…}`), or handed to the chart's
+         * `resizeChart` (`onResize: (chart) => resizeChart(chart)`). Shared by Y-25.
+         */
+        function resizeWork(source: string, chart: string): string {
+            const head = source.match(/\bonResize:\s*\((\w*)[^)]*\)\s*=>\s*/);
+            if (!head || head.index === undefined) throw new Error(`${chart}: no onResize option given to the host (onResize: (…) => …)`);
+            const rest = source.slice(head.index + head[0].length);
+            if (rest.startsWith('{')) {
+                const body = blockAfter(rest, '', '{');
+                if (body === undefined) throw new Error(`${chart}: the onResize block does not close`);
+                return withoutComments(body);
+            }
+            if (head[1] !== '' && new RegExp(`^resizeChart\\(\\s*${head[1]}\\s*\\)`).test(rest)) return functionCode(source, chart, 'resizeChart');
+            throw new Error(`${chart}: onResize neither holds its work nor hands the chart to resizeChart(…)`);
+        }
+
         describe('the zoomable category charts re-space their labels on the zoomed window (47-1)', () => {
             // 47-1: the compact label `interval` was computed on every point and no dataZoom path recomputed it, so a chart zoomed in
             // on a phone kept the step of its whole axis and showed only its two forced edge labels. These pins hold each link of the
             // fix, chart by chart, so none can be dropped in silence. LineChart.test.ts drives LineChart's path end to end; the policy
             // and the window reader are unit-tested in «responsive X-axis policy».
 
-            /** The two charts that read the window off the dataZoom event itself, behind a debounce of their own. */
+            /** The two charts that read the window off the dataZoom event itself, behind a debounce of their own, and the function that draws each. */
             const EVENT_RELABEL_CHARTS = [
-                ['LineChart', new URL('./LineChart.svelte', import.meta.url)],
-                ['CandlestickChart', new URL('./CandlestickChart.svelte', import.meta.url)],
+                ['LineChart', new URL('./LineChart.svelte', import.meta.url), 'drawLine'],
+                ['CandlestickChart', new URL('./CandlestickChart.svelte', import.meta.url), 'drawCandles'],
             ] as const;
 
             /** A `getOption(` call: it deep-clones the whole option, so the zoom functions read the event or the logical range instead. */
@@ -2912,7 +2942,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 const schedule = functionCode(source, name, 'scheduleZoomedAxisLabels');
                 const count = functionCode(source, name, 'zoomedCategoryCount');
                 const apply = functionCode(source, name, 'applyZoomedAxisLabels');
-                const cleanup = functionCode(source, name, 'cleanup');
+                const undo = hostSetupUndo(source, name);
                 const scheduleParam = source.match(/function scheduleZoomedAxisLabels\(\s*(\w+)/)?.[1];
                 if (!scheduleParam) throw new Error(`${name}: scheduleZoomedAxisLabels() takes no event`);
 
@@ -2934,8 +2964,8 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(source, `${name}: imports respaceCategoryLabels from zoomedAxisLabels`).toMatch(/import \{[^}]*\brespaceCategoryLabels\b[^}]*\} from '\.\/zoomedAxisLabels';/);
                 // A resize keeps the window's spacing. Its policy is the one an `if (policy.axisLabel)` branch follows.
                 expect(source, `${name}: the resize policy counts the visible window`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*zoomedCategoryCount\(\)[^}]*\}\);[^}]*?if \(policy\.axisLabel\) \{/);
-                expect(cleanup, `${name}: cleanup() cancels a pending relabel`).toMatch(/\bclear(?:Timer|Timeout)\(\s*zoomLabelTimer\s*\)/);
-                // The window comes from the event, never from the chart. renderChart() is not checked: it reads the zoom it restores.
+                expect(undo, `${name}: the undo the host runs when it lets the chart go cancels a pending relabel`).toMatch(/\bclear(?:Timer|Timeout)\(\s*zoomLabelTimer\s*\)/);
+                // The window comes from the event, never from the chart. The draw is not checked: it reads the zoom it restores.
                 for (const [fn, code] of [
                     ['zoomedCategoryCount', count],
                     ['scheduleZoomedAxisLabels', schedule],
@@ -2945,15 +2975,15 @@ describe('canonical overlay axis and reference helpers', () => {
                 }
             });
 
-            it.each(EVENT_RELABEL_CHARTS)('%s sizes the labels of a full re-render on the zoom it is about to restore', (name, path) => {
+            it.each(EVENT_RELABEL_CHARTS)('%s sizes the labels of a full re-render on the zoom it is about to restore', (name, path, draw) => {
                 // A full re-render (a refresh, a theme or an overlay change) replaces the option, then restores the zoom. Sized on
                 // every point, its labels showed the whole axis's step until the restored zoom's event re-spaced them 120 ms later.
                 const source = readFileSync(path, 'utf8');
-                const render = functionCode(source, name, 'renderChart');
+                const render = functionCode(source, name, draw);
                 const countedWhen = render.match(/const restoredZoomCount = ([^;?]+?)\s*\?\s*visiblePointCountFromZoom\(\s*savedZoom\s*,\s*dates\.length\s*\)\s*:\s*null;/)?.[1];
                 const restoredWhen = render.match(/if \(([^)]+)\) \{\s*chartInstance\.dispatchAction\(\{\s*type:\s*'dataZoom',\s*start:\s*savedZoom\.start,\s*end:\s*savedZoom\.end\b/)?.[1];
-                if (countedWhen === undefined) throw new Error(`${name}: renderChart() counts no saved zoom (const restoredZoomCount = … ? visiblePointCountFromZoom(savedZoom, dates.length) : null;)`);
-                if (restoredWhen === undefined) throw new Error(`${name}: renderChart() restores no saved zoom (if (…) { chartInstance.dispatchAction({type: 'dataZoom', start: savedZoom.start, end: savedZoom.end…`);
+                if (countedWhen === undefined) throw new Error(`${name}: ${draw}() counts no saved zoom (const restoredZoomCount = … ? visiblePointCountFromZoom(savedZoom, dates.length) : null;)`);
+                if (restoredWhen === undefined) throw new Error(`${name}: ${draw}() restores no saved zoom (if (…) { chartInstance.dispatchAction({type: 'dataZoom', start: savedZoom.start, end: savedZoom.end…`);
 
                 expect(
                     firstStepOutOfOrder(render, [
@@ -2963,7 +2993,7 @@ describe('canonical overlay axis and reference helpers', () => {
                         ['replaces the option', /\bchartInstance\.setOption\(\s*option\s*,\s*true\s*\);/],
                         ['then restores the zoom', /\bchartInstance\.dispatchAction\(\{\s*type:\s*'dataZoom'/],
                     ]),
-                    `${name}: renderChart() — the first step missing, or out of order`,
+                    `${name}: ${draw}() — the first step missing, or out of order`,
                 ).toBeNull();
                 // The window counted is the window restored (LineChart restores none while compact).
                 expect(countedWhen.replace(/\s+/g, ' ').trim(), `${name}: restoredZoomCount is counted under the condition the zoom is restored under`).toBe(restoredWhen.replace(/\s+/g, ' ').trim());
@@ -2979,7 +3009,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 const recompute = functionCode(source, name, 'scheduleResolutionRecompute');
                 const count = functionCode(source, name, 'visibleCategoryCount');
                 const apply = functionCode(source, name, 'applyZoomedAxisLabels');
-                const render = functionCode(source, name, 'renderChart');
+                const render = functionCode(source, name, 'drawPrice');
                 const keptResolution = blockAfter(recompute, 'if (nextResolution !== resolution)', '} else {');
                 if (keptResolution === undefined) throw new Error(`${name}: scheduleResolutionRecompute() has no branch for a kept resolution (if (nextResolution !== resolution) {…} else {…})`);
 
@@ -2994,7 +3024,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(render, `${name}: the render sizes the labels on the zoom window it draws`).toMatch(/\bconst xAxisPolicy = buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*visiblePointCountFromZoom\(\s*zoomWindow\s*,\s*dates\.length\s*\)/);
                 expect(render, `${name}: the render draws that zoom window`).toMatch(/\bdataZoom:\s*\[\{[^}]*\bstart:\s*zoomWindow\.start,\s*end:\s*zoomWindow\.end\b/);
                 expect(source, `${name}: the resize policy counts the visible window`).toMatch(/buildResponsiveXAxisPolicy\(\{[^}]*\bvisibleCount:\s*visibleCategoryCount\(\)[^}]*\}\);[^}]*?if \(policy\.axisLabel\) \{/);
-                // The window comes from the logical range, never from the chart. renderChart() and the debounce body are not checked:
+                // The window comes from the logical range, never from the chart. drawPrice() and the debounce body are not checked:
                 // the debounce reads the settled range once through getOption(), by design.
                 for (const [fn, code] of [
                     ['visibleCategoryCount', count],
@@ -3014,18 +3044,19 @@ describe('canonical overlay axis and reference helpers', () => {
 
         describe('the arrows are re-aimed once a resize settles, and only on a chart that has some (Y-25)', () => {
             // Y-25: what is left of updateArrowRotations()'s cost after Y-8 — each call reads getOption(), a deep copy of the whole
-            // option, and writes every series back. (b) The ResizeObserver paths re-aimed the arrows on every callback: LineChart's
+            // option, and writes every series back. (b) The resize paths re-aimed the arrows on every callback: LineChart's
             // and CandlestickChart's re-arm their settle instead (scheduleZoomedAxisLabels(lastZoomEvent), whose timer re-aims, Y-8),
             // PriceChartFull's leaves them to the resolution debounce it already arms (its kept-resolution branch re-aims, Y-8).
             // (d) Each full render notes whether its option has an arrow, so a chart without one is not read for them:
-            // noteArrowMarkers(chartInstance, option) right after chartInstance.setOption(option, true). These pins hold the wiring,
+            // noteArrowMarkers(chartInstance, option) right after chartInstance.setOption(option, true). The resize paths are the
+            // charts' `onResize`, which the shared ECharts host calls when the container changes size. These pins hold the wiring,
             // chart by chart; LineChart.test.ts and PriceChartFull.test.ts drive the behaviour, lineChartHelpers.test.ts the helper.
 
-            /** The three charts that draw arrow markers and re-aim them. */
+            /** The three charts that draw arrow markers and re-aim them, and the function that draws each. */
             const ARROW_CHARTS = [
-                ['LineChart', new URL('./LineChart.svelte', import.meta.url)],
-                ['CandlestickChart', new URL('./CandlestickChart.svelte', import.meta.url)],
-                ['PriceChartFull', new URL('./PriceChartFull.svelte', import.meta.url)],
+                ['LineChart', new URL('./LineChart.svelte', import.meta.url), 'drawLine'],
+                ['CandlestickChart', new URL('./CandlestickChart.svelte', import.meta.url), 'drawCandles'],
+                ['PriceChartFull', new URL('./PriceChartFull.svelte', import.meta.url), 'drawPrice'],
             ] as const;
 
             /** An `updateArrowRotations(` call: a getOption() copy, and every series written back. */
@@ -3035,17 +3066,13 @@ describe('canonical overlay axis and reference helpers', () => {
             const REARMED_SETTLE = /\bscheduleZoomedAxisLabels\(\s*lastZoomEvent\s*\)/;
 
             /** The settle's timer re-aims the arrows, once no tick has come for its delay (Y-8). */
-            const SETTLE_REAIMS = /\bzoomLabelTimer\s*=\s*setTimeout\(\s*\(\)\s*=>\s*\{[^}]*\bupdateArrowRotations\(\s*chartInstance\s*\)/;
+            const SETTLE_REAIMS = /\bzoomLabelTimer\s*=\s*setTimeout\(\s*\(\)\s*=>\s*\{[^}]*\bupdateArrowRotations\(\s*(?:chartInstance|host\.chart)\s*\)/;
+
+            /** The chart resized, under the name the resize work gives it. */
+            const RESIZES = /\b(?:chart|chartInstance)\??\.resize\(\)/;
 
             /** The full render: the one `setOption` that replaces the option, series and all. */
             const FULL_RENDER = /^\.setOption\(\s*option\s*,\s*true\s*\)$/;
-
-            /** The ResizeObserver callback a chart creates in `renderChart()`, comments removed. */
-            function resizeCallback(source: string, chart: string): string {
-                const callback = blockAfter(source, 'resizeObserver = new ResizeObserver(', '=> {');
-                if (callback === undefined) throw new Error(`${chart}: the ResizeObserver callback not found (resizeObserver = new ResizeObserver(() => {…}))`);
-                return withoutComments(callback);
-            }
 
             /** The call that starts at `at` — `.setOption(` — up to its balanced closing parenthesis. */
             function callText(code: string, at: number): string {
@@ -3057,62 +3084,62 @@ describe('canonical overlay axis and reference helpers', () => {
                 return code.slice(at);
             }
 
-            it('LineChart: resizeChartOnly() — the ResizeObserver’s work — re-arms the settle instead of re-aiming the arrows at once', () => {
+            it('LineChart: resizeChartOnly() — the work of its onResize — re-arms the settle instead of re-aiming the arrows at once', () => {
                 const name = 'LineChart';
                 const source = readFileSync(new URL('./LineChart.svelte', import.meta.url), 'utf8');
-                const callback = resizeCallback(source, name);
+                const callback = resizeWork(source, name);
                 const resize = functionCode(source, name, 'resizeChartOnly');
                 const compact = functionCode(source, name, 'handleCompactResize');
                 const schedule = functionCode(source, name, 'scheduleZoomedAxisLabels');
 
                 // Positive controls: the scans read the code they are about, and the settle they point to re-aims.
-                expect(callback, `${name}: the ResizeObserver callback hands a full-size chart’s resize to resizeChartOnly()`).toMatch(/\bresizeChartOnly\(\)/);
+                expect(callback, `${name}: onResize hands a full-size chart’s resize to resizeChartOnly()`).toMatch(/\bresizeChartOnly\(\)/);
                 expect(compact, `${name}: a compact chart that keeps its resolution goes through resizeChartOnly() too`).toMatch(/\bresizeChartOnly\(\)/);
-                expect(resize, `${name}: resizeChartOnly() resizes the chart`).toMatch(/\bchartInstance\??\.resize\(\)/);
+                expect(resize, `${name}: resizeChartOnly() resizes the chart`).toMatch(RESIZES);
                 expect(schedule, `${name}: the settle’s timer re-aims the arrows (Y-8)`).toMatch(SETTLE_REAIMS);
 
                 expect(
                     {callbackReaims: ARROW_REAIM.test(callback), compactReaims: ARROW_REAIM.test(compact), resizeReaims: ARROW_REAIM.test(resize), resizeRearmsSettle: REARMED_SETTLE.test(resize)},
-                    `Y-25: ${name}’s resizeChartOnly() re-aims the arrows at once — a getOption() copy, and every series written back, on each ResizeObserver callback — instead of re-arming the settle with scheduleZoomedAxisLabels(lastZoomEvent)`,
+                    `Y-25: ${name}’s resizeChartOnly() re-aims the arrows at once — a getOption() copy, and every series written back, on each resize — instead of re-arming the settle with scheduleZoomedAxisLabels(lastZoomEvent)`,
                 ).toEqual({callbackReaims: false, compactReaims: false, resizeReaims: false, resizeRearmsSettle: true});
             });
 
-            it('CandlestickChart: the ResizeObserver callback re-arms the settle instead of re-aiming the arrows at once', () => {
+            it('CandlestickChart: the work of its onResize re-arms the settle instead of re-aiming the arrows at once', () => {
                 const name = 'CandlestickChart';
                 const source = readFileSync(new URL('./CandlestickChart.svelte', import.meta.url), 'utf8');
-                const callback = resizeCallback(source, name);
+                const callback = resizeWork(source, name);
                 const schedule = functionCode(source, name, 'scheduleZoomedAxisLabels');
 
-                expect(callback, `${name}: the ResizeObserver callback resizes the chart`).toMatch(/\bchartInstance\??\.resize\(\)/);
+                expect(callback, `${name}: the resize work resizes the chart`).toMatch(RESIZES);
                 expect(schedule, `${name}: the settle’s timer re-aims the arrows (Y-8)`).toMatch(SETTLE_REAIMS);
 
                 expect(
                     {reaims: ARROW_REAIM.test(callback), rearmsSettle: REARMED_SETTLE.test(callback)},
-                    `Y-25: ${name}’s ResizeObserver callback re-aims the arrows at once — a getOption() copy, and every series written back, on each callback — instead of re-arming the settle with scheduleZoomedAxisLabels(lastZoomEvent)`,
+                    `Y-25: ${name}’s resize work re-aims the arrows at once — a getOption() copy, and every series written back, on each resize — instead of re-arming the settle with scheduleZoomedAxisLabels(lastZoomEvent)`,
                 ).toEqual({reaims: false, rearmsSettle: true});
             });
 
-            it('PriceChartFull: the ResizeObserver callback leaves the arrows to the resolution debounce it arms, whose kept-resolution branch re-aims them', () => {
+            it('PriceChartFull: the work of its onResize leaves the arrows to the resolution debounce it arms, whose kept-resolution branch re-aims them', () => {
                 const name = 'PriceChartFull';
                 const source = readFileSync(new URL('./PriceChartFull.svelte', import.meta.url), 'utf8');
-                const callback = resizeCallback(source, name);
+                const callback = resizeWork(source, name);
                 const recompute = functionCode(source, name, 'scheduleResolutionRecompute');
                 const keptResolution = blockAfter(recompute, 'if (nextResolution !== resolution)', '} else {');
                 if (keptResolution === undefined) throw new Error(`${name}: scheduleResolutionRecompute() has no branch for a kept resolution (if (nextResolution !== resolution) {…} else {…})`);
 
-                expect(callback, `${name}: the ResizeObserver callback resizes the chart`).toMatch(/\bchartInstance\??\.resize\(\)/);
-                expect(callback, `${name}: the ResizeObserver callback arms the resolution debounce`).toMatch(/\bscheduleResolutionRecompute\(\)/);
+                expect(callback, `${name}: the resize work resizes the chart`).toMatch(RESIZES);
+                expect(callback, `${name}: the resize work arms the resolution debounce`).toMatch(/\bscheduleResolutionRecompute\(\)/);
                 expect(keptResolution, `${name}: the debounce’s kept-resolution branch re-aims the arrows (Y-8)`).toMatch(/\bupdateArrowRotations\(\s*chartInstance\s*\)/);
 
-                expect(ARROW_REAIM.test(callback), `Y-25: ${name}’s ResizeObserver callback re-aims the arrows at once — a getOption() copy, and every series written back, on each callback — though the resolution debounce it arms re-aims them once the resize settles`).toBe(false);
+                expect(ARROW_REAIM.test(callback), `Y-25: ${name}’s resize work re-aims the arrows at once — a getOption() copy, and every series written back, on each resize — though the resolution debounce it arms re-aims them once the resize settles`).toBe(false);
             });
 
-            it.each(ARROW_CHARTS)('%s notes, right after its full render, whether its option has an arrow (noteArrowMarkers)', (name, path) => {
+            it.each(ARROW_CHARTS)('%s notes, right after its full render, whether its option has an arrow (noteArrowMarkers)', (name, path, draw) => {
                 const source = readFileSync(path, 'utf8');
-                const render = functionCode(source, name, 'renderChart');
+                const render = functionCode(source, name, draw);
                 const fullRenders = sitesOf(render, /\bchartInstance\.setOption\(\s*option\s*,\s*true\s*\)/g);
                 // Positive control: «right after the full render» is also true of no full render at all.
-                expect(fullRenders.length, `${name}: the full render — chartInstance.setOption(option, true) — in renderChart()`).toBe(1);
+                expect(fullRenders.length, `${name}: the full render — chartInstance.setOption(option, true) — in ${draw}()`).toBe(1);
 
                 expect(
                     {imported: /import\s+\{[^}]*\bnoteArrowMarkers\b[^}]*\}\s+from\s+['"]\.\/lineChartHelpers['"]/.test(source), rightAfterTheFullRender: lineAfterCall(render, fullRenders[0])},

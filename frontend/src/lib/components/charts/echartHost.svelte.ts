@@ -63,7 +63,10 @@ export interface EChartHost {
      * without an element.
      */
     draw(element: HTMLElement | null | undefined, apply: (chart: ECharts, first: boolean) => void): ECharts | null;
-    /** Points the resize watcher at `element` without drawing: its first size reaches `onResizeBeforeChart`. */
+    /**
+     * Points the resize watcher at `element` without drawing: its first size reaches `onResizeBeforeChart`. A chart on
+     * another element is disposed first, as {@link draw} does.
+     */
     watch(element: HTMLElement | null | undefined): void;
     /** Disposes the chart (and what its `setup` gave back) and keeps the rest: the next {@link draw} creates a new one. */
     dispose(): void;
@@ -141,6 +144,10 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
             return drawn;
         },
         watch(target) {
+            if (!target) return;
+            // A new element without a size yet: the chart on the old one goes now, or that size would resize it off the
+            // page and leave the new element blank. Its first size reaches onResizeBeforeChart, which draws there.
+            if (chart && element !== target) dispose();
             resizeWatcher.observe(target);
         },
         dispose,

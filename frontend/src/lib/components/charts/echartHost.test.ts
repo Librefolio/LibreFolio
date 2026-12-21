@@ -338,6 +338,41 @@ describe('createEChartHost() — the end', () => {
         expect(charts[1].dom).toBe(after);
         expect(liveObservers().flatMap((observer) => observer.targets)).toEqual([after]);
     });
+
+    it('watch() on a new element lets the chart on the old one go: its first size draws there, never resizes a chart off the page', () => {
+        // A chart re-rendered on a new element that has no size yet (a tab hidden, the line/candle switch) watches it and
+        // waits. The chart on the old element must not answer that size: resized there, it would leave the new one blank.
+        const before = chartElement();
+        const after = chartElement();
+        let host!: EChartHost;
+        const onResize = vi.fn();
+        const onResizeBeforeChart = vi.fn(() => host.draw(after, () => {}));
+        host = mount({onResize, onResizeBeforeChart}).host;
+        host.draw(before, () => {});
+
+        host.watch(after);
+        expect(charts[0].dispose, 'the chart on the old element is disposed').toHaveBeenCalledTimes(1);
+        expect(host.chart).toBeNull();
+
+        const [observer] = liveObservers();
+        expect(observer.targets).toEqual([after]);
+        observer.fire();
+        expect(onResize, 'the size of the new element reaches no chart of the old one').not.toHaveBeenCalled();
+        expect(onResizeBeforeChart).toHaveBeenCalledTimes(1);
+        expect(charts).toHaveLength(2);
+        expect(charts[1].dom).toBe(after);
+    });
+
+    it('watch() on the element of the chart keeps the chart', () => {
+        const {host} = mount();
+        const element = chartElement();
+        host.draw(element, () => {});
+
+        host.watch(element);
+
+        expect(charts[0].dispose).not.toHaveBeenCalled();
+        expect(host.chart).toBe(charts[0]);
+    });
 });
 
 describe('chartLocaleFor() — ECharts writes its own texts in the interface language', () => {
