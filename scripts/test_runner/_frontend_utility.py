@@ -116,6 +116,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/fx/pairSlug.test.ts",
             "src/lib/components/charts/axisLabelHelpers.test.ts",
             "src/lib/utils/core/__tests__/formatAxisDate.test.ts",
+            "src/lib/utils/core/__tests__/formatCount.test.ts",
             "src/lib/utils/core/__tests__/formatDayWeekday.test.ts",
             "src/lib/utils/core/__tests__/resizeWatcher.test.ts",
             "src/lib/utils/core/__tests__/clickOutside.test.ts",

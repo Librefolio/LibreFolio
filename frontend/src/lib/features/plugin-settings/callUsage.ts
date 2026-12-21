@@ -13,6 +13,7 @@
  */
 import {own} from './pluginSettingsForm';
 import {CALL_LIMIT_KEYS, CALL_WINDOWS, type CallWindowName, type PluginSettingsEntry, type SettingField} from './pluginSettingsApi';
+import {formatInteger} from '$lib/utils/core/formatCount';
 
 /** Whether `field` is one of the core's five call limits: drawn in the block, not as a generic field. */
 export function isCallLimitField(field: SettingField): boolean {
@@ -121,7 +122,7 @@ export function resumeAt(iso: string, locale: string): {date: string; time: stri
 
 /** A count or a limit in the reader's language. */
 export function formatCount(value: number, locale: string): string {
-    return new Intl.NumberFormat(locale).format(value);
+    return formatInteger(value, locale);
 }
 
 /**
