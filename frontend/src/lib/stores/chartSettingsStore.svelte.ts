@@ -23,6 +23,7 @@ import {isFallbackUserSettings, userSettings} from '$lib/stores/app/settings';
 import {effectiveUiPreference, ownUiPreference} from '$lib/stores/app/uiPreferences';
 import type {UserSettings} from '$lib/types';
 import {isRecord} from '$lib/utils/core/guards';
+import {readStorage, userStorageKey, writeStorage} from '$lib/utils/storedValue';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Types
@@ -123,7 +124,7 @@ interface PersistedChartSettings {
 }
 
 function getStorageKey(): string {
-    return `lf_${getClientSessionUserId() ?? 'anon'}_${STORAGE_BASE_KEY}`;
+    return userStorageKey(getClientSessionUserId(), STORAGE_BASE_KEY);
 }
 
 function isSignalConfig(value: unknown): value is SignalConfig {
@@ -346,12 +347,7 @@ function loadFromStorage(): void {
     const storageKey = getStorageKey();
     if (hydratedStorageKey === storageKey) return;
 
-    let raw: string | null = null;
-    try {
-        raw = localStorage.getItem(storageKey);
-    } catch {
-        raw = null;
-    }
+    const raw = readStorage(storageKey);
 
     const persisted = parsePersistedSettings(raw);
     globalSettings = persisted ? $state.snapshot(persisted.globalSettings) : $state.snapshot(DEFAULT_CHART_SETTINGS);
@@ -360,13 +356,8 @@ function loadFromStorage(): void {
     hydratedStorageKey = storageKey;
     if (persisted) {
         const sanitizedRaw = JSON.stringify(persisted);
-        if (raw !== sanitizedRaw) {
-            try {
-                localStorage.setItem(storageKey, sanitizedRaw);
-            } catch {
-                // Keep the sanitized in-memory state when storage is unavailable.
-            }
-        }
+        // When storage is unavailable the sanitized state holds in memory.
+        if (raw !== sanitizedRaw) writeStorage(storageKey, sanitizedRaw);
     }
 }
 
@@ -381,12 +372,8 @@ function persistNow(): void {
         pairOverrides: [...pairOverrides.entries()].map(([key, settings]) => [key, sanitizeStoredSettings(settings)] as [string, ChartSettings]),
     };
 
-    try {
-        localStorage.setItem(storageKey, JSON.stringify(payload));
-        hydratedStorageKey = storageKey;
-    } catch {
-        // Ignore storage errors (private browsing, quota exceeded).
-    }
+    // A refused write (private browsing, quota exceeded) leaves the key to be read again.
+    if (writeStorage(storageKey, JSON.stringify(payload))) hydratedStorageKey = storageKey;
 }
 
 let pagehideBound = false;
