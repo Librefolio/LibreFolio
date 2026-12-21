@@ -5,7 +5,7 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import type {ToolClientError, ToolDiagnosticsResponse} from './contracts';
     import {toolDocumentationPath, toolErrorMessage, toolName} from './presentation';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatInteger, formatMs} from '$lib/utils/core/formatCount';
 
     interface Props {
         snapshot: ToolDiagnosticsResponse | null;
@@ -67,16 +67,14 @@
         invalid_settings: 'Invalid settings declaration',
     } satisfies Record<DiscoveryReason, string>;
 
-    const numberFormat = $derived(new Intl.NumberFormat(uiLocale()));
     const errorCopy = $derived(error ? toolErrorMessage(error) : null);
     const degraded = $derived(snapshot !== null && (snapshot.failures.length > 0 || !snapshot.pool.available || snapshot.pool.degraded_lanes > 0));
 
     /** A limit in its unit: the platform's rows and each operation's rows (CF-7a) share it, so they compare at a glance. */
     function policyValue(value: number, unit: 'count' | 'bytes' | 'ms'): string {
-        const formatted = numberFormat.format(value);
-        if (unit === 'bytes') return `${formatted} ${$t('common.bytes')}`;
-        if (unit === 'ms') return $t('tools.metrics.milliseconds', {default: '{value} ms', values: {value: formatted}});
-        return formatted;
+        if (unit === 'ms') return formatMs($t, value);
+        if (unit === 'bytes') return `${formatInteger(value)} ${$t('common.bytes')}`;
+        return formatInteger(value);
     }
 </script>
 
@@ -138,14 +136,14 @@
                 {#each poolCounters as counter (counter.field)}
                     <div class="min-w-0">
                         <dt class="text-lf-muted">{$t(`tools.diagnostics.pool.${counter.key}`, {default: counter.fallback})}</dt>
-                        <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid={`tool-pool-${counter.field}`}>{numberFormat.format(snapshot.pool[counter.field])}</dd>
+                        <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid={`tool-pool-${counter.field}`}>{formatInteger(snapshot.pool[counter.field])}</dd>
                     </div>
                 {/each}
             </dl>
         </section>
 
         <section class="space-y-3" data-testid="tool-diagnostics-loaded">
-            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.loaded', {default: 'Tools loaded in this API process'})} ({numberFormat.format(snapshot.loaded.length)})</h5>
+            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.loaded', {default: 'Tools loaded in this API process'})} ({formatInteger(snapshot.loaded.length)})</h5>
             {#if snapshot.loaded.length === 0}
                 <p class="text-xs text-lf-muted" data-testid="tool-diagnostics-loaded-empty">{$t('tools.diagnostics.noLoaded', {default: 'No tools are loaded in this API process.'})}</p>
             {:else}
@@ -164,7 +162,7 @@
                             {/if}
                             <details class="w-full" data-testid={`tool-diagnostics-operations-${item.tool_code}`}>
                                 <summary class="cursor-pointer rounded text-lf-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lf-focus" data-testid={`tool-diagnostics-operations-toggle-${item.tool_code}`}>
-                                    {$t('tools.diagnostics.operations.title', {default: 'Operations ({count})', values: {count: numberFormat.format(item.operations.length)}})}
+                                    {$t('tools.diagnostics.operations.title', {default: 'Operations ({count})', values: {count: formatInteger(item.operations.length)}})}
                                 </summary>
                                 <ul class="mt-2 space-y-2">
                                     {#each item.operations as operation (operation.operation)}
@@ -197,7 +195,7 @@
         </section>
 
         <section class="space-y-3" data-testid="tool-diagnostics-failures">
-            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.failures', {default: 'Discovery failures'})} ({numberFormat.format(snapshot.failures.length)})</h5>
+            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.failures', {default: 'Discovery failures'})} ({formatInteger(snapshot.failures.length)})</h5>
             {#if snapshot.failures.length === 0}
                 <p class="text-xs text-lf-muted" data-testid="tool-diagnostics-failures-empty">{$t('tools.diagnostics.noFailures', {default: 'No discovery failures were reported in this snapshot.'})}</p>
             {:else}

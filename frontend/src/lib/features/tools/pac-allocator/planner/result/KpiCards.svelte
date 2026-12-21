@@ -26,6 +26,7 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
+    import {formatInteger} from '$lib/utils/core/formatCount';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -205,7 +206,6 @@
             milliseconds: new Intl.NumberFormat(tag, {style: 'unit', unit: 'millisecond', unitDisplay: 'short', maximumFractionDigits: 0}),
             seconds: new Intl.NumberFormat(tag, {style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 1}),
             budget: new Intl.NumberFormat(tag, {style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 3}),
-            integer: new Intl.NumberFormat(tag, {maximumFractionDigits: 0}),
         };
     });
 
@@ -216,9 +216,9 @@
     }
 
     /** The solver settings are reported as text: a number is shown in its unit, anything else as it came. */
-    function settingNumber(value: string, format: Intl.NumberFormat): string {
+    function settingNumber(value: string, format: (number: number) => string): string {
         const number = Number(value);
-        return value.trim() !== '' && Number.isFinite(number) ? format.format(number) : value;
+        return value.trim() !== '' && Number.isFinite(number) ? format(number) : value;
     }
 
     const computeTitle = $derived(text('compute.title', 'Calculation'));
@@ -307,7 +307,7 @@
                                 /></span
                             >
                         </dt>
-                        <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(budget, formats.budget)}</dd>
+                        <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(budget, formats.budget.format)}</dd>
                     </div>
                 {/if}
                 {#if !infeasible}
@@ -329,7 +329,7 @@
                 {#if nodeLimit !== null}
                     <div data-testid={testId('kpi-compute-row', profile)} data-row="node_limit">
                         <dt class={HINT}>{text('compute.nodeLimit', 'Node limit')}</dt>
-                        <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(nodeLimit, formats.integer)}</dd>
+                        <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(nodeLimit, formatInteger)}</dd>
                     </div>
                 {/if}
                 <div data-testid={testId('kpi-compute-row', profile)} data-row="engine">
