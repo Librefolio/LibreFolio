@@ -120,6 +120,7 @@ vi.mock('$lib/features/changelog/changelog', () => ({
 
 interface WhatsNewStore {
     readonly shouldShow: boolean;
+    readonly loading: boolean;
     readonly chapters: readonly ChangelogChapter[];
     dismiss(): unknown;
 }
