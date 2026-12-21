@@ -121,7 +121,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
 - Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
 - Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
-- L'app si apre più in fretta: il primo download è circa un quinto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
+- L'app si apre più in fretta: il primo download è circa un quinto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
 
 #### 📈 Grafici
 
