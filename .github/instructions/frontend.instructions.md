@@ -59,7 +59,7 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
 - **Gates**: `src/themeRoles.gate.test.ts` (a ratchet: legacy classes and colour literals per file only go down; role grammar) and `src/themeTokens.gate.test.ts` (both themes, contrast pairs). A file split is declared in the same commit: `node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2`. How to migrate, the class → role table and the merge rule of the baseline: skill `theme-roles` (`.github/skills/design-tools/theme-roles/SKILL.md`)
 - **Font**: `'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif` (`html`, `@theme --font-sans`; `--font-mono` also starts with both)
 - **Flags and emoji**: `'LF Flags'` draws only the flags (`unicode-range: U+1F1E6-1F1FF`), `'LF Emoji'` the other emoji (its range holds no text sign: no digit, `#`, `*`, ©®™, arrow or geometric shape); both in `static/lf-flags.css`, linked by `app.html` and `offline.html`. Apple's flags and emoji on Apple devices; elsewhere the self-hosted Noto flags subset and one file with only the emoji the app and the guide write (`scripts/update_js_cache.py`). Never name an emoji font in a `font-family`: emoji fonts also draw digits, `#` and `*`. A component with its own stack starts it with `'LF Flags', 'LF Emoji'` or wraps the flag in `.emoji-flag`. Gate: `src/flagFont.gate.test.ts`; ECharts text gets `'LF Flags'` only
-- **Icons**: lucide-svelte
+- **Icons**: lucide-svelte; in an HTML string, `iconSvg` with the `lucide-static` file, never a hand-written SVG
 
 ## Stores (`lib/stores/`)
 
