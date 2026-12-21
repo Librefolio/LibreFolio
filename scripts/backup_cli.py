@@ -211,17 +211,17 @@ def _unlock(args, path: Path, password: str | None = None):
 
 @contextlib.contextmanager
 def _private_folder(data_dir: Path):
-    """A new folder of the data directory that only its owner reads, removed with everything in it at the end. The ones
-    killed runs left are removed first, once an hour old: the rule of ``leftovers.py``, which every start of the server
-    applies too (lot B4b)."""
+    """A new folder of the work folder, outside the data directory, that only its owner reads, removed with everything
+    in it at the end. The ones killed runs left are removed first, once an hour old: the rule of ``leftovers.py``, which
+    every start of the server applies too."""
     import tempfile  # noqa: PLC0415
 
-    from backend.app.services.platform.instance_backup.leftovers import DECRYPT_FOLDER_PREFIX, remove_stale_decrypt_folders  # noqa: PLC0415
-    from backend.app.services.platform.instance_backup.paths import backups_dir, ensure_private_dir  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.leftovers import remove_stale_decrypt_folders  # noqa: PLC0415
+    from backend.app.services.platform.instance_backup.paths import INSPECT_WORK_PREFIX, ensure_work_jobs_dir  # noqa: PLC0415
 
-    parent = ensure_private_dir(backups_dir(data_dir), data_dir)
-    remove_stale_decrypt_folders(parent)
-    folder = Path(tempfile.mkdtemp(prefix=DECRYPT_FOLDER_PREFIX, dir=parent))
+    parent = ensure_work_jobs_dir(data_dir)
+    remove_stale_decrypt_folders(parent, prefix=INSPECT_WORK_PREFIX)
+    folder = Path(tempfile.mkdtemp(prefix=INSPECT_WORK_PREFIX, dir=parent))
     try:
         yield folder
     finally:
@@ -323,8 +323,9 @@ def _place_archive(source: Path, target: Path, data_dir: Path) -> tuple[Path, st
 
     Returns where the archive is, and why it is not at ``target`` (``None`` when it is). The archive is never lost: a
     move that fails half-way leaves no partial copy at ``target``, and when ``backups/`` cannot take it either, it stays
-    in its job folder.
+    in its work folder.
     """
+    from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.paths import backups_dir  # noqa: PLC0415
 
     if target.exists() or target.is_symlink():
@@ -337,9 +338,10 @@ def _place_archive(source: Path, target: Path, data_dir: Path) -> tuple[Path, st
     fallback = _free_path(backups_dir(data_dir), source.name)
     if fallback.parent != target.parent:
         try:
-            os.replace(source, fallback)  # same file system: the job folder is inside backups/
+            # The work folder may be on another disk: copied, then renamed, and only if the data disk keeps its reserve
+            jobs._place_on_volume(source, fallback, source.stat().st_size)
             return fallback, problem
-        except OSError:
+        except (OSError, jobs.BackupNoSpaceError):
             pass
     return source, problem
 
@@ -363,7 +365,17 @@ def _data_dir_for(args, *, need_database: bool = True) -> Path | None:
     if need_database and not database_path(data_dir).is_file():
         print(f"❌ No database at {database_path(data_dir)}: nothing to back up")
         return None
+    _use_sqlite_tmp_dir(data_dir)
     return data_dir
+
+
+def _use_sqlite_tmp_dir(data_dir: Path) -> None:
+    """SQLite's temporary files in ``.sqlite-tmp/`` of the data directory, as the server's: set once this process runs
+    as the directory's owner, before anything imports ``sqlite3`` (SQLite reads the variable then). Nothing is
+    written: until the server made the folder, SQLite uses the system's temporary folder."""
+    from backend.app.config.work_dir import point_sqlite_tmp_dir  # noqa: PLC0415
+
+    point_sqlite_tmp_dir(data_dir)
 
 
 def _print_warnings(job) -> None:
@@ -384,6 +396,7 @@ def _run_backup(data_dir: Path, password: str | None = None, recipients: tuple[s
     ``None`` when the run could not start (another backup runs, ``backups/`` is not a plain folder, it cannot be written).
     ``password``: a secure backup; ``recipients``: a sealed one (L3). ``keep``: the instance keeps the backup in its own
     folder in ``backups/``; without it the caller moves the archive away (``--output``)."""
+    from backend.app.config.work_dir import WorkDirError  # noqa: PLC0415
     from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415 — keep dev.py's start light
     from backend.app.services.platform.instance_backup.paths import BackupPathError, backups_dir  # noqa: PLC0415
 
@@ -401,7 +414,12 @@ def _run_backup(data_dir: Path, password: str | None = None, recipients: tuple[s
     except jobs.BackupBusyError:
         print("❌ Another backup is running (from the web interface or another command): try again when it ends")
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): backups are built in a folder of the data directory. Make it a folder; --output puts the archives on another disk.")
+        if isinstance(exc.__cause__, WorkDirError):
+            print(f"❌ {exc.__cause__}")  # the work folder, outside the data directory: the message names its variable
+        else:
+            print(f"❌ {exc.path} is not a plain folder (a link, or a file): backups are built in a folder of the data directory. Make it a folder; --output puts the archives on another disk.")
+    except WorkDirError as exc:
+        print(f"❌ {exc}")
     except OSError as exc:
         print(f"❌ The backup could not run in {backups_dir(data_dir)}: {exc.strerror or exc}")
     return None
@@ -431,7 +449,7 @@ def cmd_create(args) -> int:
     if job.status != "done" or job.file_name is None:
         reason = {"backup_no_space": "not enough free space"}.get(job.error_code or "", "the cause is in the log above")
         print(f"❌ Backup failed ({job.error_code}): {reason}")
-        shutil.rmtree(folder, ignore_errors=True)
+        _forget_job(job, data_dir)
         return 1
     if not args.output:
         return _kept_in_place(job, folder, data_dir, started)
@@ -442,10 +460,19 @@ def cmd_create(args) -> int:
         target = _free_path(target.parent, target.name)
     placed, problem = _place_archive(folder / job.file_name, target, data_dir)
     if placed.parent == folder:
-        print(f"❌ {problem}: the archive stays in {placed}. Move it within the hour: the next backup after that removes it.")
+        print(f"❌ {problem}: the archive stays in {placed}. Move it now: the next start of the server removes it, and so does the next backup after an hour.")
         return 1
-    shutil.rmtree(folder, ignore_errors=True)
+    _forget_job(job, data_dir)
     return _print_written(job, placed, problem, started)
+
+
+def _forget_job(job, data_dir: Path) -> None:
+    """Remove the job of a ``create`` that is over: its state in ``backups/.jobs`` and its work folder, the archive
+    moved away first."""
+    from backend.app.services.platform.instance_backup import jobs  # noqa: PLC0415
+
+    with contextlib.suppress(jobs.BackupJobNotFoundError, jobs.BackupJobStateError, OSError):
+        jobs.delete_job(job.job_id, data_dir=data_dir)
 
 
 def _kept_in_place(job, folder: Path, data_dir: Path, started: float) -> int:
@@ -492,7 +519,7 @@ def _print_written(job, placed: Path, problem: str | None, started: float) -> in
 
 def cmd_inspect(args) -> int:
     """Check an archive against its manifest and print what it holds; a secure backup is decrypted first, in a private
-    folder of the data directory removed at the end; a sealed one is opened with its key first (L3)."""
+    folder of the work folder removed at the end; a sealed one is opened with its key first (L3)."""
     from backend.app.services.platform.instance_backup.archive import ArchiveError, check_archive  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.envelope import is_envelope  # noqa: PLC0415
     from backend.app.services.platform.instance_backup.manifest import ManifestError  # noqa: PLC0415
@@ -542,7 +569,11 @@ def _inspect_envelope(args, path: Path) -> int:
                 return 1
             return _print_check(path, check, encrypted=True)
     except BackupPathError as exc:
-        print(f"❌ {exc.path} is not a plain folder (a link, or a file): a secure backup is decrypted in a folder of the data directory")
+        # The work folder, outside the data directory: its own message names the variable that moves it
+        print(f"❌ {exc.__cause__ or exc}")
+        return 1
+    except OSError as exc:
+        print(f"❌ The work folder could not be prepared for the decrypted archive: {exc.strerror or exc}")
         return 1
 
 

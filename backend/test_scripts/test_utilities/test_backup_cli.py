@@ -638,6 +638,34 @@ def test_create_refuses_an_output_file_that_already_exists_before_running(tmp_pa
     print_success("existing --output file → 1 before any run")
 
 
+def test_a_create_started_as_root_makes_its_work_folders_only_once_it_runs_as_the_data_directorys_owner(tmp_path, monkeypatch):
+    """(i) CLD-3b: started as root (``docker compose exec`` without a user), ``create`` switches to the data directory's
+    owner first (``_drop_root_privileges``); only then are SQLite's variable set and the work folders made, so they
+    belong to the server's user, never to root. The switch is recorded here, not made: the test does not run as root."""
+    from backend.app.config import work_dir  # noqa: PLC0415
+
+    point_at(monkeypatch, make_data_dir(tmp_path / "data"))
+    events: list[str] = []
+    monkeypatch.setattr(backup_cli, "_drop_root_privileges", lambda _data_dir: events.append("switch to the owner"))
+    real_folder, real_point = work_dir._private_folder, work_dir.point_sqlite_tmp_dir
+
+    def folder(path: Path, variable: str, **options) -> None:
+        events.append("work folder")
+        real_folder(path, variable, **options)
+
+    def point(data_dir: Path):
+        events.append("SQLite's variable")
+        return real_point(data_dir)
+
+    monkeypatch.setattr(work_dir, "_private_folder", folder)
+    monkeypatch.setattr(work_dir, "point_sqlite_tmp_dir", point)
+    nas = tmp_path / "nas"
+    nas.mkdir()
+    assert create(str(nas)) == 0, "the backup is made"
+    assert events[:2] == ["switch to the owner", "SQLite's variable"] and "work folder" in events, f"the switch comes first, the work folders after it: {events}"
+    print_success("switch to the owner → SQLite's variable → work folders")
+
+
 def test_create_writes_the_archive_where_asked_and_removes_its_job(tmp_path, monkeypatch, capsys):
     root = point_at(monkeypatch, make_data_dir(tmp_path / "data"))
     nas = tmp_path / "nas"
@@ -1295,11 +1323,41 @@ def test_an_archive_that_cannot_be_renamed_into_the_backups_folder_stays_in_its_
     (tmp_path / "nas").mkdir()
     target = tmp_path / "nas" / "monday.zip"
     target.write_bytes(b"an archive kept by the user")
-    monkeypatch.setattr(backup_cli, "os", OsStandIn(rename_error=PermissionError(errno.EACCES, os.strerror(errno.EACCES))))
+    refused = PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+    monkeypatch.setattr(backup_cli, "os", OsStandIn(rename_error=refused))
+
+    def refuse_the_move(_source: Path, _target: Path) -> None:
+        raise refused
+
+    # The fallback into backups/ crosses from the work folder to the data disk: the durable move, refused here
+    monkeypatch.setattr(jobs, "move_durably", refuse_the_move)
     placed, problem = backup_cli._place_archive(source, target, data)
     assert (placed, problem) == (source, f"{target} already exists"), f"neither the target nor backups/: the archive stays, the first reason given: {placed}, {problem!r}"
-    assert sha256_of(placed) == EXPECTED_SHA, "the archive is whole in its job folder"
+    assert sha256_of(placed) == EXPECTED_SHA, "the archive is whole where it was built"
     print_success("target taken, rename refused → stays in its job folder")
+
+
+def test_the_fallback_into_backups_keeps_the_disk_reserve_or_leaves_the_archive_where_it_was_built(tmp_path, monkeypatch):
+    """(i) CLD-3b: the fallback into ``backups/`` goes through the backup's own placing on the data disk
+    (``jobs._place_on_volume``: the archive's size plus the 64 MiB reserve, checked when it crosses disks). Refused for
+    lack of room, the archive stays whole where it was built, with the first reason given."""
+    data = tmp_path / "data"
+    source = job_archive(data)
+    (tmp_path / "nas").mkdir()
+    target = tmp_path / "nas" / "monday.zip"
+    target.write_bytes(b"an archive kept by the user")
+    asked: list[tuple[Path, Path, int]] = []
+
+    def no_room(placed_from: Path, placed_to: Path, size: int) -> None:
+        asked.append((placed_from, placed_to, size))
+        raise jobs.BackupNoSpaceError(size + 64 * 1024 * 1024, 0)
+
+    monkeypatch.setattr(jobs, "_place_on_volume", no_room)
+    placed, problem = backup_cli._place_archive(source, target, data)
+    assert [(entry[0], entry[1].parent, entry[2]) for entry in asked] == [(source, backups_dir(data), len(ARCHIVE_BYTES))], f"the fallback asks the data disk for the archive's size: {asked}"
+    assert (placed, problem) == (source, f"{target} already exists"), f"no room on the data disk: the archive stays, the first reason given: {placed}, {problem!r}"
+    assert sha256_of(placed) == EXPECTED_SHA and sorted(backups_dir(data).glob("*.zip")) == [], "the archive is whole where it was built, none in backups/"
+    print_success("fallback refused by the reserve → stays where it was built")
 
 
 @pytest.mark.parametrize("failure", ["no-space-on-another-device", "the-move-fails"])
