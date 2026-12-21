@@ -8,7 +8,7 @@
     interface Props {
         password?: string;
         showRules?: boolean;
-        /** Every rule is met, and the score has been computed (the dictionaries load on the first password). A form that needs a valid password binds to it (`bind:valid`) instead of keeping its own copy of the rules. */
+        /** Every rule is met. The score is advice and never decides it, so a form does not wait for the dictionaries. A form that needs a valid password binds to it (`bind:valid`) instead of keeping its own copy of the rules. */
         valid?: boolean;
         /**
          * Rules a server published for another password than an account's, such as a secure backup's (lot B4, P12: the
@@ -60,7 +60,7 @@
     );
 
     $effect.pre(() => {
-        valid = ruleResults.every((r) => r.passed) && !scorePending;
+        valid = ruleResults.every((r) => r.passed);
     });
 
     // Strength labels and colours: three states for five scores (decision D-T13). The label says the level in words;
