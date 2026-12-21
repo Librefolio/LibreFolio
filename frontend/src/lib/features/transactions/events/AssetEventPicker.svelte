@@ -8,7 +8,9 @@
     follows the trigger on scroll and resize and closes on a completed click outside
   - Integrated slider header (± N days range)
   - Card-style event items with emoji, date, amount, delta
-  - Keyboard navigation (↑↓ Enter Escape)
+  - Keyboard navigation (↑↓ Enter Escape). An open list consumes its Escape, from the trigger or from anything inside
+    it (the slider, a row, the foot), and gives the focus back to the trigger: the transaction form's modal around the
+    picker stays open, as around the asset picker. A closed list leaves Escape to the page
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
@@ -293,11 +295,6 @@
             return;
         }
         switch (e.key) {
-            case 'Escape':
-                e.preventDefault();
-                close();
-                triggerRef?.focus();
-                break;
             case 'ArrowDown':
                 e.preventDefault();
                 highlightedIndex = Math.min(highlightedIndex + 1, items.length - 1);
@@ -315,6 +312,18 @@
         }
     }
 
+    /**
+     * An open list consumes its Escape, from any control in it: `ModalBase` closes on the same key bubbling up, and
+     * stops it before `SelectPopover`'s window listener could see it, so the list closes here.
+     */
+    function handleRootKeydown(e: KeyboardEvent) {
+        if (e.key !== 'Escape' || !isOpen) return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+        triggerRef?.focus();
+    }
+
     // Slider handler
     function handleSlider(e: Event) {
         const v = Number((e.currentTarget as HTMLInputElement).value);
@@ -323,7 +332,8 @@
     }
 </script>
 
-<div class="flex flex-col gap-1" data-testid="tx-form-event-select">
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div class="flex flex-col gap-1" data-testid="tx-form-event-select" onkeydown={handleRootKeydown}>
     <span class="text-xs text-lf-muted">{$t('common.linkedEvent')}</span>
     <!-- The list is placed in viewport coordinates (fixed): no clipping container cuts it. -->
     <SelectPopover bind:open={isOpen} rootClass="relative" panelClass="shadow-xl" testId="tx-form-event-picker-dropdown" placement={PLACEMENT}>
