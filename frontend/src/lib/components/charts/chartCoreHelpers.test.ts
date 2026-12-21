@@ -3565,12 +3565,17 @@ describe('canonical overlay axis and reference helpers', () => {
          * The lots charts' `axisBuilder` crash: `TypeError: Cannot read properties of undefined (reading
          * 'axisBuilder')` from ECharts' `CartesianAxisView.render`. Each resize callback below merges a
          * lazy `setOption({xAxis: {splitNumber, axisLabel}}, {lazyUpdate: true})` while the usable width
-         * is compact. Merged into an instance that `renderChart()` has just `init()`-ed, or `clear()`-ed
-         * because there is nothing to draw, it leaves a model with one x-axis and no grid, and ECharts'
-         * next frame throws. The fix is the house guard of LineChart, CandlestickChart and PriceChartFull:
-         * a flag that is up only while the instance holds a full option. Every init and clear lowers it,
-         * the full setOption raises it, and the resize callback writes the axis only while it is up. The
-         * compact bookkeeping stays unconditional, so the next full option starts from the right policy.
+         * is compact. Merged into an instance that has just been created, or `clear()`-ed because there is
+         * nothing to draw, it leaves a model with one x-axis and no grid, and ECharts' next frame throws.
+         * The fix is the house guard of LineChart, CandlestickChart and PriceChartFull: a flag that is up
+         * only while the instance holds a full option. Every creation and clear lowers it, the full
+         * setOption raises it, and the resize callback writes the axis only while it is up. The compact
+         * bookkeeping stays unconditional, so the next full option starts from the right policy.
+         *
+         * Since FS-C4 the charts live on the shared ECharts host (`createEChartHost`): the creation is the
+         * host's, so the flag is lowered first thing in its `setup` (once per instance), and the resize
+         * callback is the host's `onResize`. The clears and the full setOption sit in the function that
+         * draws (`drawFn`).
          *
          * brokers-detail.spec.ts ("Lots charts axisBuilder guard") reproduces the Gantt and comparison
          * crashes in a browser. No UI path reaches the WAC chart's cleared state today (`showChart` false
@@ -3581,26 +3586,32 @@ describe('canonical overlay axis and reference helpers', () => {
             {
                 chart: 'LotGanttChart',
                 path: new URL('../../features/brokers/lots/LotGanttChart.svelte', import.meta.url),
-                watcher: 'const axisResizeWatcher = createResizeWatcher(',
-                // Only the sticky axis instance is patched on resize; the lanes instance never is.
-                instance: 'axisInstance',
+                // Only the sticky axis chart is patched on resize; the lanes chart never is.
+                host: 'const axisHost = createEChartHost(',
+                instance: 'axis',
                 flag: 'axisOptionSet',
                 // The lazy patch and the compact→wide rebuild (`buildAxisOption(isDark), true`).
                 resizeWrites: 2,
-                // The `!chartContainer` branch and the `!chartHasData` branch.
+                drawFn: 'renderChart',
+                drawOpener: ') {',
+                // The `!chartContainer` branch (`axisHost.chart?.clear()`) and the `!chartHasData` branch (`axis.clear()`).
+                clear: /(?:axisHost\.chart\?|\baxis)\.clear\(\)/g,
                 minClears: 2,
-                // The axis instance is also disposed when its container is remounted.
+                // The axis chart is also disposed when its container leaves the page: the host's undo lowers the flag.
                 lowersOnDispose: true,
-                fullSetOption: /axisInstance\??\.setOption\(buildAxisOption\(isDark\), CHART_SET_OPTION_OPTS\)/g,
+                fullSetOption: /\baxis\.setOption\(buildAxisOption\(isDark\), CHART_SET_OPTION_OPTS\)/g,
             },
             {
                 chart: 'LotComparisonChart',
                 path: new URL('../../features/brokers/lots/LotComparisonChart.svelte', import.meta.url),
-                watcher: 'const resizeWatcher = createResizeWatcher(',
-                instance: 'chartInstance',
+                host: 'const host = createEChartHost(',
+                instance: 'chart',
                 flag: 'chartOptionSet',
                 // Only the lazy patch: compact→wide goes through renderChart(), which keeps its own books.
                 resizeWrites: 1,
+                drawFn: 'drawComparison',
+                drawOpener: '): boolean {',
+                clear: /chartInstance\.clear\(\)/g,
                 minClears: 1,
                 lowersOnDispose: false,
                 fullSetOption: /chartInstance\.setOption\(option, /g,
@@ -3608,15 +3619,26 @@ describe('canonical overlay axis and reference helpers', () => {
             {
                 chart: 'LotWacPriceChart',
                 path: new URL('../../features/brokers/lots/LotWacPriceChart.svelte', import.meta.url),
-                watcher: 'const resizeWatcher = createResizeWatcher(',
-                instance: 'chartInstance',
+                host: 'const host = createEChartHost(',
+                instance: 'chart',
                 flag: 'chartOptionSet',
                 resizeWrites: 1,
+                drawFn: 'drawWac',
+                drawOpener: '): boolean {',
+                clear: /chartInstance\.clear\(\)/g,
                 minClears: 1,
                 lowersOnDispose: false,
                 fullSetOption: /chartInstance\.setOption\(option, /g,
             },
         ] as const;
+
+        /** The body of the option `key` (`key: (…) => {…}`) of the host created at `host`. */
+        function hostOption(source: string, chart: string, host: string, key: 'setup' | 'onResize'): string {
+            const at = source.indexOf(host);
+            const body = at < 0 ? undefined : blockAfter(source.slice(at), `${key}: (`, '=> {');
+            if (body === undefined) throw new Error(`${chart}: no ${key} option given to the host (${host} … ${key}: (…) => {…})`);
+            return body;
+        }
 
         /** The body of the block that `opener` (ending in `{`) opens first after `anchor`, braces balanced. */
         function blockAfter(source: string, anchor: string, opener: string): string | undefined {
@@ -3656,12 +3678,11 @@ describe('canonical overlay axis and reference helpers', () => {
             return rest.split('\n')[0].trim();
         }
 
-        it.each(LOT_X_AXIS_PATCH_GUARDS)('$chart writes its x-axis on resize only while $flag says the instance holds a full option', ({chart, watcher, path, instance, flag, resizeWrites}) => {
+        it.each(LOT_X_AXIS_PATCH_GUARDS)('$chart writes its x-axis on resize only while $flag says the instance holds a full option', ({chart, host, path, instance, flag, resizeWrites}) => {
             const source = readFileSync(path, 'utf8');
-            const callback = blockAfter(source, watcher, '=> {');
-            if (!callback) throw new Error(`${chart}: resize callback not found (${watcher})`);
+            const callback = hostOption(source, chart, host, 'onResize');
 
-            const write = `${instance}\\??\\.setOption\\(`;
+            const write = `\\b${instance}\\??\\.setOption\\(`;
             // The brief's one-liner `if (flag) instance.setOption(…)` and the house block form both qualify.
             const guardedWrite = `if \\(${flag}\\) \\{?\\s*${write}`;
             // Positive control first: the scan still sees the writes it is about.
@@ -3673,31 +3694,32 @@ describe('canonical overlay axis and reference helpers', () => {
             expect(/responsiveXAxisCompact = policy\.compact;\s*if \(policy\.axisLabel\) \{/.test(callback), `${chart}: the compact bookkeeping stays unconditional, outside the guard`).toBe(true);
         });
 
-        it.each(LOT_X_AXIS_PATCH_GUARDS)('$chart lowers $flag on every init and clear in renderChart() and raises it after the full setOption', ({chart, path, instance, flag, minClears, lowersOnDispose, fullSetOption}) => {
+        it.each(LOT_X_AXIS_PATCH_GUARDS)('$chart lowers $flag on every creation and clear and raises it after the full setOption', ({chart, path, host, flag, drawFn, drawOpener, clear, minClears, lowersOnDispose, fullSetOption}) => {
             const source = readFileSync(path, 'utf8');
-            const renderChart = blockAfter(source, 'function renderChart(', ') {');
-            if (!renderChart) throw new Error(`${chart}: renderChart() not found`);
+            const draw = blockAfter(source, `function ${drawFn}(`, drawOpener);
+            if (!draw) throw new Error(`${chart}: ${drawFn}() not found`);
+            const setup = hostOption(source, chart, host, 'setup');
 
-            const inits = sitesOf(renderChart, new RegExp(`${instance} = echarts\\.init\\(`, 'g'));
-            const clears = sitesOf(renderChart, new RegExp(`${instance}\\??\\.clear\\(\\)`, 'g'));
-            const disposes = lowersOnDispose ? sitesOf(renderChart, new RegExp(`${instance}\\??\\.dispose\\(\\)`, 'g')) : [];
-            const fullSets = sitesOf(renderChart, fullSetOption);
+            const clears = sitesOf(draw, clear);
+            const fullSets = sitesOf(draw, fullSetOption);
             // Positive controls: "every site is followed by …" is also true of no site at all.
-            expect(inits.length, `${chart}: ${instance} init sites in renderChart()`).toBeGreaterThanOrEqual(1);
-            expect(clears.length, `${chart}: ${instance} clear sites in renderChart()`).toBeGreaterThanOrEqual(minClears);
-            if (lowersOnDispose) expect(disposes.length, `${chart}: ${instance} dispose sites in renderChart()`).toBeGreaterThanOrEqual(1);
-            expect(fullSets.length, `${chart}: the full ${instance} setOption in renderChart()`).toBe(1);
+            expect(clears.length, `${chart}: clear sites in ${drawFn}()`).toBeGreaterThanOrEqual(minClears);
+            expect(fullSets.length, `${chart}: the full setOption in ${drawFn}()`).toBe(1);
 
-            expect(source.includes(`let ${flag} = false;`), `${chart}: declares let ${flag} = false; (no option until renderChart() sets one)`).toBe(true);
-            const lowered = new RegExp(`^${flag} = false;`);
-            for (const at of [...inits, ...clears]) {
-                expect(lineAfterCall(renderChart, at), `${chart}: ${flag} = false; right after ${renderChart.slice(at, renderChart.indexOf('(', at))}(…)`).toMatch(lowered);
+            expect(source.includes(`let ${flag} = false;`), `${chart}: declares let ${flag} = false; (no option until the first drawing sets one)`).toBe(true);
+            // A new instance: the host's setup runs once per creation, before the first drawing.
+            expect(setup.trimStart(), `${chart}: ${flag} = false; first thing in the host's setup (each creation)`).toMatch(new RegExp(`^${flag} = false;`));
+            if (lowersOnDispose) {
+                const undo = blockAfter(setup, 'return () =>', '{');
+                expect(undo, `${chart}: the host's setup gives back an undo`).toBeDefined();
+                expect(undo ?? '', `${chart}: ${flag} = false; when the host lets the chart go`).toMatch(new RegExp(`\\b${flag} = false;`));
             }
-            for (const at of disposes) {
-                expect(lineAfterCall(renderChart, at, new RegExp(`^${instance} = undefined;`)), `${chart}: ${flag} = false; right after ${instance}.dispose()`).toMatch(lowered);
+            const lowered = new RegExp(`^${flag} = false;`);
+            for (const at of clears) {
+                expect(lineAfterCall(draw, at), `${chart}: ${flag} = false; right after ${draw.slice(at, draw.indexOf('(', at))}(…)`).toMatch(lowered);
             }
             for (const at of fullSets) {
-                expect(lineAfterCall(renderChart, at), `${chart}: ${flag} = true; right after the full setOption`).toMatch(new RegExp(`^${flag} = true;`));
+                expect(lineAfterCall(draw, at), `${chart}: ${flag} = true; right after the full setOption`).toMatch(new RegExp(`^${flag} = true;`));
             }
         });
 
@@ -3718,9 +3740,10 @@ describe('canonical overlay axis and reference helpers', () => {
 
             /** The three charts the defect touched, with the base inset and the label size each one draws its time axis with. */
             const INSET_CHARTS = [
-                {chart: 'GrowthChart', path: new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), base: "'4%'", fontSize: 14},
-                {chart: 'AllocationHistoryChart', path: new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url), base: "'4%'", fontSize: 14},
-                {chart: 'LotComparisonChart', path: new URL('../../features/brokers/lots/LotComparisonChart.svelte', import.meta.url), base: '18', fontSize: 12},
+                {chart: 'GrowthChart', path: new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), base: "'4%'", fontSize: 14, measured: 'chartInstance'},
+                {chart: 'AllocationHistoryChart', path: new URL('../../features/dashboard/AllocationHistoryChart.svelte', import.meta.url), base: "'4%'", fontSize: 14, measured: 'chartInstance'},
+                // On the shared host since FS-C4: the option is built while the host holds the chart.
+                {chart: 'LotComparisonChart', path: new URL('../../features/brokers/lots/LotComparisonChart.svelte', import.meta.url), base: '18', fontSize: 12, measured: 'host.chart'},
             ] as const;
 
             /** The argument text of every `timeAxisGridRight(…)` call in `source`, parentheses balanced: one entry per call site. */
@@ -3739,7 +3762,7 @@ describe('canonical overlay axis and reference helpers', () => {
             /** `let appliedGridRight = '4%';`, typed or not: the inset the instance holds, compared by the resize callback. */
             const APPLIED_GRID_RIGHT_DECLARATION = /let appliedGridRight(?::\s*(?:number \| string|string \| number))? = '4%';/;
 
-            it.each(INSET_CHARTS)('$chart imports the inset helpers and hands every timeAxisGridRight call its base and a $fontSize px measure (E2)', ({chart, path, base, fontSize}) => {
+            it.each(INSET_CHARTS)('$chart imports the inset helpers and hands every timeAxisGridRight call its base and a $fontSize px measure (E2)', ({chart, path, base, fontSize, measured}) => {
                 // Why: the inset fits the labels only if it measures them in the size the axis draws them at, against the chart own base.
                 const source = readFileSync(path, 'utf8');
                 const importedNames =
@@ -3753,7 +3776,7 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(calls.length, `${chart}: timeAxisGridRight( call sites`).toBeGreaterThan(0);
                 for (const args of calls) {
                     expect(args, `${chart}: the base of timeAxisGridRight(${args})`).toMatch(new RegExp(`\\bbase:\\s*${base}\\s*[,}]`));
-                    expect(args, `${chart}: the measure of timeAxisGridRight(${args})`).toContain(`measure: axisLabelMeasure(chartInstance, ${fontSize})`);
+                    expect(args, `${chart}: the measure of timeAxisGridRight(${args})`).toContain(`measure: axisLabelMeasure(${measured}, ${fontSize})`);
                 }
             });
 
@@ -3835,8 +3858,7 @@ describe('canonical overlay axis and reference helpers', () => {
             it('LotComparisonChart leaves the inset out of its resize callback: a px base does not depend on the width (E5)', () => {
                 // Why: with base 18 the inset follows the labels alone, so the resize keeps the single axis write LOT_X_AXIS_PATCH_GUARDS counts.
                 const source = readFileSync(new URL('../../features/brokers/lots/LotComparisonChart.svelte', import.meta.url), 'utf8');
-                const callback = blockAfter(source, 'const resizeWatcher = createResizeWatcher(', '=> {');
-                if (!callback) throw new Error('LotComparisonChart: resize callback not found');
+                const callback = hostOption(source, 'LotComparisonChart', 'const host = createEChartHost(', 'onResize');
 
                 expect(callback, 'positive control: the slice is the callback that re-plans the axis').toContain('buildLotXAxisPolicy(');
                 expect(callback).not.toContain('timeAxisGridRight');

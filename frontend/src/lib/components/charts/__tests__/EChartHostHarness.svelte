@@ -4,14 +4,18 @@
   what a template reading them would show.
 -->
 <script lang="ts">
+    import {untrack} from 'svelte';
     import {createEChartHost, type EChartHost, type EChartHostOptions} from '../echartHost.svelte';
 
     let {options, onhost}: {options: EChartHostOptions; onhost: (host: EChartHost) => void} = $props();
 
-    // svelte-ignore state_referenced_locally
-    const host = createEChartHost(options);
-    // svelte-ignore state_referenced_locally
-    onhost(host);
+    // Made once, with the props of the first render, as a chart makes its host: read untracked, inside a function, so
+    // neither the compiler nor svelte-check reports a reference that "only captures the initial value".
+    const host = untrack(() => {
+        const made = createEChartHost(options);
+        onhost(made);
+        return made;
+    });
 </script>
 
 <div data-testid="echart-host" data-dark={String(host.dark)} data-colors-revision={host.colorsRevision}></div>

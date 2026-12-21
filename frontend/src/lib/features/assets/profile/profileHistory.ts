@@ -9,7 +9,7 @@
  */
 import type {EChartsOption} from 'echarts';
 import type {LaneMark, LaneSegment, MarkWho, TimelineLane, TimelinePeriod, TimelineTip} from '$lib/components/charts/timelineLanes';
-import {addDays} from '$lib/utils/dateOnly';
+import {addDays, localIso} from '$lib/utils/dateOnly';
 import type {ProfileStep, ProfileVoice, ProfileVoices} from './profileStore';
 import {chartNumber, type PagePeriod} from './profileTabState';
 
@@ -69,8 +69,7 @@ const DAY_MS = 24 * 3600 * 1000;
 
 /** The day of an axis value: ECharts reads `YYYY-MM-DD` as a local midnight, so the day is the local one. */
 function dayOf(value: number): string {
-    const day = new Date(value);
-    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    return localIso(new Date(value));
 }
 
 /** The ECharts option of the chart: one stepped line, a point per step in its source's colour, a time axis. */
