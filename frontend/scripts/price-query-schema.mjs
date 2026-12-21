@@ -6,8 +6,8 @@
  *   node scripts/price-query-schema.mjs --check   # exit 1 when it differs, and write nothing
  *
  * `generated.ts` keeps every schema of the API in one object, so the price worker would carry all of them for one. This
- * takes `FAPriceQueryResult` and every schema it reaches, in the generated file's order, with the `.describe()` texts
- * removed and nothing else changed: they validate exactly as the generated ones do.
+ * takes `FAPriceQueryResult` and every schema it reaches, in the generated file's order, and changes nothing in them:
+ * they validate exactly as the generated ones do.
  */
 import {readFile, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
@@ -25,9 +25,9 @@ const HEADER = `/**
  *
  * The schema of one item of \`POST /api/v1/assets/prices/query\`, for the price worker alone (FS-A6 of release 1.5). The
  * generated module holds every schema of the API in one object, \`schemas\`, so importing it for this one schema put the
- * whole of \`generated.ts\` in the worker's bundle. These are the schemas this answer needs, and no others, without their
- * \`.describe()\` texts: they validate exactly as the generated ones do, defaults and stripped keys included. The types come
- * from the generated module through \`import type\`, which the build erases.
+ * whole of \`generated.ts\` in the worker's bundle. These are the schemas this answer needs, and no others: they validate
+ * exactly as the generated ones do, defaults and stripped keys included. The types come from the generated module through
+ * \`import type\`, which the build erases.
  *
  * @module workers/priceQuerySchema
  */
@@ -67,22 +67,13 @@ function closure(constants, root) {
     return needed;
 }
 
-/** `a.describe('…')` → `a`, everywhere in the expression. */
-const withoutDescriptions = (context) => (root) => {
-    const visit = (node) => {
-        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'describe') return ts.visitNode(node.expression.expression, visit);
-        return ts.visitEachChild(node, visit, context);
-    };
-    return ts.visitNode(root, visit);
-};
-
 async function render() {
     const file = ts.createSourceFile(source, await readFile(source, 'utf8'), ts.ScriptTarget.Latest, true);
     const constants = topLevelConstants(file);
     if (!constants.has(ROOT_SCHEMA)) throw new Error(`${source} declares no schema ${ROOT_SCHEMA}`);
     const needed = closure(constants, ROOT_SCHEMA);
     const printer = ts.createPrinter({removeComments: true});
-    const declarations = [...constants].filter(([name]) => needed.has(name)).map(([name, value]) => `const ${name} = ${printer.printNode(ts.EmitHint.Expression, ts.transform(value, [withoutDescriptions]).transformed[0], file)};`);
+    const declarations = [...constants].filter(([name]) => needed.has(name)).map(([name, value]) => `const ${name} = ${printer.printNode(ts.EmitHint.Expression, value, file)};`);
     const text = `${HEADER}\n${declarations.join('\n\n')}\n\nexport const priceQueryResultSchema: z.ZodType<PriceQueryResult> = ${ROOT_SCHEMA};\n`;
     return prettier.format(text, {...(await prettier.resolveConfig(target)), filepath: target});
 }
