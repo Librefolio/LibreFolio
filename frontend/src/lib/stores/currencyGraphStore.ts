@@ -18,6 +18,9 @@
  * edges, so the graph built from it is incomplete. That graph is returned but
  * not cached: the next call asks the backend again, which retries the list.
  *
+ * The graph code (`currencyGraph.ts`, and with it `graphology`) is loaded when a graph is built, not with this
+ * store: many pages name the store and never build a graph (FS-A4). Import its types here, never its values.
+ *
  * Usage:
  *   const paths = await findConversionPaths('RON', 'USD');  // the routes of a pair, found in a Web Worker
  *
@@ -25,7 +28,7 @@
  */
 
 import type MultiDirectedGraph from 'graphology';
-import {buildCurrencyGraph, type ChainStep, type EdgeAttributes, type ProviderInfo} from '$lib/utils/currency/currencyGraph';
+import type {ChainStep, EdgeAttributes, ProviderInfo} from '$lib/utils/currency/currencyGraph';
 import {findRoutePathsOffThread} from '$lib/workers/currencyRoutesPool';
 import {ensureCurrenciesLoaded, getAllCurrencies, isCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import {fxProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
@@ -78,8 +81,8 @@ export async function getCurrencyGraph(): Promise<CurrencyGraph> {
             // Ensure currencies are loaded (any language is fine — we only need codes)
             const currenciesReady = isCurrenciesLoaded() ? Promise.resolve() : ensureCurrenciesLoaded();
 
-            // Fetch providers and currencies in parallel
-            const [providersResponse] = await Promise.all([providerListForGraph(), currenciesReady]);
+            // Fetch providers and currencies in parallel, and load the graph code (FS-A4)
+            const [providersResponse, {buildCurrencyGraph}] = await Promise.all([providerListForGraph(), import('$lib/utils/currency/currencyGraph'), currenciesReady]);
 
             // Map API response to ProviderInfo
             const providers: ProviderInfo[] = (providersResponse as any[]).map((p: any) => ({
