@@ -11,8 +11,8 @@
  * Design: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md`, §4.
  */
 
-import {uiLocale} from '$lib/stores/app/uiLocale';
-import {isoDayNumber, isoOfDayNumber, utcMs} from '$lib/utils/dateOnly';
+import {isoDayNumber, isoOfDayNumber} from '$lib/utils/dateOnly';
+import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 
 /** One export a report-set plugin reads (from `GET /brokers/import/plugins`). */
 export interface SetRoleInfo {
@@ -274,11 +274,8 @@ export function dayBefore(isoDate: string): string {
 export function formatIsoDay(iso: string | null | undefined): string {
     if (!iso) return '—';
     const day = String(iso).slice(0, 10);
-    const [year, month, date] = day.split('-').map(Number);
-    if (!year || !month || !date) return day;
     // A year below 1000 stays in the file's own text: `Intl` writes year 24 as «24», which reads as 2024 and hides the typo.
-    if (year < 1000) return day;
-    return new Date(utcMs(year, month - 1, date)).toLocaleDateString(uiLocale(), {timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit'});
+    return Number(day.slice(0, 4)) < 1000 ? day : formatNumericDay(day);
 }
 
 interface TimelinePreview {
