@@ -192,6 +192,43 @@ describe('createEChartHost() — one creation', () => {
         expect(stabilityFix).toHaveBeenCalledWith(charts[0], element, undefined);
     });
 
+    it('a drawing that says it drew nothing (an empty state) keeps the stability pass for the first real one', () => {
+        // The lot and treemap charts open empty (`chart.clear()`) and draw later: the pass belongs to the first full option.
+        const {host} = mount();
+        const element = chartElement();
+        const order: string[] = [];
+        stabilityFix.mockImplementation(() => order.push('stability'));
+
+        host.draw(element, () => {
+            order.push('empty');
+            return false;
+        });
+        host.draw(element, () => {
+            order.push('empty');
+            return false;
+        });
+        host.draw(element, (_chart, isFirst) => {
+            order.push(`draw first=${isFirst}`);
+        });
+        host.draw(element, () => order.push('draw'));
+
+        expect(charts).toHaveLength(1);
+        expect(order).toEqual(['empty', 'empty', 'draw first=false', 'stability', 'draw']);
+        expect(stabilityFix).toHaveBeenCalledTimes(1);
+    });
+
+    it('a new chart owes its own stability pass, even after an empty drawing of the old one', () => {
+        const {host} = mount();
+        const element = chartElement();
+        host.draw(element, () => false);
+        host.dispose();
+        host.draw(element, () => {});
+
+        expect(charts).toHaveLength(2);
+        expect(stabilityFix).toHaveBeenCalledTimes(1);
+        expect(stabilityFix).toHaveBeenCalledWith(charts[1], element, undefined);
+    });
+
     it('hands afterStabilityResize to the stability pass', () => {
         const afterStabilityResize = vi.fn();
         const {host} = mount({afterStabilityResize});
