@@ -16,16 +16,15 @@
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {page} from '$app/stores';
     import {goto} from '$app/navigation';
-    import {debug, isDebugEnabled} from '$lib/debug';
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
-    import {axiosInstance, zodiosApi} from '$lib/api';
+    import {zodiosApi} from '$lib/api';
     import {ChartLine, IdCard, Pencil, RefreshCw, Shield} from 'lucide-svelte';
-    import {Button, CloseButton} from '$lib/components/ui/button';
+    import {CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import DetailChartSection, {type DetailRollingReturn} from '$lib/features/detail-chart/DetailChartSection.svelte';
+    import AssetDetailChartSection from '$lib/features/assets/detail/AssetDetailChartSection.svelte';
     import type {EventMarker} from '$lib/components/charts/PriceChartFull.svelte';
     import ChartSignalsSection from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
@@ -58,21 +57,8 @@
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {buildCalendarChartData, buildCalendarComparisonSignals, buildChartEventMarkers, buildSignalSummaries, groupCalendarComparisonStates, groupCalendarPairStates, hasFactualPeerData, toLineData, type AssetDetailOverlaysInput} from '$lib/features/assets/detail/assetDetailOverlays';
-    import {
-        buildBackendSignalRequestPlan,
-        readsRiskFreeRate,
-        getSignalProblem,
-        getSignalProblemSeverity,
-        mapSignalInstanceResults,
-        SignalResultState,
-        type BackendSignalResult,
-        type RenderedSignal,
-        type SignalConfig,
-        type SignalDefinition,
-        type SignalInstanceResult,
-        type SignalProblem,
-    } from '$lib/features/signals';
-    import {DEFAULT_AXIS_SCALE, detailModesForPrimaryView, effectiveCalendarReturnWindow, primaryViewForDetailModes, resolveLineShape, lineShapeFollowsGlobal, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
+    import {detailModesForPrimaryView, resolveLineShape, lineShapeFollowsGlobal, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
@@ -83,9 +69,8 @@
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import {ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
-    import {getAssetPriceStore, invalidateAssetPriceStore, apiPricesToAssetPricePoints} from '$lib/stores/assetPriceStoreRegistry';
-    import {rememberFirstDate} from '$lib/stores/firstSeriesDates';
-    import {createAllPeriod, rearmAllPeriod, settleOnDay, settleOnKnownDays} from '$lib/stores/allPeriod';
+    import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
+    import {createAllPeriod, rearmAllPeriod, settleOnDay} from '$lib/stores/allPeriod';
     import {hasStoredPointInRange} from '$lib/utils/sync/syncHelpers';
     import {buildIdentifiersList, softIdentifiers} from '$lib/utils/assetTypes';
     import {ensureAssetProvidersCached, getAssetProviderIconUrl, getAssetProviderName, isParametricProvider, assetProvidersVersion} from '$lib/utils/providerHelpers';
@@ -93,46 +78,36 @@
     import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
     import {todayIso} from '$lib/utils/dateOnly';
     import type {AssetDetail, ProviderAssignmentFlat} from '$lib/types';
-    import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {buildOverlaySignalInfoMap} from '$lib/components/charts/signalLabel';
     import {fxPairSlugsOf} from '$lib/features/signals/comparisonSeries';
-    import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
-    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
+    import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
     import {earliestComparisonDate, type ComparisonAssetsLoadResult} from '$lib/features/signals/loadComparisonData';
     import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';
     import {
-        buildChartRequestBody,
         calendarComparisonFingerprint as chartCalendarComparisonFingerprint,
         calendarDataFingerprint as chartCalendarDataFingerprint,
-        calendarPeerAssetIds,
-        calendarReturnRequests,
-        chartCurrencies,
         fxPairTargetsOf,
-        heldPointsToChartPoints,
         priceComparisonLoadFingerprint as chartPriceComparisonLoadFingerprint,
         priceComparisonRuntimeIsAuthoritative as chartPriceComparisonRuntimeIsAuthoritative,
     } from '$lib/features/assets/detail/assetDetailChartRequest';
-    import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, parseBackendSignalResults, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
+    import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
-    import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
-    import {percentageAxisLabel, priceAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
-    import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
-    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView, type CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
-    import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/features/assets/detail/assetDetailPriceQuery';
-    import {assetChartAnswers, clearAssetPageAnswers} from '$lib/stores/signalResultCache';
+    import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
+    import {clearAssetPageAnswers} from '$lib/stores/signalResultCache';
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
+    import {catalogueError, createAssetDetailChartLoad} from '$lib/features/assets/detail/assetDetailChartLoad.svelte';
+    import {createAssetDetailRollingReturn} from '$lib/features/assets/detail/assetDetailRollingReturn.svelte';
+    import {assetDetailAxisRows, assetDetailSyncAssets, mainLineInfo, panelSignalConfigs, primaryAxisKind} from '$lib/features/assets/detail/assetDetailSignalViews';
     import {createAssetDetailSync, type AssetDetailSyncInput} from '$lib/features/assets/detail/assetDetailSync.svelte';
     import {buildAssetDetailIssues, buildRequiredFxPairs, type AssetDetailIssuesInput, type RequiredFxPairInfo, type RequiredFxPairsInput} from '$lib/features/assets/detail/assetDetailFxRequirements';
     import {displayCurrencyAfterFxPairCreated, fxPairCreateDefaults} from '$lib/features/assets/detail/assetDetailFxPair';
-    import {DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, type CalendarReturnPresetKey, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from '$lib/components/charts/calendarReturnWindow';
-    import {backendRequestFingerprint, customWindowSelection, presetWindowSelection, problemTranslator} from '$lib/features/signals/pageSignalHelpers';
+    import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {prepareAiExport, type AiExportStep, type PreparedAiExport} from '$lib/features/ai-export/aiExportClipboard';
     import type {AiExportOptionsSelection} from '$lib/features/ai-export/aiExportOptions';
     import {aiExportCatalogLoader, emptyAiExportCompatibility, type AiExportCatalogCompatibilityResult} from '$lib/features/ai-export/catalog/compatibility';
     import {buildAiExportMenuLabels, getAiExportSuccessMessages} from '$lib/features/ai-export/ui';
-    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
@@ -189,8 +164,28 @@
         {id: 'profile', label: $t('risk.assetDetail.profileTab'), icon: IdCard, testId: 'asset-detail-tab-profile', guideAnchor: 'asset.detail.profile', dot: assetEnricherCount === 0 ? {label: $t('risk.assetDetail.profileNoEnrichers')} : undefined},
         {id: 'risk', label: $t('risk.assetDetail.riskScenariosTab'), icon: Shield, testId: 'asset-detail-tab-risk', guideAnchor: 'asset.detail.risk'},
     ]);
-    let chartData: any[] = $state([]);
-    let events: any[] = $state([]);
+    // What the chart asks of the server, and what it answered: the asset's prices and events, the signals over them, the rolling return
+    const chartLoad = createAssetDetailChartLoad({
+        assetId: () => data.assetId,
+        alive: () => pageAlive,
+        dateStart: () => dateStart,
+        dateEnd: () => dateEnd,
+        isMaxPending: () => isMaxPending,
+        allPeriod: () => allPeriod,
+        displayCurrency: () => displayCurrency,
+        assetInfo: () => assetInfo,
+        primaryMode: () => primaryMode,
+        signals: () => signals,
+        calendarWindowDays: () => calendarWindowDays,
+        allAssets: () => allAssets,
+        setComparisonEvents: (value) => (comparisons.events = value),
+        resolveMaxStart: () => resolveMaxStartFromChartData(),
+        calendarComparisonFingerprint: (configs) => calendarComparisonFingerprint(configs),
+        calendarDataFingerprint: (configs, windowDays) => calendarDataFingerprint(configs, windowDays),
+    });
+    const {loadAssetSignalDefinitions, loadCalendarPairComparisons, loadChartData} = chartLoad;
+    let chartData = $derived(chartLoad.chartData);
+    let events = $derived(chartLoad.events);
     // What the chart compares the asset with: the loads and the events of the compared assets (the two detail pages' own)
     const comparisons = createComparisonLoader({
         mounted: () => pageAlive,
@@ -210,19 +205,11 @@
     });
     const {maybeLoadComparison, loadSignalFxPairs} = comparisons;
 
-    let loading = $state(true);
+    let loading = $derived(chartLoad.loading);
     let riskRefreshVersion = $state(0);
-    /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
-    let error: string | null = $state(null);
+    /** A raw message or an i18n key prefixed with `_i18n:` (`catalogueError`), translated below */
+    let error = $derived(chartLoad.error);
     let syncing = $state(false);
-
-    /**
-     * An error the banner words from the catalogue. The key is written whole at each call, so the
-     * catalogue audit sees it; the banner below translates it, with this asset's id as `{id}`.
-     */
-    function catalogueError(key: string): string {
-        return `_i18n:${key}`;
-    }
 
     /** Reactively resolved error message — translates i18n keys when language changes */
     let errorMessage = $derived.by(() => {
@@ -274,29 +261,28 @@
     let viewMode: ViewMode = $state('percentage');
     let chartType: ChartType = $state('line');
     let displayCurrency = $state('');
-    let primaryMode = $state<AssetChartPrimaryMode>('price');
-    let calendarCustomAmount = $state(DEFAULT_CALENDAR_RETURN_WINDOW.customAmount);
-    let calendarCustomUnit: CalendarReturnWindowUnit = $state(DEFAULT_CALENDAR_RETURN_WINDOW.customUnit);
-    let calendarCustomEditing = $state(false);
-    let calendarWindowHydratedScope: string | null = null;
-    let calendarRangeDays = $derived(calendarReturnRangeDays(dateStart, dateEnd));
-    let calendarReturnView: CalendarReturnView = $state(emptyCalendarReturnView());
-    let calendarComparisonViews: Map<number, CalendarReturnView> = $state(new Map());
-    // FB-11: the rolling return of the FX pairs its `fx-pair` signals compare, by signal id; asked on its own, apart from the asset's
-    let calendarPairViews: Map<string, CalendarReturnView> = $state(new Map());
-    let calendarPairRequestGeneration = 0;
-    let calendarComparisonProblems: Map<number, SignalProblem> = $state(new Map());
-    let calendarComparisonFxFailures: Set<number> = $state(new Set());
-    let calendarSnapshotFingerprint: string | null = $state(null);
-    let chartRequestGeneration = 0;
+    // The rolling return: the chart's second mode and its window (the card reads it as it is)
+    const rollingReturn = createAssetDetailRollingReturn({
+        assetId: () => data.assetId,
+        settings: () => settings,
+        period: () => ({start: dateStart, end: dateEnd}),
+        viewMode: () => viewMode,
+        returnView: () => chartLoad.calendarReturnView,
+        snapshotIsCurrent: () => calendarSnapshotIsCurrent,
+        hasFactualPeerData: () => hasFactualPeerData(overlaysState),
+        save: (patch) => chartSettings.save(patch),
+        stopMeasure: (leaving) => (leaving === 'price' ? measurePanel : calendarMeasurePanel)?.stopMeasureMode(),
+        onModeChange: (mode) => loadForPrimaryMode(mode),
+        onWindowChange: () => void trackChartLoad('asset-calendar-window'),
+    });
+    let primaryMode = $derived(rollingReturn.primaryMode);
+    let calendarReturnView = $derived(chartLoad.calendarReturnView);
+    let calendarComparisonViews = $derived(chartLoad.calendarComparisonViews);
+    let calendarPairViews = $derived(chartLoad.calendarPairViews);
+    let calendarComparisonProblems = $derived(chartLoad.calendarComparisonProblems);
+    let calendarComparisonFxFailures = $derived(chartLoad.calendarComparisonFxFailures);
+    let calendarSnapshotFingerprint = $derived(chartLoad.calendarSnapshotFingerprint);
     let refreshRequestGeneration = 0;
-    /**
-     * N64 (Q1): whether the last call of `loadChartData` asked the server (`comparisons.lastLoadAskedServer` is the same of
-     * `maybeLoadComparison`). Set before their first await, so the trigger reads it right after the call: the busy token goes
-     * with a request, never with a load the caches answered whole (`trackChartLoad`, `trackComparisonLoad`,
-     * `trackChartAndComparison`).
-     */
-    let lastChartLoadAskedServer = false;
 
     // Foldable panels
     let showAesthetics = $state(false);
@@ -320,28 +306,16 @@
     let settings = $derived(getSettingsForPair(`asset-${data.assetId}`, 'assets'));
     let signals = $derived<SignalConfig[]>([...settings.signals]);
     const chartSettings = createChartPageSettings({key: () => `asset-${data.assetId}`, settings: () => settings, signals: () => signals});
-    /**
-     * Y-40: the rolling-return window in force, the one the asset's card shows too: the window chosen for this asset, else
-     * the largest preset that fits the period on screen. Derived, so a change of period reads the new window at once.
-     */
-    let calendarWindowSelection: CalendarReturnWindowSelection = $derived(effectiveCalendarReturnWindow(settings, calendarRangeDays));
-    let calendarWindowDays = $derived(calendarReturnWindowDays(calendarWindowSelection) ?? 30);
+    let calendarWindowDays = $derived(rollingReturn.windowDays);
     let calendarSnapshotIsCurrent = $derived.by(() => calendarSnapshotFingerprint === calendarDataFingerprint(signals));
-    let signalDefinitions = $state<SignalDefinition[]>([]);
-    let signalInstanceResults = $state<SignalInstanceResult[]>([]);
-    let signalCatalogFailed = $state(false);
-    let signalRequestFailed = $state(false);
-    let signalsLoading = $state(false);
-    const signalResultState = new SignalResultState();
+    let signalDefinitions = $derived(chartLoad.signalDefinitions);
+    let signalInstanceResults = $derived(chartLoad.signalInstanceResults);
+    let signalCatalogFailed = $derived(chartLoad.signalCatalogFailed);
+    let signalRequestFailed = $derived(chartLoad.signalRequestFailed);
+    let signalsLoading = $derived(chartLoad.signalsLoading);
     let signalBackendError = $derived(signalCatalogFailed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
 
-    $effect(() => {
-        const scope = `${getClientSessionGeneration()}:${data.assetId}`;
-        if (calendarWindowHydratedScope === scope) return;
-        calendarCustomAmount = settings.calendarReturnWindow.customAmount;
-        calendarCustomUnit = settings.calendarReturnWindow.customUnit;
-        calendarWindowHydratedScope = scope;
-    });
+    $effect(() => rollingReturn.hydrateCalendarWindow());
     // Measure panel
     let measureMode = $state(false);
     let measureSignals: RenderedSignal[] = $state([]);
@@ -362,10 +336,7 @@
     let overlayDataVersion = $state(0);
     let signalPanelConfigs = $derived.by(() => {
         void overlayDataVersion;
-        return signals.map((signal) => ({
-            ...signal,
-            params: {...signal.params},
-        }));
+        return panelSignalConfigs(signals);
     });
     let editModalOpen = $state(false);
     /** This opening of the asset window starts with the enrichers' window on top (the «Profilo» tab's «Configura», E6c). */
@@ -529,116 +500,22 @@
 
     let lineData: LineDataPoint[] = $derived(toLineData(chartData));
     let calendarChartData = $derived.by(() => buildCalendarChartData(overlaysState));
-    let calendarHasFactualPeerData = $derived(hasFactualPeerData(overlaysState));
-    let calendarChartState = $derived.by((): CalendarReturnViewState => {
-        if (primaryMode === 'calendar-return' && !calendarSnapshotIsCurrent) return 'loading';
-        if (calendarReturnView.state === 'loading') return 'loading';
-        if (calendarHasFactualPeerData && ['idle', 'unavailable', 'error'].includes(calendarReturnView.state)) return 'partial';
-        return calendarReturnView.state;
-    });
     let activeChartData = $derived(primaryMode === 'price' ? lineData : calendarChartData);
     let chartSeriesState = $derived.by(() => {
-        if (primaryMode === 'calendar-return') return calendarChartState;
+        if (primaryMode === 'calendar-return') return rollingReturn.chartState;
         if (loading) return 'loading';
         return lineData.length > 0 ? 'ready' : error ? 'error' : 'unavailable';
     });
 
-    let calendarPrimaryProblemMessage = $derived(calendarReturnView.problem ? formatSignalProblem(calendarReturnView.problem, problemTranslator($t), (field) => $t(`signals.dataFields.${field}`)) : null);
-    let calendarPrimaryProblemSeverity = $derived(calendarReturnView.problem ? getSignalProblemSeverity(calendarReturnView.problem) : null);
-
-    /** The rolling return as the chart card reads it, over the page's own state. */
-    const rollingReturnCard: DetailRollingReturn = {
-        get primaryMode() {
-            return primaryMode;
-        },
-        get returnView() {
-            return calendarReturnView;
-        },
-        get windowSelection() {
-            return calendarWindowSelection;
-        },
-        get chartState() {
-            return calendarChartState;
-        },
-        get customAmount() {
-            return calendarCustomAmount;
-        },
-        set customAmount(value) {
-            calendarCustomAmount = value;
-        },
-        get customUnit() {
-            return calendarCustomUnit;
-        },
-        set customUnit(value) {
-            calendarCustomUnit = value;
-        },
-        get customEditing() {
-            return calendarCustomEditing;
-        },
-        set customEditing(value) {
-            calendarCustomEditing = value;
-        },
-        setPrimaryMode,
-        setCalendarPreset,
-        setCalendarCustom,
-    };
-
-    function setPrimaryMode(mode: AssetChartPrimaryMode) {
-        if (mode === primaryMode) return;
-        if (primaryMode === 'price') {
-            measurePanel?.stopMeasureMode();
-        } else {
-            calendarMeasurePanel?.stopMeasureMode();
-        }
-        primaryMode = mode;
-        persistPrimaryView();
+    /** The chart's mode changed and is saved (`rollingReturn.setPrimaryMode`): what the new mode draws is loaded. */
+    function loadForPrimaryMode(mode: AssetChartPrimaryMode) {
         if (mode === 'calendar-return') {
             void trackChartLoad('asset-mode');
         } else {
-            calendarCustomEditing = false;
             void trackComparisonLoad('asset-mode');
             void loadSignalFxPairs();
             const hasBackendSignals = signals.some((config) => signalDefinitionsByType.get(config.signalType)?.source === 'backend');
             if (hasBackendSignals) void trackChartLoad('asset-mode');
-        }
-    }
-
-    /**
-     * Y-40 (V-2 a): the view the detail shows — its mode, and Abs or % under prices — is this asset's view: its card and its
-     * next visit open in it. Saved like the page's other settings, with its configs as they are: a save rebuilt from the
-     * stored override (`setItemPrimaryView`) would drop the comparison data the page wrote into them, and an Abs/% switch
-     * would lose the comparison lines.
-     */
-    function persistPrimaryView(): void {
-        const view = primaryViewForDetailModes(primaryMode, viewMode);
-        if (settings.primaryView === view) return;
-        chartSettings.save({primaryView: view});
-    }
-
-    function persistCalendarWindow(selection: CalendarReturnWindowSelection): void {
-        chartSettings.save({
-            calendarReturnWindow: {...selection},
-            // Y-40: a window picked here is chosen, no longer the automatic one — also when it equals the window saved before.
-            calendarReturnWindowAuto: false,
-        });
-    }
-
-    function setCalendarPreset(preset: CalendarReturnPresetKey) {
-        const selection = presetWindowSelection(calendarWindowSelection, preset);
-        if (!selection) return;
-        calendarCustomEditing = false;
-        persistCalendarWindow(selection);
-        if (primaryMode === 'calendar-return') {
-            void trackChartLoad('asset-calendar-window');
-        }
-    }
-
-    function setCalendarCustom(customAmount: number, customUnit: CalendarReturnWindowUnit): void {
-        const next = customWindowSelection(calendarWindowSelection, customAmount, customUnit);
-        if (!next) return;
-        persistCalendarWindow(next.selection);
-        if (next.changed && primaryMode === 'calendar-return') {
-            void trackChartLoad('asset-calendar-window');
         }
     }
 
@@ -902,120 +779,14 @@
     /** The `fx-pair` signals compared in the rolling return by the state of their view (signal ids). */
     let calendarPairComparisonState = $derived(groupCalendarPairStates(overlaysState));
     let calendarComparisonState = $derived(groupCalendarComparisonStates(overlaysState));
-    let activePrimaryAxisKind = $derived<'absolute' | 'percentage'>(primaryMode === 'calendar-return' || viewMode === 'percentage' ? 'percentage' : 'absolute');
+    let activePrimaryAxisKind = $derived(primaryAxisKind(primaryMode, viewMode));
     let activePrimaryAxisScale = $derived(settings.axisScales[activePrimaryAxisKind]);
     let activeSecondaryAxes = $derived(primaryMode === 'price' ? collectConfigurableSecondaryAxes(allOverlaySignals) : collectConfigurableSecondaryAxes(calendarOverlaySignals));
-    let aestheticsAxisRows = $derived([
-        {
-            key: `primary:${activePrimaryAxisKind}`,
-            label: activePrimaryAxisKind === 'percentage' ? percentageAxisLabel((key, values) => $t(key, {values})) : priceAxisLabel((key, values) => $t(key, {values}), displayCurrency || assetInfo?.currency || '—'),
-            settings: activePrimaryAxisScale,
-        },
-        ...activeSecondaryAxes.map((axis) => ({
-            key: axis.key,
-            label: secondaryAxisLabel((key, values) => $t(key, {values}), axis),
-            settings: settings.axisScales.secondary[axis.key] ?? DEFAULT_AXIS_SCALE,
-        })),
-    ]);
-
-    /** The chart card's `data-*` attributes, what the pages' E2E read off it. */
-    let chartDataAttributes = $derived.by(() => {
-        const inReturnView = primaryMode === 'calendar-return';
-        const custom = inReturnView && calendarWindowSelection.kind === 'custom' ? calendarWindowSelection : null;
-        return {
-            'data-window-days': inReturnView ? calendarWindowDays : undefined,
-            'data-window-kind': inReturnView ? calendarWindowSelection.kind : undefined,
-            'data-window-amount': custom?.customAmount,
-            'data-window-unit': custom?.customUnit,
-            'data-calendar-range-days': calendarRangeDays,
-            'data-calendar-comparison-ready': inReturnView ? calendarComparisonState.ready.join(',') : undefined,
-            'data-calendar-comparison-partial': inReturnView ? calendarComparisonState.partial.join(',') : undefined,
-            'data-calendar-comparison-unavailable': inReturnView ? calendarComparisonState.unavailable.join(',') : undefined,
-            'data-calendar-comparison-error': inReturnView ? calendarComparisonState.error.join(',') : undefined,
-            'data-calendar-pair-comparison-ready': inReturnView ? calendarPairComparisonState.ready.join(',') : undefined,
-            'data-calendar-pair-comparison-partial': inReturnView ? calendarPairComparisonState.partial.join(',') : undefined,
-            'data-calendar-pair-comparison-unavailable': inReturnView ? calendarPairComparisonState.unavailable.join(',') : undefined,
-            'data-calendar-pair-comparison-error': inReturnView ? calendarPairComparisonState.error.join(',') : undefined,
-            'data-calendar-primary-problem-code': inReturnView ? (calendarReturnView.problem?.code ?? undefined) : undefined,
-            'data-calendar-primary-problem-status': inReturnView ? (calendarReturnView.problem?.status ?? undefined) : undefined,
-            'data-series-state': chartSeriesState,
-        };
-    });
-    /** Whether the prices are shown converted out of the asset's own currency. */
-    let showsConverted = $derived(primaryMode === 'price' && displayCurrency !== assetInfo?.currency);
-    /**
-     * What only this page gives the chart: the data, the asset's identity and currencies, the measure and editor hooks.
-     * Getters, not a `$derived` object: each prop of the chart depends on its own state only, as when it was written out.
-     */
-    const assetChartProps = {
-        get data() {
-            return activeChartData;
-        },
-        get currency() {
-            return primaryMode === 'price' ? displayCurrency : '';
-        },
-        get mainSeriesLabel() {
-            return primaryMode === 'price' ? (assetInfo?.display_name ?? '') : $t('signals.riskRollingReturn.name');
-        },
-        get mainIconUrl() {
-            return assetInfo?.icon_url;
-        },
-        get mainAssetType() {
-            return assetInfo?.asset_type;
-        },
-        get measureMode() {
-            return primaryMode === 'price' ? measureMode : calendarMeasureMode;
-        },
-        onMeasureClick: handleMeasureClick,
-        onMeasureHover: (date: string, value: number) => activeMeasurePanel()?.updatePendingEnd(date, value),
-        get externalChartType() {
-            return primaryMode === 'price' ? chartType : ('line' as const);
-        },
-        onChartTypeChange: (type: ChartType) => {
-            chartType = type;
-        },
-        onViewModeChange: (mode: ViewMode) => {
-            viewMode = mode;
-            persistPrimaryView();
-        },
-        get disableCandlestick() {
-            return primaryMode === 'calendar-return';
-        },
-        get displayCurrency() {
-            return showsConverted ? displayCurrency : undefined;
-        },
-        get displayCurrencyFlag() {
-            return showsConverted ? getCurrencyInfo(displayCurrency).flag_emoji : undefined;
-        },
-        get mainCurrency() {
-            return primaryMode === 'price' ? (assetInfo?.currency ?? undefined) : undefined;
-        },
-        get mainCurrencyFlag() {
-            return primaryMode === 'price' && assetInfo?.currency ? getCurrencyInfo(assetInfo.currency).flag_emoji : undefined;
-        },
-        onDblClick: (date: string) => {
-            if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) assetDataEditorRef.scrollToDate(date, 'prices');
-        },
-        onEventDblClick: (date: string) => {
-            if (primaryMode === 'price' && showDataEditor && assetDataEditorRef) assetDataEditorRef.scrollToDate(date, 'events');
-        },
-    };
+    let aestheticsAxisRows = $derived(assetDetailAxisRows({kind: activePrimaryAxisKind, settings, secondaryAxes: activeSecondaryAxes, currency: displayCurrency || assetInfo?.currency || '—', translate: (key, values) => $t(key, {values})}));
 
     // Signal label info for MeasurePanel and PriceChartFull tooltip
-    let mainSignalInfo: SignalLabelInfo = $derived({
-        label: assetInfo?.display_name ?? '',
-        iconUrl: assetInfo?.icon_url,
-        assetType: assetInfo?.asset_type,
-        isCrown: true,
-        color: COLORS.lineLight,
-    });
-    let calendarMainSignalInfo: SignalLabelInfo = $derived({
-        label: $t('signals.riskRollingReturn.name'),
-        iconUrl: assetInfo?.icon_url,
-        assetType: assetInfo?.asset_type,
-        isCrown: true,
-        color: COLORS.lineLight,
-    });
+    let mainSignalInfo = $derived(mainLineInfo(assetInfo, assetInfo?.display_name ?? ''));
+    let calendarMainSignalInfo = $derived(mainLineInfo(assetInfo, $t('signals.riskRollingReturn.name')));
 
     let overlaySignalInfoMap = $derived(buildOverlaySignalInfoMap(overlaySignals));
     let calendarOverlaySignalInfoMap = $derived(buildOverlaySignalInfoMap(calendarComparisonSignals));
@@ -1036,55 +807,6 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadAssetSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
-    }
-
-    type AssetPriceBulkQueryBody = Parameters<typeof zodiosApi.query_prices_bulk_api_v1_assets_prices_query_post>[0];
-
-    async function queryAssetPricesBulkWithSignalIsolation(body: AssetPriceBulkQueryBody): Promise<{items: Record<string, unknown>[]}> {
-        const response = await axiosInstance.post<unknown>('/api/v1/assets/prices/query', body);
-        return parseAssetPriceQueryWithSignalIsolation(response.data);
-    }
-
-    function applyBackendSignalResults(configs: SignalConfig[], requestVersion: number, results: BackendSignalResult[]) {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-        const mapped = mapSignalInstanceResults(configs, plan, results);
-        if (signalResultState.apply(requestVersion, mapped)) {
-            signalInstanceResults = [...signalResultState.values()];
-            if (isDebugEnabled()) {
-                const assetLabel = assetInfo?.display_name ?? `Asset #${data.assetId}`;
-                for (const item of mapped) {
-                    const problem = getSignalProblem(item);
-                    if (!problem) continue;
-                    const severity = getSignalProblemSeverity(problem);
-                    const logProblem = severity === 'error' ? debug.error : severity === 'warning' ? debug.warn : debug.info;
-                    logProblem('AssetSignals', `${assetLabel} (#${data.assetId}) · ${item.result?.signal_code ?? item.config.signalType} · ${item.status}`, {
-                        asset: {
-                            id: data.assetId,
-                            name: assetLabel,
-                            ticker: assetInfo?.identifier_ticker ?? null,
-                        },
-                        signal: {
-                            instanceId: item.config.id,
-                            type: item.config.signalType,
-                            code: item.result?.signal_code ?? null,
-                            params: item.config.params,
-                        },
-                        status: item.status,
-                        severity,
-                        warningMessages: item.result?.warnings?.map((warning) => warning.message) ?? [],
-                        problem,
-                        availability: item.result?.availability ?? null,
-                        warmup: item.result?.warmup ?? null,
-                        error: item.result?.error ?? item.error,
-                    });
-                }
-            }
-        }
-    }
-
-    /** The comparison peers of `configs`, without the asset this page shows. */
     function comparisonAssetIds(configs: SignalConfig[]): number[] {
         return comparisonPeerAssetIds(configs, data.assetId);
     }
@@ -1120,32 +842,19 @@
         calendarMeasureSignals = [];
         measureMode = false;
         calendarMeasureMode = false;
-        loading = true;
-        error = null;
+        chartLoad.clearForAsset();
         // Reset state for new asset
         // «All» resolves against the new asset's own history, not the earliest date of the one before.
         rearmMaxPendingBeforeReload(false);
         assetInfo = null;
         providerAssignment = null;
         providerAssignmentLoaded = false;
-        chartData = [];
-        events = [];
-        signalInstanceResults = [];
-        signalRequestFailed = false;
         // Y-40 (V-1 a): the detail opens in the view chosen for this asset — in the list, or here last time.
         const openingModes = detailModesForPrimaryView(settings.primaryView);
-        primaryMode = openingModes.primaryMode;
+        rollingReturn.openIn(openingModes.primaryMode);
         viewMode = openingModes.viewMode;
-        chartRequestGeneration += 1;
         comparisons.cancel();
         comparisons.forgetApplied();
-        calendarReturnView = emptyCalendarReturnView();
-        calendarComparisonViews = new Map();
-        calendarPairViews = new Map();
-        calendarPairRequestGeneration += 1;
-        calendarComparisonProblems = new Map();
-        calendarComparisonFxFailures = new Set();
-        calendarSnapshotFingerprint = null;
         comparisons.events = new Map();
         live.resetPrice();
         seriesRangeDeltaRefresh++;
@@ -1265,10 +974,10 @@
             return calendarReturnView;
         },
         get chartData() {
-            return chartData;
+            return chartLoad.chartData;
         },
         set chartData(points) {
-            chartData = points;
+            chartLoad.chartData = points;
         },
         loadChartData: (force) => loadChartData(force),
     });
@@ -1316,10 +1025,10 @@
         try {
             const found = await applyCatalogueRow();
             // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
-            if (!found && data.assetId === assetId && isClientSessionCurrent(session)) error = catalogueError('assetDetail.notFound');
+            if (!found && data.assetId === assetId && isClientSessionCurrent(session)) chartLoad.error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
             console.error('Failed to load asset info:', e);
-            error = e?.message || catalogueError('assetDetail.loadFailed');
+            chartLoad.error = e?.message || catalogueError('assetDetail.loadFailed');
         }
     }
 
@@ -1346,7 +1055,7 @@
      * No-op once already resolved or if there's no data yet.
      */
     function resolveMaxStartFromChartData() {
-        if (!settleOnDay(allPeriod, chartData[0]?.date)) return;
+        if (!settleOnDay(allPeriod, chartLoad.chartData[0]?.date)) return;
         const resolvedStart = dateStart;
         if (primaryMode === 'price') {
             queueMicrotask(() => {
@@ -1374,248 +1083,6 @@
         // FB-7b: a sync, a save or Refresh may have moved the asset's first day: it is asked again. A page that only loads the
         // asset (`reloadPage`) changed no data, and keeps the first day the session already knows
         rearmAllPeriod(allPeriod, 'asset', () => (dataChanged ? [data.assetId] : []));
-    }
-
-    /**
-     * `silent`: the reload after a price catch-up (Y5-1) — the chart and the signals on screen stay as they are, and nothing
-     * says the page is busy (no `loading`, no calendar `loading`, no `signalsLoading`): it is not a load the user asked for.
-     */
-    /**
-     * FB-11: the rolling return of the FX pairs the `fx-pair` signals compare, asked of `POST /fx/currencies/convert` over the
-     * period on screen and the window (`buildFxPairComparisonQuery`). Independent of the asset's own request: it never throws
-     * and a failure marks each pair `error`; a request the page has moved past is dropped.
-     */
-    async function loadCalendarPairComparisons(configs: SignalConfig[] = signals): Promise<void> {
-        const requestedAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const requestVersion = ++calendarPairRequestGeneration;
-        const current = () => pageAlive && requestVersion === calendarPairRequestGeneration && primaryMode === 'calendar-return' && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
-        const entries = buildFxPairComparisonQuery({start: dateStart, end: dateEnd, windowDays: calendarWindowDays, pairTargets: fxPairTargetsOf(configs)});
-        if (entries.length === 0) {
-            calendarPairViews = new Map();
-            return;
-        }
-        // What the session already holds is drawn at once; only the rest is asked.
-        const split = splitHeldComparedPairs(entries, (entry) => entry.request);
-        const viewsOf = (answers: ReadonlyArray<{entries: readonly (typeof entries)[number][]; answer: unknown}>) => new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)]));
-        try {
-            const answers = await askMissing(split, (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)), current);
-            if (!current()) return;
-            calendarPairViews = viewsOf(answers);
-        } catch (e) {
-            if (!current()) return;
-            console.error('Failed to load the rolling return of the compared FX pairs:', e);
-            calendarPairViews = new Map([...viewsOf(split.held), ...split.missing.map((entry) => [entry.configId, emptyCalendarReturnView('error')] as const)]);
-        }
-    }
-
-    async function loadChartData(force = false, requestedSignalConfigs: SignalConfig[] = signals, propagateError = false, silent = false) {
-        lastChartLoadAskedServer = false;
-        const requestedAssetId = data.assetId;
-        const sessionGeneration = getClientSessionGeneration();
-        const current = () => pageAlive && data.assetId === requestedAssetId && isClientSessionCurrent(sessionGeneration);
-        if (!current()) return;
-        // FB-7b: «All» still pending and the asset's first day already known this session: start from it, and from the cache
-        settleOnKnownDays(allPeriod, 'asset', () => [requestedAssetId]);
-        let requestedStart = dateStart;
-        const requestedEnd = dateEnd;
-        const requestedDisplayCurrency = displayCurrency;
-        const requestedNativeCurrency = assetInfo?.currency ?? '';
-        const {effectiveCurrency, targetCurrency} = chartCurrencies(displayCurrency, assetInfo?.currency ?? '');
-        const wantsCalendarReturn = primaryMode === 'calendar-return';
-        if (wantsCalendarReturn) void loadCalendarPairComparisons(requestedSignalConfigs);
-        const backendSignalConfigs = wantsCalendarReturn ? [] : requestedSignalConfigs;
-        const requestPlan = buildBackendSignalRequestPlan(backendSignalConfigs, signalDefinitions);
-        const requestVersion = signalResultState.beginRequest();
-        const chartRequestVersion = ++chartRequestGeneration;
-        const requestIsCurrent = () => current() && chartRequestVersion === chartRequestGeneration;
-        const dataRequestIsCurrent = () => requestIsCurrent() && dateStart === requestedStart && dateEnd === requestedEnd && displayCurrency === requestedDisplayCurrency && (assetInfo?.currency ?? '') === requestedNativeCurrency;
-        const requestedCalendarComparisonFingerprint = calendarComparisonFingerprint(requestedSignalConfigs);
-        const calendarComparisonsAreCurrent = () => dataRequestIsCurrent() && calendarComparisonFingerprint(signals) === requestedCalendarComparisonFingerprint;
-        const requestedCalendarWindow = calendarWindowDays;
-        const requestedCalendarFingerprint = wantsCalendarReturn ? calendarDataFingerprint(requestedSignalConfigs, requestedCalendarWindow) : null;
-        const retainCurrentCalendarDiagnostics = requestedCalendarFingerprint !== null && calendarSnapshotFingerprint === requestedCalendarFingerprint;
-        const calendarRequestIsCurrent = () => requestedCalendarFingerprint !== null && dataRequestIsCurrent() && primaryMode === 'calendar-return' && calendarDataFingerprint(signals, calendarWindowDays) === requestedCalendarFingerprint;
-        const calendarRequests = wantsCalendarReturn ? calendarReturnRequests(requestedCalendarWindow) : [];
-        const calendarComparisonAssetIds = wantsCalendarReturn ? calendarPeerAssetIds(requestedSignalConfigs, requestedAssetId) : [];
-        let pricesFromCache = false;
-        // A store a catch-up marked stale that still holds points for the range (Y5-1, D3): they go on screen at once and the
-        // prices are asked in background, with no loading state.
-        let staleShown = false;
-        // FB-7b: «All» still pending, its first day unknown: the series is asked from the sentinel `min` (the server answers the asset's
-        // first stored day, whatever its year) and never from a made-up start; the store cannot answer a start it does not know
-        const askedFromMin = isMaxPending;
-
-        // Cache-first: check if the price store already covers this range
-        if (!force && effectiveCurrency && !askedFromMin) {
-            const store = getAssetPriceStore(data.assetId, effectiveCurrency);
-            const gaps = store.getMissingIntervals(dateStart, dateEnd);
-            if (gaps.length > 0 && store.isStale) {
-                const held = store.getRange(dateStart, dateEnd).data;
-                if (held.length > 0) {
-                    staleShown = true;
-                    // A silent reload of the range already on screen leaves the chart alone; a return to the page, or another range, shows them.
-                    if (!silent || chartData.length === 0) {
-                        chartData = heldPointsToChartPoints(held);
-                        error = null;
-                    }
-                }
-            }
-            if (gaps.length === 0) {
-                // Cache hit — update chart data without loading spinner
-                const cached = store.getRange(dateStart, dateEnd).data;
-                chartData = heldPointsToChartPoints(cached);
-                if (chartData.length === 0 && !error) {
-                    error = catalogueError('assetDetail.noData');
-                } else {
-                    error = null;
-                }
-                resolveMaxStartFromChartData();
-                // This request resolved "All" itself: track the resolved start, so its own answer is not taken for a stale one.
-                requestedStart = dateStart;
-                pricesFromCache = true;
-                // No early return here: events travel in the same response as prices,
-                // so a price-cache hit would otherwise leave `events` empty and make
-                // them vanish from the chart and the data editor. Fall through with
-                // include_price:false to fetch just the events (a tiny payload).
-            }
-        }
-
-        const requestBody: AssetPriceBulkQueryBody = buildChartRequestBody({
-            assetId: data.assetId,
-            askedFromMin,
-            dateStart,
-            dateEnd,
-            includePrice: !pricesFromCache,
-            targetCurrency,
-            effectiveCurrency,
-            signals: [...requestPlan.requests, ...calendarRequests],
-            calendarRequests,
-            peerAssetIds: calendarComparisonAssetIds,
-        }) as AssetPriceBulkQueryBody;
-        // N64: the same request, answered over the same price data (the generations of this asset's store and of each
-        // peer's, read now), comes back from the signal cache with its events: no request, no spinner, no token (Q1).
-        // Any invalidation of those stores — Refresh, a sync, a save, a catch-up marking them stale (Q2) — misses.
-        const answerKey = effectiveCurrency ? assetChartAnswerKey(requestBody) : null;
-        const answerGenerations = answerKey ? [requestedAssetId, ...calendarComparisonAssetIds].map((assetId) => getAssetPriceStore(assetId, effectiveCurrency).generation) : [];
-        const cachedAnswer = answerKey && pricesFromCache && !force ? assetChartAnswers.get(answerKey, answerGenerations) : null;
-
-        // Cache miss fetches prices + signals; cache hit requests events (+ signals) only.
-        if (!silent) loading = !pricesFromCache && !staleShown;
-        error = null;
-        signalRequestFailed = false;
-        signalsLoading = !silent && cachedAnswer === null && (requestPlan.requests.length > 0 || calendarComparisonAssetIds.length > 0);
-        if (requestedCalendarFingerprint !== null) {
-            calendarSnapshotFingerprint = requestedCalendarFingerprint;
-            if (retainCurrentCalendarDiagnostics) {
-                if (!silent) {
-                    calendarReturnView = {
-                        ...calendarReturnView,
-                        state: 'loading',
-                    };
-                }
-            } else {
-                calendarReturnView = emptyCalendarReturnView('loading');
-                calendarComparisonViews = new Map();
-                calendarComparisonProblems = new Map();
-                calendarComparisonFxFailures = new Set();
-                comparisons.events = new Map();
-            }
-        }
-        lastChartLoadAskedServer = cachedAnswer === null;
-        try {
-            // A hit never awaits: the whole load runs before this call returns, in the same tick.
-            const response = cachedAnswer ?? (await queryAssetPricesBulkWithSignalIsolation(requestBody));
-            if (!dataRequestIsCurrent()) return;
-            const responseItems: any[] = Array.isArray((response as any)?.items) ? (response as any).items : [];
-            const result = responseItems.find((item) => item?.asset_id === requestedAssetId);
-            if (result) {
-                if (!pricesFromCache) {
-                    chartData = result.prices ?? [];
-                }
-                events = result.events ?? [];
-                const rawSignalResults: unknown[] = Array.isArray(result.signals) ? result.signals : [];
-                const answeredCalendarView = wantsCalendarReturn ? extractCalendarReturnView(rawSignalResults, CALENDAR_RETURN_INSTANCE_ID) : null;
-                // N64: only an answer the page can apply is kept — valid signal results, a calendar return that is not an error.
-                let answerIsValid = answeredCalendarView === null || (answeredCalendarView.state !== 'error' && [...extractCalendarReturnViewsByAsset(responseItems, calendarComparisonAssetIds, CALENDAR_RETURN_INSTANCE_ID).values()].every((view) => view.state !== 'error'));
-                if (wantsCalendarReturn && calendarRequestIsCurrent() && requestedCalendarWindow === calendarWindowDays && answeredCalendarView) {
-                    calendarReturnView = answeredCalendarView;
-                    if (calendarComparisonsAreCurrent()) {
-                        const nextComparisonViews = extractCalendarReturnViewsByAsset(responseItems, calendarComparisonAssetIds, CALENDAR_RETURN_INSTANCE_ID);
-                        calendarComparisonViews = retainCurrentCalendarDiagnostics ? preserveFactualCalendarPeersForCurrentUnavailable(calendarComparisonViews, nextComparisonViews, responseItems, calendarComparisonAssetIds) : nextComparisonViews;
-                        calendarComparisonProblems = calendarComparisonProblemsFromResponse(responseItems, requestedSignalConfigs, calendarComparisonAssetIds, calendarComparisonViews, {assets: allAssets, displayCurrency});
-                        calendarComparisonFxFailures = calendarComparisonFxFailuresFromResponse(responseItems, calendarComparisonAssetIds, calendarComparisonFxFailures);
-                        comparisons.events = new Map(
-                            calendarComparisonAssetIds.map((assetId) => {
-                                const item = responseItems.find((candidate) => candidate?.asset_id === assetId);
-                                return [assetId, item && Array.isArray(item.events) ? [...item.events] : []];
-                            }),
-                        );
-                    }
-                }
-                if (!wantsCalendarReturn) {
-                    // X-R16: an invalid signal result fails the signals only, as a failed request does: nothing applied, the
-                    // banner says so. The prices below still reach the cache and resolve «All».
-                    let backendSignalResults: BackendSignalResult[] | null = null;
-                    try {
-                        backendSignalResults = parseBackendSignalResults(rawSignalResults.filter((item) => !isCalendarReturnSignalResult(item, CALENDAR_RETURN_INSTANCE_ID)));
-                    } catch (signalError) {
-                        console.error('Invalid signal results:', signalError);
-                        signalRequestFailed = requestPlan.requests.length > 0;
-                    }
-                    if (backendSignalResults !== null) applyBackendSignalResults(backendSignalConfigs, requestVersion, backendSignalResults);
-                    else answerIsValid = false;
-                }
-                if (cachedAnswer === null && answerKey !== null && answerIsValid) assetChartAnswers.set(answerKey, answerGenerations, assetChartAnswerForCache(response));
-                // Populate the price cache (derive currency from response if not known yet)
-                const cacheCurrency = effectiveCurrency || chartData[0]?.currency || '';
-                if (!pricesFromCache && cacheCurrency && chartData.length > 0) {
-                    const store = getAssetPriceStore(data.assetId, cacheCurrency);
-                    store.merge(apiPricesToAssetPricePoints(chartData));
-                    // From the first day the server held, when the series was asked from `min`: nothing exists before it, and the
-                    // placeholder start the page waits on was never asked
-                    store.markFetched(askedFromMin ? chartData[0].date : dateStart, dateEnd);
-                    if (askedFromMin) rememberFirstDate('asset', requestedAssetId, chartData[0].date);
-                }
-            } else {
-                if (!pricesFromCache) chartData = [];
-                events = [];
-                if (!wantsCalendarReturn) {
-                    applyBackendSignalResults(backendSignalConfigs, requestVersion, []);
-                }
-                if (wantsCalendarReturn && calendarRequestIsCurrent()) {
-                    calendarReturnView = emptyCalendarReturnView('error');
-                    calendarComparisonViews = new Map();
-                    if (!retainCurrentCalendarDiagnostics) {
-                        calendarComparisonProblems = new Map();
-                        calendarComparisonFxFailures = new Set();
-                    }
-                }
-            }
-            if (chartData.length === 0 && !error) {
-                error = catalogueError('assetDetail.noData');
-            }
-            resolveMaxStartFromChartData();
-        } catch (e: any) {
-            if (!dataRequestIsCurrent()) return;
-            console.error('Failed to load chart data:', e);
-            signalRequestFailed = requestPlan.requests.length > 0;
-            if (wantsCalendarReturn && calendarRequestIsCurrent()) {
-                calendarReturnView = emptyCalendarReturnView('error');
-                calendarComparisonViews = new Map();
-                if (!retainCurrentCalendarDiagnostics) {
-                    calendarComparisonProblems = new Map();
-                    calendarComparisonFxFailures = new Set();
-                }
-            }
-            if (chartData.length === 0) error = e?.message || catalogueError('assetDetail.pricesLoadFailed');
-            if (propagateError) throw e;
-        } finally {
-            if (requestIsCurrent()) {
-                loading = false;
-                signalsLoading = false;
-            }
-        }
     }
 
     async function loadFxPairSlugs(propagateError = false) {
@@ -1711,7 +1178,7 @@
 
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        return trackWhenAsked(label, loadChartData(false, requestedSignalConfigs), () => lastChartLoadAskedServer);
+        return trackWhenAsked(label, loadChartData(false, requestedSignalConfigs), () => chartLoad.lastLoadAskedServer);
     }
 
     /** N64 (Q1): the price-mode comparisons under the busy token only when they ask the server; their memo answers without. */
@@ -1725,7 +1192,7 @@
      */
     async function trackChartAndComparison(label: string): Promise<void> {
         const chart = loadChartData();
-        if (lastChartLoadAskedServer) {
+        if (chartLoad.lastLoadAskedServer) {
             await pageBusy.track(label, async () => {
                 await chart;
                 await maybeLoadComparison();
@@ -1856,24 +1323,7 @@
     let showPageSyncModal = $state(false);
 
     /** Collect all assets and FX pairs for sync-all modal */
-    let syncAllAssets = $derived.by(() => {
-        const items: Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; provider_code?: string | null}> = [];
-        // Main asset
-        if (assetInfo?.provider_code) {
-            items.push({id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url, asset_type: assetInfo.asset_type ?? null, provider_code: assetInfo.provider_code});
-        }
-        // Comparison assets with provider
-        for (const cfg of signals) {
-            if (cfg.signalType !== 'asset-comparison') continue;
-            const aid = Number(cfg.params.assetId);
-            if (!aid || aid === data.assetId) continue;
-            const meta = allAssets.find((a) => a.id === aid);
-            if (meta) {
-                items.push({id: aid, display_name: meta.display_name, icon_url: meta.icon_url ?? undefined, asset_type: (meta as any).asset_type ?? null, provider_code: 'unknown'});
-            }
-        }
-        return items;
-    });
+    let syncAllAssets = $derived(assetDetailSyncAssets(assetInfo, data.assetId, signals, allAssets));
 
     let syncAllFxPairs = $derived(requiredFxPairs.filter((p) => p.status !== 'missing').map((p) => p.slug));
 
@@ -2046,16 +1496,16 @@
             return assetInfo;
         },
         get chartData() {
-            return chartData;
+            return chartLoad.chartData;
         },
         set chartData(value) {
-            chartData = value;
+            chartLoad.chartData = value;
         },
         get chartRequestGeneration() {
-            return chartRequestGeneration;
+            return chartLoad.chartRequestGeneration;
         },
         set chartRequestGeneration(value) {
-            chartRequestGeneration = value;
+            chartLoad.chartRequestGeneration = value;
         },
         get overlayDataVersion() {
             return overlayDataVersion;
@@ -2156,7 +1606,7 @@
         <div class="bg-lf-warning-soft border border-lf-warning-line rounded-xl p-4 text-sm text-lf-warning-on-soft flex items-center gap-2">
             <span>⚠️</span> <span>{errorMessage}</span>
             <span class="ml-auto">
-                <CloseButton size="xs" tint="warning" onclick={() => (error = null)} />
+                <CloseButton size="xs" tint="warning" onclick={() => (chartLoad.error = null)} />
             </span>
         </div>
     {/if}
@@ -2287,23 +1737,24 @@
         <!-- ======================================================================= -->
         <!-- Chart with left toolbar -->
         <!-- ======================================================================= -->
-        <DetailChartSection
-            idPrefix="asset"
-            dataAttributes={chartDataAttributes}
-            guideAnchorId="asset.detail.chart"
-            editorAnchorId="asset.detail.editor"
-            rollingReturn={rollingReturnCard}
+        <AssetDetailChartSection
+            {rollingReturn}
             {settings}
             {viewMode}
+            {chartType}
             {loading}
-            loadingLabel={$t('assetDetail.loadingPrices')}
-            hasPrices={lineData.length > 0}
+            seriesState={chartSeriesState}
+            {lineData}
+            {calendarChartData}
+            asset={assetInfo}
+            {displayCurrency}
+            comparisonState={calendarComparisonState}
+            pairComparisonState={calendarPairComparisonState}
             {showAesthetics}
             {showDataEditor}
-            editLabel={showDataEditor ? $t('common.closeEditor') : $t('assetDetail.editData')}
-            editTestId="asset-detail-editdata-btn"
             measureActive={activeMeasureMode()}
-            measureInReturnView
+            {isManualOnly}
+            {isParametric}
             {aestheticsAxisRows}
             disabledFields={disabledAesthetics}
             primaryAxisScale={activePrimaryAxisScale}
@@ -2312,8 +1763,6 @@
             priceEventMarkers={chartEventMarkers}
             {overlaySignalInfoMap}
             {calendarOverlaySignalInfoMap}
-            chartProps={assetChartProps}
-            toggleWhenEmpty
             ontogglemeasure={toggleActiveMeasure}
             ontoggleeditor={() => (showDataEditor ? closeDataEditor() : openDataEditor())}
             ontoggleaesthetics={() => (showAesthetics = !showAesthetics)}
@@ -2321,38 +1770,18 @@
             onlineshapechange={chartSettings.setLineShape}
             onaestheticschange={chartSettings.setAesthetics}
             onaxischange={chartSettings.setAxisScale}
-        >
-            {#snippet emptyState()}
-                {#if isManualOnly}
-                    <p class="text-lf-muted mb-3">{$t('assetDetail.noDataManual')}</p>
-                    <div class="flex items-center gap-2 justify-center">
-                        <Button label={$t('fxDetail.insertManually')} icon={Pencil} variant="primary" onclick={openDataEditor} />
-                        <Button label={$t('common.edit')} disabled={!assetInfo} onclick={() => openAssetEdit()} />
-                    </div>
-                {:else if isParametric}
-                    <p class="text-lf-muted mb-3">{$t('assetDetail.noDataScheduled')}</p>
-                    <Button label={$t('common.edit')} variant="primary" disabled={!assetInfo} onclick={() => openAssetEdit()} />
-                {:else}
-                    <p class="text-lf-muted mb-3">{$t('assetDetail.noData')}</p>
-                    <div class="flex items-center gap-2 justify-center">
-                        <Button label={$t('assetDetail.syncPrices')} variant="primary" onclick={handleSync} />
-                        <!-- I-bis #6 — Add manually: open data editor pre-filtered on Prices tab -->
-                        <Button label={$t('assetDetail.addPricesManually')} icon={Pencil} data-testid="asset-detail-add-prices-manually" onclick={openDataEditor} />
-                    </div>
-                {/if}
-            {/snippet}
-            {#snippet belowChart()}
-                {#if primaryMode === 'calendar-return' && calendarReturnView.problem}
-                    <p class="mt-2 text-center text-xs {calendarPrimaryProblemSeverity === 'error' ? 'text-lf-danger' : 'text-lf-warning'}" data-testid="asset-calendar-primary-problem" data-problem-code={calendarReturnView.problem.code} data-problem-status={calendarReturnView.problem.status}>
-                        {calendarPrimaryProblemMessage}
-                    </p>
-                {:else if primaryMode === 'calendar-return' && calendarReturnView.state === 'partial'}
-                    <p class="mt-2 text-center text-xs text-lf-warning" data-testid="asset-calendar-return-partial">
-                        {$t('chartSettings.signalProblems.partialResult')}
-                    </p>
-                {/if}
-            {/snippet}
-        </DetailChartSection>
+            onmeasureclick={handleMeasureClick}
+            onmeasurehover={(date, value) => activeMeasurePanel()?.updatePendingEnd(date, value)}
+            oncharttypechange={(type) => (chartType = type)}
+            onviewmodechange={(mode) => {
+                viewMode = mode;
+                rollingReturn.persistPrimaryView();
+            }}
+            oneditordate={(date, tab) => assetDataEditorRef?.scrollToDate(date, tab)}
+            oninsertmanually={openDataEditor}
+            oneditasset={() => openAssetEdit()}
+            onsync={handleSync}
+        />
 
         <!-- ======================================================================= -->
         <!-- Data Editor Placeholder -->
