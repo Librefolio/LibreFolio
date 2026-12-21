@@ -5,14 +5,14 @@
  * A full-screen backdrop under a panel took the click outside, closed the panel and kept the click from anything under
  * it: one click, one layer. The listener does the same from the window, in the capture phase.
  */
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi, type Mock} from 'vitest';
 import {fireEvent} from '@testing-library/dom';
 import {dismissOnOutsideClick} from './anchoredPanel';
 
 let panel: HTMLDivElement;
 let outsideButton: HTMLButtonElement;
-let pressedOutside: ReturnType<typeof vi.fn>;
-let close: ReturnType<typeof vi.fn>;
+let pressedOutside: Mock<(event: MouseEvent) => void>;
+let close: Mock<() => void>;
 let stop: () => void;
 
 /** A pointer click: a press, then the click (`detail` 1, as a real pointer's). */
@@ -25,10 +25,10 @@ beforeEach(() => {
     panel = document.createElement('div');
     panel.innerHTML = '<button type="button">inside</button>';
     outsideButton = document.createElement('button');
-    pressedOutside = vi.fn();
+    pressedOutside = vi.fn<(event: MouseEvent) => void>();
     outsideButton.addEventListener('click', pressedOutside);
     document.body.append(panel, outsideButton);
-    close = vi.fn();
+    close = vi.fn<() => void>();
     stop = dismissOnOutsideClick((el) => panel.contains(el), close);
 });
 
