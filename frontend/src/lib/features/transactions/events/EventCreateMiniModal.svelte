@@ -26,7 +26,7 @@
     import EventExistsPanel from './EventExistsPanel.svelte';
     import {eventSaveErrorMessage, existingAmountText, existingEvents, type ExistingEvent} from './eventSaveError';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
 
     interface Props {
         open: boolean;
@@ -194,7 +194,7 @@
             // Build descriptive toast
             const typeLabel = $t(`assetDetail.eventType.${eventType}`) || eventType;
             const emoji = typeOptions.find((o) => o.value === eventType)?.icon || '📋';
-            const fmtDate = new Date(eventDate + 'T00:00:00').toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short', year: 'numeric'});
+            const fmtDate = formatDay(eventDate);
             // C-97c: the value as saved, exact, every decimal (DF-8), at least 2, never through a float.
             const amountText = normalizeDecimalInput(eventAmount);
             const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}` : '';
