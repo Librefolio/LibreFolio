@@ -21,7 +21,7 @@
  * @module stores/TimeSeriesStore
  */
 
-import {isoToUtcMs, utcMsToIso} from '../../utils/dateOnly';
+import {addUtcDays, utcDate, utcDateToIso} from '../../utils/dateOnly';
 
 // ============================================================================
 // TYPES
@@ -49,23 +49,6 @@ export interface RangeResult<T extends TimeSeriesPoint> {
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-/** Parse ISO date string to Date object (midnight UTC) */
-function parseDate(iso: string): Date {
-    return new Date(isoToUtcMs(iso));
-}
-
-/** Format Date to ISO YYYY-MM-DD string */
-function formatDate(date: Date): string {
-    return utcMsToIso(date.getTime());
-}
-
-/** Advance a date by N days (returns new Date) */
-function addDays(date: Date, days: number): Date {
-    const result = new Date(date.getTime());
-    result.setUTCDate(result.getUTCDate() + days);
-    return result;
-}
 
 // ============================================================================
 // STORE
@@ -124,8 +107,8 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
      * @param end   - End date (inclusive), ISO YYYY-MM-DD
      */
     getRange(start: string, end: string): RangeResult<T> {
-        const startDate = parseDate(start);
-        const endDate = parseDate(end);
+        const startDate = utcDate(start);
+        const endDate = utcDate(end);
 
         const data: T[] = [];
         const gaps: DateGap[] = [];
@@ -134,15 +117,15 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
         let current = new Date(startDate.getTime());
 
         while (current <= endDate) {
-            const key = formatDate(current);
+            const key = utcDateToIso(current);
             const point = this.data.get(key);
 
             if (point) {
                 // Close any open gap
                 if (gapStart !== null) {
                     gaps.push({
-                        start: formatDate(gapStart),
-                        end: formatDate(addDays(current, -1)),
+                        start: utcDateToIso(gapStart),
+                        end: utcDateToIso(addUtcDays(current, -1)),
                     });
                     gapStart = null;
                 }
@@ -154,13 +137,13 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
                 }
             }
 
-            current = addDays(current, 1);
+            current = addUtcDays(current, 1);
         }
 
         // Close trailing gap
         if (gapStart !== null) {
             gaps.push({
-                start: formatDate(gapStart),
+                start: utcDateToIso(gapStart),
                 end: end,
             });
         }
@@ -201,24 +184,24 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
 
     /** The parts of [start, end] that no fetch since the last markStale() covers, in date order. */
     private unfetchedIntervals(start: string, end: string): DateGap[] {
-        const endDate = parseDate(end);
+        const endDate = utcDate(end);
         const gaps: DateGap[] = [];
         let gapStart: Date | null = null;
-        let current = parseDate(start);
+        let current = utcDate(start);
 
         while (current <= endDate) {
             const covered = this.isDateFetched(current);
             if (!covered && gapStart === null) {
                 gapStart = new Date(current.getTime());
             } else if (covered && gapStart !== null) {
-                gaps.push({start: formatDate(gapStart), end: formatDate(addDays(current, -1))});
+                gaps.push({start: utcDateToIso(gapStart), end: utcDateToIso(addUtcDays(current, -1))});
                 gapStart = null;
             }
-            current = addDays(current, 1);
+            current = addUtcDays(current, 1);
         }
 
         if (gapStart !== null) {
-            gaps.push({start: formatDate(gapStart), end: end});
+            gaps.push({start: utcDateToIso(gapStart), end: end});
         }
         return gaps;
     }
@@ -234,12 +217,12 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
      * Cleared by invalidateAll() and invalidateRange().
      */
     markFetched(start: string, end: string): void {
-        this.fetchedRanges.push({start: parseDate(start), end: parseDate(end)});
+        this.fetchedRanges.push({start: utcDate(start), end: utcDate(end)});
     }
 
     private isRangeFetched(start: string, end: string): boolean {
-        const s = parseDate(start);
-        const e = parseDate(end);
+        const s = utcDate(start);
+        const e = utcDate(end);
         return this.fetchedRanges.some((r) => r.start <= s && r.end >= e);
     }
 
@@ -263,13 +246,13 @@ export class TimeSeriesStore<T extends TimeSeriesPoint> {
      * @param end   - End date (inclusive)
      */
     invalidateRange(start: string, end: string): void {
-        const startDate = parseDate(start);
-        const endDate = parseDate(end);
+        const startDate = utcDate(start);
+        const endDate = utcDate(end);
         let current = new Date(startDate.getTime());
 
         while (current <= endDate) {
-            this.data.delete(formatDate(current));
-            current = addDays(current, 1);
+            this.data.delete(utcDateToIso(current));
+            current = addUtcDays(current, 1);
         }
 
         // Clear fetched marks that overlap the invalidated range

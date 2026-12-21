@@ -12,7 +12,7 @@
  * what a fresh worker honours. The rest assert values that are true everywhere.
  */
 import {describe, expect, it} from 'vitest';
-import {addDays, addMonths, daysBetween, isoDayNumber, isoOfDayNumber, isoToUtcMs, midpointDate, todayIso, utcMs, utcMsToIso} from '../dateOnly';
+import {addDays, addMonths, addUtcDays, daysBetween, isoDayNumber, isoOfDayNumber, isoToUtcMs, midpointDate, todayIso, utcDate, utcDateToIso, utcMs, utcMsToIso} from '../dateOnly';
 
 describe('addDays', () => {
     it('crosses a year boundary forwards', () => {
@@ -211,5 +211,29 @@ describe('isoDayNumber and isoOfDayNumber', () => {
 
     it('ignore the time of a datetime', () => {
         expect(isoDayNumber('2024-03-15T23:59:59Z')).toBe(isoDayNumber('2024-03-15'));
+    });
+});
+
+describe('utcDate, utcDateToIso and addUtcDays', () => {
+    it('reads a day as its UTC midnight and writes it back', () => {
+        expect(utcDate('2026-01-01').toISOString()).toBe('2026-01-01T00:00:00.000Z');
+        expect(utcDateToIso(utcDate('2026-01-01'))).toBe('2026-01-01');
+    });
+
+    it('writes the UTC day of an instant, whatever the local day is', () => {
+        expect(utcDateToIso(new Date('2025-12-31T23:59:59.999Z'))).toBe('2025-12-31');
+        expect(utcDateToIso(new Date('2026-01-01T00:00:00.000Z'))).toBe('2026-01-01');
+    });
+
+    it('shifts by whole days across month, year and daylight-saving boundaries', () => {
+        expect(utcDateToIso(addUtcDays(utcDate('2024-02-28'), 1))).toBe('2024-02-29');
+        expect(utcDateToIso(addUtcDays(utcDate('2026-01-01'), -1))).toBe('2025-12-31');
+        expect(utcDateToIso(addUtcDays(utcDate('2026-03-28'), 2))).toBe('2026-03-30');
+    });
+
+    it('returns a new date and leaves the given one alone', () => {
+        const day = utcDate('2026-01-01');
+        addUtcDays(day, 5);
+        expect(utcDateToIso(day)).toBe('2026-01-01');
     });
 });

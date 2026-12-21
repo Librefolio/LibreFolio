@@ -9,7 +9,7 @@
  */
 
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
-import {daysBetween, isoToUtcMs, utcMs, utcMsToIso} from '$lib/utils/dateOnly';
+import {daysBetween, utcMs, addUtcDays, utcDate, utcDateToIso} from '$lib/utils/dateOnly';
 
 import type {LineDataPoint} from './LineChart.svelte';
 
@@ -93,23 +93,6 @@ function utcMidnight(year: number, monthIndex: number, day: number): Date {
     return new Date(utcMs(year, monthIndex, day));
 }
 
-/** Parse ISO YYYY-MM-DD into UTC Date at midnight. */
-function parseDate(iso: string): Date {
-    return new Date(isoToUtcMs(iso));
-}
-
-/** Format UTC Date back to ISO YYYY-MM-DD. */
-function formatDate(date: Date): string {
-    return utcMsToIso(date.getTime());
-}
-
-/** Return new UTC Date shifted by N calendar days. */
-function addDays(date: Date, days: number): Date {
-    const result = new Date(date.getTime());
-    result.setUTCDate(result.getUTCDate() + days);
-    return result;
-}
-
 /** Group sorted points by logical bucket while preserving input order. */
 function groupPointsByBucket(points: LineDataPoint[], resolution: ChartResolution): BucketGroup[] {
     if (points.length === 0) return [];
@@ -154,23 +137,23 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
         return {bucketStart: date, bucketEnd: date};
     }
 
-    const parsed = parseDate(date);
+    const parsed = utcDate(date);
 
     if (resolution === 'weekly') {
         const utcDay = parsed.getUTCDay();
         const isoDay = utcDay === 0 ? 7 : utcDay;
-        const weekStart = addDays(parsed, 1 - isoDay);
-        const weekEnd = addDays(weekStart, 6);
+        const weekStart = addUtcDays(parsed, 1 - isoDay);
+        const weekEnd = addUtcDays(weekStart, 6);
         return {
-            bucketStart: formatDate(weekStart),
-            bucketEnd: formatDate(weekEnd),
+            bucketStart: utcDateToIso(weekStart),
+            bucketEnd: utcDateToIso(weekEnd),
         };
     }
 
     const year = parsed.getUTCFullYear();
 
     if (resolution === 'yearly') {
-        return {bucketStart: formatDate(utcMidnight(year, 0, 1)), bucketEnd: formatDate(utcMidnight(year, 11, 31))};
+        return {bucketStart: utcDateToIso(utcMidnight(year, 0, 1)), bucketEnd: utcDateToIso(utcMidnight(year, 11, 31))};
     }
 
     const month = parsed.getUTCMonth();
@@ -178,8 +161,8 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
     const monthEnd = utcMidnight(year, month + 1, 0);
 
     return {
-        bucketStart: formatDate(monthStart),
-        bucketEnd: formatDate(monthEnd),
+        bucketStart: utcDateToIso(monthStart),
+        bucketEnd: utcDateToIso(monthEnd),
     };
 }
 
