@@ -16,7 +16,9 @@
  * module (`vi.resetModules()`), so a loaded list is never carried over from a neighbour.
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import briefcaseRaw from 'lucide-static/icons/briefcase.svg?raw';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {iconSvg} from '$lib/utils/icons/iconSvg';
 import type {BrokerIconSource} from '../broker/brokerHelpers';
 
 const {listPluginsMock, savePluginSettingsMock} = vi.hoisted(() => ({
@@ -270,6 +272,7 @@ describe('brokerHelpers', () => {
 
             expect(html).toContain('display:inline-flex');
             expect(html).toContain('<svg');
+            expect(html, 'the briefcase of lucide, at the size asked for').toContain(iconSvg(briefcaseRaw, {width: 18, height: 18}));
         });
 
         it('encodes remaining candidates into chained img html: src is the first candidate, data-fallbacks the rest in order', async () => {

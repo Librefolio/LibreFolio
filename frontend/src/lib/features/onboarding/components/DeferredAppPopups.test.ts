@@ -58,7 +58,7 @@ vi.stubGlobal('localStorage', {
 const whatsNewFake = vi.hoisted(() => {
     const fake = {
         /** The reactive state the mocked store reads (a `reactiveBox`, so the arbiter's `$effect` follows it). */
-        state: null as {pending: boolean} | null,
+        state: null as {pending: boolean; loading: boolean} | null,
         /** `whatsNew.dismiss()`: closes it at once, as the real store does. */
         dismiss: vi.fn(() => {
             if (fake.state) fake.state.pending = false;
@@ -86,12 +86,16 @@ vi.mock('$lib/features/changelog/changelog', () => ({
 
 vi.mock('$lib/features/changelog/whatsNewStore.svelte', async () => {
     const {reactiveBox} = await import('$test/runes.svelte');
-    const state = reactiveBox({pending: false});
+    const state = reactiveBox({pending: false, loading: false});
     whatsNewFake.state = state;
     return {
         whatsNew: {
             get shouldShow() {
                 return state.pending;
+            },
+            /** FS-A3: something new is known, its chapters are still on the way. */
+            get loading() {
+                return state.loading;
             },
             get chapters() {
                 return state.pending ? whatsNewChangelog.pending : [];
@@ -297,6 +301,7 @@ describe("DeferredAppPopups — what's new since the last version, first of the 
 
     beforeEach(() => {
         if (whatsNewFake.state) whatsNewFake.state.pending = false;
+        if (whatsNewFake.state) whatsNewFake.state.loading = false;
         whatsNewFake.dismiss.mockClear();
     });
 
@@ -304,6 +309,25 @@ describe("DeferredAppPopups — what's new since the last version, first of the 
         // A module-level state, shared by every case of this file.
         if (whatsNewFake.state) whatsNewFake.state.pending = false;
         flushSync();
+    });
+
+    it("DAP-WN-06: while the chapters of what's new are loading, the donation waits for them — what's new still comes first (FS-A3)", async () => {
+        donationPopup.trigger();
+        if (!whatsNewFake.state) throw new Error('the whats-new store is not mocked');
+        whatsNewFake.state.loading = true;
+
+        render(DeferredAppPopups, {currentVersion: CURRENT_VERSION});
+        await depthRead(0);
+        await flush();
+        expectNoPopup('loading');
+
+        whatsNewFake.state.loading = false;
+        armWhatsNew();
+        await flush();
+        await waitFor(() => expectOnly('whats-new', 'the chapters arrived'));
+
+        whatsNewFake.dismiss();
+        donationPopup.dismiss();
     });
 
     it("DAP-WN-01: with the donation and an automatic update also pending, what's new shows first — then the donation, then the update, one at a time", async () => {

@@ -186,5 +186,3 @@ export function createEnricherRecognitionState() {
         },
     };
 }
-
-export type EnricherRecognitionState = ReturnType<typeof createEnricherRecognitionState>;

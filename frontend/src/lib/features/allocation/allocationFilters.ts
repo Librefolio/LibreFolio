@@ -27,9 +27,6 @@ export interface AllocationFilters {
     excludeAssetIds: number[];
 }
 
-/** The first opening: the whole portfolio, nothing excluded. */
-export const NO_FILTERS: AllocationFilters = Object.freeze({classes: null, types: [], excludeBuckets: [], excludeAssetIds: []}) as AllocationFilters;
-
 export function emptyFilters(): AllocationFilters {
     return {classes: null, types: [], excludeBuckets: [], excludeAssetIds: []};
 }
