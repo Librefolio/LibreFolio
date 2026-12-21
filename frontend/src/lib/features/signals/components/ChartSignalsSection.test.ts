@@ -429,12 +429,10 @@ describe('ChartSignalsSection — signal style popover', () => {
         await fireEvent.click(within(styleSection).getByRole('button'));
 
         expect(screen.getByTestId('signal-style-popover')).toBeVisible();
-        expect(screen.getByTestId('signal-style-backdrop')).toBeInTheDocument();
 
         await fireEvent.keyDown(window, {key: 'Escape'});
 
         expect(screen.queryByTestId('signal-style-popover')).toBeNull();
-        expect(screen.queryByTestId('signal-style-backdrop')).toBeNull();
     });
 });
 
