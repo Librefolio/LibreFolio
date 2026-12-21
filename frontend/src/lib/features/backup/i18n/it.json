@@ -111,7 +111,8 @@
         "no_administrator": "Il backup non ha nessun amministratore attivo: dopo un ripristino nessuno potrebbe gestire LibreFolio. Non può essere ripristinato.",
         "storage_limit": "Ripristinare questo backup porterebbe LibreFolio oltre il suo spazio totale. Porta lo spazio totale ad almeno {required} in Impostazioni › Amministrazione › Impostazioni Globali, poi ricontrolla il backup.",
         "storage_limit_locked": "Ripristinare questo backup porterebbe LibreFolio oltre il suo spazio totale. Chiedi a chi ospita questa istanza di portare il limite ad almeno {required}, poi ricontrolla il backup.",
-        "storage_limit_disk": "Anche il disco deve avere liberi almeno altri {missing}."
+        "storage_limit_disk": "Anche il disco deve avere liberi almeno altri {missing}.",
+        "storage_disk": "Ripristinare questo backup lascerebbe sul disco troppo poco spazio libero, dove LibreFolio tiene sempre una riserva. Libera almeno {missing}, poi ricontrolla il backup."
       },
       "report": {
         "title": "Cosa farebbe questo ripristino",
