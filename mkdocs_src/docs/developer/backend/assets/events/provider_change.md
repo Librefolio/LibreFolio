@@ -35,8 +35,8 @@ counts what such an item would delete before it is sent.
 
 ### ✂️ The split guard
 
-Among those events can be a `SPLIT`. The plan editor (`ScheduledInvestmentEditor.svelte`) offers only Interest, Price
-Adjustment and Maturity Settlement events. But the schema (`FAScheduledInvestmentSchedule.asset_events`) accepts a
+Among those events can be a `SPLIT`. The plan editor's events table (`ScheduleEventsTable.svelte`) offers only Interest,
+Price Adjustment and Maturity Settlement events. But the schema (`FAScheduledInvestmentSchedule.asset_events`) accepts a
 `SPLIT`, so a plan's split comes through the API, and the sync stores it under the assignment.
 
 - Its linked incoming `ADJUSTMENT`s (quantity above 0) without a `cost_basis_override` (a cost of 0 is a cost) would

@@ -65,7 +65,7 @@ A **single-date picker** dropdown with calendar.
 - EventCreateMiniModal — the date of an asset event created inline from the
   [transaction form](../features/transaction-form.md)
 - [ScheduledInvestmentEditor](../../../backend/assets/provider_scheduled_investment.md) — the date
-  of each event row of the schedule
+  of each event row of the schedule (its `ScheduleEventsTable`)
 - BoundaryDateModal — the boundary date(s) that ScheduledInvestmentEditor asks for when it deletes
   or splits a period
 
