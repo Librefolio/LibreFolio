@@ -47,9 +47,9 @@ point at.
 
 ### 🔁 Step sync
 
-An `$effect` keyed on `open` and `currentStepId` calls `onboardingGuide.startImportAt(...)` the first time the modal
+An `$effect` in `wizardGuide.svelte.ts`, keyed on `open` and `currentStepId`, calls `onboardingGuide.startImportAt(...)` the first time the modal
 opens, then `onboardingGuide.setStep(...)` on every subsequent step change. It acts only while
-`onboardingGuide.active?.flow === 'import_guide'` and a local `guideHandedOff` flag is `false`.
+`onboardingGuide.active?.flow === 'import_guide'` and its `handedOff` flag is `false`.
 
 Closing the modal while the guide is still attached calls `onboardingGuide.dismissHost({restartAtFirst: true})`. But
 `import_guide` is step-managed and `dismissHost` ignores `restartAtFirst` for such flows, so nothing is rewound. The
@@ -83,12 +83,12 @@ Suspension is generic, not wizard-specific. `OnboardingOverlayHost` tracks `docu
 
 ### ↩️ The duplicate-recheck bounce
 
-The wizard drives its own `currentStepId` back to `'duplicates'` inside `handleImport()` when the final
+The wizard goes back to `duplicates` inside `handleImport()` (`importHandOver.svelte.ts`) when the final
 `refreshDuplicateReport(true)` returns changed groups, after the `tx.import.duplicates.changed` notification (see
 [Final recheck](duplicates.md#final-recheck)):
 
 ```ts
-if (changedGroups.length > 0) { … currentStepId = 'duplicates'; return; }
+if (changedGroups.length > 0) { … goTo('duplicates'); return; }
 ```
 
 The guide does not special-case this: it observes the same `currentStepId` effect firing again with `'duplicates'` and
@@ -99,8 +99,8 @@ follows.
 The handoff is one-way and explicit. `handOffToEditor()` is the only way out to the editor: `handleImport()` calls it
 when there is nothing to align, `handleGapFixContinue()` from the `gapFix` step.
 
-1. It passes the rows to `onImportBatch(...)` and, while the import guide is attached, sets `guideHandedOff = true`:
-   from that point the wizard's own step-sync effect is inert (`!guideHandedOff` guards it).
+1. It passes the rows to `onImportBatch(...)` and, while the import guide is attached, sets `handedOff = true`
+   (`markHandedOff()`): from that point the wizard's own step-sync effect is inert (`!handedOff` guards it).
 2. `TransactionBulkModal`'s `onImportBatch` arms `import.bulk`, and the editor starts it
    (`onboardingGuide.startImportAt('import.bulk', …)`) once no nested modal is open and no guide step is active.
 3. Only its **Save All** button (`guideAnchors.register('import.bulk.save-all', el)` in `TransactionBulkModal.svelte`)
