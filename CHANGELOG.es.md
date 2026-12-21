@@ -241,6 +241,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Un corte de luz durante una copia de seguridad o una comprobación de restauración ya no deja su estado de progreso vacío o escrito a medias.
 - Un servidor arrancado con varios workers sobre una base de datos nueva ya no se detiene solo un minuto después: un worker crea la base de datos y los demás lo esperan.
+- Un comando `dev.py` ejecutado como root dentro del contenedor (`docker exec`, `fly ssh console`) ahora se ejecuta como propietario de la carpeta de datos, así los archivos que crea siguen siendo escribibles por la aplicación. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root a propósito; `dev.py backup` sigue cambiando de usuario por sí solo después de leer sus archivos secretos.
 
 ### ⚠️ Cambios incompatibles
 
