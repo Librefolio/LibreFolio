@@ -52,3 +52,15 @@ LibreFolio refuses what would add data: an uploaded file, a broker report, a bac
 - ⚙️ An administrator finds **Open the settings**, which opens **Global Settings** with the **LibreFolio total space (MB)** row in view and highlighted: unlock the tab to change it. A user reads how much space to free, or to ask an administrator; with a limit set by whoever hosts the instance, the message says to ask them.
 - ⚠️ The bar warns that the limit is exceeded and becomes your data, so that no part is left out: a *Limit 20 MB* tick shows where the limit falls, the red lines after it by how much you pass it.
 - 🧹 **Start with the backups.** Every backup deleted in **Settings › Administration › Backup** or in **Files › Backups** shortens **Backups** in the bar; the [automatic clean-up](kept.md#backup-cleanup) keeps them in check from then on.
+
+## 💽 The Disk Reserve {: #disk-reserve }
+
+LibreFolio always keeps 64 MB free on the disk of its data, with a limit or without one. It refuses the same additions as above when they would leave less, even below the limit.
+
+- 💬 The message says how much to free on the disk. It has no **Open the settings**: a higher limit would not help.
+- 🧹 Free room by deleting backups or files in LibreFolio, or other files on the same disk.
+- ✅ What is never stopped by the limit is never stopped by the reserve either.
+
+!!! example "A disk almost full"
+
+    The disk has 100 MB free and you upload a 50 MB file. After it, 50 MB would be left, under the 64 MB reserve: the upload is refused, and the message asks you to free at least 14 MB.

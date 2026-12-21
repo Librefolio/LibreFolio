@@ -63,7 +63,7 @@ Seven steps, stopping at the first one that refuses the archive. The terminal sh
 
     The others are counted, to enter again after the restore. A copy without secrets does not even read this instance's key.
 
-7. **Space limit**: when the instance has a space limit and the data after the restore (the copy's database and files, plus what stays) would pass it, the restore is blocked. Raise the limit for the command with `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` for no limit), or in **Files › Advanced**.
+7. **Space limit**: when the instance has a space limit and the data after the restore (the copy's database and files, plus what stays) would pass it, the restore is blocked. Raise the limit for the command with `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` for no limit), or in **Files › Advanced**. With a limit or without one, the restore is also blocked when it would leave less than 64 MB free on the disk ([The Disk Reserve](../backup_restore/space.md#disk-reserve)).
 
 ---
 
@@ -113,7 +113,8 @@ This line only informs: `backup restore --yes` confirms and `--dry-run` exits wi
 The blockers stop the restore:
 
 - `❌ The backup has no active administrator: after a restore nobody could manage the instance`;
-- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, with `; the disk also needs at least <size> more free` when the disk is short too.
+- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, with `; the disk also needs at least <size> more free` when the disk is short too;
+- `❌ The restore would leave the disk with less free than the 64.0 MB LibreFolio always keeps: free at least <size> on it, and check again`, when only the disk is short.
 
 ---
 
