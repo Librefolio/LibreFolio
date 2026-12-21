@@ -663,8 +663,11 @@ const DETAIL_PAGES = [
 /** The modules the FX detail page's chart load, comparison loads and syncs live in: read with the page, as one text. */
 const FX_PAGE_MODULES = [new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url)];
 
-/** A detail page's text for the loads and syncs: the FX page is read with the modules that hold them. */
-const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES.map((module) => readFileSync(module, 'utf8')) : [])].join('\n');
+/** The module the asset detail page's chart load lives in: read with the page, as one text. */
+const ASSET_PAGE_MODULES = [new URL('../../assets/detail/assetDetailChartLoad.svelte.ts', import.meta.url)];
+
+/** A detail page's text for the loads and syncs: each page is read with the modules that hold them. */
+const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES : ASSET_PAGE_MODULES).map((module) => readFileSync(module, 'utf8'))].join('\n');
 
 /** Where the pages get the one renderer, as an import names it. */
 const MODULE_IMPORT = /import\s+(type\s+)?([^;'"]*?)\s*\bfrom\s*['"]\$lib\/features\/signals\/chartSignalRendering['"]/g;
@@ -970,7 +973,7 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
  * pages' E2E (`Y-41`).
  */
 const Y41_PAGES = [
-    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'setPrimaryMode']},
+    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'loadForPrimaryMode']},
     {page: 'FX detail', path: DETAIL_PAGES[1][1], opens: 'initializePage', triggers: ['initializePage', 'trackChartAndComparison', 'handleSignalsChange']},
 ] as const;
 
