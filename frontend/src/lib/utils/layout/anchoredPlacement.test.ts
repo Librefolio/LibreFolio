@@ -148,9 +148,43 @@ describe('anchoredPlacement — the two edge distances (Bugfix-3 §U15)', () => 
         expect(placed).toMatchObject({side: 'top', room: 550});
     });
 
-    it('the margin is also the cross-axis distance', () => {
+    it('the margin is also the cross-axis distance, unless `crossMargin` says otherwise', () => {
         expect(anchoredPlacement(at(900, 300), PANEL, VIEWPORT, {side: 'bottom', gap: 4, margin: 20}).left).toBe(780);
         expect(anchoredPlacement(at(900, 300), PANEL, VIEWPORT, {side: 'bottom', gap: 4, margin: 80}).left).toBe(720);
+        // SearchSelect: 80 px from the top and bottom edges, 8 px from the sides.
+        expect(anchoredPlacement(at(900, 300), PANEL, VIEWPORT, {side: 'bottom', gap: 4, margin: 80, crossMargin: 8}).left).toBe(792);
+        expect(anchoredPlacement(at(4, 300), PANEL, VIEWPORT, {side: 'bottom', gap: 4, margin: 80, crossMargin: 8}).left).toBe(8);
+        expect(anchoredPlacement(at(4, 300), PANEL, VIEWPORT, {side: 'bottom', gap: 4, margin: 80, crossMargin: 8}).room).toBe(380);
+    });
+
+    it('`crossMargin` beside the anchor is the distance from the top and bottom edges', () => {
+        expect(anchoredPlacement(at(300, 780), PANEL, VIEWPORT, {side: 'right', gap: 4, margin: 8, crossMargin: 30}).top).toBe(670);
+    });
+});
+
+describe('anchoredPlacement — rooms counted in whole steps (`roomStep`, the rows of a list)', () => {
+    // A 36 px anchor; with margin 80 below = 684 − y, above = y − 80; rows of 44 px; enough room = 20 rows.
+    const ROWS: PlacementOptions = {side: 'bottom', gap: 4, margin: 80, flip: 'room', enoughRoom: 20 * 44, roomStep: 44};
+    const row = (top: number) => at(300, top, 100, 36);
+
+    it('the same rows on both sides: stays, although the other side has more pixels', () => {
+        // below 300 px (6 rows), above 304 px (6 rows)
+        expect(anchoredPlacement(row(384), PANEL, VIEWPORT, ROWS).side).toBe('bottom');
+        expect(anchoredPlacement(row(384), PANEL, VIEWPORT, {...ROWS, roomStep: undefined}).side).toBe('top');
+    });
+
+    it('one row more on the other side: flips', () => {
+        // below 292 px (6 rows), above 312 px (7 rows)
+        expect(anchoredPlacement(row(392), PANEL, VIEWPORT, ROWS).side).toBe('top');
+    });
+
+    it('enough rows on the side: stays', () => {
+        expect(anchoredPlacement(row(384), PANEL, VIEWPORT, {...ROWS, enoughRoom: 6 * 44}).side).toBe('bottom');
+        expect(anchoredPlacement(row(392), PANEL, VIEWPORT, {...ROWS, enoughRoom: 6 * 44}).side).toBe('bottom');
+    });
+
+    it('`room` stays in pixels', () => {
+        expect(anchoredPlacement(row(384), PANEL, VIEWPORT, ROWS).room).toBe(300);
     });
 });
 

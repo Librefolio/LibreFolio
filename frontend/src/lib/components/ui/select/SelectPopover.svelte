@@ -19,13 +19,13 @@
   the trigger, and moves to the trigger's right edge when it would cross the viewport's. With a
   `placement`, it is placed in viewport coordinates instead (`dropdownPlacement`): on the side with
   room, at least `minWidth` wide (and `readableWidth` from 640 px of viewport), inside the screen on a phone, and out
-  of any clipping container.
+  of any clipping container; a panel of another size gives its own room, margin and height bounds (`AssetEventPicker`).
 -->
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
     import {followViewport} from '$lib/utils/layout/anchoredPanel';
-    import {dropdownPlacement} from './assetPicker';
+    import {dropdownPlacement, type DropdownPlacementOptions} from './assetPicker';
 
     interface Props {
         open?: boolean;
@@ -36,7 +36,7 @@
         /** Classes of the root, which holds the trigger and the panel. */
         rootClass?: string;
         /** Viewport placement, as `SearchSelect` places its dropdown. Without it, the panel hangs under the trigger. */
-        placement?: {position: 'top' | 'bottom' | 'auto'; minWidth: number; readableWidth?: number};
+        placement?: DropdownPlacementOptions;
     }
 
     let {open = $bindable(false), trigger, children, panelClass = '', testId, rootClass = 'relative inline-flex', placement}: Props = $props();
