@@ -44,6 +44,7 @@ export async function serveGalleryCountryHistory(page: Page): Promise<void> {
         user_avatar_url: null,
         read_on: days[index],
         source_date: sources[index] === 'legacy' ? null : days[index],
+        created_at: `${days[index]}T03:00:00Z`,
         previous_source: index ? sources[index - 1] : null,
         previous_user_name: null,
         previous_read_on: index ? days[index - 1] : null,
