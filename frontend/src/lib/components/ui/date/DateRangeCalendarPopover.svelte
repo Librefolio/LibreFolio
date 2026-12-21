@@ -1,7 +1,7 @@
 <!--
   The open calendar of DateRangePicker: two months side by side (stacked on a narrow viewport). With
-  `usePortal` it moves to document.body, over a backdrop that closes it; otherwise it sits in place.
-  The picker owns the range, the pending day and the position; this only draws.
+  `usePortal` it moves to document.body; otherwise it sits in place. The picker owns the range, the pending day, the
+  position and the closing (a click outside: no backdrop since FS-P3); this only draws.
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
@@ -25,11 +25,9 @@
         awaitingSecondDate: boolean;
         onDayClick: (iso: string) => void;
         onDayHover: (iso: string) => void;
-        /** The backdrop of the portal was clicked. */
-        onClose: () => void;
     }
 
-    let {pair, weekdayLabels, monthLabels, highlights, allowFuture, singleColumn, popoverStyle, usePortal, awaitingSecondDate, onDayClick, onDayHover, onClose}: Props = $props();
+    let {pair, weekdayLabels, monthLabels, highlights, allowFuture, singleColumn, popoverStyle, usePortal, awaitingSecondDate, onDayClick, onDayHover}: Props = $props();
 </script>
 
 {#snippet panel()}
@@ -76,10 +74,7 @@
 {/snippet}
 
 {#if usePortal}
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div use:portal>
-        <div class="fixed inset-0" style="z-index:99998;" onclick={onClose}></div>
         {@render panel()}
     </div>
 {:else}

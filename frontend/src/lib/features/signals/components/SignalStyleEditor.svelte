@@ -15,6 +15,7 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
     import type {MarkerType, SignalStyle} from '$lib/features/signals';
 
     // =========================================================================
@@ -58,6 +59,41 @@
         popoverOpen = false;
     }
 
+    let previewBox: HTMLDivElement | undefined = $state();
+    let popoverEl: HTMLDivElement | undefined = $state();
+    /** The popover's offset inside the preview's box, from the placement engine; empty until it is measured. */
+    let popoverStyle = $state('');
+
+    /**
+     * The placement engine (FS-P3): centred over the preview, 4 px above it, never closer than 8 px to a side edge of
+     * the viewport. Still `absolute` inside the preview's box, so it scrolls with the page; the engine's viewport
+     * position is turned into an offset from that box. Before the first measure the CSS classes draw the same place.
+     */
+    function placePopover(): void {
+        if (!previewBox || !popoverEl) return;
+        const placed = placeAgainst(previewBox, popoverEl, {side: 'top', flip: 'none', align: 'center', gap: 4, margin: 8});
+        const box = previewBox.getBoundingClientRect();
+        const left = placed.left - box.left - previewBox.clientLeft;
+        const top = placed.top - box.top - previewBox.clientTop;
+        popoverStyle = `left: ${left}px; top: ${top}px; bottom: auto; margin: 0; translate: none;`;
+    }
+
+    $effect(() => {
+        if (!popoverOpen || !popoverEl) {
+            popoverStyle = '';
+            return;
+        }
+        placePopover();
+        return followViewport(placePopover);
+    });
+
+    // A click outside the popover closes it and goes no further, the preview's included: what its full-screen backdrop
+    // did (FS-P3).
+    $effect(() => {
+        if (!popoverOpen) return;
+        return dismissOnOutsideClick((el) => !!popoverEl?.contains(el), closePopover);
+    });
+
     function handleColorInput(e: Event) {
         const value = (e.currentTarget as HTMLInputElement).value;
         if (colorDebounceTimer) clearTimeout(colorDebounceTimer);
@@ -74,7 +110,7 @@
 <div class="flex items-center gap-1.5">
     <input class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" onchange={(e) => onstylechange('color', (e.currentTarget as HTMLInputElement).value)} oninput={handleColorInput} title={$t('chartSettings.style.color')} type="color" value={style.color} />
     {#if !simplified || !hideLineType || !hideWidth}
-        <div class="flex-1 relative min-w-[50px]">
+        <div bind:this={previewBox} class="flex-1 relative min-w-[50px]">
             <Button label={$t(hideLineType ? 'chartSettings.style.width' : 'chartSettings.style.lineType')} variant="ghost" size="sm" class="h-7 w-full" aria-expanded={popoverOpen} onclick={togglePopover}>
                 <svg class="absolute inset-0" height="24" width="100%" aria-hidden="true">
                     {#if hideLineType}
@@ -89,10 +125,9 @@
             {#if popoverOpen}
                 <!-- svelte-ignore a11y_no_static_element_interactions -->
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
-                <div class="fixed inset-0 z-40" data-testid="signal-style-backdrop" onclick={closePopover}></div>
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <div
+                    bind:this={popoverEl}
+                    style={popoverStyle}
                     class="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-50
                     bg-lf-card border border-lf-raised
                     rounded-lg shadow-lg shadow-lf-shadow p-3 w-max"
