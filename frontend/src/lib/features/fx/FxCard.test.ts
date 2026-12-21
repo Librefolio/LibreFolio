@@ -46,7 +46,10 @@ vi.mock('$lib/stores/reference/currencyStore', () => ({
     getCurrencyInfo: (code: string) => ({code, flag_emoji: '🏳️'}),
 }));
 
+import {get} from 'svelte/store';
 import {fireEvent, render, setupI18n, waitFor, within} from '$test/component';
+import {goto} from '$app/navigation';
+import {_ as t} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {clearCardInversions} from '$lib/features/fx/fxCardInversionStore';
 import {guardedFxSync, resetFxSyncGuard} from '$lib/features/fx/fxSyncGuard.svelte';
@@ -180,5 +183,42 @@ describe('FxCard — the sync button of a pair that is syncing (81 U35)', () => 
         expect(within(container).getByTestId('fx-pair-sync-EUR-GBP')).toBeEnabled();
         end();
         await running;
+    });
+});
+
+describe('FxCard — its footer', () => {
+    it('draws settings, sync, reload and delete in this order; each hands the page the pair and never opens the detail', async () => {
+        resetFxSyncGuard();
+        const calls = {onsettings: vi.fn(), onsync: vi.fn(), onrefresh: vi.fn(), ondelete: vi.fn()};
+        const {container} = render(FxCard, {base: 'EUR', quote: 'CHF', slug: 'EUR-CHF', data: [], ...calls});
+        const card = within(container).getByTestId('fx-card-EUR-CHF');
+        const footer = [...card.querySelectorAll('button')].filter((button) => !['fx-swap-btn', 'fx-card-view-toggle'].includes(button.dataset.testid ?? ''));
+
+        expect(footer.map((button) => [button.dataset.testid, button.getAttribute('aria-label')])).toEqual([
+            ['fx-card-settings', get(t)('chartSettings.title')],
+            ['fx-pair-sync-EUR-CHF', get(t)('fx.card.syncFromProvider')],
+            [undefined, get(t)('common.refresh')],
+            [undefined, get(t)('fx.deletePair')],
+        ]);
+        expect(footer[1]).toHaveAttribute('data-syncing', 'false');
+        vi.mocked(goto).mockClear();
+
+        for (const button of footer) await fireEvent.click(button);
+
+        expect(calls.onsettings.mock.calls).toEqual([[{slug: 'EUR-CHF'}]]);
+        expect(calls.onsync.mock.calls).toEqual([[{slug: 'EUR-CHF', base: 'EUR', quote: 'CHF'}]]);
+        expect(calls.onrefresh.mock.calls).toEqual([[{slug: 'EUR-CHF'}]]);
+        expect(calls.ondelete.mock.calls).toEqual([[{base: 'EUR', quote: 'CHF', slug: 'EUR-CHF'}]]);
+        expect(goto).not.toHaveBeenCalled();
+    });
+
+    it('its Sync is off for a pair with no provider but the manual one', async () => {
+        const onsync = vi.fn();
+        const {container} = render(FxCard, {base: 'EUR', quote: 'CHF', slug: 'EUR-CHF', data: [], manualOnly: true, onsync});
+        const button = within(container).getByTestId('fx-pair-sync-EUR-CHF');
+
+        expect(button).toHaveAttribute('data-disabled-reason', 'manual-only');
+        await fireEvent.click(button);
+        expect(onsync).not.toHaveBeenCalled();
     });
 });
