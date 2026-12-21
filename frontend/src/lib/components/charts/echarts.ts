@@ -26,7 +26,7 @@ import langIT from 'echarts/lib/i18n/langIT.js';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 
 export {echarts};
-export type {ECharts, EChartsInitOpts, EChartsOption} from 'echarts';
+export type {ECharts, EChartsOption} from 'echarts';
 
 /** ECharts' locale object for each interface language. */
 const CHART_LOCALES = {en: langEN, it: langIT, fr: langFR, es: langES} as const;
