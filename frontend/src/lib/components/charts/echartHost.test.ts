@@ -151,8 +151,12 @@ describe('createEChartHost() — one creation', () => {
         const element = chartElement();
         const firsts: boolean[] = [];
 
-        const first = host.draw(element, (_chart, isFirst) => firsts.push(isFirst));
-        const second = host.draw(element, (_chart, isFirst) => firsts.push(isFirst));
+        const first = host.draw(element, (_chart, isFirst) => {
+            firsts.push(isFirst);
+        });
+        const second = host.draw(element, (_chart, isFirst) => {
+            firsts.push(isFirst);
+        });
 
         expect(charts).toHaveLength(1);
         expect(first).toBe(charts[0]);
@@ -183,8 +187,12 @@ describe('createEChartHost() — one creation', () => {
         const order: string[] = [];
         stabilityFix.mockImplementation(() => order.push('stability'));
 
-        host.draw(element, () => order.push('draw'));
-        host.draw(element, () => order.push('draw'));
+        host.draw(element, () => {
+            order.push('draw');
+        });
+        host.draw(element, () => {
+            order.push('draw');
+        });
 
         expect(setup).toHaveBeenCalledTimes(1);
         expect(setup).toHaveBeenCalledWith(charts[0], element);
@@ -210,7 +218,9 @@ describe('createEChartHost() — one creation', () => {
         host.draw(element, (_chart, isFirst) => {
             order.push(`draw first=${isFirst}`);
         });
-        host.draw(element, () => order.push('draw'));
+        host.draw(element, () => {
+            order.push('draw');
+        });
 
         expect(charts).toHaveLength(1);
         expect(order).toEqual(['empty', 'empty', 'draw first=false', 'stability', 'draw']);
@@ -355,7 +365,9 @@ describe('createEChartHost() — the end', () => {
         expect(host.chart).toBeNull();
 
         const firsts: boolean[] = [];
-        host.draw(element, (_chart, isFirst) => firsts.push(isFirst));
+        host.draw(element, (_chart, isFirst) => {
+            firsts.push(isFirst);
+        });
         expect(charts).toHaveLength(2);
         expect(firsts).toEqual([true]);
         await setThemeClass(true);
