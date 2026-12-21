@@ -2190,7 +2190,8 @@ describe('canonical overlay axis and reference helpers', () => {
             }
 
             it('falls back to the new full domain after empty history invalidates stale ECharts zoom percentages', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                // Why (re-pin, FS-E8): the reader moved, text and order unchanged, to the chart's resolution state.
+                const source = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
                 const rangeReaderStart = source.indexOf('function getLogicalRangeFromChart()');
                 // Why (re-pin, FE6a): buildZoomWindow, which followed the reader, moved to growthChartData.ts with the
                 // derived data. The reader stayed, so the slice now ends at the declaration that follows it.
@@ -2350,8 +2351,12 @@ describe('canonical overlay axis and reference helpers', () => {
             });
 
             it('does not reuse history A bounds when history B arrives before the deferred Growth render', () => {
+                // Why (re-pin, FS-E8): the reset moved to the chart's resolution state (`followHistory`); the effect calls it
+                // synchronously, before the deferred render, so the live range is still read before `tick()`. The two halves are
+                // pinned where they live: the order in the effect, the gate and the reset in the module.
                 const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const historyChangeStart = source.indexOf('if (history !== lastHistoryRef) {');
+                const resolutionSource = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
+                const historyChangeStart = source.indexOf('growth.followHistory(history);');
                 const effectStart = source.lastIndexOf('$effect(() => {', historyChangeStart);
                 const effectEnd = source.indexOf('\n    // =========================================================================\n    // Helpers', historyChangeStart);
                 expect(historyChangeStart).toBeGreaterThan(-1);
@@ -2362,22 +2367,29 @@ describe('canonical overlay axis and reference helpers', () => {
                 }
 
                 const historyEffect = source.slice(effectStart, effectEnd);
+                const followStart = resolutionSource.indexOf('function followHistory(');
+                const followEnd = resolutionSource.indexOf('\n    }\n', followStart);
+                expect(followStart).toBeGreaterThan(-1);
+                expect(followEnd).toBeGreaterThan(followStart);
+                const followHistory = resolutionSource.slice(followStart, followEnd);
                 // Why (re-pin, S10): since round 2 (master plan §6.0.17) the reset tells new data
                 // for the same period (live zoom kept) from a new period (zoom dropped), so the read
                 // is gated: `periodChanged ? null : getLogicalRangeFromChart()`. The pin guards the
                 // invariant, not the gate's spelling: the preserved range is the LIVE chart read or
                 // null, never a remembered A bound. The gate only adds a null path, so the ungated
                 // simulation below stays a sound model (history B already reads null there).
-                const activeRangeRead = historyEffect.search(/const preservedRange = \w+ \? null : getLogicalRangeFromChart\(\);/);
-                const directReset = historyEffect.indexOf('resetResolutionState(preservedRange);', activeRangeRead);
-                const deferredRender = historyEffect.indexOf('tick().then(() => {', directReset);
+                const activeRangeRead = followHistory.search(/const preservedRange = \w+ \? null : getLogicalRangeFromChart\(\);/);
+                const directReset = followHistory.indexOf('resetResolutionState(preservedRange);', activeRangeRead);
+                const follow = historyEffect.indexOf('growth.followHistory(history);');
+                const deferredRender = historyEffect.indexOf('tick().then(() => {', follow);
                 const render = historyEffect.indexOf('renderChart();', deferredRender);
                 expect(activeRangeRead).toBeGreaterThan(-1);
                 expect(directReset).toBeGreaterThan(activeRangeRead);
-                expect(deferredRender).toBeGreaterThan(directReset);
+                expect(follow).toBeGreaterThan(-1);
+                expect(deferredRender).toBeGreaterThan(follow);
                 expect(render).toBeGreaterThan(deferredRender);
-                expect(historyEffect).not.toContain('ensureLogicalRange');
-                expect(historyEffect).not.toMatch(/getLogicalRangeFromChart\(\)\s*\?\?/);
+                expect(historyEffect + followHistory).not.toContain('ensureLogicalRange');
+                expect(historyEffect + followHistory).not.toMatch(/getLogicalRangeFromChart\(\)\s*\?\?/);
 
                 const historyADates = Array.from({length: 9}, (_, index) => `2026-01-${String(index + 1).padStart(2, '0')}`);
                 const historyAReference = [...historyADates];
@@ -2552,11 +2564,14 @@ describe('canonical overlay axis and reference helpers', () => {
             });
 
             it('chooses the first post-reset resolution from the clamped restored range instead of the full history domain', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                // Why (re-pin, FS-E8): the reset and the first choice moved to the chart's resolution state; the choice now
+                // lives in `drawingWindow`, which the render calls with the chart's width. Same statements, same order.
+                const chartSource = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                const source = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
                 const resetStart = source.indexOf('function resetResolutionState(');
                 const resetEnd = source.indexOf('\n    function ensureLogicalRange()', resetStart);
-                const renderStart = source.indexOf('function renderChart(forceFullXAxisRebuild = false)');
-                const renderEnd = source.indexOf('\n    function applyFullOption(', renderStart);
+                const renderStart = source.indexOf('function drawingWindow(chartWidth: number)');
+                const renderEnd = source.indexOf('\n    function followViewport(', renderStart);
                 expect(resetStart).toBeGreaterThan(-1);
                 expect(resetEnd).toBeGreaterThan(resetStart);
                 expect(renderStart).toBeGreaterThan(-1);
@@ -2568,10 +2583,12 @@ describe('canonical overlay axis and reference helpers', () => {
                 const resetState = source.slice(resetStart, resetEnd);
                 const renderChart = source.slice(renderStart, renderEnd);
                 expect(resetState).toContain('resolutionResetPending = true;');
-                expect(source).toMatch(/if \(history !== lastHistoryRef\) \{[\s\S]*?resetResolutionState\(preservedRange\);[\s\S]*?\}/);
+                expect(source).toMatch(/if \(history === lastHistoryRef\) return;[\s\S]*?resetResolutionState\(preservedRange\);/);
                 expect(renderChart).toMatch(
-                    /if \(resolutionResetPending\) \{\s*const counts = computeBucketCounts\(logicalRange\.startDate, logicalRange\.endDate\);\s*currentResolution = drawableResolution\(chooseInitialResolution\(counts, chartInstance\.getWidth\(\), resolutionGrammar\)\);\s*resolutionResetPending = false;\s*\}/,
+                    /if \(resolutionResetPending\) \{\s*const counts = computeBucketCounts\(logicalRange\.startDate, logicalRange\.endDate\);\s*currentResolution = drawableResolution\(chooseInitialResolution\(counts, chartWidth, sources\.grammar\(\)\)\);\s*resolutionResetPending = false;\s*\}/,
                 );
+                expect(chartSource).toContain('const placed = growth.drawingWindow(chartInstance.getWidth());');
+                expect(chartSource).toContain('grammar: () => resolutionGrammar,');
 
                 const historyDates = Array.from({length: 3_000}, (_, index) => new Date(Date.UTC(2020, 0, index + 1)).toISOString().slice(0, 10));
                 const preservedRange = {
@@ -2629,16 +2646,25 @@ describe('canonical overlay axis and reference helpers', () => {
             });
 
             it('uses the latest live zoom for an immediate full rebuild and clears compact-only x-axis state', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const renderStart = source.indexOf('function renderChart(forceFullXAxisRebuild = false)');
-                const renderEnd = source.indexOf('\n    function applyFullOption(', renderStart);
+                // Why (re-pin, FS-E8): the capture, the ensure and the zoom window moved to the chart's resolution state
+                // (`drawingWindow`, same statements in the same order); the render takes the window it returns and hands that
+                // zoom to the full rebuild.
+                const source = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
+                const chartSource = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                const renderStart = source.indexOf('function drawingWindow(chartWidth: number)');
+                const renderEnd = source.indexOf('\n    function followViewport(', renderStart);
+                const drawStart = chartSource.indexOf('function renderChart(forceFullXAxisRebuild = false)');
+                const drawEnd = chartSource.indexOf('\n    function applyFullOption(', drawStart);
                 expect(renderStart).toBeGreaterThan(-1);
                 expect(renderEnd).toBeGreaterThan(renderStart);
-                if (renderStart < 0 || renderEnd <= renderStart) {
+                expect(drawStart).toBeGreaterThan(-1);
+                expect(drawEnd).toBeGreaterThan(drawStart);
+                if (renderStart < 0 || renderEnd <= renderStart || drawStart < 0 || drawEnd <= drawStart) {
                     throw new Error('GrowthChart synchronous live-range capture contract not found');
                 }
 
                 const renderChart = source.slice(renderStart, renderEnd);
+                const drawGrowth = chartSource.slice(drawStart, drawEnd);
                 const capture = renderChart.indexOf('const liveRange = getLogicalRangeFromChart();');
                 const storeStart = renderChart.indexOf('visibleStartDate = liveRange.startDate;', capture);
                 const storeEnd = renderChart.indexOf('visibleEndDate = liveRange.endDate;', storeStart);
@@ -2655,13 +2681,18 @@ describe('canonical overlay axis and reference helpers', () => {
                 // handed to the immediate full rebuild is rebuilt from the live logical range,
                 // captured and ensured just before it.
                 const zoomWindow = renderChart.search(/const zoomWindow = buildZoomWindow\(activeData, logicalRange\.startDate, logicalRange\.endDate\);/);
-                const fullRebuild = renderChart.indexOf('applyFullOption(isDark, buildFullSeries(isDark, seriesData), zoomWindow);', zoomWindow);
+                const placed = drawGrowth.indexOf('const placed = growth.drawingWindow(chartInstance.getWidth());');
+                const taken = drawGrowth.indexOf('const {logicalRange, activeData, zoomWindow} = placed;', placed);
+                const fullRebuild = drawGrowth.indexOf('applyFullOption(isDark, buildFullSeries(isDark, seriesData), zoomWindow);', taken);
+                expect(renderChart).toContain('return {logicalRange, activeData, zoomWindow};');
+                expect(placed).toBeGreaterThan(-1);
+                expect(taken).toBeGreaterThan(placed);
                 expect(capture).toBeGreaterThan(-1);
                 expect(storeStart).toBeGreaterThan(capture);
                 expect(storeEnd).toBeGreaterThan(storeStart);
                 expect(ensure).toBeGreaterThan(storeEnd);
                 expect(zoomWindow).toBeGreaterThan(ensure);
-                expect(fullRebuild).toBeGreaterThan(zoomWindow);
+                expect(fullRebuild).toBeGreaterThan(taken);
 
                 const dates = Array.from({length: 41}, (_, index) => new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10));
                 const compactPolicy = buildResponsiveXAxisPolicy({
@@ -3218,7 +3249,10 @@ describe('canonical overlay axis and reference helpers', () => {
             // (= activeChartData) and exempts a ladder entry, which carries its own buckets. A
             // stale cascade entry still yields null rather than a silently rebuilt one (the
             // negative above).
-            expect(source).toContain('if (!entry || (!entry.ladder && entry.resolution !== currentResolution)) return null;');
+            // Why (re-pin, FS-E8): the reader lives in the chart's resolution state now, with the same guard.
+            const resolutionSource = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
+            expect(resolutionSource).not.toContain('const entry = activeChartData?.resolution === currentResolution ? activeChartData : getResolutionData(currentResolution);');
+            expect(resolutionSource).toContain('if (!entry || (!entry.ladder && entry.resolution !== currentResolution)) return null;');
             // Why (re-pin, K7a L4c): the option literal moved to growthChartOption.ts; applyFullOption keeps the lifecycle around it.
             const optionSource = readFileSync(new URL('../../features/dashboard/growthChartOption.ts', import.meta.url), 'utf8');
             expect(optionSource).toContain("dataZoom: [{type: 'inside', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, start: zoomWindow.start, end: zoomWindow.end}],");
@@ -3233,7 +3267,8 @@ describe('canonical overlay axis and reference helpers', () => {
             expect(optionSource).toMatch(/xAxis: ladderAxis\s*\?\s*\{/);
             expect(optionSource).toContain("type: 'category',");
             expect(optionSource).toContain('data: view.dates,');
-            expect(fullOption).toContain('dates: activeChartData?.dates ?? dates,');
+            // Why (re-pin, FS-E8): the entry on screen is the resolution state's.
+            expect(fullOption).toContain('dates: growth.activeChartData?.dates ?? dates,');
             expect(fullOption).toContain('chartInstance.setOption(option, CHART_FULL_UPDATE_OPTS);');
         });
 
@@ -3403,8 +3438,8 @@ describe('canonical overlay axis and reference helpers', () => {
 
         it('forces GrowthChart compact-to-desktop resize through the full x-axis path with the current zoom window', () => {
             const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-            const resizeStart = source.indexOf('const resizeWatcher = createResizeWatcher(() => {');
-            const resizeEnd = source.indexOf('\n    let darkModeObserver', resizeStart);
+            const resizeStart = source.indexOf('function onContainerResize() {');
+            const resizeEnd = source.indexOf('\n    }\n', resizeStart);
             const renderStart = source.indexOf('function renderChart(forceFullXAxisRebuild = false)');
             const renderEnd = source.indexOf('\n    function applyFullOption(', renderStart);
             const fullOptionStart = source.indexOf('function applyFullOption(', renderEnd);
@@ -3435,7 +3470,11 @@ describe('canonical overlay axis and reference helpers', () => {
             // Why (re-pin, S7): the ladder goes through buildZoomWindow again, on its own entry
             // (`activeData = getActiveAggregation()`), so the ternary above is gone. The zoom the
             // forced full path receives is still rebuilt from the live logical range.
-            expect(renderChart).toMatch(/const zoomWindow = buildZoomWindow\(activeData, logicalRange\.startDate, logicalRange\.endDate\);/);
+            // Why (re-pin, FS-E8): the window is placed by the chart's resolution state (`drawingWindow`), from the live
+            // logical range; the render takes it and hands it on.
+            const resolutionSource = readFileSync(new URL('../../features/dashboard/growthResolution.svelte.ts', import.meta.url), 'utf8');
+            expect(resolutionSource).toMatch(/const zoomWindow = buildZoomWindow\(activeData, logicalRange\.startDate, logicalRange\.endDate\);/);
+            expect(renderChart).toContain('const {logicalRange, activeData, zoomWindow} = placed;');
             // G1b: needsFullInit now keys on (viewMode, pnlSubmode) via renderedModeKey, not
             // viewMode alone — a pnlSubmode change (line -> candles) changes the series TYPE
             // (line -> candlestick) while viewMode stays 'pnl', which the partial-update path
@@ -3767,8 +3806,8 @@ describe('canonical overlay axis and reference helpers', () => {
             it('GrowthChart re-lays its grid on resize only off the ladder and only when the inset changes, eagerly, then re-reads the plot (E3)', () => {
                 // Why: a resize moves the px a 4% base stands for; syncPlotGeometry() reads the grid this write lays out, so it cannot be lazy.
                 const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const resizeStart = source.indexOf('const resizeWatcher = createResizeWatcher(() => {');
-                const resizeEnd = source.indexOf('\n    let darkModeObserver', resizeStart);
+                const resizeStart = source.indexOf('function onContainerResize() {');
+                const resizeEnd = source.indexOf('\n    }\n', resizeStart);
                 if (resizeStart < 0 || resizeEnd <= resizeStart) throw new Error('GrowthChart resize watcher contract not found');
                 const resizeCallback = source.slice(resizeStart, resizeEnd);
                 const offLadder = blockAfter(resizeCallback, 'if (chartInstance && chartContainer && activeChartData && !ladderActive)', '{');
@@ -3776,7 +3815,7 @@ describe('canonical overlay axis and reference helpers', () => {
 
                 expect(source).toMatch(APPLIED_GRID_RIGHT_DECLARATION);
                 expect(offLadder).toContain('timeAxisGridRight(');
-                expect(offLadder).toMatch(/if \(gridRight !== appliedGridRight\) \{(?:\s|\/\/[^\n]*)*appliedGridRight = gridRight;(?:\s|\/\/[^\n]*)*chartInstance\.setOption\(\{grid: \{right: gridRight\}\}\);(?:\s|\/\/[^\n]*)*syncPlotGeometry\(\);/);
+                expect(offLadder).toMatch(/if \(gridRight !== appliedGridRight\) \{(?:\s|\/\/[^\n]*)*appliedGridRight = gridRight;(?:\s|\/\/[^\n]*)*chartInstance\.setOption\(\{grid: \{right: gridRight\}\}\);(?:\s|\/\/[^\n]*)*growth\.syncPlotGeometry\(\);/);
                 expect(resizeCallback).not.toMatch(/setOption\(\{grid:[^;]*lazyUpdate/);
                 // The existing guard stays the only ladderActive reference: the inset does not fork the block on the submode.
                 expect((resizeCallback.match(/\bladderActive\b/g) ?? []).length).toBe(1);
@@ -4037,8 +4076,8 @@ describe('canonical overlay axis and reference helpers', () => {
         describe('resize watcher keeps the splitNumber/axisLabel update unconditional off the ladder', () => {
             it('keeps the ladder out of buildResponsiveXAxisPolicy (time axis only), but does not fork the actual setOption call on the submode', () => {
                 const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const resizeStart = source.indexOf('const resizeWatcher = createResizeWatcher(() => {');
-                const resizeEnd = source.indexOf('\n    let darkModeObserver', resizeStart);
+                const resizeStart = source.indexOf('function onContainerResize() {');
+                const resizeEnd = source.indexOf('\n    }\n', resizeStart);
                 expect(resizeStart).toBeGreaterThan(-1);
                 expect(resizeEnd).toBeGreaterThan(resizeStart);
                 if (resizeStart < 0 || resizeEnd <= resizeStart) throw new Error('GrowthChart resize watcher contract not found');
@@ -5263,17 +5302,19 @@ describe('canonical overlay axis and reference helpers', () => {
                 expect(rowNamed(html, TOTAL).amount).toBe(12);
             });
 
-            it('reuses existing i18n keys for costs and deposit — batch 2 adds ZERO new keys for those two', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                const storeReference = importedTranslationStoreReference(source);
+            // Why (re-pin, FS-E8): the series names moved to growthChartSeries.ts (`growthPnlLabels`), which calls the
+            // translator the component hands it, `t`.
+            const seriesNamesSource = () => readFileSync(new URL('../../features/dashboard/growthChartSeries.ts', import.meta.url), 'utf8');
 
-                expect(source).toMatch(translationCallPattern(storeReference, 'dashboard.feesAndTaxes'));
-                expect(source).toMatch(translationCallPattern(storeReference, 'transactions.types.DEPOSIT'));
+            it('reuses existing i18n keys for costs and deposit — batch 2 adds ZERO new keys for those two', () => {
+                const source = seriesNamesSource();
+
+                expect(source).toMatch(translationCallPattern('t', 'dashboard.feesAndTaxes'));
+                expect(source).toMatch(translationCallPattern('t', 'transactions.types.DEPOSIT'));
             });
 
             it('labels the rewards in kind with the REWARD transaction type key — no new key (project 79)', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
-                expect(source).toMatch(translationCallPattern(importedTranslationStoreReference(source), 'transactions.types.REWARD'));
+                expect(seriesNamesSource()).toMatch(translationCallPattern('t', 'transactions.types.REWARD'));
             });
         });
 
@@ -5294,8 +5335,9 @@ describe('canonical overlay axis and reference helpers', () => {
         describe('GrowthChart i18n contract', () => {
             const LOCALES = ['en', 'it', 'fr', 'es'] as const;
 
+            /** The component and the controls it lays over its plot (`GrowthChartControls.svelte`, FS-E8): both call `$_` themselves. */
             function growthChartSource(): string {
-                return readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                return ['GrowthChart.svelte', 'GrowthChartControls.svelte'].map((file) => readFileSync(new URL(`../../features/dashboard/${file}`, import.meta.url), 'utf8')).join('\n');
             }
 
             function localeBundle(locale: (typeof LOCALES)[number]): Record<string, unknown> {
@@ -5319,7 +5361,8 @@ describe('canonical overlay axis and reference helpers', () => {
              * are swept as `t('…')` calls, by the same two rules as the component's. `\b` keeps calls such
              * as `format(` or `split(` out of the count.
              */
-            const GROWTH_CHART_MODULES = ['growthChartData.ts', 'growthChartSeries.ts', 'growthChartTooltip.ts'] as const;
+            // Why (FS-E8): the resolution state writes the rung captions and the ladder's quarter labels, by the same `t`.
+            const GROWTH_CHART_MODULES = ['growthChartData.ts', 'growthChartSeries.ts', 'growthChartTooltip.ts', 'growthResolution.svelte.ts'] as const;
             const TRANSLATE_CALL = /\bt\(/g;
             const TRANSLATE_LITERAL_CALL = /\bt\(\s*'([^']+)'/g;
 
@@ -5372,11 +5415,13 @@ describe('canonical overlay axis and reference helpers', () => {
             // left in round 4 (R9): the caption now uses the short register.
             const WIRED_KEYS = ['chart.typeLineShort', 'chart.typeCandlestickShort', 'dashboard.pnlSubmodeIncome', 'dashboard.pnlCandlesHypotheticalShort', 'dashboard.pnlAcqNewCapital', 'dashboard.pnlAcqReinvested'] as const;
 
-            it.each(WIRED_KEYS)('consumes %s through $_() — a key that exists but is never wired is exactly the bug that shipped', (key) => {
+            it.each(WIRED_KEYS)('consumes %s through $_() or the t() its modules are handed — a key that exists but is never wired is exactly the bug that shipped', (key) => {
                 const source = growthChartSource();
                 const storeReference = importedTranslationStoreReference(source);
+                // Why (re-pin, FS-E8): the series names moved to growthChartSeries.ts, which calls the component's `$_` as `t`.
+                const wired = translationCallPattern(storeReference, key).test(source) || GROWTH_CHART_MODULES.some((file) => translationCallPattern('t', key).test(moduleSource(file)));
 
-                expect(source).toMatch(translationCallPattern(storeReference, key));
+                expect(wired).toBe(true);
             });
 
             it.each(WIRED_KEYS)('%s is a real translation in every locale, not an English copy left as a placeholder', (key) => {
@@ -5450,7 +5495,8 @@ describe('canonical overlay axis and reference helpers', () => {
 
         describe('P&L candle-width ladder markup', () => {
             it('renders one button per available rung of the eight-rung CANDLE_WIDTH_ORDER, with testid, selectCandleWidth handler and pressed bound to the same width, and no zoom-window selector left', () => {
-                const source = readFileSync(new URL('../../features/dashboard/GrowthChart.svelte', import.meta.url), 'utf8');
+                // Re-pin (FS-E8): the ladder is drawn by the controls GrowthChart lays over its plot.
+                const source = readFileSync(new URL('../../features/dashboard/GrowthChartControls.svelte', import.meta.url), 'utf8');
                 // Why (re-pin, S10): round 3 removed the 1W/1M/1Y/All visible-range selector
                 // (selectZoomWindow). The control in that place is now the candle-width ladder: it
                 // picks how many days one body covers and keeps the whole history on the axis.
