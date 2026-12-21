@@ -48,7 +48,8 @@
       "introRelease": "Estas son las novedades de la versión {version}.",
       "close": "Entendido",
       "fullChangelog": "Registro de cambios completo"
-    }
+    },
+    "loadFailed": "No se ha podido cargar el registro de cambios. Recarga la página e inténtalo de nuevo."
   },
   "support": {
     "title": "Apoya LibreFolio",

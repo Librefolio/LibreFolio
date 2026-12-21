@@ -30,6 +30,7 @@ import {sectorI18nKey} from '$lib/utils/assetTypes';
 import {valueAt} from '$lib/utils/stepSeries';
 import {panelWeights} from './profileEditState';
 import type {ProfileDateRange, ProfileStep, ProfileVoice, ProfileVoices} from './profileStore';
+import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 
 // =============================================================================
 // The period
@@ -283,10 +284,9 @@ export interface ProfileFormatContext {
     alignTo?: number;
 }
 
-/** A calendar day (`YYYY-MM-DD`) in the locale, read at local midnight: no time-zone shift. */
+/** A calendar day (`YYYY-MM-DD`) as the profile writes it, in numbers: no time-zone shift. */
 export function formatProfileDay(iso: string, locale: string): string {
-    const day = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString(locale, {year: 'numeric', month: '2-digit', day: '2-digit'});
+    return formatNumericDay(iso, locale);
 }
 
 /** The fewest decimals of a number in a table: 0, or its column's when aligned (DF-8h-4b). */

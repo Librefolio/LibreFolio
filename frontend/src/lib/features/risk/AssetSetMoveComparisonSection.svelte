@@ -33,6 +33,7 @@
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
     import {usedRiskFreeRate, withRateKey} from './riskFreeRate';
+    import {formatFixed} from '$lib/utils/core/formatFixed';
 
     interface Props {
         assetIds: number[];
@@ -164,7 +165,7 @@
         column(
             'omega',
             (row) => row.omega,
-            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: value.toFixed(2)}}), classes: 'tabular-nums text-lf-secondary'}),
+            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: formatFixed(value, 2)}}), classes: 'tabular-nums text-lf-secondary'}),
             {reason: 'omega'},
         ),
         column(
@@ -199,7 +200,7 @@
         column(
             'extremeDays',
             (row) => row.extremeDays,
-            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: value.toFixed(1)}}), classes: 'tabular-nums text-lf-secondary'}),
+            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: formatFixed(value, 1)}}), classes: 'tabular-nums text-lf-secondary'}),
             {hidden: true, reason: 'extremeDays'},
         ),
     ]);

@@ -36,7 +36,7 @@ guide: to the next step, to the end on the last step, or completing the current 
 `import_guide` and `transaction_bulk_guide` declare `completionMode: 'steps'`: the server tracks each step, an
 automatic guide completes or skips one step at a time, and the owning component picks the current step:
 
-- `ImportWizardModal.svelte` calls `startImportAt()` as the wizard moves;
+- the import wizard (`wizardGuide.svelte.ts`) calls `startImportAt()` as the wizard moves;
 - `TransactionBulkModal.svelte` queues each Bulk step when the workspace reaches the matching milestone.
 
 The engine's `next()` and `previous()` do nothing for these flows. Bulk is also a checkpoint flow

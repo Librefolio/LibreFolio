@@ -18,41 +18,6 @@ import {schemas} from '$lib/api/generated';
  */
 export type AuthUser = z.infer<typeof schemas.AuthUserResponse>;
 
-/**
- * Response from POST /auth/login
- */
-export type AuthLoginResponse = z.infer<typeof schemas.AuthLoginResponse>;
-
-/**
- * Response from GET /auth/me
- */
-export type AuthMeResponse = z.infer<typeof schemas.AuthMeResponse>;
-
-/**
- * Response from POST /auth/register
- */
-export type AuthRegisterResponse = z.infer<typeof schemas.AuthRegisterResponse>;
-
-/**
- * Request body for POST /auth/login
- */
-export type AuthLoginRequest = z.infer<typeof schemas.AuthLoginRequest>;
-
-/**
- * Request body for POST /auth/register
- */
-export type AuthRegisterRequest = z.infer<typeof schemas.AuthRegisterRequest>;
-
-/**
- * Request body for PUT /auth/profile
- */
-export type UpdateProfileRequest = z.infer<typeof schemas.UpdateProfileRequest>;
-
-/**
- * Response from PUT /auth/profile
- */
-export type UpdateProfileResponse = z.infer<typeof schemas.UpdateProfileResponse>;
-
 // =============================================================================
 // FRONTEND-ONLY TYPES
 // =============================================================================

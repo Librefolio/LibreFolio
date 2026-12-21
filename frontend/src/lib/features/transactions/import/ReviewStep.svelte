@@ -5,10 +5,13 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {onMount} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {Check, AlertTriangle, RefreshCw, CheckSquare, Square, ListChecks, Wand2, Pencil} from 'lucide-svelte';
     import {getIndexColor} from '$lib/utils/colors';
-    import AssetSelect from '$lib/components/ui/select/AssetSelect.svelte';
+    import AssetPickerPanel from '$lib/components/ui/select/AssetPickerPanel.svelte';
+    import {assetSelectOrder} from '$lib/components/ui/select/assetPicker';
+    import {assetStoreVersion, ensureAssetsLoaded, getAllAssets} from '$lib/stores/reference/assetStore';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -49,7 +52,6 @@
         step4TotalCount: number;
         step4UnresolvedCount: number;
         autoFixBrokerOpening: (issue: BrokerOpeningIssue) => Promise<void>;
-        clearResolution: (fakeAssetId: number) => void;
         confidenceBadgeClass: (conf: string) => string;
         openAssetInspector: (assetId: number) => Promise<void>;
         openBrokerOpeningEditById: (brokerId: number) => Promise<void>;
@@ -89,7 +91,6 @@
         step4TotalCount,
         step4UnresolvedCount,
         autoFixBrokerOpening,
-        clearResolution,
         confidenceBadgeClass,
         openAssetInspector,
         openBrokerOpeningEditById,
@@ -104,6 +105,26 @@
     let possibleSplitRowCount = $derived(step4Rows.filter((mt) => mt.selected && mt.todos.some(isPossibleSplitTodo)).length);
     /** The selected rows dated before 1900 (D-P4, W5-10): listed here, confirmed once when the editor saves them. */
     let preFloorRowCount = $derived(step4Rows.filter((mt) => mt.selected && mt.todos.some(isPreFloorDateTodo)).length);
+
+    // One catalogue for every resolve card: active assets first, then by name (the panel never sorts).
+    let catalogueLoading = $state(true);
+    let catalogue = $derived.by(() => {
+        void $assetStoreVersion;
+        return assetSelectOrder(getAllAssets());
+    });
+
+    onMount(() => {
+        let mounted = true;
+        // A failed load leaves the lists empty: the wizard's own load of the assets reports it.
+        ensureAssetsLoaded()
+            .catch(() => undefined)
+            .finally(() => {
+                if (mounted) catalogueLoading = false;
+            });
+        return () => {
+            mounted = false;
+        };
+    });
 </script>
 
 <div
@@ -189,12 +210,17 @@
                             </div>
                             <div class="text-xs text-lf-muted mb-3 truncate">{res.sourceFiles.join(', ')}</div>
 
-                            <!-- AssetSelect: candidates pinned at top via suggestedIds prop -->
-                            <AssetSelect
+                            <!-- The file's candidates lead the list (`suggestedIds`). The create action keeps the id the specs know. -->
+                            <AssetPickerPanel
+                                mode="single"
+                                testId="asset-select"
+                                assets={catalogue}
+                                blockedLabel=""
+                                loading={catalogueLoading}
                                 value={res.resolvedAssetId}
                                 placeholder={$t('importWizard.searchAll')}
-                                compact={true}
                                 createLabel={$t('importWizard.createNew')}
+                                createTestId="search-select-create-new"
                                 onCreateNew={() => startCreateAsset(res)}
                                 suggestedIds={res.candidates.map((c) => ({
                                     id: c.asset_id,
@@ -202,10 +228,7 @@
                                     badgeClass: confidenceBadgeClass(c.match_confidence.toLowerCase()),
                                     badgeTooltip: $t(`importWizard.confidenceTip.${c.match_confidence.toLowerCase()}`) || c.match_confidence,
                                 }))}
-                                onchange={(id) => {
-                                    if (id !== null) resolveAssetManual(res.fakeAssetId, id, res);
-                                    else clearResolution(res.fakeAssetId);
-                                }}
+                                onchange={(id) => resolveAssetManual(res.fakeAssetId, id, res)}
                             />
                             {#if duplicateCandidates(res).length >= 2}
                                 <div class="mt-1.5 flex items-center gap-2 rounded border border-lf-warning-line bg-lf-warning-soft px-2 py-1.5" data-testid="import-wizard-duplicate-hint-{res.fakeAssetId}">

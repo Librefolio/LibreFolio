@@ -10,7 +10,6 @@
     import {_} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
-    import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {ArrowLeftRight, CalendarSync, ChartLine, Coins, Plus, RefreshCw, RotateCw, Settings, Trash2, X} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
@@ -35,10 +34,10 @@
     import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
     import {forgetCalendarConversions, forgetComparedAssetReturns} from '$lib/features/signals/calendarReturnAnswers';
-    import {createAllPeriod, rearmAllPeriod, settleOnKnownDays, settleOnListedDays} from '$lib/stores/allPeriod';
+    import {settleOnListedDays} from '$lib/stores/allPeriod';
+    import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
     import {comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
-    import {type SignalDefinition} from '$lib/features/signals';
     import {fxPointToLineDataPoint} from '$lib/features/signals/chartSignalRendering';
     import {asFxSyncBusy, fxSyncBusyFor, fxSyncBusyText, guardedFxSync} from '$lib/features/fx/fxSyncGuard.svelte';
     import {getFxStore, invalidateAllFxStores} from '$lib/features/fx/fxStoreRegistry';
@@ -57,7 +56,7 @@
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
     import {fxPairConfigs, isManualOnlyPair} from '$lib/features/fx/fxRoutes';
-    import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+    import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
@@ -98,31 +97,20 @@
     // Filters
     let filterCurrency1 = $state('');
     let filterCurrency2 = $state('');
-    // Date range — global store is source of truth; URL seeds only on fresh page load.
-    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved immediately)
-    // — used everywhere internally (queries, cache, URLs). displayDateStart is the ONLY
-    // thing bound to the picker; it shows the literal "min" sentinel (pending label) until
-    // the real earliest date is extracted from a backend response (see fetchAllPairData).
-    let dateStart = $state(resolveDateSentinel(getStart()));
-    let dateEnd = $state(resolveDateSentinel(getEnd()));
-    const initialIsMaxPending = isMaxSentinel(getStart());
-    let isMaxPending = $state(initialIsMaxPending);
-    // Seeded from the plain `initialIsMaxPending`/`dateStart`'s initial value above (not from
-    // the isMaxPending/dateStart $state bindings) to avoid a state_referenced_locally warning —
-    // displayDateStart is manually resynced elsewhere and bound bidirectionally to
-    // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
-    let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
-    let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
-    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
-    const allPeriod = createAllPeriod({
-        selected: () => activePreset === 'MAX',
-        pending: () => isMaxPending,
-        write: (pending, start, shown) => {
-            isMaxPending = pending;
-            dateStart = start;
-            displayDateStart = shown;
-        },
+    // Date range — the shared controller holds it over the global store (the URL seeds it only on a fresh page load).
+    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved at once): used everywhere inside
+    // (queries, cache, URLs). Only the picker is bound to the controller's `displayStart`, which shows "min" until the
+    // real earliest date of «All» is read from a backend answer.
+    const dateRange = createDateRangeController((rawStart, rawEnd) => {
+        // Sync the URL for shareability + navigationStore tracking, with the generic "min"/"max" sentinel when «All» is
+        // picked, not the resolved date: the address stays meaningful across reloads and shares.
+        gotoDateRange(rawStart, rawEnd);
+        void pageBusy.track('fx-period', () => fetchAllPairData());
     });
+    let dateStart = $derived(dateRange.start);
+    let dateEnd = $derived(dateRange.end);
+    let isMaxPending = $derived(dateRange.isMaxPending);
+    let activePreset = $derived(dateRange.activePreset);
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -176,8 +164,8 @@
         if (!pair) return settingsTargetSlug.replace('-', '/');
         return isCardInverted(settingsTargetSlug) ? `${pair.config.quote}/${pair.config.base}` : `${pair.config.base}/${pair.config.quote}`;
     });
-    let signalDefinitions = $state<SignalDefinition[]>([]);
-    let signalCatalogFailed = $state(false);
+    const catalogue = createSignalCatalogueLoader('fx');
+    let signalDefinitions = $derived(catalogue.definitions);
 
     // Asset list for cross-domain signal selection (loaded lazily)
     let availableAssetsList = $state<Array<{id: number; display_name: string; icon_url?: string | null; asset_type?: string | null; currency?: string | null; is_benchmark?: boolean}>>([]);
@@ -203,7 +191,7 @@
         loadPairPeriodChanges: (index) => loadPairPeriodChanges(index),
     });
     const {fetchAllPairSeries, fetchPairData, sayRatesNotReloaded} = rates;
-    let signalBackendError = $derived(signalCatalogFailed ? $_('chartSettings.signalCatalogUnavailable') : rates.requestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
+    let signalBackendError = $derived(catalogue.failed ? $_('chartSettings.signalCatalogUnavailable') : rates.requestFailed ? $_('chartSettings.signalResultsUnavailable') : null);
 
     // The rolling return of the cards (Y-40): what each card shows in that view, and the one the settings preview draws.
     const calendar = createFxListCalendar({
@@ -244,7 +232,7 @@
     // Derived
     // =========================================================================
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     // Which delta periods are visible for the selected date range
     let visiblePeriods = $derived(periodChanges.visiblePeriods);
@@ -295,16 +283,9 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadFxSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
-    }
-
     async function retryBackendSignals() {
-        await pageBusy.track('fx-signals-retry', async () => {
-            await loadFxSignalDefinitions(true);
-            // The rates and the signals only: the Δ columns do not depend on the signals (X-R60).
-            await fetchAllPairSeries();
-        });
+        // The rates and the signals only: the Δ columns do not depend on the signals (X-R60).
+        await catalogue.retry('fx-signals-retry', () => fetchAllPairSeries());
     }
 
     onMount(async () => {
@@ -313,7 +294,7 @@
         // The first load holds the page's Refresh button (Y11): the catalog, the pairs, their rates.
         try {
             await pageBusy.track('fx-first-load', async () => {
-                await loadFxSignalDefinitions();
+                await catalogue.load();
                 await loadPairSources();
             });
         } finally {
@@ -380,13 +361,13 @@
      * When "All" (MAX) is pending resolution, extract the real earliest date
      * across ALL loaded pairs (global minimum) and update dateStart/
      * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set in handleDateRangeChange) so the
+     * generic "min"/"max" sentinel (set by the date range controller) so the
      * "All" selection survives reloads/shares instead of freezing to a
      * specific historical date. No-op once already resolved or if no pair
      * has any rate data yet.
      */
     function resolveMaxStartFromPairs() {
-        const settled = settleOnListedDays(allPeriod, 'fx', () => pairs.map((pair) => ({id: pair.config.slug, firstDay: pair.data?.[0]?.date, loading: pair.loading})));
+        const settled = settleOnListedDays(dateRange.allPeriod, 'fx', () => pairs.map((pair) => ({id: pair.config.slug, firstDay: pair.data?.[0]?.date, loading: pair.loading})));
         if (!settled) return;
         // The rates are read back from each pair's store: a pair that starts after the oldest has nothing between, so its store is
         // marked fetched from the oldest and a later look at that range asks nothing
@@ -400,7 +381,7 @@
      * as a real day, and the rates come from the stores, never asked from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        settleOnKnownDays(allPeriod, 'fx', () => pairs.map((pair) => pair.config.slug));
+        dateRange.adoptKnown('fx', () => pairs.map((pair) => pair.config.slug));
     }
 
     /**
@@ -415,7 +396,7 @@
      */
     function rearmMaxPendingBeforeReload() {
         // FB-7b: a sync, a refresh or a catch-up may have moved a pair's first day: the listed ones are asked again
-        rearmAllPeriod(allPeriod, 'fx', () => pairs.map((pair) => pair.config.slug));
+        dateRange.rearm('fx', () => pairs.map((pair) => pair.config.slug));
     }
 
     /**
@@ -549,20 +530,6 @@
     function handleBulkDeleteClosed() {
         fxTableComponent?.getTableRef()?.clearSelection();
         selectedFxRows = [];
-    }
-
-    function handleDateRangeChange(newStart: string, newEnd: string) {
-        isMaxPending = isMaxSentinel(newStart);
-        dateStart = resolveDateSentinel(newStart);
-        dateEnd = resolveDateSentinel(newEnd);
-        displayDateStart = isMaxPending ? 'min' : dateStart;
-        setDateRange(newStart, newEnd);
-        // Sync URL for shareability + navigationStore tracking. Keep the generic
-        // "min"/"max" sentinel when "All" is selected (instead of a concrete
-        // resolved date) so the URL stays meaningful across reloads/shares and
-        // the "All" badge doesn't look stuck on a specific historical date.
-        gotoDateRange(newStart, newEnd);
-        void pageBusy.track('fx-period', () => fetchAllPairData());
     }
 
     function handleAddPair() {
@@ -746,7 +713,7 @@
             <!-- DateRangePicker. Round 14 bugfix: `contents` (not `flex flex-1 ...`) — see
                  assets/+page.svelte's equivalent wrapper for the full explanation. -->
             <div class="contents" data-testid="fx-date-range-picker">
-                <DateRangePicker bind:activePreset bind:end={dateEnd} bind:start={displayDateStart} compact={true} align="start" maxWidthTwoRow={420} {layoutMode} debugName="fxList" onchange={handleDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker bind:activePreset={dateRange.activePreset} bind:end={dateRange.end} bind:start={dateRange.displayStart} compact={true} align="start" maxWidthTwoRow={420} {layoutMode} debugName="fxList" onchange={dateRange.onDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
             </div>
 
             <!-- Currency Filters — always grouped as a pair. shrink-0: never wrapped/squeezed by

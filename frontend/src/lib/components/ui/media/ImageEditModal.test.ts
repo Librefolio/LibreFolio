@@ -307,3 +307,25 @@ describe('ImageEditModal — the standard buttons (85 BTN-2b)', () => {
         await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
     });
 });
+
+describe('ImageEditModal — closing over a changed edit (FS-B1)', () => {
+    it('asks first: Cancel keeps the edit, Confirm cancels it', async () => {
+        const {cancel} = mount();
+        const modal = screen.getByTestId('image-edit-modal');
+        await fireEvent.click(screen.getByTestId('image-cropper-stub-report'));
+        await waitFor(() => expect(modal).toHaveAttribute('data-edit-ready', 'true'), {timeout: 5_000});
+        const name = screen.getByTestId('image-edit-filename');
+        await fireEvent.input(name, {target: {value: 'renamed'}});
+
+        await fireEvent.click(screen.getByTestId('image-edit-close'));
+        expect(await screen.findByTestId('image-edit-confirm-dialog')).toBeInTheDocument();
+        await fireEvent.click(screen.getByTestId('image-edit-discard-cancel'));
+        await waitFor(() => expect(screen.queryByTestId('image-edit-confirm-dialog')).toBeNull());
+        expect(name).toHaveValue('renamed');
+        expect(cancel).not.toHaveBeenCalled();
+
+        await fireEvent.click(screen.getByTestId('image-edit-close'));
+        await fireEvent.click(await screen.findByTestId('image-edit-discard-confirm'));
+        expect(cancel).toHaveBeenCalledTimes(1);
+    });
+});

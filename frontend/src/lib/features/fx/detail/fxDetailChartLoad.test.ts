@@ -164,13 +164,14 @@ describe('what the page tells the module', () => {
     });
 });
 
-describe('loadFxSignalDefinitions', () => {
+describe('the signal catalogue', () => {
     it('keeps the catalogue it was given', async () => {
         const {chartLoad} = mount();
         const definitions = [{code: 'SMA'}] as never;
         vi.spyOn(signalCatalogStore, 'load').mockResolvedValueOnce(definitions);
-        await chartLoad.loadFxSignalDefinitions();
+        await chartLoad.catalogue.load();
         expect(chartLoad.signalDefinitions).toEqual(definitions);
+        expect(chartLoad.signalDefinitionsByType).toBeInstanceOf(Map);
         expect(chartLoad.signalCatalogFailed).toBe(false);
     });
 
@@ -178,7 +179,7 @@ describe('loadFxSignalDefinitions', () => {
         const {chartLoad} = mount();
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.spyOn(signalCatalogStore, 'load').mockRejectedValueOnce(new Error('no answer'));
-        await chartLoad.loadFxSignalDefinitions(true);
+        await chartLoad.catalogue.load(true);
         expect(chartLoad.signalCatalogFailed).toBe(true);
         expect(chartLoad.signalDefinitions.length).toBeGreaterThan(0);
         logged.mockRestore();

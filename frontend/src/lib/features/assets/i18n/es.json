@@ -73,8 +73,7 @@
       "measures": "Elige dos días en el gráfico y lee cuánto cambiaron entre ellos el activo y las líneas dibujadas con él.",
       "dataEditor": "Corrige y completa a mano los datos del activo: sus precios diarios y sus eventos, como dividendos y divisiones.",
       "profile": "Qué es el activo: sus países y sectores, su descripción, sus cifras clave y sus detalles, leídos por sus enriquecedores o escritos a mano."
-    },
-    "addMeasureNoPoints": "Nada que medir: el gráfico necesita al menos dos puntos"
+    }
   },
   "assets": {
     "create": "Nuevo activo",

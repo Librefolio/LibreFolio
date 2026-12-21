@@ -19,7 +19,7 @@ import {isRecord} from '$lib/utils/core/guards';
 export const CALENDAR_RETURN_SIGNAL_CODE = 'ASSET_CALENDAR_ROLLING_RETURN';
 export const CALENDAR_RETURN_INSTANCE_ID = 'asset-calendar-return';
 
-export type {CalendarReturnPointContext, CalendarReturnPointStatus};
+export type {CalendarReturnPointContext};
 
 export type CalendarReturnViewState = 'idle' | 'loading' | 'ready' | 'partial' | 'unavailable' | 'error';
 export interface CalendarReturnView {

@@ -32,6 +32,7 @@
     import {Button, ButtonGroup} from '$lib/components/ui/button';
     import type {PositionsGrouping} from '$lib/features/portfolio-view/portfolioDataScope';
     import {getUserStorage, getUserStorageKey, setUserStorage} from '$lib/utils/storage';
+    import {storedValue} from '$lib/utils/storedValue';
     import {onDestroy, untrack} from 'svelte';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {themed} from '$lib/theme/themePair';
@@ -158,17 +159,17 @@
         getTableRef: () => DataTable<any> | undefined;
     };
 
-    const STORAGE_KEY_SEMANTIC = getUserStorageKey('dashboard-positions-semantic');
-    const STORAGE_KEY_VISUAL = getUserStorageKey('dashboard-positions-visual');
-
-    function loadPref<T extends string>(key: string, fallback: T): T {
-        try {
-            const v = localStorage.getItem(key);
-            return v ? (v as T) : fallback;
-        } catch {
-            return fallback;
-        }
-    }
+    // The two keys are built once, for the account signed in when the panel mounts. An empty entry reads as none.
+    const savedSemanticMode = storedValue<SemanticMode>({
+        key: getUserStorageKey('dashboard-positions-semantic'),
+        parse: (raw) => normalizeSemanticMode(raw || 'holdings'),
+        serialize: (mode) => mode,
+    });
+    const savedVisualMode = storedValue<VisualMode>({
+        key: getUserStorageKey('dashboard-positions-visual'),
+        parse: (raw) => (raw || 'table') as VisualMode,
+        serialize: (mode) => mode,
+    });
 
     /** Back-compat: users with 'exposure'/'contribution' cached from before the
      *  Holdings/Performance rename get remapped transparently. */
@@ -184,26 +185,18 @@
         {value: 'map', icon: Grid2x2, label: $_('dashboard.viewMap'), testId: 'positions-toggle-map'},
     ]);
 
-    let semanticMode = $state<SemanticMode>(normalizeSemanticMode(loadPref(STORAGE_KEY_SEMANTIC, 'holdings')));
-    let visualMode = $state<VisualMode>(loadPref(STORAGE_KEY_VISUAL, 'table'));
+    let semanticMode = $state<SemanticMode>(savedSemanticMode.read());
+    let visualMode = $state<VisualMode>(savedVisualMode.read());
     let exposureTableComponent: DashboardTableComponent | undefined = $state(undefined);
     let contributionTableComponent: DashboardTableComponent | undefined = $state(undefined);
     let activeTableRef = $derived.by<DataTable<any> | undefined>(() => (semanticMode === 'holdings' ? exposureTableComponent?.getTableRef() : contributionTableComponent?.getTableRef()));
 
     $effect(() => {
-        try {
-            localStorage.setItem(STORAGE_KEY_SEMANTIC, semanticMode);
-        } catch {
-            /* noop */
-        }
+        savedSemanticMode.write(semanticMode);
     });
 
     $effect(() => {
-        try {
-            localStorage.setItem(STORAGE_KEY_VISUAL, visualMode);
-        } catch {
-            /* noop */
-        }
+        savedVisualMode.write(visualMode);
     });
 
     // Request contribution data when user switches to the Performance view

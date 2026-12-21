@@ -22,6 +22,8 @@ vi.mock('$lib/api', () => {
     const programmed: Record<string, ReturnType<typeof vi.fn>> = {
         list_assets_api_v1_assets_query_get: boundary.assets,
         list_asset_signal_catalog_api_v1_assets_prices_signals_get: vi.fn(async () => ({items: []})),
+        // The sync window reads it when it opens.
+        list_enrichers_api_v1_assets_enrichers_get: vi.fn(async () => ({enrichers: []})),
     };
     const zodiosApi = new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {get: (_target, alias: string) => (programmed[alias] ??= vi.fn(async () => ({items: [], results: []})))});
     return {zodiosApi, ApiError: class ApiError extends Error {}, axiosInstance: {post: vi.fn(async () => ({data: {results: []}})), get: vi.fn(async () => ({data: {}}))}};
@@ -150,5 +152,68 @@ describe('asset list: the filters live in the address (K-19)', () => {
         boundary.navigated.forEach((callback) => callback());
 
         expect(address().searchParams.get('q')).toBe('aurora');
+    });
+});
+
+/**
+ * The type filter of the list, as the user and the E2E reach it: the button names how many types are on, the panel is a
+ * multi-select list with «Select all» and «Clear all», and a pick narrows the list at once without closing the panel.
+ */
+describe('asset list: the type filter', () => {
+    const trigger = () => screen.getByTestId('assets-type-filter');
+    const option = (type: string) => screen.getByTestId(`assets-type-filter-option-${type}`);
+    const optionIds = () => screen.getAllByRole('option').map((element) => element.getAttribute('data-testid'));
+
+    it('offers the types that have an asset, and narrows the list to the picked ones', async () => {
+        open('/assets?status=all');
+        await mount();
+        expect(screen.queryByRole('listbox')).toBeNull();
+
+        await fireEvent.click(trigger());
+
+        expect(screen.getByRole('listbox')).toHaveAttribute('aria-multiselectable', 'true');
+        expect(optionIds()).toEqual(['assets-type-filter-option-STOCK', 'assets-type-filter-option-ETF']);
+        expect(option('ETF')).toHaveAttribute('aria-selected', 'false');
+        // Each row draws its type through the shared icon map, which `asset-list.spec.ts` reads too.
+        expect(option('ETF').querySelector('img')?.getAttribute('src')).toMatch(/^\/icons\/asset-types\//);
+
+        boundary.cards.clear();
+        await fireEvent.click(option('STOCK'));
+
+        expect(option('STOCK')).toHaveAttribute('aria-selected', 'true');
+        expect(trigger().textContent).toContain('(1)');
+        expect(address().searchParams.get('type')).toBe('STOCK');
+    });
+
+    it('«Select all» and «Clear all» act on every type offered; the button closes the panel', async () => {
+        await mount();
+        await fireEvent.click(trigger());
+
+        await fireEvent.click(screen.getByRole('button', {name: /select all/i}));
+        expect(trigger().textContent).toContain('(2)');
+
+        await fireEvent.click(screen.getByRole('button', {name: /clear all/i}));
+        expect(trigger().textContent).not.toContain('(');
+        expect(address().searchParams.has('type')).toBe(false);
+
+        await fireEvent.click(trigger());
+        expect(screen.queryByRole('listbox')).toBeNull();
+        expect(screen.queryByTestId('assets-type-filter-option-STOCK')).toBeNull();
+    });
+});
+
+/**
+ * «Sync all» of the toolbar. It is drawn inside the toolbar's `actions` snippet, where a page name `actions` is the snippet
+ * itself: what the button calls must not go by that name.
+ */
+describe('asset list: the toolbar’s «Sync all»', () => {
+    it('opens the sync window of the listed assets', async () => {
+        boundary.assets.mockResolvedValue(ASSETS.map((entry) => ({...entry, provider_code: 'mock'})));
+        await mount();
+        expect(screen.queryByTestId('asset-sync-modal')).toBeNull();
+
+        await fireEvent.click(screen.getByTestId('assets-sync-all-button'));
+
+        expect(await screen.findByTestId('asset-sync-modal')).toBeInTheDocument();
     });
 });

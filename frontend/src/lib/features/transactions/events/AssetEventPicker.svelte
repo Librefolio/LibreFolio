@@ -2,25 +2,27 @@
   AssetEventPicker.svelte — Svelte 5
 
   Custom dropdown picker for linking a transaction to an asset event.
-  Self-contained: no SimpleSelect dependency.
   Features:
-  - Fixed-position dropdown (avoids overflow clipping)
+  - The dropdown shell is `SelectPopover` (FS-P2): placed in viewport coordinates by the shared engine (20 px from
+    every edge, above when below is under 200 px and above is larger, 140–280 px high, at least 240 px wide), it
+    follows the trigger on scroll and resize and closes on a completed click outside
   - Integrated slider header (± N days range)
   - Card-style event items with emoji, date, amount, delta
   - Keyboard navigation (↑↓ Enter Escape)
-  - Click-outside to close
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
-    import {Plus} from 'lucide-svelte';
+    import {ChevronDown, Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
+    import type {DropdownPlacementOptions} from '$lib/components/ui/select/assetPicker';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {addDays} from '$lib/utils/dateOnly';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
 
@@ -53,14 +55,9 @@
 
     // DOM refs
     let triggerRef: HTMLButtonElement | null = $state(null);
-    let dropdownRef: HTMLDivElement | null = $state(null);
 
-    // Fixed positioning state
-    let fixedTop = $state(0);
-    let fixedLeft = $state(0);
-    let fixedWidth = $state(0);
-    let dropdownMaxHeight = $state('15rem');
-    let computedPosition: 'top' | 'bottom' = $state('bottom');
+    /** Where the list opens (`SelectPopover`'s placement): its own room, edges and height bounds. */
+    const PLACEMENT: DropdownPlacementOptions = {position: 'auto', minWidth: 240, enoughRoom: 200, margin: 20, heightRange: [140, 280]};
 
     const _uid = `event-picker-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -200,15 +197,6 @@
         };
     }
 
-    function shortDate(dateStr: string): string {
-        try {
-            const d = new Date(dateStr + 'T00:00:00');
-            return d.toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short', year: 'numeric'});
-        } catch {
-            return dateStr;
-        }
-    }
-
     // =========================================================================
     // Selected event data
     // =========================================================================
@@ -264,42 +252,11 @@
     });
 
     // =========================================================================
-    // Dropdown positioning (fixed, like SimpleSelect)
-    // =========================================================================
-
-    function updateDropdownPosition() {
-        if (!triggerRef) return;
-        const rect = triggerRef.getBoundingClientRect();
-        const padding = 20;
-        const vh = window.innerHeight;
-        const vw = window.innerWidth;
-
-        const spaceBelow = vh - rect.bottom - padding;
-        const spaceAbove = rect.top - padding;
-        computedPosition = spaceBelow < 200 && spaceAbove > spaceBelow ? 'top' : 'bottom';
-
-        const available = computedPosition === 'top' ? spaceAbove : spaceBelow;
-        dropdownMaxHeight = `${Math.max(140, Math.min(280, available))}px`;
-
-        fixedWidth = Math.max(rect.width, 240);
-        fixedLeft = Math.max(padding, Math.min(rect.left, vw - fixedWidth - padding));
-        fixedTop = computedPosition === 'top' ? rect.top : rect.bottom + 4;
-    }
-
-    function adjustForTopPosition(el: HTMLDivElement) {
-        if (!triggerRef || computedPosition !== 'top') return;
-        const rect = triggerRef.getBoundingClientRect();
-        const dropdownRect = el.getBoundingClientRect();
-        fixedTop = rect.top - dropdownRect.height - 4;
-    }
-
-    // =========================================================================
     // Open / Close
     // =========================================================================
 
     function open() {
         if (disabled) return;
-        updateDropdownPosition();
         isOpen = true;
         highlightedIndex = -1;
     }
@@ -322,20 +279,6 @@
         }
         close();
     }
-
-    // Click outside
-    $effect(() => {
-        if (!isOpen) return;
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as Node;
-            if (triggerRef && triggerRef.contains(target)) return;
-            const dd = document.querySelector(`[data-event-picker-dropdown="${_uid}"]`);
-            if (dd && dd.contains(target)) return;
-            close();
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    });
 
     // =========================================================================
     // Keyboard navigation
@@ -382,128 +325,118 @@
 
 <div class="flex flex-col gap-1" data-testid="tx-form-event-select">
     <span class="text-xs text-lf-muted">{$t('common.linkedEvent')}</span>
-    <div class="relative">
-        <!-- Trigger button -->
-        <button
-            bind:this={triggerRef}
-            type="button"
-            class="w-full flex items-center gap-2 px-3 py-2 text-left bg-lf-field border border-lf-input rounded-lg text-sm transition-colors hover:border-lf-focus focus:outline-none focus:ring-2 focus:ring-lf-focus/30 disabled:opacity-60 disabled:cursor-not-allowed"
-            {disabled}
-            onclick={toggle}
-            onkeydown={handleKeydown}
-            role="combobox"
-            aria-expanded={isOpen}
-            aria-controls={_uid}
-            aria-haspopup="listbox"
-            data-testid="tx-form-event-picker-trigger"
-        >
-            {#if selectedEvent}
-                {@const cfg = getTypeConfig(selectedEvent.type)}
-                {@const delta = computeDelta(selectedEvent.amount, selectedEvent.code)}
-                <span class="shrink-0 w-5 h-5 flex items-center justify-center {cfg.bg} rounded text-xs">{cfg.icon}</span>
-                <span class="truncate text-xs flex-1"
-                    >{shortDate(selectedEvent.date)}{#if selectedEvent.notes}
-                        · {selectedEvent.notes}{/if}</span
-                >
-                {#if delta}
-                    <span class="text-[10px] font-mono {delta.color} shrink-0">Δ{delta.label}</span>
+    <!-- The list is placed in viewport coordinates (fixed): no clipping container cuts it. -->
+    <SelectPopover bind:open={isOpen} rootClass="relative" panelClass="shadow-xl" testId="tx-form-event-picker-dropdown" placement={PLACEMENT}>
+        {#snippet trigger()}
+            <!-- Trigger button -->
+            <button
+                bind:this={triggerRef}
+                type="button"
+                class="w-full flex items-center gap-2 px-3 py-2 text-left bg-lf-field border border-lf-input rounded-lg text-sm transition-colors hover:border-lf-focus focus:outline-none focus:ring-2 focus:ring-lf-focus/30 disabled:opacity-60 disabled:cursor-not-allowed"
+                {disabled}
+                onclick={toggle}
+                onkeydown={handleKeydown}
+                role="combobox"
+                aria-expanded={isOpen}
+                aria-controls={_uid}
+                aria-haspopup="listbox"
+                data-testid="tx-form-event-picker-trigger"
+            >
+                {#if selectedEvent}
+                    {@const cfg = getTypeConfig(selectedEvent.type)}
+                    {@const delta = computeDelta(selectedEvent.amount, selectedEvent.code)}
+                    <span class="shrink-0 w-5 h-5 flex items-center justify-center {cfg.bg} rounded text-xs">{cfg.icon}</span>
+                    <span class="truncate text-xs flex-1"
+                        >{formatDay(selectedEvent.date)}{#if selectedEvent.notes}
+                            · {selectedEvent.notes}{/if}</span
+                    >
+                    {#if delta}
+                        <span class="text-[10px] font-mono {delta.color} shrink-0">Δ{delta.label}</span>
+                    {/if}
+                {:else}
+                    <span class="text-xs text-lf-muted italic flex-1">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
                 {/if}
-            {:else}
-                <span class="text-xs text-lf-muted italic flex-1">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
-            {/if}
-            <svg class="w-3.5 h-3.5 text-lf-muted shrink-0 transition-transform {isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
-        </button>
-    </div>
-</div>
-
-<!-- Fixed-position dropdown portal -->
-{#if isOpen}
-    <div
-        bind:this={dropdownRef}
-        use:adjustForTopPosition
-        data-event-picker-dropdown={_uid}
-        id={_uid}
-        class="fixed z-[9999] bg-lf-card border border-lf-raised rounded-lg shadow-xl shadow-lf-shadow overflow-hidden"
-        style="top: {fixedTop}px; left: {fixedLeft}px; width: {fixedWidth}px; max-height: {dropdownMaxHeight};"
-        role="listbox"
-        data-testid="tx-form-event-picker-dropdown"
-    >
-        <!-- Slider header -->
-        <div class="flex items-center gap-2 px-3 py-2 border-b border-lf-subtle bg-lf-panel" data-testid="tx-form-event-slider">
-            <span class="text-[10px] text-lf-muted whitespace-nowrap font-mono">± {daysRange}d</span>
-            <input type="range" min="1" max={MAX_DAYS} value={daysRange} oninput={handleSlider} class="flex-1 h-1 accent-lf-checked cursor-pointer" />
-        </div>
-
-        <!-- Items list -->
-        <div class="overflow-y-auto" style="max-height: calc({dropdownMaxHeight} - 3rem);">
-            {#if loading}
-                <div class="px-3 py-4 text-center text-xs text-lf-muted">⏳ {$t('common.loading') || 'Loading...'}</div>
-            {:else if events.length === 0 && value == null}
-                <!-- No events + nothing selected: show "none" as only option + empty hint -->
-                <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover {highlightedIndex === 0 ? 'bg-lf-hover' : ''}" onclick={() => selectItem({type: 'none'})} role="option" aria-selected={value == null}>
-                    <div class="flex items-center gap-2 text-lf-muted">
-                        <span class="w-6 h-6 flex items-center justify-center rounded border border-dashed border-lf-subtle text-[10px]">∅</span>
-                        <span class="text-sm italic">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
-                        {#if value == null}<span class="ml-auto text-xs text-lf-link">✓</span>{/if}
-                    </div>
-                </button>
-                <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
-                    😶 {$t('common.noResults') || 'No events found in this range'}
+                <ChevronDown size={14} class="shrink-0 text-lf-muted transition-transform {isOpen ? 'rotate-180' : ''}" aria-hidden="true" />
+            </button>
+        {/snippet}
+        {#snippet children()}
+            <div id={_uid} class="flex min-h-0 flex-col" role="listbox">
+                <!-- Slider header -->
+                <div class="flex shrink-0 items-center gap-2 px-3 py-2 border-b border-lf-subtle bg-lf-panel" data-testid="tx-form-event-slider">
+                    <span class="text-[10px] text-lf-muted whitespace-nowrap font-mono">± {daysRange}d</span>
+                    <input type="range" min="1" max={MAX_DAYS} value={daysRange} oninput={handleSlider} class="flex-1 h-1 accent-lf-checked cursor-pointer" />
                 </div>
-            {:else}
-                {#each items as item, idx}
-                    {#if item.type === 'none'}
-                        <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={value == null}>
+
+                <!-- Items list -->
+                <div class="min-h-0 overflow-y-auto">
+                    {#if loading}
+                        <div class="px-3 py-4 text-center text-xs text-lf-muted">⏳ {$t('common.loading') || 'Loading...'}</div>
+                    {:else if events.length === 0 && value == null}
+                        <!-- No events + nothing selected: show "none" as only option + empty hint -->
+                        <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover {highlightedIndex === 0 ? 'bg-lf-hover' : ''}" onclick={() => selectItem({type: 'none'})} role="option" aria-selected={value == null}>
                             <div class="flex items-center gap-2 text-lf-muted">
                                 <span class="w-6 h-6 flex items-center justify-center rounded border border-dashed border-lf-subtle text-[10px]">∅</span>
                                 <span class="text-sm italic">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
                                 {#if value == null}<span class="ml-auto text-xs text-lf-link">✓</span>{/if}
                             </div>
                         </button>
+                        <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
+                            😶 {$t('common.noResults') || 'No events found in this range'}
+                        </div>
                     {:else}
-                        {@const ev = item.event}
-                        {@const cfg = getTypeConfig(ev.type)}
-                        {@const delta = computeDelta(ev.amount, ev.code)}
-                        {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount, {maxFrac: NO_DECIMAL_CAP}) : null}
-                        {@const isSelected = value === ev.id}
-                        <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {isSelected ? 'bg-lf-selected' : highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={isSelected}>
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="shrink-0 w-6 h-6 flex items-center justify-center {cfg.bg} rounded text-sm">{cfg.icon}</span>
-                                <div class="flex-1 min-w-0">
-                                    <div class="text-sm font-medium truncate">{shortDate(ev.date)} · {ev.notes || typeLabel(ev.type)}</div>
-                                </div>
-                                {#if fmtAmt}
-                                    <span class="text-xs font-mono text-lf-muted shrink-0">{fmtAmt} {ev.code}</span>
-                                {/if}
-                                {#if delta}
-                                    <span class="text-[10px] font-mono shrink-0 {delta.color}">Δ{delta.label}</span>
-                                {/if}
-                                {#if isSelected}<span class="text-xs text-lf-link shrink-0">✓</span>{/if}
-                            </div>
-                        </button>
+                        {#each items as item, idx}
+                            {#if item.type === 'none'}
+                                <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={value == null}>
+                                    <div class="flex items-center gap-2 text-lf-muted">
+                                        <span class="w-6 h-6 flex items-center justify-center rounded border border-dashed border-lf-subtle text-[10px]">∅</span>
+                                        <span class="text-sm italic">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
+                                        {#if value == null}<span class="ml-auto text-xs text-lf-link">✓</span>{/if}
+                                    </div>
+                                </button>
+                            {:else}
+                                {@const ev = item.event}
+                                {@const cfg = getTypeConfig(ev.type)}
+                                {@const delta = computeDelta(ev.amount, ev.code)}
+                                {@const fmtAmt = ev.amount && ev.amount !== '0' ? formatExactDecimal(ev.amount, {maxFrac: NO_DECIMAL_CAP}) : null}
+                                {@const isSelected = value === ev.id}
+                                <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover transition-colors {isSelected ? 'bg-lf-selected' : highlightedIndex === idx ? 'bg-lf-hover' : ''}" onclick={() => selectItem(item)} role="option" aria-selected={isSelected}>
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="shrink-0 w-6 h-6 flex items-center justify-center {cfg.bg} rounded text-sm">{cfg.icon}</span>
+                                        <div class="flex-1 min-w-0">
+                                            <div class="text-sm font-medium truncate">{formatDay(ev.date)} · {ev.notes || typeLabel(ev.type)}</div>
+                                        </div>
+                                        {#if fmtAmt}
+                                            <span class="text-xs font-mono text-lf-muted shrink-0">{fmtAmt} {ev.code}</span>
+                                        {/if}
+                                        {#if delta}
+                                            <span class="text-[10px] font-mono shrink-0 {delta.color}">Δ{delta.label}</span>
+                                        {/if}
+                                        {#if isSelected}<span class="text-xs text-lf-link shrink-0">✓</span>{/if}
+                                    </div>
+                                </button>
+                            {/if}
+                        {/each}
                     {/if}
-                {/each}
-            {/if}
-        </div>
-        {#if onCreateNew}
-            <!-- `spread` + `truncate` (85 BTN), as AssetPickerPanel's foot: the word sits left and cuts; the row's padding is on the wrapper. -->
-            <div class="border-t border-lf-subtle px-4 py-2.5">
-                <Button
-                    label={$t('transactions.form.eventPickerCreateNew') || '+ New event'}
-                    icon={Plus}
-                    variant="link"
-                    truncate
-                    spread
-                    class="w-full"
-                    onclick={() => {
-                        close();
-                        onCreateNew?.();
-                    }}
-                    data-testid="tx-form-event-create-new"
-                />
+                </div>
+                {#if onCreateNew}
+                    <!-- `spread` + `truncate` (85 BTN), as AssetPickerPanel's foot: the word sits left and cuts; the row's padding is on the wrapper. -->
+                    <div class="shrink-0 border-t border-lf-subtle px-4 py-2.5">
+                        <Button
+                            label={$t('transactions.form.eventPickerCreateNew') || '+ New event'}
+                            icon={Plus}
+                            variant="link"
+                            truncate
+                            spread
+                            class="w-full"
+                            onclick={() => {
+                                close();
+                                onCreateNew?.();
+                            }}
+                            data-testid="tx-form-event-create-new"
+                        />
+                    </div>
+                {/if}
             </div>
-        {/if}
-    </div>
-{/if}
+        {/snippet}
+    </SelectPopover>
+</div>

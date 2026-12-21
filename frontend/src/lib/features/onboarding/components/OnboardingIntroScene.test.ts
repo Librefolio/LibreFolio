@@ -232,11 +232,13 @@ describe('OnboardingIntroScene — reduced motion, locale, and teardown', () => 
         const view = await mount();
 
         expect(vi.getTimerCount()).toBeGreaterThan(0);
-        expect(media.addEventListener).toHaveBeenCalledWith('change', expect.any(Function));
+        // Svelte's `MediaQuery` passes a third argument (the listener options), and drops the listener in a microtask.
+        expect(media.addEventListener.mock.calls.map(([type]) => type)).toContain('change');
 
         view.unmount();
+        await Promise.resolve();
 
         expect(vi.getTimerCount()).toBe(0);
-        expect(media.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function));
+        expect(media.removeEventListener.mock.calls.map(([type, listener]) => [type, listener])).toContainEqual(['change', media.addEventListener.mock.calls[0]?.[1]]);
     });
 });

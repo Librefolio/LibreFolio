@@ -205,7 +205,8 @@
     },
     "days": "{days}d",
     "expand": "Expandir",
-    "collapse": "Contraer"
+    "collapse": "Contraer",
+    "addNoPoints": "Nada que medir: el gráfico necesita al menos dos puntos"
   },
   "signals": {
     "groups": {

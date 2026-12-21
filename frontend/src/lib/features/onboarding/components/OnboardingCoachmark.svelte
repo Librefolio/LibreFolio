@@ -1,6 +1,7 @@
 <script lang="ts">
     import {browser} from '$app/environment';
     import {untrack} from 'svelte';
+    import {prefersReducedMotion} from '$lib/utils/reducedMotion';
     import {ArrowLeft, ArrowRight, LogOut, MousePointer2} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
@@ -475,18 +476,18 @@
                 if (!scrollRoot && rect.top < safeTop) {
                     window.scrollBy({
                         top: rect.top - safeTop,
-                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                     });
                 } else if (outsideBounds) {
                     linkedAnchor.scrollIntoView({
                         block: 'nearest',
                         inline: 'nearest',
-                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                     });
                 } else if (obscuredByHeader) {
                     window.scrollBy({
                         top: rect.top - safeTop,
-                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                     });
                 }
             });

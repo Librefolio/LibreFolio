@@ -17,7 +17,7 @@
 <script lang="ts">
     import {Clock3} from 'lucide-svelte';
     import {t} from '$lib/i18n';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatMs} from '$lib/utils/core/formatCount';
 
     let {item, batch = null}: ToolExecutionMetricsProps = $props();
 
@@ -35,15 +35,8 @@
         {key: 'serialization_ms', label: 'tools.metrics.serialization', fallback: 'Output serialization'},
     ] as const satisfies readonly {key: keyof ToolItemMetrics; label: string; fallback: string}[];
 
-    const numberFormat = $derived(new Intl.NumberFormat(uiLocale()));
-
     function duration(value: number | null): string {
-        return value === null
-            ? $t('common.noData')
-            : $t('tools.metrics.milliseconds', {
-                  default: '{value} ms',
-                  values: {value: numberFormat.format(value)},
-              });
+        return value === null ? $t('common.noData') : formatMs($t, value);
     }
 </script>
 

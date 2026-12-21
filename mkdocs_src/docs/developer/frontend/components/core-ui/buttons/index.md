@@ -11,8 +11,9 @@ Every button in the app is the standard `Button`, in `lib/components/ui/button/`
 | `use:pressable` | `pressable.svelte.ts` | The behaviour alone: tap, long press, name, reason |
 | `button.css` | `button.css` | What utility classes cannot say: the finger target, no callout, the long-press outline, the spinner |
 
-Everything is exported from `$lib/components/ui/button` (`index.ts`), including the timing constants
-`LONG_PRESS_MS`, `MOVE_TOLERANCE_PX`, `HOVER_DELAY_MS` and `LONG_PRESS_CLICK_WINDOW_MS`.
+`$lib/components/ui/button` (`index.ts`) exports the components and `pressable`. Import the rest from its own file:
+`buttonClasses()` and the look's types from `buttonClasses.ts`; the timing constants `LONG_PRESS_MS`,
+`MOVE_TOLERANCE_PX`, `HOVER_DELAY_MS` and `LONG_PRESS_CLICK_WINDOW_MS` from `pressable.svelte.ts`.
 
 These pages are the long version, with examples, for a contributor. The short rules live in
 `.github/instructions/frontend.instructions.md` («Buttons» and «Help beside a text (R1–R5)»). The variants and the

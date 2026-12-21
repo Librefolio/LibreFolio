@@ -7,6 +7,8 @@
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {ArrowRight, ArrowUpCircle, BookOpen, ExternalLink} from 'lucide-svelte';
     import {getStringBadgeStyle} from '$lib/utils/colors';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -22,13 +24,9 @@
 
     let release = $derived(updateAvailable.release);
 
-    /** Updating guide, locale-prefixed like HelpMenu.mkdocsUrl, deep-linked to the
-     *  stable {#updating} anchor (added to all four locales' installation pages). */
-    function updatingGuideUrl(): string {
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        const prefix = lang !== 'en' ? `${lang}/` : '';
-        return `/mkdocs/${prefix}user/installation/#updating`;
-    }
+    /** Updating guide in the interface language, deep-linked to the stable {#updating}
+     *  anchor (added to all four locales' installation pages). */
+    let updatingGuideUrl = $derived(docsUrl('/mkdocs/user/installation/#updating', $currentLanguage));
 </script>
 
 <!-- A requested prompt opens from inside the changelog modal, which lives in the sidebar's
@@ -52,7 +50,7 @@
                 <span class="version-badge px-2.5 py-1 rounded-lg font-mono text-xs font-semibold" style={getStringBadgeStyle('latest-release')} data-testid="update-available-latest" data-version={release.version} data-tag={release.tag ?? ''}>{release.tag ?? `v${release.version}`}</span>
             </div>
             <div class="flex flex-col gap-1.5 text-sm">
-                <a href={updatingGuideUrl()} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-medium text-lf-link hover:underline" data-testid="update-available-guide">
+                <a href={updatingGuideUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 font-medium text-lf-link hover:underline" data-testid="update-available-guide">
                     <BookOpen size={15} />
                     {$_('updateCheck.guideLink')}
                 </a>

@@ -16,7 +16,7 @@
  *   cannot sign or stamp.
  *
  * Nothing comes from a third party: the Content-Security-Policy keeps `connect-src 'self'`. When our engine cannot be
- * reached, `pdfViewerAssets` throws, and the preview shows the browser's own viewer instead (FilePreviewModal.svelte):
+ * reached, `pdfViewerAssets` throws, and the preview shows the browser's own viewer instead (preview/PdfPreview.svelte):
  * the viewer's CDN defaults are never used.
  */
 

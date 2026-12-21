@@ -105,7 +105,6 @@ function stepProps(step4Rows: MergedTx[]): Record<string, unknown> {
         step4TotalCount: step4Rows.length,
         step4UnresolvedCount: 0,
         autoFixBrokerOpening: vi.fn(),
-        clearResolution: vi.fn(),
         confidenceBadgeClass: () => '',
         openAssetInspector: vi.fn(),
         openBrokerOpeningEditById: vi.fn(),

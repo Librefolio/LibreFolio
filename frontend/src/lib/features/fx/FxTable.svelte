@@ -132,11 +132,6 @@
         return val === null ? '—' : compactNumberHtml(val, true);
     }
 
-    function formatDeltaPct(val: number | null): string {
-        if (val === null) return '—';
-        return formatPercent(val);
-    }
-
     // Provider chain rendering — constants & helpers from $lib/utils/fxSync
 
     function providerChainHtml(row: FxRow): string {
@@ -207,7 +202,7 @@
                 header: () => `Δ ${deltaPeriodLabel('1D', $t)}`,
                 cell: (row) => {
                     const val = row.deltas?.['1D'] ?? null;
-                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => row.deltas?.['1D'] ?? null,
@@ -231,7 +226,7 @@
                 header: 'Δ %',
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatDeltaPct(d.pct)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatPercent(d.pct)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).pct,
@@ -244,7 +239,7 @@
                 header: () => `Δ ${deltaPeriodLabel(p.key, $t)}`,
                 cell: (row: FxRow) => {
                     const val = row.deltas?.[p.key] ?? null;
-                    return {type: 'html' as const, html: `<span class="font-mono ${marketDeltaClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html' as const, html: `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`};
                 },
                 type: 'number' as const,
                 getValue: (row: FxRow) => row.deltas?.[p.key] ?? null,

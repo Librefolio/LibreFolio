@@ -75,7 +75,17 @@ const SHARED_COMPARISON_SOURCE = [readFileSync(new URL('../comparisonLoader.svel
 const SHARED_VIEWS_SOURCE = readFileSync(new URL('../detailSignalViews.ts', import.meta.url), 'utf8');
 
 /** The asset detail page and its modules. */
-const ASSET_SOURCE = [readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'), SHARED_COMPARISON_SOURCE, SHARED_CARD_SOURCE, SHARED_VIEWS_SOURCE].join('\n');
+const ASSET_SOURCE = [
+    readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailChartLoad.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailRollingReturn.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailSignalViews.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/AssetDetailChartSection.svelte', import.meta.url), 'utf8'),
+    SHARED_COMPARISON_SOURCE,
+    SHARED_CARD_SOURCE,
+    SHARED_VIEWS_SOURCE,
+].join('\n');
 
 /** The FX pair page and its modules. */
 const FX_SOURCE = [
@@ -147,7 +157,7 @@ interface AllowedSite {
 const ALLOWED: readonly AllowedSite[] = [
     {
         page: 'asset',
-        snippet: 'const assetLabel = assetInfo?.display_name ?? `Asset #${data.assetId}`;',
+        snippet: 'const assetLabel = page.assetInfo()?.display_name ?? `Asset #${page.assetId()}`;',
         why: 'the console label of the signal diagnostics, built only inside isDebugEnabled(): a developer log, never shown to the user; out of the lot by the coordinator’s T-FB analysis (13/10)',
     },
 ];

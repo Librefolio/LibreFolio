@@ -12,7 +12,8 @@ Selects that pick one of the app's own things. All but `FxProviderSelect` wrap
 | [`BrokerSearchSelect`](#brokersearchselect) | a broker | the caller |
 | `SectorSearchSelect` | a sector (the sector `DistributionEditor`), `excludedSectors` hides those used | `sectorStore` |
 | `UserSearchSelect` | the user to share a broker with (`BrokerSharingPanel`) | the caller |
-| `AssetSelect` | an asset, in the guided import and **Merge assets**; elsewhere [`AssetPickerPanel`](asset-picker-panel.md#assetpickerpanel) | `assetStore` |
+
+An asset is picked with [`AssetPickerPanel`](asset-picker-panel.md#assetpickerpanel).
 
 ## 💰 CurrencySearchSelect {: #currencysearchselect }
 
