@@ -38,7 +38,7 @@
  * Registered in `front_component_unit` (`scripts/test_runner/_frontend_utility.py`, action `component-unit`), next to
  * `FxMissingRate.test.ts`.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {writable} from 'svelte/store';
 
 vi.mock('$app/navigation', () => ({goto: vi.fn()}));
@@ -52,6 +52,7 @@ import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/compo
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
 import type {RangeDelta} from '$lib/utils/rangeChange';
+import itCatalogue from '$lib/i18n/it.json';
 import FxTable, {type FxRow} from './FxTable.svelte';
 
 /**
@@ -175,5 +176,53 @@ describe('FxTable — the row menu (77 SEL-M)', () => {
         vi.spyOn(kebabEURUSD, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 24, 24));
         await fireEvent.click(kebabEURUSD);
         expect(within(await screen.findByTestId('context-menu')).getByTestId('context-menu-action-sync')).toBeInTheDocument();
+    });
+});
+
+/**
+ * FS-B9, option A in B (the developer, 21/12/2026): the FX table's Δ columns read as the asset table's — headed from the
+ * catalogues («Δ Abs» and «Δ %» were literals, the same in every language), 100 px wide and 92 at least (the French
+ * «+423,30 %» needs 92), a missing value last. The headers are read in Italian, whose «Δ Ass» is not the literal: the
+ * expected text comes from the Italian catalogue.
+ */
+describe('FxTable — Δ columns as the asset table has them (FS-B9)', () => {
+    /** The value behind a dotted key of a catalogue, if any. */
+    const leafOf = (catalogue: unknown, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);
+
+    /** The pair slugs of the table, in the order shown. */
+    const shownOrder = (): string[] => Array.from(document.querySelectorAll('tbody tr[data-row-id]'), (tr) => tr.getAttribute('data-row-id') ?? '');
+
+    it('the Δ Abs and Δ % columns are headed from the catalogues: «Δ Ass» and «Δ %» in Italian', async () => {
+        expect(leafOf(itCatalogue, 'measure.table.deltaAbs'), 'premise: the Italian catalogue heads the absolute Δ «Δ Ass»').toBe('Δ Ass');
+        await setupI18n('it');
+        onTestFinished(async () => {
+            await setupI18n('en');
+        });
+        await mountTable([EUR_USD]);
+
+        expect.soft(screen.getByTestId('dt-header-deltaAbs').textContent?.trim()).toBe('Δ Ass');
+        expect.soft(screen.getByTestId('dt-header-deltaPct').textContent?.trim()).toBe(leafOf(itCatalogue, 'measure.table.deltaPct'));
+    });
+
+    it('every Δ % column is 100 px wide, 92 at least: Δ 1D, Δ % and a period column', async () => {
+        render(FxTable, {data: [EUR_USD], loading: false, visiblePeriods: [{key: '3M', days: 91}]});
+        await waitFor(() => expect(document.querySelector('tbody tr[data-row-id="EUR-USD"]')).not.toBeNull());
+        const widthOf = (column: string) => {
+            const style = screen.getByTestId(`dt-header-${column}`).getAttribute('style') ?? '';
+            return {width: /(?:^|;\s*)width:\s*(\d+)px/.exec(style)?.[1], min: /min-width:\s*(\d+)px/.exec(style)?.[1]};
+        };
+        expect({delta_1D: widthOf('delta_1D'), deltaPct: widthOf('deltaPct'), delta_3M: widthOf('delta_3M')}).toEqual({
+            delta_1D: {width: '100', min: '92'},
+            deltaPct: {width: '100', min: '92'},
+            delta_3M: {width: '100', min: '92'},
+        });
+    });
+
+    it('guard: a missing Δ % sorts last both ways', async () => {
+        await mountTable([IDR_USD, LBP_USD, USD_VND]);
+        await fireEvent.click(screen.getByTestId('dt-sort-deltaPct'));
+        const first = shownOrder();
+        await fireEvent.click(screen.getByTestId('dt-sort-deltaPct'));
+        expect({first, second: shownOrder()}).toEqual({first: ['IDR-USD', 'USD-VND', 'LBP-USD'], second: ['USD-VND', 'IDR-USD', 'LBP-USD']});
     });
 });
