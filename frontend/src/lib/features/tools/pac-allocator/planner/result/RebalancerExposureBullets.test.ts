@@ -237,3 +237,17 @@ describe('the Rebalancer exposure bullets (F4a step 8)', () => {
         expect(afterColours().at(-1)).toBe(EDITED.dark.liquidity);
     });
 });
+
+describe('the Rebalancer exposure bullets, unmounted before their first drawing (FS-C6)', () => {
+    it('leave no live chart behind: a drawing queued before the unmount never lands', async () => {
+        const view = render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: RebalancerExposureBullets, childProps: {rows: bulletRows(G5, 'sector'), dimension: 'sector'}}});
+        flushSync();
+        view.unmount();
+        await tick();
+        await tick();
+        expect(
+            chartInstances.filter((chart) => !chart.isDisposed()),
+            'no live chart is left behind',
+        ).toHaveLength(0);
+    });
+});
