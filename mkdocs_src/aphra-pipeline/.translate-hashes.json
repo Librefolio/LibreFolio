@@ -2030,7 +2030,7 @@
     }
   },
   "user/assets/index.en.md": {
-    "md5": "d95adc3edd51cbbbf626869f87393ebd",
+    "md5": "a3bb8b55e34e0497b82acb11597922c0",
     "langs_done": [
       "es",
       "fr",
@@ -2050,7 +2050,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 357.0,
-        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
+        "stamped_at": "2026-12-21T18:19:24.825244+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -2063,7 +2063,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 362.1,
-        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
+        "stamped_at": "2026-12-21T18:19:24.825244+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -2076,7 +2076,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 312.0,
-        "stamped_at": "2026-12-16T11:14:42.483562+00:00",
+        "stamped_at": "2026-12-21T18:19:24.825244+00:00",
         "stamped_by": "translate-stamp"
       }
     }

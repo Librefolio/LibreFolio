@@ -1,6 +1,8 @@
 <!--
   FxTable — Table view for FX pairs list using DataTable.
-  Columns: Swap ⇄, Pair (flag+code), Rate, Δ Abs, Δ %, Provider(s), Manual-Only badge, Actions.
+  Columns: Swap ⇄, Pair (flag+code), Rate, Δ 1D, Δ Abs, Δ %, Δ multi-period, Provider(s), Manual-Only badge, Actions.
+  The Δ columns read as AssetTable's (FS-B9): headed from the catalogues, a missing value last, a percent column 100 px
+  wide (92 at least).
   Swap button uses fxCardInversionStore.
   Svelte 5 runes, dark mode.
   Used by: /fx list page (table/list view)
@@ -122,14 +124,10 @@
         return isCardInverted(row.slug) ? deltas.inverse : deltas.direct;
     }
 
-    /** DF-8h-3: a table's number, compact (2 decimals, or 2 significant digits under 1), its whole value to copy. */
-    function compactNumberHtml(value: number, showSign = false): string {
-        const text = floatDecimalText(value);
+    /** DF-8h-3: a table's number, compact (2 decimals, or 2 significant digits under 1), its whole value to copy; «—» for none. */
+    function compactNumberHtml(value: number | null, showSign = false): string {
+        const text = value === null ? null : floatDecimalText(value);
         return text === null ? '—' : formatCompactNumberHtml(text, {showSign});
-    }
-
-    function formatDelta(val: number | null): string {
-        return val === null ? '—' : compactNumberHtml(val, true);
     }
 
     // Provider chain rendering — constants & helpers from $lib/utils/fxSync
@@ -206,15 +204,16 @@
                 },
                 type: 'number',
                 getValue: (row) => row.deltas?.['1D'] ?? null,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             },
             {
                 id: 'deltaAbs',
-                header: 'Δ Abs',
+                header: () => $t('measure.table.deltaAbs'),
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.abs)}">${formatDelta(d.abs)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.abs)}">${compactNumberHtml(d.abs, true)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).abs,
@@ -223,15 +222,16 @@
             },
             {
                 id: 'deltaPct',
-                header: 'Δ %',
+                header: () => $t('measure.table.deltaPct'),
                 cell: (row) => {
                     const d = getDelta(row);
                     return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatPercent(d.pct)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).pct,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             },
             // Dynamic delta period columns
             ...visiblePeriods.map((p) => ({
@@ -243,8 +243,9 @@
                 },
                 type: 'number' as const,
                 getValue: (row: FxRow) => row.deltas?.[p.key] ?? null,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             })),
             {
                 id: 'providers',
