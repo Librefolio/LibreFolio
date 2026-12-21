@@ -22,6 +22,8 @@ vi.mock('$lib/api', () => {
     const programmed: Record<string, ReturnType<typeof vi.fn>> = {
         list_assets_api_v1_assets_query_get: boundary.assets,
         list_asset_signal_catalog_api_v1_assets_prices_signals_get: vi.fn(async () => ({items: []})),
+        // The sync window reads it when it opens.
+        list_enrichers_api_v1_assets_enrichers_get: vi.fn(async () => ({enrichers: []})),
     };
     const zodiosApi = new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {get: (_target, alias: string) => (programmed[alias] ??= vi.fn(async () => ({items: [], results: []})))});
     return {zodiosApi, ApiError: class ApiError extends Error {}, axiosInstance: {post: vi.fn(async () => ({data: {results: []}})), get: vi.fn(async () => ({data: {}}))}};
@@ -197,5 +199,21 @@ describe('asset list: the type filter', () => {
         await fireEvent.click(trigger());
         expect(screen.queryByRole('listbox')).toBeNull();
         expect(screen.queryByTestId('assets-type-filter-option-STOCK')).toBeNull();
+    });
+});
+
+/**
+ * «Sync all» of the toolbar. It is drawn inside the toolbar's `actions` snippet, where a page name `actions` is the snippet
+ * itself: what the button calls must not go by that name.
+ */
+describe('asset list: the toolbar’s «Sync all»', () => {
+    it('opens the sync window of the listed assets', async () => {
+        boundary.assets.mockResolvedValue(ASSETS.map((entry) => ({...entry, provider_code: 'mock'})));
+        await mount();
+        expect(screen.queryByTestId('asset-sync-modal')).toBeNull();
+
+        await fireEvent.click(screen.getByTestId('assets-sync-all-button'));
+
+        expect(await screen.findByTestId('asset-sync-modal')).toBeInTheDocument();
     });
 });

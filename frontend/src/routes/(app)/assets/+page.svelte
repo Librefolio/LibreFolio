@@ -750,7 +750,8 @@
     // =========================================================================
 
     // What the page does to its assets (add, edit, sync, reload, merge, delete, bulk edit), and the windows these open.
-    const actions = createAssetListActions({
+    // Not `actions`: inside the toolbar's `{#snippet actions}` that name is the snippet itself.
+    const listActions = createAssetListActions({
         assets: () => assets,
         removeAssets: (ids) => {
             assets = assets.filter((a) => !ids.includes(a.id));
@@ -766,7 +767,7 @@
         t: () => $t,
     });
     onDestroy(() => {
-        actions.dispose();
+        listActions.dispose();
         clearTimeout(widthReloadTimer);
     });
 
@@ -875,7 +876,7 @@
      * whether what it is looking at is final.
      */
     // The cards' rolling returns are a load wave too (Y-40): `data-busy` holds until they are in.
-    let busy = $derived(loading || actions.assetEditLoading || period.loading || period.riskColumnsState === 'loading' || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
+    let busy = $derived(loading || listActions.assetEditLoading || period.loading || period.riskColumnsState === 'loading' || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
 </script>
 
 <div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-live-updates={live.state} data-risk-columns={period.riskColumnsState} data-testid="assets-page">
@@ -905,7 +906,7 @@
                 <DataTableToolbar
                     variant="floating"
                     selectedCount={selectedAssetRows.length}
-                    bulkActions={actions.toolbarActions}
+                    bulkActions={listActions.toolbarActions}
                     onClearSelection={() => {
                         clearAllTableSelections();
                     }}
@@ -936,7 +937,7 @@
                 </div>
             {/if}
             <ViewModeToggle bind:mode={viewMode} storageKey="assetsViewMode" />
-            <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={addButtonEl} data-testid="assets-add-button" onclick={actions.handleAddAsset} />
+            <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={addButtonEl} data-testid="assets-add-button" onclick={listActions.handleAddAsset} />
             <DocsLink path="user/assets/" label={$t('assets.docsHelp.list')} icon="book" size={16} testId="assets-docs" />
         </div>
     </div>
@@ -1127,7 +1128,7 @@
                     data-testid="assets-sync-all-button"
                     onclick={(event) => {
                         event.stopPropagation();
-                        actions.handleSyncAllAssets();
+                        listActions.handleSyncAllAssets();
                     }}
                 />
                 <Button
@@ -1211,7 +1212,7 @@
             {#if assets.length === 0}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('assets.empty.noAssets')}</h3>
                 <p class="text-lf-muted mb-4">{$t('assets.empty.noAssetsDesc')}</p>
-                <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={emptyAddButtonEl} onclick={actions.handleAddAsset} />
+                <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={emptyAddButtonEl} onclick={listActions.handleAddAsset} />
             {:else}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('common.noMatchesTitle')}</h3>
                 <p class="text-lf-muted">{$t('assets.empty.noMatchesDesc')}</p>
@@ -1260,11 +1261,11 @@
                                     resolution={asset.resolution}
                                     onplotwidth={handlePlotWidth}
                                     loading={asset.loadingPrices}
-                                    syncing={actions.syncingAssetIds.has(asset.id)}
-                                    onsync={actions.handleSyncAsset}
-                                    onrefresh={actions.handleRefreshAsset}
-                                    ondelete={actions.handleDeleteAsset}
-                                    onmerge={actions.handleMergeAsset}
+                                    syncing={listActions.syncingAssetIds.has(asset.id)}
+                                    onsync={listActions.handleSyncAsset}
+                                    onrefresh={listActions.handleRefreshAsset}
+                                    ondelete={listActions.handleDeleteAsset}
+                                    onmerge={listActions.handleMergeAsset}
                                     onsettings={handleCardSettings}
                                 />
                             {/each}
@@ -1300,11 +1301,11 @@
                             dateEnd={urlDateEnd}
                             storageKey="assetsTable-{panel.id}"
                             browseSegment={panel.id}
-                            onedit={actions.handleEditAsset}
-                            onsync={actions.handleSyncAsset}
-                            onrefresh={actions.handleRefreshAsset}
-                            ondelete={actions.handleDeleteAsset}
-                            onmerge={actions.handleMergeAsset}
+                            onedit={listActions.handleEditAsset}
+                            onsync={listActions.handleSyncAsset}
+                            onrefresh={listActions.handleRefreshAsset}
+                            ondelete={listActions.handleDeleteAsset}
+                            onmerge={listActions.handleMergeAsset}
                             onColumnResize={(colId, w) => mirrorColumnResize(panel.id, colId, w)}
                             {clearSelectionToken}
                             onselectionchange={(rows) => {
@@ -1345,4 +1346,4 @@
 />
 
 <!-- The windows of the actions: delete, sync, create and edit, merge, bulk edit -->
-<AssetListDialogs {actions} dateStart={syncDateStart} {dateEnd} />
+<AssetListDialogs actions={listActions} dateStart={syncDateStart} {dateEnd} />
