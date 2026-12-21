@@ -105,9 +105,9 @@ sequenceDiagram
     end
 ```
 
-- **The dry run is a gate.** `saveEdit()` asks it first through `loadCurrencyChangeImpact()` (`currencyImpact.ts`)
-  whenever the form's currency differs from the stored one. When it fails the save fails and nothing is sent, because
-  the PATCH deletes without any other check.
+- **The dry run is a gate.** `saveEdit()` saves through `updateAsset()` (`assetModalSave.ts`), which asks it first
+  through `loadCurrencyChangeImpact()` (`currencyImpact.ts`) whenever the form's currency differs from the stored one.
+  When it fails the save fails and nothing is sent, because the PATCH deletes without any other check.
 - **Whether to ask.** `hasSomethingToLose()` decides: prices, events or linked transactions above zero. The kept
   splits alone are information, not a loss, and the PATCH then goes on its own.
 - **The confirmation** (`AssetCurrencyChangeModal.svelte`, props `impact`, `patchPayload`, `providerAssigned`) lists
