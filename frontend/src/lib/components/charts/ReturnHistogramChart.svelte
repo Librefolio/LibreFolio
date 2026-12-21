@@ -4,26 +4,22 @@
      *
      * The decisions (the real bar edges on an axis of returns, the colour of each bar, the cut line, the hit area that gives an
      * empty bin its tooltip) are in `returnHistogramChartHelpers.ts`, pure and unit-tested; this file is the drawing and its life
-     * cycle, copied from `ScatterChart`: the instance is made once and disposed with the element, redrawn when the option, the
-     * language or the colours change, and publishes `data-chart-ready` (`attachChartReady`) because a canvas says nothing to a test.
+     * cycle, through the shared host (`createEChartHost`): the instance is made once and disposed with the element, redrawn when the
+     * option, the language or the colours change, and publishes `data-chart-ready` because a canvas says nothing to a test.
      *
      * The component takes no i18n and no figure rule of its own: the axis, the cut's label and every line of the tooltip come in
      * already written, by the caller that owns the catalogue and the share rule.
      */
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
+    import {tick} from 'svelte';
 
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {renderInlineMathText} from '$lib/utils/inlineMath';
 
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts} from './echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
-    import {buildTooltipTheme, scheduleFirstRenderStabilityFix} from './echartsTooltipHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
+    import {buildTooltipTheme} from './echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import {buildReturnHistogramOption, histogramTooltipPosition, SLIDER_ROOM_PX, type HistogramBin} from './returnHistogramChartHelpers';
 
     interface Props {
@@ -43,33 +39,19 @@
     let {bins, cut, formatAxis, cutLabel, tooltipLines, height = '140px', testId = 'risk-l1-histogram-chart'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let touchPan: DataZoomTouchPanHandle | null = null;
-    let dark = $state(false);
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
-
-    /** Bumped by the Designer Lab's colour edits: the option is rebuilt and its roles read again. */
-    let chartColorsRevision = $state(0);
-    let built = $derived.by(() => {
-        void chartColorsRevision;
-        return buildReturnHistogramOption({bins, cut, dark, scope: container ?? null, formatAxis, cutLabel});
+    const host = createEChartHost({
+        name: () => testId,
+        setup: (chart, element) => {
+            // Two fingers move the window on a touch screen; one is left to the page's own scroll (D3, as on the other charts).
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            return () => touchPan.dispose();
+        },
     });
 
-    onMount(() => {
-        dark = isDarkTheme();
-        const darkObserver = onThemeClassChange(() => {
-            dark = isDarkTheme();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-        });
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            touchPan?.dispose();
-            chart?.dispose();
-        };
+    /** Rebuilt on a theme switch and on the Designer Lab's colour edits: its roles are read again. */
+    let built = $derived.by(() => {
+        void host.colorsRevision;
+        return buildReturnHistogramOption({bins, cut, dark: host.dark, scope: container ?? null, formatAxis, cutLabel});
     });
 
     $effect(() => {
@@ -79,28 +61,16 @@
         void tick().then(() => {
             // Going empty removes the canvas host and would leave the instance bound to a detached node.
             if (built.isEmpty || !container) {
-                touchPan?.dispose();
-                touchPan = null;
-                chart?.dispose();
-                chart = null;
+                host.dispose();
                 return;
             }
-            render();
+            const element = container;
+            host.draw(element, (chart) => draw(chart, element));
         });
     });
 
-    function render(): void {
-        if (!container) return;
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, testId);
-            scheduleFirstRenderStabilityFix(chart, container);
-            // Two fingers move the window on a touch screen; one is left to the page's own scroll (D3, as on the other charts).
-            touchPan = attachDataZoomTouchPan(chart, container);
-        }
-        resizeWatcher.observe(container);
-
-        const box = buildTooltipTheme(dark, container);
+    function draw(chart: ECharts, element: HTMLDivElement): void {
+        const box = buildTooltipTheme(host.dark, element);
         chart.setOption(
             {
                 ...CHART_ANIMATION_CONFIG,

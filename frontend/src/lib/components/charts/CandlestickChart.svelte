@@ -20,11 +20,10 @@
 <script lang="ts">
     import {describeTooltipPeriod} from './priceChartTooltip';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import {tick} from 'svelte';
+    import type {EChartsOption} from 'echarts';
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts} from './echarts';
     import {_ as t} from '$lib/i18n';
     import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import type {LineDataPoint} from './LineChart.svelte';
@@ -32,8 +31,8 @@
     import {toRgba} from '$lib/theme/colorAlpha';
     import {signalLabelToHtml} from '$lib/components/charts/signalLabel';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
-    import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
+    import {tooltipPositionSide} from './echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import {downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
     import {getBucketInfo} from './priceChartHelpers';
     import {buildCandleSeriesData, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue} from './candlestickChartHelpers';
@@ -45,7 +44,6 @@
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {CHART_TOOLTIP_COLORS, chartNeutrals} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     // =========================================================================
     // Props
@@ -137,7 +135,6 @@
     // =========================================================================
 
     let chartContainer: HTMLDivElement;
-    let chartInstance: echarts.ECharts | null = null;
     /**
      * The last resolved measure hover: `blocked` over a day `onMeasureHover` refuses, `free`
      * elsewhere, null out of measure mode. It picks the cursor, and the container publishes it.
@@ -148,16 +145,114 @@
     $effect(() => {
         if (!measureMode) measureHover = null;
     });
-    let resizeObserver: ResizeObserver | null = null;
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
     let chartOptionSet = false;
-    let needsInitialLayoutStabilityPass = false;
     let lastRenderedResolution: ChartResolution | null = null;
     let lastRenderedDates: string[] = [];
     let responsiveXAxisCompact = false;
     /** The last zoom window, and the timer that, once the gesture settles, re-spaces the x labels on it (47-1) and re-aims the arrow markers (Y-8). Plain variables: the teardown reads them. */
     let lastZoomEvent: unknown = null;
     let zoomLabelTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const host = createEChartHost({
+        name: 'candlestick',
+        setup: (chart, element) => {
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            // A zoom changes the pixel aspect: the x labels are re-spaced on the window, and the arrow markers re-aimed, once the
+            // gesture settles, never on each tick (47-1, Y-8)
+            chart.on('dataZoom', (event: unknown) => {
+                scheduleZoomedAxisLabels(event);
+            });
+
+            // Measure mode: click handler
+            chart.getZr().on('click', (params: any) => {
+                if (!measureMode || !onMeasureClick) return;
+                const pointInPixel = [params.offsetX, params.offsetY];
+                if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                    const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                    if (pointInGrid) {
+                        const dateIdx = Math.round(pointInGrid[0]);
+                        if (dateIdx >= 0 && dateIdx < data.length) {
+                            const d = data[dateIdx];
+                            const closeVal = d.close ?? d.value;
+                            onMeasureClick(d.date, closeVal);
+                        }
+                    }
+                }
+            });
+
+            // Measure mode: hover handler
+            let hoverRaf = false;
+            chart.getZr().on('mousemove', (params: any) => {
+                if (!measureMode || !onMeasureHover) return;
+                // zrender puts its own default cursor back on every move, before its listeners: in
+                // measure mode the chart sets its own at once — not-allowed while the last hover was refused.
+                chart.getZr().setCursorStyle(measureHover === 'blocked' ? 'not-allowed' : 'crosshair');
+                if (hoverRaf) return;
+                hoverRaf = true;
+                requestAnimationFrame(() => {
+                    hoverRaf = false;
+                    if (chart.isDisposed() || !measureMode || !onMeasureHover) return;
+                    let blocked = false;
+                    const pointInPixel = [params.offsetX, params.offsetY];
+                    if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                        const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                        if (pointInGrid) {
+                            const dateIdx = Math.round(pointInGrid[0]);
+                            if (dateIdx >= 0 && dateIdx < data.length) {
+                                const d = data[dateIdx];
+                                const closeVal = d.close ?? d.value;
+                                blocked = onMeasureHover(d.date, closeVal) === true;
+                            }
+                        }
+                    }
+                    measureHover = blocked ? 'blocked' : 'free';
+                    chart.getZr().setCursorStyle(blocked ? 'not-allowed' : 'crosshair');
+                });
+            });
+
+            // Double-click handler — scrolls editor to clicked date (works on both price and volume grids)
+            chart.getZr().on('dblclick', (params: any) => {
+                if (!onDblClick) return;
+                const pointInPixel = [params.offsetX, params.offsetY];
+                // Check price grid first, then volume grid
+                for (const gi of [0, 1]) {
+                    if (chart.containPixel({gridIndex: gi}, pointInPixel)) {
+                        const pointInGrid = chart.convertFromPixel({gridIndex: gi}, pointInPixel);
+                        if (pointInGrid) {
+                            const dateIdx = Math.round(pointInGrid[0]);
+                            if (dateIdx >= 0 && dateIdx < data.length) {
+                                const d = data[dateIdx];
+                                onDblClick(d.date, d.close ?? d.value);
+                            }
+                        }
+                        break;
+                    }
+                }
+            });
+
+            return () => {
+                touchPan.dispose();
+                chartOptionSet = false;
+                lastRenderedResolution = null;
+                lastRenderedDates = [];
+                zoomLabelTimer = clearTimer(zoomLabelTimer);
+                lastZoomEvent = null;
+            };
+        },
+        onResize: (chart) => resizeChart(chart),
+        // Not drawn yet (no size at the first attempt: a modal opening, a tab not shown): the first size draws it.
+        onResizeBeforeChart: () => {
+            if (chartContainer && data.length > 0) renderChart();
+        },
+        afterStabilityResize: updateArrowRotations,
+        // Dark-mode class changes on <html>, and the Designer Lab's colour edits (C4)
+        onThemeChange: redraw,
+        onColorsChange: redraw,
+    });
+
+    function redraw() {
+        if (chartContainer && data.length > 0) renderChart();
+    }
 
     /** How many of the drawn categories the last zoom left visible; undefined before any zoom. */
     function zoomedCategoryCount(): number | undefined {
@@ -171,12 +266,13 @@
             zoomLabelTimer = null;
             applyZoomedAxisLabels();
             // Once per gesture, never per tick: it reads getOption(), a deep copy of the whole option, and writes every series back (Y-8).
-            if (chartInstance) updateArrowRotations(chartInstance);
+            if (host.chart) updateArrowRotations(host.chart);
         }, ZOOM_LABEL_SETTLE_MS);
     }
 
     /** Re-space the category labels on the zoomed window: the step is computed on all the points otherwise (47-1). */
     function applyZoomedAxisLabels() {
+        const chartInstance = host.chart;
         if (!chartInstance || !chartContainer || lastRenderedDates.length === 0) return;
         const visibleCount = zoomedCategoryCount();
         if (visibleCount === undefined) return;
@@ -186,20 +282,6 @@
     // =========================================================================
     // Lifecycle
     // =========================================================================
-
-    onMount(() => {
-        // Watch for dark-mode class changes on <html>, and for the Designer Lab's colour edits (C4)
-        const redraw = () => {
-            if (chartContainer && data.length > 0) renderChart();
-        };
-        const observer = onThemeClassChange(redraw);
-        const chartColors = onChartColorsChange(redraw);
-        return () => {
-            observer.disconnect();
-            chartColors.disconnect();
-            cleanup();
-        };
-    });
 
     $effect(() => {
         if (chartContainer && data) {
@@ -217,25 +299,8 @@
         }
     });
 
-    function cleanup() {
-        resizeObserver?.disconnect();
-        resizeObserver = null;
-        chartOptionSet = false;
-        lastRenderedResolution = null;
-        lastRenderedDates = [];
-        zoomLabelTimer = clearTimer(zoomLabelTimer);
-        lastZoomEvent = null;
-        dataZoomTouchPanHandle?.dispose();
-        dataZoomTouchPanHandle = null;
-        if (chartContainer) {
-            delete (chartContainer as unknown as Record<string, unknown>).__lfChart;
-        }
-        chartInstance?.dispose();
-        chartInstance = null;
-    }
-
     function buildTooltipHeader(date: string, bucketInfo?: {bucketStart: string; bucketEnd: string}): string {
-        const heading = chartNeutrals(isDarkProp ?? isDarkTheme(), chartContainer).tooltip.candlestickBox.heading;
+        const heading = chartNeutrals(isDarkProp ?? host.dark, chartContainer).tooltip.candlestickBox.heading;
         const {span, title, note} = describeTooltipPeriod(date, resolution, $t, bucketInfo);
         const headline = `<div ${span} style="font-size:12px;font-weight:600;margin-bottom:2px;color:${heading}">${title}</div>`;
         return headline + (note === null ? '' : `<div style="font-size:11px;margin-bottom:3px;opacity:0.8">${escapeHtml(note)}</div>`);
@@ -245,127 +310,48 @@
     // Chart Rendering
     // =========================================================================
 
-    function renderChart() {
-        if (!chartContainer || data.length === 0) return;
-
-        if (!resizeObserver) {
-            resizeObserver = new ResizeObserver(() => {
-                if (chartOptionSet) {
-                    try {
-                        chartInstance?.resize();
-                        if (chartInstance && lastRenderedDates.length > 0) {
-                            const policy = buildResponsiveXAxisPolicy({
-                                width: chartContainer.clientWidth,
-                                values: lastRenderedDates,
-                                locale: uiLocale(),
-                                axisType: 'category',
-                                visibleCount: zoomedCategoryCount(),
-                            });
-                            const wasCompact = responsiveXAxisCompact;
-                            responsiveXAxisCompact = policy.compact;
-                            if (policy.axisLabel) {
-                                chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
-                            } else if (wasCompact) {
-                                renderChart();
-                            }
-                        }
-                        // Re-aimed once the resize settles, by the settle that re-spaces the labels, never on each callback: a re-aim
-                        // deep-copies the whole option (Y-25)
-                        scheduleZoomedAxisLabels(lastZoomEvent);
-                    } catch (_) {
-                        /* ignore coord errors during resize */
-                    }
-                } else if (chartContainer && data.length > 0) {
+    /** The container changed size, the chart drawn: the x labels follow the new width (a compact axis redraws in full). */
+    function resizeChart(chart: ECharts) {
+        if (!chartOptionSet) return;
+        try {
+            chart.resize();
+            if (lastRenderedDates.length > 0) {
+                const policy = buildResponsiveXAxisPolicy({
+                    width: chartContainer.clientWidth,
+                    values: lastRenderedDates,
+                    locale: uiLocale(),
+                    axisType: 'category',
+                    visibleCount: zoomedCategoryCount(),
+                });
+                const wasCompact = responsiveXAxisCompact;
+                responsiveXAxisCompact = policy.compact;
+                if (policy.axisLabel) {
+                    chart.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+                } else if (wasCompact) {
                     renderChart();
                 }
-            });
-            resizeObserver.observe(chartContainer);
+            }
+            // Re-aimed once the resize settles, by the settle that re-spaces the labels, never on each callback: a re-aim
+            // deep-copies the whole option (Y-25)
+            scheduleZoomedAxisLabels(lastZoomEvent);
+        } catch (_) {
+            /* ignore coord errors during resize */
         }
+    }
+
+    function renderChart() {
+        if (!chartContainer || data.length === 0) return;
+        host.watch(chartContainer);
 
         const rect = chartContainer.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
-            attachChartReady(chartInstance, chartContainer, 'candlestick');
-            needsInitialLayoutStabilityPass = true;
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
-            // A zoom changes the pixel aspect: the x labels are re-spaced on the window, and the arrow markers re-aimed, once the
-            // gesture settles, never on each tick (47-1, Y-8)
-            chartInstance.on('dataZoom', (event: unknown) => {
-                scheduleZoomedAxisLabels(event);
-            });
+        const element = chartContainer;
+        host.draw(element, (chart) => drawCandles(chart, element, rect));
+    }
 
-            // Measure mode: click handler
-            chartInstance.getZr().on('click', (params: any) => {
-                if (!measureMode || !onMeasureClick || !chartInstance) return;
-                const pointInPixel = [params.offsetX, params.offsetY];
-                if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                    const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                    if (pointInGrid) {
-                        const dateIdx = Math.round(pointInGrid[0]);
-                        if (dateIdx >= 0 && dateIdx < data.length) {
-                            const d = data[dateIdx];
-                            const closeVal = d.close ?? d.value;
-                            onMeasureClick(d.date, closeVal);
-                        }
-                    }
-                }
-            });
-
-            // Measure mode: hover handler
-            let hoverRaf = false;
-            chartInstance.getZr().on('mousemove', (params: any) => {
-                if (!measureMode || !onMeasureHover || !chartInstance) return;
-                // zrender puts its own default cursor back on every move, before its listeners: in
-                // measure mode the chart sets its own at once — not-allowed while the last hover was refused.
-                chartInstance.getZr().setCursorStyle(measureHover === 'blocked' ? 'not-allowed' : 'crosshair');
-                if (hoverRaf) return;
-                hoverRaf = true;
-                requestAnimationFrame(() => {
-                    hoverRaf = false;
-                    if (!chartInstance || !measureMode || !onMeasureHover) return;
-                    let blocked = false;
-                    const pointInPixel = [params.offsetX, params.offsetY];
-                    if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                        const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                        if (pointInGrid) {
-                            const dateIdx = Math.round(pointInGrid[0]);
-                            if (dateIdx >= 0 && dateIdx < data.length) {
-                                const d = data[dateIdx];
-                                const closeVal = d.close ?? d.value;
-                                blocked = onMeasureHover(d.date, closeVal) === true;
-                            }
-                        }
-                    }
-                    measureHover = blocked ? 'blocked' : 'free';
-                    chartInstance.getZr().setCursorStyle(blocked ? 'not-allowed' : 'crosshair');
-                });
-            });
-
-            // Double-click handler — scrolls editor to clicked date (works on both price and volume grids)
-            chartInstance.getZr().on('dblclick', (params: any) => {
-                if (!onDblClick || !chartInstance) return;
-                const pointInPixel = [params.offsetX, params.offsetY];
-                // Check price grid first, then volume grid
-                for (const gi of [0, 1]) {
-                    if (chartInstance.containPixel({gridIndex: gi}, pointInPixel)) {
-                        const pointInGrid = chartInstance.convertFromPixel({gridIndex: gi}, pointInPixel);
-                        if (pointInGrid) {
-                            const dateIdx = Math.round(pointInGrid[0]);
-                            if (dateIdx >= 0 && dateIdx < data.length) {
-                                const d = data[dateIdx];
-                                onDblClick(d.date, d.close ?? d.value);
-                            }
-                        }
-                        break;
-                    }
-                }
-            });
-        }
-
-        const dark = isDarkProp ?? isDarkTheme();
+    function drawCandles(chartInstance: ECharts, chartContainer: HTMLDivElement, rect: DOMRect) {
+        const dark = isDarkProp ?? host.dark;
         const neutrals = chartNeutrals(dark, chartContainer);
 
         const greenColor = dark ? COLORS.greenDark : COLORS.greenLight;
@@ -599,7 +585,7 @@
             return html;
         };
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             animation: false,
             grid: grids,
             dataZoom: buildDataZoom(actualShowVolume ? [0, 1] : [0]),
@@ -638,10 +624,6 @@
             });
         }
         updateArrowRotations(chartInstance);
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer, updateArrowRotations);
-        }
     }
 </script>
 

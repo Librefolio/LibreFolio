@@ -17,6 +17,7 @@
  * quantity, a rate, a split ratio — which must never go through a float.
  */
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {formatDecimalForDisplay} from './formatDecimal';
 import {decimalDigitCounts, expandScientificNotation, roundToDecimalPlaces, roundToSignificantDigits} from './parseDecimalInput';
 
@@ -128,6 +129,36 @@ export function formatPrice(value: number | string | null | undefined, {signed =
     const {min, max} = priceFractionDigits(number, digits);
     const literal = number === 0 ? 0 : typeof value === 'string' ? (value.trim() as Intl.StringNumericLiteral) : number;
     return new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: max, signDisplay: signed ? 'exceptZero' : 'auto'}).format(literal);
+}
+
+// ─── the compact form of the language (FS-B9) ────────────────────────────────────────────────────────────────────────
+
+/** How `formatCompactNumber` writes a number. */
+export interface CompactNumberOptions {
+    /** At most this many decimals. Omitted: exact digits (D18), so two ticks of an axis never share a label. */
+    fractionDigits?: number;
+    /** A `+` before a positive value, never before zero. */
+    signed?: boolean;
+    /**
+     * Under privacy, the number hidden: the sign stays outside the mask, the compact suffix inside it (D8). Only for a
+     * number with no currency beside it: a line that writes a currency masks through `maskFormattedNumber` by name,
+     * which is what the gate `utils/privacy/moneyRenderSites.test.ts` recognises.
+     */
+    masked?: boolean;
+    /** The locale to write in. Defaults to the interface locale (`uiLocale()`). */
+    locale?: string | string[];
+}
+
+/**
+ * A number in the compact form of the interface language: «1.25K» in English, «2,5 Mln» in Italian, «1,5 k» in French.
+ * The one writer of a compact number (FS-B9): the chart axes (`valueAxisTicks.ts`), the volume of a candle, the labels
+ * of a bar, the slider of a range filter. The suffixes are the browser's (`Intl`, `notation: 'compact'`), so a language
+ * that does not abbreviate the thousands does not. A negative zero prints `0`.
+ */
+export function formatCompactNumber(value: number, {fractionDigits, signed = false, masked = false, locale = uiLocale()}: CompactNumberOptions = {}): string {
+    const digits: Intl.NumberFormatOptions = fractionDigits === undefined ? {maximumSignificantDigits: 15} : {maximumFractionDigits: fractionDigits};
+    const text = new Intl.NumberFormat(locale, {notation: 'compact', ...digits, signDisplay: signed ? 'exceptZero' : 'auto'}).format(value === 0 ? 0 : value);
+    return masked ? maskFormattedNumber(text) : text;
 }
 
 // ─── compact numbers of a table (DF-8, Q2) ───────────────────────────────────────────────────────────────────────────

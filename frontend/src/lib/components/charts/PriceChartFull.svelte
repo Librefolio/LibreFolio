@@ -8,11 +8,9 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import {tick} from 'svelte';
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts, EChartsOption} from './echarts';
     import {_ as t} from '$lib/i18n';
     import type {ChartType, ViewMode} from './ChartToolbar.svelte';
     import ChartToolbar from './ChartToolbar.svelte';
@@ -24,8 +22,8 @@
     import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import {buildMainSeries, COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {assignOverlaySignalAxes, buildPriceYAxis, buildSecondaryYAxes, buildOverlaySignalSeries, buildDataZoom, computeRightMargin, getChartColors} from './chartCoreHelpers';
-    import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
+    import {tooltipPositionSide} from './echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import type {SignalLabelInfo} from '$lib/components/charts/signalLabel';
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
@@ -53,7 +51,7 @@
     import {type CalendarReturnPointContext} from '$lib/components/charts/chartSignalContract';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
+    import {isDarkTheme} from '$lib/theme/themeMode';
     import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
 
@@ -232,7 +230,6 @@
     let chartType: ChartType = $state('line');
     let viewMode: ViewMode = $state('absolute');
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | null = null;
     /**
      * The last resolved measure hover: `blocked` over a day `onMeasureHover` refuses, `free`
      * elsewhere, null out of measure mode. It picks the cursor, and the container publishes it.
@@ -243,10 +240,7 @@
     $effect(() => {
         if (!measureMode) measureHover = null;
     });
-    let resizeObserver: ResizeObserver | null = null;
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
     let chartOptionSet = false;
-    let needsInitialLayoutStabilityPass = false;
     let resolution: ChartResolution = $state('daily');
     let logicalRange: LogicalVisibleRange | null = $state(null);
     let zoomDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -279,23 +273,222 @@
     // Lifecycle
     // =========================================================================
 
-    onMount(() => {
-        const redraw = () => {
-            if (chartContainer && data.length > 0) renderChart();
-        };
-        const observer = onThemeClassChange(redraw);
-        const chartColors = onChartColorsChange(redraw);
-        return () => {
-            observer.disconnect();
-            chartColors.disconnect();
-            if (zoomDebounceTimer) clearTimeout(zoomDebounceTimer);
-            resizeObserver?.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            chartInstance?.dispose();
-            chartInstance = null;
-        };
+    const host = createEChartHost({
+        name: 'price-full',
+        setup: (chart, element) => {
+            const touchPan = attachDataZoomTouchPan(chart, element);
+
+            // Global dblclick handler for edit mode — scrolls editor to clicked date
+            chart.getZr().on('dblclick', (params: any) => {
+                const pointInPixel = [params.offsetX, params.offsetY];
+                if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                    const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                    if (pointInGrid) {
+                        const activeLineData = getResolvedSeries(resolution).lineData;
+                        const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
+                        if (dateIdx !== null) {
+                            const point = activeLineData[dateIdx];
+                            // Check if this date has an event marker
+                            const hasEvent = eventMarkers.find((e) => e.date === point.date);
+                            if (hasEvent && onEventDblClick) {
+                                onEventDblClick(point.date, hasEvent.type);
+                            } else if (onDblClick) {
+                                onDblClick(point.date, point.value);
+                            }
+                            // Also handle edit mode point click (original behavior)
+                            if (editMode && onPointClick) {
+                                handlePointClick(point.date, point.value);
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Global click handler for measure mode — catches clicks anywhere on the chart area
+            chart.getZr().on('click', (params: any) => {
+                if (!measureMode || !onMeasureClick) return;
+                // Skip if already handled by touchEnd (prevents double-fire on mobile)
+                if (touchMeasureHandled) {
+                    touchMeasureHandled = false;
+                    return;
+                }
+                const pointInPixel = [params.offsetX, params.offsetY];
+                if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                    const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                    if (pointInGrid) {
+                        const activeLineData = getResolvedSeries(resolution).lineData;
+                        const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
+                        if (dateIdx !== null) {
+                            const point = activeLineData[dateIdx];
+                            handlePointClick(point.date, point.value);
+                        }
+                    }
+                }
+            });
+
+            // Mousemove for live measure preview (throttled via rAF)
+            let hoverRafPending = false;
+            chart.getZr().on('mousemove', (params: any) => {
+                if (!measureMode || !onMeasureHover) return;
+                // zrender puts its own default cursor back on every move, before its listeners: in
+                // measure mode the chart sets its own at once — not-allowed while the last hover was refused.
+                chart.getZr().setCursorStyle(measureHover === 'blocked' ? 'not-allowed' : 'crosshair');
+                if (hoverRafPending) return;
+                hoverRafPending = true;
+                requestAnimationFrame(() => {
+                    hoverRafPending = false;
+                    if (chart.isDisposed() || !measureMode || !onMeasureHover) return;
+                    let blocked = false;
+                    const pointInPixel = [params.offsetX, params.offsetY];
+                    if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                        const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                        if (pointInGrid) {
+                            const activeLineData = getResolvedSeries(resolution).lineData;
+                            const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
+                            if (dateIdx !== null) {
+                                const point = activeLineData[dateIdx];
+                                // Convert back from % to absolute if needed
+                                const baseValue = data.length > 0 ? data[0].value : undefined;
+                                blocked = onMeasureHover(point.date, toAbsoluteValue(point.value, viewMode, baseValue)) === true;
+                            }
+                        }
+                    }
+                    measureHover = blocked ? 'blocked' : 'free';
+                    chart.getZr().setCursorStyle(blocked ? 'not-allowed' : 'crosshair');
+                });
+            });
+
+            // A zoom changes the pixel aspect, so the arrow markers must be re-aimed.
+            // NOTE: do NOT read chart.getOption() here — it deep-clones the entire
+            // chart option (documented ECharts behavior) and this handler fires on every
+            // single dataZoom tick during an interactive zoom/pan (up to ~60/sec), which
+            // caused severe stutter on charts with years of daily data. The logical-range
+            // read and updateArrowRotations() both call getOption(): they are deferred to the
+            // debounced body of scheduleResolutionRecompute(), so they only run once the
+            // gesture settles (Y-8).
+            chart.on('dataZoom', () => {
+                scheduleResolutionRecompute();
+            });
+
+            // Long-press handler for mobile (1s hold = double-click equivalent)
+            // + Tap detection for measure mode (short tap = click)
+            let longPressTimer: ReturnType<typeof setTimeout> | null = null;
+            let touchStartPos: {x: number; y: number} | null = null;
+            let touchStartTime = 0;
+            /** Guard: set by onTouchEnd to suppress the synthetic click event that follows */
+            let touchMeasureHandled = false;
+
+            function clearLongPress() {
+                longPressTimer = clearTimer(longPressTimer);
+                touchStartPos = null;
+            }
+
+            function onTouchStart(e: TouchEvent) {
+                if (e.touches.length !== 1) {
+                    clearLongPress();
+                    return;
+                }
+                const touch = e.touches[0];
+                touchStartPos = {x: touch.clientX, y: touch.clientY};
+                touchStartTime = Date.now();
+                longPressTimer = setTimeout(() => {
+                    if (chart.isDisposed() || !touchStartPos) return;
+                    const rect = element.getBoundingClientRect();
+                    const offsetX = touchStartPos.x - rect.left;
+                    const offsetY = touchStartPos.y - rect.top;
+                    const pointInPixel = [offsetX, offsetY];
+                    if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                        const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                        if (pointInGrid) {
+                            const activeLineData = getResolvedSeries(resolution).lineData;
+                            const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
+                            if (dateIdx !== null) {
+                                const point = activeLineData[dateIdx];
+                                navigator.vibrate?.(50);
+                                // Mirror dblclick behavior: event marker → onEventDblClick, else → onDblClick
+                                const hasEvent = eventMarkers.find((e) => e.date === point.date);
+                                if (hasEvent && onEventDblClick) {
+                                    onEventDblClick(point.date, hasEvent.type);
+                                } else if (onDblClick) {
+                                    onDblClick(point.date, point.value);
+                                }
+                                // Also handle edit mode point click (original behavior)
+                                if (editMode && onPointClick) {
+                                    handlePointClick(point.date, point.value);
+                                }
+                            }
+                        }
+                    }
+                    clearLongPress();
+                }, 800);
+            }
+
+            function onTouchMove(e: TouchEvent) {
+                if (!touchStartPos || !longPressTimer) return;
+                const touch = e.touches[0];
+                const dx = touch.clientX - touchStartPos.x;
+                const dy = touch.clientY - touchStartPos.y;
+                if (dx * dx + dy * dy > 100) clearLongPress(); // 10px threshold
+            }
+
+            function onTouchEnd() {
+                // Detect quick tap for measure mode (touchStartPos still alive = movement < 10px)
+                if (measureMode && onMeasureClick && touchStartPos && longPressTimer && Date.now() - touchStartTime < 400) {
+                    const pos = touchStartPos;
+                    if (!chart.isDisposed()) {
+                        const rect = element.getBoundingClientRect();
+                        const offsetX = pos.x - rect.left;
+                        const offsetY = pos.y - rect.top;
+                        const pointInPixel = [offsetX, offsetY];
+                        if (chart.containPixel({gridIndex: 0}, pointInPixel)) {
+                            const pointInGrid = chart.convertFromPixel({gridIndex: 0}, pointInPixel);
+                            if (pointInGrid) {
+                                const activeLineData = getResolvedSeries(resolution).lineData;
+                                const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
+                                if (dateIdx !== null) {
+                                    const point = activeLineData[dateIdx];
+                                    handlePointClick(point.date, point.value);
+                                    touchMeasureHandled = true; // suppress following synthetic click
+                                }
+                            }
+                        }
+                    }
+                }
+                clearLongPress();
+                // Hide ECharts tooltip after finger lift (fade out)
+                setTimeout(() => {
+                    if (!chart.isDisposed()) chart.dispatchAction({type: 'hideTip'});
+                }, 3000);
+            }
+
+            element.addEventListener('touchstart', onTouchStart, {passive: true});
+            element.addEventListener('touchmove', onTouchMove, {passive: true});
+            element.addEventListener('touchend', onTouchEnd);
+            element.addEventListener('touchcancel', onTouchEnd);
+
+            return () => {
+                clearLongPress();
+                element.removeEventListener('touchstart', onTouchStart);
+                element.removeEventListener('touchmove', onTouchMove);
+                element.removeEventListener('touchend', onTouchEnd);
+                element.removeEventListener('touchcancel', onTouchEnd);
+                touchPan.dispose();
+                clearZoomDebounce();
+                chartOptionSet = false;
+            };
+        },
+        onResize: (chart) => resizeChart(chart),
+        // Not drawn yet (no size at the first attempt: a modal opening, a tab not shown): the first size draws it.
+        onResizeBeforeChart: () => redraw(),
+        afterStabilityResize: updateArrowRotations,
+        // Dark-mode class changes on <html>, and the Designer Lab's colour edits (C4)
+        onThemeChange: () => redraw(),
+        onColorsChange: () => redraw(),
     });
+
+    function redraw() {
+        if (chartContainer && data.length > 0) renderChart();
+    }
 
     $effect(() => {
         const axisKey = axisData === data ? '' : `${axisData[0].date}|${axisData.length}`;
@@ -405,6 +598,7 @@
     });
 
     function getLogicalRangeFromChart(points: LineDataPoint[], currentResolution: ChartResolution): LogicalVisibleRange | null {
+        const chartInstance = host.chart;
         if (!chartInstance || points.length === 0) return null;
 
         try {
@@ -430,6 +624,7 @@
     function scheduleResolutionRecompute() {
         clearZoomDebounce();
         zoomDebounceTimer = setTimeout(() => {
+            const chartInstance = host.chart;
             if (!chartInstance || displayData.length === 0) return;
 
             // Read the settled zoom range ONCE here (not on every dataZoom tick) — this is
@@ -465,6 +660,7 @@
 
     /** Re-space the category labels on the zoomed window: the step is computed on all the points otherwise (47-1). */
     function applyZoomedAxisLabels() {
+        const chartInstance = host.chart;
         if (!chartInstance || !chartContainer || lastRenderedDates.length === 0) return;
         responsiveXAxisCompact = respaceCategoryLabels(chartInstance, {width: chartContainer.clientWidth, dates: lastRenderedDates, visibleCount: visibleCategoryCount()});
     }
@@ -473,267 +669,58 @@
     // Chart Rendering — Unified 2-grid layout
     // =========================================================================
 
-    function renderChart() {
-        if (!chartContainer || displayData.length === 0) return;
-
-        // If the DOM element changed (e.g. after switching chart type), dispose stale instance
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            chartInstance.dispose();
-            chartInstance = null;
-            resizeObserver?.disconnect();
-            resizeObserver = null;
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            chartOptionSet = false;
+    /** The container changed size, the chart drawn: the x labels follow the new width, and the resolution is re-checked. */
+    function resizeChart(chartInstance: ECharts) {
+        if (!chartOptionSet) {
+            redraw();
+            return;
         }
-
-        if (!resizeObserver) {
-            resizeObserver = new ResizeObserver(() => {
-                if (chartOptionSet) {
-                    try {
-                        chartInstance?.resize();
-                        if (chartInstance && lastRenderedDates.length > 0) {
-                            const policy = buildResponsiveXAxisPolicy({
-                                width: chartContainer?.clientWidth ?? 0,
-                                values: lastRenderedDates,
-                                locale: uiLocale(),
-                                axisType: 'category',
-                                visibleCount: visibleCategoryCount(),
-                            });
-                            const wasCompact = responsiveXAxisCompact;
-                            responsiveXAxisCompact = policy.compact;
-                            if (policy.axisLabel) {
-                                chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
-                            } else if (wasCompact) {
-                                renderChart();
-                            }
-                        }
-                        // The arrows are re-aimed by scheduleResolutionRecompute() below, once the resize settles, never on
-                        // each callback: a re-aim deep-copies the whole option (Y-25)
-                        // Bugfix: resizing the container (e.g. rotating a device, or
-                        // shrinking a browser window to a narrow/mobile width) changes
-                        // plotWidthPx, which can push the density past the weekly/monthly
-                        // threshold — but chartInstance.resize() only redraws the EXISTING
-                        // resolution's data at the new pixel size, it never re-evaluates
-                        // which resolution should be active. Without this, a chart loaded
-                        // at a wide viewport (daily/weekly) never re-checks whether a
-                        // narrower resize now needs a coarser resolution. Matches the same
-                        // resize -> resolution-recheck pairing already used in
-                        // GrowthChart.svelte/AllocationHistoryChart.svelte.
-                        scheduleResolutionRecompute();
-                    } catch (_) {}
-                } else if (chartContainer && data.length > 0) {
+        try {
+            chartInstance.resize();
+            if (lastRenderedDates.length > 0) {
+                const policy = buildResponsiveXAxisPolicy({
+                    width: chartContainer?.clientWidth ?? 0,
+                    values: lastRenderedDates,
+                    locale: uiLocale(),
+                    axisType: 'category',
+                    visibleCount: visibleCategoryCount(),
+                });
+                const wasCompact = responsiveXAxisCompact;
+                responsiveXAxisCompact = policy.compact;
+                if (policy.axisLabel) {
+                    chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+                } else if (wasCompact) {
                     renderChart();
                 }
-            });
-            resizeObserver.observe(chartContainer);
-        }
+            }
+            // The arrows are re-aimed by scheduleResolutionRecompute() below, once the resize settles, never on
+            // each callback: a re-aim deep-copies the whole option (Y-25)
+            // Bugfix: resizing the container (e.g. rotating a device, or
+            // shrinking a browser window to a narrow/mobile width) changes
+            // plotWidthPx, which can push the density past the weekly/monthly
+            // threshold — but chartInstance.resize() only redraws the EXISTING
+            // resolution's data at the new pixel size, it never re-evaluates
+            // which resolution should be active. Without this, a chart loaded
+            // at a wide viewport (daily/weekly) never re-checks whether a
+            // narrower resize now needs a coarser resolution. Matches the same
+            // resize -> resolution-recheck pairing already used in
+            // GrowthChart.svelte/AllocationHistoryChart.svelte.
+            scheduleResolutionRecompute();
+        } catch (_) {}
+    }
+
+    function renderChart() {
+        if (!chartContainer || displayData.length === 0) return;
+        host.watch(chartContainer);
 
         const rect = chartContainer.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            // Expose the instance for gallery/E2E tooling (deterministic tooltip control
-            // without simulating a pixel-perfect hover on a scatter marker).
-            (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
-            attachChartReady(chartInstance, chartContainer, 'price-full');
-            needsInitialLayoutStabilityPass = true;
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
+        const element = chartContainer;
+        host.draw(element, (chart) => drawPrice(chart, element, rect));
+    }
 
-            // Global dblclick handler for edit mode — scrolls editor to clicked date
-            chartInstance.getZr().on('dblclick', (params: any) => {
-                if (!chartInstance) return;
-                const pointInPixel = [params.offsetX, params.offsetY];
-                if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                    const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                    if (pointInGrid) {
-                        const activeLineData = getResolvedSeries(resolution).lineData;
-                        const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
-                        if (dateIdx !== null) {
-                            const point = activeLineData[dateIdx];
-                            // Check if this date has an event marker
-                            const hasEvent = eventMarkers.find((e) => e.date === point.date);
-                            if (hasEvent && onEventDblClick) {
-                                onEventDblClick(point.date, hasEvent.type);
-                            } else if (onDblClick) {
-                                onDblClick(point.date, point.value);
-                            }
-                            // Also handle edit mode point click (original behavior)
-                            if (editMode && onPointClick) {
-                                handlePointClick(point.date, point.value);
-                            }
-                        }
-                    }
-                }
-            });
-
-            // Global click handler for measure mode — catches clicks anywhere on the chart area
-            chartInstance.getZr().on('click', (params: any) => {
-                if (!measureMode || !onMeasureClick || !chartInstance) return;
-                // Skip if already handled by touchEnd (prevents double-fire on mobile)
-                if (touchMeasureHandled) {
-                    touchMeasureHandled = false;
-                    return;
-                }
-                const pointInPixel = [params.offsetX, params.offsetY];
-                if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                    const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                    if (pointInGrid) {
-                        const activeLineData = getResolvedSeries(resolution).lineData;
-                        const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
-                        if (dateIdx !== null) {
-                            const point = activeLineData[dateIdx];
-                            handlePointClick(point.date, point.value);
-                        }
-                    }
-                }
-            });
-
-            // Mousemove for live measure preview (throttled via rAF)
-            let hoverRafPending = false;
-            chartInstance.getZr().on('mousemove', (params: any) => {
-                if (!measureMode || !onMeasureHover || !chartInstance) return;
-                // zrender puts its own default cursor back on every move, before its listeners: in
-                // measure mode the chart sets its own at once — not-allowed while the last hover was refused.
-                chartInstance.getZr().setCursorStyle(measureHover === 'blocked' ? 'not-allowed' : 'crosshair');
-                if (hoverRafPending) return;
-                hoverRafPending = true;
-                requestAnimationFrame(() => {
-                    hoverRafPending = false;
-                    if (!chartInstance || !measureMode || !onMeasureHover) return;
-                    let blocked = false;
-                    const pointInPixel = [params.offsetX, params.offsetY];
-                    if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                        const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                        if (pointInGrid) {
-                            const activeLineData = getResolvedSeries(resolution).lineData;
-                            const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
-                            if (dateIdx !== null) {
-                                const point = activeLineData[dateIdx];
-                                // Convert back from % to absolute if needed
-                                const baseValue = data.length > 0 ? data[0].value : undefined;
-                                blocked = onMeasureHover(point.date, toAbsoluteValue(point.value, viewMode, baseValue)) === true;
-                            }
-                        }
-                    }
-                    measureHover = blocked ? 'blocked' : 'free';
-                    chartInstance.getZr().setCursorStyle(blocked ? 'not-allowed' : 'crosshair');
-                });
-            });
-
-            // A zoom changes the pixel aspect, so the arrow markers must be re-aimed.
-            // NOTE: do NOT read chartInstance.getOption() here — it deep-clones the entire
-            // chart option (documented ECharts behavior) and this handler fires on every
-            // single dataZoom tick during an interactive zoom/pan (up to ~60/sec), which
-            // caused severe stutter on charts with years of daily data. The logical-range
-            // read and updateArrowRotations() both call getOption(): they are deferred to the
-            // debounced body of scheduleResolutionRecompute(), so they only run once the
-            // gesture settles (Y-8).
-            chartInstance.on('dataZoom', () => {
-                if (!chartInstance) return;
-                scheduleResolutionRecompute();
-            });
-
-            // Long-press handler for mobile (1s hold = double-click equivalent)
-            // + Tap detection for measure mode (short tap = click)
-            let longPressTimer: ReturnType<typeof setTimeout> | null = null;
-            let touchStartPos: {x: number; y: number} | null = null;
-            let touchStartTime = 0;
-            /** Guard: set by onTouchEnd to suppress the synthetic click event that follows */
-            let touchMeasureHandled = false;
-
-            function clearLongPress() {
-                longPressTimer = clearTimer(longPressTimer);
-                touchStartPos = null;
-            }
-
-            function onTouchStart(e: TouchEvent) {
-                if (!chartInstance || e.touches.length !== 1) {
-                    clearLongPress();
-                    return;
-                }
-                const touch = e.touches[0];
-                touchStartPos = {x: touch.clientX, y: touch.clientY};
-                touchStartTime = Date.now();
-                longPressTimer = setTimeout(() => {
-                    if (!chartInstance || !chartContainer || !touchStartPos) return;
-                    const rect = chartContainer.getBoundingClientRect();
-                    const offsetX = touchStartPos.x - rect.left;
-                    const offsetY = touchStartPos.y - rect.top;
-                    const pointInPixel = [offsetX, offsetY];
-                    if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                        const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                        if (pointInGrid) {
-                            const activeLineData = getResolvedSeries(resolution).lineData;
-                            const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
-                            if (dateIdx !== null) {
-                                const point = activeLineData[dateIdx];
-                                navigator.vibrate?.(50);
-                                // Mirror dblclick behavior: event marker → onEventDblClick, else → onDblClick
-                                const hasEvent = eventMarkers.find((e) => e.date === point.date);
-                                if (hasEvent && onEventDblClick) {
-                                    onEventDblClick(point.date, hasEvent.type);
-                                } else if (onDblClick) {
-                                    onDblClick(point.date, point.value);
-                                }
-                                // Also handle edit mode point click (original behavior)
-                                if (editMode && onPointClick) {
-                                    handlePointClick(point.date, point.value);
-                                }
-                            }
-                        }
-                    }
-                    clearLongPress();
-                }, 800);
-            }
-
-            function onTouchMove(e: TouchEvent) {
-                if (!touchStartPos || !longPressTimer) return;
-                const touch = e.touches[0];
-                const dx = touch.clientX - touchStartPos.x;
-                const dy = touch.clientY - touchStartPos.y;
-                if (dx * dx + dy * dy > 100) clearLongPress(); // 10px threshold
-            }
-
-            function onTouchEnd() {
-                // Detect quick tap for measure mode (touchStartPos still alive = movement < 10px)
-                if (measureMode && onMeasureClick && touchStartPos && longPressTimer && Date.now() - touchStartTime < 400) {
-                    const pos = touchStartPos;
-                    if (chartInstance && chartContainer) {
-                        const rect = chartContainer.getBoundingClientRect();
-                        const offsetX = pos.x - rect.left;
-                        const offsetY = pos.y - rect.top;
-                        const pointInPixel = [offsetX, offsetY];
-                        if (chartInstance.containPixel({gridIndex: 0}, pointInPixel)) {
-                            const pointInGrid = chartInstance.convertFromPixel({gridIndex: 0}, pointInPixel);
-                            if (pointInGrid) {
-                                const activeLineData = getResolvedSeries(resolution).lineData;
-                                const dateIdx = resolveActivePointIndex(pointInGrid[0], activeLineData.length);
-                                if (dateIdx !== null) {
-                                    const point = activeLineData[dateIdx];
-                                    handlePointClick(point.date, point.value);
-                                    touchMeasureHandled = true; // suppress following synthetic click
-                                }
-                            }
-                        }
-                    }
-                }
-                clearLongPress();
-                // Hide ECharts tooltip after finger lift (fade out)
-                if (chartInstance) {
-                    setTimeout(() => {
-                        chartInstance?.dispatchAction({type: 'hideTip'});
-                    }, 3000);
-                }
-            }
-
-            chartContainer.addEventListener('touchstart', onTouchStart, {passive: true});
-            chartContainer.addEventListener('touchmove', onTouchMove, {passive: true});
-            chartContainer.addEventListener('touchend', onTouchEnd);
-            chartContainer.addEventListener('touchcancel', onTouchEnd);
-        }
-
+    function drawPrice(chartInstance: ECharts, chartContainer: HTMLDivElement, rect: DOMRect) {
         const isDark = isDarkTheme();
         const neutrals = chartNeutrals(isDark, chartContainer);
         const isPercentage = valueUnit === 'percentage' || viewMode === 'percentage';
@@ -742,7 +729,7 @@
         const redColor = isDark ? COLORS.redDark : COLORS.redLight;
 
         let activeResolution = resolution;
-        if (!chartOptionSet && chartInstance) {
+        if (!chartOptionSet) {
             const initialVisiblePoints = getVisibleDailyPoints(displayData, logicalRange);
             const initialCounts = countBuckets(initialVisiblePoints.length > 0 ? initialVisiblePoints : displayData);
             activeResolution = chooseInitialResolution(initialCounts, chartInstance.getWidth());
@@ -907,7 +894,7 @@
             tooltipColors: {aside: neutrals.tooltip.aside, staleWarning: neutrals.tooltip.staleWarning},
             t: translateTooltip,
             // The width at the hover, not at the draw: the chart may have been resized in between.
-            chartWidth: () => chartInstance?.getWidth() ?? 0,
+            chartWidth: () => host.chart?.getWidth() ?? 0,
         };
         const zoomWindow = computeZoomWindow(resolvedLineData, activeResolution, logicalRange);
         const xAxisPolicy = buildResponsiveXAxisPolicy({
@@ -919,7 +906,7 @@
         });
         responsiveXAxisCompact = xAxisPolicy.compact;
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             animation: false,
             grid: [{top: 20, right: computeRightMargin(extraAxesCount), bottom: 20, left: 10, containLabel: true}],
             xAxis: [
@@ -970,10 +957,6 @@
 
         // Compute pixel-accurate arrow rotations after layout is established
         updateArrowRotations(chartInstance);
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer, updateArrowRotations);
-        }
     }
 </script>
 
