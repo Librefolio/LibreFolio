@@ -134,6 +134,26 @@ describe('DataTableColumnFilter', () => {
             await waitFor(() => expect(onApply).toHaveBeenCalledWith({type: 'text', value: 'hello', matchMode: 'contains'}), {timeout: 3_000});
         });
 
+        it('applies once, 300 ms after the last keystroke', async () => {
+            await setupI18n();
+            const {onApply} = mount({type: 'text'});
+            const field = screen.getByTestId('filter-text-input');
+
+            vi.useFakeTimers();
+            try {
+                await fireEvent.input(field, {target: {value: 'he'}});
+                await vi.advanceTimersByTimeAsync(299);
+                await fireEvent.input(field, {target: {value: 'hello'}});
+                await vi.advanceTimersByTimeAsync(299);
+                expect(onApply).not.toHaveBeenCalled();
+                await vi.advanceTimersByTimeAsync(1);
+                expect(onApply).toHaveBeenCalledTimes(1);
+                expect(onApply).toHaveBeenCalledWith({type: 'text', value: 'hello', matchMode: 'contains'});
+            } finally {
+                vi.useRealTimers();
+            }
+        });
+
         it('treats a whitespace-only query as no restriction', async () => {
             await setupI18n();
             const {onApply} = mount({type: 'text', initialValue: {type: 'text', value: 'hello', matchMode: 'contains'}});

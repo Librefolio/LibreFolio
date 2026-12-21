@@ -21,6 +21,7 @@
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
     import ImageCropper from './ImageCropper.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
@@ -491,21 +492,19 @@
 </ModalBase>
 
 <!-- Confirmation dialog for closing with unsaved changes -->
-<ModalBase maxWidth="sm" onRequestClose={cancelClose} open={showCloseConfirm} zIndex={zIndex + 10}>
-    <div class="confirm-dialog" data-testid="image-edit-confirm-dialog">
-        <div class="confirm-header">
-            <span class="confirm-icon">⚠️</span>
-            <h3>{$_('common.discardChanges')}</h3>
-        </div>
-        <p class="confirm-message">
-            {$_('common.discardChangesMessage')}
-        </p>
-        <div class="confirm-actions">
-            <Button label={$_('common.cancel')} variant="secondary" onclick={cancelClose} data-testid="image-edit-discard-cancel" />
-            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmClose} data-testid="image-edit-discard-confirm" />
-        </div>
-    </div>
-</ModalBase>
+<ConfirmModal
+    cancelTestId="image-edit-discard-cancel"
+    confirmTestId="image-edit-discard-confirm"
+    confirmText={$_('common.discardAndClose')}
+    message={$_('common.discardChangesMessage')}
+    onCancel={cancelClose}
+    onConfirm={confirmClose}
+    open={showCloseConfirm}
+    testId="image-edit-confirm-dialog"
+    title={$_('common.discardChanges')}
+    warning
+    zIndex={zIndex + 10}
+/>
 
 <style>
     /* Backdrop and outer modal-content handled by ModalBase */
@@ -796,44 +795,6 @@
         to {
             transform: rotate(360deg);
         }
-    }
-
-    /* Confirmation Dialog — backdrop handled by ModalBase */
-    .confirm-dialog {
-        background: var(--lf-surface-card);
-        border-radius: 0.75rem;
-        padding: 1.5rem;
-        width: 100%;
-    }
-
-    .confirm-header {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        margin-bottom: 0.75rem;
-    }
-
-    .confirm-icon {
-        font-size: 1.5rem;
-    }
-
-    .confirm-header h3 {
-        margin: 0;
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--lf-warning);
-    }
-
-    .confirm-message {
-        color: var(--lf-text-muted);
-        margin-bottom: 1.5rem;
-        line-height: 1.5;
-    }
-
-    .confirm-actions {
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.75rem;
     }
 
     /* Mobile: single column */

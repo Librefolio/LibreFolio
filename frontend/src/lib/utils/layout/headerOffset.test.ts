@@ -4,7 +4,8 @@
  * (81 U38). Real stand-under-a-scroll is `e2e/settings/settings-filter-menu.spec.ts`; here the arithmetic and the guards.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import {clearHeaderOffset, HEADER_OFFSET_EVENT, prefersReducedMotion, publishHeaderOffset, readHeaderHeight, readHeaderOffset, scrollStartIntoView, START_GAP} from './headerOffset';
+import {clearHeaderOffset, HEADER_OFFSET_EVENT, publishHeaderOffset, readHeaderHeight, readHeaderOffset, scrollStartIntoView, START_GAP} from './headerOffset';
+import {prefersReducedMotion} from '$lib/utils/reducedMotion';
 
 function anchorAt(top: number): Element {
     const el = document.createElement('div');

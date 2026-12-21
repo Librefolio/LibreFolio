@@ -104,7 +104,7 @@ In `async def` handlers, **every sync library doing I/O** MUST be wrapped in `aw
 - **Svelte 5 Runes**: use `$state()`, `$derived()`, `$effect()` — never old `$:` reactive
 - **Tailwind CSS 4**: config via `@theme {}` in `app.css` — no `tailwind.config.ts`
 - **Colours and dark mode**: the colour roles of `lib/theme/tokens.css` through their utilities (`bg-lf-card`, `text-lf-muted`, `border-lf-input`…), which change value under `html.dark` — never `dark:` on a role, no new palette class or hand-written colour (ratchet gate). For any new or changed UI: skill `design-system` (the two themes, the palette, the rules); details in `.claude/rules/frontend.md` «Design System»; migrating legacy classes: skill `theme-roles`
-- **Icons**: lucide-svelte
+- **Icons**: lucide-svelte; in an HTML string, `iconSvg` with the `lucide-static` file, never a hand-written SVG
 - **Components and browser features** (the developer, 16/12/2026): our components first, a new one modular
   (`.claude/rules/frontend.md` «Custom components»); every recent browser, *Baseline Widely available* features freely, newer ones as
   progressive enhancement without polyfills; a browser feature that replaces hand-written code only inside the

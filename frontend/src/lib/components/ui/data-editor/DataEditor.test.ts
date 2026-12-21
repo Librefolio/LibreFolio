@@ -1924,3 +1924,40 @@ describe('CsvEditor — the sign of an invalid line has a name (85 BTN-9)', () =
         expect(trigger).toHaveAccessibleDescription(said);
     });
 });
+
+describe('DataEditor — the guide link of a readonly enum cell', () => {
+    const KIND: ColumnDef = {
+        key: 'kind',
+        label: 'Kind',
+        type: 'enum',
+        editable: true,
+        required: true,
+        enumOptions: [{value: 'DIVIDEND', label: 'Dividend', emoji: '💰', tooltip: 'Paid by the asset', docsPath: 'financial-theory/events/dividend'}],
+    };
+
+    afterEach(async () => {
+        vi.unstubAllGlobals();
+        currentLanguage.set('en');
+        await waitLocale('en');
+    });
+
+    it.each([
+        ['en', '/mkdocs/financial-theory/events/dividend/'],
+        ['it', '/mkdocs/it/financial-theory/events/dividend/'],
+    ] as const)('%s → %s', async (language, href) => {
+        vi.stubGlobal('localStorage', {getItem: (key: string) => (key === 'librefolio-locale' ? language : null), setItem: () => {}, removeItem: () => {}});
+        currentLanguage.set(language);
+        await waitLocale(language);
+
+        const rows: DataRow[] = [{rowId: 'docs', date: '2026-01-05', status: 'original', originalStatus: 'original', values: {kind: 'DIVIDEND'}, selected: false, readonly: true}];
+        const {container} = render(DataEditor, {props: {columns: [KIND], rows, onchange: vi.fn()}});
+
+        const link = await waitFor(() => {
+            const anchor = container.querySelector('tr[data-row-id="docs"] a');
+            expect(anchor).not.toBeNull();
+            return anchor!;
+        });
+        expect(link).toHaveAttribute('href', href);
+        expect(link).toHaveAttribute('target', '_blank');
+    });
+});

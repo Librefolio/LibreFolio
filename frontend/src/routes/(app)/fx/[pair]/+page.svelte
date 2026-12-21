@@ -20,7 +20,7 @@
     import {get} from 'svelte/store';
     import {comparisonSeriesAnswers} from '$lib/stores/signalResultCache';
     import {goBack} from '$lib/stores/app/navigationStore';
-    import {ArrowLeft, ArrowLeftRight, Pencil, Plus, RefreshCw, RotateCw, Ruler, TrendingUp, Wrench} from 'lucide-svelte';
+    import {ArrowLeft, ArrowLeftRight, Pencil, RefreshCw, RotateCw, Wrench} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -33,6 +33,8 @@
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import type {SignalDataSummary} from '$lib/features/signals/components/ChartSignalsSection.svelte';
     import MeasurePanel from '$lib/features/signals/components/MeasurePanel.svelte';
+    import DetailSignalsPanel from '$lib/features/detail-chart/DetailSignalsPanel.svelte';
+    import DetailMeasuresSection from '$lib/features/detail-chart/DetailMeasuresSection.svelte';
     import FxDataEditorSection from '$lib/features/fx/FxDataEditorSection.svelte';
     import FxPairAddModal from '$lib/features/fx/FxPairAddModal.svelte';
     import FxPriceSummary from '$lib/features/fx/FxPriceSummary.svelte';
@@ -40,8 +42,8 @@
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {type RenderedSignal, type SignalConfig} from '$lib/features/signals';
-    import {DEFAULT_AXIS_SCALE, getGlobalLineShape, getSettingsForPair, normalizeAxisScaleSettings, setPairSettings, type AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import type {LineShape} from '$lib/components/charts/lineShape';
+    import {DEFAULT_AXIS_SCALE, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
@@ -70,9 +72,9 @@
     import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
     import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
     import FxDetailChartSection from '$lib/features/fx/detail/FxDetailChartSection.svelte';
-    import {createAllPeriod, rearmAllPeriod, settleOnDay} from '$lib/stores/allPeriod';
+    import {settleOnDay} from '$lib/stores/allPeriod';
+    import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
-    import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {exchangeRateAxisLabel, percentageAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
@@ -133,10 +135,10 @@
         signals: () => signals,
         period: () => ({start: dateStart, end: dateEnd, maxPending: isMaxPending}),
         mounted: () => pageMounted,
-        adoptFirstDay: (day) => allPeriod.settle(day),
+        adoptFirstDay: (day) => dateRange.allPeriod.settle(day),
         resolveMaxStart: resolveMaxStartFromChartData,
     });
-    const {loadFxSignalDefinitions, loadChartData} = chartLoad;
+    const {catalogue, loadChartData} = chartLoad;
     let chartData = $derived(chartLoad.chartData);
     let discardedChartLoads = $derived(chartLoad.discardedChartLoads);
     let loading = $derived(chartLoad.loading);
@@ -154,32 +156,14 @@
     // Confirm modal for swap while editing
     let showSwapConfirm = $state(false);
 
-    // Date range — global store is source of truth
-    let dateEnd = $state(resolveDateSentinel(getEnd()));
-    const initialStart = getStart();
-    let dateStart = $state(resolveDateSentinel(initialStart));
-    // Whether "All" (MAX) is the active semantic choice and its real earliest date
-    // hasn't been resolved yet from backend data (survives navigation via the store).
-    const initialIsMaxPending = isMaxSentinel(initialStart);
-    let isMaxPending = $state(initialIsMaxPending);
-    // Bound to the picker's `start` — shows the literal "min" sentinel (pending
-    // label) while isMaxPending, otherwise mirrors the resolved dateStart.
-    // Seeded from the plain `initialIsMaxPending`/`initialStart` above (not from the
-    // dateStart/isMaxPending $state bindings) to avoid a state_referenced_locally warning —
-    // displayDateStart is manually resynced elsewhere and bound bidirectionally to
-    // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
-    let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(initialStart));
-    let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
-    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
-    const allPeriod = createAllPeriod({
-        selected: () => activePreset === 'MAX',
-        pending: () => isMaxPending,
-        write: (pending, start, shown) => {
-            isMaxPending = pending;
-            dateStart = start;
-            displayDateStart = shown;
-        },
-    });
+    // Date range — the global store is the source of truth. The shared controller keeps the page's mirror of it: the
+    // resolved dates the requests use, the picker's «min» while «All» waits for its first day, and «All» as the shared
+    // steps see it (`dateRange.allPeriod`). The picker is bound to the controller; the page reads these aliases.
+    const dateRange = createDateRangeController((rawStart, rawEnd) => void handleDateRangeChange(rawStart, rawEnd));
+    let dateStart = $derived(dateRange.start);
+    let dateEnd = $derived(dateRange.end);
+    let isMaxPending = $derived(dateRange.isMaxPending);
+    let activePreset = $derived(dateRange.activePreset);
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -224,6 +208,7 @@
     // Chart settings (from store) — keyed by canonical slug (not URL direction)
     let settings = $derived(getSettingsForPair(data.canonicalSlug, 'fx'));
     let signals = $derived<SignalConfig[]>([...settings.signals]);
+    const chartSettings = createChartPageSettings({key: () => data.canonicalSlug, settings: () => settings, signals: () => signals});
 
     // X5-F1 — the rolling return of the pair: a second primary mode of the chart (`fxDetailRollingReturn`).
     const rollingReturn = createFxDetailRollingReturn({
@@ -398,7 +383,7 @@
     // True when no real provider is configured (MANUAL sentinel is already filtered out)
     let isManualOnly = $derived(providers.length === 0);
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     let backendOverlaySignals: RenderedSignal[] = $derived(renderBackendResults(signals, signalInstanceResults, signalDefinitionsByType, lineData, viewMode, (key) => $t(key)));
 
@@ -489,10 +474,7 @@
     // =========================================================================
 
     async function retryBackendSignals() {
-        await pageBusy.track('fx-detail-signals-retry', async () => {
-            await loadFxSignalDefinitions(true);
-            await loadChartData();
-        });
+        await catalogue.retry('fx-detail-signals-retry', () => loadChartData());
     }
 
     function connectCreationCompletion() {
@@ -513,7 +495,7 @@
             rearmMaxPendingBeforeReload();
             if (!signalDefinitionsReady) {
                 completionWhileInitializing = true;
-                await (initialSignalDefinitions ??= loadFxSignalDefinitions());
+                await (initialSignalDefinitions ??= catalogue.load());
                 if (!pageMounted || !isClientSessionCurrent(sessionGeneration) || data.canonicalSlug !== slug) return;
                 signalDefinitionsReady = true;
             }
@@ -539,7 +521,7 @@
             rollingReturn.open();
             void loadFxAiExportCompatibility();
 
-            await (initialSignalDefinitions ??= loadFxSignalDefinitions());
+            await (initialSignalDefinitions ??= catalogue.load());
             if (!current()) return;
             signalDefinitionsReady = true;
             if (completionWhileInitializing) {
@@ -663,14 +645,14 @@
 
     /**
      * When "All" (MAX) is pending resolution, extract the real earliest date
-     * from just-loaded chart data and update dateStart/displayDateStart.
+     * from just-loaded chart data and update the controller's start and displayed start.
      * The URL is left untouched — it keeps showing the generic "min"/"max"
      * sentinel (set in handleDateRangeChange) so the "All" selection survives
      * reloads/shares instead of freezing to a specific historical date.
      * No-op once already resolved or if there's no data yet.
      */
     function resolveMaxStartFromChartData() {
-        settleOnDay(allPeriod, chartData[0]?.date);
+        settleOnDay(dateRange.allPeriod, chartData[0]?.date);
     }
 
     /**
@@ -687,7 +669,7 @@
      */
     function rearmMaxPendingBeforeReload(dataChanged = true) {
         // FB-7b: a sync, a catch-up or Refresh may have moved the pair's first day: it is asked again
-        rearmAllPeriod(allPeriod, 'fx', () => (dataChanged ? [data.canonicalSlug] : []));
+        dateRange.rearm('fx', () => (dataChanged ? [data.canonicalSlug] : []));
     }
 
     async function loadProviders() {
@@ -732,19 +714,17 @@
     function showEarliestStart(loaded: ComparisonAssetsLoadResult | null) {
         if (activePreset !== 'MAX' || isMaxPending) return;
         const oldest = loaded === null ? null : earliestComparisonDate(loaded);
-        displayDateStart = oldest !== null && oldest < dateStart ? oldest : dateStart;
+        dateRange.displayStart = oldest !== null && oldest < dateStart ? oldest : dateStart;
     }
 
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
     function trackChartLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = loadChartData(requestedSignalConfigs);
-        return chartLoad.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, loadChartData(requestedSignalConfigs), () => chartLoad.lastLoadAskedServer);
     }
 
     /** N64 (Q1): the comparisons under the busy token only when they ask the server; their memo answers without. */
     function trackComparisonLoad(label: string, requestedSignalConfigs: SignalConfig[] = signals): Promise<void> {
-        const running = maybeLoadComparison(requestedSignalConfigs);
-        return comparisons.lastLoadAskedServer ? pageBusy.track(label, () => running) : running;
+        return trackWhenAsked(label, maybeLoadComparison(requestedSignalConfigs), () => comparisons.lastLoadAskedServer);
     }
 
     /**
@@ -902,12 +882,8 @@
         overlayDataVersion++;
     }
 
+    /** The picker chose a period: the controller already holds it and wrote the global store (`dateRange.onDateRangeChange`). */
     async function handleDateRangeChange(newStart: string, newEnd: string) {
-        isMaxPending = isMaxSentinel(newStart);
-        dateStart = resolveDateSentinel(newStart);
-        dateEnd = resolveDateSentinel(newEnd);
-        displayDateStart = isMaxPending ? 'min' : dateStart;
-        setDateRange(newStart, newEnd);
         // Sync URL for shareability. Keep the generic "min"/"max" sentinel when
         // "All" is selected (instead of a concrete resolved date) so the URL
         // stays meaningful across reloads/shares and the "All" badge doesn't
@@ -920,54 +896,17 @@
         measurePanel?.addPoint(date, value);
     }
 
-    function handleAestheticsChange(values: {colorByBaseline: boolean; areaFill: boolean; gridLines: boolean; staleGradient: boolean; yAxisMode: 'auto' | 'include0' | 'custom'; yAxisMin: number | undefined; yAxisMax: number | undefined}) {
-        setPairSettings(data.canonicalSlug, {
-            ...settings,
-            colorByBaseline: values.colorByBaseline,
-            areaFill: values.areaFill,
-            gridLines: values.gridLines,
-            staleGradient: values.staleGradient,
-            signals: [...signals],
-        });
-    }
-
-    /** A shape equal to the global one is no override: the chart keeps following the global choice (FB-3). */
-    function handleLineShapeChange(shape: LineShape) {
-        setPairSettings(data.canonicalSlug, {...settings, lineShape: shape === getGlobalLineShape() ? undefined : shape, signals: [...signals]});
-    }
-
-    function handleAxisScaleChange(key: string, scale: AxisScaleSettings) {
-        const normalized = normalizeAxisScaleSettings(scale, DEFAULT_AXIS_SCALE);
-        const axisScales = {
-            absolute: {...settings.axisScales.absolute},
-            percentage: {...settings.axisScales.percentage},
-            secondary: {...settings.axisScales.secondary},
-        };
-        if (key === 'primary:absolute') {
-            axisScales.absolute = normalized;
-        } else if (key === 'primary:percentage') {
-            axisScales.percentage = normalized;
-        } else {
-            axisScales.secondary[key] = normalized;
-        }
-        setPairSettings(data.canonicalSlug, {
-            ...settings,
-            axisScales,
-            signals: [...signals],
-        });
-    }
-
     function handleSignalsChange(newSignals: SignalConfig[]) {
         const shouldReloadBackend = backendRequestFingerprint(signals, signalDefinitions) !== backendRequestFingerprint(newSignals, signalDefinitions);
         const shouldReloadComparison = comparisonLoadFingerprint(signals) !== comparisonLoadFingerprint(newSignals);
         const shouldLoadFxPairs = fxPairSlugsOf(signals, data.canonicalSlug).join() !== fxPairSlugsOf(newSignals, data.canonicalSlug).join();
-        // Read before `setPairSettings`, which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
+        // Read before `chartSettings.saveSignals` (`setPairSettings`), which makes `signals` the new list at once (FB-11: the calendar targets were read after it, so a comparison added from the panel never loaded)
         const calendarTargetsFingerprint = (configs: SignalConfig[]) =>
             fxPairTargets(configs)
                 .map((t) => `${t.configId}:${t.pairSlug}:${t.inverted}`)
                 .join() + `|${comparisonAssetIds(configs).join()}`;
         const shouldReloadCalendarTargets = calendarTargetsFingerprint(signals) !== calendarTargetsFingerprint(newSignals);
-        setPairSettings(data.canonicalSlug, {...settings, signals: JSON.parse(JSON.stringify(newSignals))});
+        chartSettings.saveSignals($state.snapshot(newSignals));
         if (shouldLoadFxPairs) void loadSignalFxPairs(newSignals);
         if (primaryMode === 'calendar-return' && shouldReloadCalendarTargets) void rollingReturn.trackCalendarLoad('fx-detail-calendar-pairs', newSignals);
         if (shouldReloadComparison) void trackComparisonLoad('fx-detail-comparison', newSignals);
@@ -1076,7 +1015,18 @@
                  not explicitly reported for this page): `contents` (not `flex flex-1 ...`) —
                  see assets/+page.svelte's equivalent wrapper for the full explanation. -->
             <div class="contents">
-                <DateRangePicker bind:activePreset bind:end={dateEnd} bind:start={displayDateStart} compact={true} align="start" maxWidthTwoRow={420} layoutMode={pageLayoutMode} debugName="fxDetail" onchange={handleDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker
+                    bind:activePreset={dateRange.activePreset}
+                    bind:end={dateRange.end}
+                    bind:start={dateRange.displayStart}
+                    compact={true}
+                    align="start"
+                    maxWidthTwoRow={420}
+                    layoutMode={pageLayoutMode}
+                    debugName="fxDetail"
+                    onchange={dateRange.onDateRangeChange}
+                    bind:effectiveMaxWidth={pickerMaxWidth}
+                />
             </div>
         {/snippet}
 
@@ -1119,39 +1069,27 @@
     <!-- ======================================================================= -->
     <!-- Foldable Panel: Signals (ABOVE chart, replaces old Aesthetics position) -->
     <!-- ======================================================================= -->
-    <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <!-- 85 BTN-7: the head is one disclosure Button as wide as the card; it draws its own ▾. -->
-        <div class="p-1.5" data-testid="fx-detail-signals-header">
-            {#snippet signalsIcon()}
-                <!-- colour: closest role, to review: the signals icon is a blue accent, not a state; info chosen, alternative text-lf-link -->
-                <TrendingUp class="text-lf-info" size={15} />
-            {/snippet}
-            <Button label={$t('common.signals')} leading={signalsIcon} variant="ghost-strong" spread class="w-full" expanded={showSignals} onclick={() => (showSignals = !showSignals)} data-testid="fx-detail-signals-toggle" />
-        </div>
-        {#if showSignals}
-            <div data-testid="fx-detail-signals-panel" class="px-4 pb-4 border-t border-lf-subtle pt-3">
-                <ChartSignalsSection
-                    signals={signalPanelConfigs}
-                    definitions={signalDefinitions}
-                    allowedSignalTypes={primaryMode === 'calendar-return' ? ['fx-pair', 'asset-comparison'] : undefined}
-                    backendError={primaryMode === 'price' ? signalBackendError : null}
-                    {signalsLoading}
-                    onretrybackend={retryBackendSignals}
-                    availablePairs={allConfiguredSlugs}
-                    availableAssets={allAssets}
-                    mainPairSlug={data.canonicalSlug}
-                    onchange={handleSignalsChange}
-                    onsyncpair={handleSyncPair}
-                    ondetailpair={handleDetailPair}
-                    onsyncasset={handleSyncAsset}
-                    syncingAssetIds={sync.syncingAssetIds}
-                    ondetailasset={handleDetailAsset}
-                    {signalSummaries}
-                    {dateStart}
-                />
-            </div>
-        {/if}
-    </div>
+    <DetailSignalsPanel idPrefix="fx" bind:open={showSignals}>
+        <ChartSignalsSection
+            signals={signalPanelConfigs}
+            definitions={signalDefinitions}
+            allowedSignalTypes={primaryMode === 'calendar-return' ? ['fx-pair', 'asset-comparison'] : undefined}
+            backendError={primaryMode === 'price' ? signalBackendError : null}
+            {signalsLoading}
+            onretrybackend={retryBackendSignals}
+            availablePairs={allConfiguredSlugs}
+            availableAssets={allAssets}
+            mainPairSlug={data.canonicalSlug}
+            onchange={handleSignalsChange}
+            onsyncpair={handleSyncPair}
+            ondetailpair={handleDetailPair}
+            onsyncasset={handleSyncAsset}
+            syncingAssetIds={sync.syncingAssetIds}
+            ondetailasset={handleDetailAsset}
+            {signalSummaries}
+            {dateStart}
+        />
+    </DetailSignalsPanel>
 
     <!-- ======================================================================= -->
     <!-- Chart with left toolbar -->
@@ -1190,9 +1128,9 @@
         onpointclick={(date) => fxDataEditorRef?.scrollToDate(date)}
         oninsertmanually={() => (showDataEditor = true)}
         onsync={handleSync}
-        onlineshapechange={handleLineShapeChange}
-        onaestheticschange={handleAestheticsChange}
-        onaxischange={handleAxisScaleChange}
+        onlineshapechange={chartSettings.setLineShape}
+        onaestheticschange={chartSettings.setAesthetics}
+        onaxischange={chartSettings.setAxisScale}
     />
 
     <!-- ======================================================================= -->
@@ -1220,10 +1158,8 @@
                     bind:dirtyCount={editorDirtyCount}
                     onsave={async (expandedRange) => {
                         if (expandedRange) {
-                            dateStart = expandedRange.start;
-                            dateEnd = expandedRange.end;
-                            displayDateStart = isMaxPending ? 'min' : dateStart;
-                            activePreset = null;
+                            dateRange.widen(expandedRange.start, expandedRange.end);
+                            dateRange.activePreset = null;
                         }
                         await handleRefresh();
                         closeDataEditor();
@@ -1238,37 +1174,23 @@
     <!-- ======================================================================= -->
     <!-- Foldable Panel: Measures (below DataEditor, above Signals) -->
     <!-- ======================================================================= -->
-    <div class="bg-lf-card rounded-xl shadow-sm shadow-lf-shadow-card border border-lf-subtle">
-        <div class="flex items-center justify-between px-4 py-2.5">
-            {#snippet measuresIcon()}
-                <Ruler class="text-violet-500" size={15} />
-            {/snippet}
-            {#snippet measureActiveBadge()}
-                {#if measureMode}
-                    <span class="text-[10px] px-1.5 py-0.5 bg-violet-100 dark:bg-violet-900/40 text-violet-600 dark:text-violet-400 rounded-full">{$t('measure.active')}</span>
-                {/if}
-            {/snippet}
-            <Button label={$t('common.measures')} leading={measuresIcon} badge={measureActiveBadge} variant="ghost-strong" compact expanded={showMeasures} onclick={() => (showMeasures = !showMeasures)} data-testid="fx-detail-measures-toggle" />
-            <Button
-                label={$t('common.addMeasure')}
-                icon={Plus}
-                display="icon"
-                variant="secondary"
-                dashed
-                size="xs"
-                disabled={lineData.length < 2}
-                onclick={(e) => {
-                    e.stopPropagation();
-                    showMeasures = true;
-                    measurePanel?.addMeasureFromChartData();
-                }}
-            />
-        </div>
+    <DetailMeasuresSection
+        idPrefix="fx"
+        mode={primaryMode}
+        open={showMeasures}
+        measureModeActive={measureMode}
+        canAddMeasure={lineData.length >= 2}
+        ontoggle={() => (showMeasures = !showMeasures)}
+        onaddmeasure={() => {
+            showMeasures = true;
+            measurePanel?.addMeasureFromChartData();
+        }}
+    >
         <!-- Single MeasurePanel instance — always mounted, hidden via CSS to preserve state -->
         <div class={showMeasures ? 'px-4 pb-4 border-t border-lf-subtle pt-3' : 'hidden'} data-testid="fx-detail-measures-panel">
             <MeasurePanel bind:this={measurePanel} chartData={lineData} onmeasuremodechange={(active) => (measureMode = active)} onmeasureschange={(m) => (measureSignals = m)} {overlaySignals} {mainSignalInfo} {viewMode} />
         </div>
-    </div>
+    </DetailMeasuresSection>
 
     <!-- ======================================================================= -->
     <!-- Provider Configuration Modal (reuses FxPairAddModal in editMode) -->

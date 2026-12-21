@@ -29,6 +29,7 @@
     import {floatDecimalText, formatPrice} from '$lib/utils/core/formatFixed';
     import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {MediaQuery} from 'svelte/reactivity';
     import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
@@ -91,16 +92,8 @@
     let lastAddPointTime = 0;
 
     // Responsive breakpoint for tablet layout (<640px)
-    let isNarrow = $state(false);
-    $effect(() => {
-        const mql = window.matchMedia('(max-width: 639px)');
-        isNarrow = mql.matches;
-        const handler = (e: MediaQueryListEvent) => {
-            isNarrow = e.matches;
-        };
-        mql.addEventListener('change', handler);
-        return () => mql.removeEventListener('change', handler);
-    });
+    const narrowQuery = new MediaQuery('(max-width: 639px)');
+    let isNarrow = $derived(narrowQuery.current);
 
     // =========================================================================
     // Measure mode
@@ -332,16 +325,12 @@
         return text === null ? '—' : formatCompactNumberHtml(text, {showSign: signed});
     }
 
-    function fmtPct(v: number): string {
-        return formatPercent(v);
-    }
-
     function compactDelta(result: MeasurementResult): {
         value: number | null;
         label: string;
     } {
         if (measurementUnit === 'percentage-points') return {value: result.deltaAbs, label: fmtDelta(result.deltaAbs)};
-        return {value: result.deltaPct, label: result.deltaPct !== null ? fmtPct(result.deltaPct) : '—'};
+        return {value: result.deltaPct, label: result.deltaPct !== null ? formatPercent(result.deltaPct) : '—'};
     }
 
     function toggleExpand(id: string) {
@@ -426,7 +415,7 @@
             id: 'deltaPct',
             header: () => $t('measure.table.deltaPct'),
             type: 'number',
-            cell: (r) => (r.deltaPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.deltaPct)}">${fmtPct(r.deltaPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
+            cell: (r) => (r.deltaPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.deltaPct)}">${formatPercent(r.deltaPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
             getValue: (r) => r.deltaPct ?? 0,
             sortable: true,
             filterable: true,
@@ -437,7 +426,7 @@
             header: () => $t('measure.table.annualized'),
             type: 'number',
             headerTooltip: '$\\large (1 + \\Delta\\%)^{\\frac{365}{d}} - 1$',
-            cell: (r) => (r.annualizedPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.annualizedPct)}">${fmtPct(r.annualizedPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
+            cell: (r) => (r.annualizedPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.annualizedPct)}">${formatPercent(r.annualizedPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
             getValue: (r) => r.annualizedPct ?? 0,
             sortable: true,
             filterable: true,
@@ -572,6 +561,8 @@
                     <div
                         class="flex {isNarrow ? 'items-stretch' : 'items-center'} gap-2 px-3 py-2 bg-lf-panel
                                     hover:bg-lf-neutral transition-colors"
+                        data-testid="measure-card-header"
+                        data-layout={isNarrow ? 'stacked' : 'row'}
                     >
                         <!-- 1. Chevron -->
                         <Button label={isExpanded ? $t('measure.collapse') : $t('measure.expand')} icon={isExpanded ? ChevronUp : ChevronDown} display="icon" variant="ghost" size="xs" dense class="shrink-0 self-center" aria-expanded={isExpanded} onclick={() => toggleExpand(measure.id)} />

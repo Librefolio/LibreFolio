@@ -29,6 +29,7 @@
         type AiExportPeriodPreset,
         type AiExportPeriodUnit,
     } from './aiExportOptions';
+    import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
 
     interface Props {
         domain: AiExportDomain;
@@ -334,9 +335,7 @@
         <!-- The client's real steps as text (TL 25/11); the server reports none finer, so the bar only moves: no percentage. -->
         <div class="flex flex-col gap-1" data-testid="ai-export-progress" data-step={step}>
             <p class="text-xs text-lf-muted" role="status">{labels.stepLabels[step]}</p>
-            <div class="h-1.5 w-full overflow-hidden rounded-full bg-lf-neutral" role="progressbar" aria-label={labels.progressLabel}>
-                <div class="ai-export-bar h-full rounded-full bg-lf-ai"></div>
-            </div>
+            <ProgressBar label={labels.progressLabel} tone="ai" class="h-1.5" />
         </div>
     {/if}
 
@@ -354,23 +353,3 @@
         data-testid="ai-export-copy-button"
     />
 </form>
-
-<style>
-    /* The client reports steps, never a share of the work: a segment slides along the track; still when motion is reduced. */
-    @keyframes ai-export-bar-slide {
-        from {
-            transform: translateX(-100%);
-        }
-        to {
-            transform: translateX(250%);
-        }
-    }
-    .ai-export-bar {
-        width: 40%;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        .ai-export-bar {
-            animation: ai-export-bar-slide 1.4s ease-in-out infinite;
-        }
-    }
-</style>

@@ -27,8 +27,7 @@ Multi-file uploader with:
   `oneditImage` and the host opens ImageEditModal. On any other file it is titled **Rename**: it
   calls `oneditFile` and the host opens FileEditModal
 - The edited file replaces the pending one (`replaceFile()`)
-- Nothing opens on its own: on **Upload** the host receives the pending files as they are (the
-  Files page's `pendingImageFiles` queue in `routes/(app)/files/+page.svelte` is never filled)
+- Nothing opens on its own: on **Upload** the host receives the pending files as they are
 - **Restore original** (↩️) on every edited file, cropped or renamed (`editedIndices`), **Remove**
   on every file
 - Preview for images via backend thumbnail API

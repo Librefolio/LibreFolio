@@ -73,8 +73,7 @@
       "measures": "Pick two days on the chart and read how much the asset, and the lines drawn with it, changed between them.",
       "dataEditor": "Correct and complete the asset's data by hand: its daily prices and its events, such as dividends and splits.",
       "profile": "What the asset is: its countries and sectors, its description, its key figures and its details, read by its enrichers or written by hand."
-    },
-    "addMeasureNoPoints": "Nothing to measure: the chart needs at least two points"
+    }
   },
   "assets": {
     "create": "New asset",

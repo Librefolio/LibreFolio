@@ -275,3 +275,23 @@ describe('FileEditModal — the standard buttons (85 BTN-2b)', () => {
         await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
     });
 });
+
+describe('FileEditModal — closing over a changed name (FS-B1)', () => {
+    it('asks first: Cancel keeps the typed name, Confirm cancels the edit', async () => {
+        const cancel = vi.fn();
+        const file = new File(['%PDF-1.4'], 'statement.pdf', {type: 'application/pdf'});
+        render(FileEditModal, {props: {open: true, file, oncancel: cancel}});
+        const name = screen.getByRole('dialog').querySelector<HTMLInputElement>('input[type="text"]')!;
+        await fireEvent.input(name, {target: {value: 'renamed'}});
+
+        await fireEvent.click(screen.getByTestId('file-edit-close'));
+        await fireEvent.click(await screen.findByTestId('file-edit-discard-cancel'));
+        await waitFor(() => expect(screen.queryByTestId('file-edit-discard-cancel')).toBeNull());
+        expect(name).toHaveValue('renamed');
+        expect(cancel).not.toHaveBeenCalled();
+
+        await fireEvent.click(screen.getByTestId('file-edit-close'));
+        await fireEvent.click(await screen.findByTestId('file-edit-discard-confirm'));
+        expect(cancel).toHaveBeenCalledTimes(1);
+    });
+});

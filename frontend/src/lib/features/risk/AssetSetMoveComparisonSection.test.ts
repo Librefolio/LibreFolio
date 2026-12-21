@@ -24,6 +24,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import {get} from 'svelte/store';
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {currentLanguage} from '$lib/stores/app/language';
 import {mouseRest} from '$test/longPress';
 import {_, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
@@ -467,5 +468,23 @@ describe.each([...SUPPORTED_LOCALES])('AssetSetMoveComparisonSection — in %s',
         expect(times).toContain('1.22');
         const complaints = consoleWarn.mock.calls.map((args) => args.map(String).join(' ')).filter((line) => line.includes('[svelte-i18n]'));
         expect(complaints).toEqual([]);
+    });
+});
+
+describe('AssetSetMoveComparisonSection — the two ratios in the reader’s language', () => {
+    dataTableHarness('it');
+
+    it('writes the Omega ratio and the extreme days with the decimal comma of the interface', () => {
+        storage.set('lf_anon_dataTable_risk-asset-set-move_columnVisibilityOverrides', JSON.stringify({extremeDays: true}));
+        currentLanguage.set('it');
+        try {
+            mount();
+
+            const times = (value: string) => normalize(get(_)('risk.assetSet.levels.move.times', {values: {value}}));
+            expect(figureText(cellOf(RISER, 'omega'))).toBe(times('1,22'));
+            expect(figureText(cellOf(RISER, 'extremeDays'))).toBe(times('2,4'));
+        } finally {
+            currentLanguage.set('en');
+        }
     });
 });

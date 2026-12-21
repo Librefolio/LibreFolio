@@ -19,8 +19,8 @@ import type {BrokerInfo} from '$lib/stores/reference/brokerStore';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
-import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {tagChipsHtml} from '../tagChips';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {currencyParts, formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
@@ -466,13 +466,7 @@ export function buildBulkColumns(ctx: BulkColumnsContext): ColumnDef<PendingOp>[
             hiddenByDefault: false,
             cell: (row): CellContent => {
                 if (row.fields.tags.length === 0) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                const html = row.fields.tags
-                    .map((tag) => {
-                        const escaped = escapeHtml(tag);
-                        const c = getStringColor(tag);
-                        return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
-                    })
-                    .join('');
+                const html = tagChipsHtml(row.fields.tags, 'wrapped');
                 return {type: 'html', html: `<span class="flex flex-wrap gap-0.5" data-testid="tx-bulk-tags">${html}</span>`};
             },
         },

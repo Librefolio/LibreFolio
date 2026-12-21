@@ -19,6 +19,8 @@ import type {BrokerLike} from './brokerColors';
 import {importPluginCatalogue} from '$lib/stores/reference/pluginCatalogues';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {isFallbackPlugin} from '$lib/utils/brim/pluginKind';
+import briefcaseRaw from 'lucide-static/icons/briefcase.svg?raw';
+import {iconSvg} from '$lib/utils/icons/iconSvg';
 
 /** Minimal shape for broker icon resolution (subset of BrokerLike). */
 export interface BrokerIconSource {
@@ -116,14 +118,7 @@ function getBrokerSourceById(brokerId: number, brokers: Map<number, BrokerIconSo
 function buildBriefcaseFallbackHtml({width = 16, height = 16, className, style, visible = false}: Pick<BrokerIconHtmlOptions, 'width' | 'height' | 'className' | 'style'> & {visible?: boolean} = {}): string {
     const attrs = ['aria-hidden="true"', `style="${escapeHtml((style ?? '') + `;display:${visible ? 'inline-flex' : 'none'};align-items:center;justify-content:center;flex-shrink:0;`)}"`];
     if (className) attrs.push(`class="${escapeHtml(className)}"`);
-    return [
-        `<span ${attrs.join(' ')}>`,
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">`,
-        '<rect width="20" height="14" x="2" y="7" rx="2" ry="2"></rect>',
-        '<path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>',
-        '</svg>',
-        '</span>',
-    ].join('');
+    return [`<span ${attrs.join(' ')}>`, iconSvg(briefcaseRaw, {width, height}), '</span>'].join('');
 }
 
 /**

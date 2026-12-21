@@ -21,6 +21,8 @@
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {buildAssetSyncToast, buildFxSyncToast, historyStartsNote, historyStartsSummary} from '../syncToastHelpers';
+import calendarClockRaw from 'lucide-static/icons/calendar-clock.svg?raw';
+import dollarSignRaw from 'lucide-static/icons/dollar-sign.svg?raw';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {formatElapsed, formatTime} from '../syncHelpers';
 import {fxPairHtml, parseProviderChain, type FxPairHtmlOptions} from '$lib/utils/providerHelpers';
@@ -90,6 +92,21 @@ describe('buildAssetSyncToast', () => {
         const toast = buildAssetSyncToast({status: 'partial'}, 'ACME', tr);
         expect(toast.message).toContain('0↓ 0Δ');
         expect(toast.message).not.toContain('undefined');
+    });
+
+    it('draws the price and event icons as lucide does', () => {
+        const message = buildAssetSyncToast({status: 'ok', points_changed: 1, events_fetched: 3, events_changed: 2}, 'A', tr).message;
+        // The drawing is what follows the root tag: the toast sets its own size and style on that one.
+        const drawing = (raw: string) =>
+            raw
+                .slice(raw.indexOf('>', raw.indexOf('<svg')) + 1)
+                .replace(/\s+/g, ' ')
+                .replace(/> </g, '><')
+                .replace(/ \/>/g, '/>')
+                .trim();
+
+        expect(message).toContain(drawing(dollarSignRaw));
+        expect(message).toContain(drawing(calendarClockRaw));
     });
 
     describe('partial', () => {

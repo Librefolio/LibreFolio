@@ -10,12 +10,11 @@
  * `%` axes are outside both.
  */
 import {uiLocale} from '$lib/stores/app/uiLocale';
-import {formatFixed} from '$lib/utils/core/formatFixed';
-import {maskFormattedNumber} from '$lib/utils/privacy/maskable';
+import {formatCompactNumber, formatFixed} from '$lib/utils/core/formatFixed';
 
-/** A tick of a public figure, such as a unit price. A negative zero prints `0`. */
+/** A tick of a public figure, such as a unit price: the language's compact form with exact digits (`formatCompactNumber`). A negative zero prints `0`. */
 export function formatAxisNumber(value: number, locale: string | string[] = uiLocale()): string {
-    return new Intl.NumberFormat(locale, {notation: 'compact', maximumSignificantDigits: 15}).format(value === 0 ? 0 : value);
+    return formatCompactNumber(value, {locale});
 }
 
 /**
@@ -33,7 +32,7 @@ export function formatPriceAxisTick(value: number): string {
  * and the compact suffix inside it: `•••K` would still say the order of magnitude.
  */
 export function formatAxisAmount(value: number, locale: string = uiLocale()): string {
-    return maskFormattedNumber(formatAxisNumber(value, locale));
+    return formatCompactNumber(value, {locale, masked: true});
 }
 
 export type AxisBound = number | null | ((extent: {min: number; max: number}) => number);

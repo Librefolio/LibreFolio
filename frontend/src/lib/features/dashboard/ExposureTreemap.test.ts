@@ -41,7 +41,9 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
         on: (event: string, handler: () => void) => void;
         off: (event: string, handler: () => void) => void;
         dispatchAction: () => void;
-        resize: () => void;
+        /** Every size the chart was told to take, in order (`undefined`: measure the element). */
+        resizeCalls: unknown[];
+        resize: (size?: unknown) => void;
         clear: () => void;
         isDisposed: () => boolean;
         dispose: () => void;
@@ -65,7 +67,10 @@ const {chartInstances, echartsModule} = vi.hoisted(() => {
             on: () => {},
             off: () => {},
             dispatchAction: () => {},
-            resize: () => {},
+            resizeCalls: [],
+            resize: (size) => {
+                chart.resizeCalls.push(size);
+            },
             clear: () => {},
             isDisposed: () => disposed,
             dispose: () => {
@@ -404,5 +409,75 @@ describe('ExposureTreemap — «Globale» (project 74): no broker level', () => 
         expect(tree.flatMap((tile) => tile.children ?? []).map((tile) => tile._meta?.assetId)).toEqual([7401, 7402]);
         const stock = tree.find((tile) => tile.children?.some((child) => child._meta?.assetId === 7401));
         expect((stock?._meta as {gl?: number} | undefined)?.gl).toBe(300);
+    });
+});
+
+describe('ExposureTreemap — the panel decides the size, the chart takes it exactly (FS-C5)', () => {
+    /** Every ResizeObserver the component makes, with what it watches, so a case can report a size by hand. */
+    const observers: {callback: ResizeObserverCallback; targets: Element[]}[] = [];
+
+    beforeEach(() => {
+        observers.length = 0;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                private readonly record: {callback: ResizeObserverCallback; targets: Element[]};
+                constructor(callback: ResizeObserverCallback) {
+                    this.record = {callback, targets: []};
+                    observers.push(this.record);
+                }
+                observe(target: Element) {
+                    this.record.targets.push(target);
+                }
+                unobserve() {}
+                disconnect() {
+                    this.record.targets.length = 0;
+                }
+            },
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /** Tells whoever watches `element` that it has a new size, as the browser would after a layout. */
+    function report(element: Element, what: string): void {
+        const watching = observers.filter((observer) => observer.targets.includes(element));
+        expect(watching.length, `control: something watches ${what}`).toBeGreaterThan(0);
+        for (const observer of watching) observer.callback([{target: element, contentRect: element.getBoundingClientRect()} as ResizeObserverEntry], {} as ResizeObserver);
+    }
+
+    it('lays the chart out at the panel width and at most 65% of the viewport high, and resizes it to exactly that', async () => {
+        await drawTreemap();
+        const chart = chartInstances[chartInstances.length - 1];
+        const element = chart.getDom() as HTMLElement;
+        const height = Math.floor(Math.min(800, window.innerHeight * 0.65));
+        expect(element.style.width, 'control: the element is laid out at the panel width').toBe('800px');
+
+        report(element, 'the chart element');
+        expect(chart.resizeCalls.at(-1), 'the chart takes the size the component gave its element').toEqual({width: 800, height});
+
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({x: 0, y: 0, top: 0, left: 0, right: 600, bottom: 520, width: 600, height: 520, toJSON: () => ({})} as DOMRect);
+        report(element.parentElement!, 'the panel around the chart');
+        await waitFor(() => expect(element.style.width, 'the narrower panel lays the element out narrower').toBe('600px'));
+        report(element, 'the chart element');
+        expect(chart.resizeCalls.at(-1), 'and the chart takes the new size, exactly').toEqual({width: 600, height: Math.floor(Math.min(600, window.innerHeight * 0.65))});
+        expect(chartInstances.at(-1), 'a resize keeps the chart: no new instance').toBe(chart);
+    });
+});
+
+describe('ExposureTreemap — a theme switch draws it again (FS-C5)', () => {
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+    });
+
+    it('hands the same chart a new option when the page turns dark', async () => {
+        await drawTreemap();
+        const chart = chartInstances[chartInstances.length - 1];
+        const before = chart.setOptionCalls.length;
+        document.documentElement.classList.add('dark');
+        await waitFor(() => expect(chart.setOptionCalls.length, 'a new option after the switch to dark').toBeGreaterThan(before), {timeout: 5_000});
+        expect(chartInstances.at(-1), 'the same instance: a theme switch does not make a new chart').toBe(chart);
     });
 });

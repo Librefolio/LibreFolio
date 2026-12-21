@@ -39,7 +39,7 @@
     import {splitResults} from '$lib/features/allocation/allocationView';
     import {filterChips, filtersStorageKey} from '$lib/features/allocation/allocationFilters';
     import {chipText, type Translate} from '$lib/features/allocation/allocationLabels';
-    import {createMediaQuery} from '$lib/features/allocation/matchMedia.svelte';
+    import {MediaQuery} from 'svelte/reactivity';
     import AllocationBaseTiles from '$lib/features/allocation/AllocationBaseTiles.svelte';
     import AllocationFilterPanel from '$lib/features/allocation/AllocationFilterPanel.svelte';
     import AllocationChips from '$lib/features/allocation/AllocationChips.svelte';
@@ -76,7 +76,7 @@
     });
 
     /** A popover below `lg`, a column from `lg` up: the filter panel is mounted once, so its test ids exist once. */
-    const wide = createMediaQuery('(min-width: 1024px)');
+    const wide = new MediaQuery('(min-width: 1024px)');
 
     /** The results column's width, measured (0 until it is on screen): it decides the side-by-side charts (86 SPLIT). */
     let resultsWidth = $state(0);
@@ -159,14 +159,14 @@
         <AllocationBaseTiles {view} testId="{testId}-tiles" />
 
         <div class="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-            {#if wide.matches}
+            {#if wide.current}
                 <aside class="self-start lg:sticky lg:top-4" data-testid="{testId}-filters-column">
                     <AllocationFilterPanel {view} filters={controller.filters} onchange={(next) => controller.setFilters(next)} testId="{testId}-filters" />
                 </aside>
             {/if}
 
             <div class="min-w-0 space-y-3" bind:clientWidth={resultsWidth} data-split={split ? 'true' : 'false'} data-testid="{testId}-results-column">
-                {#if !wide.matches}
+                {#if !wide.current}
                     <div class="flex flex-wrap items-center gap-2">
                         <SelectPopover testId="{testId}-filters-popover" panelClass="w-[min(92vw,24rem)]" rootClass="relative inline-flex">
                             {#snippet trigger({open, toggle})}

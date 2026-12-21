@@ -2,6 +2,7 @@
     import {tick, untrack} from 'svelte';
     import {SvelteSet} from 'svelte/reactivity';
     import {t} from '$lib/i18n';
+    import {prefersReducedMotion} from '$lib/utils/reducedMotion';
     import Button from '$lib/components/ui/button/Button.svelte';
     import IssueList from '../shared/IssueList.svelte';
     import type {PlannerDraft} from '../draft.svelte';
@@ -100,8 +101,7 @@
         await tick();
         const section = root?.querySelector<HTMLElement>('[data-section="proof"]');
         if (!section) return;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        section.scrollIntoView({behavior: reduced ? 'auto' : 'smooth', block: 'start'});
+        section.scrollIntoView({behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start'});
         section.querySelector<HTMLElement>(`[data-testid="${testId('result-section-toggle', profile)}"]`)?.focus({preventScroll: true});
     }
 </script>

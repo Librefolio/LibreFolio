@@ -88,7 +88,8 @@
     "loadFailed": "Impossibile caricare le coppie FX",
     "docsHelp": {
       "list": "Le coppie di valute con cui LibreFolio converte: l'ultimo tasso, la banca centrale che lo pubblica e il percorso usato quando manca una coppia diretta.",
-      "detail": "Una coppia nel tempo: il suo grafico, i segnali che aggiungi, le misure e i tassi che puoi correggere a mano."
+      "detail": "Una coppia nel tempo: il suo grafico, i segnali che aggiungi, le misure e i tassi che puoi correggere a mano.",
+      "measures": "Scegli due giorni sul grafico e leggi di quanto sono cambiati, tra l'uno e l'altro, il tasso e le linee disegnate con lui."
     },
     "rateDirection": "Direzione"
   },
