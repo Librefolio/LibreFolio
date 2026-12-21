@@ -36,6 +36,9 @@
  *     or moves the ruler.
  *   - the weights of a distribution (F-2, `distributionWeights.ts`): the percentage the user types in a countries or
  *     sectors panel as its share, and the check that they make 100 %, as they type.
+ *   - the charts' flows by bucket (DEC-4 of release 1.5, FS-E8, `timeSeriesAggregation.ts`): `aggregateSumSeries` sums
+ *     the income, costs and deposits of the days a chart groups into a week, a month or a year, at the resolution the
+ *     zoom and the width choose.
  *
  * Each exception must be declared where it lives. The documentation named the four files while the code declared none
  * of them (plan 43, `plan-phase00FinancialMathHome.prompt.md:1494`): this gate was written red against that state, and
@@ -138,6 +141,7 @@ const FX_CONVERSION = 'src/lib/features/fx/fxConversionHelper.ts';
 const EVENT_VALUE = 'src/lib/features/transactions/events/eventValue.ts';
 const CHANGE_PCT = 'src/lib/utils/core/changePct.ts';
 const DISTRIBUTION_WEIGHTS = 'src/lib/utils/core/distributionWeights.ts';
+const FLOW_BUCKETS = 'src/lib/components/charts/timeSeriesAggregation.ts';
 
 interface DeclaredException {
     /** Relative to `frontend/`. */
@@ -175,6 +179,7 @@ const DECLARED_EXCEPTIONS: readonly DeclaredException[] = [
     {file: DISTRIBUTION_WEIGHTS, annualizes: false, measure: "F-2, a distribution's weights: the percentage the user types as its share, and the check that they make 100 %, while they type"},
     {file: FX_CONVERSION, annualizes: false, measure: "DEC-4 of release 1.5, the FX_CONVERSION pair's tooltip: the implied rate from the two amounts the user types, and its spread from the market rate on the page"},
     {file: CHANGE_PCT, annualizes: false, measure: "the charts' change from a base: the series on screen re-read when the user switches view, zooms or moves the ruler"},
+    {file: FLOW_BUCKETS, annualizes: false, measure: "DEC-4 of release 1.5 (FS-E8), the charts' flows by bucket: the income, costs and deposits of the days grouped into a week, a month or a year, summed at the resolution the zoom and the width choose"},
 ];
 
 const DECLARED_FILES: ReadonlySet<string> = new Set(DECLARED_EXCEPTIONS.map((entry) => entry.file));
