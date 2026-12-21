@@ -20,6 +20,7 @@
     import {attachChartReady} from '$lib/utils/chartReady';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {renderInlineMathText} from '$lib/utils/inlineMath';
+    import {loadKatex, whenKatexReady} from '$lib/utils/katexLoader.svelte';
 
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
     import {buildTooltipTheme, scheduleFirstRenderStabilityFix} from './echartsTooltipHelpers';
@@ -72,6 +73,9 @@
         };
     });
 
+    // The tooltips are formulas: KaTeX is asked for with the chart, ahead of the first hover.
+    onMount(() => void loadKatex());
+
     $effect(() => {
         void built;
         // The axis and the tooltip are written in the interface language: a switch redraws them.
@@ -101,6 +105,7 @@
         resizeWatcher.observe(container);
 
         const box = buildTooltipTheme(dark, container);
+        const drawn = chart;
         chart.setOption(
             {
                 ...CHART_ANIMATION_CONFIG,
@@ -114,14 +119,19 @@
                     borderColor: box.border,
                     // The size of the other charts' tooltips; the family is the chart theme's.
                     textStyle: {color: box.textColor, fontSize: 12},
-                    formatter: (params: {data?: {binIndex?: number}}) => {
+                    formatter: (params: {data?: {binIndex?: number}}, ticket: string, callback: (ticket: string, html: string) => void) => {
                         const index = params.data?.binIndex;
                         const bin = index === undefined ? undefined : bins[index];
                         if (index === undefined || !bin) return '';
                         const [heading, ...rest] = tooltipLines(bin, index);
                         // Written text, escaped before it is typeset, as every tooltip here: a name or a figure never reaches the box as
                         // markup, and only a `$…$` stretch becomes LaTeX.
-                        return [`<div style="font-weight:600">${renderInlineMathText(heading ?? '')}</div>`, ...rest.map((line) => `<div style="color:${box.mutedColor}">${renderInlineMathText(line)}</div>`)].join('');
+                        const markup = () => [`<div style="font-weight:600">${renderInlineMathText(heading ?? '')}</div>`, ...rest.map((line) => `<div style="color:${box.mutedColor}">${renderInlineMathText(line)}</div>`)].join('');
+                        // Hovered before KaTeX arrived, the box shows the source and is filled again when it does.
+                        whenKatexReady(() => {
+                            if (!drawn.isDisposed()) callback(ticket, markup());
+                        });
+                        return markup();
                     },
                 },
             },
