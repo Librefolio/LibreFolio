@@ -23,6 +23,7 @@ import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$t
 import {HOVER_DELAY_MS, LONG_PRESS_MS} from '$lib/components/ui/button/pressable.svelte';
 import DataTable from './DataTable.svelte';
 import type {ColumnDef} from './types';
+import {loadKatex} from '$lib/utils/katexLoader.svelte';
 
 interface Row {
     id: string;
@@ -227,6 +228,7 @@ describe('DataTable — a sortable head with a help (R2)', () => {
     });
 
     it('a formula in the help is typeset, never shown raw', async () => {
+        await loadKatex(); // KaTeX comes with the first formula (FS-A2): here it has arrived
         const title = await mountTable({headerTooltip: '$\\frac{365}{d}$'});
         useFakeTimers();
         await longPress(title);

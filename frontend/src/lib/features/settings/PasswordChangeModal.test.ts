@@ -66,6 +66,11 @@ import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/compone
 // The identity translator: components render i18n keys verbatim, so the tests
 // can name the message that was chosen without naming any one language.
 vi.mock('$lib/i18n', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/i18n')>()), _: readable((key: string) => key)}));
+// The real scorer, wrapped so that one case can hold its load back.
+vi.mock('$lib/components/ui/input/passwordScorer', async (importOriginal) => {
+    const real = await importOriginal<typeof import('$lib/components/ui/input/passwordScorer')>();
+    return {loadedPasswordScorer: vi.fn(real.loadedPasswordScorer), loadPasswordScorer: vi.fn(real.loadPasswordScorer)};
+});
 vi.mock('$lib/api', () => ({zodiosApi: {change_password_api_v1_auth_change_password_post: vi.fn()}}));
 // The signed-in user, read by the hidden username field (last block). A lazy
 // `subscribe`, as in `ProfileTab.test.ts`: the factory runs while the component
@@ -103,6 +108,7 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
 }));
 
 import PasswordChangeModal from './PasswordChangeModal.svelte';
+import {loadedPasswordScorer, loadPasswordScorer, type PasswordScorer} from '$lib/components/ui/input/passwordScorer';
 import {zodiosApi} from '$lib/api';
 // The real toast store, the one `trySave` raises its toasts in: the limit's block (A8b) reads it to prove none was raised.
 import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -219,6 +225,17 @@ describe('PasswordChangeModal — what makes Save available', () => {
         mount();
         await fillValid();
 
+        expect(saveButton()).toBeEnabled();
+    });
+
+    // The score is advice: the dictionaries behind it are large, and Save must not wait for them.
+    it('offers Save while the strength score is still on its way', async () => {
+        vi.mocked(loadedPasswordScorer).mockImplementationOnce(() => null);
+        vi.mocked(loadPasswordScorer).mockImplementationOnce(() => new Promise<PasswordScorer>(() => {}));
+        mount();
+        await fillValid();
+
+        expect(screen.getByTestId('password-strength-meter'), 'premise: no score yet').toHaveAttribute('data-busy', 'true');
         expect(saveButton()).toBeEnabled();
     });
 
