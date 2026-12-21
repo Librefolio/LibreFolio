@@ -14,7 +14,13 @@
  * Only the two network sources are mocked (`zodiosApi` and the currency reference store); the graph, the path search,
  * the catalogue and the client session are the real ones. The store and the catalogue keep module state, so each test
  * loads a fresh copy of them.
+ *
+ * FS-A4 — the store is named by pages that never build a graph, so `graphology` must not come with it: the last block
+ * reads the sources and follows the store's static imports.
  */
+import {existsSync, readFileSync, statSync} from 'node:fs';
+import {dirname, join, relative} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 const api = vi.hoisted(() => ({list_providers_api_v1_fx_providers_get: vi.fn()}));
@@ -308,5 +314,37 @@ describe('findConversionPaths applies the depth rule (lane 75, L20b, decision Q6
         const store = await freshStore();
 
         expect(await store.findConversionPaths('EUR', 'RON')).toEqual([]);
+    });
+});
+
+describe('graphology is not loaded with the store (FS-A4)', () => {
+    const SRC = fileURLToPath(new URL('../../', import.meta.url));
+    /** What a module loads with itself: `import … from`, `export … from` and `import '…'`; never `import type` / `export type`, nor `import()`. */
+    const staticImports = (text: string): string[] => [...text.matchAll(/^[ \t]*(?:import|export)\s+(?!type\s)(?:[^;'"]*?\sfrom\s+|(?=['"]))['"]([^'"]+)['"]/gm)].map((match) => match[1]);
+    /** The file of a `$lib/` or relative specifier; `null` for a package. */
+    function resolveModule(specifier: string, from: string): string | null {
+        const base = specifier.startsWith('$lib/') ? join(SRC, 'lib', specifier.slice('$lib/'.length)) : specifier === '$lib' ? join(SRC, 'lib') : specifier.startsWith('.') ? join(dirname(from), specifier) : null;
+        if (base === null) return null;
+        const file = [base, `${base}.ts`, join(base, 'index.ts')].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());
+        if (!file) throw new Error(`cannot resolve ${specifier} from ${from}`);
+        return file;
+    }
+
+    it('has no chain of static imports from the store to the package: the graph code is loaded when a graph is built', () => {
+        const reached = [join(SRC, 'lib/stores/currencyGraphStore.ts')];
+        const importers: string[] = [];
+        for (const file of reached) {
+            for (const specifier of staticImports(readFileSync(file, 'utf8'))) {
+                if (specifier === 'graphology') importers.push(relative(SRC, file));
+                const target = resolveModule(specifier, file);
+                if (target !== null && !reached.includes(target)) reached.push(target);
+            }
+        }
+
+        expect(
+            reached.map((file) => relative(SRC, file)),
+            'the walk followed the store into its own modules',
+        ).toEqual(expect.arrayContaining(['lib/workers/currencyRoutesPool.ts', 'lib/stores/reference/pluginCatalogues.ts']));
+        expect(importers).toEqual([]);
     });
 });

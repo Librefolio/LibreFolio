@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount} from 'svelte';
+    import {MediaQuery} from 'svelte/reactivity';
     import {_, locale} from '$lib/i18n';
     import {Play} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -22,7 +22,8 @@
     let phase = $state(0);
     let phraseMotion = $state<'enter' | 'hold' | 'exit'>('enter');
     let autoStartAt = $state(0);
-    let reducedMotion = $state(false);
+    const reducedMotionQuery = new MediaQuery('(prefers-reduced-motion: reduce)');
+    let reducedMotion = $derived(reducedMotionQuery.current);
     let runId = 0;
 
     const phaseKeys = ['onboarding.intro.line1', 'onboarding.intro.line2', 'onboarding.intro.line3'] as const;
@@ -51,14 +52,6 @@
         event.stopPropagation();
         close();
     }
-
-    onMount(() => {
-        const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-        const update = () => (reducedMotion = media.matches);
-        update();
-        media.addEventListener('change', update);
-        return () => media.removeEventListener('change', update);
-    });
 
     $effect(() => {
         if (!open) return;

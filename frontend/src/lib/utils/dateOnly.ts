@@ -137,6 +137,23 @@ export function utcMsToIso(ms: number): string {
     return `${year}-${month}-${day}`;
 }
 
+/** The UTC-midnight `Date` of a day written `YYYY-MM-DD`, unvalidated like {@link isoToUtcMs}: for chart and cache loops. */
+export function utcDate(isoDate: string): Date {
+    return new Date(isoToUtcMs(isoDate));
+}
+
+/** The `YYYY-MM-DD` of the UTC day of a `Date`, the inverse of {@link utcDate}. */
+export function utcDateToIso(date: Date): string {
+    return utcMsToIso(date.getTime());
+}
+
+/** A new `Date`, `days` UTC days after `date`; the `Date` form of {@link addDays}. */
+export function addUtcDays(date: Date, days: number): Date {
+    const result = new Date(date.getTime());
+    result.setUTCDate(result.getUTCDate() + days);
+    return result;
+}
+
 /** Whole days since 1970-01-01 of an ISO date; the time of a datetime is ignored. */
 export function isoDayNumber(isoDate: string): number {
     return Math.round(isoToUtcMs(isoDate.slice(0, 10)) / DAY_MS);

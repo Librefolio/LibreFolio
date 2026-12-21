@@ -10,9 +10,9 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getEventTypeOptions, EVENT_TYPES_ALL} from '$lib/features/transactions/events/eventTypes';
     import {existingAmountText, type ExistingEvent} from './eventSaveError';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
 
     interface Props {
         events: ExistingEvent[];
@@ -29,10 +29,6 @@
         const option = typeOptions.find((o) => o.value === type);
         return option ? `${option.emoji} ${option.label}` : type;
     }
-
-    function dateName(iso: string): string {
-        return new Date(`${iso}T00:00:00`).toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short', year: 'numeric'});
-    }
 </script>
 
 <div class="space-y-3 rounded-lg border border-lf-warning-line bg-lf-warning-soft p-3 text-lf-warning-on-soft" data-testid="event-exists-panel">
@@ -45,7 +41,7 @@
         {#each events as event (event.id)}
             <li class="space-y-2 rounded-md border border-lf-subtle bg-lf-card p-3 text-lf-primary" data-testid="event-exists-item" data-event-id={event.id}>
                 <div class="flex items-center justify-between gap-2 text-sm">
-                    <span class="font-medium">{typeName(event.type)} · {dateName(event.date)}</span>
+                    <span class="font-medium">{typeName(event.type)} · {formatDay(event.date)}</span>
                     <span class="whitespace-nowrap font-mono">
                         <span>{existingAmountText(event.value.amount)}</span>
                         <span class="text-lf-muted">{event.value.code}</span>

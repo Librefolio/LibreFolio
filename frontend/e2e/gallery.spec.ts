@@ -713,7 +713,8 @@ test.describe('Gallery Screenshots', () => {
                 await page.getByTestId('register-email').fill('demo@example.com');
                 // Find password input within register modal
                 await page.getByTestId('register-modal').locator('input[type="password"]').first().fill('MyStr0ng!Pass');
-                await page.waitForTimeout(500); // Let password strength meter update
+                // The dictionaries load on the first password: the meter says when the score is in.
+                await expect(page.getByTestId('register-modal').getByTestId('password-strength-meter')).toHaveAttribute('data-busy', 'false');
 
                 await screenshot(page, viewport, lang, theme, 'auth', '03-register-filled');
 

@@ -5,6 +5,7 @@
     import type {BuiltRequest} from '../request';
     import {CARD, HINT, SECTION_TITLE} from '../ui';
     import {getPlannerProfile, domId, testId} from '../profile';
+    import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -96,23 +97,14 @@
         {/if}
     </p>
     <div class="mt-3" data-testid={testId('busy-wait', profile)}>
-        <!-- bg-lf-neutral track, bg-lf-checked fill: the roles of the other bars of the planner (AssetTable). -->
-        <div
-            class="h-2 w-full overflow-hidden rounded-full bg-lf-neutral"
-            role="progressbar"
-            aria-label={$t('tools.pacAllocator.planner.busy.barLabel', {default: 'Time waited'})}
-            aria-valuemin={0}
+        <ProgressBar
+            label={$t('tools.pacAllocator.planner.busy.barLabel', {default: 'Time waited'})}
+            value={limited ? percent : null}
             aria-valuemax={limited ? limitSeconds : undefined}
             aria-valuenow={limited ? elapsedSeconds : undefined}
             data-testid={testId('busy-bar', profile)}
             data-mode={limited ? 'elapsed' : 'indeterminate'}
-        >
-            {#if limited}
-                <div class="h-full rounded-full bg-lf-checked transition-[width] duration-300 motion-reduce:transition-none" style="width: {percent}%" data-testid={testId('busy-bar-fill', profile)}></div>
-            {:else}
-                <div class="indeterminate h-full rounded-full bg-lf-checked"></div>
-            {/if}
-        </div>
+        />
         {#if limited}
             <p class="mt-1 {HINT} tabular-nums" data-testid={testId('busy-elapsed', profile)}>
                 {$t('tools.pacAllocator.planner.busy.elapsed', {default: 'Waiting {elapsed} s of at most {limit} s', values: {elapsed: elapsedSeconds, limit: limitSeconds}})}
@@ -131,23 +123,3 @@
     <Button label={$t('tools.pacAllocator.planner.busy.stop', {default: 'Stop waiting'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.stopHint', {default: 'Stopping only stops the wait: the server may finish anyway, and that answer is discarded.'})}</p>
 </section>
-
-<style>
-    /* Without a known limit: a segment that slides along the track. Still bar when motion is reduced. */
-    @keyframes pac-busy-slide {
-        from {
-            transform: translateX(-100%);
-        }
-        to {
-            transform: translateX(250%);
-        }
-    }
-    .indeterminate {
-        width: 40%;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        .indeterminate {
-            animation: pac-busy-slide 1.4s ease-in-out infinite;
-        }
-    }
-</style>

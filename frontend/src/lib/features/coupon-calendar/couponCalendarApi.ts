@@ -9,7 +9,6 @@ import {schemas, zodiosApi} from '$lib/api';
 import type {ProfileDateRange} from '$lib/features/assets/profile/profileStore';
 
 export type CouponQueryResponse = z.infer<typeof schemas.FACouponQueryResponse>;
-export type CouponQueryResult = z.infer<typeof schemas.FACouponQueryResult>;
 export type CouponCalendarData = z.infer<typeof schemas.FACouponCalendar>;
 export type CouponOccurrence = z.infer<typeof schemas.FACouponOccurrence>;
 

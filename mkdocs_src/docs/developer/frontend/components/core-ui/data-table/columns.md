@@ -48,7 +48,7 @@ The `cell` function returns a string or number, or a structured object:
 | Icon + text | `{ type: 'icon-text', icon: Component, text: string, iconClass?: string }` |
 | Image | `{ type: 'image', src: string, alt: string, text?: string, fallbackIcon?: Component, size?: number, circle?: boolean }` — thumbnail with fallback icon, default 32 px |
 | Badge | `{ type: 'badge', text: string, variant: 'success'\|'warning'\|'error'\|'info'\|'default', customStyle?: string }` |
-| Date | `{ type: 'date', value: Date \| string, format?: 'date'\|'datetime'\|'time'\|'relative' }` |
+| Date | `{ type: 'date', value: Date \| string, format?: 'date'\|'datetime'\|'time' }` |
 | Size | `{ type: 'size', bytes: number }` — KB/MB/GB, i18n-aware |
 | Link | `{ type: 'link', text: string, href: string, external?: boolean }` |
 | HTML | `{ type: 'html', html: string, tooltip?: {...}, onClick?: () => void, testId?: string }` |

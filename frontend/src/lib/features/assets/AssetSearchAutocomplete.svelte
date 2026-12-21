@@ -31,6 +31,7 @@
     import {ensureAssetProvidersCached, getAssetProviderIconUrl} from '$lib/utils/providerHelpers';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {debounce} from '$lib/utils/core/debounce';
     import PluginSettingsModal from '$lib/features/plugin-settings/PluginSettingsModal.svelte';
     import PluginNotConfiguredModal from '$lib/features/plugin-settings/PluginNotConfiguredModal.svelte';
     import {needsSetup, type ProviderReadiness} from '$lib/features/plugin-settings/notConfigured';
@@ -114,7 +115,8 @@
     /** The list could not be read: finished all the same, without chips. */
     let providersFailed = $state(false);
     let showResults = $state(false);
-    let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+    /** The search of the field's query: 300 ms after a keystroke, 100 ms after a provider toggle, one wait at a time. */
+    const searchSoon = debounce(() => void executeSearch(query), 300);
     /** Monotonic search ID to ignore stale responses */
     let searchId = 0;
     /** Last initialQuery auto-searched, so the auto-trigger fires once per query (even on 0 results) */
@@ -260,15 +262,15 @@
     function handleInput(e: Event) {
         const val = (e.target as HTMLInputElement).value;
         query = val;
-        clearTimeout(debounceTimer);
         if (val.trim().length === 0) {
+            searchSoon.cancel();
             results = [];
             showResults = false;
             // No query, no search to report: focusing the empty box opens nothing.
             searchedQuery = null;
             return;
         }
-        debounceTimer = setTimeout(() => executeSearch(val), 300);
+        searchSoon();
     }
 
     /** Track per-provider status for streaming search */
@@ -551,10 +553,7 @@
         else next.add(code);
         selectedProviders = next;
         // Re-search if query is active
-        if (query.trim().length > 0) {
-            clearTimeout(debounceTimer);
-            debounceTimer = setTimeout(() => executeSearch(query), 100);
-        }
+        if (query.trim().length > 0) searchSoon.after(100);
     }
 
     function handleFocusIn() {

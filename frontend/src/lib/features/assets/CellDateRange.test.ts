@@ -142,10 +142,11 @@ describe('CellDateRange — closing the popover', () => {
         expect(screen.queryByTestId('celldr-grace-popover')).toBeNull();
     });
 
-    it('closes on a backdrop click', async () => {
+    it('closes on a click outside (no backdrop since FS-P3: CellDateRange.placement.test.ts)', async () => {
         mountLate({graceDays: 30});
         await openPopover();
-        await fireEvent.click(screen.getByTestId('celldr-grace-backdrop'));
+        await fireEvent.pointerDown(document.body);
+        await fireEvent.click(document.body, {detail: 1});
         expect(screen.queryByTestId('celldr-grace-popover')).toBeNull();
     });
 

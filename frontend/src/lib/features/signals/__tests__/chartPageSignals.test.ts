@@ -663,8 +663,11 @@ const DETAIL_PAGES = [
 /** The modules the FX detail page's chart load, comparison loads and syncs live in: read with the page, as one text. */
 const FX_PAGE_MODULES = [new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url)];
 
-/** A detail page's text for the loads and syncs: the FX page is read with the modules that hold them. */
-const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES.map((module) => readFileSync(module, 'utf8')) : [])].join('\n');
+/** The module the asset detail page's chart load lives in: read with the page, as one text. */
+const ASSET_PAGE_MODULES = [new URL('../../assets/detail/assetDetailChartLoad.svelte.ts', import.meta.url)];
+
+/** A detail page's text for the loads and syncs: each page is read with the modules that hold them. */
+const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES : ASSET_PAGE_MODULES).map((module) => readFileSync(module, 'utf8'))].join('\n');
 
 /** Where the pages get the one renderer, as an import names it. */
 const MODULE_IMPORT = /import\s+(type\s+)?([^;'"]*?)\s*\bfrom\s*['"]\$lib\/features\/signals\/chartSignalRendering['"]/g;
@@ -788,7 +791,7 @@ describe('the detail pages draw their saved signals through lib/features/signals
  *
  * The three helpers wrap `pageBusy.track(` for the triggers a cache hit can answer without a request: a busy token that
  * opened for a load that then asked nothing is a spinner on an idle page. A refresh, a first load and a retry always ask:
- * they keep `pageBusy.track(` as it is.
+ * they keep `pageBusy.track(` as it is (the retry through the signal catalogue's `retry(`, which holds it).
  */
 const TRACK_HELPERS = ['trackChartLoad', 'trackComparisonLoad', 'trackChartAndComparison'] as const;
 
@@ -852,10 +855,13 @@ function triggerProblems(source: string, labels: readonly string[]): string[] {
     return labels.flatMap((label) => [...(trackedDirectly(code, label) ? [`'${label}' is still the first argument of pageBusy.track(`] : []), ...(trackedByHelper(code, label) ? [] : [`'${label}' is not the first argument of ${TRACK_HELPERS.join('( nor ')}(`])]);
 }
 
-/** What takes a forced or first load off `pageBusy.track(`. */
+/** Whether `label` is the first argument of the signal catalogue's `retry(`: it reads the catalogue again and reloads under `pageBusy.track(` (`signalCatalogueLoader.svelte.ts`). */
+const trackedByCatalogueRetry = (code: string, label: string): boolean => new RegExp(`(?<![\\w$.])catalogue\\s*\\.\\s*retry\\s*\\(\\s*['"]${label}['"]`).test(code);
+
+/** What takes a forced or first load off `pageBusy.track(`, directly or through the catalogue's `retry(`. */
 function forcedLoadProblems(source: string, labels: readonly string[]): string[] {
     const code = withoutComments(source);
-    return labels.filter((label) => !trackedDirectly(code, label)).map((label) => `'${label}' is no longer the first argument of pageBusy.track(`);
+    return labels.filter((label) => !trackedDirectly(code, label) && !trackedByCatalogueRetry(code, label)).map((label) => `'${label}' is no longer the first argument of pageBusy.track( nor of catalogue.retry(`);
 }
 
 /** The finding list as the failure message gives it: the rule, how many, then each one. */
@@ -947,10 +953,16 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
         });
 
         it('fail a forced load moved to a helper, one in a comment, and one that is nowhere', () => {
-            expect(forcedLoadProblems("trackChartLoad('asset-refresh', () => handleRefresh());", ['asset-refresh'])).toEqual(["'asset-refresh' is no longer the first argument of pageBusy.track("]);
+            expect(forcedLoadProblems("trackChartLoad('asset-refresh', () => handleRefresh());", ['asset-refresh'])).toEqual(["'asset-refresh' is no longer the first argument of pageBusy.track( nor of catalogue.retry("]);
             expect(forcedLoadProblems("// pageBusy.track('asset-refresh', () => handleRefresh());", ['asset-refresh']), 'a comment is no call').toHaveLength(1);
             expect(forcedLoadProblems("other.pageBusy.track('asset-refresh', () => handleRefresh());", ['asset-refresh']), 'another object’s pageBusy is not the page’s').toHaveLength(1);
             expect(forcedLoadProblems('', ['asset-refresh', 'asset-first-load'])).toHaveLength(2);
+        });
+
+        it('pass a retry through the signal catalogue, and fail one through another object’s', () => {
+            expect(forcedLoadProblems("await catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry'])).toEqual([]);
+            expect(forcedLoadProblems("await other.catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry'])).toHaveLength(1);
+            expect(forcedLoadProblems("// catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry']), 'a comment is no call').toHaveLength(1);
         });
     });
 });
@@ -970,7 +982,7 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
  * pages' E2E (`Y-41`).
  */
 const Y41_PAGES = [
-    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'setPrimaryMode']},
+    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'loadForPrimaryMode']},
     {page: 'FX detail', path: DETAIL_PAGES[1][1], opens: 'initializePage', triggers: ['initializePage', 'trackChartAndComparison', 'handleSignalsChange']},
 ] as const;
 

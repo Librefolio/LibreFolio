@@ -59,7 +59,7 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
 - **Gates**: `src/themeRoles.gate.test.ts` (a ratchet: legacy classes and colour literals per file only go down; role grammar) and `src/themeTokens.gate.test.ts` (both themes, contrast pairs). A file split is declared in the same commit: `node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2`. How to migrate, the class → role table and the merge rule of the baseline: skill `theme-roles` (`.github/skills/design-tools/theme-roles/SKILL.md`)
 - **Font**: `'LF Flags', 'LF Emoji', Inter, system-ui, sans-serif` (`html`, `@theme --font-sans`; `--font-mono` also starts with both)
 - **Flags and emoji**: `'LF Flags'` draws only the flags (`unicode-range: U+1F1E6-1F1FF`), `'LF Emoji'` the other emoji (its range holds no text sign: no digit, `#`, `*`, ©®™, arrow or geometric shape); both in `static/lf-flags.css`, linked by `app.html` and `offline.html`. Apple's flags and emoji on Apple devices; elsewhere the self-hosted Noto flags subset and one file with only the emoji the app and the guide write (`scripts/update_js_cache.py`). Never name an emoji font in a `font-family`: emoji fonts also draw digits, `#` and `*`. A component with its own stack starts it with `'LF Flags', 'LF Emoji'` or wraps the flag in `.emoji-flag`. Gate: `src/flagFont.gate.test.ts`; ECharts text gets `'LF Flags'` only
-- **Icons**: lucide-svelte
+- **Icons**: lucide-svelte; in an HTML string, `iconSvg` with the `lucide-static` file, never a hand-written SVG
 
 ## Stores (`lib/stores/`)
 
@@ -271,6 +271,7 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `InfoBanner` | an inline notice inside the content (not a toast) | `ui/feedback/` |
 | `DataQualityBanner` | data-quality issues (`DataQualityIssue`), grouped (dashboard) or flat (detail pages) | `ui/feedback/` |
 | `LoadingSpinner` | a loading state | `ui/feedback/` |
+| `ProgressBar` | a progress bar: a value, or a moving segment while it is unknown (native `<progress>`) | `ui/feedback/` |
 | `DataTable` | every table: sort, filter, pin, selection, row menu, long press | `table/` |
 | `DataTableToolbar` | a table's selection bar and bulk actions | `table/` |
 | `PageToolbar` | a page's toolbar: filters, summary, actions, tabs, its responsive tiers (`showActionLabels`) | `ui/toolbar/` |
@@ -280,7 +281,7 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `SyncModalBase`, `PageSyncModal` | a sync dialog: range, progress, results, retry | `ui/modals/` |
 | `ContextMenu` | a row's menu (right click, long press), a blocked item with its reason | `ui/` |
 | `SimpleSelect`, `SearchSelect`, `TreeSelect`, `CheckMenu` | a choice: plain, searchable, hierarchical, several ticks | `ui/select/` |
-| `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things; an asset with `AssetPickerPanel` (`mode="single"` for one, `mode="multi"` for several). `AssetSelect` is the older single picker, kept only for its last callers (the import's review step, «Unisci asset»): never for new code | `ui/select/` |
+| `AssetPickerPanel`, `FxProviderSelect`, `CurrencySearchSelect`, `CountrySearchSelect`, `SectorSearchSelect`, `BrokerSearchSelect`, `UserSearchSelect` | choosing one of the app's own things; an asset with `AssetPickerPanel` (`mode="single"` for one, `mode="multi"` for several) | `ui/select/` |
 | `Switch`, `TagInput`, `ExactDecimalInput`, `PasswordInput` | an on/off, a list of tags, an exact decimal, a password | `ui/input/` |
 | `DateRangePicker`, `SingleDatePicker` | a period, a day | `ui/date/` |
 | `CurrencyAmount` | a money amount in a legacy component (privacy, «Privacy masking») | `ui/display/` |

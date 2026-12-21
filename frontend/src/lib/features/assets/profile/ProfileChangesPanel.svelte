@@ -21,6 +21,7 @@
     import {loadProfileSources, type ProfileSource} from './profileSources';
     import {forgetChanges} from './profileForget';
     import {readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
+    import {todayIso} from '$lib/utils/dateOnly';
 
     interface Props {
         assetId: number;
@@ -49,11 +50,6 @@
     /** The read whose answer the panel still waits for: an older one that arrives later is dropped. */
     let latest = 0;
 
-    function today(): string {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }
-
     $effect(() => {
         if (!open) return;
         void loadProfileSources().then((known) => (sources = known));
@@ -67,7 +63,7 @@
         void again;
         const mine = ++latest;
         status = 'loading';
-        readAssetProfile(id, {start: today()}, {keys: [], changes: {page: asked}}).then(
+        readAssetProfile(id, {start: todayIso()}, {keys: [], changes: {page: asked}}).then(
             (read) => {
                 if (mine !== latest) return;
                 if (read.kind !== 'found') {
@@ -97,7 +93,7 @@
 
     /** The steps of a distribution from its first day: the «Area» of a chart under a row (87 B3). */
     function mapSteps(key: string): Promise<ProfileStep[]> {
-        return readAssetProfile(assetId, {start: 'min', end: today()}, {keys: [key]}).then((read) => (read.kind === 'found' ? (read.voices[key] ?? []) : []));
+        return readAssetProfile(assetId, {start: 'min', end: todayIso()}, {keys: [key]}).then((read) => (read.kind === 'found' ? (read.voices[key] ?? []) : []));
     }
 
     async function forget(ids: number[]): Promise<void> {

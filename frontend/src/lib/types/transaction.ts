@@ -13,11 +13,6 @@ import {schemas} from '$lib/api/generated';
 // =============================================================================
 
 /**
- * Transaction as returned from GET /transactions.
- */
-export type Transaction = z.infer<typeof schemas.TXReadItem>;
-
-/**
  * Request body for creating transactions.
  *
  * Uses the `_Output` variant: the generator splits `TXCreateItem` in two because the

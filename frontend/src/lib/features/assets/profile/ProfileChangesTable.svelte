@@ -21,6 +21,7 @@
   Pattern: Svelte 5 Runes, DataTable, colour roles only.
 -->
 <script lang="ts">
+    import {MediaQuery} from 'svelte/reactivity';
     import {Pencil, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -130,20 +131,13 @@
     /** The table's own width decides (0 before it is drawn); until then, a phone (below 640 px) is one column: the values
      *  over the day, the voice and who wrote it (the mock's shot 14). */
     let width = $state(0);
-    let phone = $state(false);
+    const phoneQuery = new MediaQuery('(max-width: 639px)');
+    let phone = $derived(phoneQuery.current);
     const least = $derived(rows.some((row) => voices[row.key]?.shape === 'text' && [row.value, row.previous].some((side) => typeof side === 'string' && side.length > LONG_TEXT)) ? TEXT_LEAST : VALUE_LEAST);
     /** What is left for each of the two values: they share it, so every column stays in sight («Chi» included).
      *  `tableLayout="auto"`: a fixed table would ignore the least widths. */
     const valueWidth = $derived(Math.floor((width - FRAME_WIDTH - WHEN_WIDTH - WHO_WIDTH - (showVoice ? VOICE_WIDTH : 0)) / 2));
     const compact = $derived(width > 0 ? valueWidth < least : phone);
-    $effect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const query = window.matchMedia('(max-width: 639px)');
-        phone = query.matches;
-        const follow = (event: MediaQueryListEvent) => (phone = event.matches);
-        query.addEventListener('change', follow);
-        return () => query.removeEventListener('change', follow);
-    });
 
     /** DF-8h-2: the whole value of one side of a change, when the table shows it compact; null otherwise. */
     function sideCopy(row: ProfileChange, side: 'before' | 'after'): string | null {

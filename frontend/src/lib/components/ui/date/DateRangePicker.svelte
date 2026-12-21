@@ -29,6 +29,7 @@
     import {attachLayoutDebugExtra, type LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import {parseTypedDate} from '$lib/utils/core/parseTypedDate';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
     import {dateArrowStep, resetDateArrowHold} from '$lib/utils/core/dateArrowStep';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     // =========================================================================
@@ -246,33 +247,23 @@
     /** Whether to use single-column layout (viewport too narrow for dual) */
     let singleColumn = $state(false);
 
+    /**
+     * The placement engine (FS-P3). Two months side by side (560 px, about 380 high), or one (280 px, about 420 high)
+     * when the viewport is under 576 px; the heights are estimates, not measures. 8 px from the fields and from every
+     * viewport edge; under the fields, or over them when the room below is under that height and above is larger; the
+     * left edge on the fields', slid back to stay inside.
+     */
     function updatePopoverPosition() {
         if (!triggerEl) return;
-        const rect = triggerEl.getBoundingClientRect();
         const vw = window.innerWidth;
-        const vh = window.innerHeight;
         const DUAL_W = 560;
-        const SINGLE_W = Math.min(280, vw - 16);
         const MARGIN = 8;
 
         // Determine if single-column layout is needed
         singleColumn = vw < DUAL_W + MARGIN * 2;
-        const popW = singleColumn ? SINGLE_W : DUAL_W;
-        const popH = singleColumn ? 420 : 380;
-
-        // Vertical: prefer below, open above if not enough space
-        const spaceBelow = vh - rect.bottom - MARGIN;
-        const spaceAbove = rect.top - MARGIN;
-        const openAbove = spaceBelow < popH && spaceAbove > spaceBelow;
-        const top = openAbove ? rect.top - popH - MARGIN : rect.bottom + MARGIN;
-
-        // Horizontal: align to trigger left, shift left if overflows right
-        let left = Math.max(MARGIN, rect.left);
-        if (left + popW > vw - MARGIN) {
-            left = Math.max(MARGIN, vw - popW - MARGIN);
-        }
-
-        popoverStyle = `position: fixed; top: ${top}px; left: ${left}px; width: ${popW}px; z-index: 99999;`;
+        const calendar = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
+        const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: calendar.height, gap: MARGIN, margin: MARGIN}, calendar);
+        popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; width: ${calendar.width}px; z-index: 99999;`;
     }
 
     function openCalendar() {
@@ -292,23 +283,32 @@
         flushTypedRange();
     }
 
-    // Note: No scroll listener needed — popover uses position:fixed,
-    // so page scroll doesn't cause misalignment.
-    // However, when embedded inside another fixed popover that repositions
-    // on scroll (e.g., DataTableColumnFilter), the trigger moves and we need
-    // to follow it. Reposition on scroll, close if trigger exits viewport.
+    // Follow the fields on scroll — embedded inside another fixed popover that repositions on scroll (e.g.
+    // DataTableColumnFilter), or in a scrolled page or table — and on resize. Close once a scroll takes the fields
+    // out of the viewport.
     $effect(() => {
         if (!calendarOpen || !triggerEl) return;
-        const handleScroll = () => {
+        return followViewport((event) => {
             const rect = triggerEl!.getBoundingClientRect();
-            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+            if (event?.type === 'scroll' && (rect.bottom < 0 || rect.top > window.innerHeight)) {
                 closeCalendar();
             } else {
                 updatePopoverPosition();
             }
-        };
-        window.addEventListener('scroll', handleScroll, true);
-        return () => window.removeEventListener('scroll', handleScroll, true);
+        });
+    });
+
+    // Moved to the document body (`usePortal`), the calendar had a full-screen backdrop that took the click outside and
+    // kept it from anything under it (a table row, a modal's backdrop). The same, without the backdrop (FS-P3).
+    $effect(() => {
+        if (!calendarOpen || !usePortal) return;
+        return dismissOnOutsideClick(
+            (el) => !!el.closest('.drp-popover'),
+            () => {
+                closeCalendar();
+                customEditing = false;
+            },
+        );
     });
 
     let isSingleRow = $derived(!layoutMode || layoutMode === 'oneRow');
@@ -721,7 +721,7 @@
             </div>
 
             {#if calendarOpen}
-                <DateRangeCalendarPopover pair={calendar} {weekdayLabels} {monthLabels} highlights={calHighlights} {allowFuture} {singleColumn} {popoverStyle} {usePortal} awaitingSecondDate={pendingDate !== null} onDayClick={handleDayClick} onDayHover={handleDayHover} onClose={closeCalendar} />
+                <DateRangeCalendarPopover pair={calendar} {weekdayLabels} {monthLabels} highlights={calHighlights} {allowFuture} {singleColumn} {popoverStyle} {usePortal} awaitingSecondDate={pendingDate !== null} onDayClick={handleDayClick} onDayHover={handleDayHover} />
             {/if}
         </div>
     {/if}

@@ -86,7 +86,6 @@
     "rebalancer-planner-brokers-notice": 1,
     "rebalancer-planner-busy": 1,
     "rebalancer-planner-busy-bar": 1,
-    "rebalancer-planner-busy-bar-fill": 1,
     "rebalancer-planner-busy-elapsed": 1,
     "rebalancer-planner-busy-phase": 1,
     "rebalancer-planner-busy-snapshot": 1,

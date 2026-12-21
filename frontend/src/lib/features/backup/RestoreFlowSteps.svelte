@@ -16,6 +16,7 @@
     import type {RestorePhase} from './backupApi';
     import type {RestoreFlowController} from './restoreFlow.svelte';
     import {restoreErrorKey} from './restoreText';
+    import ProgressBar from '$lib/components/ui/feedback/ProgressBar.svelte';
 
     interface Props {
         controller: RestoreFlowController;
@@ -91,9 +92,7 @@
             </span>
             <span class="tabular-nums text-lf-muted">{$_('backup.restore.progress', {values: {done: formatBytes(controller.uploadedBytes, $_), total: formatBytes(controller.totalBytes, $_)}})}</span>
         </div>
-        <div class="h-2 overflow-hidden rounded-full bg-lf-neutral" role="progressbar" aria-label={$_('backup.restore.uploading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadPercent ?? undefined}>
-            <div class="h-full rounded-full bg-lf-checked transition-[width] duration-300" style:width="{uploadPercent ?? 0}%"></div>
-        </div>
+        <ProgressBar label={$_('backup.restore.uploading')} value={uploadPercent ?? 0} />
         <Button label={$_('backup.restore.cancelUpload')} icon={X} onclick={() => controller.abortUpload()} data-testid="{testIdPrefix}-cancel-check" />
     </div>
 {/if}
@@ -109,13 +108,7 @@
                 <span class="tabular-nums text-lf-muted">{$_('backup.restore.progress', {values: {done: formatBytes(controller.stage.done_bytes, $_), total: formatBytes(controller.stage.total_bytes, $_)}})}</span>
             {/if}
         </div>
-        <div class="h-2 overflow-hidden rounded-full bg-lf-neutral" role="progressbar" aria-label={$_('backup.restore.phase.checking')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={checkPercent ?? undefined}>
-            {#if checkPercent === null}
-                <div class="h-full w-1/3 animate-pulse rounded-full bg-lf-checked"></div>
-            {:else}
-                <div class="h-full rounded-full bg-lf-checked transition-[width] duration-300" style:width="{checkPercent}%"></div>
-            {/if}
-        </div>
+        <ProgressBar label={$_('backup.restore.phase.checking')} value={checkPercent} indeterminate="pulse" />
         {#if controller.dropRequested}
             <p class="text-xs text-lf-muted" data-testid="{testIdPrefix}-drop-requested">{$_('backup.restore.dropWhenDone')}</p>
         {:else}

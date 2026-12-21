@@ -5,6 +5,7 @@ import {riskMetadata, singleValue} from '$lib/features/risk/riskTypes';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 
 import type {RiskResultWarning} from '../warningSentence';
+import {dayFormatter} from '../../eligibility';
 
 /**
  * Pure reading of the L4 payloads.
@@ -386,7 +387,7 @@ export function replaySectionView(result: RiskAnalyticResult | null | undefined)
 
 /** A replay date as the block writes it, e.g. «15 ott 2008». UTC, so the day never shifts. */
 export function formatReplayDate(iso: string, locale: string): string {
-    return new Intl.DateTimeFormat(locale, {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`));
+    return dayFormatter(locale)(iso);
 }
 
 /** A share of the value, with one decimal: «12,0%». */
