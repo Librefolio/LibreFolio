@@ -12,8 +12,9 @@
   element that opened the menu. An item is never off without a reason: there is no `disabled` (SEL-M part 2).
 
   `origin="finger"` (85 BTN-0): a menu opened by a long press goes to the left of the finger and above it, centred or
-  below only when the room is missing (`contextMenuPlacement.ts`); `data-placement` publishes where it went. The default,
-  `pointer`, is the mouse's placement: to the right of the point and below, flipped at the edges.
+  below only when the room is missing; `data-placement` publishes where it went. The default, `pointer`, is the mouse's
+  placement: to the right of the point and below, flipped at the edges. Both are placed by the shared engine with a
+  point anchor (`contextMenuPlacement.ts`, FS-P3).
 
   Used by DataTable for row-level context menus. Can also be used standalone.
 -->
@@ -22,7 +23,7 @@
     import type {Component} from 'svelte';
     import {Info} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import {fingerMenuPosition, type FingerMenuPosition} from './contextMenuPlacement';
+    import {fingerMenuPosition, pointerMenuPosition, type FingerMenuPosition} from './contextMenuPlacement';
 
     export interface ContextMenuItem {
         type?: 'action' | 'separator';
@@ -54,16 +55,17 @@
 
     let menuEl: HTMLDivElement | undefined = $state();
     let measured = $state(false);
-    let flipX = $state(false);
-    let flipY = $state(false);
     let currentX = $state(0);
     let currentY = $state(0);
 
     /** The finger's placement, once the menu has a size (`origin="finger"`). */
     let fingerPlace = $state<FingerMenuPosition | null>(null);
+    /** A pointer's placement, once the menu has a size (`origin="pointer"`). */
+    let pointerPlace = $state<{left: number; top: number} | null>(null);
 
-    let adjustedX = $derived(fingerPlace ? fingerPlace.left : flipX ? Math.max(0, currentX - (menuEl?.offsetWidth ?? 0)) : currentX);
-    let adjustedY = $derived(fingerPlace ? fingerPlace.top : flipY ? Math.max(0, currentY - (menuEl?.offsetHeight ?? 0)) : currentY);
+    // Both from the placement engine with a point anchor (`contextMenuPlacement.ts`, FS-P3); at the point until measured.
+    let adjustedX = $derived((fingerPlace ?? pointerPlace)?.left ?? currentX);
+    let adjustedY = $derived((fingerPlace ?? pointerPlace)?.top ?? currentY);
 
     /** The element that had the focus when the menu opened: the ⋮, or what a right-click left focused. */
     let previousFocus: HTMLElement | null = null;
@@ -139,11 +141,12 @@
         function updateViewportPlacement(nextX = currentX, nextY = currentY) {
             if (!menuEl) return;
             const rect = menuEl.getBoundingClientRect();
+            const menu = {width: rect.width, height: rect.height};
+            const viewport = {width: window.innerWidth, height: window.innerHeight};
             if (origin === 'finger') {
-                fingerPlace = fingerMenuPosition({x: nextX, y: nextY}, {width: rect.width, height: rect.height}, {width: window.innerWidth, height: window.innerHeight});
+                fingerPlace = fingerMenuPosition({x: nextX, y: nextY}, menu, viewport);
             } else {
-                flipX = nextX + rect.width > window.innerWidth;
-                flipY = nextY + rect.height > window.innerHeight;
+                pointerPlace = pointerMenuPosition({x: nextX, y: nextY}, menu, viewport);
             }
             measured = true;
         }
