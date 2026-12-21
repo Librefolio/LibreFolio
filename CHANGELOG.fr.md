@@ -121,7 +121,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Tableau de bord › Positions : pointer une ligne du tableau, dans Portefeuille ou dans Période, à la souris ou au clavier, met en évidence sa courbe dans le graphique des rendements et sa part dans le camembert de l'allocation.
 - Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
 - Les questions « Annuler les Modifications? » de l'éditeur d'images, du renommage d'un fichier, de la fenêtre du courtier et du profil ont désormais l'aspect de toutes les autres confirmations, avec une ✕ pour fermer.
-- L'application s'ouvre plus vite : son premier téléchargement fait environ un cinquième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent ; la première formule d'une session peut afficher un instant son texte source.
+- L'application s'ouvre plus vite : son premier téléchargement fait environ un cinquième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
 
 #### 📈 Graphiques
 

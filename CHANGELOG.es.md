@@ -121,7 +121,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
 - Una variación, una ganancia o una rentabilidad exactamente igual a cero se muestra ahora en un color neutro, ni verde ni rojo, en tablas, listas y tarjetas.
 - Las preguntas «¿Descartar Cambios?» del editor de imágenes, del cambio de nombre de un archivo, de la ventana del bróker y del perfil tienen ahora el aspecto de todas las demás confirmaciones, con una ✕ para cerrar.
-- La aplicación se abre más rápido: su primera descarga es aproximadamente una quinta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
+- La aplicación se abre más rápido: su primera descarga es aproximadamente una quinta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta, y las páginas con gráficos descargan solo las partes de los gráficos que dibujan; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
 
 #### 📈 Gráficos
 

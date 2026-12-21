@@ -121,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
 - A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
 - The «Discard Changes?» questions of the image editor, the file rename, the broker window and the profile settings now look like every other confirmation, with a ✕ to close.
-- The app opens faster: its first download is about a fifth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed; the first formula of a session may show its source text for an instant.
+- The app opens faster: its first download is about a fifth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
 
 #### 📈 Charts
 
