@@ -95,6 +95,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📦 Activos: lista, búsqueda y edición
 
 - Formulario del activo, sección del proveedor: la etiqueta ahora dice «Historial actualizado: …», con la fecha y la hora de la última lectura del proveedor.
+- La elección de un activo en **Fusionar activos** y en la revisión de la importación usa el mismo selector que el resto de la aplicación, con filtros por tipo y divisa.
 
 #### 💱 Tipos de cambio
 
@@ -119,11 +120,15 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los gráficos y el selector de eventos usan los mismos emojis de eventos que el resto de la aplicación.
 - Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
 - Una variación, una ganancia o una rentabilidad exactamente igual a cero se muestra ahora en un color neutro, ni verde ni rojo, en tablas, listas y tarjetas.
+- Las preguntas «¿Descartar Cambios?» del editor de imágenes, del cambio de nombre de un archivo, de la ventana del bróker y del perfil tienen ahora el aspecto de todas las demás confirmaciones, con una ✕ para cerrar.
+- La aplicación se abre más rápido: su primera descarga es aproximadamente una quinta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
 
 #### 📈 Gráficos
 
 - Los ejes de los gráficos escriben los importes con sus cifras exactas, en la forma corta de su idioma, y el valor irregular del borde de un eje ya no lleva etiqueta. Los ejes de precios y de tipos de cambio escriben los miles y más con todas sus cifras y el sufijo corto de su idioma; el volumen en la información de las velas tiene la misma forma corta, con dos decimales como máximo.
+- Los filtros por rango escriben los valores bajo el control deslizante en la forma corta de tu idioma a partir de mil (12,345 mil), con todas las cifras; el eje porcentual de la comparación de lotes escribe el signo de porcentaje como lo hace tu idioma (12,5 % en francés).
 - Biblioteca de gráficos actualizada (ECharts 6.1): el eje de fechas de algunos gráficos, entre ellos los de lotes, muestra ahora días algo distintos.
+- Los textos que un gráfico escribe por sí mismo — los nombres de los meses en los ejes de fechas, la barra del zoom — siguen el idioma de la aplicación en lugar del del navegador.
 
 #### 🗂️ Archivos y almacenamiento
 
@@ -151,6 +156,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Asistente de importación: los encabezados de las tablas y los mensajes «error al subir» y «error en la vista previa» ahora están traducidos.
 - El asistente de importación ya no conserva el aviso del límite de espacio de una subida rechazada después de cerrarlo y volver a abrirlo.
 - Asistente de importación: el aviso sobre un valor vencido, en el formulario del activo, está ahora en tu idioma.
+- Asistente de importación: la revisión muestra las etiquetas de una fila exactamente como están escritas en el archivo.
 
 #### 🧾 Transacciones y gastos vinculados
 
@@ -162,6 +168,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Nuevo bróker: la fecha de apertura propuesta es tu día local, también justo después de medianoche; la página de un bróker ya no muestra la fecha de apertura un día antes al oeste de Greenwich.
 - Selector de eventos programados: una ventana de fechas a caballo de un cambio de hora ya no pierde un día en un extremo.
 - Editor Bulk: un importe pagado largo o muy pequeño conserva todas sus cifras.
+- Pulsar Esc con la lista de activos abierta cierra solo la lista, ya no la ventana que la contiene (por ejemplo el formulario de transacción).
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 
@@ -179,6 +186,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La lista de Activos conserva su búsqueda y sus filtros cuando vuelves de una página de detalle y tras recargar, incluso si abres un activo justo después de escribir o mientras la página aún se está cargando.
 - **Página del activo**: abrir otro activo ahora cierra el editor de datos. Antes, las filas editadas o marcadas para borrar y aún sin guardar se quedaban allí, y guardar las aplicaba al activo recién abierto; cambiar a otro activo mientras se está guardando ya no escribe los eventos de ese guardado en el nuevo activo.
 - Activos: la insignia Transacciones en la página de un activo, la columna «Tx» y los «N tx» de las tarjetas ahora cuentan solo las transacciones de los brókeres que puedes ver, no las de otros usuarios.
+- **Calendario de intereses**: las ventanas «Eliminar Período» y «Dividir Período» mantienen el foco del teclado dentro; Esc cierra solo esa ventana, no también la del activo que está debajo, e Intro sobre un botón pulsa ese botón en lugar de confirmar.
 
 #### 💱 Tipos de cambio
 
@@ -199,6 +207,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📉 Análisis de riesgos
 
 - Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
+- Análisis de riesgos, «¿Cómo se movió cada uno?»: la ratio «Ganancias / pérdidas» y los «Días extremos» usan ahora los separadores decimales y de millares de tu idioma.
 
 #### 🤖 Exportación IA
 
@@ -209,6 +218,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Los resúmenes de lotes de la Exportación IA muestran las comisiones, impuestos e ingresos registrados en un activo cuando no había ningún lote abierto.
 - Un lote cerrado ya no muestra en el prompt un mínimo resultado no realizado.
 
+#### 🖥️ Interfaz y accesibilidad
+
+- Los enlaces a la guía ahora se abren en el idioma de la interfaz, incluso cuando nunca se ha elegido a mano y sigue el del navegador.
+
 #### 📈 Gráficos
 
 - Vista en porcentaje: un gráfico cuyo primer valor es 0 ya no muestra valores brutos en el eje %; velas y señales dejan un hueco, como ya hacía la línea de precios.
@@ -218,6 +231,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Un archivo de precios, eventos o tipos de cambio descargado justo después de medianoche ya no se nombra con la fecha del día anterior.
 - Página Archivos y archivos importados de un bróker: una vista previa que falla ahora lo indica en su idioma.
 - En la vista previa de archivos, una imagen ampliada ahora se puede mover también con las flechas del teclado, no solo arrastrándola.
+- Si la vista previa de una hoja de cálculo no logra dibujar la cuadrícula, ahora muestra la tabla simple en lugar de reintentar sin fin y bloquear la página.
 
 #### ⚙️ Ajustes, plugins y cuentas
 
