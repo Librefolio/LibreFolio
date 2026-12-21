@@ -15,14 +15,15 @@
 <script generics="T" lang="ts">
     import {getAllContexts, onDestroy} from 'svelte';
     import {t} from '$lib/i18n';
-    import {Ban, Check, ClipboardCopy, ClipboardList, Filter, MoreVertical} from 'lucide-svelte';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {ClipboardCopy, ClipboardList, Filter} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import DataTablePagination from './DataTablePagination.svelte';
     import SelectionPanel from './SelectionPanel.svelte';
     import {selectionToolbarActions, type SelectionToolbarAction} from './selectionActions';
     import DataTableColumnHeader from './DataTableColumnHeader.svelte';
     import DataTableCellContent from './DataTableCellContent.svelte';
+    import DataTableCheckbox from './DataTableCheckbox.svelte';
+    import DataTableRow, {type DataTableRowContext} from './DataTableRow.svelte';
     import DataTableConfirms from './DataTableConfirms.svelte';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import {alignedFractionDigits} from '$lib/utils/core/formatFixed';
@@ -328,6 +329,81 @@
     let contextMenuAnchor = $derived(rowMenu.anchor);
     let touchOnMenuRow = $derived(rowMenu.touching);
 
+    // ============ The rows ============
+
+    /** The number of columns, the tick and the ⋮ included: the span of a cell across the row. */
+    let columnCount = $derived(visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0));
+
+    /** What every row reads from the table (`DataTableRow.svelte`): getters, so a row follows the table's state. */
+    const rowContext: DataTableRowContext<T> = {
+        get selectionMode() {
+            return effectiveSelectionMode;
+        },
+        get visibleColumns() {
+            return visibleColumns;
+        },
+        get showActionsColumn() {
+            return showActionsColumn;
+        },
+        get stickyActions() {
+            return stickyActions;
+        },
+        get actionsLabel() {
+            return resolvedActionsLabel;
+        },
+        get focusableRows() {
+            return focusableRows;
+        },
+        get clickable() {
+            return effectiveSelectionMode === 'single' || !!onRowClick;
+        },
+        get isRowSelectable() {
+            return isRowSelectable;
+        },
+        get getRowSelectionState() {
+            return getRowSelectionState;
+        },
+        get disabledRowTooltip() {
+            return disabledRowTooltip;
+        },
+        get getRowClass() {
+            return getRowClass;
+        },
+        get getRowStyle() {
+            return getRowStyle;
+        },
+        get getRowHref() {
+            return getRowHref;
+        },
+        get rowDetail() {
+            return rowDetail;
+        },
+        get menuRowId() {
+            return contextMenuRow !== null && contextMenuAnchor !== null ? getRowId(contextMenuRow) : null;
+        },
+        get columnCount() {
+            return columnCount;
+        },
+        cellContextOf,
+        visibleRowActions: (row) => getVisibleRowActions(row),
+        activate: (row) => {
+            if (isRowSelectable && !isRowSelectable(row)) return;
+            highlightedRowId = null;
+            handleRowClick(row);
+        },
+        doubleClick: (row) => {
+            if (isRowSelectable && !isRowSelectable(row)) return;
+            handleRowDoubleClick(row);
+        },
+        toggleSelection: (rowId) => toggleRowSelection(rowId),
+        openMenu: (row, anchor) => openRowActionsMenu(row, anchor),
+        mouseDown: (event) => handleRowMouseDown(event),
+        contextMenu: (row, event) => handleRowContextMenu(row, event),
+        touchStart: (row, event) => rowTouch.start(row, event),
+        touchMove: (event) => rowTouch.move(event),
+        touchEnd: () => rowTouch.end(),
+    };
+
     function toggleColumnVisibility(columnId: string) {
         prefs.toggleVisibility(columnId);
     }
@@ -464,24 +540,7 @@
                                     <!-- data-state publishes the tri-state of the header checkbox so it can be
                                          observed without reading the icon's CSS class. A checkbox by role (85 BTN-3
                                          D10): aria-checked says the same to a reader, "mixed" for a partial page. -->
-                                    <button
-                                        type="button"
-                                        role="checkbox"
-                                        class="checkbox-btn"
-                                        aria-checked={isAllPageSelected ? 'true' : isSomePageSelected ? 'mixed' : 'false'}
-                                        aria-label={$t('table.selectAllOnPage')}
-                                        data-testid="dt-select-all"
-                                        data-state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'}
-                                        onclick={toggleAllPageRows}
-                                    >
-                                        {#if isAllPageSelected}
-                                            <Check size={16} class="check-icon checked" />
-                                        {:else if isSomePageSelected}
-                                            <Check size={16} class="check-icon partial" />
-                                        {:else}
-                                            <span class="check-box"></span>
-                                        {/if}
-                                    </button>
+                                    <DataTableCheckbox state={isAllPageSelected ? 'checked' : isSomePageSelected ? 'partial' : 'unchecked'} label={$t('table.selectAllOnPage')} testid="dt-select-all" onclick={toggleAllPageRows} />
                                     <!-- A toggle: a segment, so it rests on the header's own fill and fills when on.
                                          `filter-btn` is a marker: the column filter's click-outside reads it. -->
                                     <Button
@@ -533,157 +592,22 @@
                 <tbody class:dt-touching={touchOnMenuRow} onfocusin={table.holdOrderOnFocus} onfocusout={table.releaseOrderOnBlur}>
                     {#if isLoading}
                         <tr>
-                            <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)} class="td-loading" data-testid="dt-loading">
+                            <td colspan={columnCount} class="td-loading" data-testid="dt-loading">
                                 <div class="loading-spinner"></div>
                                 <span>{$t('common.loading') || 'Loading...'}</span>
                             </td>
                         </tr>
                     {:else if paginatedData.length === 0}
                         <tr>
-                            <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)} class="td-empty" data-testid="dt-empty">
+                            <td colspan={columnCount} class="td-empty" data-testid="dt-empty">
                                 {emptyMessage || $t('common.noData') || 'No data available'}
                             </td>
                         </tr>
                     {:else}
                         <!-- Keyed by the row's id (86 ANIM step 2): a row moves with its cells, never hands them to another row. -->
                         {#each keyedRows as entry (entry.key)}
-                            {@const row = entry.row}
-                            {@const rowId = getRowId(row)}
-                            {@const isSelected = rowSelection[rowId]}
-                            {@const visibleRowActions = getVisibleRowActions(row)}
-                            {@const isHighlighted = rowId === highlightedRowId || callerHighlighted.has(rowId)}
-                            <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (focusableRows: the row is a choice, PF-D24) -->
-                            <tr
-                                data-row-id={rowId}
-                                data-selected={isSelected ? 'true' : 'false'}
-                                data-highlighted={isHighlighted ? 'true' : 'false'}
-                                class="{isSelected ? 'selected' : ''} {effectiveSelectionMode === 'single' || onRowClick ? 'clickable' : ''} {isHighlighted ? 'highlighted' : ''} {getRowClass?.(row) ?? ''}"
-                                style={getRowStyle?.(row) ?? ''}
-                                tabindex={focusableRows ? 0 : undefined}
-                                onclick={() => {
-                                    if (isRowSelectable && !isRowSelectable(row)) return;
-                                    highlightedRowId = null;
-                                    handleRowClick(row);
-                                }}
-                                onkeydown={(e) => {
-                                    // Only on the row itself: Enter on a button inside it is that button's.
-                                    if (!focusableRows || e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
-                                    e.preventDefault();
-                                    if (isRowSelectable && !isRowSelectable(row)) return;
-                                    highlightedRowId = null;
-                                    handleRowClick(row);
-                                }}
-                                ondblclick={() => {
-                                    if (isRowSelectable && !isRowSelectable(row)) return;
-                                    handleRowDoubleClick(row);
-                                }}
-                                onauxclick={(e) => {
-                                    if (e.button === 1 && getRowHref) {
-                                        const href = getRowHref(row);
-                                        if (href) window.open(href, '_blank');
-                                    }
-                                }}
-                                onmousedowncapture={handleRowMouseDown}
-                                oncontextmenu={(e) => handleRowContextMenu(row, e)}
-                                ontouchstartcapture={(e) => rowTouch.start(row, e)}
-                                ontouchmovecapture={rowTouch.move}
-                                ontouchendcapture={rowTouch.end}
-                                ontouchcancelcapture={rowTouch.end}
-                            >
-                                <!-- Selection cell (multi mode only - shows checkboxes) -->
-                                {#if effectiveSelectionMode === 'multi'}
-                                    <td class="td-fixed td-select" data-testid="dt-select-cell-{rowId}">
-                                        <div class="flex items-center justify-center gap-1">
-                                            {#if !isRowSelectable || isRowSelectable(row)}
-                                                {@const rowPartial = !isSelected && getRowSelectionState?.(row) === 'partial'}
-                                                <button
-                                                    type="button"
-                                                    role="checkbox"
-                                                    class="checkbox-btn"
-                                                    aria-checked={isSelected ? 'true' : rowPartial ? 'mixed' : 'false'}
-                                                    aria-label={$t('table.selectRow')}
-                                                    data-testid="dt-row-checkbox-{rowId}"
-                                                    data-state={isSelected ? 'checked' : rowPartial ? 'partial' : 'unchecked'}
-                                                    onclick={(e) => {
-                                                        e.stopPropagation();
-                                                        toggleRowSelection(rowId);
-                                                    }}
-                                                >
-                                                    {#if isSelected}
-                                                        <Check size={16} class="check-icon checked" />
-                                                    {:else if rowPartial}
-                                                        <Check size={16} class="check-icon partial" />
-                                                    {:else}
-                                                        <span class="check-box"></span>
-                                                    {/if}
-                                                </button>
-                                            {:else}
-                                                {@const dTooltip = disabledRowTooltip?.(row) ?? null}
-                                                {#if dTooltip}
-                                                    <Tooltip html={dTooltip} label={$t('table.rowNotSelectable')} position="right" maxWidth="280px">
-                                                        <span class="disabled-select-icon"><Ban size={16} /></span>
-                                                    </Tooltip>
-                                                {:else}
-                                                    <div style="width:28px"></div>
-                                                {/if}
-                                            {/if}
-                                            <!-- Invisible spacer matching filter button width for alignment -->
-                                            <div class="invisible" style="width:20px" aria-hidden="true"></div>
-                                        </div>
-                                    </td>
-                                {/if}
-
-                                <!-- Data cells, keyed by the column: a hidden or moved column takes its cells with it. -->
-                                {#each visibleColumns as column (column.id)}
-                                    {@const cellContent = column.cell(row, cellContextOf(column))}
-                                    <td
-                                        class="td-data"
-                                        class:td-fixed={column.pinned != null}
-                                        class:td-pinned-right={column.pinned === 'right'}
-                                        style="{column.pinned === 'left' ? 'left: 0;' : column.pinned === 'right' ? 'right: 0;' : ''}{column.align ? ` text-align: ${column.align};` : ''}"
-                                        data-column-id={column.id}
-                                    >
-                                        <DataTableCellContent {cellContent} />
-                                    </td>
-                                {/each}
-
-                                <!-- Actions cell -->
-                                {#if showActionsColumn}
-                                    <td class="{stickyActions ? 'td-fixed' : ''} td-actions" data-testid="dt-actions-cell-{rowId}">
-                                        <div class="actions-row">
-                                            {#if visibleRowActions.length > 0}
-                                                <!-- D11: the row's menu. The menu is the table's ContextMenu, so the
-                                                     popup is said by hand, `aria-expanded` always defined. `dense`: a
-                                                     ⋮ per row, one above the other. `row-actions-btn` is a marker: the
-                                                     keyboard's context menu finds the ⋮ by it. -->
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    display="icon"
-                                                    pill
-                                                    dense
-                                                    icon={MoreVertical}
-                                                    label={resolvedActionsLabel}
-                                                    class="row-actions-btn"
-                                                    aria-haspopup="menu"
-                                                    aria-expanded={contextMenuRow !== null && contextMenuAnchor !== null && getRowId(contextMenuRow) === rowId ? 'true' : 'false'}
-                                                    data-testid="row-actions-{rowId}"
-                                                    onclick={(e) => {
-                                                        e.preventDefault();
-                                                        e.stopPropagation();
-                                                        openRowActionsMenu(row, e.currentTarget as HTMLElement);
-                                                    }}
-                                                />
-                                            {/if}
-                                        </div>
-                                    </td>
-                                {/if}
-                            </tr>
-                            {#if rowDetail?.open(row)}
-                                <tr class="dt-row-detail" data-testid="dt-row-detail-{rowId}">
-                                    <td colspan={visibleColumns.length + (effectiveSelectionMode === 'multi' ? 1 : 0) + (showActionsColumn ? 1 : 0)}>{@render rowDetail.content(row)}</td>
-                                </tr>
-                            {/if}
+                            {@const rowId = getRowId(entry.row)}
+                            <DataTableRow row={entry.row} {rowId} selected={!!rowSelection[rowId]} highlighted={rowId === highlightedRowId || callerHighlighted.has(rowId)} table={rowContext} />
                         {/each}
                     {/if}
                 </tbody>
@@ -821,10 +745,6 @@
         right: 0;
     }
 
-    .td-pinned-right {
-        right: 0;
-    }
-
     .th-select {
         left: 0;
         text-align: center;
@@ -848,36 +768,10 @@
         color: var(--lf-text-secondary);
     }
 
-    /* Body. A row paints the card and, over it, the tint of its state, `--dt-row-tint`, as one image layer: whatever
-       its tint, the row is opaque, so a fixed cell (`background: inherit`) shows what the other cells of its row show
-       and hides what scrolls under it. A translucent tint is the selection's: it is composited by the browser, over the
-       card, from the role itself. A list that tints its own rows sets `--dt-row-tint`, never the row's background
-       (AssetTable). Registered, so that a change of state fades and the highlight pulses. */
-    @property --dt-row-tint {
-        syntax: '<color>';
-        inherits: true;
-        initial-value: transparent;
-    }
+    /* Body: the rows of data are DataTableRow's, with their rules. The loading and the empty row are one cell each,
+       painted on the card. */
 
-    /* A finger on a row: no text selection and no iOS callout (see `touchOnMenuRow`); a field keeps both. */
-    tbody.dt-touching tr {
-        -webkit-user-select: none;
-        user-select: none;
-        -webkit-touch-callout: none;
-    }
-
-    tbody.dt-touching tr :global(:is(input, textarea, [contenteditable]:not([contenteditable='false']))) {
-        -webkit-user-select: text;
-        user-select: text;
-        -webkit-touch-callout: default;
-    }
-
-    tbody tr {
-        --dt-row-tint: transparent;
-        background: linear-gradient(var(--dt-row-tint), var(--dt-row-tint)) var(--lf-surface-card);
-        transition: --dt-row-tint 0.15s;
-    }
-
+    /* Foot */
     tfoot tr {
         background: var(--lf-surface-panel);
     }
@@ -889,83 +783,8 @@
         color: var(--lf-text-primary);
     }
 
-    tbody tr:hover {
-        --dt-row-tint: var(--lf-surface-hover);
-    }
-
-    tbody :global(tr.selected) {
-        --dt-row-tint: var(--lf-selected);
-    }
-
-    tbody :global(tr.clickable) {
-        cursor: pointer;
-    }
-
-    tbody :global(tr.clickable):hover {
-        --dt-row-tint: color-mix(in oklab, var(--lf-selected) 50%, transparent);
-    }
-
-    tbody :global(tr.clickable.selected) {
-        --dt-row-tint: var(--lf-selected);
-    }
-
-    /* Row whose lot-analysis panel is currently open (F9): the steady selection tint, no pulse (persistent
-       state, not a navigation flash) */
-    tbody :global(tr.row-analyzed) {
-        --dt-row-tint: var(--lf-selected);
-    }
-
-    tbody :global(tr.row-analyzed):hover {
-        --dt-row-tint: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-    }
-
-    @keyframes pulse-highlight {
-        0%,
-        100% {
-            --dt-row-tint: var(--lf-selected);
-        }
-        50% {
-            --dt-row-tint: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-        }
-    }
-
-    /* Highlighted row (navigateToRowId): the selection tint, pulsing three times on a deeper one. It wins over every
-       other state, the pointer included, by coming last at the same specificity: an `!important` beats an animation,
-       and stopped this pulse from its introduction (12/07/2026) to 19/10/2026. */
-    tbody :global(tr.highlighted),
-    tbody :global(tr.highlighted):hover {
-        --dt-row-tint: var(--lf-selected);
-    }
-
-    tbody :global(tr.highlighted) {
-        animation: pulse-highlight 0.6s ease-in-out 3;
-    }
-
-    /* A row reached by the keyboard (focusableRows): the focus ring drawn inside the row, meant to stay clear of a fixed
-       cell (not checked by eye yet: the coupon tables, its first users, have none). */
-    tbody tr:focus-visible {
-        outline: 2px solid var(--lf-focus);
-        outline-offset: -2px;
-    }
-
-    :global(tr.highlighted) td {
-        border-bottom-color: color-mix(in oklab, var(--lf-checked) 20%, transparent);
-    }
-
-    /* On the selection tint the muted text falls under 4.5:1 (design system, rule 5; TC-15): inside a selected,
-       highlighted or analyzed row, a muted caption, a cell's own or one an HtmlCell writes, turns secondary. */
-    tbody :global(tr.selected) :global(.text-lf-muted),
-    tbody :global(tr.highlighted) :global(.text-lf-muted),
-    tbody :global(tr.row-analyzed) :global(.text-lf-muted) {
-        color: var(--lf-text-secondary);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        tbody :global(tr.highlighted) {
-            animation: none;
-        }
-    }
-
+    /* The cells of the foot and of the loading and empty rows: the same rules as DataTableRow.svelte's cells (a scoped
+       style reaches only its own component's elements; `DataTable.cellRules.test.ts` keeps the two copies equal). */
     td {
         padding: 0.625rem 0.5rem;
         font-size: 0.875rem;
@@ -981,27 +800,14 @@
         word-break: break-word;
     }
 
-    /* Allow SimpleSelect dropdown to overflow outside td */
-    td:has(:global(.cell-editable-select-wrapper)) {
-        overflow: visible;
-    }
-
-    /* Ensure table rows with open SimpleSelect dropdown are on top */
-    tbody tr:has(:global(.cell-editable-select-wrapper)) {
-        position: relative;
-        z-index: 1;
-    }
-
-    /* When dropdown is actually open (focus-within), bump z-index above sibling rows */
-    tbody tr:focus-within {
-        z-index: 10;
-    }
-
-    /* The row's two layers, card and tint, so the cell is opaque and the same colour as its row (see «Body»). */
     .td-fixed {
         position: sticky;
         z-index: 5;
         background: inherit;
+    }
+
+    .td-pinned-right {
+        right: 0;
     }
 
     .td-select {
@@ -1043,58 +849,6 @@
         }
     }
 
-    /* Checkbox */
-    .disabled-select-icon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        margin: 0 auto;
-        color: var(--lf-danger);
-        opacity: 0.7;
-    }
-
-    .checkbox-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 24px;
-        height: 24px;
-        border: none;
-        border-radius: 4px;
-        background: transparent;
-        cursor: pointer;
-        margin: 0 auto;
-    }
-
-    .check-box {
-        display: block;
-        width: 16px;
-        height: 16px;
-        border: 1px solid var(--lf-border-input);
-        border-radius: 3px;
-        background: var(--lf-surface-field);
-    }
-
-    :global(.check-icon) {
-        color: var(--lf-checked);
-    }
-
-    :global(.check-icon.checked) {
-        color: var(--lf-checked);
-    }
-
-    :global(.check-icon.partial) {
-        color: var(--lf-text-muted);
-    }
-
-    /* Actions */
-    .actions-row {
-        display: flex;
-        justify-content: center;
-    }
-
     /* Phones: the pinned selection and actions columns scroll with the table, header and cells alike (D-Y17, C-38).
        Each selector is one class more specific than the pin it undoes. A header cell keeps `position: sticky` and its
        `top: 0`, so the header row still sticks inside its scroll area: only the horizontal pin goes. */
@@ -1108,51 +862,5 @@
             left: auto;
             right: auto;
         }
-    }
-
-    /* Row status classes (used via getRowClass prop) */
-    /* A deleted row fades its content, never its background (TC-21): a translucent cell let the content scrolling under
-       a fixed cell show through. The cell is opaque, the danger tint at the strength the old 0.55 opacity gave it over
-       the card; a veil of that background at 45 % over the content fades it as before, and lets the pointer through. */
-    :global(tr.row-deleted) td {
-        --dt-deleted-bg: color-mix(in srgb, var(--lf-danger-soft) 55%, var(--lf-surface-card));
-        background: var(--dt-deleted-bg) !important;
-    }
-
-    :global(tr.row-deleted) td:not(.td-fixed) {
-        position: relative;
-    }
-
-    :global(tr.row-deleted) td::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: color-mix(in srgb, var(--dt-deleted-bg) 45%, transparent);
-        pointer-events: none;
-    }
-
-    /* Phones unpin the selection and actions cells (`position: static`): the veil needs its cell positioned there too. */
-    @media (max-width: 768px) {
-        :global(tr.row-deleted) td.td-fixed {
-            position: relative;
-        }
-    }
-
-    :global(tr.row-edited) td {
-        background: var(--lf-info-soft) !important;
-    }
-
-    :global(tr.row-appended) td {
-        background: var(--lf-success-soft) !important;
-    }
-
-    :global(tr.row-todo-blocker) td {
-        background: var(--lf-danger-soft) !important;
-    }
-
-    :global(tr.row-stale) td {
-        /* The warning tint, deeper with the stale days: --stale-opacity runs 0.04–0.4 (DataEditor), so the row
-           reaches the whole tint at 0.4. */
-        background: color-mix(in oklab, var(--lf-warning-soft) calc(var(--stale-opacity, 0.04) * 250%), transparent) !important;
     }
 </style>
