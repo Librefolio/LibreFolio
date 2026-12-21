@@ -17,12 +17,12 @@ import {debug, isDebugEnabled} from '$lib/debug';
 import type {AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
 import {buildChartRequestBody, calendarPeerAssetIds, calendarReturnRequests, chartCurrencies, fxPairTargetsOf, heldPointsToChartPoints} from '$lib/features/assets/detail/assetDetailChartRequest';
 import {assetChartAnswerForCache, assetChartAnswerKey, calendarComparisonFxFailuresFromResponse, calendarComparisonProblemsFromResponse, parseAssetPriceQueryWithSignalIsolation, preserveFactualCalendarPeersForCurrentUnavailable} from '$lib/features/assets/detail/assetDetailPriceQuery';
-import {buildBackendSignalRequestPlan, getSignalProblem, getSignalProblemSeverity, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalDefinition, type SignalInstanceResult, type SignalProblem} from '$lib/features/signals';
+import {buildBackendSignalRequestPlan, getSignalProblem, getSignalProblemSeverity, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalInstanceResult, type SignalProblem} from '$lib/features/signals';
 import {CALENDAR_RETURN_INSTANCE_ID, emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset, isCalendarReturnSignalResult, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
 import {askMissing, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
 import {parseBackendSignalResults} from '$lib/features/signals/chartPageSignals';
 import {buildFxPairComparisonQuery, fxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
-import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {settleOnKnownDays, type AllPeriodPage} from '$lib/stores/allPeriod';
 import {apiPricesToAssetPricePoints, getAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
@@ -87,16 +87,12 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
      * `trackChartAndComparison`).
      */
     let lastChartLoadAskedServer = false;
-    let signalDefinitions = $state<SignalDefinition[]>([]);
+    /** The signal catalog: the definitions the request plans are built on, and whether the server could give them. */
+    const catalogue = createSignalCatalogueLoader('asset');
     let signalInstanceResults = $state<SignalInstanceResult[]>([]);
-    let signalCatalogFailed = $state(false);
     let signalRequestFailed = $state(false);
     let signalsLoading = $state(false);
     const signalResultState = new SignalResultState();
-
-    async function loadAssetSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('asset', force));
-    }
 
     async function queryAssetPricesBulkWithSignalIsolation(body: AssetPriceBulkQueryBody): Promise<{items: Record<string, unknown>[]}> {
         const response = await axiosInstance.post<unknown>('/api/v1/assets/prices/query', body);
@@ -104,7 +100,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
     }
 
     function applyBackendSignalResults(configs: SignalConfig[], requestVersion: number, results: BackendSignalResult[]) {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
+        const plan = buildBackendSignalRequestPlan(configs, catalogue.definitions);
         const mapped = mapSignalInstanceResults(configs, plan, results);
         if (signalResultState.apply(requestVersion, mapped)) {
             signalInstanceResults = [...signalResultState.values()];
@@ -189,7 +185,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
         const wantsCalendarReturn = page.primaryMode() === 'calendar-return';
         if (wantsCalendarReturn) void loadCalendarPairComparisons(requestedSignalConfigs);
         const backendSignalConfigs = wantsCalendarReturn ? [] : requestedSignalConfigs;
-        const requestPlan = buildBackendSignalRequestPlan(backendSignalConfigs, signalDefinitions);
+        const requestPlan = buildBackendSignalRequestPlan(backendSignalConfigs, catalogue.definitions);
         const requestVersion = signalResultState.beginRequest();
         const chartRequestVersion = ++chartRequestGeneration;
         const requestIsCurrent = () => current() && chartRequestVersion === chartRequestGeneration;
@@ -424,14 +420,19 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
         get calendarSnapshotFingerprint() {
             return calendarSnapshotFingerprint;
         },
+        /** The signal catalog the page loads and retries (`load`, `retry`). */
+        catalogue,
         get signalDefinitions() {
-            return signalDefinitions;
+            return catalogue.definitions;
+        },
+        get signalDefinitionsByType() {
+            return catalogue.definitionsByType;
         },
         get signalInstanceResults() {
             return signalInstanceResults;
         },
         get signalCatalogFailed() {
-            return signalCatalogFailed;
+            return catalogue.failed;
         },
         get signalRequestFailed() {
             return signalRequestFailed;
@@ -467,7 +468,6 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             calendarComparisonFxFailures = new Set();
             calendarSnapshotFingerprint = null;
         },
-        loadAssetSignalDefinitions,
         loadCalendarPairComparisons,
         loadChartData,
     };
