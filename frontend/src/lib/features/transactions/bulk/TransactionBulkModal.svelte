@@ -67,7 +67,7 @@
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
     import {txStoreGet, txStoreCount, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
-    import {adoptCharges, foldBulkCharges, isUnderParent, parentNeedsRef, rowAnchor, linkedChargesOf, bulkLinkSelection, bulkChargeCandidates, bulkParentCandidates, type BulkChargeProbe, newGroupOf, lostCharges, savedGroupInBulk} from './bulkCharges';
+    import {adoptCharges, foldBulkCharges, isUnderParent, rowAnchor, linkedChargesOf, bulkLinkSelection, bulkChargeCandidates, bulkParentCandidates, type BulkChargeProbe, newGroupOf, lostCharges, savedGroupInBulk} from './bulkCharges';
     import {postSplitType} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
     import {canEditBroker} from '$lib/stores/reference/brokerStore';
@@ -87,7 +87,7 @@
     import {createBulkOpen} from './bulkOpen.svelte';
     import {createBulkChargesLoad, shortIdList} from './bulkChargesLoad.svelte';
     import {AUTO_VALIDATE_THRESHOLD, createBulkValidate, type EventCacheEntry} from './bulkValidate.svelte';
-    import {createBulkContext} from './bulkContext';
+    import {createStateContext} from '$lib/utils/core/stateContext';
     import {createBulkRowMenu} from './bulkRowMenu.svelte';
     import {createBulkGuide} from './bulkGuide.svelte';
     import {createBulkPromoteSuggest} from './bulkPromoteSuggest.svelte';
@@ -475,8 +475,8 @@
     // Initial rows resolution
     // =========================================================================
 
-    // The one context of the editor's modules: its state read and written live, and its helpers (`bulkContext.ts`).
-    const ctx = createBulkContext(
+    // The one context of the editor's modules: its state read and written live, and its helpers (`utils/core/stateContext.ts`).
+    const ctx = createStateContext(
         {
             ops: [() => ops, (value) => (ops = value)],
             expandedParents: [() => expandedParents, (value) => (expandedParents = value)],
