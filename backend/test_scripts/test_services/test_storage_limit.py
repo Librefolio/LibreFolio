@@ -3,15 +3,23 @@
 The limit (``storage_limit_mb``, or ``LIBREFOLIO_STORAGE_LIMIT_MB``) was only drawn on the space bar; now it stops what adds
 data (developer decision, 06/11/2026). What this suite pins:
 
-(a) ``judge(limit_mb, used, required, free)`` (pure): no limit (``None`` or 0) never refuses; ``required`` up to the limit,
-    boundary included, is fine; past it a ``StorageLimitProblem`` with ``required_mb`` (whole megabytes, rounded up, at
-    least 1) and ``disk_missing_bytes`` (what the volume lacks to hold the growth, 0 when it has enough, when the volume
-    cannot be asked, or when the data would shrink).
-(b) ``problem_for_added`` and ``problem_for_total`` over a real data directory: no limit (or a limit that cannot be read,
-    which ``read_limit`` answers as none) is never a problem; an addition that passes the limit is, with the space used now.
+(a) ``judge(limit_mb, used, required, free)`` (pure): ``required`` up to the limit, boundary included, is fine; past it a
+    ``StorageLimitProblem`` with ``reason`` ``"limit"``, ``required_mb`` (whole megabytes, rounded up, at least 1) and
+    ``disk_missing_bytes``. CLD-3a (release 1.5): the real disk is judged too, also below the limit and without one (``None``
+    or 0): a write may never leave less than the fixed reserve free (``DISK_RESERVE_BYTES`` = ``disk_reserve_bytes()`` =
+    64 MiB), so ``disk_missing_bytes`` = growth + 64 MiB − free, never negative, 0 when the volume cannot be asked or the
+    data does not grow. Within the limit (or with none) a disk that lacks room is a problem with ``reason`` ``"disk"``
+    (``limit_mb`` ``None`` without a limit). The boundaries of the hosting service's two volumes (1 GB: 907 MiB free when
+    empty, plan limit 810 MiB; 2 GB: 1875 MiB free, plan limit 1717 MiB): the limit refuses first; without it the disk
+    refuses past 907 − 64 = 843 MiB and 1875 − 64 = 1811 MiB of data.
+(b) ``problem_for_added``, ``problem_for_total``, ``judge_restore``, ``problem_after_restore`` and
+    ``problem_at_confirmation`` over a real data directory: without a limit (or with a limit that cannot be read, which
+    ``read_limit`` answers as none) only the disk refuses; an addition that passes the limit is a problem with the space
+    used now. ``with_storage_limit`` adds the blocker ``storage_limit`` for either reason and records ``storage_reason``.
 (c) ``backup_estimate_bytes``: the database, the uploaded files and the broker reports, never the backups, the logs or the
     rest.
-(d) ``storage_limit_detail``: the 507 body, a stable ``storage_limit_exceeded`` code and the numbers.
+(d) ``storage_limit_detail``: the 507 body, a stable ``storage_limit_exceeded`` code, the ``reason`` and the numbers
+    (``limit_mb`` ``None`` for a disk without a limit).
 (e) the backup started by hand (``job_views.start_job("ui")``): fits, nothing happens; passes the limit, the clean-up runs
     first and, if that makes room, the backup starts; if it does not, 507 ``storage_limit_exceeded`` and nothing starts. The
     backups of a hosting panel and of the command line (``panel``, ``cli``) are never asked.
@@ -42,6 +50,10 @@ from backend.test_scripts.test_utils import print_section, print_success
 MB = BYTES_PER_MB
 KEY = "storage_limit_mb"
 DiskUsage = namedtuple("DiskUsage", "total used free")
+#: CLD-3a: the free space a write may never take the disk below (developer decision, 21/12/2026).
+RESERVE = 64 * MB
+#: The hosting service's volumes as measured: (name, total, free when empty, plan limit in MiB).
+VOLUMES = [("1 GB", int(973.7 * MB), 907 * MB, 810), ("2 GB", 1981 * MB, 1875 * MB, 1717)]
 
 
 def _write(path: Path, size: int) -> None:
@@ -93,12 +105,83 @@ def _limit(monkeypatch, limit_mb: int | None) -> None:
 # =====================================================================================================================
 
 
+def test_the_disk_reserve_is_a_fixed_64_mib():
+    """(a) CLD-3a: the reserve is one fixed size, whatever the volume: 64 MiB."""
+    print_section("disk_reserve_bytes")
+    assert storage_limit.DISK_RESERVE_BYTES == RESERVE
+    assert storage_limit.disk_reserve_bytes() == RESERVE
+    print_success("64 MiB")
+
+
 @pytest.mark.parametrize("limit_mb", [None, 0])
-def test_no_limit_never_refuses(limit_mb):
-    """(a) No limit, or 0, is no problem whatever the data would take."""
-    print_section("judge: no limit")
-    assert judge(limit_mb, 10 * MB, 10_000 * MB, 0) is None
-    print_success("no limit never refuses")
+def test_no_limit_never_refuses_while_the_disk_has_room(limit_mb):
+    """(a) No limit, or 0, never refuses on a limit: with the growth and the reserve free on the disk, or a volume that cannot
+    be asked, nothing is a problem whatever the data would take."""
+    print_section("judge: no limit, room on the disk")
+    assert judge(limit_mb, 10 * MB, 10_000 * MB, 20_000 * MB) is None
+    assert judge(limit_mb, 10 * MB, 10_000 * MB, None) is None, "a volume that cannot be asked refuses nothing"
+    print_success("no limit never refuses while the disk has room")
+
+
+@pytest.mark.parametrize("limit_mb", [None, 0])
+def test_no_limit_refuses_a_write_that_would_leave_less_than_the_reserve_free(limit_mb):
+    """(a) CLD-3a: without a limit the disk speaks. 100 MB on a disk with 164 MB free leaves exactly the reserve: fine; one
+    byte more is a problem with ``reason`` ``"disk"``, no limit (``limit_mb`` ``None``) and 1 byte missing."""
+    print_section("judge: no limit, the reserve")
+    assert judge(limit_mb, 0, 100 * MB, 100 * MB + RESERVE) is None
+    problem = judge(limit_mb, 0, 100 * MB + 1, 100 * MB + RESERVE)
+    assert problem is not None
+    assert (problem.reason, problem.limit_mb, problem.used_bytes, problem.required_bytes, problem.disk_missing_bytes) == ("disk", None, 0, 100 * MB + 1, 1)
+    print_success("the reserve is kept free, to the byte")
+
+
+def test_data_that_does_not_grow_is_never_a_disk_problem():
+    """(a) A disk already full refuses nothing that does not grow the data: the same size, or less."""
+    print_section("judge: no growth")
+    assert judge(None, 100 * MB, 100 * MB, 0) is None
+    assert judge(None, 150 * MB, 120 * MB, 0) is None
+    assert judge(1000, 150 * MB, 120 * MB, 0) is None, "within the limit, shrinking: nothing"
+    print_success("no growth, no disk problem")
+
+
+def test_within_the_limit_a_disk_without_room_is_a_disk_problem():
+    """(a) CLD-3a: a limit of 1000 MB, 150 MB needed, but the disk has 30 MB free for 100 MB of growth: ``reason`` ``"disk"``,
+    the limit kept, 100 + 64 − 30 = 134 MB missing, and the lock carried."""
+    print_section("judge: under the limit, the disk lacks room")
+    problem = judge(1000, 50 * MB, 150 * MB, 30 * MB, locked=True)
+    assert problem is not None
+    assert (problem.reason, problem.limit_mb, problem.disk_missing_bytes, problem.required_mb, problem.limit_locked) == ("disk", 1000, 134 * MB, 150, True)
+    print_success("disk: 134 MB missing, the limit kept")
+
+
+def test_past_the_limit_is_a_limit_problem_with_the_disk_still_reported():
+    """(a) Past the limit the reason is ``"limit"`` even when the disk lacks room too; the room missing counts the reserve."""
+    print_section("judge: over the limit and the disk")
+    problem = judge(100, 50 * MB, 150 * MB, 30 * MB)
+    assert problem is not None
+    assert (problem.reason, problem.limit_mb, problem.disk_missing_bytes) == ("limit", 100, 134 * MB)
+    print_success("limit first, the disk reported")
+
+
+@pytest.mark.parametrize(("name", "total", "empty_free", "plan_mb"), VOLUMES, ids=[volume[0] for volume in VOLUMES])
+def test_the_volumes_of_the_hosting_service_the_limit_refuses_first_the_disk_without_it(name, total, empty_free, plan_mb):
+    """(a) CLD-3a on the volumes measured on the hosting service: with ``used`` of data the disk has ``free when empty −
+    used`` free. With the plan limit, data up to the limit is fine and one byte past it is ``"limit"`` (the disk would still
+    hold it); without a limit, data up to ``free when empty − 64 MiB`` is fine and one byte more is ``"disk"``, 1 byte
+    missing."""
+    print_section(f"judge: the {name} volume")
+    used = 100 * MB
+    free = empty_free - used
+    assert judge(plan_mb, used, plan_mb * MB, free) is None
+    over = judge(plan_mb, used, plan_mb * MB + 1, free)
+    assert over is not None
+    assert (over.reason, over.limit_mb, over.disk_missing_bytes) == ("limit", plan_mb, 0), f"{name}: the limit refuses before the disk"
+    disk_edge = empty_free - RESERVE
+    assert judge(None, used, disk_edge, free) is None, f"{name}: {disk_edge // MB} MiB of data leave exactly the reserve"
+    full = judge(None, used, disk_edge + 1, free)
+    assert full is not None
+    assert (full.reason, full.limit_mb, full.disk_missing_bytes) == ("disk", None, 1)
+    print_success(f"{name}: limit at {plan_mb} MiB, disk at {disk_edge // MB} MiB")
 
 
 def test_up_to_the_limit_is_fine_and_one_byte_past_is_not():
@@ -108,6 +191,7 @@ def test_up_to_the_limit_is_fine_and_one_byte_past_is_not():
     problem = judge(100, 50 * MB, 100 * MB + 1, 900 * MB)
     assert problem is not None
     assert problem.limit_mb == 100
+    assert problem.reason == "limit"
     assert problem.required_mb == 101, "rounded up to whole megabytes: the limit that would allow it"
     print_success("the boundary is inclusive, required_mb is rounded up")
 
@@ -116,17 +200,21 @@ def test_up_to_the_limit_is_fine_and_one_byte_past_is_not():
     ("used", "required", "free", "missing"),
     [
         (50 * MB, 150 * MB, 900 * MB, 0),
-        (50 * MB, 150 * MB, 30 * MB, 70 * MB),
+        (50 * MB, 150 * MB, 30 * MB, 134 * MB),
+        (50 * MB, 150 * MB, 100 * MB + RESERVE, 0),
+        (50 * MB, 150 * MB, 100 * MB + RESERVE - 1, 1),
         (50 * MB, 150 * MB, None, 0),
         (150 * MB, 120 * MB, 0, 0),
     ],
-    ids=["disk has room", "disk lacks 70 MB", "volume cannot be asked", "the data would shrink but still pass the limit"],
+    ids=["disk has room", "disk lacks 134 MB with the reserve", "exactly the reserve left", "one byte into the reserve", "volume cannot be asked", "the data would shrink but still pass the limit"],
 )
 def test_disk_missing_bytes_is_what_the_volume_lacks_for_the_growth(used, required, free, missing):
-    """(a) ``disk_missing_bytes``: the growth less the free space, never negative; 0 when unknown or when the data shrinks."""
+    """(a) ``disk_missing_bytes``: the growth and the 64 MiB reserve less the free space, never negative; 0 when unknown or
+    when the data shrinks."""
     print_section("judge: the room the disk lacks")
     problem = judge(100, used, required, free)
     assert problem is not None
+    assert problem.reason == "limit"
     assert problem.disk_missing_bytes == missing, f"expected {missing}, got {problem.disk_missing_bytes}"
     assert problem.required_mb == math.ceil(required / MB)
     print_success(f"missing {missing}")
@@ -143,14 +231,64 @@ def test_required_mb_is_at_least_one():
 # =====================================================================================================================
 
 
-def test_no_limit_and_an_unreadable_limit_are_never_a_problem(data_dir, monkeypatch):
-    """(b) ``read_limit`` answers a limit that cannot be read as none: nothing is refused."""
-    print_section("problem_for_added: no limit")
+def test_without_a_limit_only_the_disk_refuses_an_addition(data_dir, monkeypatch):
+    """(b) ``read_limit`` answers a limit that cannot be read as none: no limit refuses, but the disk does (CLD-3a). 900 MB
+    free: up to 900 − 64 = 836 MB added is fine; one byte more is ``"disk"`` with 1 byte missing; 10 000 MB lacks
+    10 000 + 64 − 900 = 9164 MB, and ``require_room_for`` raises it."""
+    print_section("problem_for_added: no limit, the disk")
     _limit(monkeypatch, None)
-    assert storage_limit.problem_for_added(10_000 * MB, data_dir=data_dir) is None
-    assert storage_limit.problem_for_total(10_000 * MB, data_dir=data_dir) is None
-    storage_limit.require_room_for(10_000 * MB, data_dir=data_dir)
-    print_success("no limit, nothing refused")
+    assert storage_limit.problem_for_added(10 * MB, data_dir=data_dir) is None
+    assert storage_limit.problem_for_added(900 * MB - RESERVE, data_dir=data_dir) is None, "exactly the reserve left"
+    edge = storage_limit.problem_for_added(900 * MB - RESERVE + 1, data_dir=data_dir)
+    assert edge is not None
+    assert (edge.reason, edge.limit_mb, edge.disk_missing_bytes) == ("disk", None, 1)
+    big = storage_limit.problem_for_added(10_000 * MB, data_dir=data_dir)
+    assert big is not None
+    assert (big.reason, big.limit_mb, big.disk_missing_bytes) == ("disk", None, 9164 * MB)
+    storage_limit.require_room_for(10 * MB, data_dir=data_dir)
+    with pytest.raises(storage_limit.StorageLimitExceededError) as raised:
+        storage_limit.require_room_for(10_000 * MB, data_dir=data_dir)
+    assert raised.value.problem.reason == "disk"
+    print_success("no limit: the disk refuses past its reserve")
+
+
+@pytest.mark.parametrize(("name", "total", "empty_free", "plan_mb"), VOLUMES, ids=[volume[0] for volume in VOLUMES])
+def test_an_addition_on_the_volumes_of_the_hosting_service(data_dir, monkeypatch, name, total, empty_free, plan_mb):
+    """(b) CLD-3a, ``problem_for_added`` on the hosting service's volumes, the 10 MB of the data directory on them (free =
+    free when empty − 10 MB): with the plan limit, data up to it is fine and one byte past is ``"limit"``; without a limit,
+    data up to free when empty − 64 MiB is fine and one byte past is ``"disk"``, 1 byte missing."""
+    print_section(f"problem_for_added: the {name} volume")
+    used = 10 * MB
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(total, total - (empty_free - used), empty_free - used))
+    _limit(monkeypatch, plan_mb)
+    assert storage_limit.problem_for_added(plan_mb * MB - used, data_dir=data_dir) is None
+    over = storage_limit.problem_for_added(plan_mb * MB - used + 1, data_dir=data_dir)
+    assert over is not None and (over.reason, over.limit_mb) == ("limit", plan_mb)
+    _limit(monkeypatch, None)
+    edge = empty_free - RESERVE - used
+    assert storage_limit.problem_for_added(edge, data_dir=data_dir) is None, f"{name}: exactly the reserve left"
+    full = storage_limit.problem_for_added(edge + 1, data_dir=data_dir)
+    assert full is not None
+    assert (full.reason, full.limit_mb, full.disk_missing_bytes) == ("disk", None, 1)
+    print_success(f"{name}: the limit at {plan_mb} MiB, the disk at {(empty_free - RESERVE) // MB} MiB")
+
+
+def test_without_a_limit_a_total_and_a_restore_are_judged_on_the_disk(data_dir, monkeypatch):
+    """(b) CLD-3a: no early return without a limit. ``problem_for_total``: 10 MB used, 900 free; 500 MB in all is fine,
+    10 000 MB lacks 9990 + 64 − 900 = 9154 MB. ``judge_restore`` with no limit: the 2 MB of backups stay, so 900 MB restored
+    is 902 MB in all, 892 of growth: 892 + 64 − 900 = 56 MB missing; 500 MB restored is fine."""
+    print_section("problem_for_total, judge_restore: no limit, the disk")
+    _limit(monkeypatch, None)
+    assert storage_limit.problem_for_total(500 * MB, data_dir=data_dir) is None
+    total = storage_limit.problem_for_total(10_000 * MB, data_dir=data_dir)
+    assert total is not None
+    assert (total.reason, total.limit_mb, total.required_bytes, total.disk_missing_bytes) == ("disk", None, 10_000 * MB, 9154 * MB)
+    assert storage_limit.judge_restore(None, False, 500 * MB, data_dir) is None
+    restore = storage_limit.judge_restore(None, False, 900 * MB, data_dir)
+    assert restore is not None
+    assert (restore.reason, restore.limit_mb, restore.used_bytes, restore.required_bytes, restore.disk_missing_bytes) == ("disk", None, 10 * MB, 902 * MB, 56 * MB)
+    assert storage_limit.judge_restore(0, False, 900 * MB, data_dir) == restore, "0 is no limit: the disk alone speaks"
+    print_success("no limit: totals and restores judged on the disk")
 
 
 def test_an_addition_that_passes_the_limit_is_a_problem_with_the_space_used_now(data_dir, monkeypatch):
@@ -160,7 +298,7 @@ def test_an_addition_that_passes_the_limit_is_a_problem_with_the_space_used_now(
     assert storage_limit.problem_for_added(2 * MB, data_dir=data_dir) is None
     problem = storage_limit.problem_for_added(3 * MB, data_dir=data_dir)
     assert problem is not None
-    assert (problem.limit_mb, problem.used_bytes, problem.required_bytes, problem.required_mb, problem.disk_missing_bytes) == (12, 10 * MB, 13 * MB, 13, 0)
+    assert (problem.limit_mb, problem.used_bytes, problem.required_bytes, problem.required_mb, problem.disk_missing_bytes, problem.reason) == (12, 10 * MB, 13 * MB, 13, 0, "limit")
     with pytest.raises(storage_limit.StorageLimitExceededError) as raised:
         storage_limit.require_room_for(3 * MB, data_dir=data_dir)
     assert raised.value.problem == problem
@@ -192,7 +330,10 @@ def test_a_restore_is_judged_on_what_the_data_will_take_without_its_own_work_fol
     assert (problem.required_bytes, problem.required_mb, problem.limit_mb) == (12 * MB, 12, 11)
     for none in ("0", None, "not a number"):
         _stored(data_dir, none)
-        assert storage_limit.problem_after_restore(900 * MB, data_dir=data_dir) == (None, False, None), f"{none!r} is no limit"
+        assert storage_limit.problem_after_restore(100 * MB, data_dir=data_dir) == (None, False, None), f"{none!r} is no limit, and the disk has room"
+        limit_mb, locked, problem = storage_limit.problem_after_restore(900 * MB, data_dir=data_dir)
+        assert (limit_mb, locked) == (None, False), f"{none!r} is no limit"
+        assert problem is not None and (problem.reason, problem.limit_mb) == ("disk", None), f"{none!r}: without a limit the disk still refuses (CLD-3a): {problem}"
     print_success("the work folder of the restore is not counted")
 
 
@@ -208,7 +349,10 @@ def test_the_confirmation_asks_again_without_the_database(data_dir, monkeypatch)
     # stays 2 MB (backups); restored 8 MB: 10 MB
     assert storage_limit.problem_at_confirmation(8 * MB, 10, False, data_dir=data_dir) is None
     assert storage_limit.problem_at_confirmation(8 * MB, 9, False, data_dir=data_dir) is not None, "data grew, or the limit is lower than recorded"
-    assert storage_limit.problem_at_confirmation(800 * MB, None, False, data_dir=data_dir) is None, "no limit was recorded: none applies"
+    assert storage_limit.problem_at_confirmation(500 * MB, None, False, data_dir=data_dir) is None, "no limit was recorded: none applies, and the disk has room"
+    # CLD-3a: no limit, still the disk. 2 MB stay, 900 restored: 902 in all, 892 of growth on 900 free: 56 MB missing
+    disk = storage_limit.problem_at_confirmation(900 * MB, None, False, data_dir=data_dir)
+    assert disk is not None and (disk.reason, disk.limit_mb, disk.disk_missing_bytes) == ("disk", None, 56 * MB), f"no limit recorded: the disk still speaks: {disk}"
     monkeypatch.setenv(STORAGE_LIMIT_VARIABLE, "5")
     pinned = storage_limit.problem_at_confirmation(8 * MB, None, False, data_dir=data_dir)
     assert pinned is not None and pinned.limit_locked is True and pinned.limit_mb == 5, "a limit the provider fixes now wins"
@@ -225,6 +369,7 @@ def test_a_limit_fixed_by_the_hosting_provider_says_so(data_dir, monkeypatch):
     problem = storage_limit.problem_for_added(MB, data_dir=data_dir)
     assert problem is not None and problem.limit_locked is True
     assert storage_limit.storage_limit_detail(problem)["limit_locked"] is True
+    assert problem.reason == "limit"
     print_success("locked is carried")
 
 
@@ -292,6 +437,53 @@ def test_the_check_report_gets_the_blocker_and_the_numbers_only_when_the_limit_i
     print_success("the blocker and the numbers")
 
 
+def _report(database_size: int, files_size: int):
+    from datetime import UTC, datetime  # noqa: PLC0415
+
+    from backend.app.services.platform.instance_backup.staging import StagingReport  # noqa: PLC0415
+
+    now = datetime.now(UTC)
+    return StagingReport.model_construct(stage_id="a" * 32, staged_at=now, expires_at=now, database_size=database_size, files_size=files_size, blockers=["no_administrator"], warnings=[])
+
+
+def test_the_check_report_is_blocked_by_a_disk_without_room_also_without_a_limit(data_dir):
+    """(b) CLD-3a, ``with_storage_limit``: no limit, a copy of 900 MB (2 MB of backups stay: 902 MB in all, 892 of growth on
+    900 free): the blocker ``storage_limit`` with the numbers, 56 MB missing, and no limit recorded (``storage_limit_mb``
+    ``None``, not locked). A copy the disk holds, without a limit, leaves the report as it is."""
+    from backend.app.services.platform.instance_backup.staging import with_storage_limit  # noqa: PLC0415
+
+    print_section("with_storage_limit: no limit, the disk")
+    _stored(data_dir, None)
+    small = _report(100 * MB, 0)
+    assert with_storage_limit(small, data_dir) is small
+    blocked = with_storage_limit(_report(900 * MB, 0), data_dir)
+    assert blocked.blockers == ["no_administrator", "storage_limit"]
+    assert (blocked.storage_limit_mb, blocked.storage_limit_locked, blocked.storage_required_bytes, blocked.storage_disk_missing_bytes) == (None, False, 902 * MB, 56 * MB)
+    print_success("the disk blocks without a limit")
+
+
+def test_the_check_report_says_why_the_space_blocks_it(data_dir):
+    """(b) CLD-3a, ``storage_reason`` of the report: ``None`` without a blocker (within a limit, or none and room on the disk);
+    ``"limit"`` past the limit; ``"disk"`` when the disk lacks room, without a limit or within one (then the limit is still
+    recorded, for the confirmation)."""
+    from backend.app.services.platform.instance_backup.staging import with_storage_limit  # noqa: PLC0415
+
+    print_section("with_storage_limit: storage_reason")
+    _stored(data_dir, "11")
+    within = with_storage_limit(_report(4 * MB, 4 * MB), data_dir)
+    assert (within.blockers, within.storage_reason) == (["no_administrator"], None)
+    _stored(data_dir, "5")
+    over = with_storage_limit(_report(4 * MB, 4 * MB), data_dir)
+    assert (over.blockers, over.storage_reason, over.storage_limit_mb) == (["no_administrator", "storage_limit"], "limit", 5)
+    _stored(data_dir, "5000")
+    disk_within = with_storage_limit(_report(900 * MB, 0), data_dir)
+    assert (disk_within.blockers, disk_within.storage_reason, disk_within.storage_limit_mb, disk_within.storage_disk_missing_bytes) == (["no_administrator", "storage_limit"], "disk", 5000, 56 * MB)
+    _stored(data_dir, None)
+    disk_alone = with_storage_limit(_report(900 * MB, 0), data_dir)
+    assert (disk_alone.storage_reason, disk_alone.storage_limit_mb) == ("disk", None)
+    print_success("none, limit, disk")
+
+
 # =====================================================================================================================
 # (c) the estimate of a backup
 # =====================================================================================================================
@@ -321,8 +513,18 @@ def test_the_507_detail_has_a_stable_code_and_the_numbers():
         "required_mb": 120,
         "disk_missing_bytes": 5 * MB,
         "limit_locked": False,
+        "reason": "limit",
     }
     print_success("the detail carries the code and the numbers")
+
+
+def test_the_507_detail_of_a_disk_without_room_has_no_limit():
+    """(d) CLD-3a: a refusal of the disk without a limit says so: ``reason`` ``"disk"`` and ``limit_mb`` ``None``."""
+    problem = StorageLimitProblem(limit_mb=None, used_bytes=10 * MB, required_bytes=900 * MB, disk_missing_bytes=54 * MB, reason="disk")
+    detail = storage_limit.storage_limit_detail(problem)
+    assert (detail["code"], detail["reason"], detail["limit_mb"], detail["disk_missing_bytes"], detail["required_mb"]) == ("storage_limit_exceeded", "disk", None, 54 * MB, 900)
+    assert StorageLimitProblem(limit_mb=1, used_bytes=0, required_bytes=1, disk_missing_bytes=0).reason == "limit", "the reason defaults to the limit"
+    print_success("a disk refusal: reason disk, no limit")
 
 
 # =====================================================================================================================
@@ -464,3 +666,35 @@ def test_a_check_refused_by_the_space_limit_drops_its_copy_at_once(data_dir, mon
     assert calls == ([stage_id] if dropped else []), f"{blockers}: dropped {calls}"
     assert restore_jobs.read_check(stage_id, data_dir=data_dir).status == "done"
     print_success(f"{blockers}: {'dropped' if dropped else 'kept'}")
+
+
+# =====================================================================================================================
+# (g) the command line's blocker sentence
+# =====================================================================================================================
+
+
+def _cli_report(**fields):
+    base = {"storage_reason": "limit", "storage_limit_mb": None, "storage_required_bytes": None, "storage_disk_missing_bytes": None}
+    return namedtuple("Report", base)(**{**base, **fields})
+
+
+def test_the_cli_says_how_much_to_free_when_only_the_disk_blocks_a_restore():
+    """(g) ``backup restore --dry-run`` of a copy that only the disk reserve blocks: the sentence names the reserve and the
+    bytes to free, never the limit nor ``LIBREFOLIO_STORAGE_LIMIT_MB``."""
+    from scripts import backup_cli  # noqa: PLC0415
+
+    line = backup_cli._blocker_line(_cli_report(storage_reason="disk", storage_disk_missing_bytes=14 * BYTES_PER_MB), "storage_limit")
+    assert "64.0 MB LibreFolio always keeps" in line and "free at least 14.0 MB" in line, line
+    assert "LIBREFOLIO_STORAGE_LIMIT_MB" not in line, line
+    print_success(line)
+
+
+def test_the_cli_names_the_limit_and_adds_the_disk_when_both_are_short():
+    """(g) Past the limit, with the disk short too: the limit's way out first, then what the disk lacks."""
+    from scripts import backup_cli  # noqa: PLC0415
+
+    report = _cli_report(storage_limit_mb=100, storage_required_bytes=150 * BYTES_PER_MB, storage_disk_missing_bytes=20 * BYTES_PER_MB)
+    line = backup_cli._blocker_line(report, "storage_limit")
+    assert "past the space limit of 100 MB" in line and "at least 150 for this command" in line, line
+    assert line.endswith("; the disk also needs at least 20.0 MB more free"), line
+    print_success(line)

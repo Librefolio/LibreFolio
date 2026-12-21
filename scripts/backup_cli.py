@@ -587,9 +587,14 @@ _STAGE_BLOCKERS = {
 
 
 def _blocker_line(report, code: str) -> str:
-    """The sentence of a blocker; the space limit's carries the numbers and the way out (C8)."""
+    """The sentence of a blocker; the space limit's carries the numbers and the way out (C8), or, when only the disk lacks
+    room (CLD-3a), how much to free on it."""
     if code != "storage_limit":
         return _STAGE_BLOCKERS.get(code, code)
+    if report.storage_reason == "disk":
+        from backend.app.services.platform.storage_limit import disk_reserve_bytes  # noqa: PLC0415 — only for this sentence
+
+        return f"The restore would leave the disk with less free than the {_human(disk_reserve_bytes())} LibreFolio always keeps: free at least {_human(report.storage_disk_missing_bytes)} on it, and check again"
     needed = -(-(report.storage_required_bytes or 0) // (1024 * 1024))
     line = f"The data after the restore would take {_human(report.storage_required_bytes or 0)}, past the space limit of {report.storage_limit_mb} MB: " f"set LIBREFOLIO_STORAGE_LIMIT_MB to at least {needed} for this command (0 for no limit), or raise the limit in Files › Advanced, and check again"
     if report.storage_disk_missing_bytes:

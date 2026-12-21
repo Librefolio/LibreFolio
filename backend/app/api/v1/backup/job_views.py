@@ -111,7 +111,7 @@ def _make_room_for_a_manual_backup() -> None:
     if problem is None:
         logger.info("A backup started by hand fits the space limit after the clean-up", removed=len(removed))
         return
-    logger.warning("Backup refused: the space limit would be passed", limit_mb=problem.limit_mb, required_bytes=problem.required_bytes, cleaned=len(removed))
+    logger.warning("Backup refused: no room for it", reason=problem.reason, limit_mb=problem.limit_mb, required_bytes=problem.required_bytes, disk_missing_bytes=problem.disk_missing_bytes, cleaned=len(removed))
     raise HTTPException(status_code=status.HTTP_507_INSUFFICIENT_STORAGE, detail=storage_limit.storage_limit_detail(problem))
 
 
