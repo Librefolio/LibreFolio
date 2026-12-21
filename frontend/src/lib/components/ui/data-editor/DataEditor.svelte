@@ -33,6 +33,8 @@
     import {CLEARED_CELL} from './DataEditorTypes';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import Switch from '$lib/components/ui/input/Switch.svelte';
 
@@ -303,12 +305,10 @@
                             if (r.readonly) {
                                 const opt = options.find((o) => o.value === r.values[col.key]);
                                 if (opt?.tooltip) {
-                                    const lang = typeof localStorage !== 'undefined' ? (localStorage.getItem('librefolio-locale') ?? 'en') : 'en';
-                                    const prefix = lang !== 'en' ? `${lang}/` : '';
-                                    const docsUrl = opt.docsPath ? `/mkdocs/${prefix}${opt.docsPath}/` : '';
+                                    const docsHref = opt.docsPath ? docsUrl(`${opt.docsPath}/`, $currentLanguage) : '';
                                     return {
                                         type: 'html',
-                                        html: `<span class="text-xs text-lf-secondary">${opt.emoji ? `<span class="cursor-help" title="${escapeHtml(opt.tooltip ?? '')}">${opt.emoji}</span> ` : ''}${docsUrl ? `<a href="${escapeHtml(docsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${opt.label}</a>` : opt.label}${readonlyBadge}</span>`,
+                                        html: `<span class="text-xs text-lf-secondary">${opt.emoji ? `<span class="cursor-help" title="${escapeHtml(opt.tooltip ?? '')}">${opt.emoji}</span> ` : ''}${docsHref ? `<a href="${escapeHtml(docsHref)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${opt.label}</a>` : opt.label}${readonlyBadge}</span>`,
                                         tooltip: tooltipMeta,
                                     };
                                 }

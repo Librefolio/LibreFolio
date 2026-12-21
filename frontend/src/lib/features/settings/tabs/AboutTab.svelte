@@ -2,7 +2,7 @@
     import {_} from '$lib/i18n';
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
-    import {onDestroy, onMount} from 'svelte';
+    import {onMount} from 'svelte';
     import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
@@ -21,6 +21,8 @@
     import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
     import {brimPluginName} from '$lib/utils/brim/pluginText';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -128,16 +130,7 @@
     let themeResolved = $state<'light' | 'dark'>('light');
     let currentLocale = $state<SupportedLocale>('en');
 
-    function updateViewport() {
-        viewportWidth = window.innerWidth;
-        viewportHeight = window.innerHeight;
-        devicePixelRatio = window.devicePixelRatio;
-    }
-
     onMount(async () => {
-        updateViewport();
-        window.addEventListener('resize', updateViewport);
-
         userAgent = navigator.userAgent;
         themePreference = getStoredThemePreference();
         themeResolved = getCurrentResolvedTheme();
@@ -171,17 +164,10 @@
         }
     });
 
-    onDestroy(() => {
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('resize', updateViewport);
-        }
-    });
-
     function getDocsUrl(p: ProviderInfo): string | null {
         if (!p.docs_url) return null;
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        if (lang === 'en') return p.docs_url;
-        return p.docs_url.replace('/mkdocs/', `/mkdocs/${lang}/`);
+        // Only a page of our own guide has a translated twin: any other address goes out as the server wrote it.
+        return p.docs_url.startsWith('/mkdocs/') ? docsUrl(p.docs_url, $currentLanguage) : p.docs_url;
     }
 
     function getProviderUrl(p: ProviderInfo): string | null {
@@ -190,10 +176,9 @@
 
     function mkdocsUrl(path?: string | null): string | null {
         if (!path) return null;
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
         const cleanPath = path.replace(/^\/?mkdocs\/?/, '').replace(/^\/+/, '');
         const pathWithSlash = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
-        return `/mkdocs/${lang === 'en' ? '' : `${lang}/`}${pathWithSlash}`;
+        return docsUrl(pathWithSlash, $currentLanguage);
     }
 
     function buildInstalledSignals(assetSignals: SignalDefinition[], fxSignals: SignalDefinition[]): SignalDefinition[] {
@@ -275,6 +260,8 @@ Generated: ${new Date().toISOString()}
         setTimeout(() => (copied = false), 2000);
     }
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} bind:innerHeight={viewportHeight} bind:devicePixelRatio />
 
 <div class="space-y-8 text-lf-primary" data-testid="about-tab" data-busy={isLoading ? 'true' : 'false'} aria-busy={isLoading}>
     <!-- App Info -->
