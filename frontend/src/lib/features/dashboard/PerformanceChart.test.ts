@@ -1226,3 +1226,71 @@ describe('PerformanceChart FX on cash row (F-AI b)', () => {
         ).toHaveLength(1);
     });
 });
+
+describe('PerformanceChart narrow layout from the container width (FS-C5)', () => {
+    /** Every ResizeObserver the chart makes, with what it watches, so a case can report a size to it by hand. */
+    const observers: {callback: ResizeObserverCallback; targets: Element[]}[] = [];
+
+    beforeEach(() => {
+        observers.length = 0;
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                private readonly record: {callback: ResizeObserverCallback; targets: Element[]};
+                constructor(callback: ResizeObserverCallback) {
+                    this.record = {callback, targets: []};
+                    observers.push(this.record);
+                }
+                observe(target: Element) {
+                    this.record.targets.push(target);
+                }
+                unobserve() {}
+                disconnect() {
+                    this.record.targets.length = 0;
+                }
+            },
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /** Reports `width` for the chart's container to whoever watches it, as the browser would after a layout. */
+    function reportWidth(chart: FakeChart, width: number): void {
+        const element = chart.getDom() as Element;
+        const watching = observers.filter((observer) => observer.targets.includes(element));
+        expect(watching.length, 'control: something watches the chart container').toBeGreaterThan(0);
+        for (const observer of watching) {
+            observer.callback([{target: element, contentRect: {width, height: 360} as DOMRectReadOnly} as ResizeObserverEntry], {} as ResizeObserver);
+        }
+    }
+
+    it('splits every row into a label slot and a bar slot under 480 px, and joins them again above', async () => {
+        const chart = await mountChart(EUR_PROPS);
+        const wide = latestFullOption(chart).yAxis.data.length;
+        expect(wide, 'control: jsdom has no layout, so the chart opens wide').toBeGreaterThan(0);
+
+        const beforeNarrow = chart.setOptionCalls.length;
+        reportWidth(chart, 300);
+        expect((await fullOptionAfter(chart, beforeNarrow)).yAxis.data, 'two slots per row at 300 px').toHaveLength(2 * wide);
+
+        const beforeWide = chart.setOptionCalls.length;
+        reportWidth(chart, 900);
+        expect((await fullOptionAfter(chart, beforeWide)).yAxis.data, 'one slot per row again at 900 px').toHaveLength(wide);
+    });
+});
+
+describe('PerformanceChart theme switch (FS-C5)', () => {
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+    });
+
+    it('hands the same chart a new full option when the page turns dark', async () => {
+        const chart = await mountChart(EUR_PROPS);
+        const before = chart.setOptionCalls.length;
+        document.documentElement.classList.add('dark');
+        await fullOptionAfter(chart, before);
+        expect(chartInstances.at(-1), 'the same instance: a theme switch does not make a new chart').toBe(chart);
+    });
+});
