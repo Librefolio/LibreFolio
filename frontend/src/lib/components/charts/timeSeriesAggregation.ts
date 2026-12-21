@@ -6,6 +6,11 @@
  * - impl_plan_chart_resolution_04_signals_overlay.md
  *
  * All date arithmetic uses UTC ISO-day logic to avoid timezone drift.
+ *
+ * @financial-math-exception DEC-4 of release 1.5 (FS-E8), the charts' flows by bucket: `aggregateSumSeries` sums the
+ * income, costs and deposits of the days a chart groups into a week, a month or a year, at the resolution the user's
+ * zoom and the chart's width choose, so the bars follow the gesture at once. The days and their amounts are the
+ * backend's; only their grouping is the chart's.
  */
 
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
