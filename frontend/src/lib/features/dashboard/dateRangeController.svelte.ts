@@ -62,6 +62,12 @@ export interface DateRangeController {
      * no data yet (empty/undefined/null).
      */
     markMaxResolved: (realEarliestDate: string | undefined | null) => void;
+    /**
+     * A period the page widened itself (a save of the data editor that added older or newer days): the page's own
+     * dates only, local. Not the global store, not the URL, no `onchange`; a pending «All» stays pending (the picker
+     * keeps «min») and the preset is left as it is. The load is the page's.
+     */
+    widen: (start: string, end: string) => void;
     /** The controller as the shared «All» steps see it (`settleOnDay`, `settleOnListedDays`…). */
     readonly allPeriod: AllPeriodPage;
     /** Before a reload that may have moved a first day (a sync, Refresh): with «All», forgets the days of `ids` and waits again. */
@@ -108,6 +114,12 @@ export function createDateRangeController(onchange?: (rawStart: string, rawEnd: 
         isMaxPending = false;
     }
 
+    function widen(newStart: string, newEnd: string) {
+        start = newStart;
+        end = newEnd;
+        displayStart = isMaxPending ? 'min' : start;
+    }
+
     const allPeriod = createAllPeriod({
         selected: () => activePreset === 'MAX',
         pending: () => isMaxPending,
@@ -151,5 +163,6 @@ export function createDateRangeController(onchange?: (rawStart: string, rawEnd: 
         },
         onDateRangeChange,
         markMaxResolved,
+        widen,
     };
 }

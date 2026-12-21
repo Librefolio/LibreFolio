@@ -14,9 +14,9 @@ import {_ as t} from '$lib/i18n';
 import {get} from 'svelte/store';
 import {parseFxConvertWithSignalIsolation, type FxConvertAnswer} from '$lib/features/fx/fxDetailConvertQuery';
 import {apiResultsToCanonicalFxDataPoints, type FxDataPoint, getFxStore} from '$lib/features/fx/fxStoreRegistry';
-import {buildBackendSignalRequestPlan, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
+import {buildBackendSignalRequestPlan, mapSignalInstanceResults, SignalResultState, type BackendSignalResult, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
 import {parseBackendSignalResults} from '$lib/features/signals/chartPageSignals';
-import {loadSignalCatalog} from '$lib/features/signals/loadSignalCatalog';
+import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
 import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
 import {firstDateOf, rememberFirstDate} from '$lib/stores/firstSeriesDates';
 import {canonicalCacheKey, fxSignalAnswers} from '$lib/stores/signalResultCache';
@@ -42,9 +42,9 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
     let loading = $state(true);
     /** Stores either a raw message or an i18n key prefixed with `_i18n:` for reactive translation */
     let error: string | null = $state(null);
-    let signalDefinitions = $state<SignalDefinition[]>([]);
+    /** The signal catalog: the definitions the request plans are built on, and whether the server could give them. */
+    const catalogue = createSignalCatalogueLoader('fx');
     let signalInstanceResults = $state<SignalInstanceResult[]>([]);
-    let signalCatalogFailed = $state(false);
     let signalRequestFailed = $state(false);
     let signalsLoading = $state(false);
     const signalResultState = new SignalResultState();
@@ -55,10 +55,6 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
      */
     let lastChartLoadAskedServer = false;
 
-    async function loadFxSignalDefinitions(force = false) {
-        ({definitions: signalDefinitions, failed: signalCatalogFailed} = await loadSignalCatalog('fx', force));
-    }
-
     /** X-R16: the conversion read with signal isolation, as on the asset page, so an invalid signal result keeps the rates. */
     async function convertBulkWithSignalIsolation(body: FxConvertBulkBody): Promise<FxConvertAnswer> {
         const response = await axiosInstance.post<unknown>('/api/v1/fx/currencies/convert', body);
@@ -66,7 +62,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
     }
 
     function applyBackendSignalResults(configs: SignalConfig[], requestVersion: number, results: BackendSignalResult[]) {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
+        const plan = buildBackendSignalRequestPlan(configs, catalogue.definitions);
         const mapped = mapSignalInstanceResults(configs, plan, results);
         if (signalResultState.apply(requestVersion, mapped)) {
             signalInstanceResults = [...signalResultState.values()];
@@ -105,7 +101,7 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
         // are asked in background, with no loading state.
         const staleHeld = !hasCachedRange && store.isStale ? store.getRange(start, end).data : [];
         const staleShown = staleHeld.length > 0;
-        const requestPlan = buildBackendSignalRequestPlan(requestedSignalConfigs, signalDefinitions);
+        const requestPlan = buildBackendSignalRequestPlan(requestedSignalConfigs, catalogue.definitions);
         const requestVersion = signalResultState.beginRequest();
         const withSignals = requestPlan.requests.length > 0;
 
@@ -234,14 +230,19 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
         get error() {
             return error;
         },
+        /** The signal catalog the page loads and retries (`load`, `retry`). */
+        catalogue,
         get signalDefinitions() {
-            return signalDefinitions;
+            return catalogue.definitions;
+        },
+        get signalDefinitionsByType() {
+            return catalogue.definitionsByType;
         },
         get signalInstanceResults() {
             return signalInstanceResults;
         },
         get signalCatalogFailed() {
-            return signalCatalogFailed;
+            return catalogue.failed;
         },
         get signalRequestFailed() {
             return signalRequestFailed;
@@ -276,7 +277,6 @@ export function createFxDetailChartLoad(deps: FxDetailChartLoadDeps) {
             chartData = [];
             signalInstanceResults = [];
         },
-        loadFxSignalDefinitions,
         loadChartData,
     };
 }
