@@ -41,7 +41,7 @@ describe('BusyPanel bar', () => {
         vi.advanceTimersByTime(15_000);
         flushSync();
         expect(bar().getAttribute('aria-valuenow')).toBe('15');
-        expect((screen.getByTestId('pac-planner-busy-bar-fill') as HTMLElement).style.width).toBe('25%');
+        expect((bar() as HTMLProgressElement).position).toBe(0.25);
     });
 
     it('stops at the limit and never overflows', () => {
@@ -49,7 +49,7 @@ describe('BusyPanel bar', () => {
         vi.advanceTimersByTime(40_000);
         flushSync();
         expect(bar().getAttribute('aria-valuenow')).toBe('10');
-        expect((screen.getByTestId('pac-planner-busy-bar-fill') as HTMLElement).style.width).toBe('100%');
+        expect((bar() as HTMLProgressElement).position).toBe(1);
     });
 
     it('only moves when the limit is unknown', () => {
