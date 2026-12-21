@@ -3,20 +3,23 @@
   `PortfolioView.svelte`, markup and `data-testid`s kept).
 
   With one broker selected the label is that broker's name, of any length: the trigger shrinks and truncates it instead of
-  pushing out of the bar (the full name stays in the DOM). The menu is `fixed`, placed by `getFixedDropdownPosition`, so the
-  toolbar's own overflow never clips it; an outside click, a resize or a scroll closes or moves it.
+  pushing out of the bar (the full name stays in the DOM). The menu is `fixed`, placed by the placement engine as the
+  toolbars' fixed dropdown (`FIXED_DROPDOWN`), so the toolbar's own overflow never clips it; an outside click closes it,
+  a resize or a scroll moves it.
 
   It owns nothing of the selection: it shows `selectedIds` and tells the view the next set through `onselect`.
   The brokers are options of a multi-select list (`role="option"` + `aria-selected`, as `CheckMenu`).
 -->
 <script lang="ts">
-    import {onMount, tick} from 'svelte';
+    import {Check, ChevronDown} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
     import {Button} from '$lib/components/ui/button';
     import {getBrokerRole} from '$lib/stores/reference/brokerStore';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
-    import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {FIXED_DROPDOWN, UNMEASURED_PANEL} from '$lib/utils/layout/dropdownPosition';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
 
     interface Props {
@@ -41,46 +44,24 @@
         onselect(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
     }
 
-    async function placeMenu() {
-        await tick();
-        if (!open) return;
-        position = getFixedDropdownPosition(triggerEl, panelEl, 'start');
-    }
-
-    function toggleMenu() {
-        open = !open;
-        if (open) void placeMenu();
-    }
-
-    // Outside-click closes the broker filter panel (AI export dropdown handles its own outside-click internally)
-    function handleDocumentClick(e: MouseEvent) {
-        if (!open) return;
-        const target = e.target as HTMLElement;
-        if (target.closest?.('[data-broker-filter-panel]') || target.closest?.('[data-testid="broker-filter-trigger"]')) return;
-        open = false;
-    }
-
+    // Placed once the panel is rendered (so it is measured), then again on every resize and scroll
     $effect(() => {
-        if (!open) return;
-        void placeMenu();
+        if (!open || !triggerEl || !panelEl) return;
+        const anchor = triggerEl;
+        const panel = panelEl;
+        const place = () => {
+            position = placeAgainst(anchor, panel, FIXED_DROPDOWN, UNMEASURED_PANEL);
+        };
+        place();
+        return followViewport(place);
     });
 
+    // A click outside the trigger and the panel closes the menu (the AI Export menu has its own)
     $effect(() => {
         if (!open) return;
-
-        const handleViewportChange = () => {
-            if (open) position = getFixedDropdownPosition(triggerEl, panelEl, 'start');
+        const handleDocumentClick = (e: MouseEvent) => {
+            if (isOutsideClick(e.target, (el) => !!triggerEl?.contains(el) || !!panelEl?.contains(el))) open = false;
         };
-        window.addEventListener('resize', handleViewportChange);
-        window.addEventListener('scroll', handleViewportChange, true);
-
-        return () => {
-            window.removeEventListener('resize', handleViewportChange);
-            window.removeEventListener('scroll', handleViewportChange, true);
-        };
-    });
-
-    onMount(() => {
         document.addEventListener('click', handleDocumentClick);
         return () => document.removeEventListener('click', handleDocumentClick);
     });
@@ -91,13 +72,11 @@
         bind:this={triggerEl}
         class="flex items-center gap-1.5 min-w-0 max-w-full px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap
                        {active ? 'bg-lf-selected text-lf-link border-lf-focus' : 'bg-lf-card text-lf-secondary border-lf-input hover:bg-lf-hover'}"
-        onclick={toggleMenu}
+        onclick={() => (open = !open)}
         data-testid="broker-filter-trigger"
     >
         <span class="truncate">{label}</span>
-        <svg class="w-3 h-3 shrink-0 transition-transform {open ? 'rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path d="M19 9l-7 7-7-7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
-        </svg>
+        <ChevronDown size={12} class="shrink-0 transition-transform {open ? 'rotate-180' : ''}" aria-hidden="true" />
     </button>
 
     {#if open}
@@ -127,9 +106,7 @@
                             <RoleIcon size={14} class={getRoleIconColor(role)} />
                         {/if}
                         {#if isSelected}
-                            <svg class="w-3.5 h-3.5 text-lf-link flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
-                            </svg>
+                            <Check size={14} class="text-lf-link flex-shrink-0" aria-hidden="true" />
                         {/if}
                     </button>
                 {/each}
