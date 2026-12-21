@@ -348,6 +348,14 @@ def utils_dev_cli_docker(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "dev.py docker tests", verbose=verbose)
 
 
+def utils_privilege_drop(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py run as root in the container drops to the data directory's owner through gosu."""
+    print_section("Utils: dev.py privilege drop")
+    print_info("Testing: scripts/privilege_drop.py drop_privileges_if_root, data_dir_owner; dev.py's first statement")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_privilege_drop.py", test_names)
+    return run_command(cmd, "dev.py privilege drop tests", verbose=verbose)
+
+
 def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
     """Test that dev.py's frontend jobs get Node's heap raised (svelte-check, the builds, check)."""
     print_section("Utils: dev.py frontend jobs and Node's heap")
@@ -962,6 +970,16 @@ Tests for utility modules and helper functions:
         # commands stood in for, a fake project and build markers under tmp_path,
         # a local sh with stand-ins for gosu and python: no DB, no server, no
         # network, no Docker, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "privilege-drop",
+        utils_privilege_drop,
+        name="dev.py drops root privileges in the container",
+        desc="dev.py's first statement (under __main__, after the docstring): with LIBREFOLIO_DATA_DIR set, effective uid 0, the data directory owned by a non-root uid and gosu on PATH, it re-execs gosu <owner uid>:<owner gid> <python> <argv> with LIBREFOLIO_PRIVILEGES_DROPPED=1 in the environment; non-root, a root-owned, missing or non-directory data dir, no data dir in the environment, gosu missing, LIBREFOLIO_ALLOW_ROOT=1, the command backup (backup_cli reads root-only secrets, then switches itself), the flag already set, no geteuid or a failing exec change nothing and raise nothing; the module imports the standard library only",
+        # geteuid, os.stat, shutil.which and os.execvp stood in for; env vars via monkeypatch;
+        # dev.py read with ast: no DB, no server, no network, no repo writes.
         isolation="pure",
     )
     add_test(

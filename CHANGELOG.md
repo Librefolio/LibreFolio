@@ -241,6 +241,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A power cut during a backup or a restore check no longer leaves its progress state empty or half written.
 - A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
+- A `dev.py` command typed as root inside the container (`docker exec`, `fly ssh console`) now runs as the owner of the data folder, so the files it creates stay writable by the app. `LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; `dev.py backup` keeps switching by itself after reading its secret files.
 
 ### ⚠️ Breaking changes
 
