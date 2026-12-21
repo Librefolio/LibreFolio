@@ -11,6 +11,7 @@
     import {BookOpen, HelpCircle} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import Button from './button/Button.svelte';
     import type {ButtonDisplay, ButtonSize} from './button/buttonClasses';
 
@@ -41,9 +42,7 @@
 
     function getDocsUrl(): string {
         const lang = $currentLanguage;
-        const prefix = lang !== 'en' ? `${lang}/` : '';
-        const resolvedPath = lang !== 'en' && localizedFallbackPath ? localizedFallbackPath : path;
-        return `/mkdocs/${prefix}${resolvedPath}`;
+        return docsUrl(lang !== 'en' && localizedFallbackPath ? localizedFallbackPath : path, lang);
     }
 </script>
 

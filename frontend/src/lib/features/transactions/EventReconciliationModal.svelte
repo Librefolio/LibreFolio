@@ -20,6 +20,7 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
+    import {MediaQuery} from 'svelte/reactivity';
     import {CalendarCheck, CalendarPlus, CalendarSearch, CalendarSync, CalendarX, Link2, ListChecks} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -82,15 +83,8 @@
 
     /** The selection: one per selectable table, read together; the rows are the live ones, so a linked row leaves it. */
     /** Below 640 px the row's button shows only its icon, so its column can be narrower. */
-    let phone = $state(false);
-    $effect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const query = window.matchMedia('(max-width: 639px)');
-        phone = query.matches;
-        const follow = (event: MediaQueryListEvent) => (phone = event.matches);
-        query.addEventListener('change', follow);
-        return () => query.removeEventListener('change', follow);
-    });
+    const phoneQuery = new MediaQuery('(max-width: 639px)');
+    let phone = $derived(phoneQuery.current);
 
     let selectedIds = $state<Record<'unique' | 'none', string[]>>({unique: [], none: []});
     let tables = $state<Partial<Record<ReconciliationStatus, DataTable<ReconciliationRow>>>>({});

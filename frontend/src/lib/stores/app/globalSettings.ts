@@ -7,6 +7,7 @@
 import {get, writable} from 'svelte/store';
 import {browser} from '$app/environment';
 import {zodiosApi} from '$lib/api';
+import {readStorageJson, writeStorage, writeStorageJson} from '$lib/utils/storedValue';
 
 /**
  * Global settings structure
@@ -41,6 +42,9 @@ const defaultGlobalSettings: GlobalSettings = {
     scheduler_history_sync_horizon_days: 14,
 };
 
+/** The browser's copy: the instance's settings, the same for every account, so the key is not per user. */
+const STORAGE_KEY = 'global_settings';
+
 /**
  * Create the global settings store
  */
@@ -48,16 +52,10 @@ function createGlobalSettingsStore() {
     const {subscribe, set, update} = writable<GlobalSettings>(defaultGlobalSettings);
 
     // Load from localStorage on init
+    // A missing or invalid entry leaves the defaults.
     if (browser) {
-        const cached = localStorage.getItem('global_settings');
-        if (cached) {
-            try {
-                const parsed = JSON.parse(cached);
-                set({...defaultGlobalSettings, ...parsed});
-            } catch {
-                // Invalid cache, use defaults
-            }
-        }
+        const cached = readStorageJson<Partial<GlobalSettings>>(STORAGE_KEY);
+        if (cached) set({...defaultGlobalSettings, ...cached});
     }
 
     return {
@@ -92,7 +90,7 @@ function createGlobalSettingsStore() {
 
                 // Cache in localStorage
                 if (browser) {
-                    localStorage.setItem('global_settings', JSON.stringify(merged));
+                    writeStorageJson(STORAGE_KEY, merged);
                 }
             } catch (e) {
                 console.error('Failed to load global settings:', e);
@@ -120,7 +118,7 @@ function createGlobalSettingsStore() {
                     }
 
                     if (browser) {
-                        localStorage.setItem('global_settings', JSON.stringify(updated));
+                        writeStorageJson(STORAGE_KEY, updated);
                     }
                     return updated;
                 });
@@ -139,7 +137,7 @@ function createGlobalSettingsStore() {
             update((current) => {
                 const merged = {...current, ...settings};
                 if (browser) {
-                    localStorage.setItem('global_settings', JSON.stringify(merged));
+                    writeStorageJson(STORAGE_KEY, merged);
                 }
                 return merged;
             });
@@ -165,7 +163,7 @@ function createGlobalSettingsStore() {
         clear(): void {
             set(defaultGlobalSettings);
             if (browser) {
-                localStorage.removeItem('global_settings');
+                writeStorage(STORAGE_KEY, null);
             }
         },
     };
