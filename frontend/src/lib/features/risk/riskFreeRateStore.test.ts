@@ -9,10 +9,17 @@
  *   4. **One conversion**: `riskFreeParameters` hands the same rate to the Sharpe and to the threshold of Sortino,
  *      Omega and the semi-deviation (Q9 bis: one threshold for every «excess» measure).
  */
+import {get} from 'svelte/store';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 vi.mock('$app/environment', () => ({browser: true}));
+// Nobody is signed in as far as the auth store knows: the key's user id comes from the client session alone.
+vi.mock('$lib/stores/app/auth', async () => {
+    const {readable} = await import('svelte/store');
+    return {currentUser: readable(null)};
+});
 
+import {currentUser} from '$lib/stores/app/auth';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 
 import {parseRiskFreePercent, riskFreeParameters} from './riskFreeRate';
@@ -106,5 +113,32 @@ describe('riskFreeParameters — one rate, both parameters', () => {
     it('hands the same annual fraction to the Sharpe and to the threshold', () => {
         expect(riskFreeParameters(2.5)).toEqual({risk_free_annual_rate: 0.025, target_annual_return: 0.025});
         expect(riskFreeParameters(0)).toEqual({risk_free_annual_rate: 0, target_annual_return: 0});
+    });
+});
+
+describe('riskFreeRate — the key and the format on disk (literal strings: a reader’s choice must survive a refactor)', () => {
+    it('takes the user id from the client session, while the auth store holds no user', () => {
+        expect(get(currentUser), 'premise: no currentUser').toBeNull();
+        backing.set('lf_7_risk_free_rate_percent', '2.5');
+        transitionClientSession(7);
+
+        expect(riskFreeRate.percent).toBe(2.5);
+
+        expect(riskFreeRate.set(3.75)).toBe(true);
+        expect([...backing]).toEqual([['lf_7_risk_free_rate_percent', '3.75']]);
+    });
+
+    it('reads, writes and removes under the anon key when there is no session user', () => {
+        freshUser();
+        backing.set('lf_anon_risk_free_rate_percent', '-0.5');
+        transitionClientSession(null);
+
+        expect(riskFreeRate.percent).toBe(-0.5);
+
+        riskFreeRate.set(4);
+        expect([...backing]).toEqual([['lf_anon_risk_free_rate_percent', '4']]);
+
+        riskFreeRate.set(0);
+        expect([...backing]).toEqual([]);
     });
 });

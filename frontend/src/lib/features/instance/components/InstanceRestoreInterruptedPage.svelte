@@ -18,6 +18,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {zodiosApi} from '$lib/api';
     import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import AnimatedBackground from '$lib/components/ui/AnimatedBackground.svelte';
     import {reportHref, supportChannel} from '$lib/features/support/supportChannel';
     import {APP_VERSION} from '$lib/version';
@@ -57,7 +58,7 @@
 
     /** The page of the recovery, in the interface language (the docs' rule: English at the root): the CLI's section for an
      *  unreadable state. The owner's account (`owner_assignment`) has no guide: no «Guide» button there. */
-    const docsHref = $derived(`/mkdocs/${$currentLanguage && $currentLanguage !== 'en' ? `${$currentLanguage}/` : ''}admin/cli_backup/pending/#backup-pending-unreadable`);
+    const docsHref = $derived(docsUrl('/mkdocs/admin/cli_backup/pending/#backup-pending-unreadable', $currentLanguage));
 
     async function defaultFetchInterrupted(): Promise<boolean | undefined> {
         return (await zodiosApi.get_instance_config_api_v1_system_instance_get()).restore_interrupted;

@@ -1,9 +1,15 @@
+import {get} from 'svelte/store';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 // The shared `$app/environment` mock reports `browser: false`, which turns every
 // storage path in this store into a no-op. Nothing below would run against it.
 // Same override, and same Map-backed `localStorage`, as `chartSettingsStore.test.ts`.
 vi.mock('$app/environment', () => ({browser: true}));
+// Nobody is signed in as far as the auth store knows: the key's user id comes from the client session alone.
+vi.mock('$lib/stores/app/auth', async () => {
+    const {readable} = await import('svelte/store');
+    return {currentUser: readable(null)};
+});
 
 /**
  * The asset cache `resolveRiskBenchmark()` consults, reduced to the two facts its
@@ -43,6 +49,7 @@ vi.mock('$lib/stores/reference/assetStore', async (importOriginal) => {
     };
 });
 
+import {currentUser} from '$lib/stores/app/auth';
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {ensureAssetsLoaded} from '$lib/stores/reference/assetStore';
 
@@ -301,5 +308,32 @@ describe('resolveRiskBenchmark', () => {
         expect(ensureAssetsLoaded).toHaveBeenCalled();
         expect(riskBenchmark.assetId).toBe(42);
         expect(backing.get(storageKeyFor(user)), 'a choice was destroyed on the strength of a load that never arrived').toBe('42');
+    });
+});
+
+describe('riskBenchmark — the key and the format on disk (literal strings: a reader’s choice must survive a refactor)', () => {
+    it('takes the user id from the client session, while the auth store holds no user', () => {
+        expect(get(currentUser), 'premise: no currentUser').toBeNull();
+        backing.set('lf_7_risk_benchmark_asset', '42');
+        transitionClientSession(7);
+
+        expect(riskBenchmark.assetId).toBe(42);
+
+        riskBenchmark.set(108);
+        expect([...backing]).toEqual([['lf_7_risk_benchmark_asset', '108']]);
+    });
+
+    it('reads, writes and removes under the anon key when there is no session user', () => {
+        freshUser();
+        backing.set('lf_anon_risk_benchmark_asset', '42');
+        transitionClientSession(null);
+
+        expect(riskBenchmark.assetId).toBe(42);
+
+        riskBenchmark.set(9);
+        expect([...backing]).toEqual([['lf_anon_risk_benchmark_asset', '9']]);
+
+        riskBenchmark.set(null);
+        expect([...backing]).toEqual([]);
     });
 });

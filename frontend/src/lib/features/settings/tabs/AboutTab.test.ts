@@ -88,6 +88,16 @@ vi.mock('$lib/stores/app/themeStore', () => ({
 }));
 
 const registeredSignals = vi.fn<() => unknown[]>(() => []);
+// The interface language's store, reduced to a plain writable: the real one would also switch svelte-i18n's dictionary,
+// and the cases here read keys.
+const language = vi.hoisted(() => ({store: null as null | {set: (value: string) => void}}));
+vi.mock('$lib/stores/app/language', async (importOriginal) => {
+    const {writable} = await import('svelte/store');
+    const currentLanguage = writable('en');
+    language.store = currentLanguage;
+    return {...(await importOriginal<typeof import('$lib/stores/app/language')>()), currentLanguage};
+});
+
 vi.mock('$lib/features/signals/registry', () => ({getRegisteredSignalTypes: () => registeredSignals(), getLocalSignalDefinitions: () => []}));
 
 // The catalogue mapper is a strict translator with its own rules and its own
@@ -219,7 +229,11 @@ const localStorageStub = {
         return stored.size;
     },
 };
-const setLocale = (locale: string) => stored.set('librefolio-locale', locale);
+/** A picked language, as the app leaves it: the stored word and the store. */
+const setLocale = (locale: string) => {
+    stored.set('librefolio-locale', locale);
+    language.store?.set(locale);
+};
 
 /** Mount and wait for the seven-call `Promise.all` on mount to have settled. */
 async function mount() {
@@ -235,6 +249,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     forgetLists();
     stored.clear();
+    language.store?.set('en');
     Object.defineProperty(globalThis, 'localStorage', {value: localStorageStub, configurable: true, writable: true});
     Object.defineProperty(window, 'localStorage', {value: localStorageStub, configurable: true, writable: true});
     api.sys().mockResolvedValue(SYSTEM_INFO as never);
@@ -987,5 +1002,59 @@ describe('AboutTab — its lists last the session (PERF-1)', () => {
 
         expectShown(' again');
         expect(calls(...PLUGIN_LISTS)).toEqual({asset: 2, fx: 2, brim: 2, enrichers: 2});
+    });
+});
+
+// =========================================================================
+describe('AboutTab — the exact guide links', () => {
+    it.each([
+        ['en', '/mkdocs/user/transactions/import/degiro/'],
+        ['it', '/mkdocs/it/user/transactions/import/degiro/'],
+    ])('%s: an import plugin’s docs_url (a full /mkdocs/ path)', async (locale, href) => {
+        setLocale(locale);
+        api.brim().mockResolvedValue([{code: 'degiro', name: 'DEGIRO', docs_url: '/mkdocs/user/transactions/import/degiro/'}] as never);
+        await mount();
+
+        expect(screen.getByText('DEGIRO').closest('a')).toHaveAttribute('href', href);
+    });
+
+    it('an import plugin’s absolute docs_url goes out untouched, the interface in Italian', async () => {
+        setLocale('it');
+        api.brim().mockResolvedValue([
+            {code: 'degiro', name: 'DEGIRO', docs_url: 'https://docs.test/degiro'},
+            {code: 'probe', name: 'Probe Plugin', docs_url: '/mkdocs/user/transactions/import/probe/'},
+        ] as never);
+        await mount();
+
+        // Control: a page of our own guide, in the same list, is localized.
+        expect(screen.getByText('Probe Plugin').closest('a')).toHaveAttribute('href', '/mkdocs/it/user/transactions/import/probe/');
+        expect(screen.getByText('DEGIRO').closest('a')).toHaveAttribute('href', 'https://docs.test/degiro');
+    });
+
+    // Today only the import plugins' docs_url is localized: an asset or FX provider's goes out as the server wrote it.
+    it.each([
+        ['asset', 'en'],
+        ['asset', 'it'],
+        ['fx', 'en'],
+        ['fx', 'it'],
+    ] as const)('an %s provider’s docs_url is not localized (%s)', async (system, locale) => {
+        setLocale(locale);
+        api[system]().mockResolvedValue([{code: 'probe', name: 'Probe Provider', docs_url: '/mkdocs/user/fx/providers/ecb/'}] as never);
+        await mount();
+
+        expect(screen.getByText('Probe Provider').closest('a')).toHaveAttribute('href', '/mkdocs/user/fx/providers/ecb/');
+    });
+
+    it.each([
+        ['en', 'financial-theory/ema', '/mkdocs/financial-theory/ema/'],
+        ['it', 'financial-theory/ema', '/mkdocs/it/financial-theory/ema/'],
+        ['en', '/financial-theory/ema/', '/mkdocs/financial-theory/ema/'],
+        ['it', '/mkdocs/financial-theory/ema/', '/mkdocs/it/financial-theory/ema/'],
+    ])('%s: a signal’s docsPath %s → %s', async (locale, docsPath, href) => {
+        setLocale(locale);
+        registeredSignals.mockReturnValue([{type: 'documented', displayName: 'Documented', icon: 'D', category: 'trend', docsPath}]);
+        await mount();
+
+        expect(screen.getByTestId('about-installed-signal-documented')).toHaveAttribute('href', href);
     });
 });
