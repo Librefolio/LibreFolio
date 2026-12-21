@@ -6,15 +6,22 @@ decimals, UTC timestamps and enum values.
 ## 🔢 Decimal Columns {: #decimal-columns }
 
 SQLite keeps the value of a `NUMERIC` column as a double (`REAL`, or `INTEGER` for a whole value) and ignores the
-declared precision. So the model's column type decides how a value is read back (`backend/app/db/models.py`).
+declared precision. So the model's column type decides how a value is read back (`backend/app/db/models/`).
 
-| Columns | Type | Decimal places | Digits before the point |
-|---------|------|----------------|-------------------------|
-| `transactions.quantity` | `RealDecimal(22, 10)` | 10 | 15 |
-| `price_history`: `open`, `high`, `low`, `close`, `adjusted_close`; `transactions.cost_basis_override`, a per-unit price | `RealDecimal(24, 12)` | 12 | 12 |
-| `transactions.amount`, `asset_events.value` | `RealDecimal(18, 6)` | 6 | 15 for the amount, 12 for the event value |
-| `fx_rates.rate` | `RealDecimal(24, 10)` | 10 | 14 |
-| `price_history.volume` | `RealDecimal(24, 0)` | 0 | 24 |
+A `RealDecimal` value keeps **every decimal place** it has, within **15 significant digits** (`REAL_SIGNIFICANT_DIGITS`,
+trailing zeros not counted). What differs per column is the number of digits before the point:
+
+| Columns | Declared type | Digits before the point |
+|---------|---------------|-------------------------|
+| `transactions.quantity` | `RealDecimal(22, 10)` | 15 |
+| `transactions.amount` | `RealDecimal(18, 6)` | 15 |
+| `price_history`: `open`, `high`, `low`, `close`; `transactions.cost_basis_override`, a per-unit price | `RealDecimal(24, 12)` | 12 |
+| `asset_events.value` | `RealDecimal(18, 6)` | 12 |
+| `fx_rates.rate` | `RealDecimal(24, 10)` | 14 |
+| `price_history.volume` | `RealDecimal(24, 0)` | 24 |
+
+The declared precision and scale are the SQL declaration only. `max_integer_digits()` (`backend/app/db/precision.py`)
+gives 15 for the quantity and the amount, and precision − scale for every other column. The scale limits nothing.
 
 `broker_user_access.share_percentage` is a plain `Numeric(7, 6)`: a fraction from 0 to 1.
 
@@ -27,9 +34,9 @@ SQLAlchemy's plain `Numeric` reads a double through `'%.<scale>f'`, which loses 
 - at scale 6 with about 11 digits before the point, `123456789012.345` reads `123456789012.345001`.
 
 `RealDecimal` (`backend/app/db/real_decimal.py`) writes the same double and reads back the shortest decimal that
-represents it (its `repr`), at most 15 significant digits (`REAL_SIGNIFICANT_DIGITS`):
+represents it (its `repr`), at most 15 significant digits:
 
-- more decimals than the scale → rounded to the scale;
+- every decimal place within the 15 digits is kept, whatever the scale: at scale 6, `0.12345678` reads `0.12345678`;
 - fewer than 6 decimals → padded to 6 (`READ_MIN_SCALE`): `10` reads `10.000000`, `-100` reads `-100.000000`, a
   whole volume `1234567` reads `1234567.000000`.
 
@@ -74,47 +81,63 @@ A `SUM` adds the stored doubles, not the decimals. Sum the values read back in P
 
 ## 🚧 Decimal Input Limits {: #decimal-input-limits }
 
-A value sent in is refused, never rounded, when it is over its column's decimal places, over 15 significant
-digits, or over its column's digits before the point. This covers a transaction's quantity, cash amount and
+A value sent in is refused, never rounded, when it has more than 15 significant digits or more digits before the point
+than its column takes (a broker file's figures reach this check already rounded to 15 significant digits, below). Its decimal places are not limited. This covers a transaction's quantity, cash amount and
 per-unit cost basis (manual, or resolved by a promotion), and a manual price or event value.
 
-`decimal_limit_issue()` (`backend/app/db/precision.py`) checks the three limits in that order and answers the first
-one failed, with its maximum. Trailing zeros do not count.
+`decimal_limit_issue()` (`backend/app/db/precision.py`) answers the first limit failed, with its maximum. Trailing
+zeros do not count.
 
 | Code | Limit |
 |------|-------|
-| `decimalPlacesExceeded` | The column's decimal places |
 | `significantDigitsExceeded` | 15 significant digits |
-| `integerDigitsExceeded` | The digits before the point; also a value that is not finite |
+| `integerDigitsExceeded` | The digits before the point; also a value that is not finite, or closer to zero than `1E-100` |
 
 - **Digits before the point** come from `max_integer_digits()`: 15 for `transactions.quantity` and
   `transactions.amount`, as many as a REAL gives back (a thousand billion VND or IDR is a real amount), otherwise
   precision − scale.
 - **No decimal context.** The check counts the value's own digits, so nothing rounds, overflows or underflows:
   `1E+60` is refused for its size, and `1E+1000000` and `1E-2000000` are refused, never a 500 or a zero.
-- **A manual volume** is checked for its size only (`integer_digits_issue()`): its decimals pass, and read back
-  rounded.
+- **A manual volume** is checked for its size only (`integer_digits_issue()`): its decimals pass, and read back at 15
+  significant digits.
 
-See [Decimal limits](../../backend/transactions/service/input_limits.md#decimal-limits),
+The codes are the transaction batch's. A manual price answers a 400 naming the limits, and an event value
+`EVENT_TOO_MANY_DIGITS`. See [Decimal limits](../../backend/transactions/service/input_limits.md#decimal-limits),
 [Asset Architecture](../../backend/assets/architecture/index.md) for prices and
-[Asset Events](../../backend/assets/events/index.md) (`EVENT_TOO_MANY_DIGITS`).
+[Asset Events](../../backend/assets/events/index.md).
 
-!!! example "A quantity over its limits"
+!!! example "A quantity against its limits"
 
-    `0.12345678901` has 11 decimal places: refused with `decimalPlacesExceeded`, maximum 10. `1234567890123456` has
-    16 digits before the point: refused with `significantDigitsExceeded`, maximum 15.
+    `0.000000000123456789` has 18 decimal places and 9 significant digits: accepted, and stored whole.
+    `1.23456789012345678` has 18 significant digits: refused with `significantDigitsExceeded`, maximum 15.
+    `1000000000000000` has one significant digit but 16 digits before the point: refused with
+    `integerDigitsExceeded`, maximum 15.
 
-### 🌐 Values from a provider or a plugin
+### 🌐 Values from a provider or a computation
 
 A provider's values are truncated instead of refused, then skipped when no truncation makes them fit:
 
-- **Prices.** `truncate_priceHistory()` keeps 12 decimal places, then 15 significant digits, both rounded down.
-  `storable_price()` skips a price that is not finite, past its column's digits before the point, or a non-zero
-  close that truncates to 0.
-- **Event values.** `storable_value()` keeps 6 decimal places, then 15 significant digits, so the value reads back as
-  written. An event whose value is not finite or past 12 digits before the point is dropped.
-- **BRIM plugins** round a value they compute, never one they read from the file, with `round_computed_value()`
-  (see [Decimal places](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
+- **Prices.** `truncate_priceHistory()` keeps 15 significant digits, rounded down, and every decimal place within
+  them. `storable_price()` skips a price that is not finite, past its column's digits before the point, or closer to
+  zero than `1E-100`.
+- **Event values.** `storable_value()` truncates the same way, so the value reads back as written. An event whose value
+  is not finite, past 12 digits before the point or below `1E-100` is dropped.
+
+A value the code **computes** (a quotient, a product) is rounded instead: `round_computed_value()` rounds it
+`ROUND_HALF_EVEN` at its 15th significant digit, and gives back as it is a value that already fits. It serves the BRIM
+plugins' derived figures, the WAC and the value of a reward on receipt. The trade amount of the transaction form
+(`financial_math/trade_amount.py`) rounds with `round_to_significant()`, the same rule.
+
+!!! example "Truncated, rounded"
+
+    A provider sends a price of `0.00000123456789012345678`: it is stored as `0.00000123456789012345`, the 15
+    significant digits cut down. A per-unit cost of `1000 / 3` is computed as `333.333333333333`, rounded half-even
+    at the 15th digit.
+
+A **BRIM import** rounds a figure it reads from the file past 15 significant digits to the 15th, half to even, once for
+every plugin when the file is parsed, and says so with one `values_rounded` warning; a figure past the digits before the
+point is refused at Save All, as for a typed value (see
+[Digits of a figure](../patterns/brim_plugin_guide/import_rules.md#decimal-places)).
 
 ### 📐 Exponent bound
 
@@ -127,29 +150,31 @@ Before the column limits, an input is bounded by its exponent at the boundary. `
 - In the transaction batch's lenient parse, it is a `value_error` issue on its field (`cash.amount`, no `params`),
   and the batch is not committed.
 
-No column comes near ±100 (24 digits before the point at most, 12 after), so below the bound the column limits still
-decide. The bound only keeps a finite value such as `1E+999999999`, which pydantic accepts, from a fixed-point
-expansion (a billion digits on the event loop) or a decimal context's arithmetic.
+The same bound is the smallest value a column takes: `decimal_limit_issue()` and `storable_value()` refuse or skip a
+non-zero value below `1E-100`, which the API could not hand back. At the large end the columns' digits before the point
+(24 at most) decide. The bound only keeps a finite value such as `1E+999999999`, which pydantic accepts, from a
+fixed-point expansion (a billion digits on the event loop) or a decimal context's arithmetic.
 
 ### 💱 Exchange rates {: #exchange-rates }
 
-`fx_rates.rate` keeps 10 decimal places and 14 digits before the point. `storable_fx_rate()` gives a rate as the
-column keeps it (`truncate_fx_rate()`, rounded down), or `None` when it:
+`fx_rates.rate` keeps 15 significant digits and 14 digits before the point. `storable_fx_rate()` gives a rate as the
+column keeps it (`truncate_fx_rate()`: 15 significant digits, rounded down, every decimal place within them), or
+`None` when it:
 
 - is not finite, or has more than 14 digits before the point;
-- is 0 once truncated (below `1E-10`): a rate is never 0, since its inverse and the conversions divide by it;
+- is 0, or closer to zero than `1E-100`: a rate is never 0, since its inverse and the conversions divide by it;
 - reaches `1E+14` as a double once truncated: `99999999999999.995` has 14 digits before the point, but SQLite would
   store it as `1E+14`, which the reads skip.
 
 It counts digits as `decimal_limit_issue()` does, so `1E+1000000` and `1E-2000000` are refused, never an overflow or a
-zero. Decimals are never refused.
+zero. Neither decimals nor significant digits are refused: a rate is truncated.
 
 | Source | When the rate does not fit |
 |--------|----------------------------|
 | A manual rate (`POST /api/v1/fx/currencies/rate`) | Checked as it will be stored (pair in alphabetical order, rate inverted when needed), refused naming its pair, date and the limits |
 | A provider | Skipped, with one warning per pair |
 
-The conversions read only the rates from `1E-10` up to below `1E+14` (`usable_fx_rate_bounds()`): an infinite, 0 or
+The conversions read only the rates from `1E-100` up to below `1E+14` (`usable_fx_rate_bounds()`): an infinite, 0 or
 20-digit rate an older release stored is a missing rate. See
 [FX Configuration & Routing](../../backend/fx/configuration/auto-sync.md#chain-dates-writes-and-counters) and
 [FX Architecture](../../backend/fx/architecture/rate-reads.md#convert-bulk-window).
@@ -187,7 +212,7 @@ row stamps nothing
 ## 📏 `asset_type` and `transactions.type` lengths {: #enum-column-length }
 
 `assets.asset_type` and `transactions.type` are plain `VARCHAR` columns with no `CHECK` constraint. The allowed values
-live in the Python enums (`AssetType` and `TransactionType` in `backend/app/db/models.py`), so adding a value is a code
+live in the Python enums (`AssetType` and `TransactionType` in `backend/app/db/models/enums.py`), so adding a value is a code
 change, not a migration.
 
 `001_initial` declares both columns `VARCHAR(32)`. A schema built from the migrations on an engine that enforces

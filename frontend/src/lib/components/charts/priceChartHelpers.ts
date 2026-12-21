@@ -18,19 +18,12 @@ import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
 import type {ViewMode} from './ChartToolbar.svelte';
 import type {EventMarker} from './PriceChartFull.svelte';
 import {truncateName} from '$lib/utils/text';
-import {aggregateLineSeries, bucketEventMarkers, mapDateToBucket, type ChartResolution} from './timeSeriesAggregation';
+import {aggregateLineSeries, bucketEventMarkers, mapDateToBucket, type ChartResolution, countDateBuckets} from './timeSeriesAggregation';
 import {formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
+import {changePct, rebasePoint} from '$lib/utils/core/changePct';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {CHART_GAIN_LOSS, PRICE_SERIES} from '$lib/theme/chartTheme';
-
-/**
- * The change in %, or null when the start is zero: the move is then unknown, not 0 % (night decision N65). The one Δ%
- * rule of the charts: the ruler (`MeasureSignal`) and the main tooltip's delta (`buildDeltaHtml`, J-44) read it.
- */
-export function changePct(startValue: number, endValue: number): number | null {
-    return startValue !== 0 ? ((endValue - startValue) / startValue) * 100 : null;
-}
 
 /** A resolved logical date span the chart is currently showing. */
 export interface LogicalVisibleRange {
@@ -111,21 +104,7 @@ export function synthesizeDailyOHLC(points: LineDataPoint[]): LineDataPoint[] {
  * decide when to cascade the chart to a coarser resolution.
  */
 export function countBuckets(points: LineDataPoint[]): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
-    const weeklyBuckets = new Set<string>();
-    const monthlyBuckets = new Set<string>();
-
-    for (const point of points) {
-        const weekly = mapDateToBucket(point.date, 'weekly');
-        const monthly = mapDateToBucket(point.date, 'monthly');
-        weeklyBuckets.add(`${weekly.bucketStart}|${weekly.bucketEnd}`);
-        monthlyBuckets.add(`${monthly.bucketStart}|${monthly.bucketEnd}`);
-    }
-
-    return {
-        dailyCount: points.length,
-        weeklyCount: weeklyBuckets.size,
-        monthlyCount: monthlyBuckets.size,
-    };
+    return countDateBuckets(points.map((point) => point.date));
 }
 
 /**
@@ -200,14 +179,14 @@ export function computeZoomWindow(points: LineDataPoint[], currentResolution: Ch
  * empty series) draws the raw values; percentage view rebases every point to
  * its change from the first day that has a price (a day the axis was lengthened
  * with, `missing`, has none and stays empty). A first value of exactly 0 has no
- * defined percentage change, so the series is left untouched rather than
- * dividing by 0.
+ * defined percentage change (`changePct`, N65): the move is unknown, so every day
+ * is left empty rather than drawn as absolute values on a % axis.
  */
 export function toDisplaySeries(data: LineDataPoint[], viewMode: ViewMode): LineDataPoint[] {
     if (viewMode === 'absolute' || data.length === 0) return data;
     const baseValue = data.find((point) => !point.missing)?.value;
-    if (baseValue === undefined || baseValue === 0) return data;
-    return data.map((d) => (d.missing ? d : {...d, value: ((d.value - baseValue) / baseValue) * 100}));
+    if (baseValue === undefined) return data;
+    return data.map((d) => (d.missing ? d : rebasePoint(d, baseValue)));
 }
 
 /**
@@ -311,8 +290,8 @@ export interface GhostSeriesData {
  * original currency, or `null` when no point carries an `originalValue` (the
  * common, un-converted case). The label reuses the main series label when the
  * caller has one, always prefixed with 💱 and the original currency flag+code.
- * In percentage view the ghost is rebased to its own first original value
- * (a 0 first value stays flat, never dividing by 0), and coarser resolutions
+ * In percentage view the ghost is rebased to its own first original value (a 0 first
+ * value has no defined change, `changePct`, N65: the label stays, no point is drawn), and coarser resolutions
  * aggregate the daily ghost points the same way the main series does.
  */
 export function computeGhostSeries(data: LineDataPoint[], isPercentage: boolean, activeResolution: ChartResolution, mainSeriesLabel: string | undefined): GhostSeriesData | null {
@@ -328,7 +307,10 @@ export function computeGhostSeries(data: LineDataPoint[], isPercentage: boolean,
     // is a defined number, so `[0]?.value` is never nullish here — the `?? 1` is a
     // TypeScript-satisfying guard, not a reachable state, and stays uncovered.
     const firstOriginalValue = dailyGhostPoints[0]?.value ?? 1;
-    const normalizedGhostPoints = isPercentage ? dailyGhostPoints.map((point) => ({...point, value: firstOriginalValue !== 0 ? ((point.value - firstOriginalValue) / firstOriginalValue) * 100 : 0})) : dailyGhostPoints;
+    // A first value of 0 has no defined change (`changePct`, N65): the ghost keeps its label, because the main row's
+    // currency badge reads that the data was converted, and draws no point.
+    if (isPercentage && firstOriginalValue === 0) return {label, lookup: new Map()};
+    const normalizedGhostPoints = isPercentage ? dailyGhostPoints.map((point) => ({...point, value: changePct(firstOriginalValue, point.value) ?? 0})) : dailyGhostPoints;
     const resolvedGhostPoints = activeResolution === 'daily' ? normalizedGhostPoints : aggregateLineSeries(normalizedGhostPoints, activeResolution);
 
     return {label, lookup: new Map(resolvedGhostPoints.map((point) => [point.date, point.value]))};
@@ -412,6 +394,15 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
         return resolvedLineData[index]?.value ?? 0;
     };
 
+    // One series per type, but the markers of one day (or period) of one line sit on the same spot, and the tooltip that
+    // opens there reads the point of whichever series is on top: each point carries every type of its day, or period.
+    const markersOfLine = new Map<string, EventMarker[]>();
+    for (const marker of eventMarkers) {
+        const line = marker.assetLabel ?? '';
+        markersOfLine.set(line, [...(markersOfLine.get(line) ?? []), marker]);
+    }
+    const bucketsOfLine = new Map([...markersOfLine].map(([line, lineMarkers]) => [line, bucketEventMarkers(lineMarkers, activeResolution)]));
+
     const groups: EventScatterGroup[] = [];
     for (const [, group] of grouped) {
         const {markers, color: eventColor, label: seriesLabel} = group;
@@ -423,11 +414,13 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
                 const index = dateIndexMap.get(marker.date);
                 if (index === undefined) continue;
                 const yValue = resolveY(marker.assetLabel, marker.date, index);
-                points.push({value: [marker.date, yValue], marker, bucketInfo: {bucketStart: marker.date, bucketEnd: marker.date}, bucketValue: yValue});
+                const ofDay = bucketsOfLine.get(marker.assetLabel ?? '')?.get(marker.date) ?? [marker];
+                points.push({value: [marker.date, yValue], marker, markers: ofDay, bucketInfo: {bucketStart: marker.date, bucketEnd: marker.date}, bucketValue: yValue});
             }
         } else {
-            const bucketedMarkers = bucketEventMarkers(markers, activeResolution);
-            for (const [bucketEnd, bucketEntries] of bucketedMarkers) {
+            const lineBuckets = bucketsOfLine.get(markers[0].assetLabel ?? '');
+            for (const bucketEnd of bucketEventMarkers(markers, activeResolution).keys()) {
+                const bucketEntries = lineBuckets?.get(bucketEnd) ?? [];
                 const renderDate = renderDateByBucketEnd.get(bucketEnd) ?? bucketEnd;
                 const index = dateIndexMap.get(renderDate);
                 if (index === undefined) continue;
@@ -451,19 +444,14 @@ export function buildEventScatterGroups(eventMarkers: EventMarker[], activeResol
  * The green/red "(Δ …)" delta suffix for the main-axis tooltip row. The colour
  * is *derived from the sign* (≥0 green `#10b981`, otherwise red `#ef4444`, both
  * `CHART_GAIN_LOSS.tooltipDelta` in `$lib/theme/chartTheme`) — the contract
- * this asserts. In percentage view the value already is the delta; in
- * absolute view both the absolute and percentage delta from `firstValue` are
- * shown. The percentage is the charts' one Δ% rule, `changePct` of
- * `MeasureSignal.ts`: a `firstValue` of 0 has none, and shows «—» (N65, J-44).
+ * this asserts. Only the absolute view has one (the caller leaves it out in percentage view, where the row already is
+ * the change from the start): both the absolute and the percentage delta from `firstValue`. The percentage is the
+ * charts' one Δ% rule, `changePct`: a `firstValue` of 0 has none, and shows «—» (N65, J-44).
  */
-export function buildDeltaHtml(value: number, firstValue: number, isPercentage: boolean): string {
+export function buildDeltaHtml(value: number, firstValue: number): string {
     const color = (n: number) => (n >= 0 ? CHART_GAIN_LOSS.tooltipDelta.gain : CHART_GAIN_LOSS.tooltipDelta.loss);
 
     // In the interface locale (M-18); a zero carries no sign, as with `formatPercent` everywhere.
-    if (isPercentage) {
-        return ` <span style="font-size:10px;color:${color(value)}">(Δ ${formatPercent(value)})</span>`;
-    }
-
     const deltaAbs = value - firstValue;
     const deltaPct = changePct(firstValue, value);
     return ` <span style="font-size:10px;color:${color(deltaAbs)}">(Δ ${formatPrice(deltaAbs, {minDecimals: 4, signed: true})} / ${deltaPct === null ? '—' : formatPercent(deltaPct)})</span>`;

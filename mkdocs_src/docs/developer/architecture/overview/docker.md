@@ -85,3 +85,10 @@ The stages of the `Dockerfile`:
 - **The health check**: the image's `HEALTHCHECK` probes `/api/v1/system/health` on `6040`.
 - **`./dev.py docker exec`** runs its command through `gosu` with the same numeric ids, so what it creates in the data
   directory belongs to the server's user.
+- **`dev.py` started as root** (`docker exec`, `fly ssh console`) drops by itself: its first statement,
+  `scripts/privilege_drop.py`, re-execs the same command through `gosu <uid>:<gid>` with the ids of the owner of
+  `LIBREFOLIO_DATA_DIR`, when that directory exists, is owned by a non-root uid and `gosu` is on `PATH`. It sets
+  `LIBREFOLIO_PRIVILEGES_DROPPED=1` before the exec, so the second pass never re-execs; `LIBREFOLIO_ALLOW_ROOT=1`
+  keeps root. `dev.py backup` is skipped: `scripts/backup_cli.py` reads root-only secrets first, then switches to
+  the data directory's owner in-process. Outside the image (not root, no variable, no `gosu`) it changes nothing. The call sits under
+  `if __name__ == "__main__"`, so the tests that import `dev.py` never trigger it.

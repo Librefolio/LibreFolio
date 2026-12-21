@@ -54,7 +54,7 @@ import backend.app.services.financial_math.portfolio.engine as portfolio_engine_
 from backend.app.db.base import SQLModel  # every model, for create_all
 from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, PriceHistory, Transaction, TransactionType, User, UserRole
 from backend.app.services.assets.profile.catalogue import normalize_value
-from backend.app.services.financial_math.portfolio import daily_state as daily_state_module
+from backend.app.services.financial_math.portfolio import allocation_parts as allocation_parts_module
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 
 pytestmark = pytest.mark.asyncio
@@ -146,7 +146,7 @@ async def _calculate(book: _Book):
 
 def _spans(steps) -> list[tuple[date, date, dict[str, Decimal] | None]]:
     """The steps as (date, through, weights): each must be a ClassificationStep with Decimal weights."""
-    step_type = daily_state_module.ClassificationStep
+    step_type = allocation_parts_module.ClassificationStep
     spans = []
     for step in steps:
         assert isinstance(step, step_type), f"{step!r} is not a ClassificationStep"

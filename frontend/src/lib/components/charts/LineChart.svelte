@@ -8,37 +8,37 @@
   - Y-axis always visible with values (also mini-axis mode for compact cards)
   - Tooltip with date, value, stale warning, and % note
   - Dark mode support with MutationObserver
-  - ResizeObserver for responsive sizing
+  - Responsive sizing through the shared ECharts host (`createEChartHost`)
   - Mouse wheel zoom + drag-to-pan via ECharts inside dataZoom
   - Click event emission for parent components
 
   Used by: PriceChartCompact, PriceChartFull (line mode)
 -->
 <script lang="ts">
+    import {buildTooltipHeader, overlayTooltipIndex} from './priceChartTooltip';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {dayOfAxisValue} from '$lib/utils/stepSeries';
+    import {tick} from 'svelte';
+    import type {EChartsOption} from 'echarts';
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts} from './echarts';
     import {t} from '$lib/i18n';
     import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
     import type {AxisScaleSettings} from '$lib/stores/chartSettingsStore.svelte';
     import {buildBandSeries, buildBarSeries, buildMainSeries, buildSignalReferencePrimitives, COLORS, noteArrowMarkers, updateArrowRotations} from './lineChartHelpers';
     import {toRgba} from '$lib/theme/colorAlpha';
     import {assignOverlaySignalAxes, buildSecondaryYAxes, computeRightMargin} from './chartCoreHelpers';
-    import {scheduleFirstRenderStabilityFix, tooltipPositionSide} from './echartsTooltipHelpers';
+    import {tooltipPositionSide} from './echartsTooltipHelpers';
     import {aggregateLineSeries, chooseCompactResolution, compactPlotWidth, downsampleRenderedSignal, mapDateToBucket, type ChartResolution} from './timeSeriesAggregation';
     import {truncateName} from '$lib/utils/text';
     import {buildResponsiveXAxisPolicy, categoryAxisLabelPatch, visiblePointCountFromZoom, ZOOM_LABEL_SETTLE_MS} from './responsiveXAxis';
+    import {respaceCategoryLabels} from './zoomedAxisLabels';
     import {clearTimer} from '$lib/utils/core/clearTimer';
-    import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatPriceAxisTick} from './valueAxisTicks';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {chartNeutrals, PRICE_SERIES} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
     import {getGlobalLineShape} from '$lib/stores/chartSettingsStore.svelte';
 
@@ -164,11 +164,8 @@
     // =========================================================================
 
     let chartContainer: HTMLDivElement;
-    let chartInstance: echarts.ECharts | null = null;
-    let resizeObserver: ResizeObserver | null = null;
-    /** Guard: prevents ResizeObserver from calling resize() before first setOption() */
+    /** Guard: prevents a resize from calling resize() before first setOption() */
     let chartOptionSet = false;
-    let needsInitialLayoutStabilityPass = false;
     let currentRenderedData: LineDataPoint[] = [];
     let responsiveXAxisCompact = false;
     /** The last zoom window, and the timer that, once the gesture settles, re-spaces the x labels on it (47-1) and re-aims the arrow markers (Y-8). Plain variables: the teardown reads them. */
@@ -187,24 +184,17 @@
             zoomLabelTimer = null;
             applyZoomedAxisLabels();
             // Once per gesture, never per tick: it reads getOption(), a deep copy of the whole option, and writes every series back (Y-8).
-            if (chartInstance) updateArrowRotations(chartInstance);
+            if (host.chart) updateArrowRotations(host.chart);
         }, ZOOM_LABEL_SETTLE_MS);
     }
 
     /** Re-space the category labels on the zoomed window: the step is computed on all the points otherwise (47-1). */
     function applyZoomedAxisLabels() {
+        const chartInstance = host.chart;
         if (!chartInstance || compact || currentRenderedData.length === 0) return;
         const visibleCount = zoomedCategoryCount();
         if (visibleCount === undefined) return;
-        const policy = buildResponsiveXAxisPolicy({
-            width: chartContainer.clientWidth,
-            values: currentRenderedData.map((point) => point.date),
-            locale: uiLocale(),
-            axisType: 'category',
-            visibleCount,
-        });
-        responsiveXAxisCompact = policy.compact;
-        chartInstance.setOption({xAxis: {axisLabel: categoryAxisLabelPatch(policy)}}, {lazyUpdate: true});
+        responsiveXAxisCompact = respaceCategoryLabels(chartInstance, {width: chartContainer.clientWidth, dates: currentRenderedData.map((point) => point.date), visibleCount});
     }
 
     const COMPACT_RESIZE_EPSILON_PX = 4;
@@ -219,18 +209,44 @@
     // Lifecycle
     // =========================================================================
 
-    onMount(() => {
-        const redraw = () => {
-            if (chartContainer && data.length > 0) renderChart();
-        };
-        const observer = onThemeClassChange(redraw);
-        const chartColors = onChartColorsChange(redraw);
-        return () => {
-            observer.disconnect();
-            chartColors.disconnect();
-            cleanup();
-        };
+    const host = createEChartHost({
+        name: 'line',
+        setup: (chart) => {
+            if (onPointClick) {
+                chart.on('click', 'series.line', (params: any) => {
+                    if (params.dataIndex !== undefined && currentRenderedData[params.dataIndex]) {
+                        const point = currentRenderedData[params.dataIndex];
+                        if (!point.missing) onPointClick!(point.date, point.value);
+                    }
+                });
+            }
+            // A zoom changes the pixel aspect: the x labels are re-spaced on the window, and the arrow markers re-aimed, once the
+            // gesture settles, never on each tick (47-1, Y-8)
+            chart.on('dataZoom', (event: unknown) => {
+                scheduleZoomedAxisLabels(event);
+            });
+            return () => {
+                chartOptionSet = false;
+                currentRenderedData = [];
+                zoomLabelTimer = clearTimer(zoomLabelTimer);
+                lastZoomEvent = null;
+            };
+        },
+        onResize: () => {
+            if (!chartOptionSet) return;
+            if (compact) handleCompactResize();
+            else resizeChartOnly();
+        },
+        // Chart not yet initialized (e.g. container was zero-size on first attempt): the first size draws it.
+        onResizeBeforeChart: () => redraw(),
+        afterStabilityResize: updateArrowRotations,
+        onThemeChange: () => redraw(),
+        onColorsChange: () => redraw(),
     });
+
+    function redraw() {
+        if (chartContainer && data.length > 0) renderChart();
+    }
 
     $effect(() => {
         if (chartContainer && data) {
@@ -257,17 +273,6 @@
             tick().then(renderChart);
         }
     });
-
-    function cleanup() {
-        resizeObserver?.disconnect();
-        resizeObserver = null;
-        chartOptionSet = false;
-        currentRenderedData = [];
-        zoomLabelTimer = clearTimer(zoomLabelTimer);
-        lastZoomEvent = null;
-        chartInstance?.dispose();
-        chartInstance = null;
-    }
 
     function countWeeklyBuckets(points: LineDataPoint[]): number {
         const weeklyBuckets = new Set<string>();
@@ -304,7 +309,7 @@
     }
 
     function getCompactPlotWidthPx() {
-        const measuredWidth = chartContainer?.getBoundingClientRect().width || chartInstance?.getWidth() || 0;
+        const measuredWidth = chartContainer?.getBoundingClientRect().width || host.chart?.getWidth() || 0;
         return compactPlotWidth(measuredWidth, showMiniAxis);
     }
 
@@ -314,6 +319,7 @@
     }
 
     function resizeChartOnly() {
+        const chartInstance = host.chart;
         try {
             chartInstance?.resize();
             if (chartInstance && !compact && currentRenderedData.length > 0) {
@@ -359,7 +365,7 @@
             return;
         }
 
-        chartInstance?.resize();
+        host.chart?.resize();
         renderChart();
     }
 
@@ -374,51 +380,20 @@
     function renderChart() {
         if (!chartContainer || data.length === 0) return;
 
-        // Ensure ResizeObserver is set up even before first render,
-        // so it can trigger renderChart when container becomes visible.
-        if (!resizeObserver) {
-            resizeObserver = new ResizeObserver(() => {
-                if (chartOptionSet) {
-                    if (compact) {
-                        handleCompactResize();
-                    } else {
-                        resizeChartOnly();
-                    }
-                } else if (chartContainer && data.length > 0) {
-                    // Chart not yet initialized (e.g. container was zero-size on first attempt).
-                    renderChart();
-                }
-            });
-            resizeObserver.observe(chartContainer);
-        }
+        // Watched even before the first drawing, so the first size draws it once the container is visible.
+        host.watch(chartContainer);
 
         // Skip if container has no dimensions (e.g. during modal open animation).
-        // The ResizeObserver will trigger a re-render once the container is visible.
+        // The resize watcher will trigger a re-render once the container is visible.
         const rect = chartContainer.getBoundingClientRect();
         if (rect.width === 0 || rect.height === 0) return;
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'line');
-            needsInitialLayoutStabilityPass = true;
+        const element = chartContainer;
+        host.draw(element, (chart) => drawLine(chart, element, rect));
+    }
 
-            if (onPointClick) {
-                chartInstance.on('click', 'series.line', (params: any) => {
-                    if (params.dataIndex !== undefined && currentRenderedData[params.dataIndex]) {
-                        const point = currentRenderedData[params.dataIndex];
-                        if (!point.missing) onPointClick!(point.date, point.value);
-                    }
-                });
-            }
-
-            // A zoom changes the pixel aspect: the x labels are re-spaced on the window, and the arrow markers re-aimed, once the
-            // gesture settles, never on each tick (47-1, Y-8)
-            chartInstance.on('dataZoom', (event: unknown) => {
-                scheduleZoomedAxisLabels(event);
-            });
-        }
-
-        const isDark = isDarkTheme();
+    function drawLine(chartInstance: ECharts, chartContainer: HTMLDivElement, rect: DOMRect) {
+        const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, chartContainer);
         const isPercentage = viewMode === 'percentage';
 
@@ -697,7 +672,7 @@
         });
         responsiveXAxisCompact = xAxisPolicy.compact;
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             animation: false,
             grid: gridConfig,
             dataZoom: compact
@@ -752,13 +727,7 @@
                             show: showYAxis,
                             color: neutrals.priceAxis.label,
                             fontSize: compact && showMiniAxis ? 9 : 11,
-                            formatter: isPercentage
-                                ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-                                : (v: number) => {
-                                      if (Math.abs(v) >= 1000) return `${formatFixed(v / 1000, 1)}k`;
-                                      if (Math.abs(v) >= 1) return formatFixed(v, 2);
-                                      return formatFixed(v, 4, {trim: true});
-                                  },
+                            formatter: isPercentage ? (v: number) => formatPercent(v, {digits: 1, signed: false}) : formatPriceAxisTick,
                         },
                         splitLine: {
                             show: showGridLines && showYAxis,
@@ -787,29 +756,9 @@
                           const items = Array.isArray(params) ? params : [params];
                           if (!items.length) return '';
                           const date = items[0].axisValue || items[0].name;
-                          // `data-tooltip-from` / `data-tooltip-to`: the ISO day the header stands for, which the specs read (the text is translated)
-                          const shownDay = /^\d+$/.test(String(date)) ? dayOfAxisValue(Number(date)) : String(date).slice(0, 10);
-                          let html = `<strong data-tooltip-from="${shownDay}" data-tooltip-to="${shownDay}">${formatDayWithWeekday(String(date))}</strong>`;
+                          let html = buildTooltipHeader(String(date), 'daily', $t);
 
-                          // Build a set of band helper series names to skip in tooltip
-                          const bandHelperNames = new Set<string>();
-                          for (const sig of activeOverlaySignals) {
-                              if ((sig.seriesType ?? 'line') === 'band') {
-                                  bandHelperNames.add(`${sig.label} Lower`);
-                                  bandHelperNames.add(`${sig.label} Band`);
-                              }
-                          }
-
-                          // Build yAxisIndex lookup for overlay signals by name
-                          const signalAxisMap = new Map<string, number>();
-                          const signalAxisLabelMap = new Map<number, string>();
-                          for (const sig of activeOverlaySignals) {
-                              const axisIndex = sig.yAxisIndex ?? 0;
-                              signalAxisMap.set(sig.label, axisIndex);
-                              if (axisIndex > 0 && !signalAxisLabelMap.has(axisIndex)) {
-                                  signalAxisLabelMap.set(axisIndex, sig.axisLabel ?? `AXIS ${axisIndex}`);
-                              }
-                          }
+                          const {bandHelperNames, signalAxisMap, signalAxisLabelMap} = overlayTooltipIndex(activeOverlaySignals);
 
                           // Track already-shown series names to deduplicate segmented baseline entries
                           const shownNames = new Set<string>();
@@ -888,10 +837,6 @@
         // Compute pixel-accurate arrow rotations after layout is established, on the zoom just restored: the restore's
         // dataZoom event only schedules the settle, so aiming them before it left them on the whole axis until then (Y-8)
         updateArrowRotations(chartInstance);
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer, updateArrowRotations);
-        }
     }
 </script>
 

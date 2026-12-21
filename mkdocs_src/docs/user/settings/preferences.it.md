@@ -158,7 +158,7 @@ non rivela mai l'ordine di grandezza. Copre:
 - **[Posizioni](../dashboard/positions/index.md)** e
   **[Analisi dei lotti FIFO](../dashboard/positions/lots.md)** — ogni importo tranne i
   prezzi per unità, nelle tabelle, nella modale di dettaglio del lotto e nei grafici, e le quantità possedute
-  (la colonna **Qty** di Posizioni, le quantità dei lotti). Un lotto parzialmente chiuso mostra la sua quota aperta, per
+  (la colonna **Qty** di Portafoglio, le quantità dei lotti). Un lotto parzialmente chiuso mostra la sua quota aperta, per
   esempio `••• (60%)`.
 - **Transazioni** — l'importo in contanti di ogni transazione.
 - **[Allocatore PAC](../tools/pac-allocator/result.md)** — ogni importo e

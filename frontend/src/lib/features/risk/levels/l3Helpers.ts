@@ -27,7 +27,7 @@
  *
  * The measured case that settled this — with its fixture, its lane and the day
  * it was taken — is recorded in the journal, under
- * `Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/`. The
+ * `Release_2/Phase_1.1-1.2/02_riskfolioIntegration/implementation_2/progress/`. The
  * figures are deliberately not copied here: the mock dataset moves, and a number
  * quoted without its dataset turns into a claim about the product.
  */
@@ -37,6 +37,7 @@ import {resultByCode} from '../riskAnalysisHelpers';
 import type {RiskReturnPoint} from '$lib/components/charts/scatterChartHelpers';
 import type {RiskReturnRow} from '../riskReturnLevel';
 import {formatShare} from './shareFormat';
+import {publishedLine} from '../riskFreeRate';
 
 /** Which series the figures on screen were measured on. */
 export type KpiPerimeter = 'current_composition' | 'historical';
@@ -99,6 +100,12 @@ export interface RiskReturnDetails {
     heldBenchmark: (share: string) => string;
 }
 
+/** The `line` field of a dot, left out when its answer publishes none. */
+function lineOf(slope: unknown, result: RiskAnalyticResult | null): Pick<RiskReturnPoint, 'line'> {
+    const line = publishedLine(slope, result);
+    return line ? {line} : {};
+}
+
 /**
  * Assemble the scatter's points: every holding, the portfolio, the benchmark.
  *
@@ -149,6 +156,7 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
             annualReturn: portfolioReturn,
             weight: 1,
             role: 'portfolio',
+            ...lineOf(output.capital_market_line_slope, riskReturnResult),
         });
     }
 
@@ -172,6 +180,8 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
             annualReturn,
             weight: weight === null ? undefined : weight,
             role: isBenchmark ? 'benchmark' : 'asset',
+            // A held benchmark is this dot, so its line is this answer's too, never the comparison's.
+            ...(isBenchmark ? lineOf(item.capital_market_line_slope, riskReturnResult) : {}),
             ...(detail === undefined ? {} : {detail}),
         });
     }
@@ -195,7 +205,7 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
     // asset into the joint preparation, so the primary series and the reference are
     // born on the same dates. Measured on both seeded benchmarks; the figures, the
     // lane and the window are in the journal, under
-    // `Release_2/Phase_0/02_riskfolioIntegration/implementation_2/progress/`.
+    // `Release_2/Phase_1.1-1.2/02_riskfolioIntegration/implementation_2/progress/`.
     const benchmarkVolatility = finite(comparison?.comparison_volatility);
     const benchmarkReturn = finite(comparison?.comparison_expected_annual_return);
     if (!benchmarkHeld && benchmarkVolatility !== null && benchmarkReturn !== null) {
@@ -205,6 +215,7 @@ export function buildRiskReturnPoints({riskReturnResult, comparisonResult, asset
             volatility: benchmarkVolatility,
             annualReturn: benchmarkReturn,
             role: 'benchmark',
+            ...lineOf(comparison?.capital_market_line_slope, comparisonResult),
             ...(details ? {detail: details.benchmark} : {}),
         });
     }

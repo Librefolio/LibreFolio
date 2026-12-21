@@ -192,7 +192,11 @@ class FXConversionResult(BaseModel):
     from_amount: Currency = Field(..., description="Original amount with source currency")
     to_amount: Currency = Field(..., description="Converted amount with target currency")
     conversion_date: date_type = Field(..., description="Date requested for conversion (ISO format)")
-    rate: Optional[SafeDecimal] = Field(None, description="Exchange rate used (if not identity)")
+    rate: Optional[SafeDecimal] = Field(None, description="Exchange rate used (if not identity), at 15 significant digits half-even (DF-8h-7)")
+    inverse_rate: Optional[SafeDecimal] = Field(
+        None,
+        description="One over `rate` at 15 significant digits, the opposite direction for a reader that shows it (DF-8h-7); null when `rate` is",
+    )
     backward_fill_info: Optional[BackwardFillInfo] = Field(
         None,
         description="Backward-fill info (only present if rate from a different date was used). If null, rate_date = conversion_date",

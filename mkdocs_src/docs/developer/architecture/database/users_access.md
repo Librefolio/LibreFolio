@@ -173,7 +173,7 @@ The account that owns a managed instance: the paying administrator. It exists be
 
 - **The index.** Beside the `UNIQUE` constraint on `email`, which compares the address as written, the unique index
   `ux_users_email_lower` on `lower(email)` enforces it. The model declares it after the `User` class
-  (`backend/app/db/models.py`), so `create_all` builds it too.
+  (`backend/app/db/models/users.py`), so `create_all` builds it too.
 - **A–Z only.** SQLite's built-in `lower()` folds A–Z and nothing else: `Émile@example.com` and `émile@example.com`
   are two different addresses, a documented limit.
 - **In Python.** `user_service.email_fold()` is the same fold, and `same_email()` compares two addresses with it.

@@ -269,7 +269,7 @@ beforeAll(async () => {
     await import('$lib/features/auth/openRegistrationNotice.svelte');
     await import('$lib/features/instance/instanceConfig.svelte');
     await import('$test/runes.svelte');
-}, 60_000);
+});
 
 beforeEach(() => {
     api.listSecurityChecks.mockReset();

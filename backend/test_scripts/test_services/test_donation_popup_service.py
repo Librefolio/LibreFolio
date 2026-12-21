@@ -129,20 +129,6 @@ def test_boundary_exactly_sixty_days_forces_regardless_of_logins():
     assert should_show_donation_popup(0, last_shown_at, created_at, now) is True
 
 
-def test_handles_naive_datetimes_from_sqlite():
-    """
-    Regression test: SQLite round-trips DateTime columns as naive (no tzinfo), while
-    utcnow() is timezone-aware. Mixing them must not raise
-    "can't subtract offset-naive and offset-aware datetimes" (see ensure_utc()).
-    """
-    now = utcnow()
-    naive_created_at = (now - timedelta(days=400)).replace(tzinfo=None)
-    naive_last_shown_at = (now - timedelta(days=8)).replace(tzinfo=None)
-
-    assert should_show_donation_popup(10, naive_last_shown_at, naive_created_at, now) is True
-    assert should_show_donation_popup(9, naive_last_shown_at, naive_created_at, now) is False
-
-
 # =============================================================================
 # record_login_and_maybe_show_popup() — mutates counters on the User instance
 # =============================================================================

@@ -58,7 +58,6 @@ from backend.app.services.financial_math.lots.histories import (
     PerformanceSourceContext,
     adjustment_cash_flow_cost,
     build_performance_history,
-    build_price_history,
     build_return_history,
     build_value_history,
     group_closures,
@@ -70,7 +69,9 @@ from backend.app.services.financial_math.lots.histories import (
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, ObservationKind, PriceObservation, build_asset_price_series
-from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, _lot_opening_kinds, _parse_transfer_pair_id, _rewards_at_no_cost
+from backend.app.services.portfolio.lots_analysis_inputs import _rewards_at_no_cost
+from backend.app.services.portfolio.lots_analysis_rows import _lot_opening_kinds, _parse_transfer_pair_id
+from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 
 # --------------------------------------------------------------------------- #
 # Builders
@@ -558,7 +559,7 @@ class TestCollectFxNeeds:
         )
         assert resolver._needs == []
 
-    def test_custody_history_ignores_an_event_with_no_matching_transaction(self):
+    def test_event_history_ignores_an_event_with_no_matching_transaction(self):
         """Engine-synthesised events (e.g. a split leg) carry an id with no Transaction row.
 
         Two events go in and only the one backed by a real transaction registers
@@ -567,7 +568,7 @@ class TestCollectFxNeeds:
         resolver = _resolver("EUR")
         self._call(
             resolver,
-            analyses=[LotAnalysisType.CUSTODY_HISTORY],
+            analyses=[LotAnalysisType.EVENT_HISTORY],
             events=[
                 FifoEvent(kind="SPLIT", date=date(2024, 3, 1), transaction_id=999),
                 FifoEvent(kind="BUY", date=date(2024, 3, 2), transaction_id=1),
@@ -576,7 +577,21 @@ class TestCollectFxNeeds:
         )
         assert resolver._needs == [("USD", date(2024, 3, 2))]
 
-    def test_custody_history_ignores_a_closure_of_an_unselected_lot(self):
+    def test_event_history_asks_the_opening_rate_of_a_lot_with_only_moves(self):
+        """L4 (lane K8 of 1.5): each event row carries the lot's unit cost at the rate of its opening date. A selected lot
+        whose rows are only a transfer or a split (no opening event, no closure in view) still asks that rate, or every
+        row of it would report a rate the analysis never asked for as missing. An unselected lot asks nothing."""
+        resolver = _resolver("EUR")
+        self._call(
+            resolver,
+            analyses=[LotAnalysisType.EVENT_HISTORY],
+            lots_by_id={1: _lot(1, currency="USD", opening_date=date(2024, 1, 10)), 2: _lot(2, currency="GBP")},
+            selected_ids=[1],
+            fragments=[_fragment(1, fragment_id="lot:1/transfer:5/transit", custody_type="IN_TRANSIT", broker_id=None), _fragment(2, fragment_id="frag-2")],
+        )
+        assert resolver._needs == [("USD", date(2024, 1, 10))]
+
+    def test_event_history_ignores_a_closure_of_an_unselected_lot(self):
         resolver = _resolver("EUR")
         self._call(
             resolver,
@@ -601,7 +616,7 @@ class TestCollectFxNeeds:
         asked = _Asked(resolver, monkeypatch)
         self._call(
             resolver,
-            analyses=[LotAnalysisType.PRICE_HISTORY],
+            analyses=[LotAnalysisType.MARKET_PRICE_HISTORY],
             transactions=[
                 _tx(1, tx_type=TransactionType.BUY, quantity=D("10"), amount=D("-100"), currency="USD"),
                 _tx(2, tx_type=TransactionType.ADJUSTMENT, tx_date=date(2024, 2, 1), quantity=D("10"), amount=D("0"), currency=None, cost_basis_override=D("5"), cost_basis_currency="GBP"),
@@ -632,7 +647,7 @@ class TestCollectFxNeeds:
         monkeypatch.setattr(resolver, "need", counting_need)
         self._call(
             resolver,
-            analyses=[LotAnalysisType.PRICE_HISTORY],
+            analyses=[LotAnalysisType.MARKET_PRICE_HISTORY],
             transactions=[_tx(1, tx_type=TransactionType.BUY, tx_date=computed_from, quantity=D("10"), amount=D("-100"), currency="USD")],
             prices=[_price(date(1950, 3, 1), D("11"), "GBP")],
             computed_from=computed_from,
@@ -656,7 +671,6 @@ class TestCollectPerformanceFxNeeds:
     def _call(self, resolver, **overrides):
         kwargs = {
             "fx_resolver": resolver,
-            "analyses": [LotAnalysisType.PERFORMANCE_HISTORY],
             "transactions": [],
             "closures": [],
             "lots_by_id": {},
@@ -664,11 +678,6 @@ class TestCollectPerformanceFxNeeds:
         }
         kwargs.update(overrides)
         collect_performance_fx_needs(**kwargs)
-
-    def test_does_nothing_when_performance_history_was_not_requested(self):
-        resolver = _resolver("EUR")
-        self._call(resolver, analyses=[LotAnalysisType.LOT_SUMMARY], transactions=[_tx(1, currency="USD")])
-        assert resolver._needs == []
 
     def test_an_adjustment_with_a_cost_basis_override_needs_the_cost_basis_currency(self):
         """Recording an inherited position: the external cash flow is the declared cost."""
@@ -1521,6 +1530,22 @@ class TestBuildValueAndReturnHistory:
         last = next(point for point in points if point.date == date(2024, 1, 12))
         assert last.total_return == D("0.2")
 
+    @pytest.mark.parametrize("original_cost", [D("0"), D("-1000")], ids=["zero-cost", "negative-cost"])
+    def test_a_lot_whose_cost_is_not_positive_has_no_return(self, original_cost):
+        """A cost at or below zero has no meaningful return, as the lot summary says (``gain_loss_ratio``, positive base).
+
+        A negative cost can no longer be written, but a row an earlier version saved may still hold one. Closed for 1200 on
+        a cost of −1000, the history used to give (1200 / −1000) − 1 = −2.2; now no return, total or net, on any day.
+        """
+        lot = _lot(1, original_cost=original_cost, open_quantity=D("0"))
+        points = self._returns(
+            lot=lot,
+            fragments_by_lot={1: [_fragment(1, end_date=date(2024, 1, 10))]},
+            closures_by_lot={1: [_closure(1, close_date=date(2024, 1, 10), proceeds=D("1200"))]},
+        )
+        assert points, "precondition: the lot has days in the history"
+        assert {(point.total_return, point.net_total_return) for point in points} == {(None, None)}
+
     def test_return_of_a_closed_short_lot_on_an_unpriced_day_is_computed(self):
         """A covered short's return is its P&L after its buy-backs over its notional, on an unpriced day too: 0.2.
 
@@ -1930,7 +1955,7 @@ class TestPerformanceHistoryAtCost:
         resolver = _resolver("EUR")
         lots = {1: self._long_lot(1, day=days[0], currency="USD"), 2: replace(self._long_lot(2, day=days[1], currency="GBP", direction="SHORT"), cumulative_proceeds=D("1000")), 3: self._long_lot(3, day=days[2], currency="CHF")}
 
-        collect_performance_fx_needs(fx_resolver=resolver, analyses=[LotAnalysisType.PERFORMANCE_HISTORY], transactions=[], closures=[], lots_by_id=lots, asset_currency="EUR", at_cost_until=days[4] if cut == "d4" else None)
+        collect_performance_fx_needs(fx_resolver=resolver, transactions=[], closures=[], lots_by_id=lots, asset_currency="EUR", at_cost_until=days[4] if cut == "d4" else None)
 
         assert sorted(resolver._needs) == expected
 
@@ -2066,8 +2091,7 @@ class TestTheOpeningRowOfARewardInKind:
     """STK-2b (project 79): a REWARD opens its lot under its own timeline kind, no longer as the BUY it stands for.
 
     The opening row (``_build_opening_and_split_rows``) takes the engine event's kind; ``REWARD`` is a member of
-    ``LotTimelineEventKind`` and of the custody kinds, so the reward's row reaches the event history and the custody
-    history alike. Before STK-2b the row was a BUY (STK-1): the frontend had no REWARD marker yet.
+    ``LotTimelineEventKind``, so the reward's row reaches the event history. Before STK-2b the row was a BUY (STK-1): the frontend had no REWARD marker yet.
     """
 
     _DAY = date(2024, 3, 15)
@@ -2075,11 +2099,6 @@ class TestTheOpeningRowOfARewardInKind:
     def test_the_kind_exists_in_the_timeline_enum(self):
         assert LotTimelineEventKind("REWARD") is LotTimelineEventKind.REWARD
         assert str(LotTimelineEventKind.REWARD) == "REWARD"
-
-    def test_a_reward_is_a_custody_kind_as_a_buy_is(self):
-        """The custody history keeps the rows whose kind is in ``_CUSTODY_KINDS``: a reward's lot must show where it opened."""
-        assert LotTimelineEventKind.REWARD in lots_service_module._CUSTODY_KINDS
-        assert LotTimelineEventKind.BUY in lots_service_module._CUSTODY_KINDS
 
     def test_the_opening_row_of_a_reward_event_is_kind_reward(self):
         """A hand-built engine result: one REWARD event of 3 units at 10 EUR, its lot 1. Its one row is REWARD, with the
@@ -2263,17 +2282,6 @@ class TestSmallBuilders:
         """A bond quoted per 100 units: the entry price must land on the same axis."""
         price, _currency, _resolved, source = opening_reference_price(_lot(1, opening_unit_price=D("0.98")), AssetPriceSeries([]), 100)
         assert (price, source) == (D("98.00"), "exact")
-
-    def test_price_history_skips_days_with_no_estimated_price(self):
-        points = build_price_history(
-            selected_ids=[1],
-            lots_by_id={1: _lot(1)},
-            estimated_market_prices={date(2024, 1, 11): (D("12"), True)},
-            history_dates=_days(date(2024, 1, 10), 3),
-            target_currency="EUR",
-            closures_by_lot={},
-        )
-        assert [(point.date, point.estimated) for point in points] == [(date(2024, 1, 11), True)]
 
     def test_a_split_impacts_a_lot_that_is_in_transit_through_the_broker(self):
         """Shares in flight on the split date still belong to the departing broker's pool."""
@@ -2668,7 +2676,6 @@ class TestAdjustmentOutPerformanceFxNeeds:
     def _call(self, resolver, **overrides):
         kwargs = {
             "fx_resolver": resolver,
-            "analyses": [LotAnalysisType.PERFORMANCE_HISTORY],
             "transactions": [],
             "closures": [],
             "lots_by_id": {},
@@ -3172,15 +3179,14 @@ class TestTheRatesAClosureNeeds:
         """
         assert {("USD", _JUN_2), ("GBP", _JAN_2)} <= _needs_of_the_lot_analysis(analysis, _gbp_lot_sold_in_usd())
 
-    @pytest.mark.parametrize("analysis", [LotAnalysisType.EVENT_HISTORY, LotAnalysisType.CUSTODY_HISTORY])
-    def test_the_lot_history_asks_no_rate_for_the_value_an_adjustment_out_stores(self, analysis):
+    def test_the_lot_history_asks_no_rate_for_the_value_an_adjustment_out_stores(self):
         """collect_fx_needs for 10 bought in GBP, 4 taken out on 2 Jun by an ADJUSTMENT (an in-memory database row) storing
         18 USD a unit: ("GBP", 2 Jan) among the needs, ("USD", 2 Jun) not — N78-1: the units leave at 0, in the lot's
         currency, and nothing of the stored value is converted. No row is in USD, so only a closure in USD could ask.
 
         Before N78-1 (CP-7a): the closure carried the stored 18 USD and asked ("USD", 2 Jun).
         """
-        needs = _needs_of_the_lot_analysis(analysis, _gbp_lot_handed_over_at_a_usd_cost())
+        needs = _needs_of_the_lot_analysis(LotAnalysisType.EVENT_HISTORY, _gbp_lot_handed_over_at_a_usd_cost())
         assert ("GBP", _JAN_2) in needs and ("USD", _JUN_2) not in needs, f"N78-1: no USD rate for the value an ADJUSTMENT-out stores; needs: {sorted(needs)}"
 
     def test_the_performance_history_asks_for_the_sales_currency_on_the_sales_date(self):
@@ -3194,7 +3200,6 @@ class TestTheRatesAClosureNeeds:
 
         collect_performance_fx_needs(
             fx_resolver=resolver,
-            analyses=[LotAnalysisType.PERFORMANCE_HISTORY],
             transactions=rows,
             closures=result.closures,
             lots_by_id={lot.lot_id: lot for lot in result.lots},
@@ -3547,7 +3552,7 @@ _SEC8_OPENED = date(1890, 1, 1)  # transaction 1, a BUY of 10 at 120 a unit
 _SEC8_DIVIDEND_DAY = date(1890, 6, 1)  # transaction 2, a DIVIDEND of 50 on the lot
 _SEC8_QUOTED = date(1900, 1, 5)  # the asset's only close, 150
 _SEC8_END = date(1900, 1, 10)  # the reading day
-_SEC8_HISTORIES = (LotAnalysisType.VALUE_HISTORY, LotAnalysisType.RETURN_HISTORY, LotAnalysisType.PRICE_HISTORY, LotAnalysisType.PERFORMANCE_HISTORY)
+_SEC8_HISTORIES = (LotAnalysisType.VALUE_HISTORY, LotAnalysisType.RETURN_HISTORY, LotAnalysisType.MARKET_PRICE_HISTORY)
 
 
 async def _sec8_analysis(
@@ -3597,8 +3602,8 @@ async def _sec8_analysis(
 
 
 def _sec8_history_spans(response: LotsAnalysisResponse) -> dict[str, list[tuple[date, date]]]:
-    """The (date, through) of every step of the four histories, by history."""
-    return {name: [(point.date, point.through) for point in getattr(response, name)] for name in ("value_history", "return_history", "price_history", "performance_history")}
+    """The (date, through) of every step of the three histories, by history."""
+    return {name: [(point.date, point.through) for point in getattr(response, name)] for name in ("value_history", "return_history", "market_price_history")}
 
 
 def _step_on(points, day: date, **same):
@@ -3682,10 +3687,10 @@ class TestALotOpenedLongAgo:
 # Y-30 — the market price line, independent of the lots
 # =========================================================================== #
 #
-# The price/WAC chart drew its price line from PRICE_HISTORY, which is per lot: with a FAILED replay (J-12) every lot
-# section is None, so the chart lost the line, and on a day with no lot open it had a hole. Y-30 (N89) adds
-# MARKET_PRICE_HISTORY: one point per day of the analysis' window that has a mark convertible to the target currency
-# (build_market_price_history, beside build_price_history in financial_math/lots/histories.py), whatever lot is open.
+# The price/WAC chart drew its price line from a per-lot price history: with a FAILED replay (J-12) every lot section is
+# None, so the chart lost the line, and on a day with no lot open it had a hole. Y-30 (N89) adds MARKET_PRICE_HISTORY:
+# one point per day of the analysis' window that has a mark convertible to the target currency
+# (build_market_price_history in financial_math/lots/histories.py), whatever lot is open.
 # The new names are read through their modules while a test runs (histories_module, portfolio_module) and the analysis
 # is asked for by its string: before Y-30 only these tests fail — AttributeError, ValueError ('MARKET_PRICE_HISTORY' is
 # not a valid LotAnalysisType) — and the rest of the file still collects. Each docstring says what it reads today. The
@@ -3732,18 +3737,18 @@ class TestTheMarketPriceLineBuilder:
 
         assert points == []
 
-    def test_market_price_history_point_is_the_lot_point_without_lot_id(self):
-        """MarketPriceHistoryPoint is LotPriceHistoryPoint without ``lot_id``: ``date``, ``market_price``, ``currency``,
-        ``estimated`` — False unless said —, a strict model (an extra field, ``lot_id`` included, is refused) whose
+    def test_market_price_history_point_has_no_lot_id(self):
+        """MarketPriceHistoryPoint, a market price with no lot: ``date``, ``market_price``, ``currency``,
+        ``estimated`` — False unless said —, plus its ``change_ratio`` (the line's percentage view, None unless set), a strict model (an extra field, ``lot_id`` included, is refused) whose
         ``currency`` must be an ISO code.
 
         Today: AttributeError — schemas/portfolio.py has no MarketPriceHistoryPoint.
         """
         point_type = portfolio_module.MarketPriceHistoryPoint
 
-        assert set(point_type.model_fields) == {"date", "through", "market_price", "currency", "estimated"}
+        assert set(point_type.model_fields) == {"date", "through", "market_price", "currency", "estimated", "change_ratio"}
         point = point_type(date=date(2024, 1, 10), through=date(2024, 1, 10), market_price=D("10"), currency="USD")
-        assert (point.date, point.market_price, point.currency, point.estimated) == (date(2024, 1, 10), D("10"), "USD", False)
+        assert (point.date, point.market_price, point.currency, point.estimated, point.change_ratio) == (date(2024, 1, 10), D("10"), "USD", False, None)
         with pytest.raises(ValueError):
             point_type(date=date(2024, 1, 10), through=date(2024, 1, 10), market_price=D("10"), currency="USD", lot_id=1)
         with pytest.raises(ValueError):
@@ -4015,7 +4020,7 @@ class TestShortPositionsInThePerformanceHistory:
         context = _e2_engine_book(rows, {1: True})
         resolver = _resolver("EUR")
 
-        collect_performance_fx_needs(fx_resolver=resolver, analyses=[LotAnalysisType.PERFORMANCE_HISTORY], transactions=rows, closures=context.engine_result.closures, lots_by_id=context.lots_by_id, asset_currency="EUR", at_cost_until=None)
+        collect_performance_fx_needs(fx_resolver=resolver, transactions=rows, closures=context.engine_result.closures, lots_by_id=context.lots_by_id, asset_currency="EUR", at_cost_until=None)
 
         assert {("USD", _E2_FX[0]), ("USD", _E2_FX[2])} - set(resolver._needs) == set()
 
@@ -4969,7 +4974,6 @@ _STK3_ANALYSES = [
     LotAnalysisType.INCOME_EVENTS,
     LotAnalysisType.BROKER_WAC_HISTORY,
     LotAnalysisType.CUMULATIVE_WAC_HISTORY,
-    LotAnalysisType.PERFORMANCE_HISTORY,
 ]
 
 
@@ -5093,20 +5097,6 @@ class TestRewardAllocationMergedService:
             assert merged_qty == own_qty == D("1020"), name
             assert abs(merged_wac - D("450") / D("1020")) < D("1e-18"), (name, merged_wac)
             assert abs(own_wac - D("460") / D("1020")) < D("1e-18"), (name, own_wac)
-
-    @pytest.mark.asyncio
-    async def test_the_performance_history_counts_no_capital_for_a_merged_reward(self, monkeypatch):
-        """No price: the lots are marked at the last trade, 0.60. On 1 Mar 1 020 units are worth 612. MERGED keeps 450 of
-        capital, ROI 162 / 450 = 0.36; OWN_LOT adds the reward's 10, ROI 152 / 460 = 0.330435."""
-        _, merged = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.MERGED)
-        _, own = await _stk3_analysis(monkeypatch, _stk3_golden(), RewardAllocation.OWN_LOT)
-
-        def roi_on_reading_day(block) -> Decimal:
-            [point] = [point for point in block.performance_history if point.date <= _MAR_20 <= point.through]
-            return point.roi
-
-        assert roi_on_reading_day(own) == (D("152") / D("460")).quantize(D("0.000001"))
-        assert roi_on_reading_day(merged) == D("0.36")
 
     @pytest.mark.asyncio
     async def test_an_airdrop_keeps_a_lot_of_its_own_at_no_cost_with_an_info_issue(self, monkeypatch):
@@ -5360,3 +5350,36 @@ class TestLotOpeningKinds:
 
     def test_no_events_no_kinds(self):
         assert _lot_opening_kinds(_engine_result()) == {}
+
+
+class TestTheLinesChangeRatios:
+    """DEC-8.1 (lane K8 of 1.5): ``histories.with_change_ratios`` gives each step of a chart line its ``change_ratio``, one
+    base per line (a broker's WAC line has its own), and ``drawn_average_cost`` leaves an empty pool out of a WAC line,
+    as the chart's ``nullifyZeroWac`` did. Red by absence before DEC-8.1."""
+
+    @staticmethod
+    def _wac(broker_id: int, day: int, wac: str, pool_qty: str) -> BrokerWACHistoryPoint:
+        return BrokerWACHistoryPoint(date=date(2025, 3, day), through=date(2025, 3, day), broker_id=broker_id, wac=D(wac), pool_qty=D(pool_qty))
+
+    def test_each_broker_line_has_its_own_base_and_an_empty_pool_has_no_ratio(self):
+        points = [self._wac(1, 1, "0", "0"), self._wac(2, 1, "50", "2"), self._wac(1, 2, "10", "1"), self._wac(2, 2, "60", "3"), self._wac(1, 3, "12", "0"), self._wac(1, 4, "15", "2")]
+        rated = histories_module.with_change_ratios(points, value=lambda point: histories_module.drawn_average_cost(point.wac, point.pool_qty), key=lambda point: point.broker_id)
+        assert [(point.broker_id, point.date.day, point.change_ratio) for point in rated] == [(1, 1, None), (2, 1, D("0")), (1, 2, D("0")), (2, 2, D("0.2")), (1, 3, None), (1, 4, D("0.5"))]
+
+    def test_the_points_are_otherwise_untouched(self):
+        points = [self._wac(1, 1, "10.00", "1")]
+        rated = histories_module.with_change_ratios(points, value=lambda point: point.wac, key=lambda point: None)
+        assert rated[0].model_dump(exclude={"change_ratio"}) == points[0].model_dump(exclude={"change_ratio"})
+        assert str(rated[0].wac) == "10.00"
+
+    def test_the_ratio_crosses_the_json_unrounded(self):
+        """``model_copy`` skips the validators: the ratio must still reach the client as written, every digit, in fixed
+        point (``SafeDecimal``), and read back the same."""
+        rated = histories_module.with_change_ratios([self._wac(1, 1, "3", "1"), self._wac(1, 2, "4", "1")], value=lambda point: point.wac, key=lambda point: None)
+        wire = rated[1].model_dump(mode="json")
+        assert wire["change_ratio"] == format(D("4") / D("3") - 1, "f")
+        assert BrokerWACHistoryPoint.model_validate(wire).change_ratio == D("4") / D("3") - 1
+
+    @pytest.mark.parametrize(("wac", "pool_qty", "drawn"), [("10", "2", D("10")), ("0", "2", None), ("10", "0", None)])
+    def test_drawn_average_cost(self, wac, pool_qty, drawn):
+        assert histories_module.drawn_average_cost(D(wac), D(pool_qty)) == drawn

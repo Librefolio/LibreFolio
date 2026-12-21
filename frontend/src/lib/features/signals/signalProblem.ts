@@ -3,6 +3,7 @@ import type {FxIssueLike} from './fxIssue';
 import type {BackendSignalResult} from './backendTypes';
 import type {SignalInstanceResult, SignalInstanceStatus} from './resultMapper';
 import {finiteNumber} from '$lib/utils/core/finiteNumber';
+import {isRecord} from '$lib/utils/core/guards';
 
 const INPUT_FIELDS: SignalInputField[] = ['open', 'high', 'low', 'close', 'volume'];
 
@@ -70,10 +71,6 @@ export function getSignalProblemSeverity(problem: SignalProblem): SignalProblemS
     const maximumMissingRun = problem.maxConsecutiveMissingPoints ?? (problem.missingPoints !== null && problem.missingPoints <= 7 ? problem.missingPoints : null);
     if (maximumMissingRun === null) return 'warning';
     return problem.coverageRatio <= 0.95 || maximumMissingRun > 7 ? 'warning' : 'notice';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function firstRecord(value: unknown): Record<string, unknown> | null {
@@ -263,6 +260,19 @@ function resolveSignalProblem(item: SignalProblemInput | undefined): SignalProbl
 
 export function getSignalProblem(item: SignalInstanceResult | undefined): SignalProblem | null {
     return resolveSignalProblem(item);
+}
+
+/**
+ * The first day the backend found input data for a signal (`availability.input_coverage.first_available_date`; the
+ * latest one when the signal reads several inputs), or null when it does not say. A drawn series that starts after the
+ * range's first day is a real gap only when this day starts after it too: a range opened on a Saturday has no
+ * observed price before Monday, and an indicator draws from the first observed day.
+ */
+export function getSignalInputFirstDate(item: SignalInstanceResult | undefined): string | null {
+    const availability = firstRecord(item?.result?.availability);
+    const raw = firstRecord(availability?.input_coverage)?.first_available_date;
+    const dates = (Array.isArray(raw) ? raw : [raw]).filter((date): date is string => typeof date === 'string' && date !== '');
+    return dates.length > 0 ? dates.sort()[dates.length - 1] : null;
 }
 
 export function getBackendSignalProblem(result: BackendSignalResult): SignalProblem | null {

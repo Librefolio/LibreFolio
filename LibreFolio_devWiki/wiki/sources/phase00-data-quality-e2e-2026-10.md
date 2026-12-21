@@ -3,7 +3,7 @@ title: "Phase 0 / 46 — data-quality E2E on real data (workstream V): items 21�
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md
 tags: [phase0, release2, workstream-v, testing, e2e, data-quality, dashboard, fx, mockfx, cost-basis]
 related:
   - decisions/data-quality-proved-on-real-data
@@ -18,7 +18,7 @@ related:
 
 ## Summary
 
-The plan of workstream V (557 lines, 2026-10-12, still in `Phase_0/`), merged in train 56 (`5b4b9f188`, `845a49894`). It turned items 21–23 of the developer's server checklist — missing FX rates and their sync, a missing
+The plan of workstream V (557 lines, 2026-10-12, still in `Phase_1.1-1.2/`), merged in train 56 (`5b4b9f188`, `845a49894`). It turned items 21–23 of the developer's server checklist — missing FX rates and their sync, a missing
 cost basis shown as «—», the unrealized breakdown tooltip — from fakes into end-to-end tests on real data, through
 the API and a disposable account per test. It proves the real «Sync rates» offline with the MOCKFX provider, reaches
 a missing cost three ways (the developer's D1, «(c) Entrambe»), and found and fixed one defect on the way: open
@@ -133,8 +133,8 @@ The two budgets of R's run, and the leaks next to them:
 
 | Role | Path |
 |------|------|
-| The plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
-| Backlog section V (V-1 … V-7) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| Backlog section V (V-1 … V-7) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |
 | The real-data spec | `frontend/e2e/portfolio/data-quality-real.spec.ts` |
 | The legacy-rows spec and its helper | `frontend/e2e/portfolio/data-quality-legacy.spec.ts`, `backend/test_scripts/test_db/legacy_cost_rows.py` |
 | The fix | `frontend/src/routes/(app)/dashboard/+page.svelte` |

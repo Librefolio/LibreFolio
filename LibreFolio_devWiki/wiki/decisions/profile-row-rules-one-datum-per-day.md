@@ -82,4 +82,4 @@ and deleted only to «Forget» it. Three rules decide when a read writes a row, 
 | The `confirmed` field of `state` | `backend/app/services/enrichers/bindings.py` |
 | The portfolio cache key on profile rows | `backend/app/services/portfolio/report.py` |
 | The «data as of» chooser (`compositionDays`) | `frontend/src/lib/features/assets/profile/profileTabState.ts` |
-| Project 87 plan (B8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |
+| Project 87 plan (B8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |

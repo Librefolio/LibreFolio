@@ -25,15 +25,6 @@ import {schemas} from '$lib/api/generated';
  */
 export type Currency = z.infer<typeof schemas.Currency_Output>;
 
-/**
- * Parse currency amount string to number for display formatting.
- * ⚠️ Use only for display! For calculations, use Decimal.js.
- */
-export function parseCurrencyAmount(amount: string | undefined | null): number {
-    if (!amount) return 0;
-    return parseFloat(amount) || 0;
-}
-
 // =============================================================================
 // UTILITY HELPERS FOR GENERATED TYPE ISSUES
 // =============================================================================
@@ -133,41 +124,4 @@ export function safeCurrency(value: unknown): Currency | null {
     if (typeof v.code !== 'string') return null;
     const amount = typeof v.amount === 'string' ? v.amount : typeof v.amount === 'number' ? String(v.amount) : '0';
     return {code: v.code, amount};
-}
-
-/**
- * User role for broker access control.
- * - OWNER: Full access (CRUD broker, manage access, delete broker)
- * - EDITOR: Modify broker and transactions, can only remove self
- * - VIEWER: Read-only access
- */
-export type UserRole = z.infer<typeof schemas.UserRole>;
-
-/**
- * Transaction types supported by the system.
- */
-export type TransactionType = z.infer<typeof schemas.TransactionType>;
-
-/**
- * Asset types supported by the system.
- */
-export type AssetType = z.infer<typeof schemas.AssetType>;
-
-/**
- * Identifier types for assets.
- */
-export type IdentifierType = z.infer<typeof schemas.IdentifierType>;
-
-// =============================================================================
-// FRONTEND-ONLY UTILITY TYPES
-// =============================================================================
-
-/**
- * Date range for filtering queries.
- */
-export interface DateRange {
-    /** Start date (inclusive), ISO 8601 format */
-    start?: string;
-    /** End date (inclusive), ISO 8601 format */
-    end?: string;
 }

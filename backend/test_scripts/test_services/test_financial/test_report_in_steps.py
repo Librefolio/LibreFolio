@@ -128,6 +128,9 @@ HISTORY_FIELDS_TODAY_BUT_MWRR = {
     "unrealized_gain_loss",
     "twrr",
     "roi",
+    # K7a L7 (DEC-8.1): the two figures the Dashboard positions chart draws, said by the backend
+    "twrr_base100",
+    "pnl_from_start",
 }
 SPAN_FIELDS = ("date", "through")
 
@@ -305,11 +308,12 @@ def scenario(request, tmp_path_factory) -> _Scenario:
 
 
 def _norm(value):
-    """A comparable form: Decimals by ``as_tuple`` (exponent included), models by their dump, containers recursively."""
+    """A comparable form: Decimals by ``as_tuple`` (exponent included), models by every field they hold (those off the
+    wire too), containers recursively."""
     if isinstance(value, Decimal):
         return ("D", value.as_tuple())
     if isinstance(value, BaseModel):
-        return _norm(value.model_dump())
+        return {name: _norm(getattr(value, name)) for name in type(value).model_fields}
     if isinstance(value, dict):
         return {key: _norm(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
@@ -318,8 +322,8 @@ def _norm(value):
 
 
 def _point_values(point) -> dict:
-    """A point's values, every field but date/through."""
-    return {key: _norm(item) for key, item in point.model_dump().items() if key not in SPAN_FIELDS}
+    """A point's values, every field it holds (those off the wire too) but date/through."""
+    return {name: _norm(getattr(point, name)) for name in type(point).model_fields if name not in SPAN_FIELDS}
 
 
 def _money(amount: Decimal) -> Currency:
@@ -396,7 +400,21 @@ def _daily_performance(sc: _Scenario) -> dict[date, dict[str, Decimal | None]]:
 
 def _expected_history(sc: _Scenario) -> dict[date, dict]:
     performance = _daily_performance(sc)
-    return {day: _norm({**_history_row(sc.states[day]), "twrr": performance[day]["twrr"], "roi": performance[day]["roi"]}) for day in _window_days(sc)}
+    days = _window_days(sc)
+    origin = sc.states[days[0]].total_pnl  # the window's first day: the P&L the chart starts from
+    return {
+        day: _norm(
+            {
+                **_history_row(sc.states[day]),
+                "twrr": performance[day]["twrr"],
+                "roi": performance[day]["roi"],
+                # written out, not through the service's helper: the parity test is the independent reader
+                "twrr_base100": None if performance[day]["twrr"] is None else 100 * (1 + performance[day]["twrr"]),
+                "pnl_from_start": _money(sc.states[day].total_pnl - origin),
+            }
+        )
+        for day in days
+    }
 
 
 # =============================================================================
@@ -698,7 +716,8 @@ class TestMwrrLine:
         dumped = scenario.report.model_dump(mode="json")
         assert all("mwrr_annualized" not in row and "mwrr_cumulative" not in row for row in dumped["history"])
         assert dumped.get("mwrr_line"), "the JSON has no mwrr_line"
-        assert all(set(row) == {"date", "annualized", "cumulative"} for row in dumped["mwrr_line"]), "mwrr_line rows"
+        # The line's annualized rate stays on the point, off the wire (CF-5b): no client draws it
+        assert all(set(row) == {"date", "cumulative"} for row in dumped["mwrr_line"]), "mwrr_line rows"
 
 
 # =============================================================================

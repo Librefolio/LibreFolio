@@ -15,7 +15,7 @@ Exporta tu historial de transacciones como **CSV** desde Swissquote y súbelo a 
 | Compra | **Compra** |
 | Venta | **Venta** |
 | Dividendo | **Dividendo** |
-| Interés, intereses | **Interés** |
+| Interés, intereses | **Interés**; el interés que se te cobra se convierte en una **Comisión** |
 | Impuesto, retención | **Impuesto** |
 | Comisión de custodia, cualquier otra comisión | **Comisión** |
 | Débito | **Retiro** |
@@ -29,9 +29,19 @@ moneda y el dinero que entra en la otra. Cada pata conserva su propia fecha y su
 ## 📝 Notas
 
 - Creado a partir de exportaciones de muestra — es posible que algunos casos límite aún no estén cubiertos.
-- Los costes y los intereses devengados de una operación se escriben en su descripción; no se importan como transacciones separadas.
+- Los **Costes** de una compra, una venta, un depósito o un retiro son una fila **Comisión** [vinculada a la operación](../form.md#linked-charges). Su importe es el de la operación sola: con la comisión da el **importe neto**.
+- Los **Costes** de un dividendo o de un interés siguen dentro de su importe y se escriben en su descripción, igual que los intereses devengados de una operación.
 - Las filas que LibreFolio no reconoce se enumeran en un aviso ámbar, con un enlace para abrir una incidencia en GitHub; un segundo aviso enumera las filas que no puede leer.
+- Una fila cuyo importe tiene el signo equivocado para su tipo (una venta o un dividendo que retiran dinero, una compra que lo aporta) se deja fuera, con un aviso: el signo nunca se invierte. Introdúcela a mano.
 - ¿Has encontrado algún problema o quieres documentar los pasos de exportación? [Abre un informe](../../../community/contribute.md) — ¡se agradecen las contribuciones!
+
+??? info "Datos de una versión anterior"
+
+    Una compra, una venta, un depósito o un retiro puede llevar sus costes dentro de su importe, sin fila **Comisión**. El efectivo es correcto. Para obtener las filas separadas, elimina esas transacciones y vuelve a importar el archivo:
+    importar el mismo periodo sin eliminarlas añade esas operaciones por segunda vez.
+
+    Un interés que se te cobra puede haberse guardado como **Interés** recibido: elimina también esas transacciones antes de
+    volver a importar el archivo. Lo mismo vale para una venta que costó más de lo que aportó, cuyo importe puede ser erróneo.
 
 ## 🚧 Limitaciones conocidas
 

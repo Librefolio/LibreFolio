@@ -460,7 +460,8 @@ def test_the_job_log_has_a_profile_read_builder():
 
 
 def test_a_profile_read_entry_validates_into_its_own_model_and_keeps_every_key():
-    """Lot B6: the union reads a ``job: "profile_read"`` entry as ``SchedulerLogProfileReadEntry``, every key kept."""
+    """Lot B6: the union reads a ``job: "profile_read"`` entry as ``SchedulerLogProfileReadEntry``, every key kept;
+    CF-7b: an item's ``asset_id`` stays on the object, off the answer (the log shows the name)."""
     from backend.app.schemas import settings as settings_schemas  # noqa: PLC0415 — read at call
 
     model = getattr(settings_schemas, "SchedulerLogProfileReadEntry", None)
@@ -470,7 +471,9 @@ def test_a_profile_read_entry_validates_into_its_own_model_and_keeps_every_key()
     assert isinstance(parsed, model), f"the union must pick SchedulerLogProfileReadEntry for job=profile_read, got {type(parsed).__name__}"
     dumped = parsed.model_dump(mode="json")
     assert {key: dumped.get(key) for key in ("ts", "job", "duration_s", "status", "summary", "retry_at")} == {key: PROFILE_READ_ENTRY[key] for key in ("ts", "job", "duration_s", "status", "summary", "retry_at")}
-    assert [{key: item.get(key) for key in ("asset_id", "name", "status", "voices_written", "error")} for item in dumped["items"]] == PROFILE_READ_ENTRY["items"]
+    assert [{key: item.get(key) for key in ("name", "status", "voices_written", "error")} for item in dumped["items"]] == [{key: value for key, value in item.items() if key != "asset_id"} for item in PROFILE_READ_ENTRY["items"]]
+    assert all("asset_id" not in item for item in dumped["items"]), "CF-7b: off the answer"
+    assert [item.asset_id for item in parsed.items] == [item["asset_id"] for item in PROFILE_READ_ENTRY["items"]], "kept on the objects"
 
 
 def test_the_entries_of_the_two_price_jobs_still_validate_into_theirs():

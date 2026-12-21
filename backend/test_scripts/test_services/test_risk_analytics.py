@@ -79,6 +79,7 @@ from backend.app.services.risk.quant.models import MAX_HISTORY_OBSERVATIONS, Sim
 from backend.app.services.risk.quant.optimization_engine import (
     clear_optimization_cache,
 )
+from backend.app.services.risk.quant.spawn_worker import SpawnWorkerResult
 from backend.app.services.risk.quant.workers import (
     shutdown_quant_worker_pools,
 )
@@ -122,6 +123,7 @@ from backend.app.services.risk_plugins.simulation.plugin import (
     SimulationParams,
 )
 from backend.app.services.risk_plugins.stress.plugin import StressAnalytic, StressParams
+from backend.test_scripts.fixtures.risk.held import held
 
 
 def make_prepared_set(
@@ -359,7 +361,7 @@ def test_drawdown_summary_registers_canonical_capabilities():
     )
     assert DrawdownSummaryAnalytic.supported_modes == (RiskMode.HISTORICAL,)
     assert DrawdownSummaryAnalytic.min_observations == 2
-    assert DrawdownSummaryAnalytic.catalog_definition().name_i18n_key == "risk.analytics.drawdownSummary.name"
+    assert DrawdownSummaryAnalytic.name_i18n_key == "risk.analytics.drawdownSummary.name"
 
 
 def test_drawdown_summary_asset_scope_uses_price_only_basis():
@@ -640,9 +642,9 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
-    # request's risk-free rate and target.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.2.0"
-    assert AssetRiskReturnAnalytic.catalog_definition().name_i18n_key == "risk.analytics.assetRiskReturn.name"
+    # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 and 1.5.0 the line's slope
+    assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 
 def _asset_scope_risk_return_context(returns: list[float]) -> RiskExecutionContext:
@@ -948,7 +950,8 @@ def test_asset_risk_return_rates_move_the_two_ratios_and_nothing_else():
     """Backward compatible by construction: without parameters nothing is charged, and a rate moves no coordinate.
 
     The rates enter the two ratios only. The points stay where they were — weight, volatility,
-    expected return — and so does the portfolio's own pair, which gains no ratio of its own.
+    expected return — and so does the portfolio's own pair, which gains no ratio of its own: only the
+    slope of the line drawn through it (F-6 of 1.5), which starts at the rate.
     """
     context = _ratio_context()
     implicit = AssetRiskReturnAnalytic().compute(AssetRiskReturnParams(), context).output
@@ -956,15 +959,19 @@ def test_asset_risk_return_rates_move_the_two_ratios_and_nothing_else():
     charged = AssetRiskReturnAnalytic().compute(AssetRiskReturnAnalytic.validate_params({"risk_free_annual_rate": 0.03, "target_annual_return": 0.05}), context).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"items": {"__all__": {"sharpe", "sortino"}}}
+    ratios = {"items": {"__all__": {"sharpe", "sortino", "capital_market_line_slope"}}, "capital_market_line_slope": True}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
+    # The line starts at the rate: its slope falls by rf / volatility, the portfolio's dot unmoved.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.portfolio_volatility, abs=1e-12)
     # ...and the ratios did move, so the equality above is not between two copies.
     mixed = [next(item for item in output.items if item.asset_id == RATIO_MIXED_ID) for output in (implicit, charged)]
     assert mixed[1].sharpe != pytest.approx(mixed[0].sharpe, rel=1e-6)
     assert mixed[1].sortino != pytest.approx(mixed[0].sortino, rel=1e-6)
-    # Two fields more on each point, none on the whole.
-    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "items"}
-    assert all(set(item) == {"asset_id", "weight", "volatility", "expected_annual_return", "sharpe", "sortino"} for item in implicit.model_dump()["items"])
+    # Each point's own line starts at the rate too: its slope falls by rf / its volatility.
+    assert mixed[1].capital_market_line_slope == pytest.approx(mixed[0].capital_market_line_slope - 0.03 / mixed[0].volatility, abs=1e-12)
+    # Three fields more on each point, none on the whole.
+    assert set(implicit.model_dump()) == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "excluded_weight", "held_cash_weight", "capital_market_line_slope", "items"}
+    assert all(set(item) == {"asset_id", "weight", "volatility", "expected_annual_return", "sharpe", "sortino", "capital_market_line_slope"} for item in implicit.model_dump()["items"])
 
 
 def test_comparison_measures_the_reference_on_the_common_days_it_reports():
@@ -1118,7 +1125,12 @@ def test_comparison_compounds_the_benchmark_moves_inside_each_primary_span():
 
 # What k6 adds to the comparison payload (06/10/2026). Every other field is one comparison published before
 # k6, and the date-match pin below holds them to the bit; the three k6 fields have tests of their own.
-K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"}
+# CF-6c (15/12/2026) adds the window of the pairs, both period returns and the calendar years, pinned by
+# `test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference`.
+CF6C_COMPARISON_FIELDS = {"period_start", "period_end", "primary_cumulative_return", "comparison_cumulative_return", "calendar_years"}
+# F-6 of 1.5 adds the slope of the line through the reference, pinned in `test_risk_derived_figures.py`.
+F6_COMPARISON_FIELDS = {"capital_market_line_slope"}
+K6_COMPARISON_FIELDS = {"comparison_sharpe", "comparison_sortino", "items"} | CF6C_COMPARISON_FIELDS | F6_COMPARISON_FIELDS
 
 
 @pytest.mark.parametrize(
@@ -1256,8 +1268,58 @@ def test_comparison_compounds_both_series_across_a_primary_date_the_benchmark_la
 
 def test_comparison_pairing_by_span_is_a_new_algorithm_version():
     # 1.1.0 paired the two series by span. 1.2.0 (k6, 06/10/2026) adds the benchmark's own Sharpe and
-    # Sortino and, on a portfolio scope, one beta and correlation per holding.
-    assert ComparisonAnalytic.algorithm_version == "1.2.0"
+    # Sortino and, on a portfolio scope, one beta and correlation per holding. 1.3.0 (CF-6c, 15/12/2026)
+    # adds the window of the pairs, both cumulative returns over it and the return of each calendar year.
+    assert ComparisonAnalytic.algorithm_version == "1.4.0"  # F-6 of 1.5: the payload adds the line's slope
+
+
+# CF-6c: a window across New Year, the primary and the benchmark on the same dates (invented figures).
+YEARS_BASELINE = date(2025, 11, 28)
+YEARS_DATES = [YEARS_BASELINE + timedelta(days=3 * index) for index in range(1, 31)]  # to 2026-02-26
+YEARS_PRIMARY = [round(0.006 * math.cos(index * 0.8) + 0.001, 10) for index in range(len(YEARS_DATES))]
+YEARS_BENCHMARK = [round(0.005 * math.sin(index * 0.6 + 0.3) + 0.0004, 10) for index in range(len(YEARS_DATES))]
+
+
+def years_context(window_end: date) -> RiskExecutionContext:
+    calendar_days = (YEARS_DATES[-1] - YEARS_BASELINE).days
+    return replace(
+        make_context({1: YEARS_PRIMARY, COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, scope_asset_ids=(1,)),
+        requested_range=DateRangeModel(start=YEARS_BASELINE, end=window_end),
+        prepared_series=make_prepared_set({COMPARISON_BENCHMARK_ID: YEARS_BENCHMARK}, valuation_dates=[YEARS_BASELINE, *YEARS_DATES]),
+        primary_baseline_date=YEARS_BASELINE,
+        primary_return_dates=tuple(YEARS_DATES),
+        primary_returns=tuple(YEARS_PRIMARY),
+        calendar_days=calendar_days,
+        annualization_factor=len(YEARS_DATES) * 365 / calendar_days,
+    )
+
+
+def test_comparison_bars_of_each_calendar_year_compound_back_to_the_difference():
+    """CF-6c: the yearly bars and the two period returns are read on the very pairs of the Difference."""
+    output = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(YEARS_DATES[-1])).output
+
+    assert (output.period_start, output.period_end) == (YEARS_BASELINE, YEARS_DATES[-1])
+    assert output.primary_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_PRIMARY) - 1, rel=1e-12)
+    assert output.comparison_cumulative_return == pytest.approx(math.prod(1 + value for value in YEARS_BENCHMARK) - 1, rel=1e-12)
+    assert output.primary_cumulative_return - output.comparison_cumulative_return == pytest.approx(output.active_return, rel=1e-12)
+
+    assert [year.year for year in output.calendar_years] == [2025, 2026]
+    # Entered on 28 November, 2025 misses its first eleven months; 2026 stops at the end of February.
+    assert [year.complete for year in output.calendar_years] == [False, False]
+    assert (output.calendar_years[0].start_date, output.calendar_years[-1].end_date) == (YEARS_BASELINE, YEARS_DATES[-1])
+    in_2025 = [index for index, day in enumerate(YEARS_DATES) if day.year == 2025]
+    assert output.calendar_years[0].primary_return == pytest.approx(math.prod(1 + YEARS_PRIMARY[index] for index in in_2025) - 1, rel=1e-12)
+    assert output.calendar_years[0].comparison_return == pytest.approx(math.prod(1 + YEARS_BENCHMARK[index] for index in in_2025) - 1, rel=1e-12)
+    # Compounded, the bars give each side's period return, so their gap is the Difference above.
+    primary_bars = math.prod(1 + year.primary_return for year in output.calendar_years) - 1
+    comparison_bars = math.prod(1 + year.comparison_return for year in output.calendar_years) - 1
+    assert primary_bars - comparison_bars == pytest.approx(output.active_return, rel=1e-12)
+
+
+def test_comparison_year_is_whole_only_when_its_points_reach_both_ends():
+    """CF-6c2: a window that reaches 31 December does not make a year whole whose quotes stop in February."""
+    closed = ComparisonAnalytic().compute(ComparisonParams(comparison_asset_id=COMPARISON_BENCHMARK_ID), years_context(date(2026, 12, 31))).output
+    assert [year.complete for year in closed.calendar_years] == [False, False]  # entered on 28 November; quotes to 26 February
 
 
 # --------------------------------------------------------------------------- #
@@ -1375,9 +1437,11 @@ def test_comparison_rates_move_the_benchmark_ratios_and_nothing_else():
     charged = compare_holdings(context, risk_free_annual_rate=0.03, target_annual_return=0.05).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"comparison_sharpe", "comparison_sortino"}
+    ratios = {"comparison_sharpe", "comparison_sortino", "capital_market_line_slope"}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
     assert charged.comparison_sharpe != pytest.approx(implicit.comparison_sharpe, rel=1e-6)
+    # F-6 of 1.5: the line through the reference starts at the rate, so its slope falls by rf / volatility.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.comparison_volatility, abs=1e-12)
     assert charged.comparison_sortino != pytest.approx(implicit.comparison_sortino, rel=1e-6)
 
 
@@ -1879,6 +1943,8 @@ def test_historical_replay_auto_excludes_a_missing_original_instead_of_blocking(
     assert exc_info.value.details == {
         "excluded_asset_ids": [2],
         "excluded_assets": [{"asset_id": 2, "reason": "no_prices_in_window", "weight": None}],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": None,
     }
 
 
@@ -2142,7 +2208,7 @@ def test_historical_replay_audits_manual_and_automatic_exclusions_with_one_warni
     assert audit.excluded_count == len(audit.excluded_assets)
     assert audit.excluded_weight_total == pytest.approx(0.6)
     # The audit re-validates as it is: sorted, counted and weighed consistently.
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
     # Only asset 1 moves: 0.3 × 10%, everything excluded sits at zero next to the cash.
     assert computation.output.portfolio_return == pytest.approx(0.03)
     # …and only asset 1 is a row (D376): seven exclusions, one per reason the engine has, manual
@@ -2253,6 +2319,8 @@ def test_historical_replay_with_nothing_left_to_replay_is_unavailable(scope_kind
             {"asset_id": 1, "reason": "manual_exclusion", "weight": 0.5 if weighted else None},
             {"asset_id": 2, "reason": "stale_at_window_end", "weight": 0.25 if weighted else None},
         ],
+        # F-6 of 1.5: the weight they held together, None on a scope without weights.
+        "excluded_weight_total": 0.75 if weighted else None,
     }
 
 
@@ -2312,7 +2380,9 @@ def test_nothing_left_to_replay_names_each_excluded_asset_with_its_reason_and_we
     # The error crosses the API as it stands: JSON, and nothing in it but what the reader is owed —
     # no proposal was found here, so none is offered.
     assert json.loads(json.dumps(details)) == details
-    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6], "excluded_assets": expected}
+    # F-6 of 1.5: and the weight they held together, the sum of the listed ones; None on a scope without weights.
+    total = sum(item["weight"] for item in expected) if weighted else None
+    assert details == {"excluded_asset_ids": [1, 2, 3, 4, 5, 6], "excluded_assets": expected, "excluded_weight_total": total}
 
 
 def test_historical_replay_unusable_proxy_stays_a_parameter_error_beside_automatic_exclusions():
@@ -2432,7 +2502,7 @@ def test_historical_replay_audit_carries_the_verified_proposal_of_the_context():
 
     audit = computation.historical_replay_audit
     assert (audit.suggested_range, audit.suggested_range_recovers) == (PROPOSED, [2, 3])
-    assert RiskHistoricalReplayAudit.model_validate(audit.model_dump()) == audit
+    assert RiskHistoricalReplayAudit.model_validate(held(audit)) == audit
 
 
 def test_historical_replay_audit_has_no_proposal_when_the_context_has_none():
@@ -2454,10 +2524,10 @@ NOTHING_LEFT_EXCLUDED = [
     [
         pytest.param(
             (PROPOSED, (2,)),
-            {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "suggested_range": {"start": "2026-01-09", "end": "2026-01-21"}, "suggested_range_recovers": [2]},
+            {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "excluded_weight_total": None, "suggested_range": {"start": "2026-01-09", "end": "2026-01-21"}, "suggested_range_recovers": [2]},
             id="with-a-verified-proposal",
         ),
-        pytest.param(None, {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED}, id="without-one"),
+        pytest.param(None, {"excluded_asset_ids": [1, 2], "excluded_assets": NOTHING_LEFT_EXCLUDED, "excluded_weight_total": None}, id="without-one"),
     ],
 )
 def test_nothing_left_to_replay_carries_the_proposal_in_the_error(suggested, expected_details):
@@ -2804,7 +2874,8 @@ async def test_the_output_states_the_history_it_could_draw_from_and_whether_a_pe
 
 def test_simulation_steps_are_a_new_algorithm_version():
     # 4.0.0: steps at the observed frequency. 5.0.0 (RN-16): its own history and paths that fit, declared.
-    assert SimulationAnalytic.algorithm_version == "5.0.0-bootstrap-quantlib-1.43"
+    # F-6 of 1.5: 5.1.0, the payload adds the drift uncertainty applied to the terminal median.
+    assert SimulationAnalytic.algorithm_version == "5.1.0-bootstrap-quantlib-1.43"
 
 
 @pytest.mark.asyncio
@@ -2937,7 +3008,8 @@ async def test_the_simulation_publishes_the_history_it_was_estimated_on(engine_r
     output = (await SimulationAnalytic().execute(bootstrap_params(30), context)).output
 
     dates = context.prepared_series.joint_return_dates
-    assert SimulationAnalytic.algorithm_version.startswith("5.0.0")
+    # RN-16 brought 5.0.0; F-6 of 1.5 bumped it to 5.1.0 (the drift uncertainty applied), the window unchanged.
+    assert SimulationAnalytic.algorithm_version.startswith("5.1.0")
     assert (output.estimation_start, output.estimation_end) == (dates[0], dates[-1])
     assert output.estimation_observations == len(SIMULATION_DRIVER)
     assert output.history_truncated is False
@@ -3051,6 +3123,74 @@ async def test_portfolio_optimization_executes_for_supported_scopes():
         await shutdown_quant_worker_pools()
 
     assert all(sum(item.weight for item in output.weights) == pytest.approx(1.0, abs=1e-6) for output in outputs)
+
+
+def _optimization_worker_payload() -> dict:
+    """A well-formed worker result for the two assets of `make_context`."""
+    contribution = {"weight": 0.5, "marginal_risk_contribution": 0.1, "component_risk_contribution": 0.05, "percentage_risk_contribution": 0.5}
+    return {
+        "strategy": "min_risk",
+        "covariance_estimator": "historical",
+        "solver": "clarabel",
+        "solver_status": "optimal",
+        "expected_period_return": 0.001,
+        "expected_annual_return": 0.25,
+        "annual_volatility": 0.1,
+        "weights": [{"asset_id": 1, **contribution}, {"asset_id": 2, **contribution}],
+        "period_expected_returns": [0.001, 0.0005],
+        "period_covariance": [[0.0001, 0.0], [0.0, 0.0001]],
+        "algorithm_version": "stub",
+    }
+
+
+def _stub_optimization_pool(monkeypatch, payload: dict) -> list:
+    """Stand in for the optimization worker pool: every job gets `payload` back. Returns the submitted jobs."""
+    submitted: list = []
+
+    class Pool:
+        async def submit(self, job):
+            submitted.append(job)
+            return SpawnWorkerResult(payload=payload, worker_pid=0, cold_start=False, queue_wait_seconds=0.0, execution_seconds=0.0, round_trip_seconds=0.0, peak_rss_bytes=0)
+
+    monkeypatch.setattr("backend.app.services.risk.quant.optimization_engine.get_optimization_worker_pool", Pool)
+    return submitted
+
+
+@pytest.mark.asyncio
+async def test_an_invalid_optimization_worker_result_is_not_a_parameter_error(monkeypatch):
+    """A broken worker payload is our failure: its ValidationError leaves `execute()` and is never INVALID_PARAMETERS."""
+    payload = _optimization_worker_payload()
+    optimization_models.OptimizationEngineResult.model_validate(payload)  # CONTROL -- well formed before the one defect
+    payload["period_expected_returns"] = [0.001]
+    submitted = _stub_optimization_pool(monkeypatch, payload)
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(ValidationError) as raised:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(), context)
+    finally:
+        clear_optimization_cache()
+
+    assert raised.value.title == "OptimizationEngineResult"
+    assert len(submitted) == 1
+
+
+@pytest.mark.asyncio
+async def test_optimization_parameters_refused_by_the_engine_request_stay_invalid_parameters(monkeypatch):
+    """CONTROL -- two assets at a 60 % floor cannot fill the budget: the request refuses it, before any worker."""
+    submitted = _stub_optimization_pool(monkeypatch, _optimization_worker_payload())
+    context = make_context({1: [0.001, -0.002, 0.003], 2: [0.002, 0.001, -0.001]})
+
+    clear_optimization_cache()
+    try:
+        with pytest.raises(RiskUnavailableError) as refused:
+            await PortfolioOptimizationAnalytic().execute(PortfolioOptimizationParams(min_weight=0.6), context)
+    finally:
+        clear_optimization_cache()
+
+    assert refused.value.code == RiskErrorCode.INVALID_PARAMETERS
+    assert submitted == []
 
 
 @pytest.mark.asyncio
@@ -3560,7 +3700,7 @@ def test_risk_contribution_leaves_cash_out_of_the_effective_count():
     no_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=invested, cash_weight=0.0)).output
     with_cash = RiskContributionAnalytic().compute(RiskContributionParams(), replace(base, weights=half_cash, cash_weight=0.5)).output
 
-    assert RiskContributionAnalytic.algorithm_version == "1.3.0"
+    assert RiskContributionAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.4.0 divergence and held cash, 1.5.0 the ratio's reading
     assert with_cash.cash_weight == pytest.approx(0.5, abs=1e-12)
     assert with_cash.effective_number_of_assets == pytest.approx(no_cash.effective_number_of_assets, rel=1e-12)
     assert no_cash.effective_number_of_assets == pytest.approx(1.0 / (0.6**2 + 0.4**2), rel=1e-12)
@@ -3626,8 +3766,9 @@ def test_a_weighted_payload_states_the_excluded_part_of_its_cash(analytic, param
     assert output.excluded_weight == pytest.approx(0.1, abs=1e-15)
     # Still the whole residual.
     assert output.cash_weight == pytest.approx(context.cash_weight, abs=1e-15)
-    # A label on the residual, not a new residual: nothing else moves.
-    assert output.model_dump(exclude={"excluded_weight"}) == reference.model_dump(exclude={"excluded_weight"})
+    # A label on the residual, not a new residual: nothing else moves but the cash it leaves (F-6 of 1.5).
+    assert output.held_cash_weight == pytest.approx(context.cash_weight - 0.1, abs=1e-15)
+    assert output.model_dump(exclude={"excluded_weight", "held_cash_weight"}) == reference.model_dump(exclude={"excluded_weight", "held_cash_weight"})
 
 
 @pytest.mark.parametrize(("analytic", "params"), WEIGHTED_PLUGINS)

@@ -12,6 +12,7 @@ import type {ECharts} from 'echarts';
 import {buildBandSeries, buildBarSeries, buildSignalReferencePrimitives, COLORS} from './lineChartHelpers';
 import {toRgba} from '$lib/theme/colorAlpha';
 import {formatFixed} from '$lib/utils/core/formatFixed';
+import {formatPriceAxisTick} from './valueAxisTicks';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {chartNeutrals} from '$lib/theme/chartTheme';
 
@@ -89,13 +90,7 @@ export function buildPriceYAxis(config: YAxisConfig, colors: ChartColors, opts: 
         axisLabel: {
             color: colors.label,
             fontSize: 14,
-            formatter: isPercentage
-                ? (v: number) => formatPercent(v, {digits: 1, signed: false})
-                : (v: number) => {
-                      if (Math.abs(v) >= 1000) return `${formatFixed(v / 1000, 1)}k`;
-                      if (Math.abs(v) >= 1) return formatFixed(v, 2);
-                      return formatFixed(v, 4, {trim: true});
-                  },
+            formatter: isPercentage ? (v: number) => formatPercent(v, {digits: 1, signed: false}) : formatPriceAxisTick,
         },
         splitLine: {
             show: showGridLines,
@@ -449,6 +444,35 @@ export function getChartZoomWindow(chart: ECharts): {start: number; end: number}
     const dz = opt?.dataZoom?.[0];
     if (!dz) return null;
     return {start: dz.start ?? 0, end: dz.end ?? 100};
+}
+
+/** A dataZoom window expressed as start/end percentages of the axis. */
+export interface ZoomPercent {
+    start: number;
+    end: number;
+}
+
+/**
+ * Read a raw dataZoom `{start, end}` (whatever ECharts stored) into a clean
+ * percentage window: a non-number start defaults to 0, a non-number end to 100,
+ * and both are clamped into `[0, 100]`.
+ */
+export function readZoomPercent(zoom: {start?: unknown; end?: unknown} | null | undefined): ZoomPercent {
+    const start = typeof zoom?.start === 'number' ? zoom.start : 0;
+    const end = typeof zoom?.end === 'number' ? zoom.end : 100;
+    return {
+        start: Math.min(100, Math.max(0, start)),
+        end: Math.min(100, Math.max(0, end)),
+    };
+}
+
+/** The window a chart shows, in percent: the whole axis while there is no chart, no dataZoom or nothing to read. */
+export function zoomPercentOf(chart: ECharts | null | undefined): ZoomPercent {
+    try {
+        return readZoomPercent(chart ? getChartZoomWindow(chart) : null);
+    } catch {
+        return readZoomPercent(null);
+    }
 }
 
 // =============================================================================

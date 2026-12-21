@@ -48,6 +48,10 @@ export type ProfileRefreshResult = z.infer<typeof schemas.FAProfileRefreshResult
 
 export type ProfileForgetOutcome = {kind: 'forgotten'; deleted: number} | {kind: 'newer' | 'not_found'; updateIds: number[]};
 
+/** What «Correggi» did: the value is in row `rowId` now; refused as «Dimentica» is (`newer`, `not_found`), or for what was
+ *  typed (`since_invalid`: a day after today; `value_invalid`). */
+export type ProfileCorrectOutcome = {kind: 'corrected'; rowId: number} | {kind: 'newer' | 'not_found'; updateIds: number[]} | {kind: 'since_invalid' | 'value_invalid'};
+
 export interface ProfileReadOptions {
     /** The voices to read; absent: every voice; `[]`: none (only the changes). */
     keys?: string[];
@@ -194,6 +198,29 @@ export async function forgetProfileRows(assetId: number, updateIds: number[], as
         const refused = refusal(error);
         if (refused === null) throw error;
         return refused;
+    } finally {
+        invalidateAssetProfile(assetId);
+    }
+}
+
+const TYPED_REFUSALS: Record<string, 'since_invalid' | 'value_invalid'> = {PROFILE_SINCE_INVALID: 'since_invalid', PROFILE_VALUE_INVALID: 'value_invalid'};
+
+/**
+ * «Correggi»: change one row of an asset — its value (null: left empty on purpose), the day it is true from, or both.
+ * `asOf` is the `as_of` of the read the page shows. As after «Dimentica», the asset's reads are forgotten whatever the
+ * server answers.
+ */
+export async function correctProfileRow(assetId: number, updateId: number, fields: {value?: unknown; since?: string}, asOf: string): Promise<ProfileCorrectOutcome> {
+    try {
+        const response = await zodiosApi.correct_profile_api_v1_assets_profile_patch([{asset_id: assetId, update_id: updateId, as_of: asOf, ...fields} as never]);
+        return {kind: 'corrected', rowId: response.results[0]?.row_id ?? updateId};
+    } catch (error) {
+        const refused = refusal(error);
+        if (refused !== null && refused.kind !== 'forgotten') return refused;
+        const code = (error as {response?: {data?: {detail?: {error_code?: unknown}}}} | null | undefined)?.response?.data?.detail?.error_code;
+        const typed = typeof code === 'string' ? TYPED_REFUSALS[code] : undefined;
+        if (typed) return {kind: typed};
+        throw error;
     } finally {
         invalidateAssetProfile(assetId);
     }

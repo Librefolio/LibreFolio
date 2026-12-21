@@ -38,6 +38,8 @@ Variantes de l’image :
        - noto-color-emoji: ...
     ```
 
+    L’image du bouton *Buy Me a Coffee* est facultative : sans elle, la construction continue et le bouton reste un lien de texte.
+
     La **première construction exige Internet** (ou un cache préchauffé). Une fois le réseau rétabli, relancez la construction ; `./dev.py cache js` actualise le cache à la main (`--force` retélécharge tout).
 
     **Le frontend est une construction de débogage.** L’image doit contenir la construction de production de l’application web.
@@ -82,7 +84,11 @@ Variantes de l’image :
 docker compose exec librefolio sh -c 'exec gosu "${LIBREFOLIO_UID:-1000}:${LIBREFOLIO_GID:-1000}" python dev.py "$@"' sh user list
 ```
 
-Un simple `docker compose exec librefolio python dev.py <cmd>` s’exécute en root : ce qu’il crée dans `LibreFolio-data/` appartient à root jusqu’au prochain démarrage, quand l’entrypoint rend le répertoire à l’utilisateur de l’image.
+Un simple `docker compose exec librefolio python dev.py <cmd>` démarre en root, tout comme `python dev.py <cmd>` saisi dans un shell du conteneur ou d’une machine Fly (`fly ssh console`). `dev.py` bascule alors tout seul : avant toute chose, il relance la même commande via `gosu` sous l’identité du propriétaire du répertoire de données (`LIBREFOLIO_DATA_DIR`). Ce qu’il crée dans `LibreFolio-data/` appartient à l’utilisateur du serveur.
+
+`dev.py backup` bascule plus tard, tout seul : il lit d’abord en root les fichiers donnés avec `--password-file` et `--instance-key-file`, si bien qu’un secret lisible seulement par root fonctionne, puis il continue en tant que propriétaire du répertoire de données ([Sauvegarde sécurisée](../cli_backup/secure.md#backup-secure)).
+
+`LIBREFOLIO_ALLOW_ROOT=1` garde root volontairement ; c’est désactivé par défaut. Définissez-le pour une seule commande, par ex. `docker compose exec -e LIBREFOLIO_ALLOW_ROOT=1 librefolio python dev.py <cmd>` : ce que cette commande crée appartient à root jusqu’au prochain démarrage, quand l’entrypoint rend le répertoire à l’utilisateur de l’image.
 
 | Commande | Dans l’image |
 | --- | --- |

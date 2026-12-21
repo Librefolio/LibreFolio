@@ -136,10 +136,11 @@ the loader tests of `test_splits.py` open private SQLite files under `tmp_path`)
 | `splits.py` | `test_splits.py` |
 | `returns.py` | the period rebase and the return ratios, `test_returns_rebase_and_ratios.py`; the verified MWRR root, `test_mwrr_verified_root.py`; the MWRR rule (`period_mwrr()`, `period_mwrr_series()`), `test_period_mwrr.py`; the TWRR rule and the simple ROI's capital (`period_twrr()`, `period_twrr_series()`, `period_roi_cash_flows()`), `test_period_twrr_and_roi_flows.py`; `required_recovery_return()`, `test_required_recovery_return.py`; `float_price_return()` and `observed_annualization()`, `test_series_returns.py`; `fixed_period_dates()` and `fixed_period_changes()`, `test_fixed_period_changes.py` |
 | `portfolio/period.py` | `test_period_and_unit_costs.py` |
-| `portfolio/daily_state.py` | `marked_price()` and `AssetMarks`, `test_asset_marks.py` |
+| `portfolio/marks.py` | `marked_price()` and `AssetMarks`, `test_asset_marks.py` |
 | `portfolio/contributions.py` | `closed_flight_too_short()`, `test_contributions_short_flight_and_open_base.py` |
 | `portfolio/asset_groups.py` | an asset summed over its brokers, `test_asset_groups.py` |
 | `interest.py` | `compound_growth()` against the day-by-day product in a 60-digit context, `test_compound_growth.py`; the ACT/ACT fraction across years, digit for digit with the year loop, and its memo, `test_act_act_fraction.py` |
+| `valuation.py`, `fx_rates.py`, `series_steps.py`, `trade_amount.py` | `price_per_unit()`, `at_unit_rate()`, `daily_mean()`, `quantity_for_amount()`, and `share_of()` on the planner's exact numbers with its declared exception at a zero reference (`zero_reference_share()`), `test_d0bis_k3b_homes.py` |
 | the layer | the layer guard, `test_layer_boundaries.py` |
 
 The folder holds one file per subject, more than this table lists: list it before you add a test, and add yours

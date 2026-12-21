@@ -42,6 +42,7 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.test_scripts.fixtures.risk.held import held
 from backend.test_scripts.test_db_config import setup_test_database
 
 setup_test_database()
@@ -714,9 +715,8 @@ def test_asset_set_catalog_definitions_advertise_exactly_one_scope_and_one_mode(
         assert definition.supported_scopes == [RiskScopeKind.ASSET_SET], definition.analytic_code
         assert definition.supported_modes == [RiskMode.HISTORICAL], definition.analytic_code
         assert definition.analytic_code == analytic_class.analytic_code
-        assert definition.output_kind == analytic_class.output_kind
-        assert definition.min_observations == analytic_class.min_observations
-        assert definition.algorithm_version == analytic_class.algorithm_version
+        # CF-7a-bis: output kind, minimum observations and algorithm version are the class's alone, not the catalog's.
+        assert not {"output_kind", "min_observations", "algorithm_version"} & set(type(definition).model_fields)
 
 
 # ---------------------------------------------------------------------------
@@ -1400,7 +1400,8 @@ def test_asset_set_comparison_accepting_a_selected_reference_is_a_new_algorithm_
 
     That answer was 1.1.0. 1.2.0 (k6, 06/10/2026) adds the reference's own Sharpe and Sortino.
     """
-    assert AssetSetComparisonAnalytic.algorithm_version == "1.2.0"
+    # F-6 of 1.5: 1.3.0, the payload adds the slope of the line through the reference.
+    assert AssetSetComparisonAnalytic.algorithm_version == "1.3.0"
 
 
 def test_asset_set_comparison_reports_an_undefined_beta_as_undefined():
@@ -1539,10 +1540,12 @@ def test_asset_set_comparison_rates_move_the_reference_ratios_and_leave_the_item
     charged = AssetSetComparisonAnalytic().compute(AssetSetComparisonAnalytic.validate_params({"comparison_asset_id": REFERENCE_ASSET_ID, "risk_free_annual_rate": 0.03, "target_annual_return": 0.05}), context).output
 
     assert implicit.model_dump() == explicit.model_dump()
-    ratios = {"comparison_sharpe", "comparison_sortino"}
+    ratios = {"comparison_sharpe", "comparison_sortino", "capital_market_line_slope"}
     assert charged.model_dump(exclude=ratios) == implicit.model_dump(exclude=ratios)
     assert charged.comparison_sharpe != pytest.approx(implicit.comparison_sharpe, rel=1e-6)
     assert charged.comparison_sortino != pytest.approx(implicit.comparison_sortino, rel=1e-6)
+    # F-6 of 1.5: the line through the reference starts at the rate, so its slope falls by rf / volatility.
+    assert charged.capital_market_line_slope == pytest.approx(implicit.capital_market_line_slope - 0.03 / implicit.comparison_volatility, abs=1e-12)
     # The per-asset row gains no field: the ratios are the reference's, not the selection's.
     assert set(RiskAssetSetComparisonItem.model_fields) == {"asset_id", "active_return", "tracking_error", "information_ratio", "correlation", "beta"}
 
@@ -1617,7 +1620,8 @@ def test_asset_set_outputs_round_trip_through_the_discriminated_union():
 
     for output in outputs:
         payload = output.model_dump(mode="json")
-        restored = TypeAdapter(RiskAnalyticOutput).validate_python(payload)
+        # The backend's own round trip: CF-6a keeps some fields in memory, off the wire.
+        restored = TypeAdapter(RiskAnalyticOutput).validate_python(held(output))
         assert isinstance(restored, expected_classes[output.kind]), payload["kind"]
         assert restored.model_dump(mode="json") == payload
         assert [item.asset_id for item in restored.items] == [item.asset_id for item in output.items]

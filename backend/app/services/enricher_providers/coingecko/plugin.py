@@ -29,7 +29,7 @@ from __future__ import annotations
 import html
 import re
 from collections.abc import Iterable, Iterator, Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, date
 from decimal import Decimal
 from typing import Any
 
@@ -52,6 +52,7 @@ from backend.app.services.enrichers.base import (
 from backend.app.services.enrichers.registry import EnricherRegistry
 from backend.app.services.platform.provider_registry import register_provider
 from backend.app.services.plugin_settings.groups.coingecko import COINGECKO_GROUP_NAME, PLAN_DEMO
+from backend.app.utils.datetime_utils import from_iso_text
 from backend.app.utils.runtime.pacing import Pacer
 
 logger = get_logger(__name__)
@@ -133,7 +134,7 @@ def market_day(body: Mapping[str, Any]) -> date | None:
     """The UTC day of CoinGecko's market data, when it says one."""
     stamp = _text(_market_data(body).get("last_updated"))
     try:
-        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone(UTC).date() if stamp else None
+        return from_iso_text(stamp).astimezone(UTC).date() if stamp else None
     except ValueError:
         return None
 

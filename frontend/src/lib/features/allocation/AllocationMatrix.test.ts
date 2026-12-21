@@ -102,6 +102,11 @@ describe('drawing', () => {
         mount({matrix: {...matrix, unattributed: [{reason: 'in_transit', amount: '0.00'}]}});
         expect(screen.queryByTestId('m-unattributed'), 'a zero row is not listed').toBeNull();
     });
+
+    it('DF-8h-5: the paragraph is a detail — every digit of an amount, never 0.00 for one under a cent', () => {
+        mount({matrix: {...matrix, unattributed: [{reason: 'no_country', amount: '0.0034567'}]}});
+        expect(screen.getByTestId('m-unattributed').textContent).toContain('0.0034567');
+    });
 });
 
 describe('the selection', () => {

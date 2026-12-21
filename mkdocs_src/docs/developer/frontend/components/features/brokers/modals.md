@@ -194,12 +194,12 @@ For details on the BRIM plugin system, see [Registry & Plugin System](../../../.
 A `ModalBase` dialog (`DeleteBrokerDialog.svelte`) driven by the broker list page
 (`confirmDelete` in `routes/(app)/brokers/+page.svelte`):
 
-- It first asks to confirm the deletion of the named broker. **Delete** dispatches `confirm` with
+- It first asks to confirm the deletion of the named broker. **Delete** calls `onconfirm` with
   `{force: false}`, and the page calls `DELETE /brokers?ids=<id>&force=false`.
 - When the broker still has transactions, the server refuses and the dialog switches to its
   **blocked** state (`blocked`, `transactionCount`): it says how many transactions the broker
-  holds and offers **Go to transactions** (`viewTransactions`, which opens
-  `/transactions?broker_id=<id>`) or **Delete broker and transactions** (`confirm` with
+  holds and offers **Go to transactions** (`onviewTransactions`, which opens
+  `/transactions?broker_id=<id>`) or **Delete broker and transactions** (`onconfirm` with
   `{force: true}`).
 - On success the page evicts the broker from `brokerStore` (`invalidateBroker`), closes the dialog,
   shows a success toast — *Broker "{name}" deleted.*, or *Broker "{name}" and {count} transactions

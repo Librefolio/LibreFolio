@@ -26,6 +26,7 @@ from backend.app.services.brim.brim_parse_pool import parse_file_offloaded
 from backend.app.services.brim.brim_provider import BRIMCannotParseError, BRIMParseError, BRIMProvider, BRIMSetRequiredError
 from backend.app.services.brim.candidates import search_asset_candidates_bulk
 from backend.app.services.brim.duplicates import detect_tx_duplicates
+from backend.app.services.brim.pair_rates import pair_rates_of
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.plugin_settings.runtime import bound_settings_for
 
@@ -58,6 +59,13 @@ async def _report_set_truth(session: AsyncSession, plugin: Optional[BRIMProvider
     if plugin is None or not plugin.is_report_set_plugin:
         return [], [], None
     return await brim_report_sets.apply_history(session, broker_id=broker_id, plugin=plugin, output=parse_output)
+
+
+async def _represented_indexes(session: AsyncSession, plugin: Optional[BRIMProvider], broker_id: int, parse_output: BRIMParseOutput) -> List[int]:
+    """Rows made without an account export on days an earlier import already holds with it; empty for a plugin that is not a report set."""
+    if plugin is None or not plugin.is_report_set_plugin:
+        return []
+    return await brim_report_sets.represented_indexes(session, broker_id=broker_id, plugin=plugin, output=parse_output)
 
 
 @parse_router.post("/files/{file_id}/parse", response_model=BRIMParseResponse)
@@ -133,6 +141,7 @@ async def parse_file(
         field_todos = parse_output.field_todos
         extracted_assets = parse_output.extracted_assets
         checkpoints, verifications, history_start = await _report_set_truth(session, plugin, request.broker_id, parse_output)
+        represented = await _represented_indexes(session, plugin, request.broker_id, parse_output)
 
         # 2. Build asset mappings (CORE responsibility)
         # Search DB for candidates for each extracted asset
@@ -191,6 +200,9 @@ async def parse_file(
             checkpoints=checkpoints,
             verifications=verifications,
             history_start=history_start,
+            represented_indexes=represented,
+            neutral_leg_of=parse_output.neutral_leg_of,
+            pair_rates=pair_rates_of(transactions),
         )
 
         # Cache the parse result in file metadata for later retrieval.

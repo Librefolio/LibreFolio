@@ -72,11 +72,16 @@ from backend.app.services.brim_providers.broker_credit_agricole._classify import
 )
 from backend.app.services.brim_providers.broker_credit_agricole._report_set import account_withholding
 from backend.app.services.brim_providers.broker_credit_agricole._rows import AccountRow, SecuritiesRow
+from backend.app.services.financial_math.trade_amount import unit_price_on_quote_axis
 
 logger = structlog.get_logger(__name__)
 
 ZERO = Decimal("0")
 TAGS = ["import", "credit_agricole"]
+#: On every transaction made from a row with no account export (the row, its premium, its neutral leg): the history logic of a later
+#: import tells them from the rows the account export states.
+NO_ACCOUNT_TAG = "no_account_cover"
+NO_ACCOUNT_MARKER = "[senza estratto conto]"
 
 MATURITY_NOTICE_REASON = "Rilevata almeno una transazione di scadenza/rimborso (es. «TITOLI SCADUTI» o «FONDI: RIMBORSO»)."
 
@@ -110,6 +115,8 @@ class Booking:
     col: Dict[str, int] = field(default_factory=lambda: dict(_SHEET_COLUMNS))
     evidence_cols: List[tuple[str, int]] = field(default_factory=lambda: list(_SHEET_EVIDENCE))
     transactions: List[TXCreateItem] = field(default_factory=list)
+    #: (neutral leg, the transaction it belongs to), by identity: ``neutral_leg_of`` reads their indexes once every row is booked.
+    neutral_pairs: List[tuple[TXCreateItem, TXCreateItem]] = field(default_factory=list)
     warnings: List[BRIMNotice] = field(default_factory=list)
     validation_issues: List[BRIMValidationIssue] = field(default_factory=list)
     field_todos: List[BRIMFieldTodo] = field(default_factory=list)
@@ -185,9 +192,16 @@ class Booking:
         *,
         comment: Optional[str] = None,
         title: str = "Riga del file",
+        title_code: Optional[str] = None,
+        comment_code: Optional[str] = None,
     ) -> BRIMEvidence:
+        # The default caption has its code; a caption of another text must name its own, or the wizard would show none.
+        if title_code is None and title == "Riga del file":
+            title_code = "file_row"
         return BRIMEvidence(
             title=title,
+            title_code=title_code,
+            comment_code=comment_code,
             headers=self.evidence_headers,
             rows=[[io.cell_str(row[column]) if column < len(row) else "" for _, column in self.evidence_cols]],
             row_numbers=[row_num],
@@ -384,6 +398,7 @@ class Booking:
                     context={
                         "causale": causale,
                         "row": offset,
+                        "name": best_name,
                         "isin": identity["isin"],
                         "nominale": str(nominal),
                     },
@@ -397,8 +412,10 @@ class Booking:
                 )
             )
         if not is_buy:
+            comment_code = "bundled_sell_net"
             trade_comment = f"Sul conto sono entrati {fmt_money(abs(amount))} {currency}, ed è un " "importo netto: le spese sulla vendita sono già state trattenute e il file " "non le espone. Il ricavo lordo e le singole spese non sono quindi " "ricavabili da questa riga."
         elif delta != 0:
+            comment_code = "bundled_buy_difference"
             trade_comment = (
                 f"Dal conto sono usciti {fmt_money(abs(amount))} {currency}. Guardando "
                 "il resto del file ho trovato una cedola dello stesso titolo "
@@ -410,6 +427,7 @@ class Booking:
                 "La cassa è comunque giusta; è il costo di carico a essere approssimato."
             )
         else:
+            comment_code = "bundled_buy_par"
             trade_comment = (
                 f"Dal conto sono usciti {fmt_money(abs(amount))} {currency}, esattamente "
                 "quanto il valore nominale dichiarato dalla cedola alla riga "
@@ -428,10 +446,12 @@ class Booking:
                 context={
                     "causale": causale,
                     "row": offset,
+                    "name": best_name,
                     "isin": identity["isin"],
                     "cash": str(abs(amount)),
                     "nominale": str(nominal),
                     "delta": str(delta),
+                    "delta_abs": str(abs(delta)),
                     "currency": currency,
                     "nominale_row": identity["row_num"],
                     "compare_nominal": is_buy,
@@ -450,12 +470,16 @@ class Booking:
                         row,
                         offset,
                         title=f"Riga di {verb}",
+                        title_code="buy_row" if is_buy else "sell_row",
+                        comment_code=comment_code,
                         comment=trade_comment,
                     ),
                     self.source_row_evidence(
                         identity["row"],
                         identity["row_num"],
                         title="Cedola che ha fornito il nominale",
+                        title_code="nominal_coupon",
+                        comment_code="bundled_coupon",
                         comment=(f"L'ISIN {identity['isin']} e il valore nominale " f"{fmt_money(nominal)} vengono da qui: è il capitale del " "titolo, cioè quanto la banca rimborsa a scadenza, non quanto " "hai pagato."),
                     ),
                 ],
@@ -595,7 +619,7 @@ class Booking:
                         severity="warning",
                         code="ca_account_maturity_unlinked",
                         message=f"Riga {offset}: scadenza/rimborso '{description}' non collegabile a un titolo (ISIN e nominale non trovati nella stessa data); importata interamente come vendita a valore nominale (par 100, nessuna quota di interesse) — verifica il nominale.",
-                        context={"causale": causale, "row": offset},
+                        context={"causale": causale, "row": offset, "name": maturity_name},
                         evidence=[self.source_row_evidence(row, offset, comment="Per scorporare il capitale dal premio mi serve il nominale, che di solito ricavo dalla cedola pagata lo stesso giorno. Qui quella cedola non c'è, quindi ho trattato tutto l'importo come rimborso alla pari.")],
                     )
                 )
@@ -762,6 +786,8 @@ class Booking:
                         "causale": causale,
                         "row": offset,
                         "reason": (trade_fallback or {}).get("reason", "no_keyword"),
+                        "name": (trade_fallback or {}).get("name") or "",
+                        "candidates": ", ".join(candidate["name"] for candidate in (trade_fallback or {}).get("candidates", [])),
                         # Same affordance as a resolved trade: this row is a trade too,
                         # only a less complete one, and the total it carries is bundled
                         # for exactly the same reason. The correction step shows the
@@ -823,9 +849,9 @@ class Booking:
         cost_override: Optional[Currency] = None
         cost_basis_mode: Optional[str] = None
         if row.price is not None and quantity > 0:
-            # A bond's price is a percentage of its nominal: the per-unit cost is computed, so it is rounded explicitly to what
+            # A bond's price is what 100 of nominal cost: the per-unit cost is computed, so it is rounded explicitly to what
             # the column keeps (C-97, decision D6); another price is the file's, as read.
-            unit_cost = round_computed_value(row.price / Decimal(100), Transaction, "cost_basis_override") if is_bond(name) else row.price
+            unit_cost = round_computed_value(unit_price_on_quote_axis(Decimal(100), row.price, None), Transaction, "cost_basis_override") if is_bond(name) else row.price
             cost_override = Currency(code=row.currency, amount=unit_cost)
             cost_basis_mode = "manual"
         description = f"[{row.causale} — successione / transfer-in] {name} (price {row.price}, qty {quantity})"
@@ -847,7 +873,7 @@ class Booking:
             tags=list(TAGS),
         )
 
-    def book_movement(self, row: SecuritiesRow, offset: int, cash: Decimal, account: Optional[AccountRow] = None) -> None:  # noqa: C901 — one arm per securities class
+    def book_movement(self, row: SecuritiesRow, offset: int, cash: Decimal, account: Optional[AccountRow] = None, *, no_account: bool = False) -> None:  # noqa: C901 — one arm per securities class
         """Book a coupon, a purchase, a fund redemption or a maturity; ``cash`` is the amount the bank moved (``account``: its row).
 
         The cash is the account's, so nothing balances it. A coupon is booked gross when the account row spells out its
@@ -862,6 +888,9 @@ class Booking:
         withholding: Optional[Decimal] = None
         surplus: Optional[Decimal] = None
         derived_quantity = False
+        tags = [*TAGS, NO_ACCOUNT_TAG] if no_account else list(TAGS)
+        marker = f" {NO_ACCOUNT_MARKER}" if no_account else ""
+        leg_type: Optional[TransactionType] = None
         if row.klass == "coupon":
             tx_type = TransactionType.INTEREST
             withholding = account_withholding(account) if account is not None else None
@@ -870,12 +899,15 @@ class Booking:
             tx_type = TransactionType.BUY
             quantity = abs(row.qty) if row.qty is not None else ZERO
             booked = Currency(code=currency, amount=-amount)
+            leg_type = TransactionType.DEPOSIT
         elif row.klass == "redeem":
             tx_type = TransactionType.SELL
             quantity = -abs(row.qty) if row.qty is not None else ZERO
             booked = Currency(code=currency, amount=amount)
+            leg_type = TransactionType.WITHDRAWAL
         else:  # matured: a bond redeemed at par, whatever the bank credited above par is a premium
             tx_type = TransactionType.SELL
+            leg_type = TransactionType.WITHDRAWAL
             held = self.held.get(name.lower(), ZERO) if name else ZERO
             model = io.model_bond_maturity(ctv=amount, price=row.price, held_qty=held if held > 0 else None)
             if model.nominal > 0:
@@ -888,6 +920,9 @@ class Booking:
                 booked = Currency(code=currency, amount=amount)
                 quantity = -abs(row.qty) if row.qty is not None else ZERO
         asset_id = self.name_asset_id(name) if name else None
+        # A row with no account export (point B of Seg.1): the other half of its cash is written here, a purchase's DEPOSIT before the
+        # BUY and a sale's WITHDRAWAL after the SELL, so that the cash never goes below zero before the account's opening balance.
+        leg = self._book_neutral_leg(row, offset, leg_type, booked) if no_account and leg_type is TransactionType.DEPOSIT else None
         created = self.provider._create_transaction(
             row_num=offset,
             transactions=self.transactions,
@@ -899,11 +934,15 @@ class Booking:
             date=row.op,
             quantity=quantity,
             cash=booked,
-            description=description[:500],
-            tags=list(TAGS),
+            description=f"{description}{marker}"[:500],
+            tags=list(tags),
         )
         if created is None:
+            if leg is not None and self.transactions and self.transactions[-1] is leg:
+                self.transactions.pop()  # the row was refused: its leg would be cash from nowhere (by identity: two legs may be equal)
             return
+        if leg is not None:
+            self.neutral_pairs.append((leg, created))
         if derived_quantity:
             self.field_todos.append(
                 BRIMFieldTodo(
@@ -912,7 +951,7 @@ class Booking:
                     severity="warning",
                     reason_code="derived_quantity",
                     message=f"Obbligazione scaduta '{name}': nel file non c'è la posizione di partenza (per esempio perché l'estratto è parziale), quindi il nominale è ricavato da controvalore e prezzo. Verifica che corrisponda alla posizione che stai chiudendo.",
-                    context={"causale": causale, "ctv": str(amount), "price": str(row.price)},
+                    context={"causale": causale, "ctv": str(amount), "price": str(row.price), "name": name},
                 )
             )
         if surplus is not None and surplus > 0:
@@ -928,8 +967,8 @@ class Booking:
                 date=row.op,
                 quantity=ZERO,
                 cash=Currency(code=currency, amount=abs(surplus)),
-                description=f"[TITOLI SCADUTI — premio/rivalutazione a scadenza] {name} (surplus over par {surplus})"[:500],
-                tags=[*TAGS, "maturity_premium"],
+                description=f"[TITOLI SCADUTI — premio/rivalutazione a scadenza] {name} (surplus over par {surplus}){marker}"[:500],
+                tags=[*tags, "maturity_premium"],
             )
         if withholding is not None and account is not None:
             # The withholding the account row of the pair spells out: linked to the coupon (project 66, P2b).
@@ -948,6 +987,38 @@ class Booking:
                 description=f"[{account.causale} — ritenuta] {account.description}"[:500],
                 tags=[*TAGS, slug_causale(account.causale), "withholding_tax"],
             )
+        if no_account and leg_type is TransactionType.WITHDRAWAL:
+            after = self._book_neutral_leg(row, offset, leg_type, booked)
+            if after is not None:
+                self.neutral_pairs.append((after, created))
+
+    def neutral_leg_of(self) -> Dict[int, int]:
+        """Index of each neutral leg in ``transactions`` -> index of its row; pairs by identity, so two equal rows never mix."""
+        position = {id(tx): index for index, tx in enumerate(self.transactions)}
+        return {position[id(leg)]: position[id(row)] for leg, row in self.neutral_pairs if id(leg) in position and id(row) in position}
+
+    def _book_neutral_leg(self, row: SecuritiesRow, offset: int, leg_type: TransactionType, booked: Currency) -> Optional[TXCreateItem]:
+        """The cash the bank would have moved for a row with no account export: the same amount, the other way, on the same day.
+
+        The amount is the cash of the row itself (the principal at par for a maturity: its premium is real money). No asset, no
+        parent: it is the money that came in or went out of the dossier for this one movement.
+        """
+        name = f": {row.name}" if row.name else ""
+        description = f"Cassa neutra: {row.causale}{name} {NO_ACCOUNT_MARKER}"
+        return self.provider._create_transaction(
+            row_num=offset,
+            transactions=self.transactions,
+            validation_issues=self.validation_issues,
+            context=description,
+            broker_id=self.broker_id,
+            asset_id=None,
+            type=leg_type,
+            date=row.op,
+            quantity=ZERO,
+            cash=Currency(code=booked.code, amount=-booked.amount),
+            description=description[:500],
+            tags=[*TAGS, NO_ACCOUNT_TAG],
+        )
 
     # ------------------------------------------------------------------ linked charges (project 66, P2b)
 
@@ -955,7 +1026,7 @@ class Booking:
         """Link the charges a description ties to another row, once every row is booked; the output order never changes.
 
         A charge names its parent only through a date in its description, and the combined file may book it before that
-        parent (``_data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
+        parent (``core.data_key`` sorts by day, then keeps the account's order), so the matching runs on the whole output.
         A charge is linked only to exactly one candidate; with none or several it stays free, as before.
 
         - «SPESE STACCO CEDOLA DEL <date> … TIT: <ISIN>» → the one coupon (INTEREST or DIVIDEND) of that security dated
@@ -1022,6 +1093,7 @@ class Booking:
                     evidence=[
                         BRIMEvidence(
                             title="Righe di trasferimento",
+                            title_code="transfer_rows",
                             headers=list(SECURITIES_EVIDENCE_HEADERS),
                             rows=[[row.cells.get(label, "") for label in SECURITIES_EVIDENCE_HEADERS] for _, row in self.succession_rows],
                             row_numbers=[number for number, _ in self.succession_rows],
@@ -1043,6 +1115,7 @@ class Booking:
                     evidence=[
                         BRIMEvidence(
                             title="Righe con causale non prevista",
+                            title_code="unknown_causale_rows",
                             headers=self.evidence_headers,
                             rows=[[io.cell_str(r[cidx]) if cidx < len(r) else "" for _, cidx in self.evidence_cols] for items in self.unknown_causali.values() for _, r in items],
                             row_numbers=[num for items in self.unknown_causali.values() for num, _ in items],

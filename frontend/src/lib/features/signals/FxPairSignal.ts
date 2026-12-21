@@ -12,6 +12,8 @@
 import {ChartSignal, type RenderedSignal, type SignalParamDescriptor} from './ChartSignal';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+import {rebasePoint} from '$lib/utils/core/changePct';
+import {parseFxRate} from '$lib/features/fx/fxStoreRegistry';
 
 export class FxPairSignal extends ChartSignal {
     static override signalType = 'fx-pair';
@@ -35,14 +37,15 @@ export class FxPairSignal extends ChartSignal {
         const resolvedData = this.params._resolvedData as LineDataPoint[] | undefined;
         if (!resolvedData?.length || !baseData.length) return [];
 
-        const isInverted = Boolean(this.params._inverted);
-
+        // The data comes in the direction the signal shows (`_inverted`): its source read it, the backend's inverse the
+        // other way (DF-8h-7). Drawn as given, never divided here.
         const points: LineDataPoint[] = [];
         if (this.params._unionAxis === true) {
             // On a detail page the chart's axis is the union of its days and the pair's (Y2-CMP): the pair's own days, which the chart finds by date
             for (const point of resolvedData) {
-                const val = point.value;
-                if (val !== undefined && val !== null && val !== 0) points.push({date: point.date, value: isInverted ? 1 / val : val});
+                // A rate is a finite number above 0: anything else draws no point
+                const value = parseFxRate(point.value);
+                if (value !== null) points.push({date: point.date, value});
             }
             return points;
         }
@@ -50,10 +53,8 @@ export class FxPairSignal extends ChartSignal {
         // Build date→value lookup, then align to base chart's date axis
         const lookup = new Map(resolvedData.map((d) => [d.date, d.value]));
         for (const bd of baseData) {
-            const val = lookup.get(bd.date);
-            if (val !== undefined && val !== null && val !== 0) {
-                points.push({date: bd.date, value: isInverted ? 1 / val : val});
-            }
+            const value = parseFxRate(lookup.get(bd.date));
+            if (value !== null) points.push({date: bd.date, value});
         }
 
         return points;
@@ -74,12 +75,7 @@ export class FxPairSignal extends ChartSignal {
         let data = absData;
         if (viewMode === 'percentage' && absData.length > 0) {
             const p0 = absData[0].value; // OWN first value, not base chart's
-            if (p0 !== 0) {
-                data = absData.map((d) => ({
-                    ...d,
-                    value: ((d.value - p0) / p0) * 100,
-                }));
-            }
+            data = absData.map((d) => rebasePoint(d, p0));
         }
 
         return {

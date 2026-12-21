@@ -5,7 +5,7 @@
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import type {ToolClientError, ToolDiagnosticsResponse} from './contracts';
     import {toolDocumentationPath, toolErrorMessage, toolName} from './presentation';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatInteger, formatMs} from '$lib/utils/core/formatCount';
 
     interface Props {
         snapshot: ToolDiagnosticsResponse | null;
@@ -41,7 +41,9 @@
         {field: 'max_result_bytes', key: 'maxResultBytes', fallback: 'Maximum result size per item', unit: 'bytes'},
         {field: 'max_response_bytes', key: 'maxResponseBytes', fallback: 'Maximum response size', unit: 'bytes'},
         {field: 'envelope_reserve_bytes', key: 'envelopeReserveBytes', fallback: 'Envelope size reserve', unit: 'bytes'},
+        {field: 'memory_limit_bytes', key: 'memoryLimit', fallback: 'Memory limit per job', unit: 'bytes'},
         {field: 'queue_timeout_ms', key: 'queueTimeout', fallback: 'Queue timeout', unit: 'ms'},
+        {field: 'engine_timeout_ms', key: 'engineTimeout', fallback: 'Engine time limit', unit: 'ms'},
         {field: 'job_timeout_ms', key: 'jobTimeout', fallback: 'Job hard timeout', unit: 'ms'},
         {field: 'soft_timeout_ms', key: 'softTimeout', fallback: 'Job soft timeout', unit: 'ms'},
         {field: 'output_reserve_ms', key: 'outputReserve', fallback: 'Output time reserve', unit: 'ms'},
@@ -65,15 +67,14 @@
         invalid_settings: 'Invalid settings declaration',
     } satisfies Record<DiscoveryReason, string>;
 
-    const numberFormat = $derived(new Intl.NumberFormat(uiLocale()));
     const errorCopy = $derived(error ? toolErrorMessage(error) : null);
     const degraded = $derived(snapshot !== null && (snapshot.failures.length > 0 || !snapshot.pool.available || snapshot.pool.degraded_lanes > 0));
 
-    function policyValue(value: Policy[keyof Policy], unit: 'count' | 'bytes' | 'ms'): string {
-        const formatted = numberFormat.format(value);
-        if (unit === 'bytes') return `${formatted} ${$t('common.bytes')}`;
-        if (unit === 'ms') return $t('tools.metrics.milliseconds', {default: '{value} ms', values: {value: formatted}});
-        return formatted;
+    /** A limit in its unit: the platform's rows and each operation's rows (CF-7a) share it, so they compare at a glance. */
+    function policyValue(value: number, unit: 'count' | 'bytes' | 'ms'): string {
+        if (unit === 'ms') return formatMs($t, value);
+        if (unit === 'bytes') return `${formatInteger(value)} ${$t('common.bytes')}`;
+        return formatInteger(value);
     }
 </script>
 
@@ -135,14 +136,14 @@
                 {#each poolCounters as counter (counter.field)}
                     <div class="min-w-0">
                         <dt class="text-lf-muted">{$t(`tools.diagnostics.pool.${counter.key}`, {default: counter.fallback})}</dt>
-                        <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid={`tool-pool-${counter.field}`}>{numberFormat.format(snapshot.pool[counter.field])}</dd>
+                        <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid={`tool-pool-${counter.field}`}>{formatInteger(snapshot.pool[counter.field])}</dd>
                     </div>
                 {/each}
             </dl>
         </section>
 
         <section class="space-y-3" data-testid="tool-diagnostics-loaded">
-            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.loaded', {default: 'Tools loaded in this API process'})} ({numberFormat.format(snapshot.loaded.length)})</h5>
+            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.loaded', {default: 'Tools loaded in this API process'})} ({formatInteger(snapshot.loaded.length)})</h5>
             {#if snapshot.loaded.length === 0}
                 <p class="text-xs text-lf-muted" data-testid="tool-diagnostics-loaded-empty">{$t('tools.diagnostics.noLoaded', {default: 'No tools are loaded in this API process.'})}</p>
             {:else}
@@ -159,6 +160,34 @@
                             {#if documentation}
                                 <DocsLink path={documentation} label={$t('common.documentation')} icon="book" size={16} testId={`tool-diagnostics-docs-${item.tool_code}`} />
                             {/if}
+                            <details class="w-full" data-testid={`tool-diagnostics-operations-${item.tool_code}`}>
+                                <summary class="cursor-pointer rounded text-lf-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lf-focus" data-testid={`tool-diagnostics-operations-toggle-${item.tool_code}`}>
+                                    {$t('tools.diagnostics.operations.title', {default: 'Operations ({count})', values: {count: formatInteger(item.operations.length)}})}
+                                </summary>
+                                <ul class="mt-2 space-y-2">
+                                    {#each item.operations as operation (operation.operation)}
+                                        <li class="min-w-0 rounded border border-lf-subtle p-2" data-testid={`tool-operation-${item.tool_code}-${operation.operation}`} data-deterministic={operation.deterministic ? 'true' : 'false'}>
+                                            <p class="break-words font-medium text-lf-primary"><code>{operation.operation}</code></p>
+                                            <dl class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                                <div class="min-w-0">
+                                                    <dt class="text-lf-muted">{$t('tools.diagnostics.operations.deterministic', {default: 'Deterministic'})}</dt>
+                                                    <dd class="mt-1 font-medium text-lf-primary" data-testid="tool-operation-deterministic">
+                                                        {operation.deterministic ? $t('tools.diagnostics.operations.yes', {default: 'Yes'}) : $t('tools.diagnostics.operations.no', {default: 'No'})}
+                                                    </dd>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <dt class="text-lf-muted">{$t('tools.diagnostics.policy.engineTimeout', {default: 'Engine time limit'})}</dt>
+                                                    <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid="tool-operation-engine_timeout_ms">{policyValue(operation.engine_timeout_ms, 'ms')}</dd>
+                                                </div>
+                                                <div class="min-w-0">
+                                                    <dt class="text-lf-muted">{$t('tools.diagnostics.policy.memoryLimit', {default: 'Memory limit per job'})}</dt>
+                                                    <dd class="mt-1 break-words font-medium tabular-nums text-lf-primary" data-testid="tool-operation-memory_limit_bytes">{policyValue(operation.memory_limit_bytes, 'bytes')}</dd>
+                                                </div>
+                                            </dl>
+                                        </li>
+                                    {/each}
+                                </ul>
+                            </details>
                         </li>
                     {/each}
                 </ul>
@@ -166,7 +195,7 @@
         </section>
 
         <section class="space-y-3" data-testid="tool-diagnostics-failures">
-            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.failures', {default: 'Discovery failures'})} ({numberFormat.format(snapshot.failures.length)})</h5>
+            <h5 class="text-sm font-semibold text-lf-primary">{$t('tools.diagnostics.failures', {default: 'Discovery failures'})} ({formatInteger(snapshot.failures.length)})</h5>
             {#if snapshot.failures.length === 0}
                 <p class="text-xs text-lf-muted" data-testid="tool-diagnostics-failures-empty">{$t('tools.diagnostics.noFailures', {default: 'No discovery failures were reported in this snapshot.'})}</p>
             {:else}

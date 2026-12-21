@@ -50,7 +50,7 @@
  *
  * ## How to pass it
  *
- * Move the colours to the roles (skill `.github/skills/design-tools/theme-roles/SKILL.md`). A file split in parts is
+ * Move the colours to the roles (skill `.claude/skills/theme-roles/SKILL.md`). A file split in parts is
  * declared in the commit of the split — `node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2` — and
  * the parts share the old file's budget. A drop is banked with `--update`. A merge conflict on the baseline is settled
  * by `--resolve`, a three-way merge that keeps a file one side accepted (TC-7). Only the module writes the baseline:
@@ -124,7 +124,7 @@ type GrammarViolation = ReturnType<typeof grammarOf>[number];
 /** What a ratchet failure tells the developer to do. */
 const RATCHET_FIX = [
     'The legacy colours only ever shrink: R1 a total, R2 a file (a colour swapped for another is a rise), R3 a new file starts empty.',
-    'Fix: move these colours to the roles of src/lib/theme/tokens.css (skill .github/skills/design-tools/theme-roles/SKILL.md).',
+    'Fix: move these colours to the roles of src/lib/theme/tokens.css (skill .claude/skills/theme-roles/SKILL.md).',
     'A file split in parts is declared, in the commit of the split: node frontend/scripts/theme/theme-roles.mjs --split OLD:NEW1,NEW2',
     'Never widen the baseline to pass: only theme-roles.mjs writes it, and --update only ever tightens it.',
 ];

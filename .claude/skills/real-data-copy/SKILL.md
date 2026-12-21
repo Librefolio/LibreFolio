@@ -8,7 +8,7 @@ description: "Use this skill when a check, a review server, a read-only SQL coun
 The test suites run on mocks that the runner recreates at every run. Some questions need
 the developer's own data: a review the developer looks at, a count of legacy rows before a
 validation rule changes, an AI Export probe, a chart on a long real history. This skill is
-the procedure for that, used through Release 2 (1.2 and 1.3).
+the procedure for that.
 
 **The developer authorises it, every time.** His production data in this checkout are a
 demo portfolio, but they are still his: no agent starts production, writes to it, or makes
@@ -159,19 +159,14 @@ PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc pipenv run python \
 The gallery and the Vitest guard `src/lib/api/dashboardReportFixture.test.ts` serve one **real** report, normalized to
 a 50 000 net worth. When the report's schema changes (new fields, a new shape, D-P4's steps), the snapshot is captured
 again, whole: never patched by hand, never replaced by the test mocks (other brokers, other history: the gallery's
-pictures would change). Done on 26/10/2026 for D-P4, with the developer's OK.
+pictures would change).
 
 1. **Reference copy** from production (§1), then a **working copy** (§2), e.g. `/tmp/librefolio-r2-y-realdata`.
-2. **Schema.** A copy stamped `005_release_1_3_0_schema` before a step was folded into 005 lacks that step (Alembic sees
-   the head and runs nothing). Two repairs, for the **working copy** only, each with `--check` first, server stopped:
-   - before 24/10/2026, the owner's columns:
-     `../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/repair_005_owner_columns.py <copy>/sqlite/app.db`;
-   - before 09/11/2026, step 8 (`user_settings.theme` → `ui_preferences`; every login answers 500 without it):
-     `../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/01_platform/repair_005_ui_preferences.py <copy>/sqlite/app.db`
-     (it also accepts a copy already migrated to a later release).
-
-   Then compare the copy's schema with a fresh database at the branch head (`dev.py db upgrade <empty file>`), and
-   delete the `.before-*-fix-*` files they leave next to the database once the copy works.
+2. **Schema.** If the copy's Alembic head is older than the branch's, or the server refuses it, take a new reference
+   copy (§1). A copy stamped at the release's head before a step was added to that release's one migration lacks the
+   step (Alembic sees the head and runs nothing): compare its schema with a fresh database at the branch head
+   (`dev.py db upgrade <empty file>`). One-off repair scripts of past releases are in the journal
+   (`Release_2/phases/Phase_1.3/01_platform/`), run only on a working copy, `--check` first, server stopped.
 3. **A password on the copy only.** Generate one into a `0600` file in the session folder and set it on the copy, never
    on production:
 

@@ -207,11 +207,14 @@ class BRIMAssetNotice(BaseModel):
         reason: Human-readable, plugin-localized motivation shown as a bullet under the banner.
         transaction_indexes: Positions (in the parse output's transactions list) of the transactions
             that triggered this notice. Currently unused by the UI; reserved for a future preview.
+        reason_code: Stable code of the motivation (e.g. "maturity_detected"); the wizard shows its own translation
+            and falls back to ``reason`` when it has none. ``None`` for a notice without a code.
     """
 
     kind: str = Field(..., description="Notice category key driving banner grouping (e.g. 'maturity_suspected')")
     reason: str = Field(..., description="Plugin-localized motivation shown as a bullet under the banner")
     transaction_indexes: List[int] = Field(default_factory=list, description="Indexes of triggering transactions in the parse output (reserved for future preview)")
+    reason_code: Optional[str] = Field(default=None, description="Stable code of the motivation (the wizard translates it); ``reason`` stays the plugin-language fallback")
 
 
 class BRIMExtractedAssetInfo(StrictModel):
@@ -244,6 +247,7 @@ class BRIMReportRole(StrictModel):
     description: str = Field(..., description="English description of the export (UI fallback)")
     max_history: Optional[str] = Field(default=None, description="How far back the bank exports this role, as an ISO 8601 duration (e.g. 'P1Y')")
     must_cover: Optional[str] = Field(default=None, description="Role whose period this role must cover (e.g. the cash statement must cover the custody period)")
+    may_start_late: bool = Field(default=False, description="This role may start after the period it must cover without a warning (the account export of Crédit Agricole: the rows before it are imported with a neutral cash leg)")
 
 
 class BRIMCoverage(StrictModel):
@@ -501,6 +505,15 @@ class BRIMEvidence(StrictModel):
     rows: List[List[str]] = Field(default_factory=list, description="Row values as strings, aligned with headers")
     row_numbers: List[int] = Field(default_factory=list, description="Optional 1-based source-file line number per row (same length as rows, or empty)")
     comment: Optional[str] = Field(default=None, description="Human-readable comment explaining what does not add up")
+    title_code: Optional[str] = Field(default=None, description="Stable code of a title the plugin wrote (the wizard translates it; ``title`` is the fallback). None for a title that is not a code")
+    comment_code: Optional[str] = Field(default=None, description="Stable code of the comment when the note's own code does not pick its text (one note with several tables, or several variants of one comment)")
+    header_codes: List[str] = Field(default_factory=list, description="Stable code per column the plugin wrote, '' for a column of the file (never translated); empty, or as long as ``headers``")
+
+    @model_validator(mode="after")
+    def _header_codes_match_headers(self) -> BRIMEvidence:
+        if self.header_codes and len(self.header_codes) != len(self.headers):
+            raise ValueError(f"header_codes has {len(self.header_codes)} entries for {len(self.headers)} headers: empty, or one per header")
+        return self
 
 
 class BRIMNotice(StrictModel):
@@ -653,6 +666,10 @@ class BRIMVerification(StrictModel):
     as_of: date = Field(..., description="End of the day the truth refers to")
     cash: List[BRIMTruthCash] = Field(default_factory=list, description="Cash balances stated by the bank")
     evidence: List[BRIMEvidence] = Field(default_factory=list, description="Source rows backing the verification")
+    corrects_if_opening_dropped: bool = Field(
+        default=False,
+        description="The bank's balance of a day the plugin works the opening back from: on a later import that drops the opening (it falls before the history already in LibreFolio) this balance becomes a gap checkpoint of cash only (no positions)",
+    )
 
 
 class BRIMSetRequest(StrictModel):
@@ -819,6 +836,20 @@ class BRIMGapFixResponse(StrictModel):
     verifications: List[BRIMGapFixVerificationResult] = Field(default_factory=list, description="Verification results, in date order")
 
 
+class BRIMPairRate(StrictModel):
+    """The rate a linked From/To pair of the parse implies (DF-8h-8), for the import wizard to show beside its two legs.
+
+    A pair is two legs under one ``link_uuid`` within the file; «From» is the leg that pays, and when both pay or both
+    receive, the first one (the wizard's ``linkedPairs`` rule). The wizard shows the rate only on a cell whose two
+    currencies are these, never inverted.
+    """
+
+    link_uuid: str = Field(..., description="The link_uuid of the pair's two legs")
+    from_currency: str = Field(..., description="Currency of the leg that pays (the first leg when both pay or both receive)")
+    to_currency: str = Field(..., description="Currency of the other leg")
+    implied_rate: SafeDecimal = Field(..., description="|to| / |from|, at 15 significant digits half-even (fx_rates.implied_rate)")
+
+
 class BRIMParseResponse(StrictModel):
     """
     Response from parsing a broker report file.
@@ -849,6 +880,9 @@ class BRIMParseResponse(StrictModel):
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list, description="Report sets: truth points to compare with LibreFolio (gap-fix)")
     verifications: List[BRIMVerification] = Field(default_factory=list, description="Report sets: truth points that are only compared")
     history_start: Optional[date] = Field(default=None, description="Report sets: first day of the broker history already in LibreFolio; earlier rows are already represented")
+    represented_indexes: List[int] = Field(default_factory=list, description="Report sets: indexes of the transactions made without the account export that fall on days an earlier import already holds with it (visible, never selected)")
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Report sets: index of a neutral cash leg -> index of the transaction it belongs to, so the wizard selects and unselects the two together")
+    pair_rates: List[BRIMPairRate] = Field(default_factory=list, description="The rate each linked From/To pair implies, one entry per pair (DF-8h-8); empty without pairs")
 
     @field_validator("warnings", mode="before")
     @classmethod
@@ -881,6 +915,7 @@ class BRIMParseOutput(BaseModel):
     extracted_assets: Dict[int, BRIMExtractedAssetInfo] = Field(default_factory=dict)
     checkpoints: List[BRIMCheckpoint] = Field(default_factory=list)
     verifications: List[BRIMVerification] = Field(default_factory=list)
+    neutral_leg_of: Dict[int, int] = Field(default_factory=dict, description="Index of a neutral cash leg in ``transactions`` -> index of the transaction it belongs to")
 
     @field_validator("warnings", mode="before")
     @classmethod

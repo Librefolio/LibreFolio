@@ -24,20 +24,26 @@
         before: string;
         after: string;
         note: string;
+        /** «Scritto a mano il …»: a value written by hand whose day is not the one it was written on (PF-D13). */
+        written?: string;
         changeId: number;
         /** The phone's second line: the day, the voice when the host shows it, and who wrote it. */
         compact?: {when: string; voice?: string; voiceKey?: string; source: string; name: string; avatarUrl?: string | null; icon?: ProfileSource['icon']} | null;
         /** «Mostra il grafico» of a distribution's change: whether its chart is open, and the toggle. */
         chart?: {open: boolean; toggle: () => void} | null;
+        /** DF-8h-2: the whole values, when the table shows them compact; what «Copy» takes. */
+        beforeCopy?: string | null;
+        afterCopy?: string | null;
     }
 
-    let {kind, before, after, note, changeId, compact = null, chart = null}: Props = $props();
+    let {kind, before, after, note, written = '', changeId, compact = null, chart = null, beforeCopy = null, afterCopy = null}: Props = $props();
 </script>
 
 {#snippet afterValue()}
     <span class="block whitespace-normal" data-testid="profile-change-what-{changeId}" data-kind={kind}>
-        <span class="block whitespace-pre-line break-words text-sm {after === '' ? 'text-lf-muted' : 'text-lf-primary'}" data-testid="profile-change-after-{changeId}">{after || '—'}</span>
+        <span class="block whitespace-pre-line break-words text-sm {after === '' ? 'text-lf-muted' : 'text-lf-primary'}" data-testid="profile-change-after-{changeId}" data-copy-text={afterCopy ?? undefined}>{after || '—'}</span>
         {#if note}<span class="mt-0.5 block break-words text-xs text-lf-secondary" data-testid="profile-change-note-{changeId}">{note}</span>{/if}
+        {#if written}<span class="mt-0.5 block break-words text-xs text-lf-muted" data-testid="profile-change-written-{changeId}">{written}</span>{/if}
         {#if chart}
             <span class="mt-1.5 block">
                 <Button
@@ -60,7 +66,7 @@
 {#if compact}
     {#if before !== ''}
         <span class="block text-[11px] font-medium text-lf-muted">{$t('assets.profile.changes.columns.before')}</span>
-        <ProfileChangeBefore {before} {changeId} />
+        <ProfileChangeBefore {before} {changeId} copyText={beforeCopy} />
         <span class="mt-1 block text-[11px] font-medium text-lf-muted">{$t('assets.profile.changes.columns.after')}</span>
     {/if}
     {@render afterValue()}

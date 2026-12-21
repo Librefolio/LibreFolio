@@ -19,6 +19,7 @@
 import {buildRiskAnalyticRequest, buildRiskQueryRequest} from './riskRequest';
 import {riskFreeParameters} from './riskFreeRate';
 import {hasRiskCapability, queryRisk, type RiskAnalyticResult, type RiskCatalogResponse, type RiskMode, type RiskQueryRequest, type RiskQueryResponse} from './riskStore.svelte';
+import {finiteNumber as finite} from '$lib/utils/core/finiteNumber';
 
 /** The columns, in the table's order; the first is the one shown by default. */
 export const ASSET_LIST_RISK_COLUMNS = ['maxDrawdown', 'volatility', 'annualReturn', 'sharpe', 'sortino', 'worstDay', 'bestDay', 'rally'] as const;
@@ -71,10 +72,6 @@ export function assetListRiskRequests(assetId: number, query: AssetListRiskQuery
             [INSTANCE.riskReturn, 'asset_risk_return', rate],
         ]),
     };
-}
-
-function finite(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 function resultOf(response: RiskQueryResponse | null, instanceId: string): RiskAnalyticResult | null {

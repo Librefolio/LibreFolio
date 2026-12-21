@@ -74,8 +74,8 @@ Usage::
 MAX_DECIMAL_EXPONENT = 100
 """The largest power of ten, either way, an input amount or quantity may carry (R13-SEC7-3).
 
-No column comes near it — 24 digits before the decimal point at most, 12 after — and the columns' own limits still
-decide (``db/precision.decimal_limit_issue``). The bound only keeps a finite value such as ``1E+999999999``, which
+It is also the smallest value a column takes (``1E-100``): a column keeps every decimal place within 15 significant
+digits, and at most 24 digits before the decimal point; the columns' own limits decide (``db/precision.decimal_limit_issue``). The bound only keeps a finite value such as ``1E+999999999``, which
 pydantic accepts, from reaching a fixed-point format (a billion digits on the event loop) or the context's arithmetic.
 """
 

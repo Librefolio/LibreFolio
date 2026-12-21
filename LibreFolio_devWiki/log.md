@@ -161,7 +161,7 @@ symptom.
 - **`raw/ingest-registry.md`**: the **14 sources** that lived only in
   `~/.copilot/session-state/` — outside the repository, outside git, in a directory that
   dies with the session — now point at
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/07_coverageAndConsolidationCampaign/`
+  `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/07_coverageAndConsolidationCampaign/`
   and carry content hashes, so drift detection works for them as for everything else. The
   same re-pointing was applied to the `original_path` frontmatter and Source-files rows of
   the **8 source pages** that cited them. Its `INDEX.md` carries the warning these
@@ -397,10 +397,10 @@ Graph: semantic update merged all six pages, reclustered 1,525 nodes / 1,986 edg
 
 ## [2026-07-27] update | Phase 0 AI Export final UI closure and manual approval
 
-Source: completed `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
+Source: completed `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/README.md` chain @ git:`untracked`. Recorded the custom icon/name/description analysis select; synthetic Data Snapshot → `data_only`; real analyses → `full_prompt`; locale-owned response language; hidden web/compatibility controls; body portal; domain-aware manuals; and final desktop/mobile approval.
 Created: [[decisions/ai-export-contextual-ui-memory]] for client-session-user/context-keyed Portfolio, Broker, Asset, and canonical-FX draft persistence, including the invariant that Snapshot remembers hidden notes but never exports them.
 Updated: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[decisions/ai-export-prompt-catalog]], [[entities/ai-export-snapshot-service]], [[problems/ai-export-cash-fx-valuation-basis-mismatch]], [[problems/ai-export-drawdown-selected-history-fallback]], [[problems/ai-export-clipboard-fallback-unreachable]].
-Archive: the chain is complete in `Release_2/Phase_0/01_signalMigration/02_aiExport/`; no move to `RoadmapV4_UI/phases/` is required.
+Archive: the chain is complete in `Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/`; no move to `RoadmapV4_UI/phases/` is required.
 Graph: ran `./dev.py graph update`, semantically merged the eight changed AI Export wiki pages, reclustered, and regenerated `graph.html`; verified [[decisions/ai-export-contextual-ui-memory]] as a linked graph node.
 
 ## [2026-07-26] update | AI Export final-review regressions and canonical test registration
@@ -412,7 +412,7 @@ Graph: ran `./dev.py graph update`, cached the five changed wiki pages, and recl
 
 ## [2026-07-26] ingest | Phase 0 AI Export backend snapshot and hard cutover
 
-Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
+Source: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/01_signalMigration/02_aiExport/` plan, frozen task/profile contract, and migration equivalence report @ git:`untracked`. Recorded the 18-task × 3-detail = 54 versioned profile platform, backend-owned factual snapshot boundary, frontend-owned safe prompt/clipboard boundary, fail-closed compatibility, four-surface hard cutover, and MCP-ready service seam.
 Created: [[sources/phase00-ai-export-backend-snapshot]], [[decisions/ai-export-versioned-snapshot-boundary]], [[entities/ai-export-snapshot-service]].
 Updated: [[decisions/ai-export-prompt-catalog]] (marked superseded by the Phase 0 architecture).
 
@@ -1899,7 +1899,7 @@ Suite at filing time: 15/15 green in 46m 55s, lines 78,02 %, branch arms
 `plan-storico-undici-difetti-COMPLETO`, plus
 `plan-storico-scheduler-e-fx-COMPLETO` found in the directory but absent from the
 supplied inventory) — and four files from
-`LibreFolio_developer_journal/librefolio/Release_2/Phase_0/06_betaTestingReportAndFixing/`
+`LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/06_betaTestingReportAndFixing/`
 (`571bcde0`, `6eac0225`), a folder never ingested before.
 
 **Created — 31 pages.**
@@ -2283,7 +2283,7 @@ Updated: [[concepts/import-todo-signals]].
 Graph: the graphify `--update` is still **deferred** — no `graphify-out/graph.json` in this worktree.
 
 ## [2026-10-09] ingest | Release 2 archive, batch 1 — 28 FX in the Dashboard, 30 WAC unification, 29 i18n audit
-Nineteen work-stream folders moved today from `Release_2/Phase_0/` to `Release_2/phases/` (train 25, `b0635b0cf`).
+Nineteen work-stream folders moved today from `Release_2/Phase_1.1-1.2/` to `Release_2/phases/` (train 25, `b0635b0cf`).
 This batch covers the three whose knowledge was already partly in the wiki. `wiki-search` found the 2026-10-07/08
 filings (WAC decision and #32 problem, three i18n problems, the coverage-combine race) and nothing on FX in the
 Dashboard, the page cache, the display currency, `db <path>` or the settings bulk write. Every claim below was
@@ -2426,7 +2426,7 @@ Next recommended: a graphify semantic `--update` over `wiki/` (289 pages) once t
 then fix the corpus symlink scan so the incremental check stops reporting "up to date" on an unscanned corpus.
 
 ## [2026-10-09] file | P-1 closed without code — Auto cost basis without a position (folder 39)
-Second pass, HEAD `111c2c8f3` (train 26). `phases/39_autoCostNoPosition/` holds one plan of workstream P, written and
+Second pass, HEAD `111c2c8f3` (train 26). `phases/Phase_1.1-1.2/39_autoCostNoPosition/` holds one plan of workstream P, written and
 closed today. The developer's decision, verbatim: «no chat, non facciamolo e segnamo la decisione, se i dati mancano
 lo 0 come fallback per auto è corretto. se bisogna cambiare sarà l'utente ad andare su quella transazione e
 correggere.» P's draft note was used as input and every claim re-checked on the code (the zero WAC on an empty pool,
@@ -2441,7 +2441,7 @@ Graph: not updated (deferred to after 1.2 by the developer; P-6 and C-29 stay in
 
 ## [2026-10-09] file | PAC allocator — rounding against the plan (D's notes, merge `fb122bb30`)
 No PAC page existed (folder 13 is still active, no feature code yet). Filed from
-`Phase_0/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md`, checked against
+`Phase_1.1-1.2/13_pacAllocator/implementation/plan-phase00PacRoundingDirectionFix.prompt.md`, checked against
 `services/pac_allocator/` at `111c2c8f3`: rule (a) — one table `_PLAN_ROUNDING` in `ledger.py` (credits `fx_credit`,
 `gross_sell_credit` floor; debits `buy_debit`, `buy_fee`, `sell_fee`, `broker_withheld_tax`, `self_reserved_tax`
 ceiling) and the same direction in the SCIP rows; the band `rounding_bound` = one minor unit per rounded posting with
@@ -2454,7 +2454,7 @@ Created: [[decisions/pac-rounding-against-the-plan]]. Updated: [[concepts/backen
 Graph: not updated (deferred).
 
 ## [2026-10-09] file | Backlog K-25 — the four devWiki pages of workstream K
-Written from steps 13 and 14 of `phases/25_taxonomySelect/`, every claim checked on the code:
+Written from steps 13 and 14 of `phases/Phase_1.1-1.2/25_taxonomySelect/`, every claim checked on the code:
 [[problems/svelte5-teardown-reads-stale-state-timers]] (Tooltip and TreeSelect; residuals K-12, C-13),
 [[decisions/html-escape-at-the-source]] (escape rules and the two gates; `escapeHtml` is defined **three** times at
 HEAD — the canonical helper, the KaTeX variant, a local copy in `CorrelationHeatmap.svelte` — so
@@ -2504,7 +2504,7 @@ Graph: not updated (deferred).
 - Graph debt grows by the 11 new pages; P-6 and C-29 stay in the backlog by the developer's decision.
 
 ## [2026-10-12] ingest | Lot 41 — F (native cash), the broker lines at transfers, the cards (H)
-Source: `Release_2/Phase_0/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` @ git:`5b4b40481` (§0–§4, §13–§17),
+Source: `Release_2/phases/Phase_1.1-1.2/41_brokerPnlFlows/plan-phase00BrokerPnlFlows.prompt.md` @ git:`5b4b40481` (§0–§4, §13–§17),
 backlog section I, base `4bc7be91b`. Step 3 of the historian, decided by the developer on 2026-10-12 («Adesso, in
 parallelo»). Every claim checked on the code: `native_cash.py` (`compute_native_cash`, `NativeCash`,
 `exchange_results`, `CONVERSION_DUST`), `_revalue_foreign_cash` (R first, then K), step 10c, the rate-change days in
@@ -2524,7 +2524,7 @@ Updated: [[concepts/3-pool-cash-model]], [[entities/portfolio-engine]], [[concep
 [[problems/ai-export-cash-fx-valuation-basis-mismatch]], [[features/F-054]], [[features/F-055]], [[domains/calculations]].
 
 ## [2026-10-12] ingest | T-1 — one home for financial math, D-P7 on utils/, the AI Export version rule, C-53
-Source: `Release_2/Phase_0/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` @ git:`d60686cd6` (§1, §3, §4,
+Source: `Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` @ git:`d60686cd6` (§1, §3, §4,
 §8, §10 from «T-1» to «BU1 e BU2»), backlog sections C and T, backlog 38 C-53. T-1's two commits checked on the
 history: the rename `5dcfdec4f` keeps `git log --follow` of `financial_math/portfolio/engine.py` back to 2026-06-19
 (39 commits); the modules cut by `94901d98a` start there. The version rule («+1 rispetto alla 1.1») checked on the
@@ -2541,7 +2541,7 @@ Updated: [[decisions/financial-math-single-average-cost]], [[entities/fifo-lot-e
 
 ## [2026-10-12] ingest | M — notes b12–b15 (translations) and batch 19 (gallery probes, M-13)
 Sources: M's four devWiki notes, kept outside the repository with M's release-pipeline files (untracked), and
-`Release_2/Phase_0/27_releaseImages/plan-phase00TranslationRound12.prompt.md` @ git:`23a9427d5` (§9.3, §10, §11).
+`Release_2/phases/Phase_1.1-1.2/27_releaseImages/plan-phase00TranslationRound12.prompt.md` @ git:`23a9427d5` (§9.3, §10, §11).
 The notes were filed nearly as written; every path, symbol and number was checked against the code and the journal,
 and the two notes without a «Source files» table got one. Commits placed on the history rather than taken from the
 journal: the French typography hook (`bbebff0b4`) was built on train 37 but reached `dev_release2` with train 38
@@ -2617,12 +2617,12 @@ list — moves among the closed items: fixed by I in train 48 (`aa12286e1`, `tra
 checked on the code). M-17 and M-18, found by M-14, are planned in release 1.2 and assigned to I (the coordinator's and
 the developer's decisions); M-15 stays open after 1.2. The index row followed.
 [[sources/phase00-translation-round12-2026-10]] stays as written: it is the snapshot of the step-3 ingest.
-Registry: plan 27 round 12 re-read at `d970be7f9` (§11); plan 44 (`Phase_0/44_importWizardBrokerGate/`) read at
+Registry: plan 27 round 12 re-read at `d970be7f9` (§11); plan 44 (`phases/Phase_1.1-1.2/44_importWizardBrokerGate/`) read at
 `aa12286e1`.
 Checks: `check_source_paths.py` on the reference set; 0 broken wikilinks in the added text; `git diff --check` clean.
 
 ## [2026-10-12] ingest | Plan 46 (V) — data-quality warnings proved on real data
-Source: `Release_2/Phase_0/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` @ git:`845a49894`, backlog section V,
+Source: `Release_2/phases/Phase_1.1-1.2/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` @ git:`845a49894`, backlog section V,
 base `2c8135ba0` (train 56; code `5b4b9f188`, tests `845a49894`). Checked on the code: the specs and their runner
 actions, the helper's guards (`setup_test_database`, `verify_test_database`, exits 2 and 3), the MOCKFX provider, the
 `refreshVersion += 1` in `syncMissingFxRates` and its two listeners (`LotsAnalysisPanel`, `RiskLevelsPanel`).
@@ -2720,7 +2720,7 @@ Updated: [[features/F-012]], [[features/F-013]], [[features/F-048]], [[features/
 Not yet in the target: M's batch 23, a second rewrite of the Scalable page. Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B2 — plan 44 (I): the import wizard waits for the broker list (M-16)
-Source: `Release_2/Phase_0/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` @ git:`aa12286e1`;
+Source: `Release_2/phases/Phase_1.1-1.2/44_importWizardBrokerGate/plan-phase00ImportWizardBrokerGate.prompt.md` @ git:`aa12286e1`;
 base `3acb37947`. Checked on the code at HEAD:
 - `brokerLoadsInFlight`, a plain variable, and `trackBrokerLoad`;
 - `Promise.allSettled` in `loadBrokers`;
@@ -2742,7 +2742,7 @@ Updated:
 Plan 41's registry row refreshed to `aa12286e1`: bookkeeping only since `5b4b40481`. Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B3 — plan 40 (P): the cost of transfers in Auto and of promotes
-Source: `Release_2/phases/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` @ git:`23453764b`; base
+Source: `Release_2/phases/Phase_1.1-1.2/40_transferCostBasis/plan-phase00TransferCostBasis.prompt.md` @ git:`23453764b`; base
 `cd82088fb`. The folder was archived on 2026-10-10, after the archive ingest of 09/10, so the audit found it never
 ingested. Checked on the code at HEAD:
 - `_auto_cost_source()`: the partner's broker, its date, the two exclusions;
@@ -2764,7 +2764,7 @@ Updated:
 Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B4 — plan 42 (P): the checks of promoted pairs, C-46…C-48, the localisation mini-lot
-Source: `Release_2/Phase_0/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` @ git:`3572c992d`; base
+Source: `Release_2/phases/Phase_1.1-1.2/42_promotePairChecks/plan-phase00PromotePairChecks.prompt.md` @ git:`3572c992d`; base
 `fecf9483a`. Checked on the code at HEAD:
 - `pairAssetMismatch` and `pairQuantityMismatch` in `_validate_linked_pair`, and both keys in the four catalogues;
 - `_promoted_state_issues`;
@@ -2791,7 +2791,7 @@ single-leg update), [[decisions/cash-transfer-split-promote]], [[entities/transa
 Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B5 — the onboarding (J, folder 21): F-105, six decisions, three problems
-Source: `Release_2/Phase_0/21_onboarding/` — the main plan, Rounds 1–8 and the review dossier (ten files, ~313 KB) at
+Source: `Release_2/phases/Phase_1.1-1.2/21_onboarding/` — the main plan, Rounds 1–8 and the review dossier (ten files, ~313 KB) at
 the commits of the registry section; base `e3cd89bcb`. Checked on the code at HEAD:
 - the fifteen flows and their versions (`ONBOARDING_FLOW_VERSIONS`, all 1) and the two step lists
   (`ONBOARDING_FLOW_STEPS`, nine Import steps with `import.gapFix`, four Bulk steps);
@@ -2827,7 +2827,7 @@ the registry), [[features/F-004]], [[features/F-005]], [[features/F-008]], [[fea
 Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B6a — the Tool platform (C, folder 16): F-106, three decisions
-Source: `Release_2/Phase_0/16_toolPlatform/` (plan, integration manifest, review dossier, hand-off to D) and the
+Source: `Release_2/Phase_1.1-1.2/16_toolPlatform/` (plan, integration manifest, review dossier, hand-off to D) and the
 capacity round `13_pacAllocator/implementation/plan-phase00Step1Round1-ToolPlatformCapacity.prompt.md`, at the
 commits of the registry section; base `f5b3d0393`. Step B6 is split in two: the PAC (folder 13) follows as B6b.
 Checked on the code at HEAD:
@@ -2860,7 +2860,7 @@ lo step è una novità della 1.2 e il coachmark la presenta una volta sola»); m
 Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Step B6b — the PAC allocator (D, folder 13): F-107, F-108 planned, six decisions, seven problems
-Source: `Release_2/Phase_0/13_pacAllocator/` — the five designs, `review/`, the fifteen `drafts/` (characterised, not
+Source: `Release_2/Phase_1.1-1.2/13_pacAllocator/` — the five designs, `review/`, the fifteen `drafts/` (characterised, not
 re-told) and eighteen plans of `implementation/` (Step 1, Round 1 went with B6a), at the commits of the registry
 section; base `1e83c526f`. Read through eight digests of the plans, then checked on the code at HEAD:
 - `pyscipopt = "==6.2.1"` in the `Pipfile`; the seven `result_state` values; `policy: Literal["proportional"]` for
@@ -3143,21 +3143,21 @@ that grepped the wiki for each topic; only R2 was missing. **Created**: [[proble
 [[features/F-062]]. Folder 09 covered by F0–F2. Next: the historical folders H1–H5. Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Historical folder H1 — 01_signalMigration (drift and gaps)
-Base `7f340e19c`. The four rows ingested in July (`02_aiExport/`, hash `untracked`, old `Phase_0/` path) are re-based
+Base `7f340e19c`. The four rows ingested in July (`02_aiExport/`, hash `untracked`, old `Phase_1.1-1.2/` path) are re-based
 on `122ce4d75` and the `phases/` path; 32 files were never ingested — mostly the AI Export reports, whose outcomes the
 AI Export pages already carry. Gaps found by an explore agent and checked in the code: **Created**
 [[decisions/signal-indicator-warmup-sizing]], [[problems/spa-logout-cross-user-cache-leak]]. **Updated**
 [[decisions/signal-backend-plugin-architecture]], [[features/F-001]]. Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Historical folder H2 — 05_cleanAudit
-Base `285fde352`. Source: `phases/05_cleanAudit/` (`122ce4d75`; never ingested), digested by an explore agent that
+Base `285fde352`. Source: `phases/Phase_1.1-1.2/05_cleanAudit/` (`122ce4d75`; never ingested), digested by an explore agent that
 grepped the wiki before naming a gap. **Created**: [[sources/phase00-clean-audit-2026-08]],
 [[problems/asset-events-lost-on-price-cache-hit]] (`ce2abf9e7`; the journal cites, for the cause, a hash that does
 not resolve in this repository — `git log -S` points to `01d21471c`). **Updated**: [[concepts/test-isolation-classes]] (the
 first `test all` that could not pass). Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Historical folder H3 — 08_newCleanAndDocumentation_audit
-Base `9d91b5973`. Source: `phases/08_newCleanAndDocumentation_audit/` (`a6c1a80b6`; never ingested), digested by an
+Base `9d91b5973`. Source: `phases/Phase_1.1-1.2/08_newCleanAndDocumentation_audit/` (`a6c1a80b6`; never ingested), digested by an
 explore agent. **Created**: [[problems/base-currency-setting-silently-defaulted-eur]] (`b3de2d111`; the helper and its
 callers checked in the code). **Updated**: [[sources/phase00-clean-audit-2026-08]] (the second audit), [[features/F-092]].
 Graph: not updated (P-6).
@@ -3177,7 +3177,7 @@ then risk, the rolling chart — and the MCP assistant deferred to `TODO_FUTURI.
 (F0–F2, H1–H5) is complete. Graph: not updated (P-6).
 
 ## [2026-10-12] ingest | Historical folder H6 — 06_betaTestingReportAndFixing (drift)
-Base `b39d2ca6e`. The four July rows (hashes that no longer resolve, old `Phase_0/` path) re-based on `519a359ab` and
+Base `b39d2ca6e`. The four July rows (hashes that no longer resolve, old `Phase_1.1-1.2/` path) re-based on `519a359ab` and
 the `phases/` path; three reports moved unchanged, `INDEX.md` edited. Eleven files never ingested, listed on
 [[sources/beta-testing-2026-08-05]]; their topics already have pages, so no new page — a content check of the ten plans
 stays a candidate for a later lint. Graph: not updated (P-6).
@@ -3355,9 +3355,9 @@ CHANGELOG line by section and beginning, with the commit or the train. No page h
 [[features/F-114]] (Benchmark assets, `2ff8207e1`), with the registry (114 features), the ASSETS domain and the index.
 Left: five items whose commit is not identified (asset types, allocation families, the ‹ › arrows, the FX route
 metadata, the banners that lead to their rows); the Scalable importers have no page of their own (F-013 and a
-decision cover them); the plans of `phases/06_betaTestingReportAndFixing` (C-64's last part). Graph: not updated (P-6).
+decision cover them); the plans of `phases/Phase_1.1-1.2/06_betaTestingReportAndFixing` (C-64's last part). Graph: not updated (P-6).
 
-## [2026-10-13] lint | C-64 closed: the plans of phases/06_betaTestingReportAndFixing against the wiki
+## [2026-10-13] lint | C-64 closed: the plans of phases/Phase_1.1-1.2/06_betaTestingReportAndFixing against the wiki
 Base `2159ea7cf`. Three read-only agents read the ten plans and the F1–F17 classification in full; every gap and every
 commit was re-checked on the code and on git history (one claimed contradiction, the drawdown default, was false:
 `DrawdownParams.full_history` is `True`). **Corrected**, pages that contradicted the code: [[features/F-083]]
@@ -3477,7 +3477,7 @@ modes, invitations, admin API, limit, K-5 until A7, what comes next in workstrea
 register link reads `GET /system/instance`). Graph: not updated (P-6).
 
 ## [2026-10-15] file | Colours factored into lib/theme at pixel parity (workstream R)
-Workstream R of the colour programme (`Phase_1/10_colorSystem`) closed: lots A–D entered `dev_release2` with
+Workstream R of the colour programme (`phases/Phase_1.3/10_colorSystem`) closed: lots A–D entered `dev_release2` with
 `893df873a` after one gallery gate (2 370 identical, 454 changed, all content or the shots' own noise). The decision
 page records the modules of `frontend/src/lib/theme/`, the rules (same values, divergences kept under a name), the
 proofs and what phase B inherits. Two problems filed:
@@ -3653,7 +3653,7 @@ Updated: [[entities/portfolio-engine]], [[concepts/inline-wac-computation]].
 Graph: not updated; graphify is not available in this worktree.
 ## [2026-10-16] file | Domain: EMAIL — optional SMTP email of release 1.3 (workstream E, F04)
 Workstream E's lot E6 asked for the domain page of the optional email. Filed from plan 08
-(`Release_2/Phase_1/08_email/plan-phase01Email.prompt.md`, committed at `a149d86e9`, read with the uncommitted
+(`Release_2/phases/Phase_1.3/08_email/plan-phase01Email.prompt.md`, committed at `a149d86e9`, read with the uncommitted
 E6.0–E6.2 notes), the backlog section «E · Email (fase 01)», developer decisions 44 and 45, `admin/email.en.md`,
 `developer/backend/email.md` and the code at `a149d86e9`. The page covers what the domain sends and why, the
 architecture, decisions D-E1…D-E14 with 44 and 45, the security decisions of E3s, E5b and E4b, P1 and the E4c rule,
@@ -3763,7 +3763,7 @@ Each page carries its «why», checked in the code at `dc3bc3264`:
 The concept page collects five FastAPI 0.141 behaviours measured in process: included routers hidden from
 `app.routes`, `scope["route"]` without the include prefix, infinity serialised as `null`, the stock 422 that echoes the
 input and fails with a 500 on a non-finite value, and no handler for `ResponseValidationError`. Sources: plan
-`Phase_1/01_platform` §14, with the lots, measurements and real checks; backlog section H (H-24 … H-34).
+`phases/Phase_1.3/01_platform` §14, with the lots, measurements and real checks; backlog section H (H-24 … H-34).
 `check_source_paths.py`: 7 missing (12 occurrences) of 4149, all pre-existing, none on these pages.
 Filed: [[problems/frontend-build-looked-stale-for-files-it-never-bundles]], [[problems/static-site-served-hidden-build-files]],
 [[decisions/test-runner-refuses-test-names-it-cannot-apply]], [[decisions/request-floats-refuse-inf-and-nan]],
@@ -3948,7 +3948,7 @@ Graph: not updated (see checkpoint).
 Sources: the coordinator's files `DECISIONI-ondata8-20261106.md`, `DECISIONI-giro2-backup-20261107.md`,
 `TRIAGE-feedback-ottobre-20261107.md`, `kickoff-w8.md`, `kickoff-w9-backup.md`, `kickoff-w9-email-guida.md`,
 `kickoff-w9-ottobre.md` (outside the repository, `untracked`); the commits of `dev_release2` on 06–07/11 up to
-`0008d32df`; `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
+`0008d32df`; `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/ATTIVITA_INIZIO_1.4.md` @ journal `625c14f`.
 The developer's answers win over the proposals: the automatic backup always runs and the restore is refused past the
 space limit (both reversed from the proposal); the P&L day change share was first «not done» in the October kickoff and
 decided the same day. Personal figures of the triage written as generic examples.
@@ -4252,7 +4252,7 @@ Of the 60 hand-chosen community names 43 still apply; 30 names given to the larg
 ## [2026-12-10] lint | Health check after release 1.4 (paths, guide pages, pronouns)
 Graph: 51 157 nodes, 121 261 edges, 1 057 communities (built at `380a59ea`).
 Repaired (mechanical, 230 pages and `index.md`, one line for one line; each new path checked on disk first):
-- `check_source_paths.py` 70 → 6 missing paths. 41 journal plans archived from `Release_2/Phase_0|Phase_1/` to
+- `check_source_paths.py` 70 → 6 missing paths. 41 journal plans archived from `Release_2/Phase_1.1-1.2|Phase_1.3/` to
   `Release_2/phases/`; 10 guide pages that became folders (`…/index.en.md`); modules that became packages
   (`api/v1/brokers/`, `schemas/portfolio/`, `schemas/risk/`, `schemas/signals/`, `pac_allocator/constraints/`); files
   moved (`services/portfolio/lots_analysis_service.py`, `services/portfolio/portfolio_service.py`,
@@ -4275,3 +4275,6 @@ The lint left 6 cited paths that exist only in a built or running checkout (`fro
 `backend/data/prod/`, the generated client and `openapi.json`, the vendored `mermaid.min.js`). The check now asks
 `git check-ignore` about the paths it could not find in the repository and leaves the ignored ones out of the count,
 listing them on a line of their own; journal paths are not asked. Result in a clean worktree: 0 missing, 6 ignored.
+
+## [2026-12-15] update | Crédit Agricole securities-only cash-neutral model valid again for days with no account export
+Plugin 2.2.0 (lane K3) imports securities rows on days no account file covers with a neutral leg and the tag `no_account_cover`; the decision page `credit-agricole-securities-only-cash-neutral-brim` is partially superseded (the 28/10 note holds for the days an account file covers). Graph not rebuilt in this lane.

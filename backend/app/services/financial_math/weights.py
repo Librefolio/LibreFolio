@@ -5,11 +5,13 @@ Every share LibreFolio shows — a holding's weight on the net worth or on the i
 weights the risk analytics and the AI Export read — is a part divided by its total, and only these functions divide.
 A share needs a positive total: on a total at or below zero (a net worth wiped out or negative) there is no
 meaningful share, so the answer is None — never a percentage of an arbitrary divisor.
+
+The total itself, when a part may be unknown, is :func:`sum_or_none`: a sum with an unknown part is unknown.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from decimal import Decimal
 
 _ZERO = Decimal("0")
@@ -17,8 +19,38 @@ _HUNDRED = Decimal("100")
 _ONE_POSITION_POINTS = Decimal("10000")
 
 
-def share_of(part: Decimal, total: Decimal) -> Decimal | None:
-    """``part / total``, unrounded; None when the total is zero or negative."""
+def sum_or_none(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the values; None as soon as one is None, since a partial sum would read as the total. Zero for no values.
+
+    The one sum of parts that may be unknown: a group of holdings summed over its brokers, a lot's realized gain summed
+    over its closures (a missing FX rate or price leaves a part None).
+    """
+    total = _ZERO
+    for value in values:
+        if value is None:
+            return None
+        total += value
+    return total
+
+
+def sum_absent_as_zero(values: Iterable[Decimal | None]) -> Decimal | None:
+    """Σ of the values, a None counting as zero; None only when every value is None (or there is none).
+
+    The sum of the parts a row leaves None when it has none of them — realized result, income, fees — where «absent»
+    means zero, never «unknown»: a group over its brokers says None only when no broker has any, as each row says it.
+    And the value of a group of holdings as the NAV counts it (F-5): a holding without a price adds nothing to the NAV
+    (the data-quality report names it), so it adds nothing to its group either, and the group's share of the NAV stays
+    a share of the same total. A part missing because it is not known, where a partial sum would read as the total,
+    takes ``sum_or_none`` instead.
+    """
+    present = [value for value in values if value is not None]
+    return sum(present, _ZERO) if present else None
+
+
+def share_of[N](part: N, total: N) -> N | None:
+    """``part / total``, unrounded; None when the total is zero or negative.
+
+    The number type is the caller's (``Decimal``, the planner's ``ExactRatio``), so an exact caller gets an exact share."""
     if total <= 0:
         return None
     return part / total
@@ -28,6 +60,19 @@ def percent_of(part: Decimal, total: Decimal) -> Decimal | None:
     """:func:`share_of` as a percentage (× 100), unrounded; None when the total is zero or negative."""
     share = share_of(part, total)
     return share * _HUNDRED if share is not None else None
+
+
+def amounts_by_group[K, G](amounts: Mapping[K, Decimal], group_of: Callable[[K], G]) -> dict[G, Decimal]:
+    """The slices of an allocation summed by group (an asset type's family), the groups in the order they first appear.
+
+    Every slice has an amount (an allocation never holds an unknown one), so each group's sum is complete; its share is
+    :func:`slice_percents` of these sums, never the sum of its members' rounded shares.
+    """
+    grouped: dict[G, Decimal] = {}
+    for key, amount in amounts.items():
+        group = group_of(key)
+        grouped[group] = grouped.get(group, _ZERO) + amount
+    return grouped
 
 
 def slice_percents[K](amounts: Mapping[K, Decimal]) -> dict[K, Decimal | None]:

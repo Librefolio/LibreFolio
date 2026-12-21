@@ -32,13 +32,15 @@
  * Expected. Red before the cure, by absence: `eventReconciliation.ts` does not exist, so the file fails to load.
  * Registered in `scripts/test_runner/_frontend_utility.py` (Vitest list of `front_utility_unit`, action `core-unit`).
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 
 const mocks = vi.hoisted(() => ({
     api: {
         event_reconciliation_api_v1_transactions_event_reconciliation_get: vi.fn(),
         commit_transactions_api_v1_transactions_commit_post: vi.fn(),
         upsert_events_bulk_api_v1_assets_events_post: vi.fn(),
+        get_transaction_types_api_v1_transactions_types_get: vi.fn(),
     },
 }));
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
@@ -47,6 +49,8 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 }));
 
 import {createMissingEvents, eventTypesOfRow, eventTypeToShow, eventValueHtml, linkChosenEvent, linkReconciliation, linkUpdates, loadEventReconciliation, plainEventAmount, suggestedEventAmount, uniqueRows, type ReconciliationRow} from './eventReconciliation';
+
+import {ensureTypesLoaded} from './transactionTypeStore';
 
 const listCall = mocks.api.event_reconciliation_api_v1_transactions_event_reconciliation_get;
 const commitCall = mocks.api.commit_transactions_api_v1_transactions_commit_post;
@@ -59,7 +63,7 @@ function serverCandidate(id: number, over: Record<string, unknown> = {}) {
 
 /** One item as the server lists it. */
 function serverItem(transactionId: number, status: 'unique' | 'none' | 'several', candidates: ReturnType<typeof serverCandidate>[], over: Record<string, unknown> = {}) {
-    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates, amount: '5.00', currency: 'USD', quantity: '0', ...over};
+    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates, amount: '5.00', currency: 'USD', quantity: '0', held_quantity: '20', quote_base_quantity: 1, ...over};
 }
 
 /** A row as the module hands it on (camelCase), for the pure functions' cases. */
@@ -75,8 +79,16 @@ function row(transactionId: number, status: ReconciliationRow['status'], candida
         amount: '5.00',
         currency: 'USD',
         quantity: '0',
+        heldQuantity: '20',
+        quoteBaseQuantity: 1,
     };
 }
+
+// The event types a row can take are the server's table, loaded once as the window that uses them loads it.
+beforeAll(async () => {
+    mocks.api.get_transaction_types_api_v1_transactions_types_get.mockResolvedValue(structuredClone(SERVER_TYPES_ANSWER));
+    await ensureTypesLoaded();
+});
 
 beforeEach(() => {
     listCall.mockReset();
@@ -143,8 +155,21 @@ describe('loadEventReconciliation', () => {
         const rows = await loadEventReconciliation();
 
         expect(rows).toEqual([
-            {transactionId: 11, brokerId: 3, assetId: 7, date: '2025-03-04', type: 'DIVIDEND', status: 'unique', candidates: [{id: 501, date: '2025-03-04', type: 'DIVIDEND', value: '1.25', currency: 'USD', isAuto: true}], amount: '5.00', currency: 'USD', quantity: '0'},
-            {transactionId: 12, brokerId: 4, assetId: 8, date: '2025-04-05', type: 'INTEREST', status: 'none', candidates: [], amount: '5.00', currency: 'USD', quantity: '0'},
+            {
+                transactionId: 11,
+                brokerId: 3,
+                assetId: 7,
+                date: '2025-03-04',
+                type: 'DIVIDEND',
+                status: 'unique',
+                candidates: [{id: 501, date: '2025-03-04', type: 'DIVIDEND', value: '1.25', currency: 'USD', isAuto: true}],
+                amount: '5.00',
+                currency: 'USD',
+                quantity: '0',
+                heldQuantity: '20',
+                quoteBaseQuantity: 1,
+            },
+            {transactionId: 12, brokerId: 4, assetId: 8, date: '2025-04-05', type: 'INTEREST', status: 'none', candidates: [], amount: '5.00', currency: 'USD', quantity: '0', heldQuantity: '20', quoteBaseQuantity: 1},
         ]);
     });
 
@@ -357,11 +382,17 @@ describe('linkChosenEvent', () => {
 
 /**
  * 77 SEL-C: the value of an event, as the window writes it (the designer, 20/11). An event describes the asset, not the
- * portfolio: its value is public, never masked. Up to six decimals (what `AssetEvent.value` keeps), so two candidates a
+ * portfolio: its value is public, never masked. Every digit it has (DF-8: `AssetEvent.value` keeps 15 significant digits), so two candidates a
  * fraction apart never read the same where the user chooses; a SPLIT's value is a ratio, with no currency.
  */
 describe('eventValueHtml', () => {
-    it('a dividend: the value with its currency, up to six decimals', () => {
+    it('DF-8: two candidates apart in the 7th decimal read apart, and a split keeps every digit of its ratio', () => {
+        expect(eventValueHtml({type: 'DIVIDEND', value: '0.1234567', currency: 'USD'})).toMatch(/0[.,]1234567</);
+        expect(eventValueHtml({type: 'DIVIDEND', value: '0.1234568', currency: 'USD'})).toMatch(/0[.,]1234568</);
+        expect(eventValueHtml({type: 'SPLIT', value: '1.123456789', currency: 'USD'})).toMatch(/1[.,]123456789:1/);
+    });
+
+    it('a dividend: the value with its currency, every decimal it has', () => {
         const html = eventValueHtml({type: 'DIVIDEND', value: '0.2449', currency: 'USD'});
         expect(html).toContain('USD');
         expect(html).toMatch(/0[.,]2449/);
@@ -402,33 +433,40 @@ describe('the event a row misses (FB-19)', () => {
         expect([only.amount, only.currency, only.quantity]).toEqual(['0', null, '5']);
     });
 
-    it('eventTypesOfRow: one type for a dividend or an interest, a split or a price adjustment for an adjustment', () => {
+    it('eventTypesOfRow: the server table read for the row — a dividend, an interest or a maturity settlement, a split or a price adjustment', () => {
         expect(eventTypesOfRow(own('DIVIDEND'))).toEqual(['DIVIDEND']);
-        expect(eventTypesOfRow(own('INTEREST'))).toEqual(['INTEREST']);
+        expect(eventTypesOfRow(own('INTEREST'))).toEqual(['INTEREST', 'MATURITY_SETTLEMENT']);
         expect(eventTypesOfRow(own('ADJUSTMENT'))).toEqual(['SPLIT', 'PRICE_ADJUSTMENT']);
     });
 
     it('eventTypeToShow: the type the server found, else the one the transaction asks for, null for an adjustment with no event', () => {
         expect(eventTypeToShow(own('ADJUSTMENT', {candidates: [{id: 1, date: '2025-03-04', type: 'SPLIT', value: '2', currency: 'USD', isAuto: false}]}))).toBe('SPLIT');
-        expect(eventTypeToShow(own('INTEREST'))).toBe('INTEREST');
+        expect(eventTypeToShow(own('DIVIDEND'))).toBe('DIVIDEND');
+        expect(eventTypeToShow(own('INTEREST')), 'an interest may become a maturity settlement too').toBeNull();
         expect(eventTypeToShow(own('ADJUSTMENT'))).toBeNull();
     });
 
-    it('suggestedEventAmount: the cash, unsigned, when it is in the asset’s currency; nothing otherwise', () => {
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5.00', currency: 'USD'}), 'USD')).toBe('5.00');
-        expect(suggestedEventAmount(own('INTEREST', {amount: '-2.5', currency: 'USD'}), 'USD')).toBe('2.5');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'EUR'}), 'USD'), 'another currency').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '0', currency: 'USD'}), 'USD'), 'no cash').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: null}), 'USD')).toBe('');
-        expect(suggestedEventAmount(own('ADJUSTMENT', {amount: '5', currency: 'USD', quantity: '5'}), 'USD'), 'an adjustment: the user types the ratio').toBe('');
-        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD'}), undefined), 'the asset’s currency is unknown').toBe('');
+    it('suggestedEventAmount: the income per unit on the price axis (income ÷ held quantity × quote base, PF-E1) in the asset’s currency; nothing otherwise', () => {
+        const held = (quantity: string, base: number) => ({heldQuantity: quantity, quoteBaseQuantity: base});
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5.00', currency: 'USD', ...held('20', 1)}), 'USD'), 'a share: 5 on 20').toBe('0.25');
+        expect(suggestedEventAmount(own('INTEREST', {amount: '12.50', currency: 'EUR', ...held('2000', 100)}), 'EUR'), 'a bond: 12.50 on 2 000, quote for 100').toBe('0.625');
+        expect(suggestedEventAmount(own('INTEREST', {amount: '-2.5', currency: 'USD', ...held('5', 1)}), 'USD'), 'the sign is not read').toBe('0.5');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'EUR', ...held('20', 1)}), 'USD'), 'another currency').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '0', currency: 'USD', ...held('20', 1)}), 'USD'), 'no cash').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: null, ...held('20', 1)}), 'USD')).toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD', ...held('0', 1)}), 'USD'), 'nothing held at the start of the day').toBe('');
+        expect(suggestedEventAmount(own('ADJUSTMENT', {amount: '5', currency: 'USD', quantity: '5', ...held('20', 1)}), 'USD'), 'an adjustment: the user types the ratio').toBe('');
+        expect(suggestedEventAmount(own('DIVIDEND', {amount: '5', currency: 'USD', ...held('20', 1)}), undefined), 'the asset’s currency is unknown').toBe('');
     });
 
-    it('plainEventAmount: a positive plain decimal of at most six decimals, the locale’s comma read', () => {
+    it('plainEventAmount: a positive plain decimal of at most 15 significant digits and 12 before the point (DF-8), the locale’s comma read', () => {
         expect(plainEventAmount('1.25')).toBe('1.25');
         expect(plainEventAmount(' 1,25 ')).toBe('1.25');
         expect(plainEventAmount('0.123456')).toBe('0.123456');
-        expect(plainEventAmount('0.1234567'), 'a seventh decimal is refused, never cut').toBeNull();
+        expect(plainEventAmount('0.1234567'), 'a seventh decimal is kept since DF-8').toBe('0.1234567');
+        expect(plainEventAmount('0.000000000123456789012345'), '15 significant digits, every decimal place kept').toBe('0.000000000123456789012345');
+        expect(plainEventAmount('0.1234567890123456'), 'a 16th significant digit is refused, never cut').toBeNull();
+        expect(plainEventAmount('1234567890123'), 'a 13th digit before the point is refused').toBeNull();
         expect(plainEventAmount('0.1234560')).toBe('0.1234560');
         expect(plainEventAmount('0')).toBeNull();
         expect(plainEventAmount('-1')).toBeNull();

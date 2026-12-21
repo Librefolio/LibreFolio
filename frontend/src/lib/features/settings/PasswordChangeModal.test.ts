@@ -5,7 +5,7 @@
  * The change-password dialog. Three fields, a reactive `canSubmit`, and a
  * `trySave` call whose `onError` hook turns the backend's sentence into one of
  * three messages. It is mounted by `ProfileTab` with a single `isOpen` prop and
- * reports back through the `close` / `success` events, so everything that
+ * reports back through the `onclose` / `onsuccess` callbacks, so everything that
  * decides its behaviour is either typed into it or comes back from
  * `POST /api/v1/auth/change-password`.
  *
@@ -14,7 +14,7 @@
  * which is easy; reaching "must be different" means knowing the right one,
  * which in a shared-database suite means changing a real user's credentials and
  * putting them back — the exact thing rule 8 asks a test not to gamble on. And
- * the interesting half of the success path is a 1500 ms timer plus two events
+ * the interesting half of the success path is a 1500 ms timer plus two callbacks
  * that never appear on screen.
  *
  * On not asserting translated text. Every message here comes from `$_()` and the
@@ -23,9 +23,6 @@
  * key. Every assertion below names a key, which is stable in all four languages,
  * never a sentence — except where the component deliberately echoes the server's
  * own words, which is marked where it happens.
- *
- * `createEventDispatcher` is Svelte 4 API kept alive by Svelte 5's legacy layer:
- * `$on()` is gone, and the listener arrives through the `$$events` prop instead.
  *
  * One behaviour recorded here is a characterisation, not an endorsement: the
  * submit *event* bypasses `canSubmit` entirely.
@@ -69,6 +66,11 @@ import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/compone
 // The identity translator: components render i18n keys verbatim, so the tests
 // can name the message that was chosen without naming any one language.
 vi.mock('$lib/i18n', async (importOriginal) => ({...(await importOriginal<typeof import('$lib/i18n')>()), _: readable((key: string) => key)}));
+// The real scorer, wrapped so that one case can hold its load back.
+vi.mock('$lib/components/ui/input/passwordScorer', async (importOriginal) => {
+    const real = await importOriginal<typeof import('$lib/components/ui/input/passwordScorer')>();
+    return {loadedPasswordScorer: vi.fn(real.loadedPasswordScorer), loadPasswordScorer: vi.fn(real.loadPasswordScorer)};
+});
 vi.mock('$lib/api', () => ({zodiosApi: {change_password_api_v1_auth_change_password_post: vi.fn()}}));
 // The signed-in user, read by the hidden username field (last block). A lazy
 // `subscribe`, as in `ProfileTab.test.ts`: the factory runs while the component
@@ -106,6 +108,7 @@ vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
 }));
 
 import PasswordChangeModal from './PasswordChangeModal.svelte';
+import {loadedPasswordScorer, loadPasswordScorer, type PasswordScorer} from '$lib/components/ui/input/passwordScorer';
 import {zodiosApi} from '$lib/api';
 // The real toast store, the one `trySave` raises its toasts in: the limit's block (A8b) reads it to prove none was raised.
 import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -133,8 +136,9 @@ function mount(): Mounted {
     const success = vi.fn();
     const {container} = render(PasswordChangeModal, {
         isOpen: true,
-        $$events: {close, success},
-    } as never);
+        onclose: close,
+        onsuccess: success,
+    });
     return {close, success, container};
 }
 
@@ -221,6 +225,17 @@ describe('PasswordChangeModal — what makes Save available', () => {
         mount();
         await fillValid();
 
+        expect(saveButton()).toBeEnabled();
+    });
+
+    // The score is advice: the dictionaries behind it are large, and Save must not wait for them.
+    it('offers Save while the strength score is still on its way', async () => {
+        vi.mocked(loadedPasswordScorer).mockImplementationOnce(() => null);
+        vi.mocked(loadPasswordScorer).mockImplementationOnce(() => new Promise<PasswordScorer>(() => {}));
+        mount();
+        await fillValid();
+
+        expect(screen.getByTestId('password-strength-meter'), 'premise: no score yet').toHaveAttribute('data-busy', 'true');
         expect(saveButton()).toBeEnabled();
     });
 
@@ -543,7 +558,7 @@ describe('PasswordChangeModal — leaving without changing anything', () => {
 });
 
 describe('PasswordChangeModal — the submit event bypasses the button that guards it', () => {
-    /** The `<form>` carries `on:submit|preventDefault`, but has no test id. */
+    /** The `<form>` carries an `onsubmit` that prevents the default, but has no test id. */
     function form(container: HTMLElement): HTMLFormElement {
         const el = container.querySelector('form');
         if (!el) throw new Error('the modal rendered no form');

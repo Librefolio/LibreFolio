@@ -13,6 +13,8 @@ import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
 import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
+import arrowLeftRightRaw from 'lucide-static/icons/arrow-left-right.svg?raw';
+import {iconSvg} from '$lib/utils/icons/iconSvg';
 
 // =========================================================================
 // 1. SHARED — colours, chain parsing
@@ -63,7 +65,7 @@ export function fxProviderBadgeHtml(providerCode: string): string {
 }
 
 /** ArrowLeftRight SVG (inline, for FX pair display in toast/badge HTML) */
-const arrowLrSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin:0 2px;width:10px;height:10px"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>`;
+const arrowLrSvg = iconSvg(arrowLeftRightRaw, {width: 10, style: 'display:inline-block;vertical-align:middle;margin:0 2px;width:10px;height:10px'});
 
 export interface FxPairHtmlOptions {
     outerFlags?: boolean;

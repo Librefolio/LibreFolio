@@ -50,9 +50,10 @@ riconosce dai loro nomi: non c'è nulla da mappare a mano.
   file e caricalo di nuovo.
 - **Il workspace bulk richiede un costo su una riga `ADJUSTMENT`**: inserisci il costo di **una**
   unità, non il valore totale della posizione. Solo una riga che aggiunge unità lo richiede: una che
-  rimuove unità (quantità negativa) non richiede alcun valore.
+  rimuove unità (quantità negativa) non richiede alcun valore. Scrivilo invece nel file con la
+  [colonna `cost_basis`](#cost-basis) e la domanda non compare.
 - **Il workspace bulk richiede un valore su una riga `REWARD`**: inserisci il valore di **una** unità nel giorno in cui
-  l'hai ricevuta, non il totale. Il file non ha una colonna per questo, quindi ogni premio lo richiede.
+  l'hai ricevuta, non il totale. Scrivilo nel file con la colonna `cost_basis` per saltare la domanda.
 
 ### 📅 Formato della data {: #day-month-order }
 
@@ -93,6 +94,103 @@ restanti.
 
 ---
 
+## 💸 Commissioni e imposte {: #fees-and-taxes }
+
+Una commissione o un'imposta può arrivare già [collegata](../form.md#linked-charges) alla sua operazione, in due modi.
+
+### ➕ In due colonne in più
+
+Scrivi il costo nella colonna `fee` o `tax` della riga dell'operazione, e tieni `amount` solo per l'operazione.
+
+```csv
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
+```
+
+L'acquisto riceve una **Commissione** di 2,00 EUR e un'**Imposta** di 1,00 EUR, il dividendo un'**Imposta** di 5,20 EUR, ciascuna con la data,
+la valuta e lo strumento della riga. Un segno meno in queste due colonne non cambia nulla: sono sempre costi.
+
+!!! warning "Non contare un costo due volte"
+
+    `amount` non deve includere la commissione né l'imposta. Se il tuo totale le include, toglile prima.
+
+### 🔗 In righe a sé
+
+Per un costo con un'altra data o valuta, scrivi una riga `fee` o `tax` a sé. Dai un nome all'operazione nella
+colonna `ref`, e scrivi lo stesso nome nella colonna `parent_ref` del costo.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+??? info "Un costo che resta da solo"
+
+    Un costo viene importato scollegato quando il suo `parent_ref` non indica nessuna riga o ne indica due, una riga che non può avere costi, o una
+    riga con un altro strumento. La fase **Analisi** ti avvisa con il numero della riga.
+
+    Ti avvisa anche quando una cella `fee` o `tax` non è un numero, e quando una riga `fee` o `tax` compila quelle
+    due colonne: lì non vengono lette.
+
+---
+
+## 💱 Cambio di valuta {: #currency-exchange }
+
+Un cambio di valuta sono due righe di tipo `FX_CONVERSION`: il denaro che esce e il denaro che arriva. Dai a
+entrambe lo stesso testo nella colonna `link`, quello che preferisci.
+
+```csv
+date,type,amount,currency,link,description
+2025-01-03,FX_CONVERSION,-1000.00,EUR,fx-1,Euros sold
+2025-01-03,FX_CONVERSION,1090.00,USD,fx-1,Dollars bought
+```
+
+Le due righe possono stare lontane nel file. Un `link` che indica una sola riga, o tre, non ne importa nessuna e lo dice
+nella fase **Analisi**, con le righe che ha trovato.
+
+??? info "Una commissione su un cambio di valuta"
+
+    Una commissione per il cambio è una riga `FEE` a sé, importata scollegata: un costo non può appartenere a una delle due
+    righe di una coppia. Un `parent_ref` che indica una di queste righe riceve lo stesso avviso di ogni costo che resta da solo.
+
+---
+
+## 🧩 Altre colonne {: #more-columns }
+
+Ognuna è facoltativa e solo il suo nome viene letto: non ci sono nomi alternativi.
+
+### 🏷️ Tag {: #tags }
+
+Scrivi i tag di una riga in `tags`, separati da `|` (va bene anche la virgola): `growth|us`. Vengono dopo i due che LibreFolio
+aggiunge sempre, `import` e `csv`, e li portano anche la commissione o l'imposta scritte nelle colonne `fee` e `tax` della riga.
+
+### 📈 Costo di carico {: #cost-basis }
+
+Per un `ADJUSTMENT` che aggiunge unità, o un `REWARD`, scrivi il costo di **una** unità in `cost_basis`: la domanda nel
+workspace bulk non compare. La sua valuta è `cost_basis_currency`, oppure la `currency` della riga quando è vuota.
+Un costo di `0` è un costo: un regalo ricevuto a 0.
+
+`cost_basis_mode` è vuoto o `manual` per tenere il costo che hai scritto. Con `auto` o `auto-detail` LibreFolio calcola
+il costo da sé quando salva. Qualsiasi altra parola lascia fuori la riga, e lo stesso fa un `cost_basis` che non è un numero.
+
+### 🔎 L'asset in tre colonne {: #asset-columns }
+
+`asset` indovina se il suo testo è un ISIN, un simbolo o un nome. Quando sai quale, dillo:
+`asset_isin`, `asset_symbol` e `asset_name` riempiono ciascuno il suo campo come scritto, così `VWCE.DE` resta un simbolo. Le righe con lo stesso
+ISIN, o altrimenti lo stesso simbolo, o altrimenti lo stesso nome, sono un solo asset.
+
+!!! example "Un file che usa le nuove colonne"
+
+    ```csv
+    date,type,quantity,amount,currency,asset_isin,asset_symbol,asset_name,tags,cost_basis,cost_basis_currency
+    2025-01-10,BUY,10,-1500.00,USD,US0378331005,AAPL,Apple Inc.,growth|us,,
+    2025-02-01,ADJUSTMENT,5,,EUR,,VWCE.DE,Vanguard FTSE All-World,gift,40.00,EUR
+    ```
+
+---
+
 ## 🔄 Convertire un report personalizzato
 
 Se i tuoi dati provengono da un altro strumento, un breve script può convertirli in un Generic CSV. La
@@ -116,18 +214,29 @@ distinguono maiuscole e minuscole, e gli spazi che li circondano vengono ignorat
 | **`currency`** | Facoltativa (valore predefinito: EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | Codice valuta ISO 4217. EUR si applica solo quando il file non ha una colonna valuta: se ce l'ha, compilala su ogni riga con un `amount`, altrimenti quella riga viene saltata. |
 | **`asset`** | Obbligatoria per BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN o una stringa di nome coerente per asset non quotati |
 | **`description`** | Facoltativa | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Note di testo libero |
+| **`fee`** | Facoltativa | — | Una commissione pagata per l'operazione della riga ([Commissioni e imposte](#fees-and-taxes)) |
+| **`tax`** | Facoltativa | — | Un'imposta pagata per l'operazione della riga |
+| **`ref`** | Facoltativa | — | Un nome che dai a un'operazione |
+| **`parent_ref`** | Facoltativa | — | Su una riga `fee` o `tax`: il `ref` della sua operazione |
+| **`link`** | Su `FX_CONVERSION` | — | Lo stesso testo sulle due righe di un [cambio di valuta](#currency-exchange) |
+| **`tags`** | Facoltativa | — | I [tag](#tags) della riga, separati da `\|` |
+| **`cost_basis`** | Facoltativa | — | Il costo di una unità di un `ADJUSTMENT` in entrata o di un `REWARD` ([Costo di carico](#cost-basis)) |
+| **`cost_basis_currency`** | Facoltativa | — | La sua valuta; la `currency` della riga quando è vuota |
+| **`cost_basis_mode`** | Facoltativa | — | `auto`, `auto-detail` o `manual` |
+| **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Facoltativa | — | Gli identificatori dell'asset, [letti come scritti](#asset-columns) |
 
 ### 🏷️ Valori `type` validi
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`
 
 Un `REWARD` è un premio ricevuto in unità di un asset (staking, airdrop): una `quantity` positiva, nessun `amount`. Viene
 letto anche come `reward`, `rewards`, `staking`, `staking reward`, `airdrop` o `premio`.
 
-!!! warning "Non supportati: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
+!!! warning "Non supportati: TRANSFER e CASH_TRANSFER"
 
-    Richiedono due righe collegate, cosa che un CSV non può esprimere: tali righe vengono saltate con un
-    avviso. Inseriscile a mano dalla pagina Transazioni, oppure usa l'importatore del tuo broker.
+    Ciascuno è una coppia di righe tra due broker, e un file è un solo broker: tali righe vengono lasciate fuori con un avviso.
+    Importa i due lati come righe singole, una in ciascun broker (`ADJUSTMENT`, oppure `WITHDRAWAL` e `DEPOSIT`), e collegali
+    poi con i suggerimenti del workspace bulk.
 
 ---
 

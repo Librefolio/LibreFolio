@@ -64,8 +64,8 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 ## 🔌 Extension Points {: #extension }
 
 - **A new field on a request.** Add it to `schemas/pac_allocator/request.py`, with a schema default if optional.
-  Validate it in `normalize.py`: register any new issue code in `issues.py` and `PlannerIssueCode`, or the 79-code
-  check fails. Carry it in the `Exact*` records of `models.py`, run `./dev.py api sync` for the generated codecs, and
+  Validate it in the module of `normalize/` that reads that part of the request: register any new issue code in `issues.py` and `PlannerIssueCode`, or the 79-code
+  check fails. Carry it in the `Exact*` records of `models/`, run `./dev.py api sync` for the generated codecs, and
   bump the contract deliberately (the fingerprint changes).
 - **A new economic rule.** Implement it once: the exact value in `evaluation/` (a general formula in `financial_math/`,
   a planner-only one in `numeric.py`), then the same rule as rows in `constraints/` or a term in `objectives.py`. The
@@ -78,7 +78,7 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
   The gates a sale must pass: the `invest_only` policy and its SELL-route validator in `RebalancerPlannerRequest`;
   `sell_context=None` in the normalizer's `build_scenario`; the `sell_quantum` decisions `disabled` in
   `evaluation/policy.py`; the SELL families outside `_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`; the empty
-  tax lists of `planner._solution_parts`.
+  tax lists of `planner_composition._solution_parts`.
 - **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
   `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
   round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.

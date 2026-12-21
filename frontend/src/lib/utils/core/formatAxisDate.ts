@@ -31,6 +31,7 @@
  */
 
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {utcMs} from '$lib/utils/dateOnly';
 
 /** A bare calendar day: no time, no zone, nothing to convert. */
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -76,6 +77,20 @@ export function parseDisplayDate(value: number | string): Date | null {
  */
 export function formatDay(value: string, locale: string = uiLocale()): string {
     return DATE_ONLY.test(value) ? formatAxisDate(locale, value, true) : value;
+}
+
+/**
+ * A calendar day, `YYYY-MM-DD`, in numbers, two digits for day and month, as the interface language orders them: `12/10/2026`
+ * in Italian, `10/12/2026` in American English (M-18). Read as a UTC midnight and written in UTC, so no zone moves it.
+ * Anything else, an impossible day included, comes back unchanged.
+ */
+export function formatNumericDay(value: string, locale: string = uiLocale()): string {
+    const parts = DATE_ONLY.exec(value);
+    if (!parts) return value;
+    const [, y, m, d] = parts.map(Number);
+    const date = new Date(utcMs(y, m - 1, d));
+    if (date.getUTCMonth() !== m - 1 || date.getUTCDate() !== d) return value;
+    return date.toLocaleDateString(locale || uiLocale(), {timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit'});
 }
 
 /**

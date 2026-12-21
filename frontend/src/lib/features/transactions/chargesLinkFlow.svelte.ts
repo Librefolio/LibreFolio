@@ -19,6 +19,7 @@
  *     nothing and `cancel()` does not close (FIX-2, as `chargesUnlinkFlow`).
  *   - `cancel()`: the panel closes, nothing is saved.
  */
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {fromStore} from 'svelte/store';
 import {Link2} from 'lucide-svelte';
 import {zodiosApi} from '$lib/api';
@@ -87,7 +88,7 @@ export function createChargesLinkFlow({selection, onLinked, issueContext}: Charg
         void types.current;
         return linkSelection(selection(), {roleOf: (type) => getTypeRule(type).chargeRole, canEdit: (brokerId) => canEditBroker(brokerId)});
     });
-    const hint = $derived(state.kind === 'disabled' ? t(`transactions.chargesLink.reason.${state.reason}`, state.reason, {type: t(`transactions.types.${state.params.type}`, state.params.type), ref: txRowRef(state.params.id, null, translate.current)}) : '');
+    const hint = $derived(state.kind === 'disabled' ? t(`transactions.chargesLink.reason.${state.reason}`, state.reason, {type: transactionTypeName(translate.current, state.params.type), ref: txRowRef(state.params.id, null, translate.current)}) : '');
     let panelOpen = $state(false);
     let linking = $state(false);
     let linked = $state<TXReadItem[]>([]);

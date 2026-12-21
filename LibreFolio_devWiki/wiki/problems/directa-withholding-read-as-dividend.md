@@ -59,4 +59,4 @@ missing tax until 1.4.
 |------|------|
 | Plugin (type map, `_link_charges`) | `backend/app/services/brim_providers/broker_directa/plugin.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_directa.py` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/plan-phase02FeeLinking.prompt.md` (P3) |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/plan-phase02FeeLinking.prompt.md` (P3) |

@@ -25,6 +25,7 @@ import {cleanup, render, screen, setupI18n, within} from '$test/component';
 import {_} from '$lib/i18n';
 import {HOVER_DELAY_MS, LONG_PRESS_MS, MOVE_TOLERANCE_PX} from '$lib/components/ui/button/pressable.svelte';
 import ExplainLabel from './ExplainLabel.svelte';
+import {loadKatex} from '$lib/utils/katexLoader.svelte';
 
 const TEXT = 'Device pixel ratio';
 const HELP = 'Physical pixels per CSS pixel on this screen.';
@@ -314,6 +315,8 @@ describe('ExplainLabel — the bubble’s first line', () => {
 });
 
 describe('ExplainLabel — maths', () => {
+    beforeAll(() => loadKatex()); // KaTeX comes with the first formula (FS-A2): here it has arrived
+
     it('a formula in the help is typeset, never shown raw', () => {
         mouseClick(mount({help: 'Ratio $\\frac{x}{z}$ per year', math: true}));
         expect(body()?.querySelector('.katex')).not.toBeNull();
@@ -322,6 +325,8 @@ describe('ExplainLabel — maths', () => {
 });
 
 describe('ExplainLabel — a formula’s description', () => {
+    beforeAll(() => loadKatex());
+
     it('a screen reader hears the formula as words, not its TeX source', () => {
         const button = mount({help: 'Ratio $\\frac{x}{z}$ per year', math: true});
         expect(button).toHaveAccessibleDescription(/^Ratio .* per year$/);

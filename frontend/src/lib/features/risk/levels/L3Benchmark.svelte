@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {_ as t} from '$lib/i18n';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
     import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
@@ -6,6 +7,12 @@
     import BenchmarkSelect from '../BenchmarkSelect.svelte';
     import RiskFreeRateField from '../RiskFreeRateField.svelte';
     import {riskFreeParameters} from '../riskFreeRate';
+    import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatRatio} from '../riskAnalysisHelpers';
+    import {buildActiveMeasures} from './levelHelpers';
+    import {formatPoints} from './shareFormat';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
 
     /**
      * The one benchmark L3 measures against, on every page at once.
@@ -63,6 +70,14 @@
      * exactly once per question, which is the number of times the question changed.
      */
     let askedFor = $state<string | null>(null);
+
+    /**
+     * CF-6b: how the portfolio did against the benchmark, under the picker — the difference over the period in points,
+     * the tracking error and the information ratio, both annualized, as the engine sent them; CF-6c draws them as the
+     * mockup's three boxes, with both period returns and the window. Only for a benchmark still in force: the effect
+     * below drops the comparison when it is not.
+     */
+    let measures = $derived(benchmarkState === 'set' ? buildActiveMeasures(controller.comparisonResult) : null);
     $effect(() => {
         controller.registerLauncher('comparison', run);
     });
@@ -149,7 +164,22 @@
         // click never asks for what D378 would then drop, and never twice.
         askedFor = null;
     }
+
+    /** A period return, signed, one decimal: «+29.2%». */
+    function signedPercent(fraction: number): string {
+        return formatPercent(fraction, {scale: 100, digits: 1});
+    }
 </script>
+
+{#snippet box(label: string, value: string, raw: number | null, testId: string, hint: string, tone: string)}
+    <div class="rounded-lg bg-lf-panel px-3 py-2" data-testid="{testId}-box">
+        <div class="text-xs text-lf-secondary">{label}</div>
+        <div class="mt-0.5 text-lg font-bold tabular-nums {tone}" data-testid={testId} data-value={raw ?? ''}>{value}</div>
+        {#if hint}
+            <div class="mt-0.5 text-xs leading-snug text-lf-muted" data-testid="{testId}-hint">{hint}</div>
+        {/if}
+    </div>
+{/snippet}
 
 <!-- `data-benchmark-id` is the choice in force, `data-benchmark-state` how far the picker got
      confirming it: republished from the picker, because the rest of this page and its tests
@@ -164,4 +194,43 @@
     </div>
     <!-- The rate sits beside the reference it is read with (81 U25): both set how the rows below are measured. -->
     <RiskFreeRateField class="" />
+    {#if measures}
+        <!-- CF-6c: the mockup's three boxes, under the picker (basis-full): a large figure, the sentence that reads it, and
+             the guide that defines all three; the caption gives the window the engine measured them on. `data-value` is
+             each figure as the engine sent it, for the tests: the text is formatted in the reader's language. -->
+        <div class="flex basis-full flex-col gap-2" data-testid="risk-l3-active">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {@render box(
+                    $t('risk.levels.l3.activeReturn'),
+                    formatPoints(measures.activeReturn),
+                    measures.activeReturn,
+                    'risk-l3-active-return',
+                    measures.primaryReturn !== null && measures.comparisonReturn !== null ? $t('risk.levels.l3.active.differenceHint', {values: {portfolio: signedPercent(measures.primaryReturn), benchmark: signedPercent(measures.comparisonReturn)}}) : '',
+                    measures.activeReturn === null ? SIGN_TEXT.headline.zero : signTone(measures.activeReturn, 'headline'),
+                )}
+                {@render box(
+                    $t('risk.levels.l3.trackingError'),
+                    formatPercent(measures.trackingError, {scale: 100, signed: false, digits: 1}),
+                    measures.trackingError,
+                    'risk-l3-tracking-error',
+                    measures.trackingError !== null ? $t('risk.levels.l3.active.trackingHint', {values: {spread: formatPercent(measures.trackingError, {scale: 100, signed: false, digits: 1, suffix: 'pp'})}}) : '',
+                    'text-lf-primary',
+                )}
+                {@render box(
+                    $t('risk.levels.l3.informationRatio'),
+                    formatRatio(measures.informationRatio),
+                    measures.informationRatio,
+                    'risk-l3-information-ratio',
+                    measures.informationRatio === null || measures.informationRatio === 0 ? '' : $t(measures.informationRatio > 0 ? 'risk.levels.l3.active.paid' : 'risk.levels.l3.active.notPaid'),
+                    'text-lf-primary',
+                )}
+            </div>
+            <p class="flex flex-wrap items-center gap-x-2 text-xs text-lf-muted">
+                {#if measures.periodStart && measures.periodEnd}
+                    <span data-testid="risk-l3-active-period" data-start={measures.periodStart} data-end={measures.periodEnd}>{$t('risk.levels.l3.active.caption', {values: {start: formatDay(measures.periodStart), end: formatDay(measures.periodEnd)}})}</span>
+                {/if}
+                <DocsLink path="financial-theory/technical-analysis/risk-metrics/beta-active-return/" label={$t('risk.levels.l3.activeDocs')} testId="risk-l3-active-docs" labelDisplay="responsive" />
+            </p>
+        </div>
+    {/if}
 </div>

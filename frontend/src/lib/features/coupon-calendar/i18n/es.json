@@ -1,0 +1,105 @@
+{
+  "couponCalendar": {
+    "next": "Próximo cupón",
+    "per100": "Por 100 de nominal",
+    "toBeFixed": "por fijar",
+    "nextPill": "próximo",
+    "days": {
+      "future": "{count, plural, one {dentro de # día} other {dentro de # días}}",
+      "past": "{count, plural, one {hace # día} other {hace # días}}",
+      "today": "hoy",
+      "thatDay": "ese día"
+    },
+    "meta": {
+      "interestStart": "Devengo",
+      "maturity": "Vencimiento",
+      "frequency": "Frecuencia",
+      "type": "Tipo",
+      "dayCount": "Cómputo de días"
+    },
+    "lanes": {
+      "plan": "Tipo",
+      "coupons": "Cupones"
+    },
+    "rate": "{rate} anual",
+    "columns": {
+      "days": "Días",
+      "period": "Periodo",
+      "per100": "Por 100",
+      "state": "Estado"
+    },
+    "parts": {
+      "coupon": "cupón",
+      "loyalty_bonus": "prima de fidelidad"
+    },
+    "state": {
+      "paid": "pagado",
+      "expected": "esperado",
+      "dateOnly": "solo la fecha"
+    },
+    "tick": {
+      "coupon": "Cupón del {date}",
+      "maturity": "Vencimiento, {date}",
+      "redemption": "Reembolso por 100",
+      "notKnown": "desconocido"
+    },
+    "legend": {
+      "maturity": "vencimiento",
+      "period": "el periodo de la página",
+      "click": "clic en una marca: resalta su fila"
+    },
+    "zeroCoupon": "Sin cupones: solo el reembolso al vencimiento, el {date}.",
+    "empty": "Ningún cupón desde el {date}.",
+    "mine": {
+      "title": "Calendario de cupones",
+      "form": {
+        "label": "Forma del calendario",
+        "months": "Por mes",
+        "bonds": "Por bono"
+      },
+      "refNote": "«Próximo», los días y los 12 meses se cuentan desde el {date}. El estado es el que se conoce hoy: los cupones ya cobrados aparecen como cobrados.",
+      "collected": "Cobrado en el periodo",
+      "notRecordedCount": "{count, plural, one {# no registrado} other {# no registrados}}",
+      "next12": "Esperados en los próximos 12 meses, bruto",
+      "alreadyCollected": "ya cobrados:",
+      "toBeFixedCount": "{count, plural, one {# cupón aún por fijar} other {# cupones aún por fijar}}",
+      "tableTitle": "Cupones del {date} al vencimiento",
+      "columns": {
+        "bond": "Bono",
+        "nominal": "Tu nominal",
+        "expected": "Esperado, bruto"
+      },
+      "net": "neto",
+      "state": {
+        "collected": "cobrado",
+        "notRecorded": "no registrado",
+        "expected": "esperado",
+        "dateOnly": "solo la fecha"
+      },
+      "legend": {
+        "collected": "cobrado",
+        "expected": "esperado",
+        "unknown": "un cupón aún por fijar",
+        "held": "mientras la tienes",
+        "clickMonth": "clic en un mes: se resaltan sus filas",
+        "clickTick": "clic en una marca: se resalta su fila"
+      },
+      "tip": {
+        "collected": "Cobrado",
+        "expected": "Esperado",
+        "toBeFixed": "Por fijar",
+        "otherCurrencies": "De otras divisas: {collected} cobrado, {expected} esperado",
+        "heldFrom": "Tuya desde el {from}",
+        "heldSpan": "Tuya del {from} al {to}",
+        "nominal": "Nominal",
+        "notHeld": "ese día no era tuya"
+      },
+      "without": "sin calendario; faltan: {missing}",
+      "amountsMissing": "tus importes no se pueden calcular; faltan: {missing}",
+      "nominalVoice": "la cantidad en nominal",
+      "profileLink": "Abrir el perfil",
+      "unmatched": "{count, plural, one {# cobro de intereses no encontró su cupón} other {# cobros de intereses no encontraron su cupón}}",
+      "fxMissing": "Faltan los tipos de cambio {pairs}: los cupones que los necesitan quedan fuera de los totales."
+    }
+  }
+}

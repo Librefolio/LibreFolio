@@ -559,6 +559,16 @@ def api_assets_profile(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Assets profile tests", verbose=verbose)
 
 
+def api_assets_coupons(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the coupon calendar of a list of assets through the route (PF-C2)."""
+    print_section("Assets Coupons (PF-C2) API Tests")
+    print_info("Testing POST /assets/coupons/query")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_assets_coupons.py", test_names)
+    return run_command(cmd, "Assets coupons tests", verbose=verbose)
+
+
 def api_assets_validate(verbose: bool = False, test_names: list = None) -> bool:
     """Run POST /assets/validate (dry run of the asset PATCH) tests."""
     print_section("Assets Validate (lane 65 B4) API Tests")
@@ -640,6 +650,16 @@ def api_event_reconciliation(verbose: bool = False, test_names: list = None) -> 
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_event_reconciliation_api.py", test_names)
     return run_command(cmd, "Event reconciliation tests", verbose=verbose)
+
+
+def api_event_value_basis(verbose: bool = False, test_names: list = None) -> bool:
+    """Run POST /transactions/event-value-basis tests (PF-E1)."""
+    print_section("Event Value Basis (PF-E1) API Tests")
+    print_info("Testing POST /transactions/event-value-basis and the held_quantity/quote_base_quantity of the reconciliation rows")
+    print_info("Note: Server will be automatically started and stopped by test")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_event_value_basis_api.py", test_names)
+    return run_command(cmd, "Event value basis tests", verbose=verbose)
 
 
 def api_backup_export_extras(verbose: bool = False, test_names: list = None) -> bool:
@@ -1624,6 +1644,13 @@ Tests for REST API endpoints (server auto-started):
         name="Assets Profile",
         desc="Project 68 D1: GET /assets/profile/catalogue (every catalogue voice once, in order, every field); POST /assets/profile/query (steps date/through/value/source/update_id in a range, start min, one day; keys restricts, absent is every voice with rows; results in request order, a missing asset answers no voice; as_of aware UTC; unknown voice in keys or changes.key 422 PROFILE_VOICE_UNKNOWN; over MAX_BULK_ITEMS 422 bulk_too_many_items; changes: the panel keeps of a volatile voice the user row and the first source row after it, one voice lists every row, newest first with previous/has_previous, never filtered by the range); DELETE /assets/profile (forget the last row, the previous value holds; a row of another asset 404 PROFILE_UPDATES_NOT_FOUND, a row created after as_of 409 PROFILE_UPDATES_NEWER, all or nothing over the request, as_of required); rows seeded on the lane DB for the test's own assets, no enricher bound",
     )
+    add_test(
+        api,
+        "assets-coupons",
+        api_assets_coupons,
+        name="Assets Coupons",
+        desc="PF-C2: POST /assets/coupons/query (one call answers a calendar, the voices missing and Asset not found, in request order; reference is the last day of date_range (end, or start) else today, next_payment and days_from_reference counted from it, is_past judged on today; Decimals of the occurrences are JSON strings; empty asset_ids and over MAX_BULK_ITEMS 422); rows seeded on the lane DB for the test's own assets, no enricher bound",
+    )
     add_test(api, "assets-validate", api_assets_validate, name="Assets Validate", desc="POST /assets/validate dry run of the all-or-nothing asset PATCH: never writes, a currency change keeps prices and events, same issues and warnings as PATCH")
     add_test(api, "ohlc-sentinel", api_ohlc_sentinel, name="OHLC Sentinel", desc="F.4 merge on POST /assets/prices (N92): null or absent keeps the stored value, 'clear' empties it, a number writes it; -1, any other text and a close not above 0 refused with 422, nothing written")
     add_test(api, "current-price-persistence", api_current_price_persistence, name="Current Price Persistence", desc="/current endpoint OHLC upsert")
@@ -1644,6 +1671,13 @@ Tests for REST API endpoints (server auto-started):
         api_event_reconciliation,
         name="Event Reconciliation",
         desc="N68: GET /transactions/event-reconciliation lists the caller's unlinked DIVIDEND/INTEREST/ADJUSTMENT on brokers where it is EDITOR+ with same-day candidates (unique/none/several), filters, newest first, read-only; link via commit updates",
+    )
+    add_test(
+        api,
+        "event-value-basis",
+        api_event_value_basis,
+        name="Event Value Basis",
+        desc="PF-E1: POST /transactions/event-value-basis and the reconciliation rows give the quantity held at the broker at the start of the day (PF-D50) and the quote base; only brokers the caller can view",
     )
     add_test(api, "backup-export-extras", api_backup_export_extras, name="Backup Export Extras", desc="Events + FX rates export")
     add_test(api, "uploads-serve-file", api_uploads_serve_file, name="Uploads Serve File", desc="Preview, download, MIME")
@@ -1779,7 +1813,7 @@ Tests for REST API endpoints (server auto-started):
         "panel-metrics",
         api_panel_metrics,
         name="Hosting Panel Metrics API",
-        desc="CL-M1 (security): GET /panel/metrics with the ticket-only scope metrics: 404 without LIBREFOLIO_PANEL_PUBLIC_KEYS (no line, no count), 401 panel_metrics_unauthorized to no credential, any static token, garbage, a tampered signature, another scheme or a ticket in the query (counted), panel_ticket_wrong_scope for another scope's ticket and for the metrics ticket at every other panel route (not counted, the jti kept), replay, expired / not yet valid / wrong audience / too long-lived, 429 from the limiter shared with the other scopes even to a valid ticket, 503 panel_metrics_unavailable; 200 with the 15 keys and the figures of an instance the test made, no name, email, path or ticket in it; the one Hosting panel request line without the ticket; not user activity; each failing measure a null in a 200; allowed on a blocked instance, while awaiting the restore and with an interrupted restore, the refusals of every day there, never a 423",
+        desc="CL-M1 (security): GET /panel/metrics with the ticket-only scope metrics: 404 without LIBREFOLIO_PANEL_PUBLIC_KEYS (no line, no count), 401 panel_metrics_unauthorized to no credential, any static token, garbage, a tampered signature, another scheme or a ticket in the query (counted), panel_ticket_wrong_scope for another scope's ticket and for the metrics ticket at every other panel route (not counted, the jti kept), replay, expired / not yet valid / wrong audience / too long-lived, 429 from the limiter shared with the other scopes even to a valid ticket, 503 panel_metrics_unavailable; 200 with the 17 keys (backups_mb and data_bytes among them) and the figures of an instance the test made, no name, email, path or ticket in it; the one Hosting panel request line without the ticket; not user activity; each failing measure a null in a 200; allowed on a blocked instance, while awaiting the restore and with an interrupted restore, the refusals of every day there, never a 423",
         # PURE: the app of main.py in this process (ASGI) from a public peer, the panel's keys and tickets of test_panel_restore_api.py, the data directory under tmp_path, an in-memory database the test owns, disk_usage stood in for, the limiter and the activity record the test's own: no lane server, DB or network is reached.
         isolation="pure",
     )

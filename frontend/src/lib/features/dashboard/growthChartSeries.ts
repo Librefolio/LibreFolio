@@ -5,12 +5,13 @@
  * as a context object built at call time, so a series reads exactly what the component read when it built it.
  */
 import type * as echarts from 'echarts';
-import {buildOhlcQuad} from '$lib/components/charts/candlestickChartHelpers';
+import {buildOhlcQuad, ECHARTS_EMPTY_VALUE} from '$lib/components/charts/candlestickChartHelpers';
 import {applyLineShape, type LineShape} from '$lib/components/charts/lineShape';
 import {withHexAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, chartNeutrals, GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {growthBrokerColor} from '$lib/theme/chartPalettes';
+import type {Translate} from './growthChartTooltip';
 import type {AggregatedResolutionData, AggregationInputs, CandleSeriesPoint, PctSeriesKey, SeriesPoint} from './growthChartData';
 
 // coreMode = value|return|pnl (plan §5.1); kept as the existing 'eur'/'pct'/'pnl'
@@ -52,6 +53,53 @@ export interface PctSeriesSpec {
     colorKey: 'nav' | 'invested' | 'pctCash';
 }
 
+/** The Abs view's names, in the interface language. */
+export function growthEurLabels(t: Translate): EurLabels {
+    return {
+        bookAssetLike: t('dashboard.assetsAtCost'),
+        bookAssetLikeTooltip: t('dashboard.assetsAtCostTooltip'),
+        cashContributed: t('dashboard.cashFromContributedCapital'),
+        cashGenerated: t('dashboard.cashFromGeneratedReturns'),
+        nav: t('dashboard.navValue'),
+        capitalBaseline: t('dashboard.capitalBaseline'),
+        capitalBaselineTooltip: t('dashboard.capitalBaselineTooltip'),
+    };
+}
+
+/** The P&L view's names, in the interface language (G1a). */
+export function growthPnlLabels(t: Translate): PnlLabels {
+    return {
+        total: t('dashboard.totalPnl'),
+        // G1c: reuse the existing transaction-type labels (dynamic-prefix protected,
+        // but a plain static reference to an existing key is safe) — no new i18n key.
+        dividend: t('transactions.types.DIVIDEND'),
+        interest: t('transactions.types.INTEREST'),
+        reward: t('transactions.types.REWARD'),
+        // Batch 2: reuse existing keys — the dashboard KPI's own "Fees & taxes" grouping
+        // and the DEPOSIT transaction-type label — no new i18n key for either.
+        costs: t('dashboard.feesAndTaxes'),
+        deposit: t('transactions.types.DEPOSIT'),
+        acqNewCapital: t('dashboard.pnlAcqNewCapital'),
+        acqReinvested: t('dashboard.pnlAcqReinvested'),
+        // R11: the purchase value, the KPI card's own key, names both acquisition zones;
+        // the two labels above stay for the tooltip rows of its halves.
+        bookValue: t('dashboard.bookValue'),
+    };
+}
+
+/**
+ * The % view's series, named in the interface language, without those that hold no value (e.g. the MWRR when marked
+ * unreliable). The values are the inputs' own: the aggregation memo reads only those.
+ */
+export function growthPctSeries(t: Translate, values: AggregationInputs['pctValuesRaw']): PctSeriesSpec[] {
+    const series: PctSeriesSpec[] = [
+        {key: 'mwrrCum', name: t('dashboard.mwrrCum'), values: values.mwrrCum, lineStyle: 'solid', colorKey: 'nav'},
+        {key: 'twrr', name: t('dashboard.twrr'), values: values.twrr, lineStyle: 'dashed', colorKey: 'invested'},
+        {key: 'roi', name: t('dashboard.roi'), values: values.roi, lineStyle: 'dotted', colorKey: 'pctCash'},
+    ];
+    return series.filter((entry) => entry.values.some((value) => value != null));
+}
+
 /** The view a series is built for, read by the component when it builds it. */
 export interface GrowthSeriesContext {
     viewMode: GrowthMode;
@@ -76,11 +124,8 @@ export interface GrowthSeriesData {
     data: SeriesPoint[];
 }
 
-/** ECharts' empty-value sentinel. MUST be used instead of `null` for a gap in a
- *  candlestick series on a category axis — a `null` item crashes
- *  `whiskerBoxCommon.getInitialData` during SeriesModel.init (see
- *  `toCandlestickPoint`). */
-export const ECHARTS_EMPTY_VALUE = '-';
+/** ECharts' empty-value sentinel, defined with the candle helpers it serves (`candlestickChartHelpers`). */
+export {ECHARTS_EMPTY_VALUE};
 /** Name of the non-data decoration series behind the P&L Line submode's dashed
  *  reference line. Declared once and referenced everywhere (series construction
  *  AND the legend exclusion in applyFullOption) so the sentinel never becomes a
@@ -148,7 +193,7 @@ export function brokerColor(index: number, isDark: boolean): string {
  *  occupy its slot — which is exactly why it can't just be omitted. */
 export function toCandlestickPoint(point: CandleSeriesPoint): number[] | string {
     if (point.open == null || point.close == null || point.low == null || point.high == null) return ECHARTS_EMPTY_VALUE;
-    return buildOhlcQuad(point.open, point.close, point.low, point.high, false, 1);
+    return buildOhlcQuad(point.open, point.close, point.low, point.high, false, 1) ?? ECHARTS_EMPTY_VALUE;
 }
 
 /** Clip a point's value to null when it doesn't match `keepPositive` — used to

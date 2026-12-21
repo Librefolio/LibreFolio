@@ -106,5 +106,5 @@ uniformi. Il PAC è un sotto-problema del Ribilanciatore, che è un sotto-proble
 | Overshoots and top-ups | `backend/app/services/pac_allocator/evaluation/evaluator.py` |
 | Issue `allocation.cash_limit_exceeded_by_rounding` | `backend/app/services/pac_allocator/issues.py` |
 | Tests | `backend/test_scripts/test_services/test_pac_planner_cents_outside.py`, `backend/test_scripts/test_services/test_pac_planner_planner.py` |
-| Specification §16.6, §16.7, §16.16 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
-| SLIP plan, «Decisione del developer sulla riserva» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
+| Specification §16.6, §16.7, §16.16 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/specifica-REB.md` |
+| SLIP plan, «Decisione del developer sulla riserva» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` |

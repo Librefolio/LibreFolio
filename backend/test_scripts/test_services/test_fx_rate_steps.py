@@ -17,9 +17,9 @@ The contract (MF, the owner of the consumers), pinned here:
 - (n1) the arithmetic of ``convert_bulk``: ``Decimal("1") * rate`` when ``source`` is the stored base, ``Decimal("1") /
   rate`` otherwise, in the same decimal context. The rates have long inverses (1 / 1.0837 =
   0.9227646027498385161945187783), so another context, another rounding or a normalised value shows in ``as_tuple()``;
-- (n2) the rows of ``convert_bulk``: X-R38's usable filter, 1E-10 <= rate < 1E+14 (``usable_fx_rate_bounds()``), in the
-  anchor and in the window — 0, 1E-11, -1.5, inf, 1E+14 and 1E+19 planted as the would-be anchor, on the first day,
-  inside and on the last day are skipped like a missing date, 1E-10 and 99999999999999 are read —, and its chunks of
+- (n2) the rows of ``convert_bulk``: X-R38's usable filter, 1E-100 <= rate < 1E+14 (``usable_fx_rate_bounds()``; 1E-10 before DF-8), in the
+  anchor and in the window — 0, 1E-101, -1.5, inf, 1E+14 and 1E+19 planted as the would-be anchor, on the first day,
+  inside and on the last day are skipped like a missing date, 1E-100, 1E-10 and 99999999999999 are read —, and its chunks of
   500 pairs per query (``FX_PAIRS_PER_QUERY``), counted on the engine at 501 and 1 035 distinct stored pairs;
 - (n3) ``rate_days`` are the dates of the rows used; a window's first step falls on its first day, with the anchor's
   row; before the first usable row, None;
@@ -63,7 +63,7 @@ Reference: backend/app/services/fx/conversion.py (convert_bulk, FX_PAIRS_PER_QUE
 unit_rate_steps), backend/app/db/precision.py (usable_fx_rate_bounds), backend/app/utils/sql_chunks.py
 (OR_TERMS_PER_QUERY), backend/test_scripts/test_services/test_bulk_reads_chunked.py (convert_bulk's X-R38 guards),
 backend/test_scripts/test_services/test_fx_pairs_per_query.py (convert_bulk's chunks),
-LibreFolio_developer_journal/librefolio/Release_2/Phase_1/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md («P3, la funzione
+LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/03_pluginsAssets/plan-phase01PluginsAssets.prompt.md («P3, la funzione
 «a gradini» — analisi»).
 """
 
@@ -339,11 +339,11 @@ async def test_steps_answer_as_convert_bulk_on_every_day_of_the_windows(session,
 # 2. THE ROWS OF convert_bulk: X-R38's USABLE FILTER, IN THE ANCHOR AND IN THE WINDOW
 # =============================================================================
 
-#: Rates outside X-R38's ``usable_fx_rate_bounds()`` (1E-10 <= rate < 1E+14), as SQLite binds them: what an older
+#: Rates outside X-R38's ``usable_fx_rate_bounds()`` (1E-100 <= rate < 1E+14 since DF-8), as SQLite binds them: what an older
 #: release, or another tool, could leave in ``fx_rates``.
 UNUSABLE = [
     pytest.param(0.0, id="0"),  # a manual 1E-11, truncated to the column's 10 decimals
-    pytest.param(1e-11, id="1E-11"),  # a REAL another tool wrote
+    pytest.param(1e-101, id="1E-101"),  # a REAL another tool wrote, closer to zero than the API carries
     pytest.param(-1.5, id="negative-1.5"),
     pytest.param(float("inf"), id="inf"),  # 1E+400, written as an SQLite REAL
     pytest.param(1e14, id="first-refused-1E+14"),
@@ -351,7 +351,8 @@ UNUSABLE = [
 ]
 #: The two bounds a read still uses.
 USABLE_BOUNDS = [
-    pytest.param(1e-10, id="smallest-1E-10"),
+    pytest.param(1e-100, id="smallest-1E-100"),
+    pytest.param(1e-10, id="1E-10"),
     pytest.param(99999999999999.0, id="largest-99999999999999"),
 ]
 

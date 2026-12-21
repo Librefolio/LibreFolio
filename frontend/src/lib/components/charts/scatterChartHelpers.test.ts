@@ -99,21 +99,23 @@ describe('scatterChartHelpers', () => {
     });
 
     describe('the capital market line', () => {
-        it('runs from the risk-free rate through the portfolio', () => {
-            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1})], 0.02);
+        // Invented so that the slope is not the one the dot would give: (0.10 − 0.02) / 0.20 is 0.4, the backend says 0.25.
+        const PUBLISHED = {riskFreeRate: 0.02, slope: 0.25};
+
+        it('draws the slope published for the dot it runs through, from the rate of the same answer', () => {
+            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED})]);
 
             expect(line).not.toBeNull();
             expect(line![0]).toEqual([0, 0.02]);
-            // slope = (0.10 - 0.02) / 0.20 = 0.4, so at x = 0.20 the line is back on the portfolio.
             expect(line![1][0]).toBeCloseTo(0.2, 10);
-            expect(line![1][1]).toBeCloseTo(0.1, 10);
+            expect(line![1][1]).toBeCloseTo(0.02 + 0.25 * 0.2, 10);
         });
 
         it('extends to the widest volatility on the plot rather than stopping at the portfolio', () => {
-            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1}), point({id: 'wild', role: 'asset', volatility: 0.5, annualReturn: 0.3})], 0.02);
+            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED}), point({id: 'wild', role: 'asset', volatility: 0.5, annualReturn: 0.3})]);
 
             expect(line![1][0]).toBeCloseTo(0.5, 10);
-            expect(line![1][1]).toBeCloseTo(0.02 + 0.4 * 0.5, 10);
+            expect(line![1][1]).toBeCloseTo(0.02 + 0.25 * 0.5, 10);
         });
 
         /**
@@ -121,22 +123,28 @@ describe('scatterChartHelpers', () => {
          * (developer's review of 06/10/2026, on Asset Global's lab: «non compare la retta tra 0 e
          * benchmark»): "better paid than the market" needs no aggregate to be true.
          */
-        it('runs from the risk-free rate through the benchmark on a plot with no portfolio point', () => {
-            const line = capitalMarketLine([point({id: 'a', role: 'asset', volatility: 0.1, annualReturn: 0.05}), point({id: 'b', role: 'benchmark', volatility: 0.2, annualReturn: 0.1})], 0.02);
+        it('runs through the benchmark on a plot with no portfolio point', () => {
+            const line = capitalMarketLine([point({id: 'a', role: 'asset', volatility: 0.1, annualReturn: 0.05}), point({id: 'b', role: 'benchmark', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED})]);
 
             expect(line, 'a plot of assets and a benchmark draws no line').not.toBeNull();
             expect(line![0]).toEqual([0, 0.02]);
-            // slope = (0.10 - 0.02) / 0.20 = 0.4; the benchmark is the widest dot, so the line ends on it.
-            expect(line![1][0]).toBeCloseTo(0.2, 10);
-            expect(line![1][1]).toBeCloseTo(0.1, 10);
+            expect(line![1][1]).toBeCloseTo(0.07, 10);
         });
 
-        it('is absent when the portfolio has no volatility, because the slope is undefined', () => {
-            expect(capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0})], 0.02)).toBeNull();
+        it('takes the benchmark’s own rate and slope, not the portfolio’s', () => {
+            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED}), point({id: 'b', role: 'benchmark', volatility: 0.2, annualReturn: 0.08, line: {riskFreeRate: 0.03, slope: 0.5}})]);
+
+            expect(line![0]).toEqual([0, 0.03]);
+            expect(line![1][1]).toBeCloseTo(0.13, 10);
+        });
+
+        // The backend publishes no slope at zero volatility; a dot without one gives no line, and the chart invents none.
+        it('is absent when the only dot that could carry it has no published slope', () => {
+            expect(capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1})])).toBeNull();
         });
 
         it('ignores a non-finite point when choosing how far to extend', () => {
-            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1}), point({id: 'broken', role: 'asset', volatility: Number.NaN})], 0);
+            const line = capitalMarketLine([point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED}), point({id: 'broken', role: 'asset', volatility: Number.NaN})]);
 
             expect(Number.isFinite(line![1][0])).toBe(true);
             expect(line![1][0]).toBeCloseTo(0.2, 10);
@@ -149,7 +157,7 @@ describe('scatterChartHelpers', () => {
         });
 
         it('is drawn beneath the points and takes no pointer events', () => {
-            const {option} = buildScatterOption({points: [point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1})], labels: LABELS});
+            const {option} = buildScatterOption({points: [point({id: 'me', role: 'portfolio', volatility: 0.2, annualReturn: 0.1, line: PUBLISHED})], labels: LABELS});
             const cml = option.series.find((s: {id: string}) => s.id === 'capital-market-line');
 
             expect(cml.silent).toBe(true);
@@ -158,29 +166,35 @@ describe('scatterChartHelpers', () => {
 
         /**
          * The dot the line runs through (`capitalMarketLineAnchor`): the benchmark wherever one is placed,
-         * the portfolio only as the fallback, and nothing when neither has a volatility to give it a slope.
+         * the portfolio only as the fallback, and nothing when neither has a published slope.
          */
         describe('the dot it runs through', () => {
             it('is the benchmark on a plot with no portfolio point — a set of assets', () => {
-                expect(capitalMarketLineAnchor([point({id: 'asset-1', role: 'asset'}), point({id: 'benchmark', role: 'benchmark', volatility: 0.18, annualReturn: 0.07})])).toBe('benchmark');
+                expect(capitalMarketLineAnchor([point({id: 'asset-1', role: 'asset'}), point({id: 'benchmark', role: 'benchmark', volatility: 0.18, annualReturn: 0.07, line: PUBLISHED})])).toBe('benchmark');
             });
 
             it('falls back to the portfolio when no benchmark is placed', () => {
-                expect(capitalMarketLineAnchor([point({id: 'portfolio', role: 'portfolio', volatility: 0.15, annualReturn: 0.08}), point({id: 'asset-1', role: 'asset'})])).toBe('portfolio');
+                expect(capitalMarketLineAnchor([point({id: 'portfolio', role: 'portfolio', volatility: 0.15, annualReturn: 0.08, line: PUBLISHED}), point({id: 'asset-1', role: 'asset'})])).toBe('portfolio');
+            });
+
+            it('falls back to the portfolio when the benchmark has no published slope', () => {
+                const plot = [point({id: 'me', role: 'portfolio', volatility: 0.15, annualReturn: 0.08, line: PUBLISHED}), point({id: 'benchmark', role: 'benchmark', volatility: 0, annualReturn: 0.03})];
+
+                expect(capitalMarketLineAnchor(plot)).toBe('portfolio');
             });
 
             it('is nothing on a plot with neither a benchmark nor a portfolio', () => {
                 const plot = [point({id: 'asset-1', role: 'asset', volatility: 0.2}), point({id: 'asset-2', role: 'asset', volatility: 0.3})];
 
                 expect(capitalMarketLineAnchor(plot)).toBeNull();
-                expect(capitalMarketLine(plot, 0.02)).toBeNull();
+                expect(capitalMarketLine(plot)).toBeNull();
             });
 
-            it('is nothing when the benchmark has no volatility and no portfolio stands in for it', () => {
+            it('is nothing when the benchmark has no published slope and no portfolio stands in for it', () => {
                 const plot = [point({id: 'asset-1', role: 'asset', volatility: 0.2}), point({id: 'benchmark', role: 'benchmark', volatility: 0, annualReturn: 0.03})];
 
-                expect(capitalMarketLineAnchor(plot), 'at zero volatility the slope is undefined: no vertical line').toBeNull();
-                expect(capitalMarketLine(plot, 0.02)).toBeNull();
+                expect(capitalMarketLineAnchor(plot), 'at zero volatility the backend publishes no slope: no line').toBeNull();
+                expect(capitalMarketLine(plot)).toBeNull();
             });
         });
     });
@@ -294,13 +308,12 @@ describe('scatterChartHelpers — the selected point', () => {
      */
     const INPUT: ScatterOptionInput = {
         labels: LABELS,
-        riskFreeRate: 0.02,
         points: [
-            point({id: 'portfolio', role: 'portfolio', name: 'My portfolio', volatility: 0.15, annualReturn: 0.08, weight: 1}),
+            point({id: 'portfolio', role: 'portfolio', name: 'My portfolio', volatility: 0.15, annualReturn: 0.08, weight: 1, line: {riskFreeRate: 0.02, slope: 0.4}}),
             point({id: 'asset-1', role: 'asset', name: 'Twin Fund', volatility: 0.12, annualReturn: 0.05, weight: 0.25}),
             point({id: 'asset-2', role: 'asset', name: 'Twin Fund', volatility: 0.3, annualReturn: 0.12, weight: 0.64}),
             point({id: 'asset-3', role: 'asset', name: 'Lone Stock', volatility: 0.22, annualReturn: -0.02}),
-            point({id: 'benchmark', role: 'benchmark', name: 'World Index', volatility: 0.18, annualReturn: 0.07}),
+            point({id: 'benchmark', role: 'benchmark', name: 'World Index', volatility: 0.18, annualReturn: 0.07, line: {riskFreeRate: 0.02, slope: 0.3}}),
             point({id: 'broken', role: 'asset', name: 'No History', volatility: Number.NaN, weight: 0.1}),
         ],
     };

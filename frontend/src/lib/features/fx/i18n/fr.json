@@ -88,8 +88,10 @@
     "loadFailed": "Impossible de charger les paires FX",
     "docsHelp": {
       "list": "Les paires de devises avec lesquelles LibreFolio convertit : leur dernier taux, la banque centrale qui le publie et le chemin utilisé quand aucune paire directe n'existe.",
-      "detail": "Une paire dans le temps : son graphique, les signaux que vous ajoutez, ses mesures et les taux que vous pouvez corriger à la main."
-    }
+      "detail": "Une paire dans le temps : son graphique, les signaux que vous ajoutez, ses mesures et les taux que vous pouvez corriger à la main.",
+      "measures": "Choisissez deux jours sur le graphique et lisez de combien le taux, et les lignes tracées avec lui, ont changé entre les deux."
+    },
+    "rateDirection": "Sens"
   },
   "fxDetail": {
     "editRates": "Modifier les taux",
@@ -108,7 +110,6 @@
     "invalidRates": "{n, plural, one {# ligne a un taux invalide} other {# lignes ont un taux invalide}} : un taux doit être strictement supérieur à zéro (0 n’est pas autorisé).",
     "savedSummary": "Taux FX : {details}",
     "savedCount": "{n, plural, one {# enregistré} other {# enregistrés}}",
-    "deletedCount": "{n, plural, one {# supprimé} other {# supprimés}}",
     "skippedCount": "{n, plural, one {# ignoré (invalide)} other {# ignorés (invalides)}}",
     "saveFailed": "Échec de l’enregistrement des taux FX : {error}",
     "refusedCount": "{n, plural, one {# refusé} other {# refusés}}"

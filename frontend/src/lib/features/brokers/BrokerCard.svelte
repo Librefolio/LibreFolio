@@ -2,7 +2,6 @@
     /**
      * BrokerCard - Display a broker with cash balances and quick actions
      */
-    import {createEventDispatcher} from 'svelte';
     import {_} from '$lib/i18n';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -12,7 +11,8 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
+    import {safeDecimal} from '$lib/types/common';
 
     type BrokerBreakdownCard = {
         broker_id: number;
@@ -22,53 +22,51 @@
         cash_balances?: Array<{code: string; amount: number | string}>;
     };
 
-    type _DispatchEvents = {
-        edit: {id: number};
-        delete: {id: number; name: string};
-        share: {id: number};
-    };
-    const dispatch = createEventDispatcher();
+    interface Props {
+        broker: {
+            id: number;
+            name: string;
+            description?: string | null;
+            portal_url?: string | null;
+            icon_url?: string | null;
+            default_import_plugin?: string | null;
+            allow_cash_overdraft: boolean;
+            allow_asset_shorting: boolean;
+            is_active?: boolean;
+            user_role?: string | null;
+            user_share_percentage?: number | string | null;
+        };
+        summary?: BrokerBreakdownCard | null;
+        assetCount?: number;
+        targetCurrency?: string;
+        onedit?: (data: {id: number}) => void;
+        ondelete?: (data: {id: number; name: string}) => void;
+        onshare?: (data: {id: number}) => void;
+    }
 
-    // Props
-    export let broker: {
-        id: number;
-        name: string;
-        description?: string | null;
-        portal_url?: string | null;
-        icon_url?: string | null;
-        default_import_plugin?: string | null;
-        allow_cash_overdraft: boolean;
-        allow_asset_shorting: boolean;
-        is_active?: boolean;
-        user_role?: string | null;
-        user_share_percentage?: number | string | null;
-    };
-    export let summary: BrokerBreakdownCard | null = null;
-    export let assetCount = 0;
-    export let targetCurrency = 'EUR';
+    let {broker, summary = null, assetCount = 0, targetCurrency = 'EUR', onedit, ondelete, onshare}: Props = $props();
 
+    /** An amount the report sends as a decimal string; an unreadable one counts as zero. */
     function toNumber(value: number | string | null | undefined): number {
-        if (typeof value === 'number') return value;
-        if (typeof value === 'string') return Number(value);
-        return 0;
+        return safeDecimal(value) ?? 0;
     }
 
     function handleEdit(event: MouseEvent) {
         event.preventDefault();
         event.stopPropagation();
-        dispatch('edit', {id: broker.id});
+        onedit?.({id: broker.id});
     }
 
     function handleDelete(event: MouseEvent) {
         event.preventDefault();
         event.stopPropagation();
-        dispatch('delete', {id: broker.id, name: broker.name});
+        ondelete?.({id: broker.id, name: broker.name});
     }
 
     function handleShare(event: MouseEvent) {
         event.preventDefault();
         event.stopPropagation();
-        dispatch('share', {id: broker.id});
+        onshare?.({id: broker.id});
     }
 
     function handleOpenPortal(event: MouseEvent) {
@@ -143,7 +141,7 @@
             </div>
             <div class="flex items-center justify-between gap-3">
                 <span class="text-lf-muted">{$_('brokers.gainLoss')}</span>
-                <span class="font-medium {summary && toNumber(summary.gain_loss.amount) < 0 ? SIGN_TEXT.brokerCard.loss : SIGN_TEXT.brokerCard.gain}">
+                <span class="font-medium {signTone(summary ? toNumber(summary.gain_loss.amount) : 0, 'brokerCard')}">
                     {#if summary}
                         <CurrencyAmount amount={toNumber(summary.gain_loss.amount)} code={targetCurrency} options={{showSign: true}} />
                         <span class="ml-1 text-xs">({formatPercent(toNumber(summary.gain_loss_percent), {scale: 100, signed: false, locale: $uiLocaleStore})})</span>

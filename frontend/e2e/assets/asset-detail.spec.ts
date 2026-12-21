@@ -88,9 +88,11 @@ async function mockDetailAssetWithGlobalTransactions(page: Page, assetId: number
         asset_type: 'STOCK',
         active: true,
         provider_code: null,
-        tx_count: txCount,
-        // Deliberately zero: the displayed total is global and is not a promise
-        // that this user can see any of the transactions behind it.
+        // The total of everyone is larger than what the user sees: the badge reads the visible one (Seg.2).
+        tx_count: txCount + 5,
+        tx_count_visible: txCount,
+        // Deliberately zero: the user owns no broker; the visible count comes from the brokers
+        // the user has access to, which the owned count does not tell.
         tx_count_own: 0,
     };
     await page.route('**/api/v1/assets/query*', async (route) => {
@@ -196,17 +198,17 @@ test.describe('Asset Detail Page', () => {
         await expectAssetDetailChartCanvas(page);
     });
 
-    test('global transaction count renders a clean filtered link without claiming row visibility', async ({page}) => {
+    test('the transaction badge shows the transactions the user can see, not the total of everyone, as a clean filtered link', async ({page}) => {
         const assetId = 920_051;
-        const globalCount = 29;
-        await mockDetailAssetWithGlobalTransactions(page, assetId, globalCount);
+        const visibleCount = 29;
+        await mockDetailAssetWithGlobalTransactions(page, assetId, visibleCount);
 
         await goToAssetDetailPage(page, String(assetId));
 
         const link = page.getByTestId('asset-detail-transactions-link');
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/transactions?asset_id=${assetId}`);
-        await expect(link.getByTestId('asset-detail-transactions-count')).toHaveText(String(globalCount));
+        await expect(link.getByTestId('asset-detail-transactions-count')).toHaveText(String(visibleCount));
         // The label itself must come from the real transactions.title catalogue
         // entry, not a hardcoded English guess and not a missing key like the old
         // `nav.transactions` (svelte-i18n renders a missing key as the literal key
@@ -214,8 +216,8 @@ test.describe('Asset Detail Page', () => {
         await expect(link).toContainText(t('en', 'transactions.title'));
         await expect(link).not.toContainText('nav.transactions');
         await expect(link).not.toContainText('transactions.title');
-        // Do not follow the link or assert transaction rows: tx_count is global,
-        // while the transactions endpoint keeps enforcing the user's broker access.
+        // Do not follow the link or assert transaction rows: the count is the brokers the user can see,
+        // and the transactions endpoint keeps enforcing that same access.
     });
 
     // ========================================================================
@@ -777,28 +779,18 @@ test.describe('Asset Detail Page', () => {
             }>;
             // Exactly what buildCalendarResult builds: buildI60GCalendarResult spreads it and its input_coverage.
             availability: {
-                domain_compatible: boolean;
-                can_compute: boolean;
                 missing_price_fields: string[];
                 missing_event_types: string[];
                 input_coverage: {
                     requested_points: number;
                     available_points: number;
-                    contiguous_points: number;
-                    observed_points: number;
-                    backfilled_points: number;
                     missing_points: number;
                     max_consecutive_missing_points: number;
-                    internal_gap_count: number;
                     coverage_ratio: number;
                     field_coverage: {close: number};
-                    event_type_counts: Record<string, number>;
                     first_available_date: string | null;
-                    last_available_date: string | null;
                 };
                 required_points: number;
-                warmup_complete: boolean;
-                partial_coverage_used: boolean;
                 reason_code: string | null;
             };
             [key: string]: unknown;
@@ -1265,39 +1257,25 @@ test.describe('Asset Detail Page', () => {
                     },
                 ],
                 availability: {
-                    domain_compatible: true,
-                    can_compute: true,
                     missing_price_fields: [],
                     missing_event_types: [],
                     input_coverage: {
                         requested_points: requestedPointCount,
                         available_points: points.length,
-                        contiguous_points: points.length,
-                        observed_points: points.length,
-                        backfilled_points: 0,
                         missing_points: requestedPointCount - points.length,
                         max_consecutive_missing_points: status === 'partial' ? 1 : 0,
-                        internal_gap_count: 0,
                         coverage_ratio: coverageRatio,
                         field_coverage: {close: coverageRatio},
-                        event_type_counts: {},
                         first_available_date: points.at(0)?.date ?? null,
-                        last_available_date: points.at(-1)?.date ?? null,
                     },
                     required_points: windowDays,
-                    warmup_complete: true,
-                    partial_coverage_used: status === 'partial',
                     reason_code: status === 'partial' ? 'partial_input_coverage' : null,
                 },
                 warmup: {
                     requirement: {
                         minimum_points: 2,
-                        stabilization_points: windowDays - 2,
                         total_points: windowDays,
-                        normalized_tolerance: 0.000001,
-                        full_history: false,
                     },
-                    loaded_points: windowDays + points.length,
                     used_points: windowDays,
                     complete: true,
                 },
@@ -1313,7 +1291,6 @@ test.describe('Asset Detail Page', () => {
                           ]
                         : [],
                 error: null,
-                risk_metadata: null,
                 data_quality: null,
             };
         };
@@ -1363,39 +1340,25 @@ test.describe('Asset Detail Page', () => {
             status: 'unavailable',
             series: [],
             availability: {
-                domain_compatible: true,
-                can_compute: false,
                 missing_price_fields: [],
                 missing_event_types: [],
                 input_coverage: {
                     requested_points: 0,
                     available_points: 0,
-                    contiguous_points: 0,
-                    observed_points: 0,
-                    backfilled_points: 0,
                     missing_points: 0,
                     max_consecutive_missing_points: 0,
-                    internal_gap_count: 0,
                     coverage_ratio: 0,
                     field_coverage: {close: 0},
-                    event_type_counts: {},
                     first_available_date: null,
-                    last_available_date: null,
                 },
                 required_points: windowDays,
-                warmup_complete: false,
-                partial_coverage_used: false,
                 reason_code: 'insufficient_history',
             },
             warmup: {
                 requirement: {
                     minimum_points: 2,
-                    stabilization_points: Math.max(0, windowDays - 2),
                     total_points: windowDays,
-                    normalized_tolerance: 0.000001,
-                    full_history: false,
                 },
-                loaded_points: 0,
                 used_points: 0,
                 complete: false,
             },
@@ -1408,7 +1371,6 @@ test.describe('Asset Detail Page', () => {
                 },
             ],
             error: null,
-            risk_metadata: null,
             data_quality: null,
         });
         const buildMalformedUnavailableCalendarResult = (windowDays: CalendarWindow) => ({
@@ -1542,18 +1504,13 @@ test.describe('Asset Detail Page', () => {
                             max_consecutive_missing_points: selectedPointCount,
                         },
                         required_points: 7,
-                        warmup_complete: true,
                         reason_code: 'undefined_metric',
                     },
                     warmup: {
                         requirement: {
                             minimum_points: 1,
-                            stabilization_points: 6,
                             total_points: 7,
-                            normalized_tolerance: 0.000001,
-                            full_history: false,
                         },
-                        loaded_points: 20,
                         used_points: 7,
                         complete: true,
                     },
@@ -1579,7 +1536,6 @@ test.describe('Asset Detail Page', () => {
             const reasonCode = responseAssetId === assetId ? 'partial_undefined_metric' : responseAssetId === readyPeer.id ? 'partial_input_coverage' : responseAssetId === partialPeer.id ? 'data_gap' : 'incomplete_warmup';
             const warningCode = responseAssetId === assetId ? 'undefined_metric_window' : reasonCode;
             const warmupComplete = reasonCode !== 'incomplete_warmup';
-            const partialCoverageUsed = reasonCode === 'partial_input_coverage' || reasonCode === 'data_gap';
             const base = buildCalendarResult(7, 'partial', responseAssetId, requestedRange);
             return {
                 ...base,
@@ -1595,30 +1551,20 @@ test.describe('Asset Detail Page', () => {
                         ...base.availability.input_coverage,
                         requested_points: selectedPointCount,
                         available_points: availablePoints.length,
-                        contiguous_points: availablePoints.length,
-                        observed_points: availablePoints.length,
                         missing_points: selectedPointCount - availablePoints.length,
                         max_consecutive_missing_points: reasonCode === 'data_gap' ? 1 : selectedPointCount - availablePoints.length,
-                        internal_gap_count: points.some((point) => point.value === null) ? 1 : 0,
                         coverage_ratio: availablePoints.length / selectedPointCount,
                         field_coverage: {close: availablePoints.length / selectedPointCount},
                         first_available_date: availablePoints.find((point) => point.value !== null)?.date ?? null,
-                        last_available_date: [...availablePoints].reverse().find((point) => point.value !== null)?.date ?? null,
                     },
                     required_points: 7,
-                    warmup_complete: warmupComplete,
-                    partial_coverage_used: partialCoverageUsed,
                     reason_code: reasonCode,
                 },
                 warmup: {
                     requirement: {
                         minimum_points: 1,
-                        stabilization_points: 6,
                         total_points: 7,
-                        normalized_tolerance: 0.000001,
-                        full_history: false,
                     },
-                    loaded_points: 20,
                     used_points: warmupComplete ? 7 : 3,
                     complete: warmupComplete,
                 },
@@ -9549,6 +9495,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         await expect(summary.price, 'the summary shows the last close of the range').toBeVisible();
         await expect(summary.percent, 'change_ratio 0.4242, as a percent').toHaveText(percentShown(SERIES.percent), {timeout: 10_000});
         await expect(summary.abs, 'change_abs 12.34').toHaveText(absShown(SERIES.abs), {timeout: 10_000});
+        await expect(summary.percent, 'the day the answer measures from (CF-2)').toHaveAttribute('data-reference-date', /^\d{4}-\d{2}-\d{2}$/);
     });
 
     test('X-R59 an asset without a provider: the summary shows the series Δ, and none once a Refresh is answered with a range_change all null', async ({page}) => {

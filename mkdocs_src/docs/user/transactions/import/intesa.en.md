@@ -77,9 +77,8 @@ and one **Deposit** for the cash balance when it is not zero, all on the snapsho
   [Review](how-to/review.md).
 - **Amounts as written.** Movements keep the currency of their **Valuta** column, and the snapshot
   is in euro: nothing is converted.
-- **Messages.** The two warnings for rows left out are in your language. The other messages are in
-  Italian, like the report: the one saying a movements list holds no securities movement to import,
-  and those about the portfolio snapshot.
+- **Messages.** Every message is in your language: the two warnings for rows left out, the one saying
+  a movements list holds no securities movement to import, and those about the portfolio snapshot.
 
 ## 🔗 Developer Reference
 

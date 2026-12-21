@@ -32,7 +32,7 @@ copied — and the bucket volatility in `asset_fx_technical.py` still called `st
 
 ## Fix (78 L6 S2b, developer's decision: one definition, the sample one; 25/11/2026)
 
-- One helper in `technical_shared.py` returns `risk.metrics.sample_standard_deviation` of the returns, or nothing under
+- One helper in `technical_shared/price_series.py` returns `risk.metrics.sample_standard_deviation` of the returns, or nothing under
   two returns (`723c9a844`, `c9e923802`); the hand-written returns go through `price_return` (`f5d794403`,
   `c5f523ba9`, `e0fb3b21b`).
 - Versions: `fx.timing_context` v1 → v2 and `fx.returns_volatility` v1 → v2 (their payload values change by
@@ -54,8 +54,8 @@ primitive (`pstdev`) keeps a fourth copy from appearing.
 
 | Role | Path |
 |------|------|
-| The one helper | `backend/app/services/ai_export/components/technical_shared.py` |
+| The one helper | `backend/app/services/ai_export/components/technical_shared/price_series.py` |
 | Risk's definition | `backend/app/services/risk/metrics.py` (`sample_standard_deviation`) |
 | Former copies | `backend/app/services/ai_export/components/technical_context.py`, `backend/app/services/ai_export/components/fx_timing_context.py`, `backend/app/services/ai_export/components/asset_fx_technical.py` |
 | Tests, including the static guard | `backend/test_scripts/test_services/test_ai_export_fx_bucket_volatility.py`, `backend/test_scripts/test_services/test_ai_export_fx_timing_invariants.py` |
-| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/L6-S2b-analisi-implementazione.md` |
+| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/L6-S2b-analisi-implementazione.md` |

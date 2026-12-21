@@ -15,6 +15,13 @@ Autocompletion setup:
     eval "$(register-python-argcomplete dev.py)"
 """
 
+if __name__ == "__main__":
+    # First, before anything opens a file in the data dir: run as root inside the container (docker exec,
+    # fly ssh console), re-exec through gosu as the data dir's owner, so nothing it creates ends up owned by root.
+    from scripts.privilege_drop import drop_privileges_if_root
+
+    drop_privileges_if_root()
+
 import argparse
 import hashlib
 import json
@@ -2649,14 +2656,15 @@ def copy_docs_assets():
         shutil.copytree(src_icons, dest_icons)
 
     # The site draws flags and emoji with the app's two fonts (hooks/lf_flags_font.py copies them, and stops the build
-    # when one is missing). The flags subset is fetched only when absent: a warm cache costs no network request. The
-    # emoji font is checked every time, because a page may have added an emoji: the check reads the sources locally and
-    # rebuilds the file only when the set of emoji changed.
+    # when one is missing). The flags subset is fetched only when absent: a warm cache costs no network request for it.
+    # The emoji font is checked every time, because a page may have added an emoji: the check reads the sources locally
+    # and rebuilds the file only when the set of emoji changed. The «Buy Me a Coffee» button is checked every time too,
+    # so that a new drawing of it reaches the guide: one request, and the cached copy stays when it fails.
     if not (PROJECT_ROOT / "frontend" / "static" / "fonts" / "noto-color-emoji" / "noto-color-emoji.0.woff2").is_file():
         print(Colors.info("🔤 Flag font missing, filling the resource cache..."))
         update_js_cache()
     else:
-        update_js_cache(only=["lf-emoji"])
+        update_js_cache(only=["lf-emoji", "bmc-button"])
 
 
 def update_js_cache(strict: bool = False, required_for: str | None = None, only: list[str] | None = None):

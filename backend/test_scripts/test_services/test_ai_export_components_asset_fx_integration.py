@@ -50,11 +50,13 @@ from backend.test_scripts.test_db_config import setup_test_database
 setup_test_database()
 
 import backend.app.services.ai_export.components.technical_shared as technical_shared_module
+import backend.app.services.ai_export.components.technical_shared.fx_series as technical_fx_series_module
 from backend.app.db.models import Asset, AssetProfileUpdate, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.portfolio.lots import LotAnalysisType
 from backend.app.services.ai_export.analyses.catalog import EXPECTED_ANALYSIS_COUNT
+from backend.app.services.ai_export.catalog_visibility import CatalogVisibility
 from backend.app.services.ai_export.components.asset_fx_registry import (
     ASSET_FX_COMPONENTS,
     ASSET_REAL_COMPONENT_COUNT,
@@ -90,6 +92,7 @@ from backend.app.services.ai_export.dependencies import (
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.profile import store as profile_store
 from backend.app.services.assets.profile.catalogue import CATALOGUE, normalize_value
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.portfolio.report import _portfolio_l2_cache
@@ -466,29 +469,11 @@ class TestComponentRegistryConstruction:
 class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_dataset_registry()
-        assert len(registry) == EXPECTED_DATASET_COUNT == 42
-        asset_datasets = {d.dataset_id for d in registry.for_domain(Domain.ASSET)}
-        fx_datasets = {d.dataset_id for d in registry.for_domain(Domain.FX)}
-        assert asset_datasets == {
-            "asset.overview",
-            "asset.position_performance",
-            "asset.market_technical",
-            "asset.all_data",
-            "asset.position_context",
-            "asset.drawdown_context",
-            "asset.position_and_history",
-            "asset.market_history",
-        }
-        assert fx_datasets == {
-            "fx.overview",
-            "fx.market_technical",
-            "fx.direct_exposure",
-            "fx.all_data",
-            "fx.market_context",
-            "fx.conversion_timing_context",
-            "fx.market_and_exposure",
-            "fx.market_history",
-        }
+        assert len(registry) == EXPECTED_DATASET_COUNT == 12
+        asset_datasets = {d.dataset_id for d in registry.for_domain(Domain.ASSET) if d.visibility is CatalogVisibility.PUBLIC}
+        fx_datasets = {d.dataset_id for d in registry.for_domain(Domain.FX) if d.visibility is CatalogVisibility.PUBLIC}
+        assert asset_datasets == {"asset.position_and_history", "asset.market_history"}
+        assert fx_datasets == {"fx.market_and_exposure", "fx.market_history"}
 
     def test_analysis_registry_totals_and_asset_fx_subsets(self):
         registry = build_asset_fx_analysis_registry()
@@ -501,7 +486,7 @@ class TestDatasetAnalysisRegistryConstruction:
     def test_dataset_registry_builds_over_supplied_component_registry(self):
         component_registry = build_asset_fx_component_registry()
         dataset_registry = build_asset_fx_dataset_registry(component_registry)
-        assert len(dataset_registry) == 42
+        assert len(dataset_registry) == 12
 
     def test_analysis_registry_builds_over_supplied_dataset_registry(self):
         dataset_registry = build_asset_fx_dataset_registry()
@@ -617,13 +602,8 @@ class TestResourceSharingAsset:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
-            overview = await composer.compose_dataset(
-                registry.get("asset.overview"),
-                context,
-                detail_level=DetailLevel.STANDARD,
-            )
-            technical = await composer.compose_dataset(
-                registry.get("asset.market_technical"),
+            history = await composer.compose_dataset(
+                registry.get("asset.market_history"),
                 context,
                 detail_level=DetailLevel.STANDARD,
             )
@@ -631,8 +611,8 @@ class TestResourceSharingAsset:
             AssetSourceManager.get_prices_bulk = real_get_prices_bulk
 
         assert calls == [((CURRENCY, 0),), ((None, 20),)]
-        market_snapshot = next(section.payload for section in overview.sections if section.component_id == "asset.market_snapshot")
-        ohlc = next(section.payload for section in technical.sections if section.component_id == "asset.ohlc_returns")
+        market_snapshot = next(section.payload for section in history.sections if section.component_id == "asset.market_snapshot")
+        ohlc = next(section.payload for section in history.sections if section.component_id == "asset.ohlc_returns")
         assert market_snapshot["converted_price"]["code"] == CURRENCY
         assert ohlc["currency"] == scenario.usd_asset.currency
 
@@ -650,50 +630,49 @@ class TestResourceSharingAsset:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
-            await composer.compose_dataset(registry.get("asset.position_performance"), context, detail_level=DetailLevel.STANDARD)
+            await composer.compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
             PortfolioService.get_report = real_get_report
         assert len(calls) == 1
 
     @pytest.mark.asyncio
     async def test_one_lots_call_for_lot_detail(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
         calls = []
 
         async def _counting(self, *args, **kwargs):
             calls.append(1)
             return await real_get_lots(self, *args, **kwargs)
 
-        LotsAnalysisService.get_lots_analysis = _counting
+        LotsAnalysisService.get_lots_analysis_methods = _counting
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
-            await composer.compose_dataset(registry.get("asset.position_performance"), context, detail_level=DetailLevel.STANDARD)
+            await composer.compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         assert len(calls) == 1
 
 
 class TestResourceSharingFx:
     @pytest.mark.asyncio
     async def test_one_rate_series_call_shared_across_current_rate_provenance_and_technical(self, session, test_user, scenario):
-        real_convert_bulk = technical_shared_module.convert_bulk
+        real_convert_bulk = technical_fx_series_module.convert_bulk
         calls = []
 
         async def _counting(*args, **kwargs):
             calls.append(1)
             return await real_convert_bulk(*args, **kwargs)
 
-        technical_shared_module.convert_bulk = _counting
+        technical_fx_series_module.convert_bulk = _counting
         try:
             context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
-            await composer.compose_dataset(registry.get("fx.overview"), context, detail_level=DetailLevel.STANDARD)
-            await composer.compose_dataset(registry.get("fx.market_technical"), context, detail_level=DetailLevel.STANDARD)
+            await composer.compose_dataset(registry.get("fx.market_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            technical_shared_module.convert_bulk = real_convert_bulk
+            technical_fx_series_module.convert_bulk = real_convert_bulk
         assert len(calls) == 1
 
     @pytest.mark.asyncio
@@ -716,7 +695,7 @@ class TestResourceSharingFx:
             registry = build_asset_fx_dataset_registry()
             composer = Composer()
             await composer.compose_dataset(
-                registry.get("fx.direct_exposure"),
+                registry.get("fx.market_and_exposure"),
                 context,
                 detail_level=DetailLevel.STANDARD,
             )
@@ -741,7 +720,7 @@ class TestRealMultiBrokerTechnicalUniverse:
         )
         context = _context(session, scope)
         composition = await Composer().compose_dataset(
-            build_dataset_registry().get("portfolio.technical"),
+            build_dataset_registry().get("portfolio.asset_history"),
             context,
             detail_level=DetailLevel.STANDARD,
         )
@@ -793,8 +772,56 @@ class TestRealMultiBrokerTechnicalUniverse:
 
 
 # =============================================================================
-# 5. Dataset composition - all 4 Asset + 4 FX datasets, real payloads (requirement 2/3)
+# 5. Dataset composition - the 2 public Asset + 2 public FX datasets, real payloads (requirement 2/3)
 # =============================================================================
+
+
+#: Sections of each public dataset in canonical order, every optional included (the scenario builds them all).
+ASSET_POSITION_AND_HISTORY_SECTIONS = [
+    "asset.identity",
+    "asset.profile",
+    "asset.market_snapshot",
+    "asset.position_scope",
+    "asset.positions_by_broker",
+    "asset.cost_value_pl",
+    "asset.performance",
+    "asset.lot_detail",
+    "asset.technical_coverage",
+    "asset.position_market_context",
+    "asset.drawdown_summary",
+    "asset.provenance",
+]
+ASSET_MARKET_HISTORY_SECTIONS = [
+    "asset.identity",
+    "asset.profile",
+    "asset.market_snapshot",
+    "asset.technical_coverage",
+    "asset.ohlc_returns",
+    "asset.indicators",
+    "asset.states_events",
+    "asset.drawdown_summary",
+    "asset.provenance",
+]
+FX_MARKET_HISTORY_SECTIONS = [
+    "fx.pair_identity",
+    "fx.current_rate",
+    "fx.conversion_provenance",
+    "fx.technical_coverage",
+    "fx.rate_ohlc",
+    "fx.returns_volatility",
+    "fx.indicators",
+    "fx.states_events",
+]
+FX_MARKET_AND_EXPOSURE_SECTIONS = [
+    "fx.pair_identity",
+    "fx.current_rate",
+    "fx.conversion_provenance",
+    "fx.technical_coverage",
+    "fx.market_summary",
+    "fx.timing_context",
+    "fx.exposure_base_quote",
+    "fx.exposure_provenance",
+]
 
 
 class TestAssetDatasetComposition:
@@ -802,9 +829,9 @@ class TestAssetDatasetComposition:
     async def test_asset_overview_composes_with_correct_section_order(self, session, test_user, scenario):
         context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.overview"), context, detail_level=DetailLevel.STANDARD)
+        composition = await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         # D5 (plan 68): asset.profile is required, right after asset.identity (before D5: not in the dataset)
-        assert [e.component_id for e in composition.sections] == ["asset.identity", "asset.profile", "asset.market_snapshot", "asset.position_scope", "asset.provenance"]
+        assert [e.component_id for e in composition.sections] == ASSET_POSITION_AND_HISTORY_SECTIONS
         for envelope in composition.sections:
             assert envelope.payload  # real payload, never ComponentNotImplementedError
 
@@ -812,29 +839,18 @@ class TestAssetDatasetComposition:
     async def test_asset_position_performance_composes_including_optional_lot_detail(self, session, test_user, scenario):
         context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.position_performance"), context, detail_level=DetailLevel.STANDARD)
-        assert [e.component_id for e in composition.sections] == ["asset.positions_by_broker", "asset.cost_value_pl", "asset.performance", "asset.lot_detail"]
+        composition = await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
+        assert [e.component_id for e in composition.sections] == ASSET_POSITION_AND_HISTORY_SECTIONS
+        assert "asset.lot_detail" in registry.get("asset.position_and_history").optional_component_ids
 
     @pytest.mark.asyncio
     async def test_asset_market_technical_composes_with_real_signals(self, session, test_user, scenario):
         context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.market_technical"), context, detail_level=DetailLevel.STANDARD)
-        assert [e.component_id for e in composition.sections] == ["asset.technical_coverage", "asset.ohlc_returns", "asset.indicators", "asset.states_events"]
+        composition = await Composer().compose_dataset(registry.get("asset.market_history"), context, detail_level=DetailLevel.STANDARD)
+        assert [e.component_id for e in composition.sections] == ASSET_MARKET_HISTORY_SECTIONS
         indicators_section = next(e for e in composition.sections if e.component_id == "asset.indicators")
         assert len(indicators_section.payload["indicators"]) > 0
-
-    @pytest.mark.asyncio
-    async def test_asset_all_data_is_deduplicated_union_in_canonical_order(self, session, test_user, scenario):
-        context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
-        registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.all_data"), context, detail_level=DetailLevel.STANDARD)
-        ids = [e.component_id for e in composition.sections]
-        assert len(ids) == len(set(ids)), "asset.all_data must be deduplicated"
-        assert set(ids) == set(ASSET_REAL_COMPONENT_IDS) - {"asset.position_market_context", "asset.drawdown_summary"}
-        component_registry = build_asset_fx_component_registry()
-        canonical = [cid for cid in component_registry.canonical_order if cid in ids]
-        assert ids == canonical
 
 
 class TestFxDatasetComposition:
@@ -842,15 +858,15 @@ class TestFxDatasetComposition:
     async def test_fx_overview_composes_with_correct_section_order(self, session, test_user, scenario):
         context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.overview"), context, detail_level=DetailLevel.STANDARD)
-        assert [e.component_id for e in composition.sections] == ["fx.pair_identity", "fx.current_rate", "fx.conversion_provenance"]
+        composition = await Composer().compose_dataset(registry.get("fx.market_history"), context, detail_level=DetailLevel.STANDARD)
+        assert [e.component_id for e in composition.sections] == FX_MARKET_HISTORY_SECTIONS
 
     @pytest.mark.asyncio
     async def test_fx_market_technical_composes_with_real_signals(self, session, test_user, scenario):
         context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.market_technical"), context, detail_level=DetailLevel.STANDARD)
-        assert [e.component_id for e in composition.sections] == ["fx.technical_coverage", "fx.rate_ohlc", "fx.returns_volatility", "fx.indicators", "fx.states_events"]
+        composition = await Composer().compose_dataset(registry.get("fx.market_history"), context, detail_level=DetailLevel.STANDARD)
+        assert [e.component_id for e in composition.sections] == FX_MARKET_HISTORY_SECTIONS
         indicators_section = next(e for e in composition.sections if e.component_id == "fx.indicators")
         assert len(indicators_section.payload["indicators"]) > 0
 
@@ -858,17 +874,9 @@ class TestFxDatasetComposition:
     async def test_fx_direct_exposure_composes_with_no_optional_components(self, session, test_user, scenario):
         context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.direct_exposure"), context, detail_level=DetailLevel.STANDARD)
-        assert [e.component_id for e in composition.sections] == ["fx.exposure_base_quote", "fx.exposure_provenance"]
-
-    @pytest.mark.asyncio
-    async def test_fx_all_data_is_deduplicated_union_in_canonical_order(self, session, test_user, scenario):
-        context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
-        registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.all_data"), context, detail_level=DetailLevel.STANDARD)
-        ids = [e.component_id for e in composition.sections]
-        assert len(ids) == len(set(ids))
-        assert set(ids) == set(FX_REAL_COMPONENT_IDS) - {"fx.market_summary", "fx.timing_context"}
+        composition = await Composer().compose_dataset(registry.get("fx.market_and_exposure"), context, detail_level=DetailLevel.STANDARD)
+        assert [e.component_id for e in composition.sections] == FX_MARKET_AND_EXPOSURE_SECTIONS
+        assert registry.get("fx.market_and_exposure").optional_component_ids == ()
 
 
 # =============================================================================
@@ -912,8 +920,8 @@ class TestAnalysisComposition:
         compact_context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id, detail_level=DetailLevel.COMPACT)
         full_context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id, detail_level=DetailLevel.FULL)
 
-        compact = await composer.compose_dataset(registry.get("asset.market_technical"), compact_context, detail_level=DetailLevel.COMPACT)
-        full = await composer.compose_dataset(registry.get("asset.market_technical"), full_context, detail_level=DetailLevel.FULL)
+        compact = await composer.compose_dataset(registry.get("asset.market_history"), compact_context, detail_level=DetailLevel.COMPACT)
+        full = await composer.compose_dataset(registry.get("asset.market_history"), full_context, detail_level=DetailLevel.FULL)
 
         compact_indicators = next(e for e in compact.sections if e.component_id == "asset.indicators")
         full_indicators = next(e for e in full.sections if e.component_id == "asset.indicators")
@@ -939,8 +947,8 @@ class TestAnalysisComposition:
         compact_context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id, detail_level=DetailLevel.COMPACT)
         full_context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id, detail_level=DetailLevel.FULL)
 
-        compact = await composer.compose_dataset(registry.get("fx.market_technical"), compact_context, detail_level=DetailLevel.COMPACT)
-        full = await composer.compose_dataset(registry.get("fx.market_technical"), full_context, detail_level=DetailLevel.FULL)
+        compact = await composer.compose_dataset(registry.get("fx.market_history"), compact_context, detail_level=DetailLevel.COMPACT)
+        full = await composer.compose_dataset(registry.get("fx.market_history"), full_context, detail_level=DetailLevel.FULL)
 
         compact_indicators = next(e for e in compact.sections if e.component_id == "fx.indicators")
         full_indicators = next(e for e in full.sections if e.component_id == "fx.indicators")
@@ -962,9 +970,9 @@ class TestAssetDomainValidations:
     async def test_no_position_overview_is_valid_not_an_error(self, session, test_user, scenario):
         context = _asset_context(session, scenario, asset_id=scenario.empty_asset.id, user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.overview"), context, detail_level=DetailLevel.STANDARD)
+        composition = await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         # Never a build failure: every required section still resolves, with an empty position scope.
-        assert {e.component_id for e in composition.sections} == {"asset.identity", "asset.profile", "asset.market_snapshot", "asset.position_scope", "asset.provenance"}
+        assert {e.component_id for e in composition.sections} == set(ASSET_POSITION_AND_HISTORY_SECTIONS)
         scope_envelope = next(e for e in composition.sections if e.component_id == "asset.position_scope")
         assert scope_envelope.payload["brokers"] == []
         assert scope_envelope.payload["broker_count"] == 0
@@ -988,21 +996,21 @@ class TestAssetDomainValidations:
 
     @pytest.mark.asyncio
     async def test_lot_detail_optional_failure_is_omitted_not_propagated(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
 
         async def _raising(self, *args, **kwargs):
             raise RuntimeError("simulated lots failure")
 
-        LotsAnalysisService.get_lots_analysis = _raising
+        LotsAnalysisService.get_lots_analysis_methods = _raising
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
-            composition = await Composer().compose_dataset(registry.get("asset.position_performance"), context, detail_level=DetailLevel.STANDARD)
+            composition = await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         ids = [e.component_id for e in composition.sections]
         assert "asset.lot_detail" not in ids
-        assert set(ids) == {"asset.positions_by_broker", "asset.cost_value_pl", "asset.performance"}
+        assert set(ids) == set(ASSET_POSITION_AND_HISTORY_SECTIONS) - {"asset.lot_detail"}
 
     @pytest.mark.asyncio
     async def test_lot_detail_never_a_standalone_full_fifo_export(self, session, test_user, scenario):
@@ -1015,21 +1023,25 @@ class TestAssetDomainValidations:
             assert "opening_transaction_id" not in row
         # Independently re-derive via a direct LotsAnalysisService call and cross-check quantities line up
         # (never a bespoke/standalone FIFO computation of its own). Read as the component reads it, at the user's
-        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text.
-        direct = await LotsAnalysisService(session).get_lots_analysis(
-            user_id=test_user.id,
-            asset_id=scenario.usd_asset.id,
-            broker_ids=None,
-            date_from=None,
-            date_to=PERIOD_END,
-            target_currency=CURRENCY,
-            selected_lot_ids=None,
-            requested_analyses=[LotAnalysisType.LOT_SUMMARY],
-            apply_ownership_share=True,
-        )
-        direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
-        component_open_quantities = sorted(Decimal(row["open_quantity"]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"]) != 0)
-        assert direct_open_quantities == component_open_quantities
+        # share (78 Q), and compared as numbers: the share's scale may add zeros to the text. EX-B1: the component
+        # gives FIFO and LIFO side by side, so each side is checked against a direct call in its own method.
+        for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+            direct = await LotsAnalysisService(session).get_lots_analysis(
+                user_id=test_user.id,
+                asset_id=scenario.usd_asset.id,
+                broker_ids=None,
+                date_from=None,
+                date_to=PERIOD_END,
+                target_currency=CURRENCY,
+                selected_lot_ids=None,
+                requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+                matching_method=method,
+                apply_ownership_share=True,
+            )
+            side = method.value.lower()
+            direct_open_quantities = sorted(lot.open_quantity for lot in (direct.lots or []) if lot.open_quantity != 0)
+            component_open_quantities = sorted(Decimal(row["open_quantity"][side]) for row in envelope.payload["lots"] if Decimal(row["open_quantity"][side]) != 0)
+            assert (method, direct_open_quantities) == (method, component_open_quantities)
 
 
 # =============================================================================
@@ -1046,9 +1058,12 @@ class TestFxDomainValidations:
         await session.flush()
         # 78 L10b: the user owns one broker with nothing in it (a user who owns none is refused before the build)
         empty_broker = await _make_broker(session, empty_user, name="AssetFxEmptyBroker")
+        # fx.market_and_exposure also requires the pair's rate components: the pair needs a rate, the exposure stays empty
+        await _seed_rate_warmup_anchor(session, base="EUR", quote="GBP", rate="0.85")
+        await _seed_rate(session, base="EUR", quote="GBP", rate="0.86", day=PERIOD_END)
         context = _asset_fx_context(session, (empty_broker.id,), user_id=empty_user.id, base="EUR", quote="GBP")
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.direct_exposure"), context, detail_level=DetailLevel.STANDARD)
+        composition = await Composer().compose_dataset(registry.get("fx.market_and_exposure"), context, detail_level=DetailLevel.STANDARD)
         base_quote = next(e for e in composition.sections if e.component_id == "fx.exposure_base_quote")
         provenance = next(e for e in composition.sections if e.component_id == "fx.exposure_provenance")
         assert base_quote.payload["rows"] == []
@@ -1198,22 +1213,28 @@ class TestMaliciousTextAndJsonSafety:
         assert [row["value"] for row in reloaded["values"] if row["voice"] == "description"] == [text]
 
     @pytest.mark.asyncio
-    async def test_asset_all_data_is_fully_json_safe(self, session, test_user, scenario):
+    async def test_asset_datasets_are_fully_json_safe(self, session, test_user, scenario):
+        """Every section of both public Asset datasets round-trips through JSON."""
         context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("asset.all_data"), context, detail_level=DetailLevel.STANDARD)
-        for envelope in composition.sections:
-            dumped = json.dumps(envelope.payload)
-            assert json.loads(dumped) == envelope.payload
+        composer = Composer()
+        for dataset_id in ("asset.position_and_history", "asset.market_history"):
+            composition = await composer.compose_dataset(registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
+            for envelope in composition.sections:
+                dumped = json.dumps(envelope.payload)
+                assert json.loads(dumped) == envelope.payload
 
     @pytest.mark.asyncio
-    async def test_fx_all_data_is_fully_json_safe(self, session, test_user, scenario):
+    async def test_fx_datasets_are_fully_json_safe(self, session, test_user, scenario):
+        """Every section of both public FX datasets round-trips through JSON."""
         context = _asset_fx_context(session, _owned(scenario), user_id=test_user.id)
         registry = build_asset_fx_dataset_registry()
-        composition = await Composer().compose_dataset(registry.get("fx.all_data"), context, detail_level=DetailLevel.STANDARD)
-        for envelope in composition.sections:
-            dumped = json.dumps(envelope.payload)
-            assert json.loads(dumped) == envelope.payload
+        composer = Composer()
+        for dataset_id in ("fx.market_and_exposure", "fx.market_history"):
+            composition = await composer.compose_dataset(registry.get(dataset_id), context, detail_level=DetailLevel.STANDARD)
+            for envelope in composition.sections:
+                dumped = json.dumps(envelope.payload)
+                assert json.loads(dumped) == envelope.payload
 
 
 # =============================================================================
@@ -1632,18 +1653,18 @@ class TestRequiredOptionalFailurePropagation:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             registry = build_asset_fx_dataset_registry()
             with pytest.raises(RequiredComponentBuildError):
-                await Composer().compose_dataset(registry.get("asset.position_performance"), context, detail_level=DetailLevel.STANDARD)
+                await Composer().compose_dataset(registry.get("asset.position_and_history"), context, detail_level=DetailLevel.STANDARD)
         finally:
             PortfolioService.get_report = real_get_report
 
     @pytest.mark.asyncio
     async def test_optional_dataset_omitted_from_analysis_when_its_required_component_fails(self, session, test_user, scenario):
-        real_get_lots = LotsAnalysisService.get_lots_analysis
+        real_get_lots = LotsAnalysisService.get_lots_analysis_methods
 
         async def _raising(self, *args, **kwargs):
             raise RuntimeError("simulated lots failure")
 
-        LotsAnalysisService.get_lots_analysis = _raising
+        LotsAnalysisService.get_lots_analysis_methods = _raising
         try:
             context = _asset_context(session, scenario, asset_id=scenario.usd_asset.id, user_id=test_user.id)
             dataset_registry = build_asset_fx_dataset_registry()
@@ -1653,7 +1674,7 @@ class TestRequiredOptionalFailurePropagation:
             # nor the analysis - it must simply omit that one section.
             composition = await Composer().compose_analysis(analysis_registry.get("asset.position_review"), dataset_registry, context, detail_level=DetailLevel.STANDARD)
         finally:
-            LotsAnalysisService.get_lots_analysis = real_get_lots
+            LotsAnalysisService.get_lots_analysis_methods = real_get_lots
         assert composition.dataset_ids == ("asset.position_and_history",)
         assert "asset.lot_detail" not in {e.component_id for e in composition.sections}
 
@@ -1673,15 +1694,13 @@ class TestConcurrentComposition:
 
         async def _run():
             return await asyncio.gather(
-                composer.compose_dataset(registry.get("asset.overview"), asset_context, detail_level=DetailLevel.STANDARD),
-                composer.compose_dataset(registry.get("asset.position_performance"), asset_context, detail_level=DetailLevel.STANDARD),
-                composer.compose_dataset(registry.get("asset.market_technical"), asset_context, detail_level=DetailLevel.STANDARD),
-                composer.compose_dataset(registry.get("fx.overview"), fx_context, detail_level=DetailLevel.STANDARD),
-                composer.compose_dataset(registry.get("fx.market_technical"), fx_context, detail_level=DetailLevel.STANDARD),
-                composer.compose_dataset(registry.get("fx.direct_exposure"), fx_context, detail_level=DetailLevel.STANDARD),
+                composer.compose_dataset(registry.get("asset.position_and_history"), asset_context, detail_level=DetailLevel.STANDARD),
+                composer.compose_dataset(registry.get("asset.market_history"), asset_context, detail_level=DetailLevel.STANDARD),
+                composer.compose_dataset(registry.get("fx.market_and_exposure"), fx_context, detail_level=DetailLevel.STANDARD),
+                composer.compose_dataset(registry.get("fx.market_history"), fx_context, detail_level=DetailLevel.STANDARD),
             )
 
         results = await asyncio.wait_for(_run(), timeout=30)
-        assert len(results) == 6
+        assert len(results) == 4
         for composition in results:
             assert composition.sections

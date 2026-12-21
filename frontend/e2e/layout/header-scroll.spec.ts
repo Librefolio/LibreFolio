@@ -85,8 +85,6 @@ const test = base.extend<{reviewHeader: Page}>({
                         update_available: false,
                         created_at: '2024-03-15T12:00:00Z',
                         updated_at: '2024-03-15T12:00:00Z',
-                        completed_at: '2024-03-15T12:00:00Z',
-                        skipped_at: null,
                     })),
                 },
             ],

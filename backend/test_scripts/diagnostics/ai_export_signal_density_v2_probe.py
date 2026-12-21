@@ -70,12 +70,20 @@ TARGET_CURRENCY = "USD"
 PERIOD_ORDER = ("3M", "6M", "1Y")
 DETAIL_ORDER = ("compact", "standard", "full")
 REQUIRED_SELECTIONS = (
-    "asset.market_technical",
-    "broker.technical",
-    "portfolio.technical",
+    "asset.market_history",
+    "broker.asset_history",
+    "portfolio.asset_history",
 )
-FX_SELECTION = "fx.market_technical"
-DEFAULT_BASELINE = REPOSITORY_ROOT.parent / "LibreFolio_developer_journal" / "librefolio" / "Release_2" / "Phase_0" / "01_signalMigration" / "02_aiExport" / "probe-phase00AiExportTechnicalDensity.json"
+FX_SELECTION = "fx.market_history"
+#: EX-P1: the technical datasets the Phase 1.1 baseline was measured on are gone; each public history dataset carries
+#: the same technical components (plus the identity and provenance rows), so a probe reads its baseline by the old id.
+_BASELINE_SELECTION_IDS = {
+    "asset.market_history": "asset.market_technical",
+    "broker.asset_history": "broker.technical",
+    "portfolio.asset_history": "portfolio.technical",
+    "fx.market_history": "fx.market_technical",
+}
+DEFAULT_BASELINE = REPOSITORY_ROOT.parent / "LibreFolio_developer_journal" / "librefolio" / "Release_2" / "phases" / "Phase_1.1-1.2" / "01_signalMigration" / "02_aiExport" / "probe-phase00AiExportTechnicalDensity.json"
 TEMPORAL_CLASS_ORDER = (
     SignalTemporalClass.VERY_FAST,
     SignalTemporalClass.FAST,
@@ -863,7 +871,7 @@ async def _run_probe(
     captured_bundles: list[Any] = []
     event_captures: list[dict[str, Any]] = []
     original_loader = portfolio_broker_technical.load_technical_universe_bundle
-    original_selector = technical_shared.select_technical_events
+    original_selector = technical_shared.events.select_technical_events
 
     async def _capturing_loader(*args, **kwargs):
         bundle = await original_loader(*args, **kwargs)
@@ -881,7 +889,7 @@ async def _run_probe(
         return selected
 
     portfolio_broker_technical.load_technical_universe_bundle = _capturing_loader
-    technical_shared.select_technical_events = _capturing_selector
+    technical_shared.events.select_technical_events = _capturing_selector
     try:
         prepared = await service.prepare_request(user_id, request)
         response_model = await service.build_snapshot(user_id, request)
@@ -905,7 +913,7 @@ async def _run_probe(
         )
     finally:
         portfolio_broker_technical.load_technical_universe_bundle = original_loader
-        technical_shared.select_technical_events = original_selector
+        technical_shared.events.select_technical_events = original_selector
 
     response = response_model.model_dump(mode="json")
     canonical = canonical_json(response)
@@ -966,8 +974,6 @@ async def _run_probe(
             "utf8_bytes": len(canonical.encode("utf-8")),
             "estimated_tokens": estimate_tokens_chars_div_4(total_chars),
             "token_estimation_method": "chars_div_4_v1",
-            "runtime_reported_chars": response.get("stats", {}).get("serialized_characters"),
-            "runtime_reported_tokens": response.get("stats", {}).get("estimated_tokens"),
         },
         "technical_sampling": technical_sampling,
         "public_technical_sampling": public_technical_sampling,
@@ -976,8 +982,6 @@ async def _run_probe(
         "indicators": indicators,
         "events": events,
         "validation": {
-            "runtime_chars_match_canonical": response.get("stats", {}).get("serialized_characters") == total_chars,
-            "runtime_tokens_match_canonical": response.get("stats", {}).get("estimated_tokens") == estimate_tokens_chars_div_4(total_chars),
             "event_capture_complete": events["validation"]["capture_complete"],
             "event_summaries_reconcile": events["validation"]["selection_summaries_reconcile"],
             "manifest_present": public_technical_sampling is not None and response.get("event_selection") is not None,
@@ -1175,7 +1179,7 @@ async def _run_matrix(
                         request=request,
                         probe_id=probe_id,
                         period_label=period_label,
-                        baseline_probe=baseline_by_id.get(probe_id),
+                        baseline_probe=baseline_by_id.get(_probe_id(_BASELINE_SELECTION_IDS.get(selection, selection), detail, period_label)),
                     )
                     if probe["status"] == "ok":
                         probe["period_label"] = period_label
@@ -1299,7 +1303,7 @@ def _parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         metavar="SELECTION[:DETAIL[:PERIOD]]",
-        help=("Run matching probe subset; repeatable. Example: --only asset.market_technical:compact:3M."),
+        help=("Run matching probe subset; repeatable. Example: --only asset.market_history:compact:3M."),
     )
     parser.add_argument(
         "--no-fx",

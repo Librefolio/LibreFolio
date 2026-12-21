@@ -82,11 +82,11 @@ separately. The result says so (`AutomaticConversionNote`, `9c5476ca9`): a few c
 | Role | Path |
 |------|------|
 | Document, tolerant read, canonical write | `backend/app/schemas/broker_profile.py` |
-| Column | `backend/app/db/models.py`, `backend/alembic/versions/006_release_1_4_0_schema.py` |
+| Column | `backend/app/db/models/`, `backend/alembic/versions/006_release_1_4_0_schema.py` |
 | Broker API fields | `backend/app/schemas/brokers.py`, `backend/app/services/brokers/broker_service.py` |
 | Planner source copy | `backend/app/schemas/portfolio/planner_source.py`, `backend/app/services/pac_allocator/source/entities.py` |
 | Shared panel | `frontend/src/lib/features/brokers/profile/BrokerOperatingProfileBox.svelte`, `frontend/src/lib/features/brokers/profile/brokerOperatingProfile.ts` |
 | «Save to the broker» | `frontend/src/lib/features/tools/pac-allocator/planner/brokerProfileSave.ts`, `frontend/src/lib/features/tools/pac-allocator/planner/shared/ProfileSaveConfirm.svelte` |
 | One FX decision per pair; step order | `backend/app/services/pac_allocator/evaluation/reachability.py`, `backend/app/services/pac_allocator/plan_sequence.py` |
 | Per-purchase conversion note | `frontend/src/lib/features/tools/pac-allocator/planner/result/AutomaticConversionNote.svelte` |
-| Block plan P1–P3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step4BrokerProfile.prompt.md` |
+| Block plan P1–P3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step4BrokerProfile.prompt.md` |

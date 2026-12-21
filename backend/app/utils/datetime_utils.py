@@ -30,6 +30,13 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def from_iso_text(text: str) -> datetime:
+    """``datetime.fromisoformat`` that also reads a trailing ``Z`` after a date alone (``"2024-03-05Z"``), which Python
+    3.13 refuses; a ``Z`` after a time it reads itself. A date alone comes back naive, as ``fromisoformat`` gives it.
+    Raises ``ValueError`` as ``fromisoformat`` does."""
+    return datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+
+
 def ensure_utc(dt: datetime | str | None) -> datetime | None:
     """
     Ensure a datetime is timezone-aware (UTC).
@@ -48,13 +55,29 @@ def ensure_utc(dt: datetime | str | None) -> datetime | None:
 
     if isinstance(dt, str):
         # Parse ISO string
-        dt = datetime.fromisoformat(dt.replace("Z", "+00:00"))
+        dt = from_iso_text(dt)
 
     if dt.tzinfo is None:
         # Naive datetime - assume UTC
         return dt.replace(tzinfo=UTC)
 
     return dt
+
+
+def parse_utc_instant(value: object) -> datetime | None:
+    """A stored ISO 8601 instant, aware and in UTC; ``None`` for anything that is not one. Never raises.
+
+    The one tolerant reader of an instant the backend wrote itself (a state file, a job log, a mark): an instant with no
+    zone is read as UTC, the zone the backend always writes, and an offset is converted to UTC (same instant). A probe
+    whose failure is the answer: a damaged value costs only itself. ``ensure_utc`` is the strict reader, which raises.
+    """
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(value)
+        return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
+    except (ValueError, OverflowError):  # OverflowError: an instant that leaves the calendar in UTC
+        return None
 
 
 def serialize_datetime_utc(dt: datetime | None) -> str | None:
@@ -168,6 +191,11 @@ def day_before(day: date) -> date | None:
     when it does not. A row stored on ``date.min`` by an older version made ``day - timedelta(days=1)`` raise.
     """
     return None if day == date.min else day - timedelta(days=1)
+
+
+def days_through(start: date, end: date) -> list[date]:
+    """Every calendar day from ``start`` through ``end``, both included; empty when ``end`` is before ``start``."""
+    return [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
 
 
 def parse_ISO_date(v) -> date:

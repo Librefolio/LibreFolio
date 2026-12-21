@@ -186,7 +186,10 @@
           "file": "{count, plural, one {# from the file} other {# from the file}}",
           "emptied": "{count, plural, one {# left empty} other {# left empty}}"
         },
-        "panelEntries": "{count, plural, =0 {no entry} one {# entry} other {# entries}}"
+        "panelEntries": "{count, plural, =0 {no entry} one {# entry} other {# entries}}",
+        "columnSince": "True from",
+        "sinceHint": "An empty «True from» means today. A value taken from a source has none: it holds from the day it is read.",
+        "issueFuture": "The day cannot be after today"
       },
       "tab": {
         "notAvailable": "not available",
@@ -214,7 +217,7 @@
       "changes": {
         "title": "Latest changes",
         "columns": {
-          "when": "When",
+          "when": "True from",
           "voice": "Data",
           "what": "What changed",
           "who": "Who",
@@ -244,9 +247,12 @@
           "byHand": "Corrected by hand",
           "backFromHand": "Back to the value of {source}: on {date} {name} had corrected it by hand",
           "newSourceDate": "Data of {date} (before, of {previousDate})",
-          "refilled": "Value given again"
+          "refilled": "Value given again",
+          "confirmed": "Confirmed by {source}"
         },
-        "moreEntries": "{count, plural, one {and # more} other {and # more}}"
+        "moreEntries": "{count, plural, one {and # more} other {and # more}}",
+        "correct": "Correct",
+        "writtenOn": "Written by hand on {date}"
       },
       "history": {
         "byHand": "written by hand",
@@ -300,6 +306,30 @@
         "rowRead": "read",
         "doneRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}",
         "partialRead": "{read, plural, one {Profile of # asset read} other {Profiles of # assets read}}; {sources, plural, =0 {every source answered} one {# source did not answer} other {# sources did not answer}}{failed, plural, =0 {} one {, # asset not read} other {, # assets not read}}."
+      },
+      "timeline": {
+        "title": "Versions over time",
+        "count": "{count, plural, one {# version} other {# versions}}",
+        "older": "Older version",
+        "newer": "Newer version",
+        "who": "Written by"
+      },
+      "correct": {
+        "value": "Value",
+        "sinceHint": "The day the value is true from. Not after today.",
+        "sourceRowNote": "The row from {source} stays as it is: the correction is a new row written by hand, and it wins on that day.",
+        "scheduleReadOnly": "Only the day changes here. To write another schedule, use «{action}».",
+        "saved": "Row corrected",
+        "failed": "The correction was not saved",
+        "sinceInvalid": "That day cannot be used: it is after today",
+        "valueInvalid": "This value cannot be saved"
+      },
+      "coupons": {
+        "title": "Coupons",
+        "missing": "The calendar cannot be counted: {voices} missing.",
+        "amountsMissing": "The amounts per 100 are not known: {voices} missing.",
+        "referenceNote": "The period ends on {date}: «next» and the days are counted from there, as if it were today. A coupon already paid stays «paid».",
+        "loadFailed": "The coupon calendar could not be read."
       }
     }
   }

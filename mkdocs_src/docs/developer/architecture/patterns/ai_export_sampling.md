@@ -179,7 +179,7 @@ flowchart LR
 
 - **The history components** are `{portfolio,broker}.technical_{indicators,events}`,
   `asset.{indicators,states_events}` and `fx.{indicators,states_events}`, which
-  only history datasets hold. `history_publication()` in `technical_shared.py`
+  only history datasets hold. `history_publication()` in `technical_shared/bundles.py`
   owns the two sets (`ASSET_COMPACT_HISTORY_INSTANCE_IDS`,
   `FX_COMPACT_HISTORY_INSTANCE_IDS`).
 - **Summary components read every result at every detail**, so they are identical
@@ -188,7 +188,8 @@ flowchart LR
   one. Every crossover between two instances joins two kept EMAs.
 - **The history declares what it leaves out.** At Compact the indicator payloads
   carry `compact_unlisted_instance_ids`: every requested instance not listed,
-  whatever its status (`technical_coverage` states the status).
+  whatever its status (`technical_coverage` states it: per instance for an Asset or a pair, as each asset's coverage
+  over all its instances for a Portfolio or a Broker).
 - At Compact the events payloads carry `compact_unlisted_event_instance_ids`: those
   of them that carry annotations, so it never promises events that no detail has.
 - Both lists are null at Standard and Full. The renderer prints its
@@ -283,8 +284,8 @@ days, whichever is larger.
     days asks for more than 400 days. The load window is 200 × 2 = 400 calendar days
     before the requested start.
 
-The component response declares `warmup_policy: component_owned`; the aggregate
-`calculation_range` and `earliest_calculation_date` metadata fields are not populated.
+Each component loads its own warm-up, so the snapshot reports no single window for
+all of them: the `calculation_range` metadata field is not populated.
 
 FX source history may begin after the requested start. Dates before the first
 stored rate are omitted from the warm-up input rather than failing the entire
@@ -419,9 +420,8 @@ Focused market-context components select **at most one latest event per
 This is distinct from the technical event policy above, whose recent window and
 minimum count depend on detail. The permanent density probe
 therefore tracks these event families **separately**: `detailed_event_rows`
-(complete-policy events), `context_event_rows`, `latest_event_rows` with
-`latest_event_category_count`, and the Portfolio Description
-`event_digest_group_count` / `event_digest_underlying_event_count`.
+(complete-policy events), `context_event_rows`, and `latest_event_rows` with
+`latest_event_category_count`.
 
 ### 💱 FX Observed Range Position {: #fx-observed-range-position }
 

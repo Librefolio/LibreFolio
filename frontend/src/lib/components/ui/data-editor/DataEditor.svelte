@@ -32,7 +32,10 @@
     import ErasableNumberCell from './ErasableNumberCell.svelte';
     import {CLEARED_CELL} from './DataEditorTypes';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import Switch from '$lib/components/ui/input/Switch.svelte';
 
     // =========================================================================
@@ -110,6 +113,18 @@
     // =========================================================================
 
     /** Get abbreviated weekday for a date string */
+    /**
+     * DF-8h-6: a number of the grid the user cannot edit (a provider's event, a column the caller keeps fixed) is a table
+     * cell: compact, at least 2 decimals, the whole value in `data-copy-text` when digits were dropped; «—» when absent.
+     * Read from the text of the value (a number gives its shortest decimal, never an exponent). A column stepped in whole
+     * units (a volume, `step` 1) is a count: no padding; any other (a price, an amount, a rate) 2 decimals at least.
+     */
+    function readonlyNumberHtml(value: unknown, step: number | undefined): string {
+        const text = typeof value === 'number' ? floatDecimalText(value) : typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+        const minFraction = step !== undefined && Number.isInteger(step) ? 0 : 2;
+        return `<span class="text-xs font-mono text-lf-secondary">${text === null ? '—' : formatCompactNumberHtml(text, {minFraction})}</span>`;
+    }
+
     function weekday(dateStr: string): string {
         try {
             const d = new Date(dateStr + 'T00:00:00Z');
@@ -216,15 +231,7 @@
                         header: col.label,
                         type: 'number',
                         cell: (r) => {
-                            if (r.readonly) {
-                                const val = r.values[col.key];
-                                // C-97c: up to 4 decimals as before, more for a value under 1 (4 significant digits), at most 12
-                                const display = val != null ? formatPrice(Number(val), {minDecimals: 0, floorDecimals: 4}) || '—' : '—';
-                                return {
-                                    type: 'html',
-                                    html: `<span class="text-xs font-mono text-lf-secondary">${display}</span>`,
-                                };
-                            }
+                            if (r.readonly) return {type: 'html', html: readonlyNumberHtml(r.values[col.key], col.step)};
                             // F.5 — erasable columns use the ErasableNumberCell; a cleared field holds CLEARED_CELL (N92).
                             if (col.erasable) {
                                 const raw = r.values[col.key];
@@ -298,12 +305,10 @@
                             if (r.readonly) {
                                 const opt = options.find((o) => o.value === r.values[col.key]);
                                 if (opt?.tooltip) {
-                                    const lang = typeof localStorage !== 'undefined' ? (localStorage.getItem('librefolio-locale') ?? 'en') : 'en';
-                                    const prefix = lang !== 'en' ? `${lang}/` : '';
-                                    const docsUrl = opt.docsPath ? `/mkdocs/${prefix}${opt.docsPath}/` : '';
+                                    const docsHref = opt.docsPath ? docsUrl(`${opt.docsPath}/`, $currentLanguage) : '';
                                     return {
                                         type: 'html',
-                                        html: `<span class="text-xs text-lf-secondary">${opt.emoji ? `<span class="cursor-help" title="${escapeHtml(opt.tooltip ?? '')}">${opt.emoji}</span> ` : ''}${docsUrl ? `<a href="${escapeHtml(docsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${opt.label}</a>` : opt.label}${readonlyBadge}</span>`,
+                                        html: `<span class="text-xs text-lf-secondary">${opt.emoji ? `<span class="cursor-help" title="${escapeHtml(opt.tooltip ?? '')}">${opt.emoji}</span> ` : ''}${docsHref ? `<a href="${escapeHtml(docsHref)}" target="_blank" rel="noopener noreferrer" class="hover:underline">${opt.label}</a>` : opt.label}${readonlyBadge}</span>`,
                                         tooltip: tooltipMeta,
                                     };
                                 }
@@ -362,7 +367,7 @@
                     type: 'number',
                     cell: (r) => ({
                         type: 'html',
-                        html: `<span class="text-xs font-mono text-lf-secondary">${escapeHtml(String(r.values[col.key] ?? '—'))}</span>`,
+                        html: col.type === 'number' ? readonlyNumberHtml(r.values[col.key], col.step) : `<span class="text-xs font-mono text-lf-secondary">${escapeHtml(String(r.values[col.key] ?? '—'))}</span>`,
                     }),
                     getValue: (r) => Number(r.values[col.key] ?? 0),
                     sortable: true,

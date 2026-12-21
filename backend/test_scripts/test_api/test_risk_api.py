@@ -24,7 +24,36 @@ from backend.app.api.v1.risk import (
 from backend.app.config import set_test_mode
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, PriceHistory, Transaction, TransactionType, User, UserRole, UserSettings
 from backend.app.db.session import get_async_engine
-from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskQueryResponse
+from backend.app.schemas.risk.outputs import (
+    RiskAssetSetDrawdownOutput,
+    RiskAssetSetVarCvarOutput,
+    RiskComparisonOutput,
+    RiskComparisonPoint,
+    RiskContributionItem,
+    RiskDrawdownOutput,
+    RiskSimulationOutput,
+    RiskStressBucketAudit,
+    RiskStressConfiguredBucketImpact,
+    RiskStressImpact,
+    RiskStressOutput,
+    RiskVarCvarOutput,
+)
+from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskHistoricalReplayAudit, RiskQueryResponse, RiskWarning
+from backend.app.schemas.risk.scenarios import (
+    RiskGeographyGroupDefinition,
+    RiskHistoricalReplayDefaults,
+    RiskHistoricalReplayEditable,
+    RiskHistoricalReplayLimits,
+    RiskHistoricalReplayScenario,
+    RiskHypotheticalShockEditable,
+    RiskHypotheticalShockLimits,
+    RiskHypotheticalShockScenario,
+    RiskScenarioCatalogEntry,
+    RiskScenarioCatalogResponse,
+    RiskScenarioCatalogStatus,
+    RiskScenarioCatalogWarning,
+)
+from backend.app.schemas.risk.scope import RiskCatalogDefinition
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskHistoricalReplayExclusionReason, RiskResultStatus
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
 from backend.app.services.risk.quant.workers import (
@@ -166,8 +195,8 @@ async def test_scenario_catalog_requires_auth_and_publishes_typed_entries(tmp_pa
     service = AsyncMock(spec=RiskService)
     unauthenticated = app_with_service(service, authenticated=False)
     authenticated = app_with_service(service, authenticated=True)
-    unauthenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog
-    authenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog
+    unauthenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog.response
+    authenticated.dependency_overrides[get_risk_scenario_catalog] = lambda: catalog.response
 
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=unauthenticated),
@@ -184,15 +213,25 @@ async def test_scenario_catalog_requires_auth_and_publishes_typed_entries(tmp_pa
 
     assert response.status_code == 200
     payload = response.json()
-    assert payload["status"]["schema_version"] == 1
-    assert payload["status"]["built_in_count"] == 8
-    assert payload["status"]["host_count"] == 0
-    assert payload["status"]["warning_count"] == 0
+    # The load status stays in memory for the backend; the wire no longer carries it (CF-6a).
+    assert (catalog.status.schema_version, catalog.status.built_in_count, catalog.status.host_count, catalog.status.warning_count) == (1, 8, 0, 0)
+    assert "status" not in payload
     assert {item["scenario"]["id"] for item in payload["items"]} >= {
         "covid_crash_2020",
         "european_union_shock",
     }
     assert payload["geography_groups"][0]["id"] == "european_union"
+    # CF-6a: the scenario rules and the file names stay on the server; name, description and defaults remain.
+    for item in payload["items"]:
+        assert "source_file" not in item
+        scenario = item["scenario"]
+        assert {"id", "kind", "name", "description", "defaults"} <= set(scenario)
+        assert not {"editable", "limits", "tags", "schema_version", "allowed_dimensions"} & set(scenario), scenario["id"]
+        assert "missing_history_policy" not in scenario["defaults"]
+    for group in payload["geography_groups"]:
+        assert not {"members", "schema_version"} & set(group), group["id"]
+    for warning in payload["warnings"]:
+        assert "source_file" not in warning
 
 
 @pytest.mark.asyncio
@@ -997,3 +1036,100 @@ async def test_risk_query_answers_the_asset_detail_s_own_levels_on_one_asset():
     assert [(item["asset_id"], item["weight"]) for item in replay["error"]["details"]["excluded_assets"]] == [(subject, None)]
     # The reason is the engine's (here the first gap it meets: prices, or FX that far back), always one the tab names.
     assert replay["error"]["details"]["excluded_assets"][0]["reason"] in {reason.value for reason in RiskHistoricalReplayExclusionReason}
+
+
+# CF-6a (K14, 15/12/2026): the fields no reader uses leave the wire, never the calculation. Each name is the model
+# class itself, so a renamed class breaks the import here instead of passing in silence.
+CF6A_FIELDS_OFF_THE_WIRE: dict[type, tuple[str, ...]] = {
+    RiskAssetSetDrawdownOutput: ("available_end", "available_start", "calculation_basis"),
+    RiskAssetSetVarCvarOutput: ("horizon_days", "horizon_observations"),
+    RiskCatalogDefinition: ("parameters_schema",),
+    RiskComparisonOutput: ("series",),
+    RiskComparisonPoint: ("comparison_cumulative_return", "comparison_drawdown", "primary_cumulative_return", "primary_drawdown"),
+    RiskContributionItem: ("component_contribution", "marginal_contribution"),
+    RiskHistoricalReplayAudit: ("excluded_count", "missing_history_policy", "proxy_count", "proxy_series_usage"),
+    RiskHistoricalReplayDefaults: ("missing_history_policy",),
+    RiskHistoricalReplayEditable: ("dates", "missing_history_policy", "proxies"),
+    RiskHistoricalReplayLimits: ("maximum_calendar_days", "minimum_calendar_days"),
+    RiskHistoricalReplayScenario: ("editable", "limits", "tags"),
+    RiskHypotheticalShockEditable: ("manual_overrides",),
+    RiskHypotheticalShockLimits: ("maximum_buckets", "maximum_shock", "minimum_shock"),
+    RiskHypotheticalShockScenario: ("editable", "limits", "tags"),
+    RiskScenarioCatalogStatus: ("built_in_count", "host_count", "loaded_at", "schema_version", "warning_count"),
+    RiskSimulationOutput: ("horizon_days", "terminal_volatility"),
+    RiskStressBucketAudit: ("bucket_shock", "candidate_bucket_ids", "shock_contribution"),
+    RiskStressConfiguredBucketImpact: ("applied_asset_count", "asset_exposure_total"),
+    RiskStressImpact: ("metadata_fallback", "return_source_asset_id"),
+    RiskStressOutput: ("replay_range",),
+    RiskVarCvarOutput: ("horizon_days",),
+    RiskWarning: ("degrades_result",),
+}
+
+# CF-7a-bis: off the wire since CF-6a, then off the answer's model too. The plugin class declares the catalogue's
+# five (its `validate_definition` checks them); the YAML file models hold the rest (B1), which no answer reuses.
+CF7A_BIS_FIELDS_REMOVED: dict[type, tuple[str, ...]] = {
+    RiskCatalogDefinition: ("algorithm_version", "description_i18n_key", "min_observations", "name_i18n_key", "output_kind"),
+    RiskGeographyGroupDefinition: ("members", "schema_version"),
+    RiskHistoricalReplayScenario: ("schema_version",),
+    RiskHypotheticalShockScenario: ("allowed_dimensions", "schema_version"),
+    # The load status and the files' paths: the loaded catalogue's alone (designer CF, 16/12/2026).
+    RiskScenarioCatalogResponse: ("status",),
+    RiskScenarioCatalogEntry: ("source_file",),
+    RiskScenarioCatalogWarning: ("source_file",),
+}
+
+# Read by AI Export straight from the calculation: they stay on the wire too until a lot decides otherwise.
+CF6A_FIELDS_KEPT: dict[type, tuple[str, ...]] = {
+    RiskDrawdownOutput: ("available_end", "available_start", "calculation_basis", "maximum_drawdown_recovery_date"),
+    RiskVarCvarOutput: ("horizon_observations",),
+}
+
+
+def test_risk_contract_publishes_no_field_without_a_reader():
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1")
+    document = app.openapi()
+    components = document["components"]["schemas"]
+    # What a client can meet: the schemas reached from the routes. The type of an excluded field may stay in the
+    # components as an orphan that no `$ref` reaches; it is off the wire all the same.
+    reachable: set[str] = set()
+    pending = [document["paths"]]
+    while pending:
+        node = pending.pop()
+        if isinstance(node, dict):
+            ref = node.get("$ref")
+            if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
+                name = ref.rsplit("/", 1)[1]
+                if name not in reachable:
+                    reachable.add(name)
+                    pending.append(components[name])
+            pending.extend(node.values())
+        elif isinstance(node, list):
+            pending.extend(node)
+
+    inventory = [(model, field) for model, fields in CF6A_FIELDS_OFF_THE_WIRE.items() for field in fields]
+    assert len(inventory) == 50
+    for model, field in inventory:
+        assert field in model.model_fields, (model.__name__, field)
+        # A dropped container's children are no longer reached at all.
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert field not in published, (model.__name__, field)
+    for model, fields in CF7A_BIS_FIELDS_REMOVED.items():
+        published = components[model.__name__].get("properties", {}) if model.__name__ in reachable else {}
+        assert not set(fields) & (set(model.model_fields) | set(published)), (model.__name__, fields)
+    for model, fields in CF6A_FIELDS_KEPT.items():
+        assert model.__name__ in reachable and set(fields) <= set(components[model.__name__]["properties"]), model.__name__
+    assert not {"RiskComparisonPoint", "RiskHistoricalReplayEditable", "RiskHistoricalReplayLimits", "RiskHypotheticalShockEditable", "RiskHypotheticalShockLimits", "RiskScenarioCatalogStatus"} & reachable
+
+
+@pytest.mark.asyncio
+async def test_risk_catalog_answers_without_the_plugin_declaration_details():
+    app = app_with_service(AsyncMock(spec=RiskService), authenticated=True)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get(f"{API_BASE}/catalog")
+
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert items
+    for item in items:
+        assert not {*CF6A_FIELDS_OFF_THE_WIRE[RiskCatalogDefinition], *CF7A_BIS_FIELDS_REMOVED[RiskCatalogDefinition]} & set(item), item["analytic_code"]

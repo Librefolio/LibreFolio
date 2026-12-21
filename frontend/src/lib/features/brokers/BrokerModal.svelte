@@ -4,12 +4,11 @@
      */
     import {_} from '$lib/i18n';
     import {onDestroy} from 'svelte';
-    import {AlertTriangle} from 'lucide-svelte';
-    import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import BrokerForm from './BrokerForm.svelte';
     import {zodiosApi} from '$lib/api';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {extractErrorMessage, trySave} from '$lib/utils/trySave';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
@@ -117,21 +116,19 @@
         formTouched = true;
     }
 
-    async function handleSubmit(
-        event: CustomEvent<{
-            name: string;
-            description?: string;
-            portal_url?: string;
-            icon_url?: string;
-            default_import_plugin?: string;
-            allow_cash_overdraft: boolean;
-            allow_asset_shorting: boolean;
-            is_active: boolean;
-            opened_at?: string;
-            initial_balances?: Array<{code: string; amount: number}>;
-            operating_profile?: OperatingProfileDocument | null;
-        }>,
-    ) {
+    async function handleSubmit(data: {
+        name: string;
+        description?: string;
+        portal_url?: string;
+        icon_url?: string;
+        default_import_plugin?: string;
+        allow_cash_overdraft: boolean;
+        allow_asset_shorting: boolean;
+        is_active: boolean;
+        opened_at?: string;
+        initial_balances?: Array<{code: string; amount: number}>;
+        operating_profile?: OperatingProfileDocument | null;
+    }) {
         if (tourPreview) return;
         const sessionGeneration = getClientSessionGeneration();
         const epoch = openingEpoch;
@@ -145,12 +142,12 @@
         // closing silently with only a console.error.
         try {
             if (mode === 'create') {
-                const result = await trySave(() => zodiosApi.create_brokers_api_v1_brokers_post([event.detail]), {
+                const result = await trySave(() => zodiosApi.create_brokers_api_v1_brokers_post([data]), {
                     fallback: $_('brokers.createFailed'),
                     onError: (failure) => {
                         if (!isCurrent()) return true;
                         const message = extractErrorMessage(failure, $_('brokers.createFailed'));
-                        const localized = localizeDuplicateName(message, event.detail.name);
+                        const localized = localizeDuplicateName(message, data.name);
                         if (!localized) return false;
                         error = localized;
                         toasts.error(escapeHtml(error));
@@ -170,34 +167,34 @@
                     // pages (transactions, files, selectors) see it without
                     // a manual reload. The BE response only carries the id;
                     // we merge the fields the FE just submitted.
-                    mergeBrokers([{id: createdId, ...event.detail}]);
+                    mergeBrokers([{id: createdId, ...data}]);
                     formTouched = false;
                     notify({
                         name: 'broker.created',
                         detail: {brokerId: createdId},
-                        toast: {variant: 'success', message: escapeHtml($_('brokers.created', {values: {name: event.detail.name}}))},
+                        toast: {variant: 'success', message: escapeHtml($_('brokers.created', {values: {name: data.name}}))},
                     });
                     oncreated?.({id: createdId});
                     onclose?.();
                 } else {
-                    error = errorMsg ? (localizeDuplicateName(errorMsg, event.detail.name) ?? errorMsg) : $_('brokers.createFailed');
+                    error = errorMsg ? (localizeDuplicateName(errorMsg, data.name) ?? errorMsg) : $_('brokers.createFailed');
                 }
             } else if (brokerId) {
                 const result = await trySave(
                     () =>
                         zodiosApi.update_broker_api_v1_brokers__broker_id__patch(
                             {
-                                name: event.detail.name,
-                                description: event.detail.description,
-                                portal_url: event.detail.portal_url,
-                                icon_url: event.detail.icon_url,
-                                default_import_plugin: event.detail.default_import_plugin,
-                                allow_cash_overdraft: event.detail.allow_cash_overdraft,
-                                allow_asset_shorting: event.detail.allow_asset_shorting,
-                                is_active: event.detail.is_active,
-                                opened_at: event.detail.opened_at || null,
+                                name: data.name,
+                                description: data.description,
+                                portal_url: data.portal_url,
+                                icon_url: data.icon_url,
+                                default_import_plugin: data.default_import_plugin,
+                                allow_cash_overdraft: data.allow_cash_overdraft,
+                                allow_asset_shorting: data.allow_asset_shorting,
+                                is_active: data.is_active,
+                                opened_at: data.opened_at || null,
                                 // Only when the panel changed it (D5): the key absent keeps the stored profile.
-                                ...('operating_profile' in event.detail ? {operating_profile: event.detail.operating_profile as never} : {}),
+                                ...('operating_profile' in data ? {operating_profile: data.operating_profile as never} : {}),
                             },
                             {params: {broker_id: brokerId}},
                         ),
@@ -214,7 +211,7 @@
                 const updateResult = result.data.results[0];
                 if (!updateResult?.success) {
                     const updateError = Array.isArray(updateResult?.error) ? updateResult.error[0] : updateResult?.error;
-                    error = updateError ? (localizeDuplicateName(updateError, event.detail.name) ?? updateError) : $_('brokers.updateFailed');
+                    error = updateError ? (localizeDuplicateName(updateError, data.name) ?? updateError) : $_('brokers.updateFailed');
                     return;
                 }
                 // Sync the patched fields into the cache so other pages
@@ -222,15 +219,15 @@
                 mergeBrokers([
                     {
                         id: brokerId,
-                        name: event.detail.name,
-                        description: event.detail.description,
-                        portal_url: event.detail.portal_url,
-                        icon_url: event.detail.icon_url,
-                        default_import_plugin: event.detail.default_import_plugin,
-                        allow_cash_overdraft: event.detail.allow_cash_overdraft,
-                        allow_asset_shorting: event.detail.allow_asset_shorting,
-                        is_active: event.detail.is_active,
-                        opened_at: event.detail.opened_at || null,
+                        name: data.name,
+                        description: data.description,
+                        portal_url: data.portal_url,
+                        icon_url: data.icon_url,
+                        default_import_plugin: data.default_import_plugin,
+                        allow_cash_overdraft: data.allow_cash_overdraft,
+                        allow_asset_shorting: data.allow_asset_shorting,
+                        is_active: data.is_active,
+                        opened_at: data.opened_at || null,
                     },
                 ]);
                 formTouched = false;
@@ -285,29 +282,24 @@
         <!-- Form (scrollable area with sticky footer inside) -->
         <div class="overflow-y-auto flex-1 min-h-0 scrollbar-hidden">
             <div class="p-4 pb-0">
-                <BrokerForm {initialData} {loading} {mode} {tourPreview} operatingProfile={profileDraft} operatingProfileState={profileState} on:cancel={handleClose} on:submit={handleSubmit} on:profilechange={handleFormChange} />
+                <BrokerForm {initialData} {loading} {mode} {tourPreview} operatingProfile={profileDraft} operatingProfileState={profileState} oncancel={handleClose} onsubmit={handleSubmit} onprofilechange={handleFormChange} />
             </div>
         </div>
     </div>
 </ModalBase>
 
 <!-- Discard Changes Confirmation Modal -->
-<ModalBase maxWidth="sm" onRequestClose={cancelDiscard} open={showDiscardConfirm} zIndex={zIndex + 10} testId="broker-modal-discard-confirm">
-    <div class="p-6">
-        <div class="flex items-center gap-3 mb-3">
-            <div class="p-2 bg-lf-warning-soft rounded-full">
-                <AlertTriangle class="text-lf-warning" size={20} />
-            </div>
-            <h2 class="text-lg font-semibold text-lf-primary">
-                {$_('common.discardChanges')}
-            </h2>
-        </div>
-        <p class="text-lf-secondary text-sm mb-4">
-            {$_('brokers.discardChangesWarning')}
-        </p>
-        <div class="flex justify-end gap-3">
-            <Button label={$_('common.continueEditing')} variant="secondary" onclick={cancelDiscard} data-testid="broker-modal-continue-editing" />
-            <Button label={$_('common.discardAndClose')} variant="warning" onclick={confirmDiscard} data-testid="broker-modal-discard" />
-        </div>
-    </div>
-</ModalBase>
+<ConfirmModal
+    cancelTestId="broker-modal-continue-editing"
+    cancelText={$_('common.continueEditing')}
+    confirmTestId="broker-modal-discard"
+    confirmText={$_('common.discardAndClose')}
+    message={$_('brokers.discardChangesWarning')}
+    onCancel={cancelDiscard}
+    onConfirm={confirmDiscard}
+    open={showDiscardConfirm}
+    testId="broker-modal-discard-confirm"
+    title={$_('common.discardChanges')}
+    warning
+    zIndex={zIndex + 10}
+/>

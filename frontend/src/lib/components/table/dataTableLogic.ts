@@ -306,22 +306,22 @@ export function getCurrencyMinMaxByCode<T>(column: ColumnDef<T>, rows: T[]): Map
     return out;
 }
 
-/** Labels the `relative` date format needs, injected so this stays free of the i18n store. */
+/**
+ * The labels of the old `relative` format, gone in FS-E11 (no column used it). FS-A8/FM: remove with the callers that
+ * still pass them to `formatCellDate`.
+ */
 export interface RelativeDateLabels {
     today: string;
     yesterday: string;
 }
 
-const DEFAULT_RELATIVE_LABELS: RelativeDateLabels = {today: 'Today', yesterday: 'Yesterday'};
-
 /**
- * Render a date cell's value for display. `time`, `datetime` and the default
- * are written in the interface locale (`uiLocale()`, M-18); `relative` is the
- * only branch with real logic — today, yesterday, "Nd ago" under a week, then
- * the full date. The two relative words are passed in (the component supplies
- * the translated ones) so this function reads no translation.
+ * Render a date cell's value for display: `time`, `datetime` and the default, written in the interface locale
+ * (`uiLocale()`, M-18).
+ *
+ * `_labels` is ignored: it served the `relative` format, removed in FS-E11. FS-A8/FM: remove with the callers.
  */
-export function formatCellDate(value: Date | string, format?: string, labels: RelativeDateLabels = DEFAULT_RELATIVE_LABELS): string {
+export function formatCellDate(value: Date | string, format?: string, _labels?: RelativeDateLabels): string {
     const date = value instanceof Date ? value : new Date(value);
     if (format === 'time') {
         return date.toLocaleTimeString(uiLocale());
@@ -333,14 +333,6 @@ export function formatCellDate(value: Date | string, format?: string, labels: Re
             hour: '2-digit',
             minute: '2-digit',
         });
-    } else if (format === 'relative') {
-        const now = new Date();
-        const diff = now.getTime() - date.getTime();
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        if (days === 0) return labels.today;
-        if (days === 1) return labels.yesterday;
-        if (days < 7) return `${days}d ago`;
-        return date.toLocaleDateString(uiLocale());
     }
     return date.toLocaleDateString(uiLocale(), {year: 'numeric', month: 'short', day: 'numeric'});
 }

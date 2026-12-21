@@ -14,8 +14,8 @@ import type {AssetResolution, MergedTx} from './importTypes';
 export interface RowBrokerSource {
     fileId: string;
     brokerId: number;
-    /** The parse response; a report set's carries `history_start` (H0). */
-    response?: {history_start?: unknown} | null;
+    /** The parse response; a report set's carries `history_start` (H0), `represented_indexes` and `neutral_leg_of`. */
+    response?: {history_start?: unknown; represented_indexes?: unknown; neutral_leg_of?: unknown} | null;
 }
 
 /** The minimum a broker must expose for the opening-date cutoff. */
@@ -56,12 +56,36 @@ export function historyStartFor(mt: MergedTx, parseResults: RowBrokerSource[]): 
 }
 
 /**
- * Whether a row predates the broker history LibreFolio already holds (a report set's H0).
- * Strict `<`: a row dated on H0 is inside the history, and the duplicate check judges it.
- * Earlier rows are already represented — by the earlier imports, or on a first import by the
+ * Whether the parse lists this row among those «already represented» (IP-4): a row made without its account export, on a
+ * day LibreFolio already holds with the account. The list is per file, by the row's index in its own file.
+ */
+export function isRepresentedNoAccount(mt: MergedTx, parseResults: RowBrokerSource[]): boolean {
+    const listed = parseResults.find((r) => r.fileId === mt.sourceFileId)?.response?.represented_indexes;
+    return Array.isArray(listed) && typeof mt.sourceIndex === 'number' && listed.includes(mt.sourceIndex);
+}
+
+/**
+ * How many operations the review leaves out as already represented without an account export: the listed rows, never
+ * the neutral legs that follow them (a leg is a key of `neutral_leg_of`; the row it belongs to is the operation).
+ */
+export function representedOperationCount(rows: readonly MergedTx[], parseResults: RowBrokerSource[]): number {
+    return rows.filter((mt) => {
+        if (!isRepresentedNoAccount(mt, parseResults)) return false;
+        const legs = parseResults.find((r) => r.fileId === mt.sourceFileId)?.response?.neutral_leg_of;
+        const isLeg = legs !== null && typeof legs === 'object' && !Array.isArray(legs) && String(mt.sourceIndex) in (legs as Record<string, unknown>);
+        return !isLeg;
+    }).length;
+}
+
+/**
+ * Whether a row is already represented in LibreFolio: it predates the broker history a report set holds (H0), or the
+ * parse lists it as made without an account export on a day already imported with the account.
+ * Strict `<` for H0: a row dated on H0 is inside the history, and the duplicate check judges it.
+ * Such rows are already represented — by the earlier imports, or on a first import by the
  * opening correction — so the review hides them and never imports them.
  */
 export function isBeforeHistory(mt: MergedTx, parseResults: RowBrokerSource[]): boolean {
+    if (isRepresentedNoAccount(mt, parseResults)) return true;
     const start = historyStartFor(mt, parseResults);
     const txDate = mt.tx.date ? String(mt.tx.date).slice(0, 10) : '';
     return start !== null && txDate !== '' && txDate < start;

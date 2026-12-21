@@ -108,8 +108,8 @@ events editor passes `['type']`).
 
 | | FX (`FxDataEditorSection`) | Asset (`AssetDataEditorSection`) |
 |---|---|---|
-| Tables and columns | one table: `rate` | **Prices**: `close` (required), `open`, `high`, `low`, `volume` (erasable). **Events**: `type` (one of the five event types) and `amount` (required), `notes` |
-| Written through | `POST /api/v1/fx/currencies/rate`; a pair shown inverted (its base after its quote in alphabetical order) stores `1 / rate` under the alphabetical pair | `POST /api/v1/assets/prices`; for events, **one** `POST /api/v1/assets/events` per save, with one item `{asset_id, delete_ids, events}`: a saved event with its `id` (edited in place, type included), a new one without |
+| Tables and columns | one table: `rate`, and `direction`, the pair the rate is written in (read-only, `USD → EUR`) | **Prices**: `close` (required), `open`, `high`, `low`, `volume` (erasable). **Events**: `type` (one of the five event types) and `amount` (required), `notes` |
+| Written through | `POST /api/v1/fx/currencies/rate`, each row with its own direction as `base`/`quote` and its rate as decimal text; the server keeps the pair alphabetically and inverts the rate itself, at 15 significant digits. The rows open in the direction the page shows: a pair shown inverted (its base after its quote in alphabetical order) reads the backend's `inverseRate`. A CSV row written the other way keeps the file's rate and direction until it is saved, and stays out of the chart's preview, which would have to divide it (DF-8h-7, `fx/fxEditorRows.ts`) | `POST /api/v1/assets/prices`; for events, **one** `POST /api/v1/assets/events` per save, with one item `{asset_id, delete_ids, events}`: a saved event with its `id` (edited in place, type included), a new one without |
 | Deleted through | `DELETE /api/v1/fx/currencies/rate` | `DELETE /api/v1/assets/prices`; events in that same POST: the ids of the saved rows marked deleted, as `delete_ids`, which the server deletes first. No `DELETE` is sent during a save, and an event row never saved is not sent at all |
 | Rows not sent | A rate that is not a number above 0, counted as *skipped (invalid)*. When every row is invalid and none is deleted, the save stops with *Rate must be strictly greater than zero (0 is not allowed).* | A price whose close is not a number above 0, or whose open, high, low or volume is a negative number (only an imported CSV can bring one), counted as *skipped (invalid)* (`pricesSkipped`); an event without a type or a numeric amount |
 
@@ -203,7 +203,7 @@ points at one: its date and type, plus
 |---|---|
 | `EVENT_CURRENCY_MISMATCH` | the currency |
 | `EVENT_IN_USE` | the number of linked transactions |
-| `EVENT_TOO_MANY_DIGITS` | the three maxima of `params` (decimal places, significant digits, digits before the decimal point); `events.saveError.tooManyDigits`: the first event at fault, and how many more |
+| `EVENT_TOO_MANY_DIGITS` | the two maxima of `params` (significant digits, digits before the decimal point); `events.saveError.tooManyDigits`: the first event at fault, and how many more |
 | `EVENT_INVALID_SPLIT_RATIO` | the split's ratio; `events.saveError.invalidSplitRatio`: the first split at fault, and how many more |
 | a 422 on a type | the value typed |
 | `EVENT_NOT_EDITABLE`, `EVENT_NOT_DELETABLE`, `EVENT_ASSET_NOT_FOUND` | nothing: the sentence asks for a reload |
@@ -256,6 +256,9 @@ A **CSV preview and editor** with column detection and per-row validation.
 - Numbers (`parseNumber`): `_` is dropped as a thousands separator; with both `.` and `,`, the
   last one is the decimal separator and the other is dropped; a lone `,` is the decimal separator
   (a second one makes the value invalid)
+- A number past 15 significant digits is rounded half-even at its 15th (`roundToSignificantDigits`), and that rounded
+  value is the one imported. The status bar counts those values (`csv-rounded`, `data-count`,
+  `csvImport.statusRounded`: *2 values rounded to 15 significant digits*)
 - What remains must be a plain number (sign, digits, optional decimals and exponent), so an inner
   space or a letter is invalid. A column may also pass its own `parse` and `validate`
 - Highlights rows with errors (red) or warnings (yellow), such as a duplicate: two lines with the

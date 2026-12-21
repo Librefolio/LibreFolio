@@ -22,7 +22,7 @@
  *   - FPM-05: self-hosted with email links — E's form alone: no command box, no panel (`forgot-commands-panel`), no
  *     heading, no `forgot-ask-admin` — the reset link comes by email and the administrator's guide keeps the commands
  *     (developer's decision, 09/11/2026, lot UA1; `ForgotPasswordCard.email.test.ts` owns the rest of that branch);
- *   - FPM-06/07: drawn before the answer, the card — a legacy component — follows it in place: `forgot-ask-admin`
+ *   - FPM-06/07: drawn before the answer, the card follows it in place: `forgot-ask-admin`
  *     appears once the answer says managed, the commands once it says self-hosted, never before;
  *   - FPM-08 (A9 fix-forward): the request failed before any answer (`loaded: false`, `failed: true`, the defaults in
  *     force: self-hosted, no `email`) — `forgot-ask-admin` on view, saying its key; no command, no heading, no
@@ -43,8 +43,8 @@
  * each key (`⟦key⟧`), so the card's text names keys, never a language's prose. `notify` is a spy. The form is E's real
  * `ForgotPasswordEmailForm`.
  *
- * The component is loaded once, in a guarded `beforeAll` with its own budget: its first transform pulls the
- * `lucide-svelte` barrel, which is cold and slow under load (the pattern of `GapFixStep.test.ts`).
+ * The component is loaded once, in a guarded `beforeAll`: its first transform is cold, and no case should pay it
+ * (the pattern of `GapFixStep.test.ts`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync, tick} from 'svelte';
@@ -103,7 +103,7 @@ const COMMAND_TOKENS = [/docker/i, /dev\.py/i];
 
 const SELFHOSTED: InstanceConfig = {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}};
 const MANAGED: InstanceConfig = {...SELFHOSTED, profile: 'managed'};
-const WITH_LINKS = {available: true, links: true};
+const WITH_LINKS = {links: true};
 
 // ---------------------------------------------------------------------------
 // Loading the component under test
@@ -122,7 +122,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 120_000);
+});
 
 function component(): typeof ForgotPasswordCardComponent {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');

@@ -15,7 +15,7 @@ from backend.app.utils.decimal_utils import parse_decimal_value
 def test_get_model_column_precision_price_history():
     """Test getting precision from PriceHistory columns."""
     # C-97a: the price columns are RealDecimal(24, 12): a PEPE close of 0.0000034573 keeps its digits
-    for column in ["open", "high", "low", "close", "adjusted_close"]:
+    for column in ["open", "high", "low", "close"]:
         precision, scale = get_model_column_precision(PriceHistory, column)
         assert precision == 24, f"{column}: expected precision 24, got {precision}"
         assert scale == 12, f"{column}: expected scale 12, got {scale}"
@@ -66,20 +66,20 @@ def test_truncate_to_db_precision_price():
 
 
 def test_truncate_to_db_precision_fx_rate():
-    """Test truncating FX rate to NUMERIC(24, 10)."""
-    value = Decimal("1.08501234567890")
+    """Test truncating an FX rate (RealDecimal(24, 10)): 15 significant digits, ROUND_DOWN, no cut to the scale (DF-8)."""
+    value = Decimal("1.0850123456789012")
     truncated = truncate_to_db_precision(value, FxRate, "rate")
 
-    assert truncated == Decimal("1.0850123456")
-    assert len(str(truncated).split(".")[1]) == 10  # Exactly 10 decimals
+    assert truncated == Decimal("1.08501234567890")
+    assert len(truncated.as_tuple().digits) == 15  # 15 significant digits, 14 decimals
 
 
 def test_truncate_price_to_db_precision_convenience():
     """Test convenience function for price truncation."""
-    value = Decimal("99.9999999999999")
+    value = Decimal("99.99999999999999")
     truncated = truncate_priceHistory(value)
 
-    assert truncated == Decimal("99.999999999999")  # C-97a: 12 decimals, ROUND_DOWN
+    assert truncated == Decimal("99.9999999999999")  # DF-8: 15 significant digits, ROUND_DOWN, never rounded up to 100
 
 
 def test_truncate_fx_rate_to_db_precision_convenience():
@@ -87,7 +87,7 @@ def test_truncate_fx_rate_to_db_precision_convenience():
     value = Decimal("1.123456789012345")
     truncated = truncate_fx_rate(value)
 
-    assert truncated == Decimal("1.1234567890")
+    assert truncated == Decimal("1.12345678901234")  # DF-8: 15 significant digits, ROUND_DOWN (10 decimals before)
 
 
 # ============================================================================

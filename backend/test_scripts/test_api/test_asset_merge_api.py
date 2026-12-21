@@ -175,10 +175,10 @@ class TestAssetMergeEndpoint:
 
             assert body["success"] is True
             assert body["dry_run"] is False
-            assert body["target_asset_id"] == mkt
             assert body["preview"]["transactions"] == 1
 
             assert await get_asset(client, cum) is None, "source asset survived the merge"
+            assert await get_asset(client, mkt) is not None, "target asset is gone"
             assert await count_transactions(client, mkt) == 1, "transaction did not follow the merge"
 
         print_success("✓ merge moves the transaction and deletes the source")

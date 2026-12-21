@@ -99,43 +99,15 @@ Convert by **meaning and step**, not by colour family: `gray` and `slate` go to 
 
 ## Rules
 
-1. **An element migrates whole.**
-   - Never put a role utility and a palette class on the same element, or in the same class string.
-   - `app.css` exempts every element carrying a `-lf-` class from its legacy dark remap: a half-migrated element would
-     keep half of its old colours in dark.
-   - If an element cannot migrate yet (a categorical colour), leave it entirely as it is.
-2. **No `dark:` on a role.** The role already changes with the theme. Drop the `dark:` half of every converted pair.
-3. **Set the text role on the component's root** (`text-lf-primary`): in dark, `body` still passes the legacy text
-   colour down until the clean-up.
-   - **And on every native field**, with its placeholder role: `<input class="… text-lf-primary
-     placeholder:text-lf-placeholder">`, the same on `<textarea>` and `<select>`, even inside a parent that already
-     gives the colour. `app.css` colours native fields in dark only while they carry no `-lf-` class, so a migrated
-     field falls back to the preflight: the inherited colour, the placeholder at 50 % of it.
-4. **Every `border` names its role** (`border border-lf-subtle`): Tailwind v4 draws an unnamed border in
-   `currentColor`.
-5. **No hand-written colours.**
-   - No hex, `rgb()`, `hsl()` or colour names in markup, scripts or `<style>`.
-   - No arbitrary values (`bg-[#…]`), except `bg-[var(--lf-…)]`.
-   - A colour a library draws (ECharts, canvas) comes from the theme tables of `lib/theme/`, not from a literal.
-6. **Class names stay whole literals.** Never build them from pieces (`'bg-lf-' + x`): Tailwind would not generate
-   them, and the gate cannot see them.
-7. **Shared files** (shell, header, files other workstreams also edit): change classes only, never reorder the markup.
-8. **One property, one ternary** (Tailwind 4 order).
-   - Two base utilities that set the same property on one element come out **sorted by name**, and the later one wins;
-     their order in the `class` string does not count. `border-lf-input` (always on) beat `border-lf-focus` (only when
-     open), and an open select lost its focus border. The legacy pair had worked by luck: `border-gray-300` sorts
-     before `border-libre-green`.
-   - So the idle and the state colour of one property are the branches of one ternary, and the idle `hover:` sits in
-     the idle branch: `{open ? 'border-lf-focus' : 'border-lf-input hover:border-lf-input-hover'}`.
-   - Variants (`hover:`, `focus:`, `aria-*:`) come after base utilities and add specificity. A state that must beat a
-     colour the caller passes in can be a variant (`aria-invalid:border-lf-danger`).
-   - A class prop (`className`, `contentClass`, `triggerClass`, `fieldClass`, `tab.className`) meets the component's
-     own classes under the same name order: check the caller's colours before migrating either side.
-   - A colour in a component's `<style>` beats every utility, a caller's class included: keep colours a caller may
-     override in the markup.
-   - The gate checks it (G5), through the classes, the `{…}`, the `class:` directives and the UPPER_CASE string
-     constants of the element, imported ones included. A class prop stays out of its sight: check its callers.
-   - Details: devWiki `problems/tailwind4-same-property-utilities-sorted-by-name`.
+The rules of the roles — roles only, no `dark:` on a role, the text role on the root and on every native field, every
+`border` naming its role, no hand-written colour, whole literal class names, one element one colour language, one
+property one ternary — have one home: skill [`design-system`](../design-system/SKILL.md), «The rules», with the gate
+that checks each of them. Two more hold for a migration:
+
+1. **An element migrates whole, or not at all.** If it cannot migrate yet (a categorical colour), leave it entirely as
+   it is: `app.css` exempts every element carrying a `-lf-` class from its legacy dark remap, so a half-migrated element
+   keeps half of its old colours in dark.
+2. **Shared files** (shell, header, files other sessions also edit): change classes only, never reorder the markup.
 
 ## Gates and the baseline
 
@@ -143,7 +115,7 @@ Convert by **meaning and step**, not by colour family: `gray` and `slate` go to 
   - **the ratchet:** per file, m1 legacy colour classes and m2 colour literals, compared as a multiset of values, so
     swapping one colour for another fails;
   - **the grammar:** G1 no `dark:` on a role, G2 no unknown role, G3 no mixed element, G4 no arbitrary colour, G5 one
-    property, one ternary (rule 8), G6 a native field names its text and placeholder roles (rule 3).
+    property, one ternary, G6 a native field names its text and placeholder roles (design-system, «The rules»).
 - `src/themeTokens.gate.test.ts`: both themes declared, the utility table, the contrast pairs, no dead rule in the
   legacy remap.
 - `src/themeColorMeta.gate.test.ts`: the PWA title bar, `#1b4334` in both themes (N2, D-T17), the same in its three
@@ -156,11 +128,11 @@ Convert by **meaning and step**, not by colour family: `gray` and `slate` go to 
 The baseline `frontend/src/themeRoles.baseline.tsv` has one line per file, sorted, with no totals.
 
 **Who writes it:**
-- `--update`, which only tightens, at the colour checkpoints (workstream T);
+- `--update`, which only tightens: the coordinator, when it merges a migration batch;
 - `--split`, in the commit of a split;
 - `--resolve`, on a merge.
 
-`--accept` takes a file as it is: only with the colour coordinator's OK.
+`--accept` takes a file as it is: only with the developer's OK, asked through the coordinator.
 
 **A file split** (one file becomes several, the old one possibly staying as one of the parts). Run, in the same
 commit as the split, with paths under `frontend/src`:
@@ -190,7 +162,7 @@ node frontend/scripts/theme/theme-roles.mjs --split lib/components/assets/AssetM
 2. Convert every colour class of each element with the tables above; drop the `dark:` halves.
 3. Remove hand-written colours, or report them if a role is missing.
 4. Leave categorical colours as they are, and report them.
-5. Do not run tests, builds or servers: the workstream runs the gates in its lane.
+5. Do not run tests, builds or servers: the coordinator's train runs the gates.
 6. Report:
    - the files;
    - the elements you could not convert, and why;

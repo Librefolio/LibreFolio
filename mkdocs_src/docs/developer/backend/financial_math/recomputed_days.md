@@ -69,6 +69,15 @@ A later `date_from` gets for its days exactly the states of the full replay.
 - a split;
 - or it is the first replayed day, `date_from`, or `period_start` when it falls in the replay.
 
+**An asset not yet held makes no day dirty.** Its quotes and the day its price turns stale count from its first
+movement on (`first_movements`, which the engine passes to `DailyStateBuilder`): the P&L of a day, its candle included,
+never depends on an asset bought later. The first movement's day is dirty anyway, and reads the price's age there.
+
+!!! example "A crypto bought on a Monday"
+
+    You hold a stock quoted on working days, and buy a crypto, quoted every day, on Monday. The Saturday and the
+    Sunday before stay quiet and carry Friday's candle, as they would without the crypto.
+
 A quiet day is never visited: the loop jumps straight to the next dirty day (`bisect.bisect_right()` over the sorted
 dirty days; `date_from` is always one). The replay costs its dirty days, not its calendar days, before and after
 `date_from`.

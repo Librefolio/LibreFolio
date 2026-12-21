@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 /**
- * FileUploader — the size of a picked file in the UI language, in a legacy component (M-18 CP1).
+ * FileUploader — the size of a picked file in the UI language, (M-18 CP1).
  *
  * The twin of FileEditModal.test.ts, for the uploader that lists every file the user picks with its size.
  * The size is printed by `formatBytes`, which wrote `toFixed(1)` — `1.5 KB` for an Italian reader, who
  * writes `1,5 KB` — and now writes its number through `formatFixed`, with a `locale` defaulting to
  * `uiLocale()`, and its unit through `translate`, defaulting to `get(_)`.
  *
- * The trap this file guards (wiki: problems/legacy-component-language-untracked). FileUploader is a legacy
- * component (`export let`, `createEventDispatcher`, no runes), and a legacy template compiles a call inside
+ * The trap this file guards (wiki: problems/legacy-component-language-untracked). FileUploader was a legacy
+ * component when this was written (runes since 1.5), and a legacy template compiles a call inside
  * an expression to `$.untrack`, tracking only what the expression names. So the template names both sources
  * — `formatBytes(file.size, $t, $uiLocaleStore)` — and only an in-place switch can tell: a mount in the new
  * language passes either way. Why both: `$uiLocaleStore` moves the moment the language does, while the
@@ -134,7 +134,7 @@ afterEach(async () => {
     await switchLanguage('en');
 });
 
-describe('FileUploader — the size of a picked file in the UI language, in a legacy component (M-18)', () => {
+describe('FileUploader — the size of a picked file in the UI language (M-18)', () => {
     it('English UI (control): 1.5 and the English unit, today’s exact text', async () => {
         await mountWithFile();
 
@@ -190,7 +190,7 @@ describe('FileUploader — the row buttons act alone (85 BTN-2b, B-FU1)', () => 
         const editImage = vi.fn();
         const editFile = vi.fn();
         const change = vi.fn();
-        const view = render(FileUploader, {props: {multiple: true}, events: {editImage: (e: CustomEvent) => editImage(e), editFile: (e: CustomEvent) => editFile(e), change: (e: CustomEvent) => change(e)}});
+        const view = render(FileUploader, {props: {multiple: true, oneditImage: editImage, oneditFile: editFile, onchange: change}});
         const files = [new File(['png'], IMAGE, {type: 'image/png'}), new File(['%PDF'], PDF, {type: 'application/pdf'})];
         await fireEvent.change(screen.getByTestId('file-input'), {target: {files}});
         await settle();
@@ -220,10 +220,10 @@ describe('FileUploader — the row buttons act alone (85 BTN-2b, B-FU1)', () => 
         const {editImage, editFile, dialog} = await mountWithTwo();
         await fireEvent.click(rowButton(IMAGE, 'file-edit-btn'));
         expect(editImage).toHaveBeenCalledTimes(1);
-        expect(editImage.mock.calls[0][0].detail.file.name).toBe(IMAGE);
+        expect(editImage.mock.calls[0][0].file.name).toBe(IMAGE);
         await fireEvent.click(rowButton(PDF, 'file-edit-btn'));
         expect(editFile).toHaveBeenCalledTimes(1);
-        expect(editFile.mock.calls[0][0].detail.file.name).toBe(PDF);
+        expect(editFile.mock.calls[0][0].file.name).toBe(PDF);
         expect(dialog, 'the zone did not see the clicks').not.toHaveBeenCalled();
     });
 
@@ -233,7 +233,7 @@ describe('FileUploader — the row buttons act alone (85 BTN-2b, B-FU1)', () => 
         await settle();
         expect(screen.queryByText(PDF)).toBeNull();
         expect(screen.getByText(IMAGE)).toBeInTheDocument();
-        expect(change.mock.calls.at(-1)?.[0].detail.files.map((f: File) => f.name)).toEqual([IMAGE]);
+        expect(change.mock.calls.at(-1)?.[0].files.map((f: File) => f.name)).toEqual([IMAGE]);
         expect(dialog).not.toHaveBeenCalled();
     });
 

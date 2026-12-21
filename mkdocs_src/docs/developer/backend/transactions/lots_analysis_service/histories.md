@@ -15,10 +15,9 @@ turns their rows into steps.
 |---|---|
 | `build_value_history()` | Continues a closed lot to `date_to` (`lot_history_end_date(..., extend_closed=True)`), unless a rate is missing (see [FX Conversion](fx-conversion.md)); values a still-open LONG lot at cost up to `at_cost_until` (see [Estimated-at-Cost Fallback](estimated-at-cost.md)) |
 | `build_return_history()` | The same continuity and at-cost rules, plus `relative_return` against `opening_reference_price()` (see [Reference Price](prices.md#reference-price)) |
-| `build_price_history()` | Stops at the lot's closure date: no point after it |
 | `build_market_price_history()` | The asset's market price, one point per history day with an entry in `estimated_market_prices` (see below) |
 | `build_broker_wac_history()` / `build_cumulative_wac_history()` | WAC points read from the average-cost lines through `average_cost_points()` (see [WAC Lines](#wac-lines)) |
-| `build_performance_history()` | Asset-wide ROI / TWRR from NAV and external cash flows (see [Performance history](#performance-history)) |
+| `build_performance_history()` | Asset-wide ROI / TWRR from NAV and external cash flows; no analysis calls it (see [Performance history](#performance-history)) |
 
 **The market price series** gives, each day, the resolver's mark converted at that day's rate, `estimated` when it comes
 from a trade (see [Unified Price Resolver](prices.md)), whatever lots are open. It does not stop at a closure: after
@@ -36,6 +35,10 @@ the change days still start from `computed_from`.
 
 ## 📈 Performance history {: #performance-history }
 
+No analysis serves this series: the request refuses `PERFORMANCE_HISTORY` with a 422. The builder stays in
+`financial_math/lots/`, with its unit tests and `collect_performance_fx_needs()` for its rates, as a building block for
+a portfolio's own return series; it goes if that series does not use it.
+
 `build_performance_history()` reads the NAV on a day with a mark and, up to `at_cost_until`, on a day with no
 observation on or before it, at cost (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 
@@ -43,7 +46,7 @@ observation on or before it, at cost (see [Estimated-at-Cost Fallback](estimated
 |---|---|
 | A `BUY`'s amount, an `ADJUSTMENT`-in's money | Money in |
 | A LONG `SELL` closure's proceeds | Money out |
-| A transfer leg crossing the broker scope, at market value: a pair the re-run over the accessible brokers holds whole, or a leg read at the scope's edge (see [Transfers Across the Scope's Edge](transfers.md#scope-edge-transfers)) | In or out, by the leg |
+| A transfer leg crossing the broker scope, at market value: a pair the replay holds whole when it covers more brokers than the scope, or a leg read at the scope's edge (see [Transfers Across the Scope's Edge](transfers.md#scope-edge-transfers)) | In or out, by the leg |
 | An `ADJUSTMENT`-out | None: a quantity correction with no value, whatever cost basis the row holds |
 
 - **A flow on a day without NAV** stays on its day and counts on the first day after it with one
@@ -100,6 +103,17 @@ date; quantities are the brokers' own, with no owner share.
 - `history_steps()` merges the points into steps: a point holds from its change day to the day before the next, and a
   change day without a point is a gap.
 - A line moves only on the date of one of its steps, and every such date is a change day.
+
+**Percentage view.** After `history_steps()` has trimmed them to the range, the steps of the market price line and of
+each WAC line get their `change_ratio` (`with_change_ratios()`, `financial_math/lots/histories.py`): the value against
+the line's first non-zero value in the answer, `end / start − 1`, unrounded (`returns.returns_from_first_value`). Each
+broker's WAC line has its own base. A WAC point with `wac` or `pool_qty` at 0 is not drawn (`drawn_average_cost()`): it
+has no ratio and is never the base.
+
+!!! example "A WAC line in percent"
+
+    A broker's line reads 0 (an empty pool), then 10, 12 and 15. The empty point has no ratio; the others read 0,
+    +20 % and +50 % against 10.
 
 ### 🚩 Gaps and the banner {: #gaps-and-the-banner }
 

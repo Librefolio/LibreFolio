@@ -1,15 +1,14 @@
 <!--
   AskAdminModal — round 7: shown to NON-admin users when a newer LibreFolio
   release exists. Lists the administrators (username + email, when available)
-  with mailto + copy-email affordances. Copying shows a success toast.
+  with the shared EmailContact (mailto link + copy button).
 -->
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {Check, Copy, Mail} from 'lucide-svelte';
+    import {Mail} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import EmailContact from '$lib/components/ui/display/EmailContact.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {writeTextToClipboard} from '$lib/utils/clipboard';
 
     interface AdminEntry {
         username: string;
@@ -23,20 +22,6 @@
     }
 
     let {open, admins, onClose}: Props = $props();
-
-    let copiedUsername = $state<string | null>(null);
-
-    async function copyEmail(admin: AdminEntry) {
-        if (!admin.email) return;
-        try {
-            await writeTextToClipboard(admin.email);
-            toasts.success($_('changelog.emailCopied'));
-            copiedUsername = admin.username;
-            setTimeout(() => (copiedUsername = null), 1500);
-        } catch {
-            toasts.error($_('common.error'));
-        }
-    }
 </script>
 
 <ModalBase {open} onRequestClose={onClose} maxWidth="md" testId="ask-admin-modal">
@@ -52,25 +37,7 @@
             {#each admins as admin (admin.username)}
                 <div class="flex items-center justify-between gap-2 rounded-lg border border-lf-warning-line bg-lf-panel px-3 py-2" data-testid="ask-admin-row">
                     <span class="text-sm font-medium text-lf-primary">{admin.username}</span>
-                    {#if admin.email}
-                        <div class="flex items-center gap-1.5">
-                            <a href="mailto:{admin.email}" class="inline-flex items-center gap-1 text-xs text-lf-link hover:underline" data-testid="ask-admin-mailto">
-                                <Mail size={12} />
-                                {admin.email}
-                            </a>
-                            <Button
-                                label={$_('changelog.copyEmail')}
-                                icon={copiedUsername === admin.username ? Check : Copy}
-                                display="icon"
-                                variant="ghost"
-                                size="xs"
-                                dense
-                                tone={copiedUsername === admin.username ? 'success' : undefined}
-                                onclick={() => copyEmail(admin)}
-                                data-testid="ask-admin-copy"
-                            />
-                        </div>
-                    {/if}
+                    <EmailContact email={admin.email} testIdPrefix="ask-admin" />
                 </div>
             {/each}
         </div>

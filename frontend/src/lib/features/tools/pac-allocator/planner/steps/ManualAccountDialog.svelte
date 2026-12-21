@@ -10,6 +10,7 @@
     import {HINT, INPUT, LABEL, NOTICE} from '../ui';
     import PlannerDialog from '../shared/PlannerDialog.svelte';
     import {getPlannerProfile, testId} from '../profile';
+    import {isCurrencyCode} from '$lib/utils/currency/currencyCode';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
     const profile = getPlannerProfile();
@@ -31,7 +32,7 @@
     const availableValue = $derived(canonicalInput(available));
     const selectedValue = $derived(canonicalInput(selected));
     const exceeds = $derived(availableValue !== null && selectedValue !== null && compareDecimal(selectedValue, availableValue) === 1);
-    const complete = $derived(name.trim() !== '' && /^[A-Z]{3}$/.test(currency) && availableValue !== null && selectedValue !== null);
+    const complete = $derived(name.trim() !== '' && isCurrencyCode(currency) && availableValue !== null && selectedValue !== null);
     const step = $derived(currency ? cldrCurrencyStep(currency) : '0.01');
 
     function add(): void {

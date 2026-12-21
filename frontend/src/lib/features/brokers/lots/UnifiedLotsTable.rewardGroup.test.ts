@@ -2,8 +2,9 @@
 /**
  * UnifiedLotsTable — the reward lots group (project 79, STK-2c; mockup P-25, rules Q-5; Vitest + jsdom).
  *
- * The contract. The lots a REWARD opened at one broker (`opening_kind = REWARD`) become one group row when there are at
- * least two; one alone stays a normal row, none makes no group, and a table without a group is the table it was. The
+ * The contract. The backend forms the groups (`reward_lot_groups`: the lots a REWARD opened at one broker, two at least,
+ * with their sums) and the table draws each as one group row with the figures sent, summing nothing; without a group for
+ * them the lots stay normal rows, and a table without a group is the table it was. The
  * group row is closed by default: its lots have no row until it opens, then they sit right under it. It publishes its
  * state on the head cell, `reward-group-head` (`data-group-id`, `data-state` open|closed, `aria-expanded`); a click on
  * the head cell or anywhere on its row opens or closes it, once. It sorts as one row on its own values (the sum of its
@@ -28,7 +29,7 @@ import type {z} from 'zod';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import UnifiedLotsTable from './UnifiedLotsTable.svelte';
 
 type LotSummary = z.infer<typeof schemas.LotSummarySchema>;
@@ -81,9 +82,39 @@ const REWARD_13: LotSpec = {id: 13, kind: 'REWARD', date: '2024-04-01', pnl: 20,
 /** The book of the header, in the order the backend sends it (lot id). */
 const BOOK = [BUY_1, REWARD_11, REWARD_12, REWARD_13];
 
+/** What the backend sends for `specs` (`reward_lot_groups`, variant ALL): one entry per broker with two reward lots at least. */
+function backendGroups(specs: LotSpec[]) {
+    const rewards = specs.filter((spec) => spec.kind === 'REWARD');
+    const brokers = [...new Set(rewards.map((spec) => spec.broker ?? 1))].sort((a, b) => a - b);
+    return brokers.flatMap((broker) => {
+        const members = rewards.filter((spec) => (spec.broker ?? 1) === broker).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+        if (members.length < 2) return [];
+        const total = (of: (spec: LotSpec) => number) => String(members.reduce((sum, spec) => sum + of(spec), 0));
+        const pnl = total((spec) => spec.pnl);
+        const cost = total((spec) => spec.price * 10);
+        return [
+            schemas.RewardLotGroupSchema.parse({
+                opening_broker_id: broker,
+                visibility: 'ALL',
+                lot_ids: members.map((spec) => spec.id),
+                first_date: members[0].date,
+                last_date: members[members.length - 1].date,
+                original_quantity: total(() => 10),
+                open_quantity: total(() => 10),
+                original_cost: cost,
+                open_value: total(() => 100),
+                total_pnl: pnl,
+                total_return: String(Number(pnl) / Number(cost)),
+                net_total_pnl: pnl,
+                net_total_return: String(Number(pnl) / Number(cost)),
+            }),
+        ];
+    });
+}
+
 function mount(specs: LotSpec[] = BOOK, props: Record<string, unknown> = {}) {
     const onSelectionChange = vi.fn();
-    const view = render(UnifiedLotsTable, {lots: specs.map(lot), currency: CURRENCY, brokers: [], onSelectionChange, ...props});
+    const view = render(UnifiedLotsTable, {lots: specs.map(lot), currency: CURRENCY, brokers: [], onSelectionChange, rewardLotGroups: backendGroups(specs), ...props});
     return {...view, onSelectionChange};
 }
 
@@ -107,12 +138,14 @@ function lastSelection(spy: ReturnType<typeof vi.fn>): number[] | undefined {
     return ids ? [...ids].sort((a, b) => a - b) : undefined;
 }
 
-/** A signed amount as `signedAmountCell` writes it. */
+/** A signed amount as `signedAmountCell` writes it: a table cell, compact, on the amount's decimal text (DF-8h-5). */
 function signed(value: number): string {
-    return formatCurrencyAmountPlain(value, CURRENCY, {showSign: value !== 0});
+    return formatCompactCurrencyAmountPlain(String(value), CURRENCY, {showSign: value !== 0});
 }
 
-const footerText = (columnId: string) => (screen.getByTestId(`dt-footer-${columnId}`).textContent ?? '').trim();
+/** A footer cell as the screen and «Copy» read it: whitespace runs collapsed (the HTML amount leaves two spaces before a
+ *  currency without a flag). */
+const footerText = (columnId: string) => (screen.getByTestId(`dt-footer-${columnId}`).textContent ?? '').replace(/\s+/g, ' ').trim();
 
 async function openGroup() {
     await fireEvent.click(head());
@@ -189,6 +222,20 @@ describe('UnifiedLotsTable — the reward lots group: shape', () => {
         const groups = screen.getAllByTestId('reward-group-head').map((el) => el.getAttribute('data-group-id'));
         expect(new Set(groups)).toEqual(new Set([GROUP, 'reward-group:2']));
         expect(rowIds().filter((id) => /^\d+$/.test(id))).toEqual(['1']);
+    });
+
+    it('writes the figures the backend sends for the group, summing nothing', () => {
+        // Figures no sum of the lots gives: their P&L adds up to 70
+        mount(BOOK, {rewardLotGroups: [{...backendGroups(BOOK)[0], total_pnl: '71'}]});
+        const text = (value: string) => value.replace(/\s+/g, ' ');
+        expect(text(rowOf(GROUP).textContent ?? '')).toContain(text(signed(71)));
+        expect(text(rowOf(GROUP).textContent ?? '')).not.toContain(text(signed(70)));
+    });
+
+    it('draws no group for reward lots the backend did not group', () => {
+        mount(BOOK, {rewardLotGroups: []});
+        expect(rowIds()).toEqual(['1', '11', '12', '13']);
+        expect(screen.queryByTestId('reward-group-head')).toBeNull();
     });
 
     it('with no sort, sits where its first lot is in the lots order: before a BUY that came after its first reward', async () => {
@@ -297,7 +344,7 @@ describe('UnifiedLotsTable — the reward lots group: selection', () => {
         await waitFor(() => expect(checkbox(GROUP)).toHaveAttribute('data-state', 'partial'));
         expect(checkbox('1')).toHaveAttribute('data-state', 'unchecked');
 
-        await view.rerender({lots: BOOK.map(lot), currency: CURRENCY, brokers: [], onSelectionChange: view.onSelectionChange, selectedLotIds: [11, 12, 13]});
+        await view.rerender({lots: BOOK.map(lot), currency: CURRENCY, brokers: [], onSelectionChange: view.onSelectionChange, selectedLotIds: [11, 12, 13], rewardLotGroups: backendGroups(BOOK)});
         await waitFor(() => expect(checkbox(GROUP)).toHaveAttribute('data-state', 'checked'));
         expect(checkbox('1')).toHaveAttribute('data-state', 'unchecked');
     });
@@ -308,9 +355,9 @@ describe('UnifiedLotsTable — the reward lots group: selection', () => {
         let view: ReturnType<typeof render>;
         const onSelectionChange = vi.fn((ids: number[]) => {
             selected = [...ids];
-            void view.rerender({lots, currency: CURRENCY, brokers: [], onSelectionChange, selectedLotIds: selected});
+            void view.rerender({lots, currency: CURRENCY, brokers: [], onSelectionChange, selectedLotIds: selected, rewardLotGroups: backendGroups(BOOK)});
         });
-        view = render(UnifiedLotsTable, {lots, currency: CURRENCY, brokers: [], onSelectionChange, selectedLotIds: selected});
+        view = render(UnifiedLotsTable, {lots, currency: CURRENCY, brokers: [], onSelectionChange, selectedLotIds: selected, rewardLotGroups: backendGroups(BOOK)});
 
         await openGroup();
         await fireEvent.click(checkbox('11'));
@@ -362,7 +409,7 @@ describe('UnifiedLotsTable — the reward lots group: totals', () => {
         // Closed: the group's own unit price is empty, so a total over the head would be «—». Over the lots it is the mean
         // of 10, 20, 20, 10 (every lot is worth 100 now).
         expect(head()).toHaveAttribute('data-state', 'closed');
-        expect(footerText('opening-price')).toBe(formatCurrencyAmountPlain(15, CURRENCY, {sensitivity: 'public'}));
+        expect(footerText('opening-price')).toBe(formatCompactCurrencyAmountPlain('15', CURRENCY, {sensitivity: 'public'}));
     });
 });
 

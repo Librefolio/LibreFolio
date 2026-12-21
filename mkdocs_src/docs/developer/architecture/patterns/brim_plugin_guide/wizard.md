@@ -51,6 +51,14 @@ warnings.append(
 - A row the plugin knows it may leave out gets no notice at all.
 - A bare `str` is coerced to `severity="warning"`, `code="legacy"`. New code never uses it: the `code` is what lets the
   frontend and the tests address the notice.
+- **A line of free text still gets a code**, but a row left out never goes through it: a row the plugin leaves out is
+  reported with `RowSkips` ([below](#row-skips)), grouped by reason. `io.coded` is for the two lines that stay free text:
+  `warnings.append(io.coded("row_discarded_quantity", f"Row {row_num}: discarded quantity for {type}", row=row_num,
+  type=type))` (the row is imported) and the whole-file `no_valid_transactions`. The text stays the English fallback; the
+  wizard looks up `importWizard.brimNotice.<code>` and fills it with the context. One code has one set of keys and one
+  wording across plugins. Name them `row` (a line number), `value` (a cell as read), `type` (a row or transaction type);
+  never the names the wizard formats as money (`amount`, `cash`, `charges`, `price`, `quantity`, `delta`, `delta_abs`) unless a
+  `currency` goes with them. Values are `int`, `bool` or `str`; `report_issue` and `beta` are never passed by hand.
 
 ---
 
@@ -61,8 +69,9 @@ checks without opening the file:
 
 ```python
 BRIMEvidence(
-    title="Riga di acquisto",                 # short caption
-    headers=["Data Op.", "Causale", "Descrizione", "Importo"],
+    title="Riga di acquisto",                 # short caption, in the language of the file
+    title_code="buy_row",                     # stable code: the wizard translates it, the title is its fallback
+    headers=["Data Op.", "Causale", "Descrizione", "Importo"],   # the file's own columns: never translated
     rows=[["28/07/2025", "COMPRAVENDITA …", "NOTA INF. ACQ. TIT:BTP …", "-46603.73"]],
     row_numbers=[282],                        # 1-based source line, per row
     comment="L'importo di questa riga è un totale: comprende …",
@@ -79,6 +88,13 @@ BRIMEvidence(
   each with its own comment.
 - **`title` may be empty.** With `title=""` the wizard shows its own translated caption (*Source rows*) and folds the
   table behind it; the Scalable plugins, whose notices are translated, do so.
+- **A table's title and the columns the plugin writes have codes.** Give every title a `title_code`, even on a table that
+  copies the file's rows. A balance, a comparison or a count also gives `header_codes` (as many as `headers`, `""` for a
+  column that comes from the file; a different length is refused). The codes are common to every plugin (`date`, `balance`, `source`, `securities`, `account`, `bank_balance`…);
+  a comment that the note's code cannot pick (one note with several tables, or variants of one comment) has a `comment_code`.
+  The wizard reads `importWizard.evidenceTitles.<title_code>` and `importWizard.evidenceColumns.<code>` and shows the raw
+  text when a key does not exist. A column copied from the file keeps the file's name and has no code. The new keys go in
+  the four languages in the same change.
 - A notice table's `comment` can be translated by code too. Both are explained in the tip *Warning language follows
   the input format*, in [Import rules](import_rules.md#warning-language).
 
@@ -121,6 +137,9 @@ return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.no
   `context {"count": n, "report_issue": True}` and one `BRIMEvidence`: the file's header plus a last column *Reason*,
   the rows, their line numbers.
 - A row shorter than the header is padded; a longer one gets numbered headers.
+- **Beta plugins add `beta: true` to that context**, and nothing in the plugin: it overrides `is_beta`, and the parse
+  (`services/brim/parsing.py`) sets the flag on every notice with `report_issue`. The wizard shows then the
+  invitation to open the *🧪 Beta importer problem* issue form, with the plugin and the notice code in the link.
 - **The wizard words them once for every plugin**: `importWizard.brimNotice.<code>` and
   `importWizard.brimEvidence.<code>` in the four catalogues (`frontend/src/lib/features/transactions/import/i18n/`), with
   `{count}` as an ICU variable. The message in `RowSkips` is the English fallback.
@@ -183,7 +202,7 @@ A broker that reports a **multiplicative** split as a row (Revolut `STOCK SPLIT`
 1. imports the **shares added** as an incoming `ADJUSTMENT` with `cost_basis_override` of `0` (new split shares cost
    nothing; a positive adjustment requires a cost);
 2. sends `_brim_io.possible_split_todo(...)`: a `BRIMFieldTodo` on `asset_event_id`, `severity="warning"`,
-   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}`, the source row as evidence.
+   `reason_code="possible_split"`, `context` `{ticker, added_quantity, isin?}` (with the shares held before the row, also `held_before`, `ratio` and `suggested_ratio`: the ratio the file implies, exact to 15 significant digits, the two the same), the source row as evidence.
 
 The user answers the todo with a SPLIT event in the Bulk editor; **a plugin never creates the event**. Linked to it,
 `financial_math/splits.py` makes the cost follow the old shares; without it, the added shares dilute the average cost
@@ -207,6 +226,7 @@ The keys of a `BRIMFieldTodo` drive the correction step. The reference producer 
 |-----|------|----------------------|
 | `split_hint` | `str` (e.g. `"trade_charges"`) | **Presence alone** makes the row a split candidate. The split zone appears only if the row's type is `BUY` or `SELL`, the plugin's own or the one the user just picked. |
 | `split_suggestions` | `List[str]` | Bullet list of what the plugin found *elsewhere in the file* about this row. |
+| `split_suggestion_codes` | `List[str]` | One code per suggestion, in the same order, so that a suggestion can be translated (Danske Bank). |
 | `compare_nominal` | `bool` | Shows the "row amount vs face value" comparison. `False` on sales: proceeds need not resemble the face value, and a side-by-side gap would mean nothing. |
 | `nominale` | `str`/`Decimal` | The face value shown in that comparison. Requires `compare_nominal: True`. |
 | `nominale_row` | `int` | Source line the nominal was read from; a link into the file preview. |
@@ -295,6 +315,7 @@ extracted_assets[asset_id].notices.append(
     BRIMAssetNotice(
         kind=io.MATURITY_NOTICE_KIND,          # "maturity_suspected"
         reason="Rilevata almeno una transazione di scadenza/rimborso.",
+        reason_code=io.MATURITY_REASON_CODE,   # "maturity_detected"
         transaction_indexes=[tx_index],
     )
 )
@@ -303,6 +324,9 @@ extracted_assets[asset_id].notices.append(
 - `BRIMAssetMapping.notices` carries them to the frontend. The asset-create modal groups them by `kind` into amber
   banners and de-duplicates identical `reason` texts: the same notice from three files is one bullet.
 - Informational only: they never change import behaviour.
+- `reason_code` is the stable code of the motivation: the wizard shows its own translation of the code and falls back to
+  `reason`, in the file's language (rule [Warning language](import_rules.md#warning-language)), when it has none. A notice
+  without a code (`None`) shows `reason`. `attach_maturity_notices` sets it.
 - The `kind` needs an i18n label under `assets.modal.importNotices.kind.*`. An unknown `kind` falls back to the generic
   label, so a new category degrades instead of breaking.
 

@@ -8,10 +8,8 @@ sells with fiat cash and a separate fee column.
 from __future__ import annotations
 
 import csv
-import re
 from datetime import date as date_type
-from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -23,6 +21,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
+from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
 
 logger = structlog.get_logger(__name__)
@@ -40,30 +39,7 @@ COL_OPERATION_ID = "Operation ID"
 
 def _parse_relai_datetime(value: str) -> Optional[date_type]:
     """Parse Relai ISO-Z datetime."""
-    value = value.strip()
-    if not value:
-        return None
-    value = value.replace("Z", "+00:00")
-    try:
-        return datetime.fromisoformat(value).date()
-    except ValueError:
-        return None
-
-
-def _parse_decimal(value: str) -> Optional[Decimal]:
-    """Parse Relai decimal."""
-    value = value.strip()
-    if not value:
-        return None
-    value = re.sub(r"[€$£\s]", "", value)
-    if "," in value and "." not in value:
-        value = value.replace(",", ".")
-    else:
-        value = value.replace(",", "")
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_iso_date(value.strip(), date_z=True)
 
 
 @register_provider(BRIMProviderRegistry)
@@ -97,34 +73,27 @@ class RelaiBrokerProvider(BRIMProvider):
     @property
     def plugin_version(self) -> str:
         # 1.1.0 — a fee is linked to the booking of its own row (project 66, P4); 1.0.0 was the base default.
-        return "1.1.0"
+        # 1.1.1 — the rows it leaves out are reported with the shared notices (``RowSkips``), grouped by reason, with the invitation to open an issue (beta); «no valid transactions» carries a code (``io.coded``).
+        return "1.1.1"
 
     @property
     def docs_url(self) -> Optional[str]:
         return "/mkdocs/user/transactions/import/relai/"
 
+    @property
+    def is_beta(self) -> bool:
+        """🧪 Beta: built from sample files, with no user behind it. The parse adds ``beta`` to the notices that invite a report."""
+        return True
+
     def can_parse(self, file_path: Path) -> bool:
         """Detect Relai format by distinctive headers."""
-        if file_path.suffix.lower() != ".csv":
-            return False
-        try:
-            content = self._read_file_head(file_path, num_lines=3)
-            first_line = content.split("\n")[0].lower() if content else ""
-            required = [
-                "transaction type",
-                "btc amount",
-                "currency pair",
-                "fiat amount (excl. fees)",
-                "fiat currency",
-            ]
-            return all(col in first_line for col in required)
-        except Exception:
-            return False
+        return io.first_line_has(file_path, ("transaction type", "btc amount", "currency pair", "fiat amount (excl. fees)", "fiat currency"))
 
     def parse(self, file_path: Path, broker_id: int) -> BRIMParseOutput:  # noqa: C901 — flat row loop: validation guards and fee handling, no nested logic
         """Parse Relai CSV export file."""
         transactions: List[TXCreateItem] = []
         warnings: List[str] = []
+        skips = io.RowSkips()
         validation_issues: List[BRIMValidationIssue] = []
         extracted_assets: Dict[int, BRIMExtractedAssetInfo] = {FAKE_ASSET_ID_BASE: BRIMExtractedAssetInfo(extracted_symbol="BTC", extracted_isin=None, extracted_name="BTC (Crypto)")}
 
@@ -133,6 +102,7 @@ class RelaiBrokerProvider(BRIMProvider):
         try:
             with self._open_text(file_path) as f:
                 reader = csv.DictReader(f, delimiter=detected_delim)
+                skips.set_headers(reader.fieldnames)
                 row_num = 1
 
                 for row in reader:
@@ -141,22 +111,22 @@ class RelaiBrokerProvider(BRIMProvider):
                     if not tx_type_raw:
                         continue
                     if tx_type_raw not in ("buy", "sell"):
-                        warnings.append(f"Row {row_num}: unsupported Relai type '{tx_type_raw}', skipping")
+                        skips.unknown(row_num, row, f"unknown type: '{tx_type_raw}'")
                         continue
 
                     tx_date = _parse_relai_datetime(row.get(COL_DATE, ""))
                     if not tx_date:
-                        warnings.append(f"Row {row_num}: invalid date, skipping")
+                        skips.unreadable(row_num, row, "invalid date")
                         continue
 
-                    btc_amount = _parse_decimal(row.get(COL_BTC_AMOUNT, ""))
-                    fiat_amount = _parse_decimal(row.get(COL_FIAT_AMOUNT, ""))
+                    btc_amount = io.to_decimal_symbols(row.get(COL_BTC_AMOUNT, ""))
+                    fiat_amount = io.to_decimal_symbols(row.get(COL_FIAT_AMOUNT, ""))
                     fiat_currency = row.get(COL_FIAT_CURRENCY, "").strip().upper()
                     if btc_amount is None or btc_amount == 0:
-                        warnings.append(f"Row {row_num}: missing BTC amount, skipping")
+                        skips.unreadable(row_num, row, "missing BTC amount")
                         continue
                     if fiat_amount is None or fiat_amount == 0 or not fiat_currency:
-                        warnings.append(f"Row {row_num}: missing fiat amount/currency, skipping")
+                        skips.unreadable(row_num, row, "missing fiat amount or currency")
                         continue
 
                     operation_id = row.get(COL_OPERATION_ID, "").strip()
@@ -179,7 +149,7 @@ class RelaiBrokerProvider(BRIMProvider):
                         tags=["import", "relai", "crypto"],
                     )
 
-                    fee_amount = _parse_decimal(row.get(COL_FEE, ""))
+                    fee_amount = io.to_decimal_symbols(row.get(COL_FEE, ""))
                     fee_currency = row.get(COL_FEE_CURRENCY, "").strip().upper() or fiat_currency
                     if fee_amount and fee_amount > 0:
                         self._create_charge_of(
@@ -204,11 +174,11 @@ class RelaiBrokerProvider(BRIMProvider):
             raise BRIMParseError(f"Error parsing file: {e}", details={"code": "file_unreadable", "context": {"error": str(e)}}) from e
 
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         logger.info("Relai file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
 
-        return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)
+        return BRIMParseOutput(transactions=transactions, warnings=[*warnings, *skips.notices()], validation_issues=validation_issues, extracted_assets=extracted_assets)
 
     @property
     def test_file_pattern(self) -> Optional[str]:

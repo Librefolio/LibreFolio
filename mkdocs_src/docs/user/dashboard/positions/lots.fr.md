@@ -60,7 +60,7 @@ et revient à **Récompenses à part** lorsque vous ouvrez un autre actif ou cha
 - **Double-clic pour naviguer** : d'un marqueur du graphique vers les lots de cette transaction, d'une barre de la
   chronologie vers sa ligne de tableau, et inversement.
 - **Montants complets du courtier** : sur un courtier que vous codétenez, votre part n'est pas appliquée ici, contrairement
-  aux cartes KPI et aux Positions.
+  aux cartes KPI et à la vue Portefeuille.
 
 🔗 **Théorie** : [Moteur FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) ·
 [Analyse des lots FIFO](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md) ·

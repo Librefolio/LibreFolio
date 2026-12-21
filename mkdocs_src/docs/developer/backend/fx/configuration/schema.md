@@ -1,7 +1,7 @@
 # 🗃️ Route Schema
 
 The routes of every pair are rows of `fx_conversion_routes`, the `FxConversionRoute` model in
-`backend/app/db/models.py`.
+`backend/app/db/models/market_data.py`.
 
 ## 📋 The model
 

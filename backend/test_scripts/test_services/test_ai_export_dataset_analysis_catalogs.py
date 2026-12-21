@@ -1,8 +1,7 @@
 """Focused tests for the component registry and public AI Export V1 catalog.
 
 Covers exact dataset visibility, the public-only analysis registry,
-analysis-to-dataset mapping, registry validation, and declarative
-``*.all_data`` expansion.
+analysis-to-dataset mapping, and registry validation.
 """
 
 from __future__ import annotations
@@ -62,45 +61,16 @@ from backend.app.services.ai_export.datasets.spec import (
     DuplicateDatasetIdError,
     UnknownDatasetComponentError,
     UnknownDatasetError,
-    build_all_data_dataset,
 )
 from backend.app.services.ai_export.runtime_service import AiExportSnapshotService
 
+#: EX-P1 (developer, 15/12/2026): the only internal datasets are the four an analysis of the catalog adds (group A of studio-EX §4.3):
+#: the lot rows and the risk and volatility evidence, which no public dataset carries.
 EXPECTED_INTERNAL_DATASET_IDS = (
-    "portfolio.overview",
-    "portfolio.performance_flows",
-    "portfolio.technical_summary",
-    "portfolio.asset_snapshot",
-    "portfolio.asset_comparison",
-    "portfolio.drawdown_context",
-    "portfolio.risk_evidence",  # 78 L8a
-    "portfolio.volatility_evidence",  # 78 R4
-    "portfolio.income_evidence",
-    "portfolio.technical",
     "portfolio.fifo",
-    "portfolio.all_data",
-    "broker.overview",
-    "broker.performance_flows",
-    "broker.technical_summary",
-    "broker.asset_comparison",
-    "broker.drawdown_context",
-    "broker.concentration_evidence",
-    "broker.cost_efficiency_evidence",
-    "broker.technical",
     "broker.fifo",
-    "broker.all_data",
-    "asset.overview",
-    "asset.position_performance",
-    "asset.position_context",
-    "asset.drawdown_context",
-    "asset.market_technical",
-    "asset.all_data",
-    "fx.overview",
-    "fx.market_context",
-    "fx.conversion_timing_context",
-    "fx.market_technical",
-    "fx.direct_exposure",
-    "fx.all_data",
+    "portfolio.risk_evidence",
+    "portfolio.volatility_evidence",
 )
 
 EXPECTED_PUBLIC_DATASET_IDS = (
@@ -155,14 +125,14 @@ def analysis_registry(dataset_registry: DatasetRegistry) -> AnalysisRegistry:
 
 class TestDatasetCatalog:
     def test_expected_dataset_counts(self):
-        assert EXPECTED_DATASET_COUNT == 42
+        assert EXPECTED_DATASET_COUNT == 12
         assert EXPECTED_PUBLIC_DATASET_COUNT == 8
         assert len(PUBLIC_DATASETS) == 8
 
     def test_dataset_registry_has_public_and_internal_entries(self, dataset_registry: DatasetRegistry):
-        assert len(dataset_registry) == 42
+        assert len(dataset_registry) == 12
         assert len(dataset_registry.for_visibility(CatalogVisibility.PUBLIC)) == 8
-        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 34
+        assert len(dataset_registry.for_visibility(CatalogVisibility.INTERNAL)) == 4
 
     def test_dataset_ids_and_visibility_match_v1_contract(self, dataset_registry: DatasetRegistry):
         actual_ids = {spec.dataset_id for spec in dataset_registry}
@@ -170,13 +140,49 @@ class TestDatasetCatalog:
         assert {spec.dataset_id for spec in dataset_registry.for_visibility(CatalogVisibility.PUBLIC)} == set(EXPECTED_PUBLIC_DATASET_IDS)
         assert {spec.dataset_id for spec in dataset_registry.for_visibility(CatalogVisibility.INTERNAL)} == set(EXPECTED_INTERNAL_DATASET_IDS)
 
+    def test_the_internal_datasets_are_exactly_the_four_an_analysis_adds(self, dataset_registry: DatasetRegistry, analysis_registry: AnalysisRegistry):
+        """EX-P1: an internal dataset no user can ask for lives only as a piece of an analysis; the 30 leftovers of the old catalog are gone."""
+        internal = {spec.dataset_id for spec in dataset_registry.for_visibility(CatalogVisibility.INTERNAL)}
+        added_by_analyses = {dataset_id for analysis in analysis_registry for dataset_id in analysis.dataset_order} - set(EXPECTED_PUBLIC_DATASET_IDS)
+
+        assert added_by_analyses == set(EXPECTED_INTERNAL_DATASET_IDS), "presence barrier: the analyses add the four datasets of group A"
+        assert internal == set(EXPECTED_INTERNAL_DATASET_IDS)
+
+    def test_every_component_has_a_reader(self, component_registry: ComponentRegistry, dataset_registry: DatasetRegistry, analysis_registry: AnalysisRegistry):
+        """EX-P1: every registered component reaches a user, through a public dataset or a dataset a public analysis composes; a component
+        only an internal dataset carried (the event digest and the context events) is gone with it."""
+        readers = {spec.dataset_id for spec in dataset_registry.for_visibility(CatalogVisibility.PUBLIC)}
+        readers |= {dataset_id for analysis in analysis_registry for dataset_id in analysis.dataset_order}
+        read = {component_id for dataset_id in readers for component_id in (*dataset_registry.get(dataset_id).required_component_ids, *dataset_registry.get(dataset_id).optional_component_ids)}
+
+        assert len(component_registry) > 0 and read, "presence barrier: the registry and its readers are not empty"
+        assert sorted(spec.component_id for spec in component_registry if spec.component_id not in read) == []
+
     def test_every_dataset_supports_all_three_detail_levels(self, dataset_registry: DatasetRegistry):
         for spec in dataset_registry:
             assert spec.supported_detail_levels == ALL_DETAIL_LEVELS, f"{spec.dataset_id} does not support Compact/Standard/Full"
 
-    def test_all_data_datasets_are_present_per_domain(self, dataset_registry: DatasetRegistry):
-        for domain in Domain:
-            assert f"{domain.value}.all_data" in dataset_registry
+    def test_optional_components_match_v1_auxiliary_degradation_contract(self, dataset_registry: DatasetRegistry):
+        all_optional_ids: set[str] = set()
+        for spec in dataset_registry:
+            all_optional_ids.update(spec.optional_component_ids)
+        assert all_optional_ids == {
+            "asset.drawdown_summary",
+            "asset.lot_detail",
+            "asset.position_market_context",
+            "asset.technical_coverage",
+            "broker.asset_market_context",
+            "broker.concentration_comparison",
+            "broker.drawdown_summary",
+            "broker.fifo_summary",
+            "broker.technical_coverage",
+            "portfolio.asset_drawdown_snapshot",
+            "portfolio.asset_market_context",
+            "portfolio.drawdown_summary",
+            "portfolio.fifo_summary",
+            "portfolio.income_timeline",
+            "portfolio.technical_coverage",
+        }
 
     def test_selection_versions_follow_visibility(self, dataset_registry: DatasetRegistry):
         assert all(spec.version == AI_EXPORT_SELECTION_VERSION for spec in dataset_registry.for_visibility(CatalogVisibility.PUBLIC))
@@ -184,16 +190,17 @@ class TestDatasetCatalog:
 
 
 class TestIntegratedComponentCatalog:
-    def test_production_registry_has_all_72_real_components_in_frozen_order(
+    def test_production_registry_has_all_69_real_components_in_frozen_order(
         self,
         component_registry: ComponentRegistry,
     ):
-        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third, R4 the recent volatility."""
+        """D5 (plan 68): asset.profile is the 68th component (before D5: 67); 78 L8a adds two risk evidence components, L8b the third, R4 the recent volatility;
+        EX-P1 removes the event digest and the two context-event components (72 → 69)."""
         expected_order = tuple(spec.component_id for spec in ALL_FOUNDATION_COMPONENTS)
 
-        assert len(ALL_FOUNDATION_COMPONENTS) == 72
-        assert len(ALL_REAL_COMPONENTS) == 72
-        assert len(ALL_COMPONENTS) == 72
+        assert len(ALL_FOUNDATION_COMPONENTS) == 69
+        assert len(ALL_REAL_COMPONENTS) == 69
+        assert len(ALL_COMPONENTS) == 69
         assert component_registry.canonical_order == expected_order
         assert tuple(spec.component_id for spec in ALL_COMPONENTS) == expected_order
         assert all(spec.output_model is not FoundationComponentPayload for spec in component_registry)
@@ -214,7 +221,7 @@ class TestIntegratedComponentCatalog:
             assert real.builder is not placeholder.builder
 
     @pytest.mark.parametrize("component_id", ["portfolio.provenance", "broker.provenance"])
-    def test_provenance_components_are_version_4_on_both_sides_of_the_catalog(
+    def test_provenance_components_are_version_5_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
@@ -222,11 +229,12 @@ class TestIntegratedComponentCatalog:
         """D12(a), issue #32: the provenance semantics moved to the single average cost (version 2);
         J-17: the valuation hierarchy names ESTIMATED_AT_COST and an ADJUSTMENT is never a price
         (version 3); 79 STK-5: a REWARD is an acquisition at its value on receipt, also income, moving no
-        cash (version 4) — on the real spec AND on its frozen placeholder, which the replacement validation
-        requires to be equal. The payload shape does not change: schema_version stays 1. Pins the
-        numbers, so a bump on one side only cannot stay green.
+        cash (version 4); EX-B1: the lot methodology gives FIFO and LIFO side by side (version 5) — on the
+        real spec AND on its frozen placeholder, which the replacement validation requires to be equal. The
+        payload shape does not change: schema_version stays 1. Pins the numbers, so a bump on one side only
+        cannot stay green.
 
-        Before J-17: version 2 on the three sides; before 79 STK-5: version 3."""
+        Before J-17: version 2 on the three sides; before 79 STK-5: version 3; before EX-B1: version 4."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -240,14 +248,14 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 4,
-            "real version": 4,
-            "registered version": 4,
+            "placeholder version": 5,
+            "real version": 5,
+            "registered version": 5,
             "schema_version": 1,
         }
 
     @pytest.mark.parametrize("component_id", ["portfolio.positions", "broker.positions"])
-    def test_positions_components_are_version_2_on_both_sides_of_the_catalog(
+    def test_positions_components_are_version_3_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
         component_id: str,
@@ -256,6 +264,8 @@ class TestIntegratedComponentCatalog:
         positions components move to version 2 — on the real spec AND on its frozen placeholder, which the
         replacement validation requires to be equal. The payload shape does not change: schema_version
         stays 1. Pins the numbers, so a bump on one side only cannot stay green.
+
+        EX-B2 moves them to version 3: unit_price is the price as quoted, per quote_base_quantity units.
 
         Before J-17: version 1 on the three sides."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
@@ -271,13 +281,13 @@ class TestIntegratedComponentCatalog:
             "registered version": registered.version,
             "schema_version": real.schema_version,
         } == {
-            "placeholder version": 2,
-            "real version": 2,
-            "registered version": 2,
+            "placeholder version": 3,
+            "real version": 3,
+            "registered version": 3,
             "schema_version": 1,
         }
 
-    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 4), ("broker.fifo_summary", 3)])
+    @pytest.mark.parametrize(("component_id", "version"), [("portfolio.fifo_summary", 5), ("broker.fifo_summary", 4)])
     def test_fifo_summary_components_are_versioned_on_both_sides_of_the_catalog(
         self,
         component_registry: ComponentRegistry,
@@ -290,7 +300,8 @@ class TestIntegratedComponentCatalog:
         change: schema_version stays 1. Pins the numbers, so a bump on one side only cannot stay green.
 
         Before MF-E1: version 2 on the three sides. 78 Q: the portfolio's counts the user's share of each broker
-        in its lots, version 4; the broker's keeps the whole broker, version 3."""
+        in its lots, version 4; the broker's keeps the whole broker, version 3. EX-B1: every lot summary gives
+        FIFO and LIFO side by side, version 5 for the portfolio's and 4 for the broker's."""
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -362,8 +373,9 @@ class TestIntegratedComponentCatalog:
         schema_version stays 1. `broker.allocation_concentration` carries no slice and stays at version 1. 78 L10b: the
         comparison's portfolio side becomes the owned brokers, whole, and a broker not owned is unavailable: a builder
         change, so `broker.concentration_comparison` is at version 3, the one bump of release 1.4 (1.3.0 shipped 2). 78 L6 S7:
-        `portfolio.allocations_cash` adds the cash per broker, version 3 likewise."""
-        expected_version = 3 if component_id in {"broker.concentration_comparison", "portfolio.allocations_cash"} else 2
+        `portfolio.allocations_cash` adds the cash per broker, version 3 likewise. R7 (EX-B3, release 1.5): one Liquidity
+        sentence moves `portfolio.allocations_cash` to 4 and `broker.concentration_context` to 3."""
+        expected_version = {"portfolio.allocations_cash": 4, "broker.concentration_comparison": 3, "broker.concentration_context": 3}.get(component_id, 2)
         placeholder = next(spec for spec in ALL_FOUNDATION_COMPONENTS if spec.component_id == component_id)
         real = next(spec for spec in ALL_REAL_COMPONENTS if spec.component_id == component_id)
         registered = component_registry.get(component_id)
@@ -408,7 +420,7 @@ class TestAssetProfileWiring:
         assert (placeholder.version, placeholder.domains, placeholder.dependencies, placeholder.period_behavior, placeholder.aggregator) == expected
         assert (real.version, real.domains, real.dependencies, real.period_behavior, real.aggregator) == expected
 
-    @pytest.mark.parametrize("dataset_id", ["asset.overview", "asset.position_and_history", "asset.market_history"])
+    @pytest.mark.parametrize("dataset_id", ["asset.position_and_history", "asset.market_history"])
     def test_profile_is_required_right_after_identity(self, dataset_registry: DatasetRegistry, dataset_id: str):
         spec = dataset_registry.get(dataset_id)
 
@@ -417,9 +429,6 @@ class TestAssetProfileWiring:
         order = list(spec.section_order)
         assert "asset.profile" in order
         assert order.index("asset.profile") == order.index("asset.identity") + 1
-
-    def test_profile_reaches_asset_all_data_as_required(self, dataset_registry: DatasetRegistry):
-        assert "asset.profile" in dataset_registry.get("asset.all_data").required_component_ids
 
 
 class TestAnalysisCatalog:
@@ -490,68 +499,11 @@ class TestAnalysisCatalog:
             assert entry.response_contract_version == AI_EXPORT_RESPONSE_CONTRACT_VERSION
         assert any(entry.additional_export_suggestions for entry in catalog.analyses)
 
-    def test_legacy_derived_datasets_remain_internal(self, dataset_registry: DatasetRegistry):
-        legacy_derived = {
-            "portfolio.technical_summary",
-            "portfolio.asset_snapshot",
-            "portfolio.asset_comparison",
-            "broker.technical_summary",
-            "broker.asset_comparison",
-            "asset.position_context",
-            "fx.market_context",
-            "portfolio.income_evidence",
-            "broker.concentration_evidence",
-            "broker.cost_efficiency_evidence",
-            "fx.conversion_timing_context",
-        }
-        for dataset_id in legacy_derived:
-            assert dataset_registry.get(dataset_id).visibility is CatalogVisibility.INTERNAL
-
-    def test_v2_new_public_datasets_excluded_from_all_data_source_unions(self, dataset_registry: DatasetRegistry):
-        """The 11 new derived datasets must NOT appear as source inputs to *.all_data.
-        Their components may still appear in all_data if shared with a core dataset,
-        but the derived datasets themselves are never sources."""
-        _CONTEXT_SUMMARY_DATASET_IDS = frozenset(
-            {
-                "portfolio.technical_summary",
-                "portfolio.asset_snapshot",
-                "portfolio.asset_comparison",
-                "broker.technical_summary",
-                "broker.asset_comparison",
-                "asset.position_context",
-                "fx.market_context",
-                "portfolio.income_evidence",
-                "broker.concentration_evidence",
-                "broker.cost_efficiency_evidence",
-                "fx.conversion_timing_context",
-            }
-        )
-        # Verify that none of the new derived datasets' EXCLUSIVE components
-        # appear only via those derived datasets in any all_data union.
-        # (i.e. all_data component sets do not grow by including derived datasets)
-        _ALL_DATA_SOURCES: dict[str, frozenset[str]] = {
-            "portfolio": frozenset({"portfolio.overview", "portfolio.performance_flows", "portfolio.technical", "portfolio.fifo"}),
-            "broker": frozenset({"broker.overview", "broker.performance_flows", "broker.technical", "broker.fifo"}),
-            "asset": frozenset({"asset.overview", "asset.position_performance", "asset.market_technical"}),
-            "fx": frozenset({"fx.overview", "fx.market_technical", "fx.direct_exposure"}),
-        }
-        for domain_str, source_ids in _ALL_DATA_SOURCES.items():
-            all_data = dataset_registry.get(f"{domain_str}.all_data")
-            all_data_components = set(all_data.required_component_ids) | set(all_data.optional_component_ids)
-            # Components from source datasets
-            source_components: set[str] = set()
-            for sid in source_ids:
-                s = dataset_registry.get(sid)
-                source_components.update(s.required_component_ids)
-                source_components.update(s.optional_component_ids)
-            # all_data must equal the source union (no extra components from derived datasets)
-            assert all_data_components == source_components, f"{domain_str}.all_data component mismatch: all_data has {all_data_components - source_components} " f"extra vs source union"
-
 
 class TestRegistryValidationErrors:
     def test_duplicate_dataset_id_raises(self, component_registry: ComponentRegistry):
         spec = DatasetSpec(
-            dataset_id="portfolio.overview",
+            dataset_id="portfolio.overview_and_history",
             version=1,
             domain=Domain.PORTFOLIO,
             display_i18n_key="k.display",
@@ -707,7 +659,7 @@ class TestRegistryValidationErrors:
             response_contract_version=AI_EXPORT_RESPONSE_CONTRACT_VERSION,
             additional_export_suggestions=(
                 AdditionalExportSuggestion(
-                    dataset_id="portfolio.overview",
+                    dataset_id="portfolio.fifo",
                     reason_i18n_key="aiExport.additionalData.reason.test",
                     recommended_period=AdditionalExportPeriod.THREE_MONTHS,
                     recommended_detail=DetailLevel.COMPACT,
@@ -729,7 +681,7 @@ class TestRegistryValidationErrors:
             icon="icon",
             applicability_code="test.always_applicable",
             applicable_pages=("dashboard",),
-            required_dataset_ids=("portfolio.overview",),
+            required_dataset_ids=("portfolio.overview_and_history",),
             optional_dataset_ids=(),
             instruction_template_id="t",
             instruction_template_version=1,
@@ -769,7 +721,7 @@ class TestRegistryValidationErrors:
             icon="icon",
             applicability_code="test.always_applicable",
             applicable_pages=("dashboard",),
-            required_dataset_ids=("broker.overview",),
+            required_dataset_ids=("broker.overview_and_history",),
             optional_dataset_ids=(),
             instruction_template_id="t",
             instruction_template_version=1,
@@ -794,296 +746,13 @@ class TestRegistryValidationErrors:
                 icon="icon",
                 applicability_code="test.always_applicable",
                 applicable_pages=("dashboard",),
-                required_dataset_ids=("portfolio.overview",),
-                optional_dataset_ids=("portfolio.overview",),
+                required_dataset_ids=("portfolio.overview_and_history",),
+                optional_dataset_ids=("portfolio.overview_and_history",),
                 instruction_template_id="t",
                 instruction_template_version=1,
                 response_contract_id="r",
                 response_contract_version=1,
             )
-
-
-class TestAllDataExpansion:
-    def test_expands_deduplicates_and_orders_by_canonical_registration_order(self):
-        registry = ComponentRegistry(
-            [
-                ComponentSpec(component_id="portfolio.c1", version=1, domains=frozenset({Domain.PORTFOLIO}), output_model=_dummy_model(), builder=lambda context, deps: {}),
-                ComponentSpec(component_id="portfolio.c2", version=1, domains=frozenset({Domain.PORTFOLIO}), output_model=_dummy_model(), builder=lambda context, deps: {}),
-                ComponentSpec(component_id="portfolio.c3", version=1, domains=frozenset({Domain.PORTFOLIO}), output_model=_dummy_model(), builder=lambda context, deps: {}),
-            ]
-        )
-        dataset_a = DatasetSpec(
-            dataset_id="portfolio.a",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=("portfolio.c2", "portfolio.c1"),  # declared out of canonical order
-            optional_component_ids=(),
-            section_order=("portfolio.c2", "portfolio.c1"),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        dataset_b = DatasetSpec(
-            dataset_id="portfolio.b",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=("portfolio.c1",),  # overlaps with dataset_a -> must be deduped
-            optional_component_ids=("portfolio.c3",),
-            section_order=("portfolio.c1", "portfolio.c3"),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        all_data = build_all_data_dataset(
-            dataset_id="portfolio.all_data",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-            source_specs=(dataset_a, dataset_b),
-            component_registry=registry,
-        )
-        # canonical registration order is c1, c2, c3 - regardless of dataset declaration order.
-        # requiredness is preserved, not promoted: c1/c2 are required by dataset_a (or dataset_b),
-        # c3 is only ever optional (in dataset_b) so it stays optional in the union.
-        assert all_data.required_component_ids == ("portfolio.c1", "portfolio.c2")
-        assert all_data.optional_component_ids == ("portfolio.c3",)
-        assert all_data.section_order == ("portfolio.c1", "portfolio.c2", "portfolio.c3")
-        # dedup: c1 appears in both source datasets but only once in the union
-        assert len(all_data.required_component_ids) == len(set(all_data.required_component_ids))
-
-    def test_component_required_by_any_source_is_required_in_union(self):
-        # A component that is optional in one source dataset but required in another
-        # must be promoted to required in the union (never demoted).
-        registry = ComponentRegistry(
-            [
-                ComponentSpec(component_id="portfolio.c1", version=1, domains=frozenset({Domain.PORTFOLIO}), output_model=_dummy_model(), builder=lambda context, deps: {}),
-                ComponentSpec(component_id="portfolio.c2", version=1, domains=frozenset({Domain.PORTFOLIO}), output_model=_dummy_model(), builder=lambda context, deps: {}),
-            ]
-        )
-        dataset_a = DatasetSpec(
-            dataset_id="portfolio.a",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=(),
-            optional_component_ids=("portfolio.c1",),
-            section_order=("portfolio.c1",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        dataset_b = DatasetSpec(
-            dataset_id="portfolio.b",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=("portfolio.c1", "portfolio.c2"),
-            optional_component_ids=(),
-            section_order=("portfolio.c1", "portfolio.c2"),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        all_data = build_all_data_dataset(
-            dataset_id="portfolio.all_data",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-            source_specs=(dataset_a, dataset_b),
-            component_registry=registry,
-        )
-        assert all_data.required_component_ids == ("portfolio.c1", "portfolio.c2")
-        assert all_data.optional_component_ids == ()
-
-    def test_rejects_self_as_source(self, component_registry: ComponentRegistry):
-        overview = DatasetSpec(
-            dataset_id="portfolio.overview",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=("portfolio.summary",),
-            optional_component_ids=(),
-            section_order=("portfolio.summary",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        with pytest.raises(DatasetSpecError):
-            build_all_data_dataset(
-                dataset_id="portfolio.overview",
-                version=1,
-                domain=Domain.PORTFOLIO,
-                display_i18n_key="k.display",
-                description_i18n_key="k.description",
-                icon="icon",
-                applicability_code="test.always_applicable",
-                applicable_pages=("dashboard",),
-                technical_requirements=(),
-                period_semantics=PeriodBehavior.AS_OF,
-                supported_detail_levels=ALL_DETAIL_LEVELS,
-                source_specs=(overview,),
-                component_registry=component_registry,
-            )
-
-    def test_rejects_another_all_data_as_source(self, component_registry: ComponentRegistry):
-        nested_all_data = DatasetSpec(
-            dataset_id="portfolio.all_data",
-            version=1,
-            domain=Domain.PORTFOLIO,
-            display_i18n_key="k.display",
-            description_i18n_key="k.description",
-            icon="icon",
-            applicability_code="test.always_applicable",
-            applicable_pages=("dashboard",),
-            required_component_ids=("portfolio.summary",),
-            optional_component_ids=(),
-            section_order=("portfolio.summary",),
-            technical_requirements=(),
-            period_semantics=PeriodBehavior.AS_OF,
-            supported_detail_levels=ALL_DETAIL_LEVELS,
-        )
-        with pytest.raises(DatasetSpecError):
-            build_all_data_dataset(
-                dataset_id="portfolio.all_data_v2",
-                version=1,
-                domain=Domain.PORTFOLIO,
-                display_i18n_key="k.display",
-                description_i18n_key="k.description",
-                icon="icon",
-                applicability_code="test.always_applicable",
-                applicable_pages=("dashboard",),
-                technical_requirements=(),
-                period_semantics=PeriodBehavior.AS_OF,
-                supported_detail_levels=ALL_DETAIL_LEVELS,
-                source_specs=(nested_all_data,),
-                component_registry=component_registry,
-            )
-
-    def test_real_catalog_all_data_matches_union_of_siblings(self, component_registry: ComponentRegistry, dataset_registry: DatasetRegistry):
-        # V2: *.all_data is the union of the *core* sibling datasets only, NOT
-        # every sibling. The context/summary/snapshot derived datasets
-        # (portfolio.technical_summary, portfolio.asset_snapshot,
-        # portfolio.asset_comparison, broker.technical_summary,
-        # broker.asset_comparison, asset.position_context, fx.market_context)
-        # are selectable public datasets but deliberately excluded from the
-        # *.all_data source unions. This test validates that all_data is the
-        # exact union of its declared source_specs, which are the 4/4/3/3 core
-        # datasets per domain.
-        _ALL_DATA_SOURCES: dict[str, frozenset[str]] = {
-            "portfolio": frozenset(
-                {
-                    "portfolio.overview",
-                    "portfolio.performance_flows",
-                    "portfolio.technical",
-                    "portfolio.fifo",
-                }
-            ),
-            "broker": frozenset(
-                {
-                    "broker.overview",
-                    "broker.performance_flows",
-                    "broker.technical",
-                    "broker.fifo",
-                }
-            ),
-            "asset": frozenset(
-                {
-                    "asset.overview",
-                    "asset.position_performance",
-                    "asset.market_technical",
-                }
-            ),
-            "fx": frozenset(
-                {
-                    "fx.overview",
-                    "fx.market_technical",
-                    "fx.direct_exposure",
-                }
-            ),
-        }
-        for domain in Domain:
-            all_data = dataset_registry.get(f"{domain.value}.all_data")
-            source_ids = _ALL_DATA_SOURCES[domain.value]
-            source_specs = [dataset_registry.get(sid) for sid in source_ids]
-            expected_required: set[str] = set()
-            expected_optional_all: set[str] = set()
-            for spec in source_specs:
-                expected_required.update(spec.required_component_ids)
-                expected_optional_all.update(spec.optional_component_ids)
-            expected_optional_only = expected_optional_all - expected_required
-            # requiredness is preserved: required by any source → required in all_data
-            assert set(all_data.required_component_ids) == expected_required
-            assert set(all_data.optional_component_ids) == expected_optional_only
-            assert len(all_data.required_component_ids) == len(set(all_data.required_component_ids))
-            assert len(all_data.optional_component_ids) == len(set(all_data.optional_component_ids))
-            assert set(all_data.section_order) == expected_required | expected_optional_only
-            # order follows canonical component registration order, for both partitions
-            required_positions = [component_registry.canonical_order.index(cid) for cid in all_data.required_component_ids]
-            assert required_positions == sorted(required_positions)
-            optional_positions = [component_registry.canonical_order.index(cid) for cid in all_data.optional_component_ids]
-            assert optional_positions == sorted(optional_positions)
-            section_order_positions = [component_registry.canonical_order.index(cid) for cid in all_data.section_order]
-            assert section_order_positions == sorted(section_order_positions)
-
-    def test_optional_components_match_v1_auxiliary_degradation_contract(self, dataset_registry: DatasetRegistry):
-        all_optional_ids: set[str] = set()
-        for spec in dataset_registry:
-            if spec.dataset_id.endswith(".all_data"):
-                continue
-            all_optional_ids.update(spec.optional_component_ids)
-        assert all_optional_ids == {
-            "asset.drawdown_summary",
-            "asset.lot_detail",
-            "asset.position_market_context",
-            "asset.technical_coverage",
-            "broker.asset_market_context",
-            "broker.concentration_comparison",
-            "broker.drawdown_summary",
-            "broker.fifo_summary",
-            "broker.technical_coverage",
-            "portfolio.asset_drawdown_snapshot",
-            "portfolio.asset_market_context",
-            "portfolio.drawdown_summary",
-            "portfolio.fifo_summary",
-            "portfolio.income_timeline",
-            "portfolio.technical_coverage",
-        }
 
 
 class TestCatalogPresentationFields:
@@ -1206,7 +875,7 @@ class TestInvalidTypeValidationAnalysisSpec:
             "icon": "icon",
             "applicability_code": "test.always_applicable",
             "applicable_pages": ("dashboard",),
-            "required_dataset_ids": ("portfolio.overview",),
+            "required_dataset_ids": ("portfolio.overview_and_history",),
             "optional_dataset_ids": (),
             "instruction_template_id": "t",
             "instruction_template_version": 1,

@@ -21,7 +21,8 @@ The helpers beside it in `core.py`:
   [plugin settings](../../../architecture/patterns/plugin_settings/index.md) bound, the user's personal ones included;
 - `public_asset_url()`: withholds an asset URL that shows one of the provider's secrets;
 - `cooldown_scope_for()`: the part of a provider a pause covers, from the plugin's `cooldown_scope()` hook;
-- `settings_cache_part()` and `settings_cache_part_for()`: the part of a cache key that depends on the settings;
+- `settings_cache_part()` (from `plugin_settings/contract.py`) and `settings_cache_part_for()`: the part of a cache key
+  that depends on the settings;
 - `asset_cache_key()` and `drop_asset_cache_entries()`: the key of the history and current caches, and the drop of both
   entries of an assignment ([Caches](#cache-performance)).
 
@@ -190,14 +191,13 @@ A provider without search (`supports_search` false) is left out of both, not rep
 
 ## ⚡ Cache & Performance
 
-`assets/core.py` owns the five caches. The other modules reach them through `core`, so each has one identity and one
+`assets/core.py` owns the four caches. The other modules reach them through `core`, so each has one identity and one
 monkeypatch point.
 
 | Cache | Size | Lifetime |
 |---|---|---|
 | `_asset_history_cache` | 500 | 15 min |
 | `_asset_current_cache` | 5,000 | 2 min, or the provider's `current_min_refresh_seconds` |
-| `_asset_metadata_cache` | 200 | 30 min |
 | `_search_result_cache` | 5,000 | 24 h (single items) |
 | `_search_query_cache` | 500 | 15 min (query → results) |
 

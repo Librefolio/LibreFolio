@@ -87,8 +87,9 @@ What each plugin sends there:
 | Deblock | 1.0.0 | a type or description not seen in a Deblock export; a fee in another currency than the one paid, or on a deposit | an amount that is not a plain number, a negative fee, an unreadable timestamp or time zone, a date after today, a missing or non-positive amount received or sent | a blank row |
 
 Danske Bank has its own cure for the same rule (`excluded_status`,
-[Finnish notices](../danske_bank/charges_and_notices.md#finnish-notices)). The plugins in `ROW_SKIPS_PENDING` (the Generic CSV among them)
-may still write one plain string per skipped row. The contract test `./dev.py test external brim-row-skips`
+[Danske notices](../danske_bank/charges_and_notices.md#danske-notices)). The Generic CSV is the one plugin in `ROW_SKIPS_PENDING`: the user writes its
+file, so each row it leaves out has a coded notice of its own (`generic_*`, [Generic CSV](../generic_csv.md)), never a plain string. The `RowSkips` notices of a beta plugin also carry `beta: true` in
+their context ([Rows left out](../../../architecture/patterns/brim_plugin_guide/wizard.md#row-skips)). The contract test `./dev.py test external brim-row-skips`
 (`backend/test_scripts/test_external/test_brim_row_skips.py`) classifies every registered plugin in one set or the
 other.
 
@@ -119,14 +120,15 @@ the file does not give.
 Two cases are certain:
 
 - **The operation of the same row**: a row with fee and tax columns (Fineco, Scalable, Trade Republic, IBKR, Parqet,
-  Trading 212, Revolut, CoinTracking, Delta, Relai, Investimental, Deblock).
+  Trading 212, Revolut, CoinTracking, Delta, Relai, Investimental, Deblock, Generic CSV).
 - **A single match once the whole file is read**: the order reference (DEGIRO `Order Id`, Directa
   `Riferimento ordine`), the date and ISIN of an income (DEGIRO, Directa), a date the charge's description names
-  (Crédit Agricole), the only withdrawal of the day (Danske Bank).
+  (Crédit Agricole), the only withdrawal of the day (Danske Bank), the number of the position (eToro
+  `Position ID`), the reference the user writes (Generic CSV `parent_ref`).
 
 Zero candidates, or several, leave the charge **free**: never an error, never a notice. The parent must also be one of
-the six parent types (`BUY`, `SELL`, `DIVIDEND`, `INTEREST`, `DEPOSIT`, `WITHDRAWAL`): the fee of an `ADJUSTMENT` or a
-`REWARD` stays free, and so does a tax booked on a fee.
+the seven parent types (`BUY`, `SELL`, `DIVIDEND`, `INTEREST`, `DEPOSIT`, `WITHDRAWAL`, `REWARD`): the fee of an
+`ADJUSTMENT` stays free, and so does a tax booked on a fee.
 
 ### 🧰 The helpers
 
@@ -173,6 +175,8 @@ page states the limit. Change how an amount is read only with a real statement t
 | Danske Bank | 1.2.0 | The commission split out of a trade → that trade; an account tax → the one withdrawal of its day |
 | Directa | 1.2.0 | Commission and Tobin tax → the one BUY/SELL of its order reference; «Rit.…» with a reference → the one SELL; «Rit.…» without → the one dividend or interest of its date and ISIN |
 | Deblock | 1.0.0 | The processing and gas fees of an onramp → that onramp's BUY |
+| eToro | 1.5.0 | Overnight fee and SDRT → the one «Open Position» of their `Position ID` |
+| Generic CSV | 1.2.0 | The `fee` and `tax` columns → their row; a fee or tax row → the one row its `parent_ref` names |
 | IBKR 1.2.0, Parqet 1.1.0, Trading 212 1.3.0, Revolut 1.4.0, CoinTracking 1.1.0, Delta 1.1.0, Relai 1.1.0, Investimental 1.1.0 | (left) | The fee (and tax) of a row → the operation of that row; a crypto-paid fee is an `ADJUSTMENT`, the fee of a `REWARD` or of an `ADJUSTMENT` stays free |
 
 ---

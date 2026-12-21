@@ -73,7 +73,8 @@
       "unknown": "Este enlace no es válido.",
       "missing": "Este enlace está incompleto: ábrelo de nuevo desde el mensaje que recibiste.",
       "checkFailed": "No se ha podido comprobar el enlace. Inténtalo de nuevo en un momento.",
-      "askAdmin": "Pide un enlace nuevo a un administrador."
+      "askAdmin": "Pide un enlace nuevo a un administrador.",
+      "expiresAt": "Este enlace caduca el {date}"
     },
     "resetPassword": {
       "title": "Elige una contraseña nueva",

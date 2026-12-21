@@ -12,10 +12,13 @@
  * @module utils/resolveValidationMessage
  */
 
-import {formatCurrencyAmountPlain, formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
+import {isTranslated} from '$lib/utils/core/translateOr';
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
+import {formatCurrencyCodeHtml, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {formatMessageFigures, type MessageFigures} from '$lib/utils/currency/messageFigures';
 
 /**
@@ -59,9 +62,10 @@ const FIELD_ERROR_OVERRIDES: Record<string, string> = {
 /**
  * Codes about one field's value whose text names no field (C-97: a value over its column's limit, `params.max`; the
  * digits before the decimal point since W-B58; a date past the ceiling, `params.max`, since N74): the
- * translated field label goes in front, e.g. "Quantity: At most 10 decimal places", "Date: Not after 2026-10-27".
+ * translated field label goes in front, e.g. "Quantity: At most 15 significant digits", "Date: Not after 2026-10-27".
+ * The decimal places are no limit since DF-8 (15/12/2026), and their code `decimalPlacesExceeded` is gone.
  */
-const FIELD_PREFIXED_CODES = new Set(['decimalPlacesExceeded', 'significantDigitsExceeded', 'integerDigitsExceeded', 'dateOutOfRange']);
+const FIELD_PREFIXED_CODES = new Set(['significantDigitsExceeded', 'integerDigitsExceeded', 'dateOutOfRange']);
 
 /** Minimal broker shape needed for resolution. */
 interface BrokerLike {
@@ -135,7 +139,7 @@ export function translateFieldName(fieldName: string, t: (key: string, opts?: an
     const keyPart = fieldName.replace(/\./g, '_');
     const key = `transactions.fields.${keyPart}`;
     const translated = t(key);
-    if (translated !== key) return translated;
+    if (isTranslated(translated, key)) return translated;
     // Fallback: replace underscores/dots with spaces, capitalize first letter
     const cleaned = fieldName.replace(/[_.]/g, ' ');
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
@@ -174,9 +178,8 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     // Resolve type code → translated type name (e.g. "BUY" → "Acquisto")
     for (const typeParam of ['type', 'typeA', 'typeB']) {
         if (rawParams[typeParam] && typeof rawParams[typeParam] === 'string') {
-            const typeKey = `transactions.types.${rawParams[typeParam]}`;
-            const translatedType = t(typeKey);
-            if (translatedType !== typeKey) {
+            const translatedType = transactionTypeName(t, rawParams[typeParam]);
+            if (translatedType !== rawParams[typeParam]) {
                 enriched[typeParam] = translatedType;
             }
         }
@@ -209,13 +212,14 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
 
     // Format balance with currency if both present
     if (rawParams.balance != null && rawParams.currency) {
-        enriched.formattedBalance = escapeHtml(formatCurrencyAmountPlain(parseFloat(rawParams.balance), rawParams.currency, {showSign: true, minFraction: 2, maxFraction: 2}));
+        // Every digit of the balance, at least 2 decimals (DF-8): a message is read, not scanned.
+        enriched.formattedBalance = escapeHtml(formatExactCurrencyAmountPlain(String(rawParams.balance), rawParams.currency, {showSign: true}));
     } else if (rawParams.balance != null) {
         const num = parseFloat(rawParams.balance);
-        // Asset balances: no forced decimals (show "5" not "5.00"), exact and up to the 10 decimals a quantity keeps (C-97c),
+        // Asset balances: no forced decimals (show "5" not "5.00"), exact, every decimal (C-97c, DF-8),
         // emoji 📈/📉 after number
         const emoji = num >= 0 ? '📈' : '📉';
-        enriched.balance = `${escapeHtml(formatExactDecimal(rawParams.balance, {maxFrac: 10}))} ${emoji}`;
+        enriched.balance = `${escapeHtml(formatExactDecimal(rawParams.balance, {maxFrac: NO_DECIMAL_CAP}))} ${emoji}`;
     }
 
     // 66 IMP-AMT: the quantities and amounts of a refused pair, sent as plain decimals, written as the app writes them.
@@ -249,7 +253,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     for (const key of keys) {
         const translated = t(key, {values: enriched});
         // If our custom key exists, use it (already field-specific in wording, or prefixed with the field below)
-        if (translated !== key) return FIELD_PREFIXED_CODES.has(code) && fieldLabel ? `${escapeHtml(fieldLabel)}: ${translated}` : translated;
+        if (isTranslated(translated, key)) return FIELD_PREFIXED_CODES.has(code) && fieldLabel ? `${escapeHtml(fieldLabel)}: ${translated}` : translated;
     }
 
     // Try field-specific override (e.g. broker_id:greater_than → "Please select a broker")
@@ -257,7 +261,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
         const overrideKey = FIELD_ERROR_OVERRIDES[`${fieldName}:${code}`];
         if (overrideKey) {
             const overrideTranslated = t(overrideKey, {values: enriched});
-            if (overrideTranslated !== overrideKey) return overrideTranslated;
+            if (isTranslated(overrideTranslated, overrideKey)) return overrideTranslated;
         }
     }
 
@@ -266,7 +270,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
     const builtinKey = PYDANTIC_BUILTIN_KEYS[code];
     if (builtinKey) {
         const builtinTranslated = t(builtinKey, {values: enriched});
-        if (builtinTranslated !== builtinKey) {
+        if (isTranslated(builtinTranslated, builtinKey)) {
             // The label is escaped as in the two branches above: its fallback is the raw field name of the issue (W-B70).
             return fieldLabel ? `${escapeHtml(fieldLabel)}: ${builtinTranslated}` : builtinTranslated;
         }

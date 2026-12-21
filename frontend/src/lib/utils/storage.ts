@@ -6,11 +6,14 @@
  *
  * Pattern: lf_{userId}_{baseKey}
  *
+ * The signed-in user's side of `utils/storedValue.ts`, which holds the safe reads and writes and the saved-value factory.
+ *
  * @module utils/storage
  */
 
 import {get} from 'svelte/store';
 import {currentUser} from '$lib/stores/app/auth';
+import {readStorage, userStorageKey, writeStorage} from '$lib/utils/storedValue';
 
 /**
  * Build a user-scoped localStorage key.
@@ -20,9 +23,7 @@ import {currentUser} from '$lib/stores/app/auth';
  * @returns Scoped key (e.g., 'lf_42_assetsViewMode')
  */
 export function getUserStorageKey(baseKey: string): string {
-    const user = get(currentUser);
-    const userId = user?.id ?? 'anon';
-    return `lf_${userId}_${baseKey}`;
+    return userStorageKey(get(currentUser)?.id, baseKey);
 }
 
 /**
@@ -31,13 +32,7 @@ export function getUserStorageKey(baseKey: string): string {
  */
 export function getUserStorage(baseKey: string, defaultValue: string): string {
     if (typeof window === 'undefined') return defaultValue;
-    try {
-        const key = getUserStorageKey(baseKey);
-        const stored = localStorage.getItem(key);
-        return stored ?? defaultValue;
-    } catch {
-        return defaultValue;
-    }
+    return readStorage(getUserStorageKey(baseKey)) ?? defaultValue;
 }
 
 /**
@@ -45,10 +40,5 @@ export function getUserStorage(baseKey: string, defaultValue: string): string {
  */
 export function setUserStorage(baseKey: string, value: string): void {
     if (typeof window === 'undefined') return;
-    try {
-        const key = getUserStorageKey(baseKey);
-        localStorage.setItem(key, value);
-    } catch {
-        // Ignore storage errors (e.g., quota exceeded in private browsing)
-    }
+    writeStorage(getUserStorageKey(baseKey), value);
 }

@@ -161,7 +161,7 @@ YOC distingue una ausencia válida de ingresos de un cálculo en el que no se pu
 
 | Estado | Significado | Celda de Posiciones |
 |---|---|---|
-| **Disponible** | Existe al menos una transacción de ingresos válida, todas las entradas requeridas son válidas y los ingresos con signo por unidad $g_{a,b,T}$ son cero o más. El resultado es positivo cuando $g_{a,b,T}>0$; es exactamente cero cuando $g_{a,b,T}=0$ —por ejemplo, cuando todas las filas válidas se registran con importe cero, o una corrección compensa exactamente los ingresos—. La procedencia marca ese caso de cero exacto con `net_zero=true`. No se aplica una antigüedad mínima del par. | Porcentaje con dos decimales: por ejemplo, `2.50%` o `0.00%`. |
+| **Disponible** | Existe al menos una transacción de ingresos válida, todas las entradas requeridas son válidas y los ingresos con signo por unidad $g_{a,b,T}$ son cero o más. El resultado es positivo cuando $g_{a,b,T}>0$; es exactamente cero cuando $g_{a,b,T}=0$ —por ejemplo, cuando todas las filas válidas se registran con importe cero, o una corrección compensa exactamente los ingresos—. No se aplica una antigüedad mínima del par. | Porcentaje con dos decimales: por ejemplo, `2.50%` o `0.00%`. |
 | **Sin ingresos** | No existe ninguna fila de ingresos válida en la ventana y el par tiene un historial de libro completo de 365 fechas. El valor de la API es cero, pero este estado es distinto de un cero disponible. | `-` con información emergente explicativa y sin icono de advertencia. |
 | **No disponible** | El par sin ingresos es demasiado reciente, una entrada requerida del libro/cálculo no superó la validación, o las correcciones dejan los ingresos por unidad por debajo de cero. Su valor es `null` y su motivo identifica la causa. | `-` con un icono de información y una información emergente de motivo personalizada. |
 
@@ -187,7 +187,7 @@ El cálculo falla de forma segura ante cualquiera de estas condiciones:
 
 Una entrada requerida incorrecta hace que todo el par no esté disponible. No hay suma parcial, sustituto de evento de activo, fallback de ingresos del proveedor ni aproximación por cantidad actual.
 
-Un ingreso negativo no es una entrada incorrecta, pero no deja ningún rendimiento que mostrar. Cuando todas las entradas son válidas y $g_{a,b,T}<0$ —las correcciones registradas en la ventana superan sus ingresos—, el par no está disponible con el motivo `negative_net_income`, y la información emergente de Posiciones muestra *Las correcciones superan los ingresos del último año.* Su procedencia conserva los ingresos negativos por unidad (`gross_income_per_unit`). Una suma de exactamente cero no es este caso: sigue disponible en `0.00%`, con `net_zero=true`.
+Un ingreso negativo no es una entrada incorrecta, pero no deja ningún rendimiento que mostrar. Cuando todas las entradas son válidas y $g_{a,b,T}<0$ —las correcciones registradas en la ventana superan sus ingresos—, el par no está disponible con el motivo `negative_net_income`, y la información emergente de Posiciones muestra *Las correcciones superan los ingresos del último año.* Su procedencia conserva los ingresos negativos por unidad (`gross_income_per_unit`). Una suma de exactamente cero no es este caso: sigue disponible en `0.00%`.
 
 ---
 
@@ -202,7 +202,7 @@ YOC aparece en la tabla compartida **Posiciones**, utilizada tanto por la pesta�
 - visible por defecto justo al lado de **Anualizado**;
 - los valores disponibles, incluido el cero exacto, se fijan en dos decimales;
 - los valores positivos no llevan `+` inicial;
-- un cero disponible aparece como `0.00%` y tiene `net_zero=true` en su procedencia;
+- un cero disponible aparece como `0.00%`;
 - un guion normal sin ingresos no tiene icono de advertencia;
 - un guion de no disponible tiene un icono de información cuya información emergente explica el motivo específico y la procedencia disponible;
 - las opciones de mostrar/ocultar se comparten entre las vistas del panel y del bróker y persisten entre sesiones.

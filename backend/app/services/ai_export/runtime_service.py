@@ -52,7 +52,6 @@ from backend.app.schemas.ai_export_runtime import (
     AiExportSnapshotMeta,
     AiExportSnapshotRequest,
     AiExportSnapshotResponse,
-    AiExportSnapshotStats,
     AiExportTargetReference,
     AiExportTechnicalSamplingManifest,
     AiExportToolSuggestion,
@@ -89,15 +88,12 @@ from backend.app.services.ai_export.dependencies import (
     ResourceLoadError,
     build_bucket_plan_for_scope,
 )
-from backend.app.services.ai_export.telemetry import (
-    canonical_json,
-    estimate_tokens_chars_div_4,
-)
 from backend.app.services.ai_export.temporal.policy import (
     BucketDetailLevel,
     EventSelectionPolicy,
     indicator_history_row_limit,
 )
+from backend.app.services.financial_math.valuation import normalize_quote_base_quantity
 from backend.app.utils.date_range_limits import BulkTooManyDaysError
 from backend.app.utils.datetime_utils import latest_range_end
 
@@ -114,11 +110,6 @@ _DETAIL_ORDER = {
 
 _FX_HISTORY_COVERAGE_DATASET_IDS = frozenset(
     {
-        "fx.overview",
-        "fx.market_technical",
-        "fx.market_context",
-        "fx.conversion_timing_context",
-        "fx.all_data",
         "fx.market_and_exposure",
         "fx.market_history",
     }
@@ -214,7 +205,7 @@ def _api_detail(detail_level: DetailLevel) -> AiExportDetailLevel:
     return AiExportDetailLevel(detail_level.value)
 
 
-def _target_reference(request: AiExportSnapshotRequest) -> AiExportTargetReference:
+def target_reference(request: AiExportSnapshotRequest) -> AiExportTargetReference:
     if isinstance(request, AiExportPortfolioSnapshotRequest):
         return AiExportPortfolioTargetReference(kind="portfolio")
     if isinstance(request, AiExportBrokerSnapshotRequest):
@@ -294,38 +285,6 @@ def _api_section_envelope(
     )
 
 
-def _stable_snapshot_stats(
-    *,
-    base_characters: int,
-    base_bytes: int,
-    dataset_count: int,
-    section_count: int,
-) -> AiExportSnapshotStats:
-    """Solve self-referential size fields using integer digit lengths only."""
-
-    values = (0, 0, 0)
-    for _attempt in range(16):
-        digit_delta = sum(len(str(value)) - 1 for value in values)
-        serialized_characters = base_characters + digit_delta
-        serialized_bytes = base_bytes + digit_delta
-        estimated_tokens = estimate_tokens_chars_div_4(serialized_characters)
-        updated = (
-            serialized_characters,
-            serialized_bytes,
-            estimated_tokens,
-        )
-        if updated == values:
-            return AiExportSnapshotStats(
-                dataset_count=dataset_count,
-                section_count=section_count,
-                serialized_characters=serialized_characters,
-                serialized_bytes=serialized_bytes,
-                estimated_tokens=estimated_tokens,
-            )
-        values = updated
-    raise RuntimeError("AI Export snapshot stats did not converge")
-
-
 async def _fx_history_coverage(context: BuildContext) -> AiExportHistoryCoverage:
     scope = context.scope
     if scope is None or scope.domain is not Domain.FX:
@@ -358,6 +317,40 @@ def _requires_fx_history_coverage(dataset_manifest: tuple[AiExportDatasetManifes
     """Return whether the selected composition consumes base/quote rate history."""
 
     return any(entry.dataset_id in _FX_HISTORY_COVERAGE_DATASET_IDS for entry in dataset_manifest)
+
+
+def dataset_reads_brokers(dataset_registry: DatasetRegistry, dataset_id: str) -> bool:
+    """Whether a dataset's components (with their dependencies) read the scope's brokers (78 L10b)."""
+    dataset = dataset_registry.get(dataset_id)
+    if dataset.domain is Domain.PORTFOLIO:
+        return True
+    component_registry = dataset_registry.component_registry
+    pending = [*dataset.required_component_ids, *dataset.optional_component_ids]
+    seen: set[str] = set()
+    while pending:
+        component_id = pending.pop()
+        if component_id in seen:
+            continue
+        seen.add(component_id)
+        if component_id in ASSET_FX_BROKER_COMPONENT_IDS:
+            return True
+        pending.extend(component_registry.get(component_id).dependencies)
+    return False
+
+
+def selection_reads_brokers(dataset_registry: DatasetRegistry, domain: Domain, dataset: DatasetSpec | None, analysis: AnalysisSpec | None) -> bool:
+    """Whether a selection needs brokers the user owns: every Portfolio one; an Asset or FX one through its components.
+
+    A Broker selection always has its broker. An Asset or FX selection of market data only stays available to a user
+    who owns no broker. One rule for the refusal (78 L10b, 422 `no_owned_brokers`) and for the catalog's
+    `reads_brokers`, which turns the choice off before the click (EX-S1).
+    """
+    if domain is Domain.BROKER:
+        return False
+    if domain is Domain.PORTFOLIO:
+        return True
+    dataset_ids = [dataset.dataset_id] if dataset is not None else [*analysis.required_dataset_ids, *analysis.optional_dataset_ids]  # type: ignore[union-attr]
+    return any(dataset_reads_brokers(dataset_registry, dataset_id) for dataset_id in dataset_ids)
 
 
 class AiExportSnapshotService:
@@ -400,7 +393,6 @@ class AiExportSnapshotService:
                 display_i18n_key=dataset.display_i18n_key,
                 description_i18n_key=dataset.description_i18n_key,
                 icon=dataset.icon,
-                applicability_code=dataset.applicability_code,
                 applicable_pages=dataset.applicable_pages,
                 supported_detail_levels=tuple(
                     _api_detail(level)
@@ -412,6 +404,7 @@ class AiExportSnapshotService:
                 period_semantics=AiExportPeriodSemantics(dataset.period_semantics.value),
                 required_component_ids=dataset.required_component_ids,
                 optional_component_ids=dataset.optional_component_ids,
+                reads_brokers=selection_reads_brokers(dataset_registry, dataset.domain, dataset, None),
             )
             for dataset in dataset_registry.for_visibility(CatalogVisibility.PUBLIC)
         )
@@ -430,7 +423,6 @@ class AiExportSnapshotService:
                     display_i18n_key=analysis.display_i18n_key,
                     description_i18n_key=analysis.description_i18n_key,
                     icon=analysis.icon,
-                    applicability_code=analysis.applicability_code,
                     applicable_pages=analysis.applicable_pages,
                     supported_detail_levels=tuple(_api_detail(level) for level in sorted(supported, key=_DETAIL_ORDER.__getitem__)),
                     required_dataset_ids=analysis.required_dataset_ids,
@@ -453,6 +445,7 @@ class AiExportSnapshotService:
                     suggested_tools=tuple(AiExportToolSuggestion(tool_code=tool.tool_code) for tool in analysis.suggested_tools),
                     suggested_analyses=analysis.suggested_analyses,
                     requires_acceptance=analysis.requires_acceptance,
+                    reads_brokers=selection_reads_brokers(dataset_registry, analysis.domain, None, analysis),
                 )
             )
         return AiExportCatalogResponse(
@@ -497,33 +490,11 @@ class AiExportSnapshotService:
 
     def _dataset_reads_brokers(self, dataset_id: str) -> bool:
         """Whether a dataset's components (with their dependencies) read the scope's brokers (78 L10b)."""
-        dataset = self.dataset_registry.get(dataset_id)
-        if dataset.domain is Domain.PORTFOLIO:
-            return True
-        pending = [*dataset.required_component_ids, *dataset.optional_component_ids]
-        seen: set[str] = set()
-        while pending:
-            component_id = pending.pop()
-            if component_id in seen:
-                continue
-            seen.add(component_id)
-            if component_id in ASSET_FX_BROKER_COMPONENT_IDS:
-                return True
-            pending.extend(self.component_registry.get(component_id).dependencies)
-        return False
+        return dataset_reads_brokers(self.dataset_registry, dataset_id)
 
     def _selection_reads_brokers(self, domain: Domain, dataset: DatasetSpec | None, analysis: AnalysisSpec | None) -> bool:
-        """Whether the selection needs brokers: every Portfolio one; an Asset or FX one through its components (78 L10b).
-
-        A Broker selection always has its broker. An Asset or FX selection of market data only stays available to a user
-        who owns no broker.
-        """
-        if domain is Domain.BROKER:
-            return False
-        if domain is Domain.PORTFOLIO:
-            return True
-        dataset_ids = [dataset.dataset_id] if dataset is not None else [*analysis.required_dataset_ids, *analysis.optional_dataset_ids]  # type: ignore[union-attr]
-        return any(self._dataset_reads_brokers(dataset_id) for dataset_id in dataset_ids)
+        """Whether the selection needs brokers (78 L10b): the rule of `selection_reads_brokers`, which the catalog publishes."""
+        return selection_reads_brokers(self.dataset_registry, domain, dataset, analysis)
 
     def _resolve_selection(
         self,
@@ -699,7 +670,7 @@ class AiExportSnapshotService:
                     other_identifiers=_other_identifiers(by_id[asset_id].identifier_other),
                     currency=by_id[asset_id].currency,
                     asset_type=by_id[asset_id].asset_type.value,
-                    quote_base_quantity=by_id[asset_id].quote_base_quantity or 1,
+                    quote_base_quantity=normalize_quote_base_quantity(by_id[asset_id].quote_base_quantity),
                 )
                 for asset_id in sorted(asset_ids)
                 if asset_id in by_id
@@ -735,7 +706,7 @@ class AiExportSnapshotService:
         )
 
     @staticmethod
-    def _response_with_stable_stats(
+    def _snapshot_response(
         *,
         domain: AiExportDomain,
         selection,
@@ -751,14 +722,7 @@ class AiExportSnapshotService:
         event_selection: AiExportEventSelectionManifest | None,
         sections: tuple[AiExportSectionEnvelope, ...],
     ) -> AiExportSnapshotResponse:
-        stats = AiExportSnapshotStats(
-            dataset_count=len(dataset_manifest),
-            section_count=len(sections),
-            serialized_characters=0,
-            serialized_bytes=0,
-            estimated_tokens=0,
-        )
-        response = AiExportSnapshotResponse(
+        return AiExportSnapshotResponse(
             domain=domain,
             selection=selection,
             detail_level=detail_level,
@@ -772,16 +736,7 @@ class AiExportSnapshotService:
             technical_sampling=technical_sampling,
             event_selection=event_selection,
             sections=sections,
-            stats=stats,
         )
-        serialized = canonical_json(response.model_dump(mode="json"))
-        stable_stats = _stable_snapshot_stats(
-            base_characters=len(serialized),
-            base_bytes=len(serialized.encode("utf-8")),
-            dataset_count=len(dataset_manifest),
-            section_count=len(sections),
-        )
-        return response.model_copy(update={"stats": stable_stats})
 
     @staticmethod
     def _technical_sampling_manifest(
@@ -933,15 +888,14 @@ class AiExportSnapshotService:
             snapshot_as_of=request.period.end,
             exported_period=request.period,
             calculation_range=None,
-            earliest_calculation_date=None,
             target_currency=request.target_currency,
             history_coverage=history_coverage,
         )
-        return self._response_with_stable_stats(
+        return self._snapshot_response(
             domain=AiExportDomain(request.domain),
             selection=request.selection,
             detail_level=request.detail_level,
-            target=_target_reference(request),
+            target=target_reference(request),
             entity_directory=entity_directory,
             export_scope=export_scope,
             unavailable_dataset_ids=unavailable_dataset_ids,

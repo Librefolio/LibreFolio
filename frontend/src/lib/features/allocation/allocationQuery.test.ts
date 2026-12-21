@@ -85,6 +85,7 @@ describe('normalizeAllocation', () => {
             base: '40.00',
             base_share_of_portfolio: null,
             slices: [],
+            typeFamilies: [],
             outside: {amount: '60.00', by_class: []},
             excluded: {amount: '0.00', by_bucket: [], by_asset: [], unattributable: []},
             classes: [],
@@ -92,6 +93,22 @@ describe('normalizeAllocation', () => {
             history: null,
             matrix: null,
         });
+    });
+
+    it('reads the family figures of the type dimension as sent, and none where the answer has null', () => {
+        const base = {currency: 'EUR', dimension: 'type', portfolio_total: '100.00', base: '40.00', outside: {amount: '0.00'}, excluded: {amount: '0.00'}};
+        const view = normalizeAllocation({
+            ...base,
+            allocation_by_type_family: [
+                {name: 'ETF', value: '62.50', amount: '25.00'},
+                {name: 'Liquidity', value: null, amount: '15.00', emoji: null},
+            ],
+        } as unknown as RawAllocationResponse);
+        expect(view.typeFamilies).toEqual([
+            {name: 'ETF', value: '62.50', amount: '25.00'},
+            {name: 'Liquidity', value: null, amount: '15.00'},
+        ]);
+        expect(normalizeAllocation({...base, allocation_by_type_family: null} as unknown as RawAllocationResponse).typeFamilies).toEqual([]);
     });
 
     it('keeps what the backend sent: shares as written, a slice and an asset with their nulls', () => {

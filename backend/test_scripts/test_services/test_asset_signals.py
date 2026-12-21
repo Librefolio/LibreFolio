@@ -836,13 +836,10 @@ async def test_calendar_return_warmup_loads_pre_range_calendar_days(
     assert signal.status == SignalStatus.OK
     assert signal.availability.reason_code is None
     assert signal.availability.required_points == window_days
-    assert signal.warmup.requirement.model_dump(mode="python") == {
-        "minimum_points": 1,
-        "stabilization_points": window_days - 1,
-        "total_points": window_days,
-        "normalized_tolerance": 1e-6,
-        "full_history": False,
-    }
+    # CF-7a-bis: the result answers the requirement's two counts; the plugin's stabilization, tolerance and full-history
+    # flag are its own model's, checked on `warmup_requirement` itself (test_risk_signal_plugins).
+    requirement = signal.warmup.requirement
+    assert (requirement.minimum_points, requirement.total_points) == (1, window_days)
     assert signal.warmup.loaded_points == window_days + 30
     assert signal.warmup.complete is True
     assert signal.warmup.used_points == window_days

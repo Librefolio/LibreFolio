@@ -13,11 +13,12 @@
  * The inputs are read structurally: the generated API types widen the nullable fields, and the
  * decimals arrive as strings.
  *
- * Design: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md`, §3.6 and §4.6–§4.7.
+ * Design: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md`, §3.6 and §4.6–§4.7.
  */
 import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
 import type {BrimEvidence} from '$lib/types/files';
 import type {ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
+import {isRecord} from '$lib/utils/core/guards';
 
 type Loose = Record<string, unknown>;
 
@@ -147,10 +148,6 @@ export interface GapFixGroup {
 /** What the step renders. Keys: group `<broker>:<plugin>`, `<group>:cp:<i>`, `<checkpoint>:p:<j>`, `<group>:v:<i>`. */
 export interface GapFixView {
     groups: GapFixGroup[];
-}
-
-function isRecord(value: unknown): value is Loose {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function records(value: unknown): Loose[] {

@@ -10,14 +10,22 @@
 import {browser} from '$app/environment';
 
 import {getClientSessionUserId, registerClientSessionReset} from '$lib/stores/app/clientSession';
+import {storedValue, userStorageKey} from '$lib/utils/storedValue';
 
 import {parseRiskFreePercent} from './riskFreeRate';
 
 const STORAGE_BASE_KEY = 'risk_free_rate_percent';
 
 function storageKey(): string {
-    return `lf_${getClientSessionUserId() ?? 'anon'}_${STORAGE_BASE_KEY}`;
+    return userStorageKey(getClientSessionUserId(), STORAGE_BASE_KEY);
 }
+
+/** As the browser holds it: the number as text, no entry for 0 %. */
+const saved = storedValue<number>({
+    key: storageKey,
+    parse: (raw) => parseRiskFreePercent(raw) ?? 0,
+    serialize: (percent) => (percent === 0 ? null : String(percent)),
+});
 
 /**
  * The value, cached per storage key in a plain variable, never in a `$state`: pages read the rate inside `$derived`
@@ -28,19 +36,10 @@ function storageKey(): string {
 let cache: {key: string; percent: number} | null = null;
 let revision = $state(0);
 
-function readStored(key: string): number {
-    if (!browser) return 0;
-    try {
-        return parseRiskFreePercent(localStorage.getItem(key)) ?? 0;
-    } catch {
-        // Storage disabled: the app still works, at 0 %.
-        return 0;
-    }
-}
-
 function current(): {key: string; percent: number} {
     const key = storageKey();
-    if (cache?.key !== key) cache = {key, percent: readStored(key)};
+    // With storage disabled the app still works, at 0 %.
+    if (cache?.key !== key) cache = {key, percent: browser ? saved.read() : 0};
     return cache;
 }
 
@@ -58,13 +57,8 @@ export const riskFreeRate = {
         const key = current().key;
         cache = {key, percent: value};
         revision += 1;
-        if (!browser) return true;
-        try {
-            if (value === 0) localStorage.removeItem(key);
-            else localStorage.setItem(key, String(value));
-        } catch {
-            // Best effort: the value holds for this session, and every page still agrees.
-        }
+        // Best effort: without storage the value holds for this session, and every page still agrees.
+        if (browser) saved.write(value);
         return true;
     },
 };

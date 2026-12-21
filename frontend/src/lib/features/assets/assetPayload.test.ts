@@ -2,22 +2,9 @@
  * assetPayload — pure unit tests for the shared save-path builders.
  */
 import {describe, expect, it} from 'vitest';
-import {normalizeQuoteBaseQuantity, normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers} from './assetPayload';
+import {normalizeDistribution, buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers} from './assetPayload';
 import type {AssetFormFields, ProviderAssignment} from './assetPayload';
 import type {IdentifierRow} from './assetIdentifiers';
-
-describe('normalizeQuoteBaseQuantity', () => {
-    it('passes a positive quantity through unchanged', () => {
-        expect(normalizeQuoteBaseQuantity(1)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(100)).toBe(100);
-    });
-
-    it('floors a non-positive or falsy quantity to 1', () => {
-        expect(normalizeQuoteBaseQuantity(0)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(-5)).toBe(1);
-        expect(normalizeQuoteBaseQuantity(NaN)).toBe(1);
-    });
-});
 
 describe('normalizeDistribution', () => {
     it('accepts numeric strings and numbers, coercing both to number', () => {
@@ -227,5 +214,20 @@ describe('buildProviderAssignItem', () => {
     it('keeps null provider params as null', () => {
         const provider: ProviderAssignment = {code: 'justetf', identifier: 'IE00B4L5Y983', identifierType: 'ISIN', params: null};
         expect(buildProviderAssignItem(7, provider)).toStrictEqual({asset_id: 7, provider_code: 'justetf', identifier: 'IE00B4L5Y983', identifier_type: 'ISIN', provider_params: null});
+    });
+});
+
+describe('«Vero dal» beside the profile (PF-M2)', () => {
+    const profile = {ter: '0.0019'};
+
+    it('goes with the profile, on creation and on a patch', () => {
+        const fields = form({profile, profileSince: {ter: '2026-10-01'}});
+        expect(buildCreateItem(fields)).toMatchObject({profile, profile_since: {ter: '2026-10-01'}});
+        expect(buildPatchItem(7, fields)).toMatchObject({profile, profile_since: {ter: '2026-10-01'}});
+    });
+
+    it('is left out when empty, or with no profile to date', () => {
+        expect(buildPatchItem(7, form({profile, profileSince: {}}))).not.toHaveProperty('profile_since');
+        expect(buildPatchItem(7, form({profile: {}, profileSince: {ter: '2026-10-01'}}))).not.toHaveProperty('profile_since');
     });
 });

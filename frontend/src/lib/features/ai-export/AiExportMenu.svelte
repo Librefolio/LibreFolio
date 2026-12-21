@@ -6,7 +6,8 @@
 
     import {clientSessionUserId, getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
+    import {followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {FIXED_DROPDOWN, UNMEASURED_PANEL} from '$lib/utils/layout/dropdownPosition';
 
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
 
@@ -18,6 +19,21 @@
     import type {AiExportDomain, AiExportSelectionId} from './catalog/shared';
     import {aiExportResponseLanguageFromLocale} from './ui';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {ensureBrokersLoaded, getOwnedBrokers} from '$lib/stores/reference/brokerStore';
+    import type {AiExportOwnsBroker} from './aiExportAvailability';
+
+    /**
+     * Whether the user owns a broker, by the Dashboard's rule (`getOwnedBrokers`: role owner, share above zero), which is
+     * the backend's `_owned_broker_ids` (EX-S1 L10b). A failed load answers `undefined`: the API client already wrote it.
+     */
+    async function readOwnedBrokers(): Promise<AiExportOwnsBroker> {
+        try {
+            await ensureBrokersLoaded();
+        } catch {
+            return undefined;
+        }
+        return getOwnedBrokers().length > 0;
+    }
 
     /** The acceptance notice (78 R1); the third line is split around its bold opening. */
     export interface AiExportAcceptanceLabels {
@@ -50,6 +66,8 @@
         /** `onstep` is told when a step of the preparation begins, for the progress the menu shows. */
         onprepare: (options: AiExportOptionsSelection, onstep: (step: AiExportStep) => void) => Promise<PreparedAiExport>;
         oncopied: (result: PreparedAiExport) => void;
+        /** Where the menu learns whether the user owns a broker, at each opening; the brokers' store by default. */
+        readOwnsBroker?: () => Promise<AiExportOwnsBroker>;
         onerror: (error: unknown) => void;
     }
 
@@ -62,7 +80,7 @@
         readonly optionsFingerprint: string;
     }
 
-    let {domain, compatibility, memoryKey, defaultSelectionId, disabled = false, labels, align = 'end', showLabel = true, onprepare, oncopied, onerror}: Props = $props();
+    let {domain, compatibility, memoryKey, defaultSelectionId, disabled = false, labels, align = 'end', showLabel = true, onprepare, oncopied, onerror, readOwnsBroker = readOwnedBrokers}: Props = $props();
 
     const componentId = $props.id();
     const panelId = `${componentId}-panel`;
@@ -97,6 +115,8 @@
     let draftRevision = $state(0);
     /** The options of a press waiting for the acceptance notice (78 R1); the notice is open while this is set. */
     let awaitingAcceptance = $state<AiExportOptionsSelection | undefined>(undefined);
+    /** EX-S1 L10b: read again at each opening, so a broker created since then counts; unknown until it is read. */
+    let ownsBroker = $state<AiExportOwnsBroker>(undefined);
     let contextEpoch = 0;
     let nextOperationId = 0;
     let activeOperationId: number | undefined;
@@ -149,12 +169,16 @@
 
     async function reposition() {
         await tick();
-        if (open) position = getFixedDropdownPosition(triggerEl ?? null, panelEl, align);
+        if (open && triggerEl) position = placeAgainst(triggerEl, panelEl, {...FIXED_DROPDOWN, align}, UNMEASURED_PANEL);
     }
 
     async function openMenu() {
         if (disabled || loading) return;
         loadDraft(activeMemoryKey);
+        const epoch = contextEpoch;
+        void readOwnsBroker().then((owns) => {
+            if (epoch === contextEpoch) ownsBroker = owns;
+        });
         open = true;
         await reposition();
         panelEl?.querySelector<HTMLElement>('[data-testid="ai-export-selection-button"]')?.focus();
@@ -348,9 +372,7 @@
     $effect(() => {
         if (!open) return;
 
-        const handleViewportChange = () => void reposition();
-        window.addEventListener('resize', handleViewportChange);
-        window.addEventListener('scroll', handleViewportChange, true);
+        const stopFollowing = followViewport(() => void reposition());
 
         const observer =
             typeof ResizeObserver !== 'undefined' && panelEl
@@ -361,8 +383,7 @@
         if (panelEl) observer?.observe(panelEl);
 
         return () => {
-            window.removeEventListener('resize', handleViewportChange);
-            window.removeEventListener('scroll', handleViewportChange, true);
+            stopFollowing();
             observer?.disconnect();
         };
     });
@@ -412,6 +433,7 @@
                 {step}
                 {disabled}
                 {loading}
+                {ownsBroker}
                 labels={labels.options}
                 locale={uiLocale()}
                 onprepare={requestPrepare}

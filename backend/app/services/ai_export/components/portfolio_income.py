@@ -80,9 +80,9 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 )
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError
+from backend.app.services.ai_export.dependencies import BuildContext, ResourceLoadError, require_scope
 from backend.app.services.financial_math.income import INCOME_TYPES, income_value
-from backend.app.services.financial_math.native_cash import broker_shares
+from backend.app.services.financial_math.native_cash import CashMovement, NativeCash, broker_shares
 from backend.app.services.fx.conversion import convert_bulk
 
 # The ledger types that earn income: the one list of `financial_math.income` (cash DIVIDEND/INTEREST, REWARD in kind)
@@ -108,10 +108,6 @@ REASON_INCOME_VALUE_MISSING = "income_value_missing"
 
 # Deterministic provenance source tag for a converted row.
 CONVERSION_SOURCE = "fx_convert_bulk"
-
-
-class IncomeTimelineScopeError(RuntimeError):
-    """Raised when the income timeline builder is invoked without a Portfolio `BuildScope`."""
 
 
 class _IncomeValueMissingError(ValueError):
@@ -244,9 +240,13 @@ class IncomeTimelineSummary(StrictModel):
     """Aggregate income summary computed over the *full* transaction set.
 
     Always present for ``OK``/``EMPTY`` regardless of detail level, so bounding
-    the dated rows never loses aggregate information. ``target_total`` is present
-    only when ``conversion_status == COMPLETE`` (a partial/absent conversion is
-    surfaced honestly rather than summed to a misleading subtotal).
+    the dated rows never loses aggregate information. DEC-7 (release 1.5):
+    ``target_total`` is the income native cash converts (``NativeCash.flows``, the
+    Dashboard's ``period_income`` rule), present for ``COMPLETE`` and ``PARTIAL``;
+    an income with no rate stays out of it, its pair in ``missing_fx_pairs`` and
+    its row listed in its own currency. ``UNAVAILABLE`` (nothing converted) has no
+    total: never a zero standing for an unknown. No income in the period
+    (``EMPTY``) is a known zero: the total is 0 (EX, DEC-7).
     """
 
     target_currency: CurrencyCode
@@ -260,6 +260,7 @@ class IncomeTimelineSummary(StrictModel):
     latest_date: Date | None = None
     native_totals: tuple[Currency, ...] = ()
     target_total: Currency | None = None
+    missing_fx_pairs: tuple[str, ...] = Field(default=(), description="Pairs (SOURCE/TARGET) of the income left out of target_total for want of a rate")
     conversion_status: ConversionStatus
 
 
@@ -337,12 +338,7 @@ class IncomeTimelinePayload(StrictModel):
 
 
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise IncomeTimelineScopeError("portfolio.income_timeline requires BuildContext.scope")
-    if scope.domain is not Domain.PORTFOLIO:
-        raise IncomeTimelineScopeError(f"expected Domain.PORTFOLIO scope, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="portfolio.income_timeline")
 
 
 async def _load_income_records(context: BuildContext, scope: BuildScope) -> _IncomeTimelineData:
@@ -506,16 +502,56 @@ def _conversion_status(records: Sequence[_IncomeRecord], conversions: Sequence[o
     return ConversionStatus.PARTIAL
 
 
+def _income_native_cash(records: Sequence[_IncomeRecord], conversions: Sequence[object], target_currency: str) -> NativeCash:
+    """The income as native cash flows (DEC-7): the one home sums them and names the pairs left without a rate.
+
+    Each record's conversion is the one its row shows (``_convert_income``, one ``convert_bulk`` at the income's own
+    date, as ``compute_native_cash`` does), so the rows and the total read one conversion. A REWARD is income in kind:
+    flows only, never cash. The amounts already carry the broker share.
+    """
+    cash: list[CashMovement] = []
+    cash_converted: list[Decimal | None] = []
+    in_kind: list[CashMovement] = []
+    in_kind_converted: list[Decimal | None] = []
+    for record, conversion in zip(records, conversions, strict=True):
+        movement = CashMovement(
+            movement_id=None,
+            transaction_type=record.income_type.value,
+            date=record.date,
+            broker_id=record.broker_id,
+            asset_id=record.asset_id,
+            currency=record.currency,
+            amount=record.amount,
+        )
+        value = None if conversion is None else conversion[0].amount
+        if record.income_type is TransactionType.REWARD:
+            in_kind.append(movement)
+            in_kind_converted.append(value)
+        else:
+            cash.append(movement)
+            cash_converted.append(value)
+    return NativeCash(
+        report_currency=target_currency,
+        movements=tuple(cash),
+        converted=tuple(cash_converted),
+        unit_rates={},
+        in_kind=tuple(in_kind),
+        in_kind_converted=tuple(in_kind_converted),
+    )
+
+
 def _build_summary(
     records: Sequence[_IncomeRecord],
     conversions: Sequence[object],
     target_currency: str,
 ) -> IncomeTimelineSummary:
     status = _conversion_status(records, conversions)
+    income_cash = _income_native_cash(records, conversions, target_currency)
     target_total: Currency | None = None
-    if records and status is ConversionStatus.COMPLETE:
-        total = sum((item[0].amount for item in conversions if item is not None), Decimal("0"))
-        target_total = Currency(code=target_currency, amount=total)
+    if status is not ConversionStatus.UNAVAILABLE:
+        # No records → COMPLETE and an empty sum: the known zero of a period without income.
+        signed = income_cash.flows().signed_by_type
+        target_total = Currency(code=target_currency, amount=sum((signed.get(kind, Decimal("0")) for kind in INCOME_TYPES), Decimal("0")))
     dates = [record.date for record in records]
     return IncomeTimelineSummary(
         target_currency=target_currency,
@@ -529,6 +565,7 @@ def _build_summary(
         latest_date=max(dates) if dates else None,
         native_totals=_native_totals(records),
         target_total=target_total,
+        missing_fx_pairs=tuple(missing.pair for missing in income_cash.missing_conversions(transaction_types=INCOME_TYPES)),
         conversion_status=status,
     )
 
@@ -675,7 +712,8 @@ async def _build_portfolio_income_timeline(context: BuildContext, dependencies: 
 
 PORTFOLIO_INCOME_TIMELINE_COMPONENT = ComponentSpec(
     component_id="portfolio.income_timeline",
-    version=3,
+    # v4 (DEC-7, release 1.5): the total is native cash's, also when partial, with the missing pairs
+    version=4,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=IncomeTimelinePayload,
     builder=_build_portfolio_income_timeline,

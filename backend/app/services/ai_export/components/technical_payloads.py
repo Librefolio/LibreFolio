@@ -417,9 +417,9 @@ class UniverseIndicatorsPayload(StrictModel):
         ...,
         description="Sum of gross absolute open-position weight ratios across covered assets only. Fraction in [0,1].",
     )
-    covered_weight_ratio: float = Field(
+    covered_weight_ratio: float | None = Field(
         ...,
-        description="covered_portfolio_weight_ratio / eligible_portfolio_weight_ratio. Share of eligible gross exposure that is indicator-covered. Fraction in [0,1].",
+        description="covered_portfolio_weight_ratio / eligible_portfolio_weight_ratio. Share of eligible gross exposure that is indicator-covered. Fraction in [0,1]. Null when no weight is eligible.",
     )
     compact_unlisted_instance_ids: tuple[str, ...] | None = Field(
         None,
@@ -582,9 +582,9 @@ class BreadthStateBucket(StrictModel):
         ...,
         description="unweighted_count / covered_asset_count for this indicator. Sums to 1 across the indicator's states. Fraction in [0,1].",
     )
-    technical_normalized_weight_ratio: float = Field(
+    technical_normalized_weight_ratio: float | None = Field(
         ...,
-        description="State weight / covered_portfolio_weight_ratio for this indicator. Sums to 1 across the indicator's states. Fraction in [0,1].",
+        description="State weight / covered_portfolio_weight_ratio for this indicator. Sums to 1 across the indicator's states. Fraction in [0,1]. Null when no covered asset has a weight.",
     )
 
 
@@ -619,9 +619,9 @@ class UniverseBreadthPayload(StrictModel):
         ...,
         description="Sum of gross absolute open-position weight ratios across covered assets only. Fraction in [0,1].",
     )
-    covered_weight_ratio: float = Field(
+    covered_weight_ratio: float | None = Field(
         ...,
-        description="covered_portfolio_weight_ratio / eligible_portfolio_weight_ratio. Fraction in [0,1].",
+        description="covered_portfolio_weight_ratio / eligible_portfolio_weight_ratio. Fraction in [0,1]. Null when no weight is eligible.",
     )
     states: tuple[BreadthStateBucket, ...]
 

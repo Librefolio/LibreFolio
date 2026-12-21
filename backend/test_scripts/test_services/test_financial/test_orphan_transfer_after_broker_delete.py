@@ -293,11 +293,11 @@ LOTS_LEFT_WITHOUT_COST_BASIS = {
             "direction": "LONG",
             "opening_date": TRANSFER_DAY,  # a lot of its own from 3 Oct, as case 1's
             "original_quantity": Decimal("4"),
-            "opening_unit_price": Decimal("0"),  # no cost basis: the ADJUSTMENT_IN opens its lot at zero
-            "original_cost": Decimal("0"),
+            "opening_unit_price": None,  # no cost basis: the cost is not known (EX-L1, 10c), never 0
+            "original_cost": None,
             "open_quantity": Decimal("4"),
             "open_value": Decimal("120"),  # 4 × 30: the value is known
-            "pnl": Decimal("120"),  # 120 − 0: the whole value reads as gain
+            "pnl": None,  # no cost, no gain: the value never reads as gain
             "reference_unit_price": Decimal("25"),  # the close of the opening day, as case 1's
             "reference_price_source": "exact",
             "relative_return": Decimal("0.2"),  # 30 / 25 − 1: the price's move does not need a cost

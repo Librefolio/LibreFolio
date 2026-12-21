@@ -88,9 +88,9 @@ stacking trap, filed as [[problems/sticky-column-painted-over-by-positioned-cell
 ## Links
 - [[decisions/allocation-filter-by-content-own-endpoint]] — the tab's design.
 - [[decisions/asset-type-two-level-taxonomy]] — classes and types.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/plan-phase02AllocationUx.prompt.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/analisi-filtro-per-tipo.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/86_allocationUx/notes/analisi-split-icone.md`; lane checkpoints
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/plan-phase02AllocationUx.prompt.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/analisi-filtro-per-tipo.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/notes/analisi-split-icone.md`; lane checkpoints
   `ALLOC-1`, `ALLOC-2`, `ALLOC-3` (coordinator's notes, outside the journal).
 
 ## Source files

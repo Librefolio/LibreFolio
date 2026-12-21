@@ -68,6 +68,15 @@ function analysisDatasetIds(id: AiExportAnalysisId): {required: readonly string[
     return mapping[id];
 }
 
+/** EX-S1 L10b: the selections that read the user's brokers, as the backend's rule (`selection_reads_brokers`) says. */
+const READS_BROKERS_OF_ASSET_FX = new Set(['asset.position_and_history', 'asset.position_review', 'fx.market_and_exposure', 'fx.exposure_impact']);
+
+function readsBrokers(domain: string, id: string): boolean {
+    if (domain === 'portfolio') return true;
+    if (domain === 'broker') return false;
+    return READS_BROKERS_OF_ASSET_FX.has(id);
+}
+
 export function backendCatalogFixture(): AiExportBackendCatalogResponse {
     const configById = new Map(AI_EXPORT_PUBLIC_CATALOG_CONFIG.map((entry) => [entry.id, entry]));
     return schemas.AiExportCatalogResponse.parse({
@@ -84,12 +93,12 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 display_i18n_key: config.displayI18nKey,
                 description_i18n_key: config.descriptionI18nKey,
                 icon: config.icon,
-                applicability_code: 'always_applicable',
                 applicable_pages: [pageOf(config.domain)],
                 supported_detail_levels: ['compact', 'standard', 'full'],
                 period_semantics: 'aggregated',
                 required_component_ids: [`${config.domain}.summary`],
                 optional_component_ids: [],
+                reads_brokers: readsBrokers(config.domain, id),
             };
         }),
         analyses: AI_EXPORT_ANALYSIS_IDS.map((id) => {
@@ -105,7 +114,6 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 display_i18n_key: config.displayI18nKey,
                 description_i18n_key: config.descriptionI18nKey,
                 icon: config.icon,
-                applicability_code: 'always_applicable',
                 applicable_pages: [pageOf(config.domain)],
                 supported_detail_levels: ['compact', 'standard', 'full'],
                 required_dataset_ids: analysisDatasetIds(id).required,
@@ -121,6 +129,7 @@ export function backendCatalogFixture(): AiExportBackendCatalogResponse {
                 // 78 R2b, R1: «Market regime» points to the protection analysis and asks the user to accept the notice first
                 suggested_analyses: id === 'portfolio.market_regime' ? ['portfolio.protection_strategies'] : [],
                 requires_acceptance: id === 'portfolio.market_regime',
+                reads_brokers: readsBrokers(config.domain, id),
             };
         }),
     });
@@ -199,8 +208,6 @@ export function snapshotFixture(selection: AiExportCompatibleSelection, detailLe
                 snapshot_as_of: '2026-03-31',
                 exported_period: exportedPeriod,
                 calculation_range: null,
-                warmup_policy: 'component_owned',
-                earliest_calculation_date: null,
                 target_currency: 'EUR',
             },
             dataset_manifest: [
@@ -238,14 +245,6 @@ export function snapshotFixture(selection: AiExportCompatibleSelection, detailLe
                     },
                 },
             ],
-            stats: {
-                dataset_count: 1,
-                section_count: 1,
-                serialized_characters: 500,
-                serialized_bytes: 500,
-                estimated_tokens: 125,
-                token_estimation_method: 'chars_div_4_v1',
-            },
         }),
     );
 }

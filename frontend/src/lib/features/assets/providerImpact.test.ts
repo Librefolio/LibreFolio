@@ -19,7 +19,7 @@
  *     the kind from the reason: params_changed → regenerate, provider_changed → switch, provider_removed → remove.
  *   - `impactValues(impact, t, locale)` gives `{what, unlinked}`: `what` the non-zero parts of prices and events joined
  *     with `Intl.ListFormat(locale, {style: 'long', type: 'conjunction'})`, each part from the catalogue keys
- *     `assets.modal.providerImpact.pricesPart` / `.eventsPart` (`{n}`); `unlinked` the key `.unlinkedSentence` (`{n}`)
+ *     `assets.modal.providerImpact.pricesPart` / `.eventsPart` (`{n}`); `unlinked` the key `assetDetail.currencyChange.summaryLinkedTx` (`{n}`, the sentence the currency change shows too)
  *     when transactions are unlinked, else the empty string.
  *   - `IMPACT_DIALOG` maps each kind to the whole-literal keys of its dialog and the testId of its ConfirmModal.
  *
@@ -51,7 +51,7 @@ const ASSET = 7101;
 const impactCall = mocks.api.provider_change_impact_api_v1_assets_provider_impact_post;
 
 type Reason = 'none' | 'params_changed' | 'provider_changed' | 'provider_removed';
-type Split = {event_id: number; date: string; transaction_ids: number[]; hidden_transactions_count: number};
+type Split = {date: string; transaction_ids: number[]; hidden_transactions_count: number};
 
 /** The assignment item as the modal builds it (buildProviderAssignItem), written out: an oracle of its own. */
 function assignChange(assetId = ASSET): Extract<ProviderChange, {action: 'assign'}> {
@@ -153,12 +153,12 @@ describe('loadProviderImpact: no dialog (null), the save goes on and the server 
     });
 
     it('a blocking split: the real call will be refused and said inline, a dialog would only mislead', async () => {
-        answer(result({blocking_splits: [{event_id: 31, date: '2026-02-10', transaction_ids: [5], hidden_transactions_count: 1}]}));
+        answer(result({blocking_splits: [{date: '2026-02-10', transaction_ids: [5], hidden_transactions_count: 1}]}));
         expect(await loadProviderImpact(ASSET, assignChange())).toBeNull();
     });
 
     it('a blocking split on a removal too', async () => {
-        answer(result({action: 'remove', reason: 'provider_removed', blocking_splits: [{event_id: 31, date: '2026-02-10', transaction_ids: [], hidden_transactions_count: 2}]}));
+        answer(result({action: 'remove', reason: 'provider_removed', blocking_splits: [{date: '2026-02-10', transaction_ids: [], hidden_transactions_count: 2}]}));
         expect(await loadProviderImpact(ASSET, {action: 'remove'})).toBeNull();
     });
 
@@ -194,7 +194,7 @@ function words(key: string, values: Record<string, string | number> = {}): strin
 
 const PRICES = 'assets.modal.providerImpact.pricesPart';
 const EVENTS = 'assets.modal.providerImpact.eventsPart';
-const UNLINKED = 'assets.modal.providerImpact.unlinkedSentence';
+const UNLINKED = 'assetDetail.currencyChange.summaryLinkedTx';
 
 function impactOf(pricesDeleted: number, eventsDeleted: number, transactionsUnlinked: number, kind: ProviderImpactKind = 'regenerate'): ProviderImpact {
     return {kind, pricesDeleted, eventsDeleted, transactionsUnlinked};

@@ -5,11 +5,11 @@
   section reads them as props, writes the bound ones back, and calls the handlers.
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
-    import {ArrowRight, ArrowDown, Info} from 'lucide-svelte';
+    import {ArrowRight, ArrowDown} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {getRoleIcon, getRoleIconColor} from '$lib/utils/broker/brokerRoleHelpers';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import TxFormAssetField from '$lib/features/transactions/form/TxFormAssetField.svelte';
     import BrokerSearchSelect from '$lib/components/ui/select/BrokerSearchSelect.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
@@ -22,10 +22,10 @@
     import WacPreviewSection from '../wac/WacPreviewSection.svelte';
     import {getBrokerInfo, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl, type PairFormLayout, type TransactionTypeCode} from '$lib/features/transactions/transactionTypeStore';
-    import {computeFxConversionInfo, buildFxTooltipData, buildFxTooltipHtml} from '$lib/features/fx/fxConversionHelper';
+    import {computeFxConversionInfo} from '$lib/features/fx/fxConversionHelper';
+    import FxImpliedRateBadge from '$lib/features/fx/FxImpliedRateBadge.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
-    import {formatFixed} from '$lib/utils/core/formatFixed';
-    import {exceedsSignificantDigits, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {exceedsSignificantDigits, NO_DECIMAL_CAP, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
     import type {FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
     import type {DualDraftTo, FormDraft, TxFormWacResult} from './txFormTypes';
@@ -164,7 +164,7 @@
                             if (el instanceof HTMLImageElement) el.style.display = 'none';
                         }}
                     />
-                    <span class="font-medium">{$t(`transactions.types.${draft.type}`) || draft.type}</span>
+                    <span class="font-medium">{transactionTypeName($t, draft.type)}</span>
                 </div>
             {:else}
                 <TransactionTypeSearchSelect value={draft.type} onchange={(v) => setType(v)} disabled={isReadonly} types={allowedTypes} compact testid="tx-form-type" />
@@ -205,7 +205,7 @@
                     onvaliditychange={onQuantityValidityChange}
                     step="1"
                     maxIntegerDigits={15}
-                    maxFractionDigits={10}
+                    maxFractionDigits={NO_DECIMAL_CAP}
                     maxSignificantDigits={REAL_SIGNIFICANT_DIGITS}
                     allowNegative
                     signRule={quantityInputSignRule}
@@ -372,19 +372,11 @@
 
     <!-- FX Implied Rate info marker -->
     {#if pairLayout === 'fx' && draft.cash?.amount && dualTo.cash?.amount && draft.cash.code !== dualTo.cash?.code}
-        {@const fxInfo = computeFxConversionInfo(Number(draft.cash.amount), draft.cash.code, Number(dualTo.cash.amount), dualTo.cash.code)}
-        {#if fxInfo}
-            {@const tooltipData = buildFxTooltipData(fxInfo, fxMarketPoint)}
+        {@const fxFrom = {code: draft.cash.code, amount: String(draft.cash.amount)}}
+        {@const fxTo = {code: dualTo.cash.code, amount: String(dualTo.cash.amount)}}
+        {#if computeFxConversionInfo(fxFrom.amount, fxFrom.code, fxTo.amount, fxTo.code)}
             <div class="flex justify-center mt-2" data-testid="tx-form-fx-info">
-                <Tooltip html={buildFxTooltipHtml(tooltipData, $t)} position="bottom">
-                    <span class="inline-flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 cursor-help px-2 py-0.5 rounded bg-violet-50 dark:bg-violet-900/20">
-                        <Info size={12} />
-                        <span class="font-mono">{formatFixed(fxInfo.impliedRate, 4)}</span>
-                        {#if tooltipData.staleDays != null && tooltipData.staleDays > 0}
-                            <span class="text-lf-warning">⚠️</span>
-                        {/if}
-                    </span>
-                </Tooltip>
+                <FxImpliedRateBadge from={fxFrom} to={fxTo} marketPoint={fxMarketPoint} loading={!!draft.date && fxMarketPoint === undefined} variant="icon" chipClass="gap-1 text-xs text-lf-info-on-soft cursor-help px-2 py-0.5 rounded bg-lf-info-soft" />
             </div>
         {/if}
     {/if}

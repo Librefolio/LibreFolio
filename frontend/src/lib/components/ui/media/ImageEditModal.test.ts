@@ -48,11 +48,14 @@ function mount(props: {file?: File | null; open?: boolean; preset?: PresetName; 
     const cancel = vi.fn();
     const error = vi.fn();
     const utils = render(ImageEditModal, {
-        props: {open: true, file: imageFile('holiday.photo.png'), preset: 'custom', ...props},
-        events: {
-            complete: (e: CustomEvent) => complete(e),
-            cancel: (e: CustomEvent) => cancel(e),
-            error: (e: CustomEvent) => error(e),
+        props: {
+            open: true,
+            file: imageFile('holiday.photo.png'),
+            preset: 'custom',
+            ...props,
+            oncomplete: (detail: unknown) => complete(detail),
+            oncancel: () => cancel(),
+            onerror: (detail: unknown) => error(detail),
         },
     });
     return {complete, cancel, error, ...utils};
@@ -196,7 +199,7 @@ describe('ImageEditModal', () => {
             expect((uploaded as File).name).toBe('holiday.photo.png');
             expect(scope).toBe('common');
             await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
-            expect(complete.mock.calls[0][0].detail.url).toBe('/uploads/cropped.png');
+            expect(complete.mock.calls[0][0].url).toBe('/uploads/cropped.png');
         });
 
         it('uploads as personal when the parent passes scope="personal"', async () => {
@@ -215,7 +218,7 @@ describe('ImageEditModal', () => {
  * The standard buttons (85 BTN-2b). While the editor is not ready its controls are off but reachable — `aria-disabled`
  * with `data-disabled-reason="edit-not-ready"`, in the tab order, a click doing nothing — and they come alive with
  * `data-edit-ready`. The presets, the ratios and the round preview are toggles (`aria-pressed` follows the choice). The
- * quality − / + are a `ButtonGroup` filled from this legacy component's markup: the group's context reaches them, so
+ * quality − / + are a `ButtonGroup` filled from this component's markup: the group's context reaches them, so
  * they draw as segments. The confirm button is busy while the upload runs. The reset exists only with a change, which
  * needs the editor ready: its off state cannot be reached.
  */
@@ -270,7 +273,7 @@ describe('ImageEditModal — the standard buttons (85 BTN-2b)', () => {
         expect(screen.getByTestId('image-edit-reset')).not.toHaveAttribute('aria-disabled');
     });
 
-    it('the quality − / + are a named group of segments, from a legacy parent', async () => {
+    it('the quality − / + are a named group of segments', async () => {
         mount({file: jpeg(), preset: 'custom'});
         const group = screen.getByTestId('image-edit-quality');
         expect(group).toHaveAttribute('role', 'group');
@@ -302,5 +305,27 @@ describe('ImageEditModal — the standard buttons (85 BTN-2b)', () => {
         expect(screen.getByTestId('image-edit-cancel'), 'cancel is natively off during the upload').toHaveAttribute('disabled');
         finish('/uploads/cropped.png');
         await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    });
+});
+
+describe('ImageEditModal — closing over a changed edit (FS-B1)', () => {
+    it('asks first: Cancel keeps the edit, Confirm cancels it', async () => {
+        const {cancel} = mount();
+        const modal = screen.getByTestId('image-edit-modal');
+        await fireEvent.click(screen.getByTestId('image-cropper-stub-report'));
+        await waitFor(() => expect(modal).toHaveAttribute('data-edit-ready', 'true'), {timeout: 5_000});
+        const name = screen.getByTestId('image-edit-filename');
+        await fireEvent.input(name, {target: {value: 'renamed'}});
+
+        await fireEvent.click(screen.getByTestId('image-edit-close'));
+        expect(await screen.findByTestId('image-edit-confirm-dialog')).toBeInTheDocument();
+        await fireEvent.click(screen.getByTestId('image-edit-discard-cancel'));
+        await waitFor(() => expect(screen.queryByTestId('image-edit-confirm-dialog')).toBeNull());
+        expect(name).toHaveValue('renamed');
+        expect(cancel).not.toHaveBeenCalled();
+
+        await fireEvent.click(screen.getByTestId('image-edit-close'));
+        await fireEvent.click(await screen.findByTestId('image-edit-discard-confirm'));
+        expect(cancel).toHaveBeenCalledTimes(1);
     });
 });

@@ -25,10 +25,9 @@ The contract pinned here:
    a managed instance): ``None`` for every account today.
 
 Every database is a private SQLite file under ``tmp_path``: a copy of one taken to head by the real migrations, in a child
-process, once for the module (``_alembic_upgrade_head`` of ``test_autoincrement_schema``). Not ``create_all``: the models
-do not declare the ``ON DELETE CASCADE`` that ``broker_user_access`` has in ``001_initial`` — the one ``delete_user``
-relies on to drop the access rows of a broker it deletes —, so on a ``create_all`` schema every deletion of a broker
-fails on a foreign key, and the equivalence could never be shown. Opened as production opens its own: aiosqlite,
+process, once for the module (``_alembic_upgrade_head`` of ``test_autoincrement_schema``): the schema production has,
+with the ``ON DELETE CASCADE`` of ``broker_user_access`` that ``delete_user`` relies on to drop the access rows of a
+broker it deletes (the models declare it too; ``db models-match-migrations`` keeps them equal). Opened as production opens its own: aiosqlite,
 NullPool, and the PRAGMA listener of ``backend.app.db.session``, foreign keys on (checked: the cascade needs them). No
 lane database, no server, no clock.
 

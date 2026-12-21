@@ -26,13 +26,14 @@
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {formatDay, formatDayRange} from '$lib/utils/core/formatAxisDate';
     import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     import {buildAssetSetMoveRows, type AssetSetMoveColumn, type AssetSetMoveRow} from './assetSetLevels';
     import {assetNameColumn, figureCell} from './assetSetTable';
     import {headerFontsSettled} from './headerFonts.svelte';
     import {headerWidth, measureHeaderTitle} from './riskReturnLevel';
     import {usedRiskFreeRate, withRateKey} from './riskFreeRate';
+    import {formatFixed} from '$lib/utils/core/formatFixed';
 
     interface Props {
         assetIds: number[];
@@ -69,8 +70,7 @@
 
     /** The gain tone for a rise, the loss tone for a fall, none for a zero: one sentiment per sign, never one asset against another. */
     function tone(fraction: number): string {
-        if (fraction === 0) return 'tabular-nums text-lf-secondary';
-        return `tabular-nums ${fraction < 0 ? SIGN_TEXT.riskTable.loss : SIGN_TEXT.riskTable.gain}`;
+        return `tabular-nums ${signTone(fraction, 'riskTable')}`;
     }
 
     /** A value column's width: its title's, measured in the reader's language — the twin's rule, shared. */
@@ -165,7 +165,7 @@
         column(
             'omega',
             (row) => row.omega,
-            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: value.toFixed(2)}}), classes: 'tabular-nums text-lf-secondary'}),
+            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: formatFixed(value, 2)}}), classes: 'tabular-nums text-lf-secondary'}),
             {reason: 'omega'},
         ),
         column(
@@ -200,7 +200,7 @@
         column(
             'extremeDays',
             (row) => row.extremeDays,
-            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: value.toFixed(1)}}), classes: 'tabular-nums text-lf-secondary'}),
+            (_row, value) => ({text: $t('risk.assetSet.levels.move.times', {values: {value: formatFixed(value, 1)}}), classes: 'tabular-nums text-lf-secondary'}),
             {hidden: true, reason: 'extremeDays'},
         ),
     ]);

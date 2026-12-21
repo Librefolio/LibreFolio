@@ -50,38 +50,35 @@ from backend.app.services.ai_export.components.broker_concentration_context impo
     concentration_metrics,
 )
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
+from backend.app.services.ai_export.components.payloads.lot_methods import ORPHAN_AMOUNTS_SEMANTICS, MethodPair, MoneyPair, matching_method_names
 from backend.app.services.ai_export.components.payloads.portfolio_broker import (
+    ALLOCATION_DIMENSION_SEMANTICS,
     AllocationSlice,
     ContributionRow,
     EffectRow,
-    FifoAssetSummaryRow,
     FifoFailedReconstructionRow,
-    FifoLotRow,
+    LotTables,
+    PairedFifoAssetSummaryRow,
+    PairedFifoLotRow,
     PerformanceBucketRow,
     PositionRow,
     UnallocatedRow,
-    build_fifo_lot_refs,
+    build_lot_tables,
     build_performance_bucket_rows,
     build_uniform_performance_buckets,
     count_unavailable_amount_lots,
-    fifo_scope_totals,
     load_lots_results,
     load_portfolio_report,
-    lot_is_eligible,
     map_allocation_slice,
     map_contribution_row,
     map_effect_row,
-    map_fifo_lot_row,
     map_position_row,
     map_unallocated_row,
     performance_path_bucket_count,
     sort_contributions,
     sort_effects,
-    sort_fifo_lots,
     sort_positions,
     sort_unallocated,
-    split_failed_reconstructions,
-    summarize_fifo_asset_rows,
 )
 from backend.app.services.ai_export.components.payloads.portfolio_broker import (
     load_asset_metadata as _load_asset_metadata,
@@ -89,24 +86,15 @@ from backend.app.services.ai_export.components.payloads.portfolio_broker import 
 from backend.app.services.ai_export.components.resources import PORTFOLIO_LOTS_RESULTS_RESOURCE, PORTFOLIO_REPORT_RESOURCE
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
-from backend.app.services.ai_export.dependencies import BuildContext
+from backend.app.services.ai_export.dependencies import BuildContext, require_scope
 from backend.app.services.financial_math.portfolio.period import is_reconciled, period_identity_residual
 from backend.app.services.financial_math.series_steps import value_at
 
 _PORTFOLIO_FIFO_ASSET_METADATA_RESOURCE: ResourceKey[Mapping[int, Asset]] = ResourceKey("portfolio.fifo_asset_metadata", Mapping)
 
 
-class PortfolioComponentScopeError(RuntimeError):
-    """Raised when a Portfolio financial component builder is invoked without a matching `BuildScope`."""
-
-
 def _require_portfolio_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise PortfolioComponentScopeError("portfolio financial components require BuildContext.scope")
-    if scope.domain is not Domain.PORTFOLIO:
-        raise PortfolioComponentScopeError(f"expected Domain.PORTFOLIO scope, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.PORTFOLIO, owner="portfolio financial components")
 
 
 async def _load_portfolio_asset_metadata(context: BuildContext, asset_ids: Sequence[int]) -> Mapping[int, Asset]:
@@ -272,7 +260,7 @@ async def _build_portfolio_allocations_cash(context: BuildContext, dependencies:
             by_currency=by_currency,
             currency_coverage=coverage,
             position_count=0,
-            allocation_dimension_semantics="Asset type, sector, and geography are engine allocation slices; an explicit Liquidity slice may include cash.",
+            allocation_dimension_semantics=ALLOCATION_DIMENSION_SEMANTICS,
             currency_allocation_semantics="Currency allocation groups current position market value by native valuation currency. Cash balances are excluded and listed separately.",
             concentration_semantics="Largest-position weight and HHI use position nav_weight_percent: current position value / total NAV. Cash is included in the denominator but is not itself an HHI term.",
             cash_total=Currency(code=currency_code, amount=Decimal("0")),
@@ -290,7 +278,7 @@ async def _build_portfolio_allocations_cash(context: BuildContext, dependencies:
         position_count=position_count,
         largest_position_weight_percent=largest,
         herfindahl_index_points=herfindahl,
-        allocation_dimension_semantics="Asset type, sector, and geography are engine allocation slices; an explicit Liquidity slice may include cash.",
+        allocation_dimension_semantics=ALLOCATION_DIMENSION_SEMANTICS,
         currency_allocation_semantics="Currency allocation groups current position market value by native valuation currency. Cash balances are excluded and listed separately.",
         concentration_semantics="Largest-position weight and HHI use position nav_weight_percent: current position value / total NAV. Cash is included in the denominator but is not itself an HHI term.",
         cash_total=summary.cash_total,
@@ -332,8 +320,8 @@ def _build_portfolio_provenance(context: BuildContext, dependencies: Mapping[str
         scoped_broker_count=len(scope.broker_scope),
         broker_scope=list(scope.broker_scope),
         engine_source="PortfolioCalculationEngine via a single PortfolioService.get_report call per request",
-        fifo_methodology="FIFO lots are computed at runtime by FifoLotEngine via LotsAnalysisService; never persisted. Their quantities and amounts count the user's share of each broker, as the positions do: each piece of a lot at the share of the broker that holds it.",
-        valuation_semantics="wac_per_unit and open_cost_basis are the historical Weighted Average Cost in the target currency: each acquisition is converted at the exchange rate of its own date, so the cost does not move with later rates, and an acquisition recorded without a cost basis adds quantity at zero cost; a REWARD (tokens received in kind, e.g. staking) is an acquisition at its value on receipt, also counted as income, and moves no cash; realized P&L compares each sale's proceeds, or the value an outgoing ADJUSTMENT hands over at its cost basis, converted at its date, with that cost. FIFO lot original_cost/residual_cost_basis are converted at the lot opening date. current_value/current_price/open_value are mark-to-market via the valuation hierarchy (MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING) at the valuation date's rate, so unrealized P&L includes the exchange-rate effect; ESTIMATED_AT_COST (no market quote, no BUY or SELL) counts the book cost instead, with no current_price or unit_price and no unrealized P&L. An ADJUSTMENT is never a price.",
+        fifo_methodology="Lots are computed at runtime from the transactions, never stored, in two matching methods: first in, first out (FIFO) and last in, first out (LIFO). Each lot table gives both side by side, one row per lot, identified by the transaction that opened it; = in a lifo column means the same value as its fifo column. An asset with no exits (no sale, no transfer out, no downward adjustment) has the same lots in both. Which method, if either, the user's tax rules use depends on the country and the regime. Their quantities and amounts count the user's share of each broker, as the positions do: each piece of a lot at the share of the broker that holds it.",
+        valuation_semantics="wac_per_unit and open_cost_basis are the historical Weighted Average Cost in the target currency: each acquisition is converted at the exchange rate of its own date, so the cost does not move with later rates, and an acquisition recorded without a cost basis adds quantity at zero cost; a REWARD (tokens received in kind, e.g. staking) is an acquisition at its value on receipt, also counted as income, and moves no cash; realized P&L compares each sale's proceeds, or the value an outgoing ADJUSTMENT hands over at its cost basis, converted at its date, with that cost. Lot original_cost/residual_cost_basis are converted at the lot opening date. A lot opened by an acquisition recorded without a cost basis has an unknown cost: its cost and gain figures are null, while the weighted average cost counts its quantity at zero cost. current_value/current_price/open_value are mark-to-market via the valuation hierarchy (MARKET_PRICE > LAST_TRADE_PRICE > ESTIMATED_AT_COST > MISSING) at the valuation date's rate, so unrealized P&L includes the exchange-rate effect; ESTIMATED_AT_COST (no market quote, no BUY or SELL) counts the book cost instead, with no current_price or unit_price and no unrealized P&L. An ADJUSTMENT is never a price.",
         notes=[
             ProvenanceNote(subject="currency", text=f"All monetary amounts are expressed in {scope.target_currency}."),
             ProvenanceNote(subject="period", text=f"Period is inclusive [{scope.period_start.isoformat()}, {scope.period_end.isoformat()}]; snapshot_as_of == period_end."),
@@ -556,59 +544,44 @@ async def _build_portfolio_reconciliation(context: BuildContext, dependencies: M
 
 class PortfolioFifoSummaryPayload(PeriodBoundedModel):
     """`asset_count` counts the Asset rows. An Asset whose lot reconstruction FAILED has no row: it is declared in
-    `failed_lot_reconstructions`, and the scope totals are `None` while one is (`fifo_scope_totals`)."""
+    `failed_lot_reconstructions`, and the scope totals are `None` while one is (`paired_fifo_scope_totals`). Every
+    method-dependent figure is a FIFO/LIFO pair; `matching_methods` names the methods (EX-B1)."""
 
     target_currency: CurrencyCode
+    matching_methods: list[str]
     cost_allocation_semantics: str
     asset_count: int
-    total_open_lots: int | None
-    total_partial_lots: int | None
-    total_closed_lots: int | None
-    total_residual_cost_basis: Currency | None
+    total_open_lots: MethodPair[int] | None
+    total_partial_lots: MethodPair[int] | None
+    total_closed_lots: MethodPair[int] | None
+    total_residual_cost_basis: MoneyPair | None
     # Always present, 0 included, like `unavailable_amount_lot_count`: the trace a reader needs to know the scope is whole.
     failed_reconstruction_asset_count: int = Field(..., ge=0)
     failed_lot_reconstructions: list[FifoFailedReconstructionRow] = Field(default_factory=list)
-    assets: list[FifoAssetSummaryRow] = Field(default_factory=list)
+    assets: list[PairedFifoAssetSummaryRow] = Field(default_factory=list)
+
+
+async def _portfolio_lot_tables(context: BuildContext, scope: BuildScope) -> LotTables:
+    """The portfolio's lot tables in both matching methods (EX-B1), from the memoized lots resource."""
+    lots_resource = await load_lots_results(context, scope, PORTFOLIO_LOTS_RESULTS_RESOURCE)
+    assets_meta = await _load_portfolio_asset_metadata(context, sorted(lots_resource.by_asset_id))
+    return build_lot_tables(lots_resource, assets_meta, cutoff=scope.period_start, currency_code=scope.target_currency)
 
 
 async def _build_portfolio_fifo_summary(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioFifoSummaryPayload:
     scope = _require_portfolio_scope(context)
-    currency_code = scope.target_currency
-    lots_resource = await load_lots_results(context, scope, PORTFOLIO_LOTS_RESULTS_RESOURCE)
-    assets_meta = await _load_portfolio_asset_metadata(context, sorted(lots_resource.by_asset_id))
-    asset_ids, failed_rows = split_failed_reconstructions(lots_resource, assets_meta)
-    cutoff = scope.period_start
-
-    eligible_by_asset = {asset_id: [lot for lot in (lots_resource.by_asset_id[asset_id].lots or []) if lot_is_eligible(lot, cutoff=cutoff)] for asset_id in asset_ids}
-    lot_refs = build_fifo_lot_refs(eligible_by_asset)
-    rows: list[FifoAssetSummaryRow] = []
-    for asset_id in asset_ids:
-        asset = assets_meta.get(asset_id)
-        asset_name = str(getattr(asset, "display_name", None) or f"Asset {asset_id}")
-        asset_ticker = getattr(asset, "identifier_ticker", None)
-        lot_rows = [
-            map_fifo_lot_row(
-                lot,
-                lot_ref=lot_refs[lot.lot_id],
-                asset_id=asset_id,
-                currency_code=currency_code,
-                asset_name=asset_name,
-                asset_ticker=asset_ticker,
-            )
-            for lot in eligible_by_asset[asset_id]
-        ]
-        if lot_rows:
-            rows.append(summarize_fifo_asset_rows(lot_rows))
+    tables = await _portfolio_lot_tables(context, scope)
     return PortfolioFifoSummaryPayload(
         period_start=scope.period_start,
         period_end=scope.period_end,
-        target_currency=currency_code,
-        cost_allocation_semantics="Fees and taxes are amounts deterministically allocated to FIFO lots. Broker-level unallocated costs are excluded and must be read from the portfolio fee/tax sections.",
-        asset_count=len(rows),
-        **fifo_scope_totals(rows, currency_code, failed_asset_count=len(failed_rows)),
-        failed_reconstruction_asset_count=len(failed_rows),
-        failed_lot_reconstructions=failed_rows,
-        assets=rows,
+        target_currency=scope.target_currency,
+        matching_methods=matching_method_names(),
+        cost_allocation_semantics="Fees and taxes are amounts deterministically allocated to lots, in each matching method. Broker-level unallocated costs are excluded and must be read from the portfolio fee/tax sections. " + ORPHAN_AMOUNTS_SEMANTICS,
+        asset_count=len(tables.assets),
+        **tables.scope_totals,
+        failed_reconstruction_asset_count=len(tables.failed_rows),
+        failed_lot_reconstructions=tables.failed_rows,
+        assets=tables.assets,
     )
 
 
@@ -619,61 +592,35 @@ async def _build_portfolio_fifo_summary(context: BuildContext, dependencies: Map
 
 class PortfolioFifoLotsPayload(PeriodBoundedModel):
     target_currency: CurrencyCode
+    matching_methods: list[str]
     cost_allocation_semantics: str
     lot_count: int
     # Always present, 0 included: a compact table drops a column that is null in every row,
-    # so this count is the trace that those amounts are unavailable (a missing FX rate).
+    # so this count is the trace that those amounts are unavailable (a missing FX rate), in either method.
     unavailable_amount_lot_count: int = Field(..., ge=0)
     # An Asset whose lot reconstruction FAILED exports no lot row: declared here, always present (J-12).
     failed_reconstruction_asset_count: int = Field(..., ge=0)
     failed_lot_reconstructions: list[FifoFailedReconstructionRow] = Field(default_factory=list)
-    lots: list[FifoLotRow] = Field(default_factory=list)
+    lots: list[PairedFifoLotRow] = Field(default_factory=list)
 
 
 async def _build_portfolio_fifo_lots(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioFifoLotsPayload:
     scope = _require_portfolio_scope(context)
-    currency_code = scope.target_currency
     # `dependencies["portfolio.fifo_summary"]` is guaranteed already-built by the
     # frozen catalog wiring; lots are (re)read from the same memoized
     # PORTFOLIO_LOTS_RESULTS_RESOURCE rather than reparsed from that envelope.
-    lots_resource = await load_lots_results(context, scope, PORTFOLIO_LOTS_RESULTS_RESOURCE)
-    assets_meta = await _load_portfolio_asset_metadata(context, sorted(lots_resource.by_asset_id))
-    asset_ids, failed_rows = split_failed_reconstructions(lots_resource, assets_meta)
-    cutoff = scope.period_start
-
-    eligible_by_asset: dict[int, list] = {}
-    for asset_id in asset_ids:
-        response = lots_resource.by_asset_id[asset_id]
-        lots = [lot for lot in (response.lots or []) if lot_is_eligible(lot, cutoff=cutoff)]
-        eligible_by_asset[asset_id] = lots
-    lot_refs = build_fifo_lot_refs(eligible_by_asset)
-
-    candidate_pairs: list[tuple[int, FifoLotRow]] = []
-    for asset_id in asset_ids:
-        asset = assets_meta.get(asset_id)
-        asset_name = str(getattr(asset, "display_name", None) or f"Asset {asset_id}")
-        asset_ticker = getattr(asset, "identifier_ticker", None)
-        for lot in eligible_by_asset[asset_id]:
-            row = map_fifo_lot_row(
-                lot,
-                lot_ref=lot_refs[lot.lot_id],
-                asset_id=asset_id,
-                currency_code=currency_code,
-                asset_name=asset_name,
-                asset_ticker=asset_ticker,
-            )
-            candidate_pairs.append((lot.lot_id, row))
-    rows = sort_fifo_lots(candidate_pairs)
+    tables = await _portfolio_lot_tables(context, scope)
     return PortfolioFifoLotsPayload(
         period_start=scope.period_start,
         period_end=scope.period_end,
-        target_currency=currency_code,
+        target_currency=scope.target_currency,
+        matching_methods=matching_method_names(),
         cost_allocation_semantics="Lot fees and taxes include only deterministically allocated costs. Portfolio or Broker unallocated costs are excluded and must not be interpreted as recorded zero.",
-        lot_count=len(rows),
-        unavailable_amount_lot_count=count_unavailable_amount_lots(rows),
-        failed_reconstruction_asset_count=len(failed_rows),
-        failed_lot_reconstructions=failed_rows,
-        lots=rows,
+        lot_count=len(tables.lots),
+        unavailable_amount_lot_count=count_unavailable_amount_lots(tables.lots),
+        failed_reconstruction_asset_count=len(tables.failed_rows),
+        failed_lot_reconstructions=tables.failed_rows,
+        lots=tables.lots,
     )
 
 
@@ -692,7 +639,7 @@ PORTFOLIO_SUMMARY_COMPONENT = ComponentSpec(
 
 PORTFOLIO_POSITIONS_COMPONENT = ComponentSpec(
     component_id="portfolio.positions",
-    version=2,  # v2 (J-17): a holding valued at cost has no unit_price
+    version=3,  # v2 (J-17): a holding valued at cost has no unit_price; v3 (EX-B2): unit_price is the quoted price
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioPositionsPayload,
     builder=_build_portfolio_positions,
@@ -701,7 +648,7 @@ PORTFOLIO_POSITIONS_COMPONENT = ComponentSpec(
 
 PORTFOLIO_ALLOCATIONS_CASH_COMPONENT = ComponentSpec(
     component_id="portfolio.allocations_cash",
-    version=3,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less; v3 (78 L6 S7): the cash per broker
+    version=4,  # v2 (MF-C2): slice percents are null when the slices sum to zero or less; v3 (78 L6 S7): the cash per broker; v4 (R7, EX-B3): the Liquidity slice is said
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioAllocationsCashPayload,
     builder=_build_portfolio_allocations_cash,
@@ -711,7 +658,9 @@ PORTFOLIO_ALLOCATIONS_CASH_COMPONENT = ComponentSpec(
 
 PORTFOLIO_PROVENANCE_COMPONENT = ComponentSpec(
     component_id="portfolio.provenance",
-    version=4,  # v3 (J-17): the valuation hierarchy includes ESTIMATED_AT_COST; v4 (79 STK-5): a REWARD is an acquisition at its value on receipt
+    # v3 (J-17): the valuation hierarchy includes ESTIMATED_AT_COST; v4 (79 STK-5): a REWARD is an acquisition at its value
+    # on receipt; v5 (EX-B1): the lot methodology names FIFO and LIFO side by side
+    version=5,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioProvenancePayload,
     builder=_build_portfolio_provenance,
@@ -759,8 +708,8 @@ PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_summary",
     # v2 (B3b): unvalued lot amounts are null; v3 (MF-E, T-B8): open value and unrealized P&L sum the same lots, and
     # (J-12) a FAILED lot reconstruction is declared, never summed — still v3, at most +1 over v1.2.1; v4 (78 Q): the lots
-    # count the owner's share of each broker, as the positions
-    version=4,
+    # count the owner's share of each broker, as the positions; v5 (EX-B1): FIFO and LIFO side by side, matching_methods
+    version=5,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoSummaryPayload,
     builder=_build_portfolio_fifo_summary,
@@ -770,8 +719,8 @@ PORTFOLIO_FIFO_SUMMARY_COMPONENT = ComponentSpec(
 PORTFOLIO_FIFO_LOTS_COMPONENT = ComponentSpec(
     component_id="portfolio.fifo_lots",
     # v2 (B3b): unvalued lot amounts are null; v3 (J-12): a FAILED lot reconstruction is declared, no lot row; v4 (78 Q):
-    # the lots count the owner's share of each broker, as the positions
-    version=4,
+    # the lots count the owner's share of each broker, as the positions; v5 (EX-B1): FIFO and LIFO side by side
+    version=5,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioFifoLotsPayload,
     builder=_build_portfolio_fifo_lots,
@@ -805,7 +754,6 @@ __all__ = [
     "PORTFOLIO_RECONCILIATION_COMPONENT",
     "PORTFOLIO_SUMMARY_COMPONENT",
     "PortfolioAllocationsCashPayload",
-    "PortfolioComponentScopeError",
     "PortfolioFeesTaxesPayload",
     "PortfolioFifoLotsPayload",
     "PortfolioFifoSummaryPayload",

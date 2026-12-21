@@ -57,7 +57,8 @@ from backend.app.services.ai_export.components.resources import FxRateSeriesReso
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.technical_shared import daily_return_volatility, load_fx_rate_series
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, normalize_currency_code
-from backend.app.services.ai_export.dependencies import BuildContext, BuildContextScopeError
+from backend.app.services.ai_export.dependencies import BuildContext, require_scope
+from backend.app.services.ai_export.temporal import value_on_or_before
 from backend.app.services.financial_math.returns import price_return
 
 # Trailing calendar windows for the observed short-horizon returns. Kept as plain
@@ -289,22 +290,12 @@ class FxTimingContextPayload(StrictModel):
 
 
 def _require_fx_scope(context: BuildContext) -> BuildScope:
-    scope = context.scope
-    if scope is None:
-        raise BuildContextScopeError("fx.timing_context requires a BuildContext constructed with a BuildScope")
-    if scope.domain is not Domain.FX:
-        raise BuildContextScopeError(f"fx.timing_context requires BuildScope.domain == FX, got {scope.domain!r}")
-    return scope
+    return require_scope(context, Domain.FX, owner="fx.timing_context")
 
 
 def _genuine_observed_points(series: FxRateSeriesResource, *, start: date, end: date) -> tuple[tuple[date, Decimal], ...]:
     """Genuine (non-backfilled, non-carry-forward) observations within [start, end], chronological."""
     return tuple((observation.requested_date, observation.rate) for observation in series.observations if start <= observation.requested_date <= end and not observation.backward_filled and observation.actual_date == observation.requested_date)
-
-
-def _value_on_or_before(points: Sequence[tuple[date, Decimal]], target: date) -> tuple[date, Decimal] | None:
-    candidates = [point for point in points if point[0] <= target]
-    return candidates[-1] if candidates else None
 
 
 def _trailing_return(points: Sequence[tuple[date, Decimal]], *, as_of: date, days: int) -> float | None:
@@ -316,7 +307,7 @@ def _trailing_return(points: Sequence[tuple[date, Decimal]], *, as_of: date, day
     if not points:
         return None
     anchor_date = as_of - timedelta(days=days)
-    start = _value_on_or_before(points, anchor_date)
+    start = value_on_or_before(points, anchor_date)
     end = points[-1]
     if start is None or start[0] >= end[0]:
         return None

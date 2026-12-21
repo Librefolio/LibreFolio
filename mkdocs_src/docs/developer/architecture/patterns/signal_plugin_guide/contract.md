@@ -33,6 +33,16 @@ The base class converts this declaration into `SignalCatalogDefinition`. Therefo
 frontend receives names, descriptions, parameter controls, required data, output shapes,
 and documentation links without a signal-specific UI implementation.
 
+The catalog the API sends leaves out what only the backend reads. The definition keeps these fields, but they are not
+sent:
+
+- `annotation_capabilities`;
+- the AI Export description, events and temporal rules: the AI Export asks the plugin class (`describe_for_ai()`,
+  `resolve_ai_export_temporal_class()`);
+- the service's input rules: events, coverage, data policy, prepared series, comparison asset, meaningful volume. Of
+  `input_requirements` only `price_fields` and `event_types` are sent;
+- each output's `supports_value_regions`.
+
 ### 👁️ Catalog visibility
 
 `catalog_visible` (inherited `True`) decides whether the plugin appears in that catalog.
@@ -282,6 +292,12 @@ Three rules apply whatever the status:
 - `risk_metadata` and `data_quality` are either both present or both absent;
 - all series share identical dates and cardinality, with unique `key` and `semantic_id`
   values.
+
+The service checks these rules on the result in the process. Some of the fields they read stay there and are not sent
+by the API: the availability flags (`domain_compatible`, `can_compute`, `warmup_complete`, `partial_coverage_used`),
+the coverage counts the service uses (contiguous, observed and backfilled points, internal gaps, event counts, last
+date), the warm-up's stabilization, tolerance, full-history and loaded points, and `risk_metadata`. The reader learns
+why a signal is not drawn from `availability.reason_code`.
 
 ### 🔌 What this means for a plugin
 

@@ -30,6 +30,7 @@ import {effectRoot} from '$test/runes.svelte';
 import {_} from '$lib/i18n';
 import {currentLanguage} from '$lib/stores/app/language';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {formatPercent} from '$lib/utils/core/formatPercent';
 import {createRiskPanelController, type RiskControllerInputs, type RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import type {RiskQueryRequest} from '$lib/features/risk/riskRequest';
@@ -55,7 +56,6 @@ function simulationResult(output: Record<string, unknown> = {}): RiskAnalyticRes
             process: 'block_bootstrap',
             regime: 'none',
             sampling_method: 'mc',
-            horizon_days: 2,
             path_count: 8192,
             block_length_days: 9,
             drift_estimator: 'empirical_resampled',
@@ -63,7 +63,6 @@ function simulationResult(output: Record<string, unknown> = {}): RiskAnalyticRes
             aggregation_policy: 'current_buy_and_hold',
             percentile_bands: bands,
             terminal_mean_return: 0.01,
-            terminal_volatility: 0.2,
             probability_of_loss: 0.4,
             requested_path_count: 8192,
             estimation_start: HISTORY.start,
@@ -156,6 +155,38 @@ describe('L4Simulation — the paths that ran (Q5 a)', () => {
 
         expect(screen.getByTestId('risk-simulation-terminal')).toBeInTheDocument();
         expect(screen.queryByTestId('risk-simulation-paths-reduced')).toBeNull();
+    });
+});
+
+describe('L4Simulation — what the band leaves out (the drift is itself an estimate)', () => {
+    const signed = (value: number) => `${value < 0 ? '−' : '+'}${formatPercent(Math.abs(value), {scale: 100, signed: false})}`;
+    // Invented so that the interval is not the median moved by the factor, nor the verdict the one the band would give:
+    // the page says what the backend published.
+    const PUBLISHED = {drift_uncertainty_factor: 1.2, drift_uncertainty_observations: 96, drift_uncertainty_low: -0.31, drift_uncertainty_high: 0.47, drift_uncertainty_exceeds_band: false};
+    const values = {count: PUBLISHED.drift_uncertainty_observations, low: signed(-0.31), high: signed(0.47)};
+
+    it('says the interval the backend applied to the median, as a footnote while the band is the wider', () => {
+        mount(simulationResult(PUBLISHED));
+
+        const line = screen.getByTestId('risk-simulation-drift-uncertainty');
+        expect(line.getAttribute('data-exceeds-band')).toBe('false');
+        expect(normalize(line.textContent)).toBe(resolve('risk.simulation.driftUncertainty', values));
+    });
+
+    it('raises it to a warning when the backend says the interval is wider than the band', () => {
+        mount(simulationResult({...PUBLISHED, drift_uncertainty_exceeds_band: true}));
+
+        const line = screen.getByTestId('risk-simulation-drift-uncertainty');
+        expect(line.getAttribute('data-exceeds-band')).toBe('true');
+        expect(normalize(line.textContent)).toBe(resolve('risk.simulation.driftUncertaintyWide', values));
+    });
+
+    it('says nothing for an answer without the interval', () => {
+        mount(simulationResult({drift_uncertainty_factor: null, drift_uncertainty_observations: null, drift_uncertainty_low: null, drift_uncertainty_high: null, drift_uncertainty_exceeds_band: null}));
+
+        // Barrier: the answer parsed and the figures are drawn.
+        expect(screen.getByTestId('risk-simulation-terminal')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-simulation-drift-uncertainty')).toBeNull();
     });
 });
 

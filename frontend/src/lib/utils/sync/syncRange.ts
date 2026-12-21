@@ -10,6 +10,7 @@
  */
 
 import {addDays, todayIso} from '$lib/utils/dateOnly';
+import {joinPairCodes} from '$lib/utils/fx/pairSlug';
 
 /** Calendar days added on each side of a targeted sync. */
 export const SYNC_MARGIN_DAYS = 7;
@@ -60,14 +61,14 @@ export interface MissingFxRatesIssueLike {
 }
 
 /** `EUR/usd`, `usd-EUR` → `EUR-USD`; null when it does not name two different currencies. */
-function pairSlug(pair: unknown): string | null {
+export function pairSlug(pair: unknown): string | null {
     if (typeof pair !== 'string') return null;
     const codes = pair
         .split(/[-/]/)
         .map((code) => code.trim().toUpperCase())
         .filter(Boolean);
     if (codes.length !== 2 || codes[0] === codes[1]) return null;
-    return codes.sort().join('-');
+    return joinPairCodes(codes);
 }
 
 function isCalendarDate(value: unknown): value is string {

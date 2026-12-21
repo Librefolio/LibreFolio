@@ -10,6 +10,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
@@ -20,6 +21,7 @@
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {Button} from '$lib/components/ui/button';
     import {AlertCircle, AlertTriangle, CheckCircle2, Circle, CircleHelp, ClipboardCopy, ExternalLink, Info, Loader2, Play, SlidersHorizontal} from 'lucide-svelte';
+    import {formatDateTime} from '$lib/utils/core/formatDateTime';
     import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
     import {providerInputTypeLabel, providerInputTypePlaceholder} from './providerInputTypes';
     import ScheduledInvestmentEditor from './ScheduledInvestmentEditor.svelte';
@@ -109,6 +111,8 @@
          * configured — re-saving the same provider is accepted (N2). Empty for a new asset.
          */
         savedProviderCode?: string;
+        /** When the saved provider was last read (ISO instant), from the assignment (CF-2); shown while it stays selected. */
+        lastFetchAt?: string | null;
         disabled?: boolean;
         readonly?: boolean;
         probeState?: ProviderProbeState;
@@ -123,6 +127,7 @@
         providerUrl = $bindable(null),
         noProvider = $bindable(false),
         savedProviderCode = '',
+        lastFetchAt = null,
         disabled = false,
         readonly = false,
         probeState,
@@ -189,8 +194,7 @@
         const backend = (kind === 'label' ? field.label : field.description) ?? '';
         const code = selectedProvider?.code;
         if (!code) return backend;
-        const translated = $t(`assets.providerParams.${code}.${kind}.${field.key}`);
-        return translated !== `assets.providerParams.${code}.${kind}.${field.key}` ? translated : backend;
+        return translateOr($t, `assets.providerParams.${code}.${kind}.${field.key}`, backend);
     }
 
     // =========================================================================
@@ -757,6 +761,10 @@
                 </div>
             {/if}
         </div>
+
+        {#if lastFetchAt && savedProviderCode && providerCode === savedProviderCode}
+            <p class="text-xs text-lf-muted" data-testid="provider-last-fetch" data-value={lastFetchAt}>{$t('assets.provider.lastUpdate', {values: {date: formatDateTime(lastFetchAt)}})}</p>
+        {/if}
     {/if}
 </div>
 

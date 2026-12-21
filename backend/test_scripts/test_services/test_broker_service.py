@@ -50,7 +50,7 @@ from backend.app.schemas.brokers import (
     BRDeleteItem,
     BRUpdateItem,
 )
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, DateSpan
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.schemas.wac import WACMissingPairInfo
 from backend.app.services.brokers.broker_service import BrokerService
@@ -1439,7 +1439,7 @@ class TestDeleteBulkCrossBrokerPair:
         pyg_day = PAIR_FUNDING_DAY - timedelta(days=1)
         await _add(session, _row(sender, pair.asset, TransactionType.BUY, pyg_day, "10", "-50000", "PYG"))
         oracle = await compute_wac_iterative(session, broker_id=sender, asset_id=pair.asset.id, as_of_date=survivor.date, asset_currency="EUR", excluded_tx_ids=[survivor.id], use_cache=False)
-        assert (oracle.wac, oracle.wac_missing_pairs) == (None, [WACMissingPairInfo(pair="PYG/EUR", dates=[pyg_day])]), f"precondition broken: the sender's Auto cost must need PYG/EUR on {pyg_day}: {oracle}"
+        assert (oracle.wac, oracle.wac_missing_pairs) == (None, [WACMissingPairInfo(pair="PYG/EUR", dates=[pyg_day], ranges=[DateSpan(start=pyg_day, end=pyg_day)])]), f"precondition broken: the sender's Auto cost must need PYG/EUR on {pyg_day}: {oracle}"
         before = _fields(survivor)
 
         await _delete_broker(session, test_user, pair.brokers["receiver"])

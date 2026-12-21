@@ -24,10 +24,13 @@ from backend.app.db.models import Asset, AssetProviderAssignment, Broker, Transa
 from backend.app.logging_config import get_logger
 from backend.app.schemas.hosting_panel import PanelConfigWarning, PanelMetricsResponse
 from backend.app.services.platform.config_audit import run_config_checks
+from backend.app.services.platform.instance_backup.paths import JOBS_FOLDER, backups_dir
 from backend.app.services.platform.instance_key import instance_key_status
 from backend.app.services.platform.instance_key_check import check_instance_key
 from backend.app.services.platform.plugin_secrets_check import check_plugin_secrets
 from backend.app.services.platform.scheduler import joblog
+from backend.app.services.platform.storage_usage import folder_bytes, measure_storage
+from backend.app.utils.datetime_utils import parse_utc_instant
 
 logger = get_logger(__name__)
 
@@ -86,6 +89,33 @@ def uploads_size_mb() -> float:
     return _mib(total)
 
 
+def _kept_backups_bytes(data_dir: Path) -> int:
+    """The bytes of ``backups/`` without ``.jobs/``; no folder, or a folder that is itself a link, is 0."""
+    root = backups_dir(data_dir)
+    if root.is_symlink():
+        return 0
+    try:
+        with os.scandir(root) as entries:
+            return sum(folder_bytes(Path(entry.path)) for entry in entries if entry.name != JOBS_FOLDER)
+    except FileNotFoundError:
+        return 0
+
+
+def stored_data_figures() -> tuple[float, int]:
+    """The backups the instance keeps, in MiB, and the bytes the storage limit counts, exact.
+
+    ``.jobs/`` holds the work files of the backup jobs, gone within the hour: not a backup the instance keeps, yet part
+    of ``data_bytes``, because the limit counts it. ``measure_storage`` never raises, so a database it did not measure
+    raises here: the two figures are then null, never a short number.
+    """
+    data_dir = get_data_dir()
+    (data_dir / "sqlite" / "app.db").stat()
+    usage = measure_storage(data_dir)
+    if not usage.database_bytes:
+        raise OSError("The database folder could not be measured")
+    return _mib(_kept_backups_bytes(data_dir)), usage.data_bytes
+
+
 async def config_warnings(session: AsyncSession) -> list[PanelConfigWarning]:
     """The checks of the Security tab that are not ``ok``, in its order (``api/v1/security.py`` assembles them the same way).
 
@@ -98,17 +128,6 @@ async def config_warnings(session: AsyncSession) -> list[PanelConfigWarning]:
         checks = [*checks, await check_plugin_secrets(session)]
     checks = [*checks, await check_instance_key(session)]
     return [PanelConfigWarning(check_id=check.check_id, severity=check.severity) for check in checks if check.severity != "ok"]
-
-
-def _instant(value: Any) -> datetime | None:
-    """A job-log ``ts`` as an aware instant; None for anything else (a damaged line costs only itself)."""
-    if not isinstance(value, str):
-        return None
-    try:
-        when = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
 
 
 def _count(summary: Any, *names: str) -> int:
@@ -129,7 +148,7 @@ def job_figures(now: datetime) -> tuple[datetime | None, int, int]:
     errors = 0
     failed = 0
     for item in joblog.read_entries():
-        when = _instant(item.get("ts"))
+        when = parse_utc_instant(item.get("ts"))  # a damaged line costs only itself
         if when is None:
             continue
         job, status = item.get("job"), item.get("status")
@@ -182,6 +201,7 @@ async def collect_panel_metrics(session: AsyncSession) -> PanelMetricsResponse:
     storage = await _measure(session, ("storage_used_mb", "storage_limit_mb"), lambda: asyncio.to_thread(storage_usage_mb))
     database_mb = await _measure(session, ("database_mb",), lambda: asyncio.to_thread(database_size_mb))
     uploads_mb = await _measure(session, ("uploads_mb",), lambda: asyncio.to_thread(uploads_size_mb))
+    stored = await _measure(session, ("backups_mb", "data_bytes"), lambda: asyncio.to_thread(stored_data_figures))
     warnings = await _measure(session, ("config_warnings",), lambda: config_warnings(session), database=True)
     jobs = await _measure(session, ("price_refresh_last_ok_at", "price_refresh_errors_24h", "jobs_failed_24h"), lambda: asyncio.to_thread(job_figures, now))
     counts = await _measure(session, ("brokers_count", "transactions_count", "assets_count"), lambda: table_counts(session), database=True)
@@ -192,6 +212,8 @@ async def collect_panel_metrics(session: AsyncSession) -> PanelMetricsResponse:
         storage_limit_mb=storage[1] if storage else None,
         database_mb=database_mb,
         uploads_mb=uploads_mb,
+        backups_mb=stored[0] if stored else None,
+        data_bytes=stored[1] if stored else None,
         config_warnings=warnings,
         price_refresh_last_ok_at=jobs[0] if jobs else None,
         price_refresh_errors_24h=jobs[1] if jobs else None,

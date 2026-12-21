@@ -287,7 +287,7 @@ def test_no_email_link_without_a_usable_public_url(monkeypatch: pytest.MonkeyPat
     ],
 )
 def test_email_instance_config_says_whether_email_and_its_links_work(monkeypatch: pytest.MonkeyPatch, smtp: dict[str, str], public_url: str | None, expected: tuple[bool, bool]) -> None:
-    """EML-010 — contract 5: ``available`` is whether email can be used and the instance is not blocked (``LIBREFOLIO_BLOCKED`` blocking, or unreadable: a blocked instance sends nothing); ``links`` is ``available`` and links ready — never true without email, never true without a usable ``LIBREFOLIO_PUBLIC_URL``, never true on a blocked instance. Exactly those two fields."""
+    """EML-010 — contract 5: ``available`` is whether email can be used and the instance is not blocked (``LIBREFOLIO_BLOCKED`` blocking, or unreadable: a blocked instance sends nothing); ``links`` is ``available`` and links ready — never true without email, never true without a usable ``LIBREFOLIO_PUBLIC_URL``, never true on a blocked instance. ``available`` stays on the object and is off the wire (CF-7b): the answer is ``links`` alone, and it reads back into the model (CF-7a-bis)."""
     print_section(f"EML-010: email {'usable' if expected[0] else 'not usable'}, LIBREFOLIO_PUBLIC_URL={public_url!r}")
     for name, value in smtp.items():
         monkeypatch.setenv(name, value)
@@ -296,8 +296,11 @@ def test_email_instance_config_says_whether_email_and_its_links_work(monkeypatch
     config = email_instance_config()
 
     assert isinstance(config, EmailInstanceConfig)
-    assert config.model_dump() == {"available": expected[0], "links": expected[1]}, config
-    print_success(f"{config.model_dump()}")
+    assert (config.available, config.links) == expected, config
+    wire = config.model_dump(mode="json")
+    assert wire == {"links": expected[1]}, config
+    assert EmailInstanceConfig.model_validate(wire).model_dump(mode="json") == wire
+    print_success(f"{config!r} → {wire}")
 
 
 # =============================================================================

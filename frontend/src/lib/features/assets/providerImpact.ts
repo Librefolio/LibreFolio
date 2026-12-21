@@ -15,6 +15,7 @@
 
 import {zodiosApi} from '$lib/api';
 import type {buildProviderAssignItem} from './assetPayload';
+import {asRecord} from '$lib/utils/core/guards';
 
 export type ProviderImpactKind = 'regenerate' | 'switch' | 'remove';
 
@@ -34,10 +35,6 @@ const KIND_OF_REASON: Readonly<Record<string, ProviderImpactKind>> = {
     provider_changed: 'switch',
     provider_removed: 'remove',
 };
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-    return value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
 
 function count(value: unknown): number {
     const n = Number(value);
@@ -74,7 +71,7 @@ export function impactValues(impact: ProviderImpact, t: Translate, locale: strin
     if (impact.eventsDeleted > 0) parts.push(t('assets.modal.providerImpact.eventsPart', {values: {n: impact.eventsDeleted}}));
     return {
         what: new Intl.ListFormat(locale, {style: 'long', type: 'conjunction'}).format(parts),
-        unlinked: impact.transactionsUnlinked > 0 ? t('assets.modal.providerImpact.unlinkedSentence', {values: {n: impact.transactionsUnlinked}}) : '',
+        unlinked: impact.transactionsUnlinked > 0 ? t('assetDetail.currencyChange.summaryLinkedTx', {values: {n: impact.transactionsUnlinked}}) : '',
     };
 }
 

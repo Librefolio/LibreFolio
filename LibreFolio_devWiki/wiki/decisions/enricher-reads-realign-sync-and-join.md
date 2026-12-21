@@ -91,4 +91,4 @@ calling a source twice:
 | Who has enrichers | `frontend/src/lib/features/assets/profile/profileEnrichers.ts` |
 | The «Enrichers» section of a sync | `frontend/src/lib/features/assets/profile/ProfileBulkRefreshSection.svelte` |
 | Sync window of the Assets page | `frontend/src/lib/features/assets/AssetSyncModal.svelte` |
-| Project 87 plan (B4–B8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |
+| Project 87 plan (B4–B8) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |

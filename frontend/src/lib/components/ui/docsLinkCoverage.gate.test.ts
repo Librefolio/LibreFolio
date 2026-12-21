@@ -51,7 +51,9 @@ const PANELS: ReadonlyArray<readonly [string, string, string]> = [
     ['lib/features/risk/AssetSetRiskPanel.svelte', 'user/assets/correlation/', 'risk.docsHelp.assetSet'],
     // Group 7 — Asset Detail, in its components only (the page itself is lane 68's and RN-17's).
     ['lib/features/assets/detail/AssetDetailHeader.svelte', 'user/assets/detail/', 'assetDetail.docsHelp.header'],
-    ['lib/features/assets/detail/AssetDetailMeasuresSection.svelte', 'user/assets/detail/measures/', 'assetDetail.docsHelp.measures'],
+    // The measures header both detail pages share (FS-D5): one icon per page, each opening its own guide page.
+    ['lib/features/detail-chart/DetailMeasuresSection.svelte', 'user/assets/detail/measures/', 'assetDetail.docsHelp.measures'],
+    ['lib/features/detail-chart/DetailMeasuresSection.svelte', 'user/fx/detail/measures/', 'fx.docsHelp.measures'],
     // The «Profilo» tab (plan 68, E3E4b) took the place of the metadata panel: its icon sits in the classification header
     // and opens the page of the whole tab (F1b), as its label says.
     ['lib/features/assets/profile/ProfileClassification.svelte', 'user/assets/detail/profile/', 'assetDetail.docsHelp.profile'],

@@ -6,10 +6,9 @@ planner call it; the frontend shows the fields it computes.
 
 !!! info "Where the rule is written"
 
-    The rule is decision 10 of `.github/copilot-instructions.md`. Two instruction files carry it for coding agents:
-    `.github/instructions/backend.instructions.md`, section «Financial Math — One Home», maps where each calculation
-    lives; `.github/instructions/financial-math.instructions.md`, loaded for every file of the layer, holds its rules
-    and its guards.
+    The rule is decision 10 of `CLAUDE.md`. Two instruction files carry it for coding agents:
+    `.claude/rules/backend.md`, section «Financial Math — One Home», maps where each calculation lives;
+    `.claude/rules/financial-math.md`, loaded for every file of the layer, holds its rules and its guards.
 
 ```mermaid
 flowchart LR
@@ -42,7 +41,7 @@ calculations call, and `unit_rate_steps()`, in the same module, gives the rates 
 
 Four float functions of `backend/app/services/risk/metrics.py` have a counterpart in `returns.py`. They are declared
 twins, not copies, and stay in `risk/metrics.py` on purpose: series statistics live there
-(`.github/instructions/backend-risk.instructions.md`).
+(`.claude/rules/backend-risk.md`).
 
 The layer's versions take and return `Decimal`: NAV snapshots and cash flows for the TWRR, a rate over a span of days
 for the conversions. The twins run on the float return series of the risk analytics.

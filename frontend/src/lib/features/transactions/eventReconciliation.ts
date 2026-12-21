@@ -13,11 +13,12 @@
  */
 
 import {zodiosApi} from '$lib/api';
-import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+import {decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+import {formatExactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import {eventTypesForTx} from './events/eventTypes';
+import {proposedEventValue} from './events/eventValue';
 import {commitTransactions, type TxValidationIssue} from './txCommitApi';
 
 export type ReconciliationStatus = 'unique' | 'none' | 'several';
@@ -45,6 +46,9 @@ export interface ReconciliationRow {
     amount: string;
     currency: string | null;
     quantity: string;
+    /** PF-E1: the quantity held at the row's broker at the START of its day (PF-D50) and the asset's quote base: what the value to propose is made of. */
+    heldQuantity: string;
+    quoteBaseQuantity: number;
 }
 
 export interface ReconciliationFilters {
@@ -53,7 +57,20 @@ export interface ReconciliationFilters {
 }
 
 type ServerCandidate = {id: number; date: string; type: string; value: string | number; currency: string; is_auto: boolean};
-type ServerItem = {transaction_id: number; broker_id: number; asset_id: number; date: string; type: string; status: ReconciliationStatus; candidates?: ServerCandidate[]; amount: string | number; currency?: string | null; quantity: string | number};
+type ServerItem = {
+    transaction_id: number;
+    broker_id: number;
+    asset_id: number;
+    date: string;
+    type: string;
+    status: ReconciliationStatus;
+    candidates?: ServerCandidate[];
+    amount: string | number;
+    currency?: string | null;
+    quantity: string | number;
+    held_quantity: string | number;
+    quote_base_quantity: number;
+};
 
 /** The transactions that could link an event and have none. Rejects when the request fails. */
 export async function loadEventReconciliation(filters: ReconciliationFilters = {}): Promise<ReconciliationRow[]> {
@@ -72,20 +89,23 @@ export async function loadEventReconciliation(filters: ReconciliationFilters = {
         amount: String(item.amount),
         currency: item.currency ?? null,
         quantity: String(item.quantity),
+        heldQuantity: String(item.held_quantity),
+        quoteBaseQuantity: item.quote_base_quantity,
     }));
 }
 
 /**
- * The event types a row's event can have (FB-19): the one of its transaction's type, or, for an adjustment, a split or a
- * price adjustment — more than one means the user chooses when creating it.
+ * The event types a row's event can have (FB-19): the ones the server's table gives its transaction's type, a split or a price
+ * adjustment for an adjustment, an interest or a maturity settlement for an interest — more than one means the user
+ * chooses when creating it. The window reads the table before it lists the rows, so a listed row always has its types.
  */
 export function eventTypesOfRow(row: Pick<ReconciliationRow, 'type'>): readonly string[] {
-    return row.type === 'ADJUSTMENT' ? eventTypesForTx('ADJUSTMENT') : [row.type];
+    return eventTypesForTx(row.type);
 }
 
 /**
  * The event type to name on a row: the one the server found (the first candidate), else the one its transaction's type
- * asks for; `null` for an adjustment with no event yet, which may become a split or a price adjustment.
+ * asks for; `null` for a row with no event yet that may become one of several (an adjustment, an interest).
  */
 export function eventTypeToShow(row: Pick<ReconciliationRow, 'type' | 'candidates'>): string | null {
     if (row.candidates.length > 0) return row.candidates[0].type;
@@ -94,21 +114,30 @@ export function eventTypeToShow(row: Pick<ReconciliationRow, 'type' | 'candidate
 }
 
 /**
- * The value to suggest for the event a row misses (FB-19), as the transaction form suggests it: the transaction's cash, as
- * an unsigned amount, when it is in the asset's currency. Nothing for a row without cash (an adjustment) or in another
- * currency: the user types it.
+ * The value to suggest for the event a row misses (FB-19, PF-E1): the income spread over what was held, per unit on the price
+ * axis (`proposedEventValue`: income ÷ held quantity × quote base, PF-D49), for a dividend or an interest in the asset's currency.
+ * Nothing for an adjustment (the user types the ratio), a row without cash, in another currency, or without a quantity held:
+ * the user types it.
  */
-export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amount' | 'currency'>, assetCurrency: string | undefined): string {
-    if (row.type === 'ADJUSTMENT' || !row.currency || !assetCurrency || row.currency !== assetCurrency) return '';
-    const plain = row.amount.replace(/^-/, '');
-    return /[1-9]/.test(plain) ? plain : '';
+export function suggestedEventAmount(row: Pick<ReconciliationRow, 'type' | 'amount' | 'currency' | 'heldQuantity' | 'quoteBaseQuantity'>, assetCurrency: string | undefined): string {
+    return proposedEventValue({type: row.type, income: row.amount, incomeCurrency: row.currency, assetCurrency, heldQuantity: row.heldQuantity, quoteBaseQuantity: row.quoteBaseQuantity});
 }
 
-/** What a new event holds: a plain unsigned decimal of at most six decimals (``AssetEvent.value`` keeps six), or `null`. */
+/** The digits an event value keeps before the decimal point (``AssetEvent.value``, W-B58). */
+export const EVENT_VALUE_INTEGER_DIGITS = 12;
+
+/** Whether a plain decimal fits an event value: at most 15 significant digits, every decimal place within them (DF-8,
+ *  15/12/2026), and at most 12 before the decimal point; past them the backend refuses it (EVENT_TOO_MANY_DIGITS). */
+export function fitsEventValue(plain: string): boolean {
+    const counts = decimalDigitCounts(plain);
+    return counts !== null && counts.significantDigits <= REAL_SIGNIFICANT_DIGITS && counts.integerDigits <= EVENT_VALUE_INTEGER_DIGITS;
+}
+
+/** What a new event holds: a plain unsigned decimal above 0 that fits an event value (``fitsEventValue``), or `null`. */
 export function plainEventAmount(text: string): string | null {
     const raw = normalizeDecimalInput(text.trim());
     if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) || !/[1-9]/.test(raw)) return null;
-    return (raw.split('.')[1] ?? '').replace(/0+$/, '').length > 6 ? null : raw;
+    return fitsEventValue(raw) ? raw : null;
 }
 
 /** One event to create: the row it is for, its type, and its value (a plain decimal text) in the asset's currency. */
@@ -171,10 +200,12 @@ export async function linkChosenEvent(row: Pick<ReconciliationRow, 'transactionI
 
 /**
  * The value of an event as the window writes it (77 SEL-C; the designer, 20/11). An event describes the asset, not the
- * portfolio, so its value is public (as in the transactions' event tooltip). Up to six decimals, what `AssetEvent.value`
- * keeps, so two candidates a fraction apart never read the same; a SPLIT's value is a ratio, written as the lots chart does («2:1»), with no currency.
+ * portfolio, so its value is public (as in the transactions' event tooltip). Every digit it has, at least 2 decimals
+ * (DF-8: `AssetEvent.value` keeps 15 significant digits, every decimal place within them), so two candidates a fraction
+ * apart never read the same — `0.1234567` and `0.1234568` both show whole; a SPLIT's value is a ratio, written as the lots
+ * chart does («2:1»), with no currency, every digit of it too.
  */
 export function eventValueHtml(event: Pick<ReconciliationCandidate, 'type' | 'value' | 'currency'>): string {
-    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: 8}))}:1</span>`;
-    return formatCurrencyAmountHtml(Number(event.value), event.currency, {minFraction: 2, maxFraction: 6, sensitivity: 'public'});
+    if (event.type === 'SPLIT') return `<span class="currency-amount">${escapeHtml(formatExactDecimal(event.value, {minFrac: 0, maxFrac: NO_DECIMAL_CAP}))}:1</span>`;
+    return formatExactCurrencyAmountHtml(String(event.value), event.currency, {sensitivity: 'public'});
 }

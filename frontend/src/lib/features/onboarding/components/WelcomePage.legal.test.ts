@@ -162,7 +162,7 @@ beforeAll(async () => {
     // The reactivity case and the absences below would pass vacuously where effects never run.
     assertEffectsRun();
     WelcomePage = (await import('./WelcomePage.svelte')).default;
-}, 180_000);
+});
 
 beforeEach(() => {
     vi.spyOn(instanceEndpoint, INSTANCE_ALIAS).mockRejectedValue(new Error('no network in this test'));

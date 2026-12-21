@@ -16,7 +16,7 @@ the encoding chain ``TEXT_ENCODINGS``, the helpers built on it
 (``_read_text``, ``_open_text``, ``_read_file_head``, ``detect_csv_delimiter``),
 and the ``_brim_io`` readers, which must delegate to them.
 
-Plan: Release_2 Phase_0 journal step 26, §4 (CSV encoding fix), step 1a.
+Plan: Release_2 Phase_1.1-1.2 journal step 26, §4 (CSV encoding fix), step 1a.
 
 And the words of the parse guard's refusal: the plugin by its name and the file
 by the name it was uploaded with (workstream W, lot K2a, backlog L6).

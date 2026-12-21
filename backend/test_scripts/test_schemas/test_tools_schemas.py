@@ -20,6 +20,7 @@ from backend.app.schemas.tools import (
     ToolComputeBatchResponse,
     ToolComputeFailure,
     ToolComputeItem,
+    ToolComputeProgress,
     ToolComputeResult,
     ToolComputeSuccess,
     ToolDescriptor,
@@ -299,7 +300,6 @@ def test_transport_does_not_coerce_nested_metadata_types(model, factory, path, f
                 "policy",
                 "loaded",
                 "failures",
-                "capabilities",
                 "pool",
             ),
         ),
@@ -334,7 +334,6 @@ def test_required_contract_fields_are_not_supplied_by_defaults(model, factory, f
     [
         pytest.param(("capabilities", "memory"), id="memory-capability"),
         pytest.param(("capabilities", "memory", "mode"), id="memory-capability-mode"),
-        pytest.param(("pool", "resources"), id="pool-resources"),
         pytest.param(("pool", "resources", "memory_capacity_bytes"), id="memory-capacity"),
         pytest.param(("pool", "resources", "memory_reserved_bytes"), id="memory-reserved"),
     ],
@@ -632,7 +631,7 @@ _METRIC_PHASES = (
 
 
 def test_unobserved_metric_phases_serialize_as_null_not_zero():
-    expected = {**dict.fromkeys(_METRIC_PHASES), "resources": None, "worker_exit_code": None}
+    expected = dict.fromkeys(_METRIC_PHASES)  # CF-7a: `resources` and `worker_exit_code` never leave the process
     assert ToolItemMetrics().model_dump(mode="json") == expected
     assert ToolItemMetrics.model_validate(expected).model_dump(mode="json") == expected
 
@@ -736,18 +735,13 @@ def test_item_resource_metrics_keep_bytes_nested_outside_duration_fields():
         ),
     )
 
-    assert metrics.model_dump(mode="json") == {
-        **dict.fromkeys(_METRIC_PHASES),
-        "total_ms": 7,
-        "resources": {
-            "memory": {
-                "mode": "process_tree_observed",
-                "limit_bytes": 1_073_741_824,
-                "peak_observed_bytes": 536_870_912,
-            }
-        },
-        "worker_exit_code": None,
+    # CF-7a: the bytes stay on the in-process object, nested apart from the durations, and leave the wire.
+    assert metrics.resources is not None and metrics.resources.memory.model_dump(mode="json") == {
+        "mode": "process_tree_observed",
+        "limit_bytes": 1_073_741_824,
+        "peak_observed_bytes": 536_870_912,
     }
+    assert metrics.model_dump(mode="json") == {**dict.fromkeys(_METRIC_PHASES), "total_ms": 7}
     with pytest.raises(ValidationError):
         ToolMemoryMetrics(
             mode="unavailable",
@@ -875,9 +869,7 @@ def test_operation_policy_is_pure_without_deduplication():
 def test_operation_policy_preserves_ordinary_defaults_and_generic_limits():
     assert ToolOperationPolicy.model_validate(_operation()).model_dump(mode="json") == {
         "operation": "inspect",
-        "pure": True,
         "deterministic": True,
-        "deduplication": "none",
         "max_parameter_bytes": 131_072,
         "max_result_bytes": 262_144,
         "queue_timeout_ms": 5_000,
@@ -999,3 +991,73 @@ def test_semver_accepts_valid_prerelease_and_build_identifiers_without_normalizi
 def test_semver_rejects_invalid_grammar_and_oversized_versions(version):
     with pytest.raises(ValidationError):
         TypeAdapter(ToolVersion).validate_python(version)
+
+
+# ---------------------------------------------------------------------------
+# CF-7a (K14): twelve metric and capability fields nobody reads leave the wire, never the process. The executor still
+# sets and reads them (the crash log, the pool's memory accounting); `model_dump(mode="json")` is what the routes send.
+# ---------------------------------------------------------------------------
+
+
+def test_removed_tool_metrics_stay_in_the_process_and_leave_the_wire():
+    metrics = ToolItemMetrics.model_validate(
+        {
+            "total_ms": 12,
+            "resources": {"memory": {"mode": "process_tree_observed", "limit_bytes": 1_073_741_824, "peak_observed_bytes": 52_428_800}},
+            "worker_exit_code": -9,
+        }
+    )
+    assert metrics.worker_exit_code == -9
+    assert metrics.resources is not None and metrics.resources.memory.peak_observed_bytes == 52_428_800
+    wire = metrics.model_dump(mode="json")
+    assert "resources" not in wire and "worker_exit_code" not in wire
+    assert wire["total_ms"] == 12
+
+
+def test_removed_tool_diagnostics_fields_leave_the_wire():
+    diagnostics = ToolDiagnosticsResponse.model_validate(_diagnostics())
+    assert diagnostics.pool.resources.memory_reserved_bytes == 0
+    assert diagnostics.capabilities.memory.observation_interval_ms == 50
+    wire = diagnostics.model_dump(mode="json")
+    assert "capabilities" not in wire, "an object left with no field is no answer: it leaves with its last field"
+    assert "resources" not in wire["pool"]
+    assert "pure" not in wire["loaded"][0]["operations"][0]
+    assert "deterministic" in wire["loaded"][0]["operations"][0], "the operation's limits stay: CF-7a shows them"
+
+
+def test_removed_tool_progress_and_operation_fields_leave_the_wire():
+    progress = ToolComputeProgress.model_validate({"kind": "progress", "correlation_id": "item-a", "phase": "search", "step": 1, "total": 3, "elapsed_ms": 40})
+    assert progress.elapsed_ms == 40
+    assert "elapsed_ms" not in progress.model_dump(mode="json")
+    policy = ToolOperationPolicy.model_validate(_operation())
+    assert (policy.pure, policy.deduplication) == (True, "none")
+    # CF-7a: two fixed values say nothing to the reader; the registry still checks them in the process.
+    assert not {"pure", "deduplication"} & set(policy.model_dump(mode="json"))
+
+
+@pytest.mark.parametrize(
+    ("model", "factory"),
+    [
+        pytest.param(ToolDiagnosticsResponse, _diagnostics, id="diagnostics"),
+        pytest.param(ToolCatalogResponse, _catalog, id="catalog"),
+        pytest.param(ToolComputeProgress, lambda: {"kind": "progress", "correlation_id": "item-a", "phase": "search", "step": 1, "total": 3, "elapsed_ms": 40}, id="progress"),
+    ],
+)
+def test_response_models_read_back_their_own_wire(model, factory):
+    # Train 3 red of CF-7a: a field off the wire but still required broke every client that validates the answer.
+    wire = model.model_validate(factory()).model_dump(mode="json")
+    assert model.model_validate(wire).model_dump(mode="json") == wire
+
+
+@pytest.mark.parametrize(
+    ("model", "removed"),
+    [
+        (ToolItemMetrics, {"resources", "worker_exit_code"}),
+        (ToolComputeProgress, {"elapsed_ms"}),
+        (ToolOperationPolicy, {"pure", "deduplication"}),
+        (ToolDiagnosticsResponse, {"capabilities"}),
+    ],
+)
+def test_removed_tool_fields_are_absent_from_the_published_schema(model, removed):
+    properties = set(model.model_json_schema(mode="serialization")["properties"])
+    assert not removed & properties

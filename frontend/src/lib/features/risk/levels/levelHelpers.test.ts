@@ -15,6 +15,7 @@ import * as levelHelpers from './levelHelpers';
 import {
     BACKTEST_RETURN_BASIS,
     backtestDeclared,
+    buildActiveMeasures,
     buildConcentration,
     buildCurrentDrawdown,
     buildDivergenceRows,
@@ -273,13 +274,22 @@ describe('buildDivergenceRows', () => {
      * reducer.
      */
     function item(assetId: number, weight: number, contribution: number | null) {
-        return {asset_id: assetId, weight, percentage_contribution: contribution};
+        return {asset_id: assetId, weight, percentage_contribution: contribution, divergence: contribution === null ? null : contribution - weight};
     }
 
     it('puts what risks more than it weighs at the top', () => {
         const rows = buildDivergenceRows(ok('risk_contribution', {items: [item(1, 0.5, 0.4), item(2, 0.08, 0.23), item(3, 0.42, 0.37)]}));
         expect(rows.map((row) => row.assetId)).toEqual([2, 3, 1]);
         expect(rows[0].divergence).toBeCloseTo(0.15, 10);
+    });
+
+    it('takes the gap the backend published, never one worked out again from the two shares', () => {
+        // Invented so that the published gap and `contribution − weight` order the rows differently.
+        const rows = buildDivergenceRows(ok('risk_contribution', {items: [{...item(1, 0.5, 0.4), divergence: 0.2}, item(2, 0.3, 0.35)]}));
+        expect(rows.map((row) => [row.assetId, row.divergence])).toEqual([
+            [1, 0.2],
+            [2, expect.closeTo(0.05, 10)],
+        ]);
     });
 
     it('reads the contribution on the scale the payload states it in', () => {
@@ -347,6 +357,58 @@ describe('buildRiskAdjusted', () => {
     });
 });
 
+describe('buildActiveMeasures', () => {
+    // Invented figures. The difference is over the period and not annualized; tracking error and information ratio are
+    // annualized, so the ratio of the first two is in general not the third, and nothing here derives one from the others.
+    it('reads the three measures of the comparison as the engine sent them', () => {
+        expect(buildActiveMeasures(ok('comparison', {beta: 0.9, active_return: -0.02, tracking_error: 0.04, information_ratio: -0.5}))).toEqual({
+            activeReturn: -0.02,
+            trackingError: 0.04,
+            informationRatio: -0.5,
+            primaryReturn: null,
+            comparisonReturn: null,
+            periodStart: null,
+            periodEnd: null,
+        });
+    });
+
+    it('CF-6c: carries both returns over the window and the window itself, as the engine sent them', () => {
+        const measures = buildActiveMeasures(ok('comparison', {active_return: -0.125, tracking_error: 0.068, information_ratio: -0.37, primary_cumulative_return: 0.292, comparison_cumulative_return: 0.417, period_start: '2023-01-02', period_end: '2026-12-14'}));
+        expect(measures).toEqual({activeReturn: -0.125, trackingError: 0.068, informationRatio: -0.37, primaryReturn: 0.292, comparisonReturn: 0.417, periodStart: '2023-01-02', periodEnd: '2026-12-14'});
+    });
+
+    it('keeps an information ratio the engine could not measure as null, and never derives one', () => {
+        const measures = buildActiveMeasures(ok('comparison', {active_return: 0.013, tracking_error: 0, information_ratio: null}));
+        expect(measures?.informationRatio, 'a zero tracking error has no ratio: the frontend must not divide the two figures it has').toBeNull();
+        expect(measures?.trackingError).toBe(0);
+    });
+
+    it('is null without a comparison that answered, or with none of the three figures', () => {
+        expect(buildActiveMeasures(null)).toBeNull();
+        expect(buildActiveMeasures(unavailable('comparison'))).toBeNull();
+        expect(buildActiveMeasures(ok('comparison', {beta: 0.9}))).toBeNull();
+    });
+});
+
+describe('buildHurtRows: the recovery date of the worst fall', () => {
+    const episode = {maximum_drawdown: -0.2, maximum_drawdown_peak_date: '2024-02-01', maximum_drawdown_trough_date: '2024-05-10'};
+
+    it('names the day a recovered fall got back to its peak', () => {
+        const rows = buildHurtRows([ok('drawdown_summary', {...episode, maximum_drawdown_recovery_status: 'recovered', maximum_drawdown_recovery_date: '2024-09-12'})]);
+        expect(rows.find((row) => row.id === 'worst')?.recoveryDate).toBe('2024-09-12');
+    });
+
+    it('has no recovery date while the fall is still open', () => {
+        const rows = buildHurtRows([ok('drawdown_summary', {...episode, maximum_drawdown_recovery_status: 'open', maximum_drawdown_recovery_date: null})]);
+        expect(rows.find((row) => row.id === 'worst')?.recoveryDate).toBeNull();
+    });
+
+    it('has none when the depth came from the KPI, which names no episode, nor on the VaR rows', () => {
+        const rows = buildHurtRows([varResult(DAILY_VAR_INSTANCE, 0.018, 0.024), ok('historical_kpi', {max_drawdown: -0.4})]);
+        expect(rows.map((row) => row.recoveryDate)).toEqual([null, null]);
+    });
+});
+
 describe('lossMagnitude', () => {
     it('reads both of the backend conventions as one magnitude', () => {
         // `max_drawdown` is `le=0`, `value_at_risk` is `ge=0`. Same loss, opposite signs.
@@ -385,35 +447,19 @@ describe('buildHurtRows sign conventions', () => {
     });
 });
 
-// D5 (07/11/2026): the caption of the diversification ratio gives an example on the figure on screen, and the ceiling of the scale.
-describe('diversificationReading', () => {
-    it('reads a ratio of 1.28 as a volatility about 22% below the weighted average (the developer’s example)', () => {
-        const {reduction} = levelHelpers.diversificationReading(1.28, 8);
-
-        expect(reduction).toBeCloseTo(0.21875, 10);
-        expect(Math.round(reduction * 100)).toBe(22);
-    });
-
-    it('reads a ratio of exactly 1 as no benefit, and a ratio under 1, which is a fault, as none', () => {
-        expect(levelHelpers.diversificationReading(1, 8).reduction).toBe(0);
-        expect(levelHelpers.diversificationReading(0.9, 8).reduction).toBe(0);
-        expect(levelHelpers.diversificationReading(Number.NaN, 8).reduction).toBe(0);
-    });
-
-    it('gives the ceiling of the scale as √N of the positions measured, and none under two positions', () => {
-        expect(levelHelpers.diversificationReading(1.5, 9).ceiling).toBe(3);
-        expect(levelHelpers.diversificationReading(1.5, 8).ceiling).toBeCloseTo(2.8284, 4);
-        expect(levelHelpers.diversificationReading(1.5, 1).ceiling).toBeNull();
-        expect(levelHelpers.diversificationReading(1.5, 0).ceiling).toBeNull();
-    });
-});
-
 describe('buildConcentration', () => {
     const contribution = (output: Record<string, unknown>) => ok('contribution', {kind: 'contribution', ...output});
 
     it('returns the correlation-blind count only alongside the number that sees correlation', () => {
         const both = buildConcentration(contribution({effective_number_of_assets: 10, diversification_ratio: 1.02}));
-        expect(both).toEqual({effectiveNumberOfAssets: 10, diversificationRatio: 1.02});
+        expect(both).toEqual({effectiveNumberOfAssets: 10, diversificationRatio: 1.02, volatilityReduction: null, diversificationCeiling: null});
+    });
+
+    // D5 (07/11/2026): the ratio's caption gives an example and the ceiling of the scale, both published by the backend.
+    it("carries the backend's reading of the ratio, as published", () => {
+        const read = buildConcentration(contribution({effective_number_of_assets: 6, diversification_ratio: 1.28, volatility_reduction: 0.21875, diversification_ceiling: 2.8284}));
+        expect(read?.volatilityReduction).toBe(0.21875);
+        expect(read?.diversificationCeiling).toBe(2.8284);
     });
 
     it('refuses to hand back the effective number of assets on its own', () => {
@@ -452,96 +498,31 @@ describe('uncoveredWeight', () => {
         return {analytic_code: 'asset_risk_return', instance_id: 'base-current_composition-asset_risk_return', status, output: {kind: 'risk_return', ...output}} as unknown as RiskAnalyticResult;
     }
 
-    it('splits the uncovered share into the holdings left without a price and the cash that remains', () => {
-        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1})), 'the residual was not split: the holdings the model could not price still read as cash').toStrictEqual({total: 0.25, unpriced: 0.1, cash: expect.closeTo(0.15, 12)});
-        // A residual made only of unpriced holdings — a slice carries no cash — is none of it cash.
-        expect(uncoveredWeight(contribution({cash_weight: 0.1, excluded_weight: 0.1})), 'the whole residual is unpriced, yet part of it was called cash').toStrictEqual({total: 0.1, unpriced: 0.1, cash: 0});
-    });
-
-    it("states the total as the backend's residual itself, never as the sum of its parts", () => {
-        // In binary floating point 0.1 + (0.45 − 0.1) is 0.44999999999999996: a total rebuilt
-        // from its parts would contradict the residual the backend published, by one bit.
-        expect(0.1 + (0.45 - 0.1), 'guard: these weights add back exactly, so the pin below could not tell the residual from a sum').not.toBe(0.45);
-        expect(uncoveredWeight(contribution({cash_weight: 0.45, excluded_weight: 0.1}))).toStrictEqual({total: 0.45, unpriced: 0.1, cash: expect.closeTo(0.35, 12)});
+    it('reports the three weights as the backend published them', () => {
+        // Invented so that the published cash is not the difference of the other two: it must be read, not derived.
+        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1, held_cash_weight: 0.12}))).toStrictEqual({total: 0.25, unpriced: 0.1, cash: 0.12});
+        // Zero is a measurement here, not a missing value — and the only case the card may caption "all cash" or "all unpriced".
+        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0, held_cash_weight: 0.25}))).toStrictEqual({total: 0.25, unpriced: 0, cash: 0.25});
+        expect(uncoveredWeight(contribution({cash_weight: 0.1, excluded_weight: 0.1, held_cash_weight: 0}))).toStrictEqual({total: 0.1, unpriced: 0.1, cash: 0});
     });
 
     it('reads a partial contribution — what an exclusion makes it — exactly like an ok one', () => {
         // Refusing `partial` would blank the card in the one case it exists for.
-        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1}, 'partial'))).toStrictEqual({total: 0.25, unpriced: 0.1, cash: expect.closeTo(0.15, 12)});
-    });
-
-    it('takes a zero excluded weight as a known zero: all of the uncovered share is cash', () => {
-        // Zero is a measurement here, not a missing value — and the only case the card may caption "all cash".
-        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0}))).toStrictEqual({total: 0.25, unpriced: 0, cash: 0.25});
-        expect(uncoveredWeight(contribution({cash_weight: 0, excluded_weight: 0}))).toStrictEqual({total: 0, unpriced: 0, cash: 0});
-    });
-
-    it('never states a negative cash when the excluded weight overshoots the residual by float noise', () => {
-        // Σ excluded weights and 1 − Σ usable weights are summed apart, so they can disagree
-        // in the last bit. A negative cash would render as "−0%", or worse.
-        const overshoot = 0.1 + 0.2;
-        expect(overshoot, 'guard: the excluded weight does not overshoot the residual, so the clamp below is not exercised').toBeGreaterThan(0.3);
-        expect(uncoveredWeight(contribution({cash_weight: 0.3, excluded_weight: overshoot}))).toStrictEqual({total: 0.3, unpriced: expect.closeTo(0.3, 12), cash: 0});
-    });
-
-    /*
-     * The derived cash is cleaned at the risk service's own weight tolerance, 1e-9
-     * (`load_scope_inputs`, `services/risk/scope.py`): a difference thinner than that is
-     * float noise, and a card stating it would caption a sliver of cash nobody holds.
-     * Only the derived figure is cleaned — `total` and `unpriced` are published
-     * numbers and stay exactly as the payload states them.
-     */
-    it('reads what the excluded holdings leave of the residual, thinner than the tolerance, as no cash at all', () => {
-        // 1 − Σ usable weights and Σ excluded weights, summed apart, disagree by 5.55e-17.
-        expect(uncoveredWeight(contribution({cash_weight: 0.30000000000000004, excluded_weight: 0.3}))).toStrictEqual({total: 0.30000000000000004, unpriced: 0.3, cash: 0});
-    });
-
-    it('reads the float residue of a fully invested portfolio as no cash, and still states the total exactly', () => {
-        // 1 − 0.9999999999999999 is 2⁻⁵³: weights that sum to one leave this behind.
-        expect(uncoveredWeight(contribution({cash_weight: 1.1102230246251565e-16, excluded_weight: 0}))).toStrictEqual({total: 1.1102230246251565e-16, unpriced: 0, cash: 0});
-    });
-
-    it('draws the line at the tolerance itself: just above 1e-9 is cash, just under it is noise', () => {
-        expect(uncoveredWeight(contribution({cash_weight: 1.1e-9, excluded_weight: 0})), 'just above the tolerance').toStrictEqual({total: 1.1e-9, unpriced: 0, cash: 1.1e-9});
-        expect(uncoveredWeight(contribution({cash_weight: 9e-10, excluded_weight: 0})), 'just under the tolerance').toStrictEqual({total: 9e-10, unpriced: 0, cash: 0});
-    });
-
-    it("keeps a residual of exactly 1e-9 as cash: the line is strict, as in the service's in-transit check", () => {
-        // `load_scope_inputs` (`risk/scope.py`) reads `abs(...) < 1e-9` as noise, so exactly 1e-9 is not.
-        expect(uncoveredWeight(contribution({cash_weight: 1e-9, excluded_weight: 0}))).toStrictEqual({total: 1e-9, unpriced: 0, cash: 1e-9});
-    });
-
-    it('keeps real cash above the tolerance: the cleaning must not eat an allocation', () => {
-        expect(uncoveredWeight(contribution({cash_weight: 0.001, excluded_weight: 0}))).toStrictEqual({total: 0.001, unpriced: 0, cash: 0.001});
-    });
-
-    it('states both published weights as published — the excluded one uncapped, even above the residual — and cleans only the derived cash', () => {
-        // Negative true cash, which the service refuses upstream: the two weights are then not
-        // nested, and capping the excluded one at the residual would rewrite a published number.
-        const split = uncoveredWeight(contribution({cash_weight: 0.2, excluded_weight: 0.25}));
-        expect(split?.total, 'total').toBe(0.2);
-        expect(split?.unpriced, 'unpriced, as published').toBe(0.25);
-        expect(split?.cash, 'cash').toBe(0);
-    });
-
-    it('states a dust holding without a price as published, however thin: the card must not deny the asset the notice badges', () => {
-        // Both published weights sit under the tolerance and stay exactly as published;
-        // only the cash derived from them is cleaned.
-        expect(uncoveredWeight(contribution({cash_weight: 5e-10, excluded_weight: 5e-10}))).toStrictEqual({total: 5e-10, unpriced: 5e-10, cash: 0});
+        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1, held_cash_weight: 0.15}, 'partial'))).toStrictEqual({total: 0.25, unpriced: 0.1, cash: 0.15});
     });
 
     // L3 reads the same residual off `asset_risk_return` (developer's decision of 29/09,
     // 23:35: one helper, the twins deleted). A check on `kind` would blank that card.
     it('reads an asset_risk_return output exactly like a risk_contribution one, total and split included', () => {
-        expect(uncoveredWeight(riskReturn({portfolio_volatility: 0.13, portfolio_expected_annual_return: 0.07, cash_weight: 0.25, excluded_weight: 0.1, items: []})), 'the risk/return residual was not read').toStrictEqual({
+        expect(uncoveredWeight(riskReturn({portfolio_volatility: 0.13, portfolio_expected_annual_return: 0.07, cash_weight: 0.25, excluded_weight: 0.1, held_cash_weight: 0.15, items: []})), 'the risk/return residual was not read').toStrictEqual({
             total: 0.25,
             unpriced: 0.1,
-            cash: expect.closeTo(0.15, 12),
+            cash: 0.15,
         });
         const outputs: Array<[string, Record<string, unknown>]> = [
-            ['a known split', {cash_weight: 0.25, excluded_weight: 0.1}],
+            ['a known split', {cash_weight: 0.25, excluded_weight: 0.1, held_cash_weight: 0.15}],
             ['an unknown split', {cash_weight: 0.25}],
-            ['a residual of excluded holdings only', {cash_weight: 0.1, excluded_weight: 0.1}],
+            ['a residual of excluded holdings only', {cash_weight: 0.1, excluded_weight: 0.1, held_cash_weight: 0}],
         ];
         for (const [label, output] of outputs) {
             expect(uncoveredWeight(riskReturn(output)), label).toStrictEqual(uncoveredWeight(contribution(output)));
@@ -549,7 +530,7 @@ describe('uncoveredWeight', () => {
         }
     });
 
-    it('keeps the total but will not split it when the excluded weight is missing or unusable', () => {
+    it('keeps the total but will not split it when either part is missing or unusable', () => {
         // An unknown split is not "all cash": captioned so, it would hide exactly the
         // holdings the split exists to name.
         const unusable: Array<[string, Record<string, unknown>]> = [
@@ -561,13 +542,21 @@ describe('uncoveredWeight', () => {
             ['negative', {excluded_weight: -0.05}],
         ];
         for (const [label, extra] of unusable) {
-            expect(uncoveredWeight(contribution({cash_weight: 0.25, ...extra})), `excluded_weight ${label}`).toStrictEqual({total: 0.25, unpriced: null, cash: null});
+            expect(uncoveredWeight(contribution({cash_weight: 0.25, held_cash_weight: 0.15, ...extra})), `excluded_weight ${label}`).toStrictEqual({total: 0.25, unpriced: null, cash: null});
+        }
+        // The cash is never made up from the other two either.
+        for (const [label, extra] of [
+            ['missing', {}],
+            ['null', {held_cash_weight: null}],
+            ['negative', {held_cash_weight: -0.05}],
+        ] as const) {
+            expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1, ...extra})), `held_cash_weight ${label}`).toStrictEqual({total: 0.25, unpriced: null, cash: null});
         }
     });
 
     it('is still null when the residual itself is unusable or the answer is not one, however usable the excluded weight', () => {
         // The barrier first: every null below would also hold for a helper that never answers.
-        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1})), 'presence barrier: a usable pair was not split, so the nulls below would prove nothing').toStrictEqual({total: 0.25, unpriced: 0.1, cash: expect.closeTo(0.15, 12)});
+        expect(uncoveredWeight(contribution({cash_weight: 0.25, excluded_weight: 0.1, held_cash_weight: 0.15})), 'presence barrier: a usable pair was not split, so the nulls below would prove nothing').toStrictEqual({total: 0.25, unpriced: 0.1, cash: 0.15});
         const refused: Array<[string, RiskAnalyticResult | null]> = [
             ['no result', null],
             ['cash_weight missing', contribution({excluded_weight: 0.1})],
@@ -735,7 +724,7 @@ describe('resultReasons', () => {
     // meaning of the shock is not. Dropping it would withhold the sentence that
     // explains the shape the reader is looking at.
     it('keeps a warning that declares it did not degrade the number', () => {
-        const reasons = resultReasons([warned('a', [{code: 'hypothetical_metadata_other_fallback', message: 'Treated as Other at 100%.', degrades_result: false}], 'ok')]);
+        const reasons = resultReasons([warned('a', [{code: 'hypothetical_metadata_other_fallback', message: 'Treated as Other at 100%.'}], 'ok')]);
         expect(reasons.map((reason) => reason.message)).toEqual(['Treated as Other at 100%.']);
     });
 
@@ -953,7 +942,7 @@ describe('resultReasons', () => {
         it('decides the cause and the badges apart: verbatim, one fallback sentence per asset keeps its cause and loses its badges', () => {
             // `hypothetical_metadata_other_fallback` is emitted once per asset under one English
             // sentence: the cause is the same for all of them, the assets are not.
-            const fallback = (assetId: number) => ({code: 'hypothetical_metadata_other_fallback', message: FALLBACK_SENTENCE, degrades_result: false, details: {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}});
+            const fallback = (assetId: number) => ({code: 'hypothetical_metadata_other_fallback', message: FALLBACK_SENTENCE, details: {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}});
             const reasons = resultReasons([warned('a', [fallback(31), fallback(32)], 'ok')]);
             expect(reasons).toStrictEqual([{key: `hypothetical_metadata_other_fallback:${FALLBACK_SENTENCE}`, message: FALLBACK_SENTENCE, occurrences: 2, reason: 'missing_classification_metadata'}]);
         });
@@ -1307,7 +1296,7 @@ describe('resultReasons — keyed warnings', () => {
     it('carries the one asset and the cause of each hypothetical fallback, which names its asset under asset_id', () => {
         const first = resolve(FALLBACK_CASE.key, {...FALLBACK_CASE.params, names: HOLDING_A});
         const second = resolve(FALLBACK_CASE.key, {...FALLBACK_CASE.params, names: HOLDING_B});
-        const fallback = (names: string, assetId: number): Warning => ({...keyedWarning(FALLBACK_CASE, {names}, {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'}), degrades_result: false});
+        const fallback = (names: string, assetId: number): Warning => ({...keyedWarning(FALLBACK_CASE, {names}, {asset_id: assetId, dimension: 'sector', reason: 'missing_classification_metadata'})});
 
         expect(resultReasons([stressResult('a', [fallback(HOLDING_A, 31), fallback(HOLDING_B, 32)])], get(_))).toStrictEqual([
             {key: `${FALLBACK_CASE.code}:${first}`, message: first, occurrences: 1, reason: 'missing_classification_metadata', assetIds: [31]},

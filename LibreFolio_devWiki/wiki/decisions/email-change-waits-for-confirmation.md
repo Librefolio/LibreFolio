@@ -91,4 +91,4 @@ No migration was needed: `account_tokens` already had the purpose `email_change`
 | The link page | `frontend/src/routes/confirm-email-change/+page.svelte`, `frontend/src/lib/features/email/EmailChangeCard.svelte`, `frontend/src/lib/features/email/emailChangeApi.ts` |
 | Tests | `backend/test_scripts/test_services/test_email_change.py`, `backend/test_scripts/test_api/test_profile_email_change_api.py`, `backend/test_scripts/test_api/test_owner_email_change_api.py`, `frontend/src/routes/confirm-email-change/page.test.ts`, `frontend/e2e/settings/profile-email-change.spec.ts` |
 | Developer docs | `mkdocs_src/docs/developer/backend/email/email-change.md` |
-| Plan, decisions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/71_openDecisions/plan-phase02Step2EmailChange.prompt.md`, `.../domande-DEC.md` (D1, D5, D10), `.../plan-phase02Step4EmailChangeUX.prompt.md` |
+| Plan, decisions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/71_openDecisions/plan-phase02Step2EmailChange.prompt.md`, `.../domande-DEC.md` (D1, D5, D10), `.../plan-phase02Step4EmailChangeUX.prompt.md` |

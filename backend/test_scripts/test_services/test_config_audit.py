@@ -1371,12 +1371,12 @@ def test_the_test_mode_check_runs_last_of_the_platform_checks():
         pytest.param("0", id="test-mode-0"),
         pytest.param("false", id="test-mode-false"),
         pytest.param("no", id="test-mode-no"),
-        pytest.param("on", id="test-mode-on-is-not-a-true-spelling"),
-        pytest.param(" 1", id="test-mode-padded-1-is-not-stripped"),
+        pytest.param("off", id="test-mode-off"),
+        pytest.param("2", id="test-mode-2-is-no-switch-word"),
     ],
 )
 def test_the_test_mode_check_is_ok_with_test_mode_off(production_configuration, value, lane):
-    """(h) H-46: test mode off, as ``is_test_mode()`` reads it (``on`` and `` 1`` included), is ok,
+    """(h) H-46: test mode off, as ``is_test_mode()`` reads it (``switch_on``, DF-7: any value but ``1``, ``true``, ``on``, ``yes``), is ok,
     ``instance.checks.testMode.off``, with no detail and no summary, whatever the lane id holds."""
     check_test_mode = _h46("check_test_mode")
     configuration = production_configuration
@@ -1397,7 +1397,7 @@ def test_the_test_mode_check_is_ok_with_test_mode_off(production_configuration, 
     print_success(f"LIBREFOLIO_TEST_MODE={value!r}, LIBREFOLIO_TEST_LANE_ID={lane!r}: ok {result.i18n_key}")
 
 
-@pytest.mark.parametrize("value", [pytest.param(value, id=f"test-mode-{value}") for value in ("1", "true", "TRUE", "yes", "Yes")])
+@pytest.mark.parametrize("value", [pytest.param(value, id=f"test-mode-{value}") for value in ("1", "true", "TRUE", "yes", "Yes", "on", " 1 ")])
 def test_the_test_mode_check_is_ok_in_a_test_lane(configuration, value):
     """(h) H-46: test mode on, in each spelling ``is_test_mode()`` reads as on, in a lane, as the runner always gives it:
     ok, ``instance.checks.testMode.testLane``, with no detail and no summary."""

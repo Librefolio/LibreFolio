@@ -40,6 +40,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import backend.app.services.ai_export.components.fx_core as fx_core_module
 import backend.app.services.ai_export.components.technical_shared as technical_shared_module
+import backend.app.services.ai_export.components.technical_shared.fx_series as technical_fx_series_module
 import backend.app.services.portfolio.portfolio_service as portfolio_service_module
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, FxRate, PriceHistory, Transaction, TransactionType, User
 from backend.app.db.session import get_async_engine
@@ -50,6 +51,7 @@ from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostProvenance, Y
 from backend.app.services.ai_export.components.fx_core import FX_CORE_COMPONENTS
 from backend.app.services.ai_export.components.fx_payloads import (
     FxExposureBaseQuotePayload,
+    FxExposureConversion,
     FxExposureConversionBasis,
     FxExposureKind,
     FxExposureLinkage,
@@ -399,8 +401,8 @@ class TestConversionProvenance:
         # `fx.current_rate`/`fx.conversion_provenance` delegate to the technical
         # sibling wave's `load_fx_rate_series` (parent integration gate,
         # requirement 4), so the batched `convert_bulk` call happens under
-        # `technical_shared`'s own module binding, not `fx_core`'s.
-        monkeypatch.setattr(technical_shared_module, "convert_bulk", _counting_convert_bulk)
+        # `technical_shared.fx_series`'s own module binding, not `fx_core`'s.
+        monkeypatch.setattr(technical_fx_series_module, "convert_bulk", _counting_convert_bulk)
 
         context = _context(session, scope)
         await context.resolve("fx.current_rate", required=True)
@@ -484,6 +486,19 @@ class TestExposureCashAndPositions:
         assert position_rows[0].linked_currency == "USD"
         assert position_rows[0].linkage is FxExposureLinkage.TRADING_CURRENCY
         assert position_rows[0].asset_id == usd_asset.id
+
+    @pytest.mark.asyncio
+    async def test_a_cash_balance_is_converted_as_an_amount_not_through_a_rate_per_unit(self, session, test_user):
+        """3 units of a currency at 3 per target unit are exactly 1: 3 x (1 / 3) would give 0.999...9."""
+        broker = await _make_broker(session, test_user, name="ReversedPairBroker")
+        await _deposit(session, broker, amount="3", currency="USD", day=date(2025, 1, 1))
+        await _seed_rate(session, base="EUR", quote="USD", rate="3", day=date(2025, 1, 1))
+        scope = _scope(user_id=test_user.id, owned=await _owned_ids(session, test_user.id), base="EUR", quote="USD", target="EUR", start=date(2025, 1, 1), end=date(2025, 1, 1))
+
+        payload = FxExposureBaseQuotePayload.model_validate((await _context(session, scope).resolve("fx.exposure_base_quote", required=True)).payload)
+
+        cash = next(row for row in payload.rows if row.kind is FxExposureKind.CASH and row.broker_id == broker.id)
+        assert cash.target_amount == Decimal("1")
 
     @pytest.mark.asyncio
     async def test_position_native_and_target_amounts_are_not_double_converted(self, session, test_user, scenario):
@@ -747,10 +762,12 @@ class TestExposureConversionProvenance:
         scope = _scope(user_id=test_user.id, owned=await _owned_ids(session, test_user.id), base="EUR", quote="USD", target="GBP", start=date(2025, 1, 1), end=date(2025, 1, 1))
         context = _context(session, scope)
         await context.resolve("fx.exposure_base_quote", required=True)
+        # One batch of rates and one of cash amounts.
+        assert convert_calls["n"] == 2
         await context.resolve("fx.exposure_provenance", required=True)
 
         assert report_calls["n"] == 1
-        assert convert_calls["n"] == 1
+        assert convert_calls["n"] == 2, "the provenance component adds no conversion of its own"
 
 
 # =============================================================================
@@ -1314,3 +1331,91 @@ class TestSignalCoveragePartialReasons:
         assert entity["partial_reasons"] == {}
         for row in envelope.payload["signals"]:
             assert row["partial_reasons"] == {}
+
+
+# =============================================================================
+# _position_row_conversion - the rate a position's two measures imply (DF-8h-8)
+# =============================================================================
+
+
+class TestPositionRowImpliedRate:
+    """A position row claims the resolved rate only when its two measures imply it (DF-8h-8, answer of EX, 16/12).
+
+    `native_amount` (quantity x price, in the position's currency) and `target_amount` (`current_value`, in the report's
+    currency) measure one position twice: both positive for a long position, both negative for a short one. Their rate
+    is `fx_rates.implied_rate`, `|target| / |native|` at 15 significant digits, read only when the two are non-zero and
+    have one sign. Opposite signs are incoherent data: the row stays ENGINE_VALUATION, even where `|target| / |native|`
+    would reconcile. Pure: no database, no session.
+    """
+
+    DAY = date(2025, 6, 2)
+
+    def _resolved(self, rate: str) -> fx_core_module._ExposureConversion:
+        metadata = FxExposureConversion(
+            basis=FxExposureConversionBasis.RESOLVED_RATE,
+            direction=FxRateDirection.DIRECT,
+            requested_date=self.DAY,
+            effective_date=self.DAY,
+            is_backward_filled=False,
+        )
+        return fx_core_module._ExposureConversion(rate_per_unit=Decimal(rate), metadata=metadata, source="ECB")
+
+    def _candidate(self, native: str | None, target: str) -> fx_core_module._PositionCandidate:
+        return fx_core_module._PositionCandidate(
+            linked_currency="USD",
+            linkage=FxExposureLinkage.TRADING_CURRENCY,
+            native_amount=None if native is None else Decimal(native),
+            target_amount=Decimal(target),
+            valuation_source=None,
+            asset_id=1,
+            broker_id=1,
+        )
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [("100", "108.5"), ("-100", "-108.5")],
+        ids=["long position", "short position"],
+    )
+    def test_one_sign_reconciles_as_resolved_rate(self, native: str, target: str):
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.RESOLVED_RATE
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [("-100", "108.5"), ("100", "-108.5")],
+        ids=["native negative", "target negative"],
+    )
+    def test_opposite_signs_stay_engine_valuation_even_when_the_magnitudes_reconcile(self, native: str, target: str):
+        # Premise: the magnitudes alone would reconcile with the resolved rate.
+        assert abs(Decimal(target)) / abs(Decimal(native)) == Decimal("1.085")
+
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.ENGINE_VALUATION
+        assert conversion.direction is None
+
+    @pytest.mark.parametrize(
+        ("native", "target"),
+        [(None, "108.5"), ("0", "108.5"), ("100", "0")],
+        ids=["native unknown", "native zero", "target zero"],
+    )
+    def test_no_rate_without_two_non_zero_measures(self, native: str | None, target: str):
+        conversion = fx_core_module._position_row_conversion(self._candidate(native, target), self._resolved("1.085"))
+
+        assert conversion.basis is FxExposureConversionBasis.ENGINE_VALUATION
+
+    def test_reads_the_rate_through_fx_rates_implied_rate(self, monkeypatch):
+        """One home for the quotient (financial-math rule): fx_core asks `implied_rate`, never divides itself."""
+        calls: list[tuple[Decimal, Decimal]] = []
+
+        def _spy(amount_from: Decimal, amount_to: Decimal) -> Decimal | None:
+            calls.append((amount_from, amount_to))
+            return Decimal("1.085")
+
+        monkeypatch.setattr(fx_core_module, "implied_rate", _spy)
+
+        conversion = fx_core_module._position_row_conversion(self._candidate("100", "108.5"), self._resolved("1.085"))
+
+        assert calls == [(Decimal("100"), Decimal("108.5"))]
+        assert conversion.basis is FxExposureConversionBasis.RESOLVED_RATE

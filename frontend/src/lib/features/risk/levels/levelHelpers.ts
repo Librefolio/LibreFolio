@@ -6,12 +6,15 @@
  * asserted without mounting anything, and it keeps each level component down to
  * markup plus a handful of `$derived` reads.
  */
+import {isTranslated} from '$lib/utils/core/translateOr';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {singleValue} from '$lib/features/risk/riskTypes';
 
 import {DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE, resultByCode, resultByInstance} from '../riskAnalysisHelpers';
 import {errorDisplayCode} from './errorDisplayCode';
 import {warningAssetIds, warningReason, warningSentence, type WarningTranslator} from './warningSentence';
+import {finiteNumber as finite} from '$lib/utils/core/finiteNumber';
+import {recordOrEmpty as record} from '$lib/utils/core/guards';
 
 // Provenance lives in its own module — this file is at its size ceiling and the
 // subject is a separate one — but consumers keep a single door onto the level
@@ -28,15 +31,10 @@ export {errorDisplayCode, RESOURCE_LIMIT_REMEDIES} from './errorDisplayCode';
  * Deliberately not `numberRecord`, which keeps only numeric entries: L1 reads a
  * peak *date* and L2 reads an *array* of items, and both would silently vanish.
  */
-export function record(value: unknown): Record<string, unknown> {
-    if (value === null || typeof value !== 'object' || Array.isArray(value)) return {};
-    return value as Record<string, unknown>;
-}
+export {record};
 
 /** A finite number, or null for anything else — including `NaN` and `Infinity`. */
-export function finite(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
+export {finite};
 
 /**
  * The output of a result that produced one, `ok` or `partial` alike.
@@ -244,7 +242,7 @@ export function translateErrorCode(code: string | null | undefined, translate: (
     if (!code) return translate(fallbackKey);
     const key = `risk.errors.${code}`;
     const translated = translate(key);
-    return translated === key ? translate(fallbackKey) : translated;
+    return isTranslated(translated, key) ? translated : translate(fallbackKey);
 }
 
 /**
@@ -355,11 +353,19 @@ export interface HurtRow {
      * first and last day. The `day` row has its own date, the worst realization's (`buildTailMeasures`). ISO dates, as they come.
      */
     period: {from: string; to: string} | null;
+    /** `worst` only: the day a recovered fall got back to its peak (CF-6b), ISO; null while it is open or unnamed. */
+    recoveryDate: string | null;
     /**
      * `month` only: the compounded return of that worst window as a positive loss. The row's headline is the average of the worst
      * 5 % of the windows, which no single month ever printed; this is the one a reader can look up in `period`.
      */
     worstSeen: number | null;
+}
+
+/** The worst fall's recovery day: only a recovered episode of the summary names one. */
+function recoveryDay(output: Record<string, unknown> | null | undefined): string | null {
+    const day = output?.maximum_drawdown_recovery_date;
+    return output?.maximum_drawdown_recovery_status === 'recovered' && typeof day === 'string' ? day : null;
 }
 
 /** A pair of ISO dates from the payload, in order, or null: a lone date would point at a stretch nobody stated. */
@@ -403,6 +409,7 @@ export function buildHurtRows(historicalResults: RiskAnalyticResult[]): HurtRow[
             loss,
             durationDays: null,
             requiredRecovery: null,
+            recoveryDate: null,
             ...monthWindow(id, output),
         });
     };
@@ -428,6 +435,8 @@ export function buildHurtRows(historicalResults: RiskAnalyticResult[]): HurtRow[
             requiredRecovery: summaryDepth !== null && loss > 0 ? finite(drawdown?.maximum_drawdown_trough_to_peak_ratio) : null,
             // From the peak it fell from to the trough it reached: only the summary names them, the KPI fallback does not.
             period: summaryDepth !== null && loss > 0 ? datePeriod(drawdown?.maximum_drawdown_peak_date, drawdown?.maximum_drawdown_trough_date) : null,
+            // CF-6b: the day the fall got back to its peak. The summary's own episode only: the KPI fallback names none.
+            recoveryDate: summaryDepth !== null && loss > 0 ? recoveryDay(drawdown) : null,
             worstSeen: null,
         });
     }
@@ -503,7 +512,9 @@ export function buildDivergenceRows(contributionResult: RiskAnalyticResult | nul
         const assetId = finite(item.asset_id);
         const weight = finite(item.weight);
         const percentage = finite(item.percentage_contribution);
-        if (assetId === null || weight === null || percentage === null) continue;
+        // The gap is the backend's `percentage_contribution − weight`, published with the two.
+        const divergence = finite(item.divergence);
+        if (assetId === null || weight === null || percentage === null || divergence === null) continue;
         // Both arrive as **fractions**. `percentage_contribution` is named for the
         // question it answers, not for its scale: the backend computes it as
         // `component / portfolio_volatility` (`risk_contributions_from_covariance`, `services/risk/metrics.py`), and
@@ -512,7 +523,7 @@ export function buildDivergenceRows(contributionResult: RiskAnalyticResult | nul
         // holding read as a risk *reducer* and the diverging bars pointed the
         // wrong way: a 60% weight producing 65% of the risk rendered as −59,4pp.
         const contribution = percentage;
-        rows.push({assetId, weight, contribution, divergence: contribution - weight});
+        rows.push({assetId, weight, contribution, divergence});
     }
     rows.sort((a, b) => b.divergence - a.divergence || a.assetId - b.assetId);
     return rows;
@@ -572,6 +583,10 @@ export interface Concentration {
     effectiveNumberOfAssets: number;
     /** Weighted average volatility over portfolio volatility; 1,0 = no benefit. */
     diversificationRatio: number;
+    /** How far the portfolio's volatility stands below that weighted average, as a fraction: the backend's reading of the ratio. */
+    volatilityReduction: number | null;
+    /** The most the ratio can reach with the positions measured; `null` below two of them. */
+    diversificationCeiling: number | null;
 }
 
 export function buildConcentration(contributionResult: RiskAnalyticResult | null): Concentration | null {
@@ -583,25 +598,7 @@ export function buildConcentration(contributionResult: RiskAnalyticResult | null
     // a portfolio with zero independent bets, so it reads as absent.
     if (effectiveNumberOfAssets === null || effectiveNumberOfAssets <= 0) return null;
     if (diversificationRatio === null || diversificationRatio <= 0) return null;
-    return {effectiveNumberOfAssets, diversificationRatio};
-}
-
-/**
- * What a diversification ratio means in words, for the card's caption (D5, developer's decision of 07/11/2026).
- *
- * Two numbers an example needs and the payload does not carry: how far the portfolio's volatility stands below the weighted average of
- * its holdings' (`1 − 1 / DR`: with `DR = 1.28`, about 22 % below) and the ceiling the ratio can reach with the positions measured
- * (about `√N`). Both are an illustration of the figure the backend published, never a figure of their own: nothing else reads them,
- * and the card says what the number MEANS, not how it is computed. They live here, in one place with a test, so the caption's two
- * sentences cannot disagree; if they ever have to be published numbers, the backend's `concentration` output is where they belong.
- *
- * `reduction` is a fraction in `0…1`, `0` at a ratio of 1 or below (no benefit, and a ratio under 1 is a fault, read as none).
- * `ceiling` is `null` below two positions, where the ratio has nowhere to go.
- */
-export function diversificationReading(ratio: number, positions: number): {reduction: number; ceiling: number | null} {
-    const reduction = Number.isFinite(ratio) && ratio > 1 ? 1 - 1 / ratio : 0;
-    const ceiling = Number.isFinite(positions) && positions >= 2 ? Math.sqrt(positions) : null;
-    return {reduction, ceiling};
+    return {effectiveNumberOfAssets, diversificationRatio, volatilityReduction: finite(output.volatility_reduction), diversificationCeiling: finite(output.diversification_ceiling)};
 }
 
 /** The share of the portfolio the risk model does **not** speak for, and what it is made of. */
@@ -610,18 +607,9 @@ export interface UncoveredWeight {
     total: number;
     /** `excluded_weight` exactly as published: the holdings left without a usable price series. `null` when the payload does not state it. */
     unpriced: number | null;
-    /** What the residual holds besides them — cash and value in transit —, with float noise read as none. `null` with `unpriced`. */
+    /** `held_cash_weight` as published: what the residual holds besides them — cash and value in transit. `null` with `unpriced`. */
     cash: number | null;
 }
-
-/**
- * Below this, a weight is noise, not money: the risk service's own tolerance on weights
- * (`backend/app/services/risk/service.py`, the leverage and in-transit checks). The backend
- * publishes `cash_weight` and `excluded_weight` from two separate sums, so with no true cash
- * their difference lands a unit in the last place either side of zero — and a positive one
- * would put a «0 % cash» on screen.
- */
-const WEIGHT_NOISE = 1e-9;
 
 /**
  * The share of the portfolio the risk model does **not** speak for.
@@ -630,11 +618,10 @@ const WEIGHT_NOISE = 1e-9;
  * genuine cash *and* every holding dropped for want of a usable price series.
  * Calling it "cash" on screen is false the moment one asset cannot be priced,
  * and the reader would take a modelling gap for a deliberate allocation. The
- * payload names the second part (`excluded_weight`), so the two are told apart
- * here; both published numbers are reported as published, and only the cash
- * derived from them is cleaned.
+ * payload names both parts (`excluded_weight`, `held_cash_weight`), so the two
+ * are told apart here; all three are reported as published.
  *
- * Read from any output of today's composition that publishes the two weights —
+ * Read from any output of today's composition that publishes these weights —
  * `risk_contribution` (L2) and `asset_risk_return` (L3) — with no check on `kind`.
  */
 export function uncoveredWeight(weightedResult: RiskAnalyticResult | null): UncoveredWeight | null {
@@ -643,9 +630,9 @@ export function uncoveredWeight(weightedResult: RiskAnalyticResult | null): Unco
     const total = finite(output.cash_weight);
     if (total === null || total < 0) return null;
     const unpriced = finite(output.excluded_weight);
-    if (unpriced === null || unpriced < 0) return {total, unpriced: null, cash: null};
-    const cash = total - unpriced;
-    return {total, unpriced, cash: cash < WEIGHT_NOISE ? 0 : cash};
+    const cash = finite(output.held_cash_weight);
+    if (unpriced === null || unpriced < 0 || cash === null || cash < 0) return {total, unpriced: null, cash: null};
+    return {total, unpriced, cash};
 }
 
 /* ------------------------------------------------------------------ L3 --- */
@@ -675,5 +662,52 @@ export function buildRiskAdjusted(historicalResults: RiskAnalyticResult[], compa
         sharpe: finite(kpi?.sharpe),
         volatility: finite(kpi?.volatility),
         beta: finite(comparison?.beta),
+    };
+}
+
+/**
+ * How the portfolio did against the benchmark (CF-6b): three figures of `RiskComparisonOutput`, under the picker.
+ *
+ * - `activeReturn`: the portfolio's compounded return over the period minus the benchmark's, **not annualized**, read
+ *   as percentage points;
+ * - `trackingError`: how far the two series drift apart, annualized;
+ * - `informationRatio`: the annualized excess per unit of tracking error, as the engine sent it.
+ *
+ * The first is over the period and the other two are annualized, so the ratio of the first two is in general not the
+ * third: nothing here derives one figure from the others, and an information ratio the engine could not measure (a zero
+ * tracking error) stays null. Null as a whole when the comparison did not answer or carries none of the three.
+ */
+export interface ActiveMeasures {
+    activeReturn: number | null;
+    trackingError: number | null;
+    informationRatio: number | null;
+    /** CF-6c: each side's return over the window of the pairs, as the engine sent them; their gap is `activeReturn`. */
+    primaryReturn: number | null;
+    comparisonReturn: number | null;
+    /** CF-6c: that window, ISO days, for the caption under the three boxes. */
+    periodStart: string | null;
+    periodEnd: string | null;
+}
+
+/** An ISO day (`YYYY-MM-DD`) as the engine sends it, or null for anything else. */
+export function isoDay(value: unknown): string | null {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+export function buildActiveMeasures(comparisonResult: RiskAnalyticResult | null): ActiveMeasures | null {
+    const comparison = okOutput(comparisonResult);
+    if (!comparison) return null;
+    const activeReturn = finite(comparison.active_return);
+    const trackingError = finite(comparison.tracking_error);
+    const informationRatio = finite(comparison.information_ratio);
+    if (activeReturn === null && trackingError === null && informationRatio === null) return null;
+    return {
+        activeReturn,
+        trackingError,
+        informationRatio,
+        primaryReturn: finite(comparison.primary_cumulative_return),
+        comparisonReturn: finite(comparison.comparison_cumulative_return),
+        periodStart: isoDay(comparison.period_start),
+        periodEnd: isoDay(comparison.period_end),
     };
 }

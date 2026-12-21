@@ -38,6 +38,8 @@ Variantes de la imagen:
        - noto-color-emoji: ...
     ```
 
+    La imagen del botón *Buy Me a Coffee* es opcional: sin ella, la compilación sigue y el botón queda como un enlace de texto.
+
     La **primera compilación requiere internet** (o una caché precalentada). Cuando vuelva la red, ejecuta de nuevo la compilación; `./dev.py cache js` actualiza la caché a mano (`--force` vuelve a descargar todo).
 
     **El frontend es una compilación de depuración.** La imagen debe contener la compilación de producción de la aplicación web.
@@ -82,7 +84,11 @@ Variantes de la imagen:
 docker compose exec librefolio sh -c 'exec gosu "${LIBREFOLIO_UID:-1000}:${LIBREFOLIO_GID:-1000}" python dev.py "$@"' sh user list
 ```
 
-Un simple `docker compose exec librefolio python dev.py <cmd>` se ejecuta como root: lo que crea en `LibreFolio-data/` pertenece a root hasta el siguiente arranque, cuando el entrypoint devuelve el directorio al usuario de la imagen.
+Un simple `docker compose exec librefolio python dev.py <cmd>` arranca como root, y también `python dev.py <cmd>` escrito en una shell del contenedor o de una máquina de Fly (`fly ssh console`). Entonces `dev.py` cambia por sí solo: antes de nada reinicia el mismo comando mediante `gosu` como propietario del directorio de datos (`LIBREFOLIO_DATA_DIR`). Lo que crea en `LibreFolio-data/` pertenece al usuario del servidor.
+
+`dev.py backup` cambia más tarde, por sí solo: primero lee como root los archivos indicados con `--password-file` y `--instance-key-file`, así que funciona un secreto que solo root puede leer, y después continúa como propietario del directorio de datos ([Copia de seguridad segura](../cli_backup/secure.md#backup-secure)).
+
+`LIBREFOLIO_ALLOW_ROOT=1` mantiene root a propósito; está desactivado por defecto. Actívalo para un solo comando, p. ej. `docker compose exec -e LIBREFOLIO_ALLOW_ROOT=1 librefolio python dev.py <cmd>`: lo que ese comando crea pertenece a root hasta el siguiente arranque, cuando el entrypoint devuelve el directorio al usuario de la imagen.
 
 | Comando | En la imagen |
 | --- | --- |

@@ -2,7 +2,7 @@
     import {_} from '$lib/i18n';
     import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
-    import {onDestroy, onMount} from 'svelte';
+    import {onMount} from 'svelte';
     import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
@@ -21,11 +21,13 @@
     import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
     import {brimPluginName} from '$lib/utils/brim/pluginText';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
 
-    let toolPanelOpen = false;
+    let toolPanelOpen = $state(false);
 
     const githubUrl = 'https://github.com/Librefolio/LibreFolio';
     const websiteUrl = 'https://librefolio.github.io/LibreFolio/';
@@ -89,20 +91,20 @@
         {system: 'tools', labelKey: 'settings.pluginSystemTools'},
     ];
 
-    let systemInfo: SystemInfo | null = null;
-    let isLoading = true;
-    let copied = false;
+    let systemInfo = $state.raw<SystemInfo | null>(null);
+    let isLoading = $state(true);
+    let copied = $state(false);
 
-    let assetProviders: ProviderInfo[] = [];
-    let fxProviders: ProviderInfo[] = [];
-    let importPlugins: ProviderInfo[] = [];
-    let installedEnrichers: EnricherInfo[] = [];
-    let pluginDiscoveryFailures: PluginDiscoveryFailureInfo[] = [];
-    let installedSignals: SignalDefinition[] = [];
-    let sharePlatform: SocialPlatform | null = null;
+    let assetProviders = $state.raw<ProviderInfo[]>([]);
+    let fxProviders = $state.raw<ProviderInfo[]>([]);
+    let importPlugins = $state.raw<ProviderInfo[]>([]);
+    let installedEnrichers = $state.raw<EnricherInfo[]>([]);
+    let pluginDiscoveryFailures = $state.raw<PluginDiscoveryFailureInfo[]>([]);
+    let installedSignals = $state.raw<SignalDefinition[]>([]);
+    let sharePlatform = $state<SocialPlatform | null>(null);
 
     /** Provider icons that failed to load (CDN blocks, dead URLs) — fall back to the letter tile. */
-    let failedIconUrls: Set<string> = new Set();
+    let failedIconUrls = $state.raw<Set<string>>(new Set());
 
     function markIconFailed(url: string) {
         failedIconUrls = new Set(failedIconUrls).add(url);
@@ -120,24 +122,15 @@
     }
 
     // Client-side diagnostic fields (no backend round-trip needed) — useful for UI bug reports.
-    let viewportWidth = 0;
-    let viewportHeight = 0;
-    let devicePixelRatio = 1;
-    let userAgent = '';
-    let themePreference: ThemePreference = 'auto';
-    let themeResolved: 'light' | 'dark' = 'light';
-    let currentLocale: SupportedLocale = 'en';
-
-    function updateViewport() {
-        viewportWidth = window.innerWidth;
-        viewportHeight = window.innerHeight;
-        devicePixelRatio = window.devicePixelRatio;
-    }
+    let viewportWidth = $state(0);
+    let viewportHeight = $state(0);
+    let devicePixelRatio = $state(1);
+    let userAgent = $state('');
+    let themePreference = $state<ThemePreference>('auto');
+    let themeResolved = $state<'light' | 'dark'>('light');
+    let currentLocale = $state<SupportedLocale>('en');
 
     onMount(async () => {
-        updateViewport();
-        window.addEventListener('resize', updateViewport);
-
         userAgent = navigator.userAgent;
         themePreference = getStoredThemePreference();
         themeResolved = getCurrentResolvedTheme();
@@ -171,17 +164,10 @@
         }
     });
 
-    onDestroy(() => {
-        if (typeof window !== 'undefined') {
-            window.removeEventListener('resize', updateViewport);
-        }
-    });
-
     function getDocsUrl(p: ProviderInfo): string | null {
         if (!p.docs_url) return null;
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        if (lang === 'en') return p.docs_url;
-        return p.docs_url.replace('/mkdocs/', `/mkdocs/${lang}/`);
+        // Only a page of our own guide has a translated twin: any other address goes out as the server wrote it.
+        return p.docs_url.startsWith('/mkdocs/') ? docsUrl(p.docs_url, $currentLanguage) : p.docs_url;
     }
 
     function getProviderUrl(p: ProviderInfo): string | null {
@@ -190,10 +176,9 @@
 
     function mkdocsUrl(path?: string | null): string | null {
         if (!path) return null;
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
         const cleanPath = path.replace(/^\/?mkdocs\/?/, '').replace(/^\/+/, '');
         const pathWithSlash = cleanPath.endsWith('/') ? cleanPath : `${cleanPath}/`;
-        return `/mkdocs/${lang === 'en' ? '' : `${lang}/`}${pathWithSlash}`;
+        return docsUrl(pathWithSlash, $currentLanguage);
     }
 
     function buildInstalledSignals(assetSignals: SignalDefinition[], fxSignals: SignalDefinition[]): SignalDefinition[] {
@@ -275,6 +260,8 @@ Generated: ${new Date().toISOString()}
         setTimeout(() => (copied = false), 2000);
     }
 </script>
+
+<svelte:window bind:innerWidth={viewportWidth} bind:innerHeight={viewportHeight} bind:devicePixelRatio />
 
 <div class="space-y-8 text-lf-primary" data-testid="about-tab" data-busy={isLoading ? 'true' : 'false'} aria-busy={isLoading}>
     <!-- App Info -->

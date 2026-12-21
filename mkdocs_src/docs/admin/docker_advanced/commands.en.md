@@ -38,6 +38,8 @@ Image variants:
        - noto-color-emoji: ...
     ```
 
+    The image of the *Buy Me a Coffee* button is optional: without it the build goes on, and the button stays a text link.
+
     The **first build requires internet** (or a pre-warmed cache). With the network back, run the build again; `./dev.py cache js` refreshes the cache by hand (`--force` re-downloads everything).
 
     **The frontend is a debug build.** The image must contain the production build of the web app.
@@ -82,7 +84,11 @@ Image variants:
 docker compose exec librefolio sh -c 'exec gosu "${LIBREFOLIO_UID:-1000}:${LIBREFOLIO_GID:-1000}" python dev.py "$@"' sh user list
 ```
 
-A plain `docker compose exec librefolio python dev.py <cmd>` runs as root: what it creates in `LibreFolio-data/` belongs to root until the next start, when the entrypoint hands the directory back to the image's user.
+A plain `docker compose exec librefolio python dev.py <cmd>` starts as root, and so does `python dev.py <cmd>` typed in a shell of the container or of a Fly machine (`fly ssh console`). `dev.py` then switches by itself: before anything else it restarts the same command through `gosu` as the owner of the data directory (`LIBREFOLIO_DATA_DIR`). What it creates in `LibreFolio-data/` belongs to the server's user.
+
+`dev.py backup` switches later, by itself: it first reads as root the files given with `--password-file` and `--instance-key-file`, so a secret only root can read works, then it continues as the owner of the data directory ([Secure backup](../cli_backup/secure.md#backup-secure)).
+
+`LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; it is off by default. Set it for one command, e.g. `docker compose exec -e LIBREFOLIO_ALLOW_ROOT=1 librefolio python dev.py <cmd>`: what that command creates belongs to root until the next start, when the entrypoint hands the directory back to the image's user.
 
 | Command | In the image |
 | --- | --- |

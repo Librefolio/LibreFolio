@@ -18,7 +18,7 @@ from backend.app.db.models import (
     BrokerUserAccess,
     Transaction,
 )
-from backend.app.db.precision import decimal_limit_issue, get_model_column_precision, max_integer_digits, storable_value
+from backend.app.db.precision import decimal_limit_issue, max_integer_digits, storable_value
 from backend.app.db.real_decimal import REAL_SIGNIFICANT_DIGITS
 from backend.app.schemas.assets.events import FAAssetEventPoint, FAAssetEventPointOut, FAEventQueryResult, FAEventUpsertPoint
 from backend.app.schemas.common import (
@@ -33,6 +33,7 @@ from backend.app.services.financial_math.splits import costless_incoming_split_a
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.fx.conversion_issues import day_issue, group_fx_issues, split_fx_issues
 from backend.app.utils.datetime_utils import utcnow
+from backend.app.utils.sql_chunks import chunks
 
 logger = structlog.get_logger(__name__)
 
@@ -105,10 +106,9 @@ class EventStoreOperations:
         is past ±100 (``schemas/common.check_decimal_exponent``, R13-SEC7-3) — is dropped the same way: parsed in one
         go, it made the whole refresh lose its events. Its value is never logged: it can be of any length.
 
-        A value the column keeps is truncated to it (``storable_value``: ROUND_DOWN to 6 decimals, then 15 significant
-        digits), only when that changes it, so a value that fits keeps its form (W-B68). Before, it was written whole
-        and read back rounded (``RealDecimal(18, 6)``): ``784.0774475`` read ``784.077448``. A split's ratio is judged on
-        the truncated value: ``1E-7`` would be stored and read back 0."""
+        A value the column keeps is truncated to it (``storable_value``: ROUND_DOWN to 15 significant digits, every
+        decimal place within them kept since DF-8), only when that changes it, so a value that fits keeps its form
+        (W-B68): ``784.0774475`` stays ``784.0774475``. A split's ratio is judged on the truncated value."""
         storable: list[FAAssetEventPoint] = []
         dropped: list[str] = []
         invalid_splits: list[str] = []
@@ -159,8 +159,7 @@ class EventStoreOperations:
 
         ids: list[int] = [0] * len(parsed)
         keys = list(groups)
-        for chunk_start in range(0, len(keys), PRICE_UPSERT_CHUNK_SIZE):
-            chunk_keys = keys[chunk_start : chunk_start + PRICE_UPSERT_CHUNK_SIZE]
+        for chunk_keys in chunks(keys, PRICE_UPSERT_CHUNK_SIZE):
             # When provider_assignment_id is None, SQLAlchemy generates IS NULL which is correct
             stored_stmt = (
                 select(AssetEvent)
@@ -387,12 +386,13 @@ class EventStoreOperations:
     def _reject_too_many_digits(events: Optional[list]) -> None:
         """C-97: refuse an event whose value has more digits than its column keeps, naming each one, never rounding it.
 
-        An event value keeps 12 digits before the decimal point (W-B58), 6 decimal places and 15 significant digits
-        (``db/precision.decimal_limit_issue``).
+        An event value keeps 12 digits before the decimal point (W-B58) and 15 significant digits, every decimal place
+        within them (DF-8) (``db/precision.decimal_limit_issue``).
 
         Raises:
-            AssetSourceError(code="EVENT_TOO_MANY_DIGITS"): ``details`` holds the maxima (``max_decimal_places``,
-                ``max_significant_digits``, ``max_integer_digits``) and, per event, its index, date and type.
+            AssetSourceError(code="EVENT_TOO_MANY_DIGITS"): ``details`` holds the maxima (``max_significant_digits``,
+                ``max_integer_digits``; ``max_decimal_places`` was removed with DF-8) and, per event, its index, date
+                and type.
         """
 
         def field(raw: object, name: str) -> object:
@@ -405,13 +405,12 @@ class EventStoreOperations:
             if amount is not None and decimal_limit_issue(Decimal(str(amount)), AssetEvent, "value") is not None:
                 offending.append({"event_index": index, "date": str(field(raw_evt, "date")), "type": str(field(raw_evt, "type"))})
         if offending:
-            _precision, scale = get_model_column_precision(AssetEvent, "value")
             integer = max_integer_digits(AssetEvent, "value")
             shown = ", ".join(f"#{e['event_index']}={e['date']}" for e in offending[:5]) + (f" (+{len(offending) - 5} more)" if len(offending) > 5 else "")
             raise AssetSourceError(
-                f"EVENT_TOO_MANY_DIGITS: event values keep at most {integer} digits before the decimal point, {scale} decimal places and {REAL_SIGNIFICANT_DIGITS} significant digits, got [{shown}]",
+                f"EVENT_TOO_MANY_DIGITS: event values keep at most {integer} digits before the decimal point and {REAL_SIGNIFICANT_DIGITS} significant digits, got [{shown}]",
                 "EVENT_TOO_MANY_DIGITS",
-                {"max_decimal_places": scale, "max_significant_digits": REAL_SIGNIFICANT_DIGITS, "max_integer_digits": integer, "events": offending},
+                {"max_significant_digits": REAL_SIGNIFICANT_DIGITS, "max_integer_digits": integer, "events": offending},
             )
 
     @staticmethod

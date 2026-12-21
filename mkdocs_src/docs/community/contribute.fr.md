@@ -10,7 +10,7 @@ Si vous utilisez LibreFolio et que vous le trouvez utile, nous apprécierions vo
 
 Si LibreFolio vous aide à mieux gérer vos investissements, envisagez de soutenir le développement en offrant un café :
 
-<a href="https://www.buymeacoffee.com/librefolio" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-green.png" alt="Offrez-moi un café" style="height: 60px !important;width: 217px !important;" ></a>
+<a class="bmc-button" href="https://www.buymeacoffee.com/librefolio" target="_blank" rel="noopener">Offrez-moi un café</a>
 
 Chaque don — aussi petit soit-il — aide à couvrir les outils de développement, l'infrastructure de test et motive l'amélioration continue.
 
@@ -33,7 +33,7 @@ LibreFolio utilise un [Système de Registre & Plugins](../developer/architecture
 | 💱 **FX** | [Guide Plugin FX](../developer/architecture/patterns/fx_plugin_guide.md) | Ajouter un nouveau fournisseur de taux de change |
 | 📊 **Signaux Techniques** | [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) | Ajouter des indicateurs backend avec des paramètres pilotés par schéma, des sorties, des seuils et un style de graphique |
 
-* **Si vous n'êtes pas développeur** : vous pouvez demander un nouveau plugin en remplissant notre [Formulaire de Demande de Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). En plus des détails de la demande, il est nécessaire de fournir des exemples réels et anonymisés (par exemple, des fichiers CSV ou Excel) du rapport de votre courtier.
+* **Si vous n'êtes pas développeur** : vous pouvez demander un nouveau plugin en remplissant notre [Formulaire de Demande de Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). En plus des détails de la demande, il nous faut un exemple masqué (par exemple, un fichier CSV ou Excel) du rapport de votre courtier pour en comprendre le format : le formulaire explique comment le masquer et à qui l'envoyer par e-mail, sans jamais le joindre en public.
 * **Si vous êtes développeur** : vous pouvez procéder directement de votre côté à leur implémentation. Consultez le [Guide du Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), puis suivez le guide pertinent ci-dessus — y compris le [Guide Plugin Signaux](../developer/architecture/patterns/signal_plugin_guide/index.md) pour les nouveaux indicateurs techniques.
 
 ### :art: Idées UI/UX

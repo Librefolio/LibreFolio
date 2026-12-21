@@ -127,9 +127,24 @@ def estimate_drift_uncertainty(
     return math.exp(z_score * standard_error), observations
 
 
+def drift_uncertainty_interval(factor: float, *, p05: float, p50: float, p95: float) -> tuple[float, float, bool]:
+    """The drift's uncertainty applied to the band's median, and whether it outgrows the band.
+
+    ``factor`` is :func:`estimate_drift_uncertainty`'s multiplicative 95 % factor; ``p05``, ``p50`` and ``p95`` are a band
+    point's cumulative returns (the terminal one). The interval is the median's growth divided and multiplied by the
+    factor, as returns. The band spans ``(1 + p95) / (1 + p05)``, a ratio too: the factor exceeds it only strictly
+    above, so the one comparison needs no threshold of its own.
+    """
+    growth = 1.0 + p50
+    floor = 1.0 + p05
+    band_span = (1.0 + p95) / floor if floor > 0 else math.nan
+    return growth / factor - 1.0, growth * factor - 1.0, math.isfinite(band_span) and factor > band_span
+
+
 __all__ = [
     "GbmParameterEstimates",
     "align_simple_returns",
+    "drift_uncertainty_interval",
     "estimate_drift_uncertainty",
     "estimate_gbm_parameters",
 ]

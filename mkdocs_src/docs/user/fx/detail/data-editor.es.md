@@ -91,7 +91,7 @@ date;EUR>USD
 - `EUR>USD` significa **1 EUR = X USD**; `EUR<USD` es al contrario, **1 USD = X EUR**.
 - El encabezado debe nombrar las dos divisas de este par, en cualquier orden.
 - La barra superior muestra cómo se interpretan los tipos de cambio (*Tipos de cambio interpretados como: 1 EUR = X USD*); ⇄ invierte la dirección y reescribe el encabezado.
-- Un archivo en la dirección opuesta a la página se invierte automáticamente: cada tipo de cambio $r$ pasa a ser $1/r$.
+- Un archivo en la dirección opuesta a la página conserva sus tipos de cambio tal como están escritos: la columna **Dirección** muestra `USD → EUR` junto a cada uno. La **Vista previa** del gráfico los deja fuera; al guardar, LibreFolio almacena cada tipo de cambio en el orden de su par y el gráfico lo muestra.
 
 ??? example "📋 Ejemplos — los mismos tipos de cambio escritos en ambas direcciones"
 
@@ -107,7 +107,7 @@ date;EUR>USD
     2024-01-03;0.9106
     ```
 
-    En la página EUR/USD ambos archivos dan los mismos tipos de cambio: `0.9053` pasa a ser $1/0.9053 \approx 1.1046$.
+    En la página EUR/USD ambos archivos almacenan los mismos tipos de cambio: `0.9053` (USD → EUR) se guarda como $1/0.9053 \approx 1.1046$ (EUR → USD).
 
 ### ⚠️ Errores comunes
 

@@ -28,7 +28,7 @@ synchronously, on the event loop: the whole instance stopped answering. Any auth
 - `actual_from = date_from or first transaction`;
 - `DailyStateBuilder.build()` walked every day between them.
 
-Lots analysis (`_date_range(computed_from, actual_to)`) and the AI Export components (`technical_shared.py`) walked
+Lots analysis (`_date_range(computed_from, actual_to)`) and the AI Export components (`technical_shared/`) walked
 their own ranges the same way.
 
 ## Solution
@@ -87,4 +87,4 @@ So the bound stays at tomorrow. The far-future suites lift it through a test sea
 | AI Export runtime | `backend/app/services/ai_export/runtime_service.py` |
 | Tests | `backend/test_scripts/test_services/test_financial/test_date_range_bounds.py` |
 | Tests (AI Export) | `backend/test_scripts/test_services/test_ai_export_period_bounds.py` |
-| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md` |

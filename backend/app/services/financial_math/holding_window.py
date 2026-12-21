@@ -16,6 +16,7 @@ from collections import deque
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -126,3 +127,55 @@ def exits_in(moves: Sequence[QuantityMove], date_from: date_type | None, end: da
     """How many times units left the position in ``(date_from, end]``: its outgoing quantity moves, a split's aside
     (MF-A5: a closed position's base must cover every one of them)."""
     return sum(1 for move in moves if move.quantity < 0 and not move.split and (date_from is None or move.date > date_from) and move.date <= end)
+
+
+def quantity_at_start_of(moves: Iterable[QuantityMove], day: date_type) -> Decimal:
+    """The quantity held at the start of ``day`` (PF-D50): every move of the days before it, none of ``day`` itself.
+
+    Bought on ``day``: not held yet at its start. Sold on ``day``: still held. ``moves`` may come from several brokers,
+    each already at its owner's share (:func:`quantity_moves`); a split's ADJUSTMENT is a quantity change like the others.
+    """
+    return sum((move.quantity for move in moves if move.date < day), _ZERO)
+
+
+@dataclass(frozen=True, slots=True)
+class HoldingSpan:
+    """A stretch of days the position is held, both days included: from the day of the move that set ``quantity`` to
+    ``through`` (None while it is still held after the last move)."""
+
+    start: date_type
+    through: date_type | None
+    quantity: Decimal
+
+
+def holding_spans(moves: Sequence[QuantityMove], dust: Decimal = QUANTITY_DUST_THRESHOLD) -> list[HoldingSpan]:
+    """The stretches the position is held above ``dust`` (PF-D56), in date order, never overlapping; for a chart only,
+    the state of a day is read at its start (:func:`quantity_at_start_of`).
+
+    A stretch opened from zero starts on the day of that move (the day of the purchase), with the quantity at the end
+    of that day. A day the quantity changes while held stays with the stretch before it (its start still holds the old
+    quantity, PF-D50); the next stretch starts the day after, with the new quantity. The day the quantity falls to
+    ``dust`` or below (a sale, a redemption) is the last day of its stretch. Several moves on one day count as one
+    change. Example: bought 10/01, half sold 10/06, the rest 10/09 → 10/01–10/06 whole, 11/06–10/09 half.
+    ``moves`` in replay order (:func:`quantity_moves`).
+    """
+    by_day: dict[date_type, Decimal] = {}
+    for move in moves:
+        by_day[move.date] = by_day.get(move.date, _ZERO) + move.quantity
+    spans: list[HoldingSpan] = []
+    running = _ZERO
+    start: date_type | None = None
+    for day in sorted(by_day):
+        before, running = running, running + by_day[day]
+        if start is None:
+            if running > dust:  # opened from zero: the day of the purchase is held
+                start = day
+        elif running <= dust:  # closed: the day of the sale is the stretch's last
+            spans.append(HoldingSpan(start=start, through=day, quantity=before))
+            start = None
+        elif running != before:  # changed while held: the day stays with the old quantity (PF-D50)
+            spans.append(HoldingSpan(start=start, through=day, quantity=before))
+            start = day + timedelta(days=1)
+    if start is not None:
+        spans.append(HoldingSpan(start=start, through=None, quantity=running))
+    return spans

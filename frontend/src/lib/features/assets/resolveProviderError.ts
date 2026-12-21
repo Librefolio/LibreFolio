@@ -10,6 +10,7 @@
  * the codes a user actually meets on the "Test Configuration" surface are
  * mapped — everything else falls back to the raw English message, unchanged.
  */
+import {isTranslated, translateOr} from '$lib/utils/core/translateOr';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDateTime} from '$lib/utils/core/formatDateTime';
 
@@ -74,11 +75,9 @@ function resolveRateLimited(op: ProviderErrorLike, t: TFn): string {
         const now = new Date();
         const key = resumesToday(seconds, now) ? 'providerErrors.RATE_LIMITED' : 'providerErrors.RATE_LIMITED_DAY';
         const pausedUntil = t(key, {values: {time: formatResumeTime(seconds, now)}});
-        if (pausedUntil !== key) return pausedUntil;
+        if (isTranslated(pausedUntil, key)) return pausedUntil;
     }
-    const noTime = t('providerErrors.RATE_LIMITED_NO_TIME');
-    if (noTime !== 'providerErrors.RATE_LIMITED_NO_TIME') return noTime;
-    return op.error || 'Unknown error';
+    return translateOr(t, 'providerErrors.RATE_LIMITED_NO_TIME', op.error || 'Unknown error');
 }
 
 /** Seconds from a wire value: a number or a numeric string, finite and not negative; null otherwise. */
@@ -119,11 +118,10 @@ export function probeRateLimitMessage(error: unknown, t: TFn, now: Date = new Da
     if (refusal.retryAfter !== null) {
         const key = resumesToday(refusal.retryAfter, now) ? 'providerErrors.PROBE_RATE_LIMITED' : 'providerErrors.PROBE_RATE_LIMITED_DAY';
         const text = t(key, {values: {time: formatResumeTime(refusal.retryAfter, now)}});
-        if (text !== key) return text;
+        if (isTranslated(text, key)) return text;
     }
     const noTime = t('providerErrors.PROBE_RATE_LIMITED_NO_TIME');
-    if (noTime !== 'providerErrors.PROBE_RATE_LIMITED_NO_TIME') return noTime;
-    return refusal.message;
+    return isTranslated(noTime, 'providerErrors.PROBE_RATE_LIMITED_NO_TIME') ? noTime : refusal.message;
 }
 
 /**
@@ -140,11 +138,11 @@ export function resolveProviderError(op: ProviderErrorLike, t: TFn): string {
         // the more specific message explains WHY stale data is refused.
         if (code === 'NO_DATA' && values['nav_date']) {
             const stale = t('providerErrors.NO_DATA_STALE', {values});
-            if (stale !== 'providerErrors.NO_DATA_STALE') return stale;
+            if (isTranslated(stale, 'providerErrors.NO_DATA_STALE')) return stale;
         }
         const key = `providerErrors.${code}`;
         const translated = t(key, {values});
-        if (translated !== key) return translated;
+        if (isTranslated(translated, key)) return translated;
     }
     return op.error || 'Unknown error';
 }

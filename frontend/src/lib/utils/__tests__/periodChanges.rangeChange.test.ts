@@ -155,8 +155,8 @@ describe('fetchAssetPeriodChanges with a range — the Assets list’s Δ over t
         expect(result.deltasByAssetId.get(11)).toEqual(deltas({'5Y': 150}));
         expect(result.rangeDeltaByAssetId, 'one entry per answered asset: abs in the price’s unit, pct in percent, null without a usable price').toEqual(
             new Map<number, RangeDelta>([
-                [7, {abs: 10.5, pct: 12.5}],
-                [3, {abs: -2.25, pct: -6.25}],
+                [7, {abs: 10.5, pct: 12.5, referenceDate: RANGE_START}],
+                [3, {abs: -2.25, pct: -6.25, referenceDate: RANGE_START}],
                 [11, NONE],
             ]),
         );

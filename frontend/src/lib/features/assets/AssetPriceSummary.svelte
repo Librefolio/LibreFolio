@@ -25,7 +25,8 @@
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
+    import {signTone} from '$lib/theme/toneClasses';
 
     interface Props {
         /** Last (closing) price */
@@ -34,6 +35,8 @@
         deltaPercent: number | null;
         /** Period delta in absolute value */
         deltaAbs: number | null;
+        /** The day the change is measured from (CF-2): its tooltip names it; null/absent, no tooltip. */
+        rangeReferenceDate?: string | null;
         /** Currently selected display currency (bindable) */
         displayCurrency: string;
         /** Asset's native currency */
@@ -84,7 +87,7 @@
         onCreateForex?: () => void;
     }
 
-    let {lastPrice, deltaPercent, deltaAbs, displayCurrency = $bindable(), assetCurrency, layoutMode, filtersStacked, maxWidth, livePriceConversionFailed = false, livePriceDirection = 'neutral', livePriceFlashToken = 0, fxPairUrl, onCreateForex}: Props = $props();
+    let {lastPrice, deltaPercent, deltaAbs, rangeReferenceDate = null, displayCurrency = $bindable(), assetCurrency, layoutMode, filtersStacked, maxWidth, livePriceConversionFailed = false, livePriceDirection = 'neutral', livePriceFlashToken = 0, fxPairUrl, onCreateForex}: Props = $props();
 </script>
 
 <div class="flex flex-wrap {layoutMode === 'oneRow' ? 'flex-row items-center gap-4 px-3' : filtersStacked ? 'flex-col items-start gap-2 w-full' : 'flex-col items-center gap-2'}" style={filtersStacked && maxWidth ? `max-width: ${maxWidth}px` : ''}>
@@ -118,10 +121,19 @@
                 </div>
 
                 {#if deltaPercent !== null}
-                    <span class="flex items-center gap-0.5 text-xs font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-price-summary-range-delta">
-                        {#if deltaPercent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
-                        {formatPercent(deltaPercent)}
-                    </span>
+                    {#snippet rangeDelta(percent: number)}
+                        <span class="flex items-center gap-0.5 text-xs font-medium {signTone(percent, 'market')}" data-testid="asset-price-summary-range-delta" data-reference-date={rangeReferenceDate}>
+                            {#if percent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
+                            {formatPercent(percent)}
+                        </span>
+                    {/snippet}
+                    {#if rangeReferenceDate}
+                        <Tooltip text={$t('assets.rangeChangeSince', {values: {date: formatDay(rangeReferenceDate)}})} position="bottom">
+                            {@render rangeDelta(deltaPercent)}
+                        </Tooltip>
+                    {:else}
+                        {@render rangeDelta(deltaPercent)}
+                    {/if}
                 {/if}
             </div>
         </div>

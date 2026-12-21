@@ -31,7 +31,6 @@ from fastapi.responses import FileResponse
 from starlette.requests import ClientDisconnect
 
 from backend.app.api.no_echo import NoInputEchoRoute
-from backend.app.api.v1.backup.job_views import backup_error
 from backend.app.api.v1.settings import require_admin
 from backend.app.config import ProfileDefaultError, get_data_dir
 from backend.app.config.backup import BackupConfigError, backup_max_restore_mb, backup_max_upload_mb
@@ -64,6 +63,7 @@ from backend.app.services.platform.instance_backup.envelope import EnvelopeError
 from backend.app.services.platform.instance_backup.jobs import out_of_space
 from backend.app.services.platform.instance_backup.paths import BackupPathError
 from backend.app.services.platform.instance_backup.staging import StagingBusyError, StagingReport, read_report
+from backend.app.utils.runtime.http_errors import coded_http_error
 
 logger = get_logger(__name__)
 
@@ -90,13 +90,13 @@ _STATE_UNREADABLE = {
 
 
 def _folder_unusable() -> HTTPException:
-    return backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_folder_unusable", "The restore folder of the data directory is not a plain folder")
+    return coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_folder_unusable", "The restore folder of the data directory is not a plain folder")
 
 
 def _state_unreadable(exc: RestoreStateUnreadableError | None = None) -> HTTPException:
     """A state of the restore that cannot be used (logged by the reader): never taken for none (B-32). ``reason`` in the
     detail (B-33): the page tells it from a server down, and says what to do."""
-    refusal = backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_state_unreadable", "The state of the restore cannot be read: the server's log has the cause")
+    refusal = coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_state_unreadable", "The state of the restore cannot be read: the server's log has the cause")
     if exc is not None:
         refusal.detail = {**refusal.detail, "reason": exc.reason}
     return refusal
@@ -146,7 +146,7 @@ def _upload_limit() -> tuple[int, int | None]:
         limit_mb = backup_max_upload_mb()
     except (BackupConfigError, ProfileDefaultError) as exc:
         logger.error("The upload limit of a restore cannot be read", error=str(exc))
-        raise backup_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_upload_unavailable", "The upload limit of this instance cannot be read") from None
+        raise coded_http_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_upload_unavailable", "The upload limit of this instance cannot be read") from None
     return limit_mb, (limit_mb * _MEGABYTE if limit_mb else None)
 
 
@@ -156,7 +156,7 @@ def _restore_limit() -> int | None:
         limit_mb = backup_max_restore_mb()
     except (BackupConfigError, ProfileDefaultError) as exc:
         logger.error("The restore limit cannot be read", error=str(exc))
-        raise backup_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_restore_unavailable", "The restore limit of this instance cannot be read") from None
+        raise coded_http_error(status.HTTP_503_SERVICE_UNAVAILABLE, "backup_restore_unavailable", "The restore limit of this instance cannot be read") from None
     return limit_mb * _MEGABYTE if limit_mb else None
 
 
@@ -178,14 +178,14 @@ def _upload_failure(exc: BaseException, limit_mb: int) -> BaseException:
     if isinstance(exc, restore_jobs.UploadTooLargeError):
         return HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail={"code": "backup_too_large", "message": f"The archive is larger than {limit_mb} MB", "limit_mb": limit_mb})
     if isinstance(exc, restore_jobs.UploadNoSpaceError):
-        return backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space for the archive")
+        return coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space for the archive")
     if isinstance(exc, restore_jobs.UploadEmptyError):
-        return backup_error(status.HTTP_400_BAD_REQUEST, "backup_upload_empty", "The request carried no archive")
+        return coded_http_error(status.HTTP_400_BAD_REQUEST, "backup_upload_empty", "The request carried no archive")
     if isinstance(exc, ClientDisconnect):
-        return backup_error(status.HTTP_400_BAD_REQUEST, "backup_upload_incomplete", "The upload ended before the archive did")
+        return coded_http_error(status.HTTP_400_BAD_REQUEST, "backup_upload_incomplete", "The upload ended before the archive did")
     if isinstance(exc, OSError):
         logger.error("A backup archive for a restore could not be written", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        return backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_upload_failed", "The archive could not be written")
+        return coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "backup_upload_failed", "The archive could not be written")
     return exc
 
 
@@ -302,11 +302,11 @@ def restore_from_kept_backup(body: RestoreFromBackupRequest, _admin: User = Depe
     try:
         uploaded = restore_jobs.upload_from_kept(body.job_id)
     except restore_jobs.KeptBackupNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "backup_job_not_found", "No kept backup has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "backup_job_not_found", "No kept backup has this id") from None
     except restore_jobs.KeptBackupSealedError:
-        raise backup_error(status.HTTP_409_CONFLICT, "backup_sealed_unsupported", "A sealed backup opens only with the private key of its recipients") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "backup_sealed_unsupported", "A sealed backup opens only with the private key of its recipients") from None
     except restore_jobs.UploadNoSpaceError:
-        raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space for the archive") from None
+        raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space for the archive") from None
     except BackupPathError:
         raise _folder_unusable() from None
     return RestoreUpload(upload_id=uploaded.upload_id, size=uploaded.size, kind=uploaded.kind)
@@ -338,22 +338,22 @@ def start_restore_check(body: RestoreStageRequest, _admin: User = Depends(requir
     try:
         return _stage_view(restore_jobs.start_check(body.upload_id, password=password, max_unpacked=max_unpacked))
     except restore_jobs.UploadNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "backup_upload_not_found", "No uploaded archive has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "backup_upload_not_found", "No uploaded archive has this id") from None
     except StagingBusyError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_busy", "Another archive is being checked") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_busy", "Another archive is being checked") from None
     except restore_jobs.PasswordRequiredError:
-        raise backup_error(status.HTTP_400_BAD_REQUEST, "password_required", "The backup is protected by a password") from None
+        raise coded_http_error(status.HTTP_400_BAD_REQUEST, "password_required", "The backup is protected by a password") from None
     except EnvelopeError as exc:
         code = status.HTTP_409_CONFLICT if exc.code == "envelope_unsupported" else status.HTTP_400_BAD_REQUEST
-        raise backup_error(code, exc.code, str(exc)) from None
+        raise coded_http_error(code, exc.code, str(exc)) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         if out_of_space(exc):
             logger.warning("A check of a backup archive could not start: not enough free space")
-            raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "no_space", "Not enough free space to check the archive") from None
+            raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "no_space", "Not enough free space to check the archive") from None
         logger.error("A check of a backup archive could not start", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "stage_failed", "The check could not start: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "stage_failed", "The check could not start: the server's log has the cause") from None
 
 
 @restore_router.get("/restore/stages", response_model=RestoreWaitingList)
@@ -374,7 +374,7 @@ def get_restore_check(stage_id: str, admin: User = Depends(require_admin)) -> Re
     try:
         return _stage_view(restore_jobs.read_check(stage_id), reader=admin.username)
     except restore_jobs.CheckNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
 
 
 @restore_router.post(
@@ -392,9 +392,9 @@ async def verify_restore_password(stage_id: str, body: RestoreVerifyPasswordRequ
     try:
         matches = await asyncio.to_thread(stage_peek.verify_admin_password, get_data_dir(), stage_id, body.username, password)
     except stage_peek.StageCopyGoneError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_stage_copy_gone", "The check has no opened copy any more") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_copy_gone", "The check has no opened copy any more") from None
     except stage_peek.StageAdminNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_admin_not_found", "The backup has no active administrator with this username") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_admin_not_found", "The backup has no active administrator with this username") from None
     return RestoreVerifyPasswordAnswer(matches=matches)
 
 
@@ -411,7 +411,7 @@ def get_restore_admin_avatar(stage_id: str, username: str, _admin: User = Depend
     except (stage_peek.StageCopyGoneError, stage_peek.StageAdminNotFoundError):
         picture = None
     if picture is None:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_avatar_not_found", "No avatar for this administrator of the backup")
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_avatar_not_found", "No avatar for this administrator of the backup")
     return FileResponse(picture, headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
@@ -425,11 +425,11 @@ def delete_restore_check(stage_id: str, _admin: User = Depends(require_admin)) -
     try:
         restore_jobs.remove_check(stage_id)
     except restore_jobs.CheckNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
     except restore_jobs.CheckPendingError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_pending", "A restore waits to apply this copy: cancel it first") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_pending", "A restore waits to apply this copy: cancel it first") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -497,21 +497,21 @@ def confirm_restore_check(stage_id: str, body: RestoreConfirmRequest | None = No
         owner_user_id = body.owner_user_id if body is not None else None
         return _status_view(restore_jobs.confirm_check(stage_id, confirmed_by=admin.username, owner_user_id=owner_user_id, data_dir=get_data_dir()))
     except restore_jobs.CheckNotFoundError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_stage_not_found", "No check has this id") from None
     except restore_jobs.CheckRunningError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_stage_running", "The check still runs") from None
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except RestoreStateError as exc:
-        raise backup_error(_CONFIRM_STATUS.get(exc.code, status.HTTP_409_CONFLICT), exc.code, str(exc)) from None
+        raise coded_http_error(_CONFIRM_STATUS.get(exc.code, status.HTTP_409_CONFLICT), exc.code, str(exc)) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         if out_of_space(exc):
             logger.warning("A restore could not be confirmed: not enough free space")
-            raise backup_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to confirm the restore") from None
+            raise coded_http_error(status.HTTP_507_INSUFFICIENT_STORAGE, "backup_no_space", "Not enough free space to confirm the restore") from None
         logger.error("A restore could not be confirmed", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_confirm_failed", "The restore could not be confirmed: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_confirm_failed", "The restore could not be confirmed: the server's log has the cause") from None
 
 
 @restore_router.get("/restore/status", response_model=RestoreStatus, responses={500: _STATE_UNREADABLE})
@@ -534,12 +534,12 @@ def cancel_pending_restore(_admin: User = Depends(require_admin)) -> Response:
     try:
         cancel_restore(data_dir=get_data_dir(), drop_copy=True)
     except RestoreNotPendingError:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_not_pending", _NOT_PENDING) from None
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_not_pending", _NOT_PENDING) from None
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except OSError as exc:
         logger.error("A pending restore could not be cancelled", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_cancel_failed", "The restore could not be cancelled: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_cancel_failed", "The restore could not be cancelled: the server's log has the cause") from None
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -559,17 +559,19 @@ def restart_for_restore(background_tasks: BackgroundTasks, response: Response, _
     try:
         state, ticket = prepare_restart(data_dir=data_dir)
     except RestoreNotPendingError:
-        raise backup_error(status.HTTP_409_CONFLICT, "restore_not_pending", _NOT_PENDING) from None
+        raise coded_http_error(status.HTTP_409_CONFLICT, "restore_not_pending", _NOT_PENDING) from None
     except RestoreStateUnreadableError as exc:
         raise _state_unreadable(exc) from None
     except BackupPathError:
         raise _folder_unusable() from None
     except OSError as exc:
         logger.error("The ticket of the restore's outcome could not be written: no restart", error=f"{type(exc).__name__}: {exc.strerror or exc}")
-        raise backup_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
+        raise coded_http_error(status.HTTP_500_INTERNAL_SERVER_ERROR, "restore_restart_failed", "The restart could not be prepared: the server's log has the cause") from None
     background_tasks.add_task(_restart)
     response.headers["Cache-Control"] = "no-store"
-    return RestoreRestartAccepted(**_status_view(state).model_dump(), outcome_ticket=ticket)
+    view = _status_view(state)
+    # CF-7b: confirmed_via leaves model_dump (exclude=True) but stays on the object, as on the status.
+    return RestoreRestartAccepted(**view.model_dump(), confirmed_via=view.confirmed_via, outcome_ticket=ticket)
 
 
 @restore_router.get("/restore/outcome", response_model=RestoreOutcome, responses={404: _OUTCOME_NOT_FOUND})
@@ -583,7 +585,7 @@ def get_restore_outcome(response: Response, x_restore_ticket: str | None = Heade
     data_dir = get_data_dir()
     found = outcome.read_outcome(x_restore_ticket, lambda: _state_for_outcome(data_dir), data_dir=data_dir)
     if found is None:
-        raise backup_error(status.HTTP_404_NOT_FOUND, "restore_outcome_not_found", "No restore outcome for this ticket")
+        raise coded_http_error(status.HTTP_404_NOT_FOUND, "restore_outcome_not_found", "No restore outcome for this ticket")
     response.headers["Cache-Control"] = "no-store"
     return found
 

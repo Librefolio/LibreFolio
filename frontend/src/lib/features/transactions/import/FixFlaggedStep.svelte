@@ -17,6 +17,7 @@
   The step auto-skips when there is nothing flagged (see `stepIsActive` in the wizard).
 -->
 <script lang="ts">
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {t} from 'svelte-i18n';
     import {AlertTriangle, Check, CheckCircle, Hand, Lightbulb, Plus, RotateCcw, Scissors, Wrench, X} from 'lucide-svelte';
     import ImportAssetPicker, {type PickedAsset} from './ImportAssetPicker.svelte';
@@ -33,7 +34,7 @@
     import {splitRowCharges, type ChargeDraft, type ChargeKind} from '$lib/features/transactions/import/splitRowCharges';
     import type {BrimEvidence} from '$lib/types';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {resolveBrimSplitSuggestions, resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
 
     interface FlaggedTodo {
         field: string;
@@ -395,18 +396,18 @@
         setSplitLines(row, lines.length > 0 ? lines : [{kind: 'fee', amount: ''}]);
     }
 
-    function rowCash(row: FlaggedRow): {amount: number; code: string} | null {
+    function rowCash(row: FlaggedRow): {amount: number; text: string; code: string} | null {
         const cash = row.tx.cash as {amount?: string | number; code?: string} | null | undefined;
         if (!cash || cash.amount === undefined) return null;
         const amount = Number(cash.amount);
         if (!Number.isFinite(amount)) return null;
-        return {amount, code: String(cash.code ?? '')};
+        return {amount, text: String(cash.amount), code: String(cash.code ?? '')};
     }
 
     function splitPreview(row: FlaggedRow) {
         const cash = rowCash(row);
         if (!cash) return null;
-        const split = splitRowCharges(String(cash.amount), cash.amount < 0 ? 'out' : 'in', splitLines(row));
+        const split = splitRowCharges(cash.text, cash.amount < 0 ? 'out' : 'in', splitLines(row));
         return split && {...split, code: cash.code, outgoing: cash.amount < 0};
     }
 
@@ -446,8 +447,7 @@
 
     /** What the plugin could learn about this row from the rest of the file. */
     function splitHints(row: FlaggedRow): string[] {
-        const hints = splitTodo(row)?.context?.split_suggestions;
-        return Array.isArray(hints) ? hints.filter((h): h is string => typeof h === 'string') : [];
+        return resolveBrimSplitSuggestions(splitTodo(row)?.context, $t);
     }
 
     function plausibleTypes(row: FlaggedRow): ReadonlyArray<TransactionTypeCode> | undefined {
@@ -622,7 +622,7 @@
                                 {#if isOpen}
                                     <div class="space-y-3 border-t px-3 py-3 {row.decision ? 'border-lf-subtle' : 'border-lf-danger-line'}">
                                         {#each row.todos as todo}
-                                            {#each todo.evidence ?? [] as ev}
+                                            {#each resolveBrimTodoEvidence(todo, $t) as ev}
                                                 <BrimEvidenceTable evidence={ev} tone={row.decision ? 'warning' : rowIsBlocking(row) ? 'blocker' : 'warning'} onGotoRow={ongotosource ? (lines) => ongotosource(row.index, lines) : undefined} />
                                             {/each}
                                         {/each}
@@ -751,7 +751,7 @@
                                                             <div class="flex items-center justify-between gap-3">
                                                                 <dt class="flex min-w-0 items-center gap-1.5 text-lf-secondary">
                                                                     <img src={getTransactionTypeIconUrl((draft.type ?? txType(row) ?? 'BUY') as TransactionTypeCode)} alt="" class="h-4 w-4 shrink-0 object-contain" />
-                                                                    {$t(`transactions.types.${draft.type ?? txType(row)}`)}
+                                                                    {transactionTypeName($t, draft.type ?? txType(row))}
                                                                 </dt>
                                                                 <dd class="font-mono text-lf-primary" data-testid="fix-step-split-main">{money(preview.main, preview.code, negative)}</dd>
                                                             </div>
@@ -759,7 +759,7 @@
                                                                 <div class="flex items-center justify-between gap-3">
                                                                     <dt class="flex min-w-0 items-center gap-1.5 text-lf-secondary">
                                                                         <img src={getTransactionTypeIconUrl(chargeTxType(charge.kind))} alt="" class="h-4 w-4 shrink-0 object-contain" />
-                                                                        {$t(`importWizard.fixStep.splitKind.${charge.kind}`)} · {$t(`transactions.types.${chargeTxType(charge.kind)}`)}
+                                                                        {$t(`importWizard.fixStep.splitKind.${charge.kind}`)} · {transactionTypeName($t, chargeTxType(charge.kind))}
                                                                     </dt>
                                                                     <dd class="font-mono text-lf-primary" data-testid="fix-step-split-charge">{money(charge.amount, preview.code, true)}</dd>
                                                                 </div>

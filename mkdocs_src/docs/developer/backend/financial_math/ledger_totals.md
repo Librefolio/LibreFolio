@@ -95,14 +95,15 @@ same as a difference.
 
 `from_json()` reads an amount only as `to_json()` writes it.
 
-- **Accepted:** an optional `-`, then at most 60 ASCII digits before the point and 60 after it, the precision of the
-  exact context.
+- **Accepted:** an optional `-`, then at most 700 ASCII digits before the point and 700 after it, the precision of
+  the exact context.
 - **Refused with `ValueError`:** everything else that `Decimal` would also take — an exponent (`"1E+9"`), a `+`,
   spaces, `_`, other scripts' digits.
 - **Why:** a manifest written by hand, or damaged, could otherwise make `_canonical()` write an exponent out in full;
   `"1E+50000000"` alone costs about 121 MB.
-- **Round trip:** it holds for every total within that bound, and every ledger the database can hold stays within it
-  (amounts `RealDecimal(18, 6)`, quantities `RealDecimal(22, 10)`).
+- **Round trip:** it holds for every total within that bound, and every ledger the database can hold stays within it:
+  an amount or a quantity is a double read back at 15 significant digits, so its digits lie between `1E+309` and
+  `1E-324`, and a sum of any number of them spans fewer than 700.
 
 ### 🤝 What the Totals Promise {: #ledger-totals-promises }
 

@@ -298,8 +298,7 @@ export's starting value is stale).
 
 ## 🤖 The Skill `designer-lab-apply` {: #skill }
 
-`.claude/skills/designer-lab-apply/SKILL.md` (mirrored in `.github/skills/design-tools/designer-lab-apply/SKILL.md`)
-tells an agent how to apply an export:
+`.claude/skills/designer-lab-apply/SKILL.md` tells an agent how to apply an export:
 
 1. verify it with `verify-export.mjs`;
 2. group the changes by layer;

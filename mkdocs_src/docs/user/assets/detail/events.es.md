@@ -20,7 +20,7 @@ Los códigos entre paréntesis son los que espera una [importación CSV](data-ed
 
 ## 📈 Eventos en el gráfico
 
-En el modo **Precios**, los eventos aparecen como marcadores en el [gráfico de precios](chart.md), cada tipo con su propia forma: un triángulo para un dividendo, un rombo para el interés, un cuadrado para un ajuste de precio, un cuadrado redondeado para el vencimiento, una flecha para un desdoblamiento. Pasa el cursor sobre un marcador para ver su fecha, tipo, importe y notas.
+En el modo **Precios**, los eventos aparecen como marcadores en el [gráfico de precios](chart.md), cada tipo con su propia forma: un triángulo para un dividendo, un rombo para el interés, un cuadrado para un ajuste de precio, un cuadrado redondeado para el vencimiento, una flecha para un desdoblamiento. Pasa el cursor sobre un marcador para ver su fecha, tipo, importe y notas. El importe indica para cuántas unidades se cotiza el precio y, si varios eventos caen el mismo día, un solo globo los lista todos.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Gráfico del activo con el cursor sobre un marcador de evento">
@@ -41,6 +41,8 @@ Una sincronización actualiza los eventos del proveedor y nunca toca los tuyos. 
 ### ✨ Nuevo evento desde una transacción {: #new-event }
 
 **+ Nuevo evento**, en el campo **Evento vinculado** de un dividendo, un interés o un ajuste, crea un evento para el activo de la transacción y lo vincula a la transacción. Nunca sobrescribe un evento: si el activo ya tiene uno de ese tipo en esa fecha, introducido a mano o por un proveedor de datos, no se guarda nada y la ventana muestra lo que hay bajo *Este evento ya existe*. Para cada evento: su tipo, fecha, importe y notas, de dónde viene y cuántas transacciones están vinculadas a él. Después elige:
+
+La ventana solo ofrece los eventos que ese tipo de transacción puede vincular: un dividendo acepta un dividendo, un interés acepta un interés o un vencimiento, un ajuste acepta una división o un ajuste de precio.
 
 - **Usar este** — vincula ese evento a la transacción y no cambia nada más.
 - **Editar este** — solo para un evento introducido a mano: la ventana pasa a ser *Editar evento de …*, rellenada con los valores de ese evento. Cambia lo que necesites y haz clic en **Guardar**: ese mismo evento se actualiza, también para las transacciones ya vinculadas a él, y esta transacción se vincula a él.

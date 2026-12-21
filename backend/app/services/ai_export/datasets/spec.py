@@ -6,15 +6,6 @@ dependency. `DatasetRegistry` validates dataset ID uniqueness, that every
 referenced component exists and is applicable to the dataset's domain, and that
 `section_order` is exactly the permutation of `required_component_ids` +
 `optional_component_ids` (no missing/extra/duplicate entries).
-
-`build_all_data_dataset` implements the declarative/computed `*.all_data` datasets
-(workstream D, point 7): it unions the components of every non-`all_data` dataset
-of the same domain, dedups by component ID and orders the result using the
-`ComponentRegistry` canonical registration order - never a bespoke monolithic
-builder, and never recursive (an `all_data` dataset cannot be one of its own
-sources). Requiredness is preserved across the union: a component required by any
-source dataset stays required; a component that is optional in every source it
-appears in stays optional.
 """
 
 from __future__ import annotations
@@ -60,10 +51,10 @@ class DatasetSpec:
     """Immutable declaration of a single AI Export dataset ("fotografia dati").
 
     - `dataset_id`/`version`: stable identity (dotted lowercase id, e.g.
-      `"portfolio.overview"`).
+      `"portfolio.overview_and_history"`).
     - `display_i18n_key`/`description_i18n_key`/`icon`: frontend presentation refs.
       The i18n keys must be dotted key identifiers resolved by the frontend
-      translation layer (e.g. `"aiExport.dataset.portfolio.overview.display"`) -
+      translation layer (e.g. `"aiExport.dataset.portfolio.overview_and_history.display"`) -
       never literal human-readable text; this is validated and enforced here.
     - `applicability_code`: a stable, programmatic code (never free text) a future
       selection/applicability layer (API/UI) can key logic off of - independent
@@ -210,6 +201,11 @@ class DatasetRegistry:
         self._specs: MappingProxyType[str, DatasetSpec] = MappingProxyType(ordered)
         self._component_registry = component_registry
 
+    @property
+    def component_registry(self) -> ComponentRegistry:
+        """The components these datasets were validated against."""
+        return self._component_registry
+
     def __contains__(self, dataset_id: str) -> bool:
         return dataset_id in self._specs
 
@@ -232,75 +228,3 @@ class DatasetRegistry:
         if not isinstance(visibility, CatalogVisibility):
             raise TypeError("visibility must be a CatalogVisibility member")
         return tuple(spec for spec in self._specs.values() if spec.visibility is visibility)
-
-
-def build_all_data_dataset(
-    *,
-    dataset_id: str,
-    version: int,
-    domain: Domain,
-    display_i18n_key: str,
-    description_i18n_key: str,
-    icon: str,
-    applicability_code: str,
-    applicable_pages: tuple[str, ...],
-    technical_requirements: tuple[str, ...],
-    period_semantics: PeriodBehavior,
-    supported_detail_levels: frozenset[DetailLevel],
-    source_specs: Sequence[DatasetSpec],
-    component_registry: ComponentRegistry,
-    visibility: CatalogVisibility = CatalogVisibility.INTERNAL,
-) -> DatasetSpec:
-    """Builds a declarative, computed `*.all_data` `DatasetSpec`.
-
-    Unions the required+optional component IDs of every dataset in `source_specs`
-    (expected to be all non-`all_data` datasets of `domain`), dedups by component
-    ID, and orders the result using `component_registry.canonical_order` so the
-    union is deterministic regardless of `source_specs` declaration order.
-
-    Requiredness is preserved, not promoted: a component required by *any* source
-    dataset stays required in the union; a component that is only ever optional
-    across every source stays optional. `section_order` covers the full union
-    (required and optional interleaved in canonical order). Never recurses: an
-    `all_data` dataset cannot include itself, nor another `*.all_data` dataset, as
-    a source.
-    """
-    if any(spec.domain != domain for spec in source_specs):
-        raise DatasetSpecError(f"{dataset_id}: all source datasets must belong to domain {domain.value!r}")
-    if any(spec.dataset_id == dataset_id for spec in source_specs):
-        raise DatasetSpecError(f"{dataset_id}: an all_data dataset cannot include itself as a source")
-    if any(spec.dataset_id.endswith(".all_data") for spec in source_specs):
-        raise DatasetSpecError(f"{dataset_id}: an all_data dataset cannot source another all_data dataset (no recursion)")
-    required_ids: set[str] = set()
-    optional_ids: set[str] = set()
-    for spec in source_specs:
-        required_ids.update(spec.required_component_ids)
-        optional_ids.update(spec.optional_component_ids)
-    # a component required by any source is required in the union; only components
-    # that are *never* required anywhere remain optional-only
-    optional_only_ids = optional_ids - required_ids
-    union_ids = required_ids | optional_only_ids
-    canonical_order = component_registry.canonical_order
-    try:
-        ordered_union = tuple(sorted(union_ids, key=canonical_order.index))
-    except ValueError as exc:
-        raise DatasetSpecError(f"{dataset_id}: a source dataset references a component absent from the canonical registry order") from exc
-    ordered_required = tuple(component_id for component_id in ordered_union if component_id in required_ids)
-    ordered_optional = tuple(component_id for component_id in ordered_union if component_id in optional_only_ids)
-    return DatasetSpec(
-        dataset_id=dataset_id,
-        version=version,
-        domain=domain,
-        display_i18n_key=display_i18n_key,
-        description_i18n_key=description_i18n_key,
-        icon=icon,
-        applicability_code=applicability_code,
-        applicable_pages=applicable_pages,
-        required_component_ids=ordered_required,
-        optional_component_ids=ordered_optional,
-        section_order=ordered_union,
-        technical_requirements=technical_requirements,
-        period_semantics=period_semantics,
-        supported_detail_levels=supported_detail_levels,
-        visibility=visibility,
-    )

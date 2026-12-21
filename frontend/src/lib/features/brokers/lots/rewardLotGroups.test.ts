@@ -2,8 +2,8 @@
  * rewardLotGroups — the pure logic of the reward lots group in the Lots table (project 79, STK-2c; P-25, Q-5).
  *
  * The contract, one block per export:
- * - `groupRewardLots`: the reward lots of one broker form a group when there are at least two; one alone stays a lot,
- *   none is no group. One group per broker, its lots in opening order (date, then lot id), whatever order they came in.
+ * - `rewardGroupRows`: the rows of each group the backend formed, under one id per broker, in the order of its `lot_ids`.
+ *   A group with a lot that is not among the rows is left out; which lots make a group is the backend's rule.
  * - `arrangeRows`: the rows in display order. A closed group shows its head only; an open one its lots right after the
  *   head. With a comparator the heads and the loose lots are sorted together and each open group's lots are sorted the
  *   same way, but stay under their head: they never interleave with the loose lots.
@@ -13,12 +13,14 @@
  *   ignored.
  * - `groupSelection`, `tableRowIdsFor`: the selection the table draws from a set of lot ids.
  *
- * Every fixture is built here: rows are plain objects with the four fields the module reads.
+ * Every fixture is built here: rows are plain objects.
  */
 import {describe, expect, it} from 'vitest';
-import {arrangeRows, groupRewardLots, groupSelection, isRewardGroupId, lotRowsOf, lotsAfterTableSelection, rewardGroupId, tableRowIdsFor, type GroupableRow} from './rewardLotGroups';
+import {arrangeRows, groupSelection, isRewardGroupId, lotRowsOf, lotsAfterTableSelection, rewardGroupId, rewardGroupRows, tableRowIdsFor, type GroupableRow} from './rewardLotGroups';
 
 interface Row extends GroupableRow {
+    openingBrokerId: number;
+    openingDate: string;
     reward: boolean;
     pnl: number;
 }
@@ -27,7 +29,6 @@ function lot(lotId: number, openingDate: string, {broker = 1, reward = true, pnl
     return {rowId: String(lotId), lotId, openingBrokerId: broker, openingDate, reward, pnl};
 }
 
-const isReward = (row: Row) => row.reward;
 const ids = (rows: readonly {rowId: string}[]) => rows.map((row) => row.rowId);
 const lotIds = (rows: readonly {lotId: number}[]) => rows.map((row) => row.lotId);
 
@@ -50,37 +51,31 @@ describe('rewardGroupId / isRewardGroupId', () => {
     });
 });
 
-describe('groupRewardLots', () => {
-    it('groups two or more reward lots of one broker; the non-reward lots stay out', () => {
-        const groups = groupRewardLots([lot(1, '2024-01-10', {reward: false}), lot(2, '2024-02-01'), lot(3, '2024-03-01'), lot(4, '2024-04-01')], isReward);
-        expect([...groups.keys()]).toEqual([rewardGroupId(1)]);
-        expect(lotIds(groups.get(rewardGroupId(1))!)).toEqual([2, 3, 4]);
-    });
+describe('rewardGroupRows', () => {
+    const rows = [lot(9, '2024-03-01'), lot(5, '2024-01-15'), lot(7, '2024-03-01'), lot(8, '2024-01-15', {broker: 2}), lot(6, '2024-02-01', {broker: 2})];
 
-    it('leaves a single reward lot alone: no group', () => {
-        const groups = groupRewardLots([lot(1, '2024-01-10', {reward: false}), lot(2, '2024-02-01')], isReward);
-        expect(groups.size).toBe(0);
-    });
-
-    it('makes no group without reward lots', () => {
-        expect(groupRewardLots([lot(1, '2024-01-10', {reward: false}), lot(2, '2024-02-01', {reward: false})], isReward).size).toBe(0);
-        expect(groupRewardLots([], isReward).size).toBe(0);
-    });
-
-    it('makes one group per broker, and none for a broker with one reward lot', () => {
-        const rows = [lot(1, '2024-01-01', {broker: 2}), lot(2, '2024-01-02', {broker: 1}), lot(3, '2024-01-03', {broker: 2}), lot(4, '2024-01-04', {broker: 1}), lot(5, '2024-01-05', {broker: 3})];
-        const groups = groupRewardLots(rows, isReward);
-        expect(new Set(groups.keys())).toEqual(new Set([rewardGroupId(1), rewardGroupId(2)]));
-        expect(lotIds(groups.get(rewardGroupId(1))!)).toEqual([2, 4]);
-        expect(lotIds(groups.get(rewardGroupId(2))!)).toEqual([1, 3]);
-    });
-
-    it('orders a group by opening date, then lot id, whatever order the lots came in', () => {
-        const rows = [lot(9, '2024-03-01'), lot(5, '2024-01-15'), lot(7, '2024-03-01'), lot(8, '2024-01-15')];
-        const groups = groupRewardLots(rows, isReward);
-        expect(lotIds(groups.get(rewardGroupId(1))!)).toEqual([5, 8, 7, 9]);
+    it('gives each group its rows in the order of lot_ids, under one id per broker', () => {
+        const groups = rewardGroupRows(rows, [
+            {opening_broker_id: 1, lot_ids: [5, 7, 9]},
+            {opening_broker_id: 2, lot_ids: [8, 6]},
+        ]);
+        expect([...groups.keys()]).toEqual([rewardGroupId(1), rewardGroupId(2)]);
+        expect(lotIds(groups.get(rewardGroupId(1))!)).toEqual([5, 7, 9]);
+        expect(lotIds(groups.get(rewardGroupId(2))!)).toEqual([8, 6]);
         // The rows handed in keep their order
-        expect(lotIds(rows)).toEqual([9, 5, 7, 8]);
+        expect(lotIds(rows)).toEqual([9, 5, 7, 8, 6]);
+    });
+
+    it('leaves out a group with a lot that is not among the rows', () => {
+        const groups = rewardGroupRows(rows, [
+            {opening_broker_id: 1, lot_ids: [5, 404]},
+            {opening_broker_id: 2, lot_ids: [8, 6]},
+        ]);
+        expect([...groups.keys()]).toEqual([rewardGroupId(2)]);
+    });
+
+    it('makes no group without one from the backend', () => {
+        expect(rewardGroupRows(rows, []).size).toBe(0);
     });
 });
 

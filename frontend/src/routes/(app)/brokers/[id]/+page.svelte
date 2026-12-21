@@ -36,6 +36,7 @@
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
 
     let {data}: {data: {brokerId: number}} = $props();
 
@@ -121,11 +122,7 @@
     function formatDate(dateStr: unknown, locale: string): string {
         const str = safeString(dateStr);
         if (!str) return '-';
-        return new Date(str).toLocaleDateString(locale, {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-        });
+        return formatAxisDate(locale, str, true);
     }
 
     function toNumber(value: number | string | (string | null)[] | null | undefined): number {
@@ -239,7 +236,7 @@
                     {#if safeString(broker.opened_at)}
                         <div class="flex justify-between">
                             <span class="text-lf-muted">{$_('brokers.openedAt')}</span>
-                            <span class="text-lf-secondary">{formatDate(broker.opened_at, $uiLocaleStore)}</span>
+                            <span class="text-lf-secondary" data-testid="broker-opened-at">{formatDate(broker.opened_at, $uiLocaleStore)}</span>
                         </div>
                     {/if}
                     <div class="flex justify-between">

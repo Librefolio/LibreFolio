@@ -1,8 +1,8 @@
 /**
  * profileChanges.ts — one change of the asset profile as the «Ultime variazioni» panel and the «Storia del dato» window
  * show it (plan 68, E6a; 87, A3): its kind, the value before, the value after, and a short note with what the two values
- * do not say («Corretto a mano», «Tornato al valore di justETF: il 2 novembre Anna l'aveva corretto a mano», «Dati del 30
- * settembre (prima, del 31 agosto)»). Until 87 the same facts were one sentence, too long for a description. The kind is
+ * do not say («Corretto a mano», «Tornato al valore di justETF: il 2 novembre Anna l'aveva corretto a mano», «Confermato
+ * da justETF», «Dati del 30 settembre (prima, del 31 agosto)»). Until 87 the same facts were one sentence, too long for a description. The kind is
  * published on the row (`data-kind`), so the tests read it instead of a translated text.
  *
  * Plain module: the caller hands in its translation and formatters.
@@ -10,14 +10,16 @@
 import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {compareDecimal} from '$lib/utils/core/exactDecimal';
+import {sameStoredValue} from './profileEditState';
 import {LINES_SHOWN, mapDiff, mapHasChart, shownPart} from './profileMapDiff';
 import type {ProfileVoice} from './profileStore';
+import {localIso} from '$lib/utils/dateOnly';
 
 /** One change of the profile, as `POST /assets/profile/query` answers it with `changes`. */
 export type ProfileChange = z.infer<typeof schemas.FAProfileChange>;
 
 /** The kinds of a change: each one with something to add is a key under `assets.profile.changes.note`. */
-export type ChangeKind = 'first' | 'firstByHand' | 'firstLegacy' | 'refilled' | 'emptied' | 'emptiedBySource' | 'byHand' | 'backFromHand' | 'newSourceDate' | 'up' | 'down' | 'changed';
+export type ChangeKind = 'first' | 'firstByHand' | 'firstLegacy' | 'refilled' | 'emptied' | 'emptiedBySource' | 'byHand' | 'backFromHand' | 'confirmed' | 'newSourceDate' | 'up' | 'down' | 'changed';
 
 const USER = 'user';
 const LEGACY = 'legacy';
@@ -39,7 +41,8 @@ export function changeKind(change: ProfileChange, voice: ProfileVoice | undefine
     // The voice was empty before: no «from» to name
     if (change.previous === null || change.previous === undefined) return change.source === USER ? 'firstByHand' : 'refilled';
     if (change.source === USER) return 'byHand';
-    if (text(change.previous_source) === USER) return 'backFromHand';
+    // A source after a hand (PF-D14): the same value confirms it (a row true since a past day), another one goes back
+    if (text(change.previous_source) === USER) return sameStoredValue(change.value, change.previous) ? 'confirmed' : 'backFromHand';
     const sourceDate = text(change.source_date);
     const previousSourceDate = text(change.previous_source_date);
     if (voice?.shape === 'map' && sourceDate && previousSourceDate && sourceDate !== previousSourceDate) return 'newSourceDate';
@@ -72,6 +75,8 @@ export interface ChangeParts {
     before: string;
     after: string;
     note: string;
+    /** «Scritto a mano il …» (PF-D13): only for a value written by hand whose day is not the one it was written on. */
+    written?: string;
 }
 
 /** The kinds whose two values say it all: no note. */
@@ -85,13 +90,17 @@ export function changeParts(change: ProfileChange, voice: ProfileVoice | undefin
     if (kind === 'backFromHand') {
         const date = text(change.previous_read_on);
         values = {date: date ? context.day(date) : '', name: text(change.previous_user_name) ?? context.translate('assets.profile.changes.who.deletedUser'), source: context.source(change.source)};
+    } else if (kind === 'confirmed') {
+        values = {source: context.source(change.source)};
     } else if (kind === 'newSourceDate') {
         values = {date: context.day(text(change.source_date) ?? ''), previousDate: context.day(text(change.previous_source_date) ?? '')};
     }
     const note = PLAIN.has(kind) ? '' : context.translate(`assets.profile.changes.note.${kind}`, values);
     const moved = voice ? movedEntries(change, voice, context) : null;
-    if (moved) return {kind, ...moved, note};
-    return {kind, before: change.has_previous ? show(change.previous) : '', after: show(change.value), note};
+    const writtenOn = change.source === USER && change.created_at ? localIso(new Date(change.created_at)) : null;
+    const written = writtenOn && writtenOn !== change.read_on ? {written: context.translate('assets.profile.changes.writtenOn', {date: context.day(writtenOn)})} : {};
+    if (moved) return {kind, ...moved, note, ...written};
+    return {kind, before: change.has_previous ? show(change.previous) : '', after: show(change.value), note, ...written};
 }
 
 /**

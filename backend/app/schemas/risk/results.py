@@ -55,14 +55,15 @@ class RiskHistoricalReplayExcludedAsset(StrictModel):
 class RiskHistoricalReplayAudit(StrictModel):
     """Serializable execution choices for one historical replay."""
 
-    proxy_count: int = Field(..., ge=0)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    proxy_count: int | None = Field(default=None, ge=0, exclude=True)
     proxy_assets: List[RiskHistoricalReplayProxyAsset] = Field(default_factory=list)
-    excluded_count: int = Field(..., ge=0)
+    excluded_count: int | None = Field(default=None, ge=0, exclude=True)
     excluded_assets: List[RiskHistoricalReplayExcludedAsset] = Field(default_factory=list)
     excluded_weight_total: FiniteFloat = Field(0, ge=0, le=1)
-    missing_history_policy: RiskScenarioMissingHistoryPolicy
+    missing_history_policy: RiskScenarioMissingHistoryPolicy | None = Field(default=None, exclude=True)
     composition_policy: RiskCompositionPolicy
-    proxy_series_usage: Literal["returns_only"] = "returns_only"
+    proxy_series_usage: Literal["returns_only"] = Field("returns_only", exclude=True)
     suggested_range: Optional[DateRangeModel] = Field(
         None,
         description="Part of the replay window in which every asset excluded by the window's edges is priced; offered only when replaying it brings them back without losing any other asset",
@@ -71,9 +72,10 @@ class RiskHistoricalReplayAudit(StrictModel):
 
     @model_validator(mode="after")
     def validate_audit(self) -> RiskHistoricalReplayAudit:
-        if self.proxy_count != len(self.proxy_assets):
+        # CF-7a-bis: both counts are absent when the answer is read back from the wire; the replay always sets them.
+        if self.proxy_count is not None and self.proxy_count != len(self.proxy_assets):
             raise ValueError("proxy_count must match proxy_assets")
-        if self.excluded_count != len(self.excluded_assets):
+        if self.excluded_count is not None and self.excluded_count != len(self.excluded_assets):
             raise ValueError("excluded_count must match excluded_assets")
         proxy_asset_ids = [item.asset_id for item in self.proxy_assets]
         if proxy_asset_ids != sorted(proxy_asset_ids) or len(proxy_asset_ids) != len(set(proxy_asset_ids)):
@@ -226,7 +228,8 @@ class RiskWarning(StrictModel):
     code: str = Field(..., min_length=1, max_length=120)
     message: str = Field(..., min_length=1)
     details: Dict[str, JsonValue] = Field(default_factory=dict)
-    degrades_result: bool = True
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    degrades_result: bool = Field(True, exclude=True)
     # The translatable form of `message`, rendered by the frontend with `message_params`, the same
     # contract as `DataQualityIssue`. `message` stays the English fallback for a warning without a
     # key, so a code added later is shown verbatim instead of as a raw key.

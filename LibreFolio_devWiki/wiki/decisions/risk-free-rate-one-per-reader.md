@@ -83,8 +83,8 @@ a 10-year bond, whose yield also pays for duration and country risk. Built 18–
 ## Links
 - [[features/F-111]], [[features/F-112]], [[features/F-113]] — the three risk surfaces that read the rate.
 - [[domains/signals]] — the rolling risk signals.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md`
-  (RN-21, «A», «A2»), `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/70_riskNext/domande-RISK.md` (Q9, Q9 bis).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`
+  (RN-21, «A», «A2»), `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/70_riskNext/domande-RISK.md` (Q9, Q9 bis).
 - Commits: `88fd1e14e`, `0286f95a5`, `45132a820`, `43391177e` (RN-21); `724d4fbc1`, `c09de3ccb` («A»); `3da5efd5d` («A2»);
   `9badf205e` (U25); `9d2b93448` (D-24).
 

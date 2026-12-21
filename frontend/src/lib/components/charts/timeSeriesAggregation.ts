@@ -6,10 +6,15 @@
  * - impl_plan_chart_resolution_04_signals_overlay.md
  *
  * All date arithmetic uses UTC ISO-day logic to avoid timezone drift.
+ *
+ * @financial-math-exception DEC-4 of release 1.5 (FS-E8), the charts' flows by bucket: `aggregateSumSeries` sums the
+ * income, costs and deposits of the days a chart groups into a week, a month or a year, at the resolution the user's
+ * zoom and the chart's width choose, so the bars follow the gesture at once. The days and their amounts are the
+ * backend's; only their grouping is the chart's.
  */
 
 import type {RenderedSignal} from '$lib/components/charts/chartSignalContract';
-import {daysBetween, utcMs} from '$lib/utils/dateOnly';
+import {daysBetween, utcMs, addUtcDays, utcDate, utcDateToIso} from '$lib/utils/dateOnly';
 
 import type {LineDataPoint} from './LineChart.svelte';
 
@@ -93,27 +98,6 @@ function utcMidnight(year: number, monthIndex: number, day: number): Date {
     return new Date(utcMs(year, monthIndex, day));
 }
 
-/** Parse ISO YYYY-MM-DD into UTC Date at midnight. */
-function parseDate(iso: string): Date {
-    const [year, month, day] = iso.split('-').map(Number);
-    return utcMidnight(year, month - 1, day);
-}
-
-/** Format UTC Date back to ISO YYYY-MM-DD. */
-function formatDate(date: Date): string {
-    const year = String(date.getUTCFullYear()).padStart(4, '0');
-    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
-    const day = String(date.getUTCDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-/** Return new UTC Date shifted by N calendar days. */
-function addDays(date: Date, days: number): Date {
-    const result = new Date(date.getTime());
-    result.setUTCDate(result.getUTCDate() + days);
-    return result;
-}
-
 /** Group sorted points by logical bucket while preserving input order. */
 function groupPointsByBucket(points: LineDataPoint[], resolution: ChartResolution): BucketGroup[] {
     if (points.length === 0) return [];
@@ -158,23 +142,23 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
         return {bucketStart: date, bucketEnd: date};
     }
 
-    const parsed = parseDate(date);
+    const parsed = utcDate(date);
 
     if (resolution === 'weekly') {
         const utcDay = parsed.getUTCDay();
         const isoDay = utcDay === 0 ? 7 : utcDay;
-        const weekStart = addDays(parsed, 1 - isoDay);
-        const weekEnd = addDays(weekStart, 6);
+        const weekStart = addUtcDays(parsed, 1 - isoDay);
+        const weekEnd = addUtcDays(weekStart, 6);
         return {
-            bucketStart: formatDate(weekStart),
-            bucketEnd: formatDate(weekEnd),
+            bucketStart: utcDateToIso(weekStart),
+            bucketEnd: utcDateToIso(weekEnd),
         };
     }
 
     const year = parsed.getUTCFullYear();
 
     if (resolution === 'yearly') {
-        return {bucketStart: formatDate(utcMidnight(year, 0, 1)), bucketEnd: formatDate(utcMidnight(year, 11, 31))};
+        return {bucketStart: utcDateToIso(utcMidnight(year, 0, 1)), bucketEnd: utcDateToIso(utcMidnight(year, 11, 31))};
     }
 
     const month = parsed.getUTCMonth();
@@ -182,9 +166,20 @@ export function mapDateToBucket(date: string, resolution: ChartResolution): {buc
     const monthEnd = utcMidnight(year, month + 1, 0);
 
     return {
-        bucketStart: formatDate(monthStart),
-        bucketEnd: formatDate(monthEnd),
+        bucketStart: utcDateToIso(monthStart),
+        bucketEnd: utcDateToIso(monthEnd),
     };
+}
+
+/** How many buckets of `resolution` the days fall into. */
+export function countBucketsAt(dates: ReadonlyArray<string>, resolution: ChartResolution): number {
+    return new Set(dates.map((date) => mapDateToBucket(date, resolution).bucketEnd)).size;
+}
+
+/** The daily, weekly and monthly buckets of the days, those inside `range` when one is given: what a chart picks its resolution from. */
+export function countDateBuckets(dates: ReadonlyArray<string>, range?: {startDate: string; endDate: string} | null): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
+    const shown = range ? dates.filter((date) => date >= range.startDate && date <= range.endDate) : dates;
+    return {dailyCount: shown.length, weeklyCount: countBucketsAt(shown, 'weekly'), monthlyCount: countBucketsAt(shown, 'monthly')};
 }
 
 /**
@@ -220,17 +215,21 @@ export function aggregateSumSeries(points: LineDataPoint[], resolution: ChartRes
     if (points.length === 0) return [];
 
     return groupPointsByBucket(points, resolution).map((group) => {
-        // A missing point exists but has no value: it adds nothing to the sum, and the bucket is a gap only when
-        // nothing in it has a value — a missing last day must not hide the flows of the days before it (I-01).
+        // A missing point exists but has no value: it adds nothing to the sum — a missing last day must not hide the
+        // flows of the days before it (I-01). A bucket with no flow at all is 0, not a gap: what is not there was not
+        // received (DEC-6).
         const present = group.points.filter((point) => !point.missing);
         const sum = present.reduce((total, point) => total + point.value, 0);
         const {missing: _lastMissing, ...lastPoint} = group.points[group.points.length - 1];
-        return withBucketMeta(present.length === 0 ? {...lastPoint, value: 0, missing: true} : {...lastPoint, value: sum}, {
-            bucketStart: group.bucketStart,
-            bucketEnd: group.bucketEnd,
-            resolution,
-            sourcePointCount: present.length,
-        });
+        return withBucketMeta(
+            {...lastPoint, value: sum},
+            {
+                bucketStart: group.bucketStart,
+                bucketEnd: group.bucketEnd,
+                resolution,
+                sourcePointCount: present.length,
+            },
+        );
     });
 }
 

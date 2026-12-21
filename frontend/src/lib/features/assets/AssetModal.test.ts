@@ -125,7 +125,7 @@ beforeEach(async () => {
     // Default: no other assets → duplicate-name check finds nothing.
     catalogueFn().mockResolvedValue([]);
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);
-    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [], language: 'en'});
+    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: []});
     // A fake fetch for the embedded AssetSearchAutocomplete (never streamed here).
     vi.stubGlobal(
         'fetch',
@@ -589,7 +589,7 @@ describe('AssetModal — opt-in creation success links', () => {
             warnings: [],
         });
         vi.mocked(zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete).mockResolvedValueOnce({
-            results: [{asset_id: id, success: true, deleted_count: 0}],
+            results: [{asset_id: id, success: true}],
             success_count: 1,
         });
         render(AssetModal, {
@@ -783,6 +783,62 @@ describe('AssetModal — opt-in creation success links', () => {
             expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledWith([{asset_id: id, date_range: {start: 'resume', end: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)}}]);
             await waitFor(() => expect(onsynced).toHaveBeenCalledWith(id, result));
             expect(onsynced).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    // =====================================================================
+    // FE-B1: «today» is a day of the user's calendar. At 00:30 of New Year's Day in Rome UTC still says 31 December, and
+    // a sync asked up to that day leaves the day the user is living in out.
+    // =====================================================================
+    describe('the price sync after a save ends on the user’s today', () => {
+        beforeEach(() => {
+            vi.stubEnv('TZ', 'Europe/Rome');
+            vi.useFakeTimers({toFake: ['Date']});
+            vi.setSystemTime(new Date('2026-12-31T23:30:00Z'));
+            vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue(providerFixture);
+            vi.mocked(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).mockResolvedValue({results: [], success_count: 0});
+            // Precondition: the two calendars disagree, or the case proves nothing.
+            expect([new Date().getDate(), new Date().toISOString().slice(0, 10)]).toEqual([1, '2026-12-31']);
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+            vi.unstubAllEnvs();
+        });
+
+        const askedUpToToday = (assetId: number) => expect(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledWith([{asset_id: assetId, date_range: {start: 'resume', end: '2027-01-01'}}]);
+
+        it('after a creation', async () => {
+            const id = 4206;
+            vi.mocked(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).mockResolvedValueOnce({results: [{asset_id: id, success: true, message: '[[assigned-response]]'}], success_count: 1});
+            const {oncreated} = await mountCreation(id, 'Owned new-year asset');
+            await chooseProviderWithoutProbing();
+
+            await saveWithUntestedProvider();
+
+            await expectCreationClosed(oncreated, [id, {syncing: true, enrichersSaved: false}]);
+            askedUpToToday(id);
+        });
+
+        it('after an edit that changes the provider’s identifier', async () => {
+            vi.mocked(zodiosApi.patch_assets_bulk_api_v1_assets_patch).mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1, committed: true, issues: [], warnings: []} as never);
+            vi.mocked(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).mockResolvedValue({results: [{asset_id: 7, success: true, message: '[[assigned-response]]'}], success_count: 1});
+            const onupdated = vi.fn();
+            render(AssetModal, {
+                open: true,
+                editMode: true,
+                editData: {id: 7, display_name: 'Owned edited asset', currency: 'USD', asset_type: 'STOCK', quote_base_quantity: 1, active: true, provider_code: PROVIDER_CODE, provider_identifier: PROVIDER_IDENTIFIER, provider_identifier_type: 'TICKER'},
+                onupdated,
+            });
+            await waitForForm();
+            await fill('provider-identifier', 'OWNED-CHANGED');
+            await waitFor(() => expect(saveBtn()).toBeEnabled());
+
+            await fireEvent.click(saveBtn());
+            await fireEvent.click(await screen.findByTestId('confirm-modal-confirm'));
+
+            await waitFor(() => expect(onupdated).toHaveBeenCalled());
+            askedUpToToday(7);
         });
     });
 });

@@ -19,8 +19,8 @@ What stays in place while a table scrolls, the phone layout, and the resize drag
 
 ### 📱 At 768 px and below
 
-The `@media (max-width: 768px)` block of `DataTable.svelte` lets the selection and actions columns scroll with the
-table, header, body and footer cells alike.
+The `@media (max-width: 768px)` blocks of `DataTable.svelte` (header and footer cells) and `DataTableRow.svelte` (body
+cells) let the selection and actions columns scroll with the table, header, body and footer cells alike.
 
 - The body and footer cells become `position: static`.
 - The header cells drop only their horizontal pin (`left: auto; right: auto`) and keep `position: sticky` — and, with
@@ -65,7 +65,7 @@ also guards the header row's stickiness inside a scroll area it bounds to the he
 A data column's header cell ends in a resize handle: `span.resize-handle` in `DataTableColumnHeader.svelte`, the cell's
 last 6 px, with `cursor: col-resize`, transparent until the cell is hovered. It is there when `enableColumnResize` is on
 and the column is not `resizable: false`; the selection and actions columns have none. The drag runs in
-`DataTable.svelte`.
+`columnResize.svelte.ts`.
 
 ```mermaid
 flowchart LR

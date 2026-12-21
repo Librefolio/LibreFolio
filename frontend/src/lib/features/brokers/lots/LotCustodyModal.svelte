@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_} from '$lib/i18n';
     import {assetStoreVersion, getAssetInfo} from '$lib/stores/reference/assetStore';
     import {schemas} from '$lib/api';
@@ -7,10 +8,11 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-    import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
-    import {formatExactDecimal, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+    import {floatDecimalText, formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {maskableQuantity} from '$lib/utils/privacy/maskable';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {safeDecimal} from '$lib/types';
     import {ArrowRightLeft, Info, Minus, Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -18,9 +20,12 @@
     import type {z} from 'zod';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {closureValueLabelKey, compareHistoryEvents, eventMarkerKind, getBroker as sharedGetBroker, groupCustodySlices, historyKey, unwrapScalar, type EventMarkerKind} from './lotCustodyModalHelpers';
-    import {eventLabelKind, isUnknownOrNonZero} from './lotChartShared';
-    import {formatLotQuantity} from './unifiedLotsTableHelpers';
+    import {eventLabelKind, isUnknownOrNonZero, resolveBrokerName} from './lotChartShared';
+    import {formatLotQuantity, lotQuantityText} from './unifiedLotsTableHelpers';
+    import {scaleUnitPrice} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
     type LotTimelineEventSchema = z.infer<typeof schemas.LotTimelineEventSchema>;
@@ -34,7 +39,8 @@
     type EventDetailItem = {
         label: string;
         value: string;
-        tone?: 'positive' | 'negative';
+        /** The figure whose sign colours the value; a row without one reads as plain text. */
+        signed?: number;
     };
 
     interface Props {
@@ -43,22 +49,23 @@
         history: ReadonlyArray<LotTimelineEventSchema>;
         brokers: ReadonlyArray<BrokerLike>;
         currency: string;
+        /** Asset quote_base_quantity (e.g. 100 for bonds priced per 100 nominal): unit prices arrive per single
+         * unit and are written per this many, as the price chart's axis reads them. */
+        quoteBaseQuantity?: number;
         onClose: () => void;
         onGotoTransaction?: (transactionId: number) => void;
         /** The matching method on screen (project 69): it names the realized P&L. */
         matchingMethod?: string;
     }
 
-    let {open, lot, history = [], brokers = [], currency, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
+    let {open, lot, history = [], brokers = [], currency, quoteBaseQuantity = 1, onClose, onGotoTransaction, matchingMethod = 'FIFO'}: Props = $props();
 
     let selectedHistoryKey = $state<string | null>(null);
 
     const getBroker = (brokerId: number | (number | null)[] | null | undefined): BrokerLike | null => sharedGetBroker(brokerId, brokers);
 
     function getBrokerName(brokerId: number | (number | null)[] | null | undefined): string {
-        const scalarBrokerId = unwrapScalar<number | null>(brokerId) ?? null;
-        if (scalarBrokerId == null) return $_('brokers.lots.inTransit');
-        return getBroker(scalarBrokerId)?.name ?? `#${scalarBrokerId}`;
+        return resolveBrokerName(unwrapScalar<number | null>(brokerId) ?? null, brokers, {missing: $_('brokers.lots.states.IN_TRANSIT')});
     }
 
     /** Local name for this chart's numeric unwrap. Delegates to the shared
@@ -67,44 +74,49 @@
      *  is already a number. */
     const parseNumber = (value: unknown): number | null => safeDecimal(value);
 
-    function formatDate(value: string, kind: 'long' | 'short' = 'long'): string {
-        const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-        const date = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date(value);
-        if (Number.isNaN(date.getTime())) return value;
-        return date.toLocaleDateString(uiLocale(), kind === 'short' ? {day: '2-digit', month: '2-digit'} : {year: 'numeric', month: 'long', day: 'numeric'});
+    /** The decimal text of a value of the lot: a backend string as it is, a number through `floatDecimalText` (DF-8h). */
+    function decimalText(value: unknown): string | null {
+        const scalar = Array.isArray(value) ? (value[0] ?? null) : value;
+        return typeof scalar === 'string' || typeof scalar === 'number' ? lotQuantityText(scalar) : null;
     }
 
-    /** A lot quantity; masked under privacy (D5′), with the sign and the unit left outside. */
+    /** A lot quantity; masked under privacy (D5′), with the sign and the unit left outside. A modal is a detail: every
+     *  digit (DF-8h-4), never `1e-7`. */
     function formatQuantity(value: string | number | null | undefined, opts: {signed?: boolean} = {}): string {
-        const parsed = parseNumber(value);
-        if (parsed == null) return '—';
-        const abs = Math.abs(parsed);
-        const sign = opts.signed ? (parsed > 0 ? '+' : parsed < 0 ? '-' : '') : '';
-        // C-97c: the lots' shared formatter, up to 10 decimals and never `1e-7` (formatExactDecimal wrote a number through String())
-        return `${sign}${maskableQuantity(formatLotQuantity(abs))}${assetUnitLabel ? ` ${assetUnitLabel}` : ''}`;
+        const text = decimalText(value);
+        if (text == null) return '—';
+        const negative = text.startsWith('-');
+        const magnitude = negative ? text.slice(1) : text;
+        const sign = opts.signed ? (negative ? '-' : /[1-9]/.test(magnitude) ? '+' : '') : '';
+        return `${sign}${maskableQuantity(formatLotQuantity(magnitude, 'detail'))}${assetUnitLabel ? ` ${assetUnitLabel}` : ''}`;
     }
 
+    /** An amount of the lot, every digit (DF-8h-5: a modal is a detail); masked under privacy. */
     function formatPrice(value: string | number | null | undefined): string {
-        const parsed = parseNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency);
+        const text = decimalText(value);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency);
     }
 
     /**
      * A price per unit — opening, closing. Public: a price is not patrimony and a purchase
      * price is admissible (product owner, 2026-09-22), and with the quantity masked (D5′)
-     * price × quantity rebuilds nothing. Totals keep `formatPrice`, which masks.
+     * price × quantity rebuilds nothing. Totals keep `formatPrice`, which masks. Every digit (DF-8h-3).
      */
     function formatUnitPrice(value: unknown): string {
-        const parsed = parseNumber(value);
-        if (parsed == null) return '—';
-        // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-        const {min, max} = priceFractionDigits(parsed);
-        return formatCurrencyAmountPlain(parsed, currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+        // Per single unit as the API sends it, written on the asset's quote scale (a bond quoted per 100: 98.70, not 0.987).
+        const scaled = scaleUnitPrice(parseNumber(value), quoteBaseScale(quoteBaseQuantity));
+        const text = scaled == null ? null : floatDecimalText(scaled);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {sensitivity: 'public'});
     }
 
     function formatSignedCurrency(value: string | number | null | undefined): string {
-        const parsed = parseNumber(value);
-        return parsed == null ? '—' : formatCurrencyAmountPlain(parsed, currency, {showSign: parsed !== 0});
+        const text = decimalText(value);
+        return text == null ? '—' : formatExactCurrencyAmountPlain(text, currency, {showSign: true});
+    }
+
+    /** A split's ratio, every digit (DF-8h-4: no cut at the eighth decimal). */
+    function ratioText(ratio: string): string {
+        return formatExactDecimal(ratio, {minFrac: 0, maxFrac: NO_DECIMAL_CAP});
     }
 
     /** These come from the API as fractions, hence scale 100. */
@@ -112,15 +124,11 @@
 
     function signedToneClass(value: number | null): string {
         if (value == null) return 'text-lf-primary';
-        if (value > 0) return SIGN_TEXT.portfolio.gain;
-        if (value < 0) return SIGN_TEXT.portfolio.loss;
-        return SIGN_TEXT.portfolio.zero;
+        return signTone(value, 'portfolio');
     }
 
-    function eventDetailToneClass(tone?: EventDetailItem['tone']): string {
-        if (tone === 'positive') return SIGN_TEXT.portfolio.gain;
-        if (tone === 'negative') return SIGN_TEXT.portfolio.loss;
-        return 'text-lf-primary';
+    function eventDetailToneClass(signed: number | undefined): string {
+        return signed === undefined ? 'text-lf-primary' : signTone(signed, 'portfolio');
     }
 
     /* colour: closest role, to review: open/transfer/close markers on success/info/warning tints; "other" stays categorical violet until the categorical roles exist */
@@ -133,34 +141,31 @@
 
     function stateLabel(state: string): string {
         const key = `brokers.lots.modal.state.${state.toLowerCase()}`;
-        const translated = $_(key);
-        return translated === key ? state.replaceAll('_', ' ') : translated;
+        return translateOr($_, key, state.replaceAll('_', ' '));
     }
 
     function directionLabel(direction: 'LONG' | 'SHORT' | null | undefined): string {
         if (direction == null) return '—';
         const key = `brokers.lots.modal.direction.${direction.toLowerCase()}`;
-        const translated = $_(key);
-        return translated === key ? direction : translated;
+        return translateOr($_, key, direction);
     }
 
     /** The label of an event's kind; a transfer leg read at the scope's edge gets its transfer label (J-48). */
     function eventKindLabel(kind: LotTimelineEventSchema['kind'] | 'TRANSFER_IN' | 'TRANSFER_OUT'): string {
         const key = `brokers.lots.modal.event.${kind}`;
-        const translated = $_(key);
-        return translated === key ? kind.replaceAll('_', ' ') : translated;
+        return translateOr($_, key, kind.replaceAll('_', ' '));
     }
 
     function eventQuantityText(event: LotTimelineEventSchema): string {
         if (event.kind === 'BUY' || event.kind === 'ADJUSTMENT_IN') return formatQuantity(event.quantity, {signed: true});
         if (event.kind === 'SELL' || event.kind === 'ADJUSTMENT_OUT') {
-            const parsed = parseNumber(event.quantity);
-            return formatQuantity(parsed == null ? null : -Math.abs(parsed), {signed: true});
+            const text = decimalText(event.quantity);
+            return formatQuantity(text == null ? null : `-${text.replace(/^-/, '')}`, {signed: true});
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
             if (ratio == null) return '×';
-            return `×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}`;
+            return `×${ratioText(ratio)}`;
         }
         return formatQuantity(event.quantity);
     }
@@ -168,15 +173,15 @@
     function eventDescription(event: LotTimelineEventSchema): string {
         if (event.kind === 'TRANSFER_DEPART') {
             const fromName = getBrokerName(event.source_broker_id ?? event.broker_id);
-            return `${fromName} → ${$_('brokers.lots.inTransit')}`;
+            return `${fromName} → ${$_('brokers.lots.states.IN_TRANSIT')}`;
         }
         if (event.kind === 'TRANSFER_ARRIVE') {
             const toName = getBrokerName(event.destination_broker_id ?? event.broker_id);
-            return `${$_('brokers.lots.inTransit')} → ${toName}`;
+            return `${$_('brokers.lots.states.IN_TRANSIT')} → ${toName}`;
         }
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
-            return ratio != null ? `${eventKindLabel(event.kind)} ×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}` : eventKindLabel(event.kind);
+            return ratio != null ? `${eventKindLabel(event.kind)} ×${ratioText(ratio)}` : eventKindLabel(event.kind);
         }
         const brokerName = getBrokerName(event.broker_id ?? lot?.opening_broker_id);
         const label = eventKindLabel(eventLabelKind(event));
@@ -198,29 +203,29 @@
                 items.push({label: $_('brokers.lots.modal.historyDetail.closePrice'), value: formatUnitPrice(closePrice)});
             }
             if (proceeds != null) {
-                items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), tone: proceeds >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_(closureValueLabelKey(event.kind)), value: formatSignedCurrency(proceeds), signed: proceeds});
             }
             if (realizedPnl != null) {
-                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), tone: realizedPnl >= 0 ? 'positive' : 'negative'});
+                items.push({label: $_('brokers.lots.chartMarkers.realizedPnl'), value: formatSignedCurrency(realizedPnl), signed: realizedPnl});
             }
             return items;
         }
 
         if (event.kind === 'SPLIT') {
             const ratio = unwrapScalar<string | null>(event.ratio) ?? null;
-            return ratio == null ? [] : [{label: $_('brokers.lots.modal.historyDetail.splitRatio'), value: `×${formatExactDecimal(ratio, {minFrac: 0, maxFrac: 8})}`}];
+            return ratio == null ? [] : [{label: $_('brokers.lots.modal.historyDetail.splitRatio'), value: `×${ratioText(ratio)}`}];
         }
 
         if (event.kind === 'TRANSFER_DEPART') {
             return [
                 {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: getBrokerName(event.source_broker_id ?? event.broker_id)},
-                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: $_('brokers.lots.states.IN_TRANSIT')},
             ];
         }
 
         if (event.kind === 'TRANSFER_ARRIVE') {
             return [
-                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.inTransit')},
+                {label: $_('brokers.lots.modal.historyDetail.sourceBroker'), value: $_('brokers.lots.states.IN_TRANSIT')},
                 {label: $_('brokers.lots.modal.historyDetail.destinationBroker'), value: getBrokerName(event.destination_broker_id ?? event.broker_id)},
             ];
         }
@@ -293,7 +298,7 @@
             <AssetIcon iconUrl={assetInfo?.icon_url ?? null} assetType={assetInfo?.asset_type ?? null} altText={assetName} size="md" />
             <div class="min-w-0 flex-1">
                 <h2 class="truncate text-lg font-semibold text-lf-primary" data-testid="lot-custody-modal-title">
-                    {$_('brokers.lots.modal.title', {values: {asset: assetName, date: formatDate(lot.opening_date)}})}
+                    {$_('brokers.lots.modal.title', {values: {asset: assetName, date: formatAxisDate(uiLocale(), lot.opening_date, true)}})}
                 </h2>
                 <p class="mt-0.5 text-sm text-lf-muted" data-testid="lot-custody-modal-lot-id">
                     #{lot.lot_id}
@@ -322,7 +327,7 @@
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.modal.openingPrice')}</dt>
-                        <dd class="mt-1 text-sm font-medium text-lf-primary">{formatUnitPrice(lot.opening_unit_price)}</dd>
+                        <dd class="mt-1 text-sm font-medium text-lf-primary" data-testid="lot-custody-modal-opening-price">{formatUnitPrice(lot.opening_unit_price)}</dd>
                     </div>
                     <div class="rounded-xl bg-lf-panel px-4 py-3">
                         <dt class="text-xs font-medium uppercase tracking-wide text-lf-muted">{$_('brokers.lots.openingValue')}</dt>
@@ -455,7 +460,7 @@
                                             <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                                 <ArrowRightLeft size={16} class="text-lf-info" />
                                                 <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                                <span>{$_('brokers.lots.inTransit')}</span>
+                                                <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                             </div>
                                         {/if}
                                     </div>
@@ -478,7 +483,7 @@
                                         <div class="inline-flex items-center gap-2 text-sm font-medium text-lf-secondary">
                                             <ArrowRightLeft size={16} class="text-lf-info" />
                                             <!-- colour: closest role, to review: in-transit blue icon on info; same blue as the transfer marker -->
-                                            <span>{$_('brokers.lots.inTransit')}</span>
+                                            <span>{$_('brokers.lots.states.IN_TRANSIT')}</span>
                                         </div>
                                     {/if}
                                 </div>
@@ -516,7 +521,7 @@
                                 data-testid={`lot-custody-modal-history-row-${index}`}
                             >
                                 <div class="flex w-14 shrink-0 items-center pt-0.5 text-xs font-semibold tabular-nums text-lf-muted">
-                                    {formatDate(event.date, 'short')}
+                                    {formatAxisDate(uiLocale(), event.date)}
                                 </div>
 
                                 <div class="flex min-w-0 flex-1 items-start gap-3">
@@ -543,7 +548,7 @@
                                                 {#each detailItems as item}
                                                     <span class="inline-flex items-center gap-1 rounded-full bg-lf-panel px-2 py-1 text-[11px]">
                                                         <span class="uppercase tracking-wide text-lf-muted">{item.label}</span>
-                                                        <span class={`font-semibold tabular-nums ${eventDetailToneClass(item.tone)}`}>{item.value}</span>
+                                                        <span class={`font-semibold tabular-nums ${eventDetailToneClass(item.signed)}`}>{item.value}</span>
                                                     </span>
                                                 {/each}
                                             </div>

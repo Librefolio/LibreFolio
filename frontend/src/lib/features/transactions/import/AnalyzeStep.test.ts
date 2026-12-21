@@ -27,7 +27,7 @@
  * Registered in `scripts/test_runner/_frontend_transaction.py`, in the Vitest list of `front_tx_unit` (action
  * `front-transaction tx-unit`).
  *
- * Plan: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`,
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/04_importTransactions/plan-phase01ImportTransactions.prompt.md`,
  * section «B-51».
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
@@ -68,7 +68,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 beforeAll(async () => {
     await setupI18n();

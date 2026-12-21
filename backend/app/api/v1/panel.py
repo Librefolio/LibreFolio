@@ -5,7 +5,7 @@ whether its customer has activated it: the state of the initial administrator's 
 ``bootstrap_admin_service.admin_setup_status``) and, while a link works, until when; and, since H-62, the instance's
 ``mode`` and its ``restore`` (state, reason, waiting, the backup's date and the stage; ``owner_assignment`` as the reason of a committed restore whose owner has no account yet, CL-6; ``unreadable`` with its reason
 when the state of the restore cannot be read, D7), and ``users_used`` / ``users_limit`` (H5-1, the cloud's request C5:
-how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
+how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it). Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
 unset, it answers 404. It answers on a blocked instance (``api/v1/instance_block.py``).
 """
 
@@ -26,11 +26,12 @@ from backend.app.services.accounts import instance_owner, user_limit_service
 from backend.app.services.accounts.bootstrap_admin_service import AdminSetupState, admin_setup_status
 from backend.app.services.accounts.registration_service import user_usage
 from backend.app.services.email.messages import supported_email_language
+from backend.app.services.platform import data_mark
 from backend.app.services.platform.hosting_panel import metrics
 from backend.app.services.platform.hosting_panel.access import PanelCaller, PanelScope, panel_access
 from backend.app.services.platform.instance_backup import apply as restore_apply
 from backend.app.services.platform.instance_key_check import instance_key_state
-from backend.app.utils.datetime_utils import ensure_utc, utcnow
+from backend.app.utils.datetime_utils import utcnow
 
 panel_router = APIRouter()
 
@@ -52,9 +53,9 @@ async def get_panel_status(
     """The state of the initial administrator's setup: none, pending (with the link's expiry), done or expired; the
     instance's mode, and its restore (H-62): its state and why it waits, without who confirmed it; and how many places
     its users take, with the limit (H5-1): two counts, never a name or an address; and where the change of the owner's address
-    stands (A5-1b, H5-4): pending its confirmation, blocked, or none."""
+    stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14)."""
     status = await admin_setup_status(session, now=utcnow())
-    expires_at = ensure_utc(status.setup_expires_at) if status.state.value == AdminSetupState.PENDING.value else None
+    expires_at = status.setup_expires_at if status.state.value == AdminSetupState.PENDING.value else None
     usage = await user_usage(session)
     return PanelStatusResponse(
         admin_setup=status.state.value,
@@ -69,6 +70,7 @@ async def get_panel_status(
         instance_key=await instance_key_state(session),
         users_over_limit=await user_limit_service.over_limit_state(session) is not None,
         owner_language=await _owner_language(session),
+        data_changed_at=await asyncio.to_thread(data_mark.read_mark),
     )
 
 

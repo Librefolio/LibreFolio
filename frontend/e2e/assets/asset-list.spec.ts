@@ -356,6 +356,35 @@ test.describe('Asset List Page', () => {
     });
 
     // ========================================================================
+    // Test 8b: the filters are still set after the ← of the detail page (K-19).
+    //
+    // They live in the address, which is what the app's ← returns to; a reload
+    // of that address brings them back too.
+    // ========================================================================
+    test('keeps the filters when the detail page’s ← returns to the list, and on reload', async ({page}) => {
+        await goToAssetsPage(page);
+        const searchInput = page.getByTestId('assets-search-input');
+        const inactiveToggle = page.getByTestId('assets-inactive-toggle');
+        await searchInput.fill('Apple');
+        await inactiveToggle.click();
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+
+        const appleCard = page.locator('[data-testid^="asset-card-"]').filter({hasText: /Apple/i}).first();
+        await expect(appleCard).toBeVisible({timeout: 10_000});
+        await appleCard.click();
+        await expect(page.getByTestId('asset-detail-page')).toBeVisible({timeout: 10_000});
+        await page.getByTestId('asset-detail-back-btn').click();
+
+        await expect(page.getByTestId('assets-page')).toBeVisible({timeout: 10_000});
+        await expect(searchInput).toHaveValue('Apple');
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+
+        await page.reload();
+        await expect(searchInput).toHaveValue('Apple', {timeout: 10_000});
+        await expect(inactiveToggle).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // ========================================================================
     // Test 9: Date range picker visible
     // ========================================================================
     test('date range picker is visible', async ({page}) => {
@@ -1690,10 +1719,10 @@ test.describe('Assets list — which period changes the list keeps, and when it 
 type AssetRangeChangesQuery = AssetPeriodChangesQuery & {range_start?: string | null};
 
 /** An asset's Δ over the range as a stub answers it (`FARangeChange`): decimal strings, null where the backend has none. */
-type AssetRangeChange = {change_abs: string | null; change_ratio: string | null};
+type AssetRangeChange = {change_abs: string | null; change_ratio: string | null; reference_date?: string | null};
 
 /** +42.42 % over the range, +12.34 in the asset's currency: an asset of the test's own has no price, so no browser could compute them. */
-const STUBBED_RANGE_CHANGE: AssetRangeChange = {change_abs: '12.34', change_ratio: '0.4242'};
+const STUBBED_RANGE_CHANGE: AssetRangeChange = {change_abs: '12.34', change_ratio: '0.4242', reference_date: '2026-01-05'};
 
 /** A Δ over the range the backend could not compute: every field null. */
 const NO_RANGE_CHANGE: AssetRangeChange = {change_abs: null, change_ratio: null};
@@ -1822,6 +1851,7 @@ test.describe('Assets list — each card shows the backend’s Δ over the range
             const delta = card.getByTestId('asset-range-delta');
             await expect(delta, 'the card shows the answer’s change_ratio 0.4242 as a percentage').toHaveText(arrowedPercent('+42.42'), {timeout: 10_000});
             await expect(delta).toHaveAttribute('data-mode', 'percentage');
+            await expect(delta, 'the card keeps the day the answer measures from (CF-2)').toHaveAttribute('data-reference-date', '2026-01-05');
 
             // The card's own button (Y-40: percent → rolling return → absolute): the same answer, its change_abs in the asset's currency.
             await card.getByTestId('asset-card-view-toggle').click();

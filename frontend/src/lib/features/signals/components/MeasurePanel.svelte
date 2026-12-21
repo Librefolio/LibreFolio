@@ -26,9 +26,11 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type {ColumnDef, HtmlCell} from '$lib/components/table/types';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText, formatPrice} from '$lib/utils/core/formatFixed';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {MediaQuery} from 'svelte/reactivity';
+    import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Props
@@ -90,16 +92,8 @@
     let lastAddPointTime = 0;
 
     // Responsive breakpoint for tablet layout (<640px)
-    let isNarrow = $state(false);
-    $effect(() => {
-        const mql = window.matchMedia('(max-width: 639px)');
-        isNarrow = mql.matches;
-        const handler = (e: MediaQueryListEvent) => {
-            isNarrow = e.matches;
-        };
-        mql.addEventListener('change', handler);
-        return () => mql.removeEventListener('change', handler);
-    });
+    const narrowQuery = new MediaQuery('(max-width: 639px)');
+    let isNarrow = $derived(narrowQuery.current);
 
     // =========================================================================
     // Measure mode
@@ -321,8 +315,14 @@
         return measurementUnit === 'percentage-points' ? formatPercent(v, {suffix: ' pp'}) : formatPrice(v, {minDecimals: 4, signed: true});
     }
 
-    function fmtPct(v: number): string {
-        return formatPercent(v);
+    /**
+     * DF-8h-3: a number of the summary table — compact (2 decimals, or the first 2 significant digits under 1), its whole
+     * value to copy; a percentage point keeps its own form. The pending banner, no table, keeps `fmtValue`.
+     */
+    function cellValueHtml(v: number, signed = false): string {
+        if (measurementUnit === 'percentage-points') return escapeHtml(signed ? fmtDelta(v) : fmtValue(v));
+        const text = floatDecimalText(v);
+        return text === null ? '—' : formatCompactNumberHtml(text, {showSign: signed});
     }
 
     function compactDelta(result: MeasurementResult): {
@@ -330,7 +330,7 @@
         label: string;
     } {
         if (measurementUnit === 'percentage-points') return {value: result.deltaAbs, label: fmtDelta(result.deltaAbs)};
-        return {value: result.deltaPct, label: result.deltaPct !== null ? fmtPct(result.deltaPct) : '—'};
+        return {value: result.deltaPct, label: result.deltaPct !== null ? formatPercent(result.deltaPct) : '—'};
     }
 
     function toggleExpand(id: string) {
@@ -359,7 +359,7 @@
     /** Gain/loss colour of a signed figure; neutral for «—», since `null >= 0` is true in JS. */
     function colorClass(v: number | null): string {
         if (v === null) return 'text-lf-muted';
-        return v >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+        return signTone(v, 'market');
     }
 
     function wrapGhost(html: string, isGhost?: boolean): HtmlCell {
@@ -385,7 +385,7 @@
             id: 'valueStart',
             header: () => $t('common.start'),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${fmtValue(r.valueStart)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${cellValueHtml(r.valueStart)}</span>`, r.isGhost),
             getValue: (r) => r.valueStart,
             sortable: true,
             filterable: true,
@@ -395,7 +395,7 @@
             id: 'valueEnd',
             header: () => $t('common.end'),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${fmtValue(r.valueEnd)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono text-right text-lf-secondary">${cellValueHtml(r.valueEnd)}</span>`, r.isGhost),
             getValue: (r) => r.valueEnd,
             sortable: true,
             filterable: true,
@@ -405,7 +405,7 @@
             id: 'deltaAbs',
             header: () => (measurementUnit === 'percentage-points' ? 'Δ pp' : $t('measure.table.deltaAbs')),
             type: 'number',
-            cell: (r) => wrapGhost(`<span class="font-mono ${colorClass(r.deltaAbs)}">${fmtDelta(r.deltaAbs)}</span>`, r.isGhost),
+            cell: (r) => wrapGhost(`<span class="font-mono ${colorClass(r.deltaAbs)}">${cellValueHtml(r.deltaAbs, true)}</span>`, r.isGhost),
             getValue: (r) => r.deltaAbs,
             sortable: true,
             filterable: true,
@@ -415,7 +415,7 @@
             id: 'deltaPct',
             header: () => $t('measure.table.deltaPct'),
             type: 'number',
-            cell: (r) => (r.deltaPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.deltaPct)}">${fmtPct(r.deltaPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
+            cell: (r) => (r.deltaPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.deltaPct)}">${formatPercent(r.deltaPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
             getValue: (r) => r.deltaPct ?? 0,
             sortable: true,
             filterable: true,
@@ -426,7 +426,7 @@
             header: () => $t('measure.table.annualized'),
             type: 'number',
             headerTooltip: '$\\large (1 + \\Delta\\%)^{\\frac{365}{d}} - 1$',
-            cell: (r) => (r.annualizedPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.annualizedPct)}">${fmtPct(r.annualizedPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
+            cell: (r) => (r.annualizedPct !== null ? wrapGhost(`<span class="font-mono ${colorClass(r.annualizedPct)}">${formatPercent(r.annualizedPct)}</span>`, r.isGhost) : {type: 'html', html: '<span class="text-lf-muted">—</span>'}),
             getValue: (r) => r.annualizedPct ?? 0,
             sortable: true,
             filterable: true,
@@ -561,6 +561,8 @@
                     <div
                         class="flex {isNarrow ? 'items-stretch' : 'items-center'} gap-2 px-3 py-2 bg-lf-panel
                                     hover:bg-lf-neutral transition-colors"
+                        data-testid="measure-card-header"
+                        data-layout={isNarrow ? 'stacked' : 'row'}
                     >
                         <!-- 1. Chevron -->
                         <Button label={isExpanded ? $t('measure.collapse') : $t('measure.expand')} icon={isExpanded ? ChevronUp : ChevronDown} display="icon" variant="ghost" size="xs" dense class="shrink-0 self-center" aria-expanded={isExpanded} onclick={() => toggleExpand(measure.id)} />

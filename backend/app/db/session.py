@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from sqlalchemy.pool import NullPool
 
 from backend.app.config import get_settings
+from backend.app.services.platform import data_mark  # importing it registers the listeners of the «data changed» mark
 
 # NOTE: settings is loaded lazily in get_sync_engine() and get_async_engine()
 # to allow test setup to configure LIBREFOLIO_TEST_MODE before first use.
@@ -149,6 +150,7 @@ def get_async_engine() -> AsyncEngine:
         echo=False,
         poolclass=NullPool,  # NullPool for SQLite - each connection is independent
     )
+    data_mark.mark_start()  # once per process: what a killed one committed and did not mark is covered here
     return async_engine
 
 

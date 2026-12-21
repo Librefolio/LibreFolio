@@ -13,24 +13,40 @@
 import {flushSync} from 'svelte';
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 
-const {options, echartsModule, registerMap} = vi.hoisted(() => {
+const {options, instances, echartsModule, registerMap} = vi.hoisted(() => {
     const options: Array<Record<string, unknown>> = [];
+    /** Every chart made, with what it was told: its handlers, the actions dispatched on it, its own options. */
+    interface FakeMap {
+        dom: unknown;
+        handlers: Map<string, (params: Record<string, unknown>) => void>;
+        actions: Array<Record<string, unknown>>;
+        own: Array<Record<string, unknown>>;
+        /** What `getOption()` reports as its first series: the zoom and centre a `georoam` reads. */
+        view: Record<string, unknown>;
+        isDisposed: () => boolean;
+    }
+    const instances: FakeMap[] = [];
     const registerMap = vi.fn();
     function init(dom: unknown) {
         let disposed = false;
+        const record: FakeMap = {dom, handlers: new Map(), actions: [], own: [], view: {zoom: 1}, isDisposed: () => disposed};
+        instances.push(record);
         return {
-            setOption: (option: Record<string, unknown>) => void options.push(option),
-            dispatchAction: () => {},
-            getOption: () => ({series: [{zoom: 1}]}),
+            setOption: (option: Record<string, unknown>) => {
+                options.push(option);
+                record.own.push(option);
+            },
+            dispatchAction: (action: Record<string, unknown>) => void record.actions.push(action),
+            getOption: () => ({series: [record.view]}),
             getDom: () => dom,
-            on: () => {},
+            on: (event: string, handler: (params: Record<string, unknown>) => void) => void record.handlers.set(event, handler),
             off: () => {},
             resize: () => {},
             isDisposed: () => disposed,
             dispose: () => void (disposed = true),
         };
     }
-    return {options, echartsModule: {init, registerMap}, registerMap};
+    return {options, instances, echartsModule: {init, registerMap}, registerMap};
 });
 vi.mock('echarts', () => echartsModule);
 
@@ -72,6 +88,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
     options.length = 0;
+    instances.length = 0;
     registerMap.mockReset();
     fetchMap.mockReset();
     fetchMap.mockResolvedValue({ok: true, status: 200, json: async () => GEO_JSON});
@@ -141,5 +158,84 @@ describe('the planner maps take the world from the shared loader', () => {
         await settle();
         expect(fetchMap).toHaveBeenCalledTimes(2);
         expect(mapsRoot(second.container).getAttribute('data-state')).toBe('ready');
+    });
+});
+
+describe('the two planner maps, each on its own chart host (FS-C6)', () => {
+    afterEach(() => {
+        document.documentElement.classList.remove('dark');
+    });
+
+    /** The maps, drawn at once on a world already registered; each side's chart, found by its element. */
+    async function drawnMaps() {
+        await world().loadWorldMap();
+        const view = render(ExposureMaps, {props: {rows: ROWS}});
+        await settle();
+        const elementOf = (side: string) => view.container.querySelector(`[data-testid$="exposures-map"][data-side="${side}"]`);
+        const chartOf = (side: string) => {
+            const live = instances.filter((chart) => chart.dom === elementOf(side) && !chart.isDisposed());
+            expect(live, `one live chart on the ${side} map`).toHaveLength(1);
+            return live[0];
+        };
+        return {view, target: chartOf('target'), final: chartOf('final')};
+    }
+
+    it('makes one chart per side, each on its own element', async () => {
+        const {target, final} = await drawnMaps();
+        expect(target).not.toBe(final);
+        expect(target.own.length, 'the target map drew').toBeGreaterThan(0);
+        expect(final.own.length, 'the map after the plan drew').toBeGreaterThan(0);
+    });
+
+    it('a country hovered on one map stands out on the other, and a zoom on one moves the other', async () => {
+        const {target, final} = await drawnMaps();
+        target.handlers.get('mouseover')?.({name: 'China'});
+        expect(final.actions.at(-1), 'hover on the target lights the same country after the plan').toMatchObject({type: 'highlight', name: 'China'});
+        expect(target.actions, 'and nothing on the map hovered itself').toHaveLength(0);
+        final.handlers.get('mouseout')?.({name: 'China'});
+        expect(target.actions.at(-1), 'leaving it on the other side puts it back on the target').toMatchObject({type: 'downplay', name: 'China'});
+
+        final.view = {zoom: 3, center: [10, 50]};
+        const before = target.own.length;
+        final.handlers.get('georoam')?.({});
+        expect(target.own.length, 'the target map took the zoom').toBe(before + 1);
+        expect(JSON.stringify(target.own.at(-1)), 'with the zoom and centre of the other').toContain('"zoom":3');
+    });
+
+    it('both maps build their option again when the page turns dark, and at a colour edit, on the same charts', async () => {
+        const {target, final} = await drawnMaps();
+        const counts = [target.own.length, final.own.length];
+        document.documentElement.classList.add('dark');
+        await settle();
+        expect(
+            [target.own.length, final.own.length].map((count, index) => count > counts[index]),
+            'a new option on each map',
+        ).toEqual([true, true]);
+        expect(
+            instances.filter((chart) => !chart.isDisposed()),
+            'no new chart for a theme switch',
+        ).toHaveLength(2);
+
+        // A Designer Lab colour edit (C4), with no theme switch: the options are rebuilt too.
+        const {notifyChartColorsChange} = await import('$lib/theme/themeMode');
+        const afterDark = [target.own.length, final.own.length];
+        notifyChartColorsChange();
+        await settle();
+        expect(
+            [target.own.length, final.own.length].map((count, index) => count > afterDark[index]),
+            'a new option on each map after a colour edit',
+        ).toEqual([true, true]);
+    });
+
+    it('unmounted before its first drawing, leaves no live chart behind', async () => {
+        await world().loadWorldMap();
+        const view = render(ExposureMaps, {props: {rows: ROWS}});
+        flushSync();
+        view.unmount();
+        await settle();
+        expect(
+            instances.filter((chart) => !chart.isDisposed()),
+            'no live chart',
+        ).toHaveLength(0);
     });
 });

@@ -114,7 +114,7 @@ beforeEach(async () => {
     searchStandIn.mounts.length = 0;
     stream.recognizeEnrichers.mockReset().mockImplementation((request: RecognizeRequest, options: {onEvent: (event: RecognizeEvent) => void; signal: AbortSignal}) => new Promise<RecognizeOutcome>((finish) => calls.push({request, onEvent: options.onEvent, signal: options.signal, finish})));
     vi.mocked(zodiosApi.list_providers_api_v1_assets_provider_get).mockResolvedValue([]);
-    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: [], language: 'en'});
+    vi.mocked(zodiosApi.list_currencies_api_v1_utilities_currencies_get).mockResolvedValue({items: []});
     vi.mocked(zodiosApi.list_enrichers_api_v1_assets_enrichers_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({enrichers: [], default_order: {}});
     vi.mocked(zodiosApi.profile_catalogue_api_v1_assets_profile_catalogue_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({voices: []});
     // At creation a settled list starts the automatic «Chiedi» (E8b2): an answer with nothing in it fills nothing
@@ -234,7 +234,7 @@ describe('at creation, «Riconosci» by itself', () => {
 const SWDA = {display_name: 'iShares Core MSCI World', asset_type: 'ETF', currency: 'EUR'};
 const PICK = {...SWDA, provider_code: 'yfinance', identifier: 'SWDA.MI', identifier_type: 'TICKER', provider_params: {mic: 'XMIL'}};
 const SEED = {code: 'yfinance', identifier_type: 'TICKER', identifier: 'SWDA.MI', params: {mic: 'XMIL'}};
-const info = (code: string, accepted: string[]) => ({code, name: code, icon: null, help_url: null, terms: 'open', accepted_identifier_types: accepted, params_schema: [], supports_search: false, voices: {ETF: ['ter']}, default_priority: {ETF: 10}, configured: true, missing_settings: []});
+const info = (code: string, accepted: string[]) => ({code, name: code, icon: null, help_url: null, accepted_identifier_types: accepted, params_schema: [], supports_search: false, voices: {ETF: ['ter']}, default_priority: {ETF: 10}, configured: true, missing_settings: []});
 const catalogue = (...codes: string[]) => vi.mocked(zodiosApi.list_enrichers_api_v1_assets_enrichers_get as never as ReturnType<typeof vi.fn>).mockResolvedValue({enrichers: codes.map((code) => info(code, ['TICKER', 'ISIN'])), default_order: {}});
 
 /** The user picks a search result: the price assignment is in the form, as the search's `onselect` sets it. */

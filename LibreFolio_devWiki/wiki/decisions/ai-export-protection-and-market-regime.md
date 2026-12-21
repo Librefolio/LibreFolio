@@ -91,4 +91,4 @@ instead of guessing which holdings fall together, and **who answers for the sugg
 | The notice | `frontend/src/lib/features/ai-export/AiExportMenu.svelte`, `frontend/src/lib/features/ai-export/__tests__/AiExportMenu.acceptance.test.ts` |
 | Tests | `backend/test_scripts/test_services/test_ai_export_components_risk_evidence.py`, `backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py`, `backend/test_scripts/test_services/test_ai_export_components_recent_volatility.py`, `backend/test_scripts/test_services/test_ai_export_requires_acceptance.py` |
 | Developer docs | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/risk_evidence.md` |
-| Plan, regime project | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/regime-AIX.md`, `.../L8-analisi-implementazione.md`, `.../L8c-cash-weight.md`, `.../R4-analisi-implementazione.md` |
+| Plan, regime project | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/regime-AIX.md`, `.../L8-analisi-implementazione.md`, `.../L8c-cash-weight.md`, `.../R4-analisi-implementazione.md` |

@@ -18,6 +18,8 @@ import {utcMs} from './dateOnly';
 export interface RangeDelta {
     abs: number | null;
     pct: number | null;
+    /** The day the change is measured from (`YYYY-MM-DD`), when the server says one: an asset's only (CF-2). */
+    referenceDate?: string;
 }
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -87,7 +89,9 @@ function fieldsOf(raw: unknown): Record<string, unknown> | null {
 /** An asset's `range_change` (`{reference_date, change_abs, change_ratio}`) as the page shows it; no change for a missing one. */
 export function assetRangeDelta(raw: unknown): RangeDelta {
     const fields = fieldsOf(raw);
-    return fields ? deltaOf(fields.change_abs, fields.change_ratio) : {abs: null, pct: null};
+    if (!fields) return {abs: null, pct: null};
+    const delta = deltaOf(fields.change_abs, fields.change_ratio);
+    return typeof fields.reference_date === 'string' ? {...delta, referenceDate: fields.reference_date} : delta;
 }
 
 /**
@@ -98,4 +102,9 @@ export function fxRangeDeltas(raw: unknown): {direct: RangeDelta; inverse: Range
     const fields = fieldsOf(raw);
     if (!fields) return {direct: {abs: null, pct: null}, inverse: {abs: null, pct: null}};
     return {direct: deltaOf(fields.change_abs, fields.change_ratio), inverse: deltaOf(fields.inverse_change_abs, fields.inverse_change_ratio)};
+}
+
+/** The identity of a range for the range-Δ ledger: both its days. */
+export function rangeKey(start: string, end: string): string {
+    return `${start}…${end}`;
 }

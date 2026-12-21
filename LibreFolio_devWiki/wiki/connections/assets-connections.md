@@ -90,7 +90,7 @@ All asset providers use the **Provider Registry Pattern** ([[F-059]]): decorated
 |------|------|
 | Asset API | `backend/app/api/v1/assets/` |
 | Asset service / abstract base | `backend/app/services/assets/` |
-| DB model (Asset, PriceHistory, AssetEvent) | `backend/app/db/models.py` |
+| DB model (Asset, PriceHistory, AssetEvent) | `backend/app/db/models/` |
 | Asset pages | `frontend/src/routes/(app)/assets/` |
 | Asset components | `frontend/src/lib/features/assets/` |
 | mkdocs | `mkdocs_src/docs/developer/backend/assets/architecture/index.md` |

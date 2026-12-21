@@ -2784,7 +2784,7 @@ class TestFrontCheckCoversTheE2ESpecs:
         assert dev.cmd_fe_check(argparse.Namespace()) == 2
 
     def test_generate_api_neutralizes_the_openapi_descriptions_before_the_generator_reads_them(self):
-        """Z-37: a backtick in a referred model's docstring would break ``generated.ts``."""
+        """Z-37: a ``${`` in an endpoint's description would break ``generated.ts``."""
         script = json.loads((PROJECT_ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["scripts"]["generate-api"]
 
         assert script.index("sanitize-openapi-descriptions.mjs") < script.index("openapi-zod-client")

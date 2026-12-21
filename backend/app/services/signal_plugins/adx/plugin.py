@@ -161,9 +161,9 @@ class AdxSignalPlugin(SignalPlugin):
         if output is None:
             raise ValueError("pandas-ta-classic returned no ADX output")
         values = (
-            self._column(output, "ADX_"),
-            self._column(output, "DMP_"),
-            self._column(output, "DMN_"),
+            self._output_column(output, "ADX_"),
+            self._output_column(output, "DMP_"),
+            self._output_column(output, "DMN_"),
         )
         series = []
         for spec, column in zip(
@@ -195,13 +195,6 @@ class AdxSignalPlugin(SignalPlugin):
                 )
             )
         return SignalComputation(series=series)
-
-    @staticmethod
-    def _column(output: pd.DataFrame, prefix: str) -> pd.Series:
-        matches = [column for column in output.columns if column.startswith(prefix)]
-        if len(matches) != 1:
-            raise ValueError(f"Expected one ADX column with prefix '{prefix}', got {matches}")
-        return output[matches[0]]
 
 
 __all__ = ["AdxSignalParams", "AdxSignalPlugin"]

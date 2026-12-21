@@ -27,15 +27,17 @@ from backend.app.services.financial_math.average_cost import (
 from backend.app.services.financial_math.fx_rates import AskedDayRates
 from backend.app.services.financial_math.native_cash import broker_shares as counted_broker_shares
 from backend.app.services.financial_math.native_cash import cash_movement_from_transaction, compute_native_cash, in_kind_income_movement
+from backend.app.services.financial_math.portfolio.allocation_parts import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, ClassificationStep
 from backend.app.services.financial_math.portfolio.classifier import ScopeAwareTransactionClassifier
-from backend.app.services.financial_math.portfolio.daily_state import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, ClassificationStep, DailyStateBuilder
+from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import build_cost_positions
 from backend.app.services.financial_math.portfolio.models import ClassifiedTransaction, DailyStates, InTransitInterval, InvalidSplitEvent, PortfolioCalculationResult, SplitHistory, SplitRecord
 from backend.app.services.financial_math.price_marks import AssetPriceSeries, build_asset_price_series
 from backend.app.services.financial_math.splits import is_valid_split_ratio, load_split_links
 from backend.app.services.fx.conversion import unit_rate_steps
-from backend.app.utils.datetime_utils import latest_range_end
+from backend.app.utils.datetime_utils import day_before, latest_range_end
 from backend.app.utils.runtime.cache import get_ttl_cache
+from backend.app.utils.sql_chunks import chunks
 
 logger = structlog.get_logger(__name__)
 
@@ -310,6 +312,11 @@ class PortfolioCalculationEngine:
             external_paired = {tx.id: tx for tx in ext_result.scalars().all()}
 
         classification = classifier.classify(external_paired)
+        # L10: the first day each asset moves, in the scope or on the outside leg of a transfer: its prices load from there
+        first_movements: dict[int, date_type] = {}
+        for tx in (*all_txs, *external_paired.values()):
+            if tx.asset_id is not None and (tx.asset_id not in first_movements or tx.date < first_movements[tx.asset_id]):
+                first_movements[tx.asset_id] = tx.date
 
         # ── 5. Determine date range ──
         # R13-SEC7-1: the replay walks every day of the range, so neither end runs free. It starts no earlier than the
@@ -433,6 +440,7 @@ class PortfolioCalculationEngine:
                 split_history=split_history,
                 all_txs=all_txs,
                 invalid_split_events=invalid_split_events,
+                first_movements=first_movements,
             )
         except Exception as error:
             # MF-J45d: the waiting requests get the build's own error, at once
@@ -486,20 +494,12 @@ class PortfolioCalculationEngine:
         split_history: dict[int, SplitHistory],
         all_txs: list[Transaction],
         invalid_split_events: dict[int, InvalidSplitEvent],
+        first_movements: Mapping[int, date_type],
     ) -> PortfolioCalculationResult:
         """Steps 6–12 of :meth:`calculate` on a cache miss: preload, replay, store in the blob cache (MF-J45b moved them here,
         unchanged, so ``calculate`` can let one build serve identical concurrent requests)."""
         # ── 6. Preload prices (bulk) ──
-        price_map: dict[int, list[tuple[date_type, Decimal, str]]] = {}
-        # G1b: per-asset OHLC keyed by date, from the same already-loaded rows — no extra query.
-        ohlc_map: dict[int, dict[date_type, tuple[Optional[Decimal], Optional[Decimal], Optional[Decimal]]]] = {}
-        if held_asset_ids:
-            price_stmt = select(PriceHistory).where(PriceHistory.asset_id.in_(held_asset_ids)).where(PriceHistory.date <= actual_to).order_by(PriceHistory.asset_id, PriceHistory.date)
-            price_result = await self.db.execute(price_stmt)
-            for ph in price_result.scalars().all():
-                price_map.setdefault(ph.asset_id, []).append((ph.date, ph.close, ph.currency))
-                if include_candles:
-                    ohlc_map.setdefault(ph.asset_id, {})[ph.date] = (ph.open, ph.high, ph.low)
+        price_map, ohlc_map = await self._load_price_rows({asset_id: first_movements[asset_id] for asset_id in held_asset_ids}, actual_to, include_candles=include_candles)
 
         # ── 7. Preload quote_base_quantity ──
         quote_base_map: dict[int, int | None] = {}
@@ -595,6 +595,7 @@ class PortfolioCalculationEngine:
             split_linked_tx_ids=split_linked_tx_ids,
             split_history=split_history,
             mark_series=mark_series,
+            first_movements=first_movements,
             compute_candles=include_candles,
             compute_acquisition_funding=include_acquisition_funding,
             compute_position_frames=include_positions,
@@ -614,6 +615,50 @@ class PortfolioCalculationEngine:
         logger.debug("Portfolio blob cache stored", user_id=user_id, n_states=len(result.daily_states), range=f"{actual_from}..{actual_to}")
 
         return result
+
+    async def _load_price_rows(
+        self,
+        first_movements: Mapping[int, date_type],
+        actual_to: date_type,
+        *,
+        include_candles: bool,
+    ) -> tuple[dict[int, list[tuple[date_type, Decimal, str]]], dict[int, dict[date_type, tuple[Optional[Decimal], Optional[Decimal], Optional[Decimal]]]]]:
+        """The stored prices of each asset the replay can read, up to ``actual_to``: ``(price_map, ohlc_map)``.
+
+        L10 (lane K8 of 1.5): an asset's prices load from its anchor, the last price on or before the day before its first
+        movement (``first_movements``), not from the first price ever stored. No day of the replay reads an older one: the
+        replay values an asset from its first movement on, and its oldest reading is the day before a position's day
+        (the summary's one-day change, ``AssetMarks.last_market_price_at``), which the anchor answers as the whole history
+        did, with the same row and so the same age. The anchor is a row with a close: a row without one is no observation
+        (``build_asset_price_series`` skips it), so an older close behind it is the one the replay carries. An asset with no
+        close before that day loads from that day. For an asset that first moves after ``actual_to`` the anchor is the
+        last close on or before ``actual_to``.
+
+        One read per ``OR_TERMS_PER_QUERY`` assets, plain columns (OHLC only with the candles); ``ohlc_map`` (G1b) is
+        keyed by date. The price fingerprint of the cache still reads every row (``_compute_price_fingerprint``). The
+        price APIs (charts, exports, «MAX») never come here: they read ``assets/price_query.py``.
+        """
+        price_map: dict[int, list[tuple[date_type, Decimal, str]]] = {}
+        ohlc_map: dict[int, dict[date_type, tuple[Optional[Decimal], Optional[Decimal], Optional[Decimal]]]] = {}
+        conditions = []
+        for asset_id, first in sorted(first_movements.items()):
+            window = and_(PriceHistory.asset_id == asset_id, PriceHistory.date <= actual_to)
+            cutoff = day_before(first)
+            if cutoff is not None:
+                cutoff = min(cutoff, actual_to)
+                anchor = select(func.max(PriceHistory.date)).where(PriceHistory.asset_id == asset_id, PriceHistory.date <= cutoff, PriceHistory.close.is_not(None)).scalar_subquery()
+                window = and_(window, PriceHistory.date >= func.coalesce(anchor, cutoff))
+            conditions.append(window)
+        columns = [PriceHistory.asset_id, PriceHistory.date, PriceHistory.close, PriceHistory.currency]
+        if include_candles:
+            columns += [PriceHistory.open, PriceHistory.high, PriceHistory.low]
+        for chunk in chunks(conditions):
+            stmt = select(*columns).where(or_(*chunk)).order_by(PriceHistory.asset_id, PriceHistory.date)
+            for row in (await self.db.execute(stmt)).all():
+                price_map.setdefault(row.asset_id, []).append((row.date, row.close, row.currency))
+                if include_candles:
+                    ohlc_map.setdefault(row.asset_id, {})[row.date] = (row.open, row.high, row.low)
+        return price_map, ohlc_map
 
     async def _compute_price_fingerprint(
         self,

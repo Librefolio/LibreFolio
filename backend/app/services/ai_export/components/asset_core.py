@@ -30,12 +30,15 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
+from datetime import date as Date
 from decimal import Decimal
 
 from backend.app.logging_config import get_logger
 from backend.app.schemas.assets.profile import FAProfileVoice, ProfileShape
 from backend.app.schemas.common import Currency, DateRangeModel
+from backend.app.schemas.portfolio.lots import LotSummarySchema
 from backend.app.services.ai_export.components.asset_payloads import (
+    ASSET_LOT_COMMON_FIELDS,
     AssetAggregateCoverage,
     AssetBrokerCostValuePl,
     AssetBrokerPeriodPerformance,
@@ -88,13 +91,27 @@ from backend.app.services.ai_export.components.asset_resources import (
     scoped_holdings,
 )
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
+from backend.app.services.ai_export.components.payloads.lot_methods import (
+    LOT_MATCHING_METHODS,
+    ORPHAN_AMOUNT_FIELDS,
+    ORPHAN_AMOUNTS_SEMANTICS,
+    MethodPair,
+    any_side_none,
+    eligible_lot_methods,
+    matching_method_names,
+    method_readings,
+    pair_fields,
+    reconstruction_failure_codes,
+    reconstruction_status,
+)
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import BuildContext
 from backend.app.services.assets.profile.catalogue import CATALOGUE
 from backend.app.services.assets.profile.store import ProfileStep
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.portfolio.contributions import period_return_on_start
 from backend.app.services.financial_math.valuation import compute_holding_value
-from backend.app.services.portfolio.lots_analysis_service import analysis_failure_codes
 
 logger = get_logger(__name__)
 
@@ -416,7 +433,9 @@ async def _build_positions_by_broker(context: BuildContext, dependencies: Mappin
             quantity=h.quantity,
             valuation_source=h.valuation_source,
             wac_per_unit=h.wac_per_unit,
-            unit_price=(h.current_value / h.quantity if h.current_value is not None and h.quantity != 0 and h.valuation_source != "ESTIMATED_AT_COST" else None),
+            # EX-B2 (DEC-3): the price as quoted, per quote_base_quantity units, as the engine marked it; a holding
+            # valued at cost has no price (J-17).
+            unit_price=h.current_price if h.valuation_source != "ESTIMATED_AT_COST" else None,
             current_value=h.current_value,
             unrealized_gain_loss=h.gain_loss,
             unrealized_gain_loss_percent=h.gain_loss_percent,
@@ -449,7 +468,9 @@ async def _build_cost_value_pl(context: BuildContext, dependencies: Mapping[str,
     valued_current_value: list[Decimal] = []
     valued_gain_loss: list[Decimal] = []
     for h in holdings:
-        cost_basis = (h.wac_per_unit * h.quantity) if h.wac_per_unit is not None else None
+        # EX-B4: the engine's cost (K8 L5), never WAC × quantity (100 over 3 units is 100, not 99.99…). None when the
+        # cost is incomplete (a missing FX rate, a lot without a cost): the row is omitted from the totals below.
+        cost_basis = h.cost_basis
         brokers.append(
             AssetBrokerCostValuePl(
                 broker_id=h.broker_id,
@@ -549,7 +570,8 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
     has_valued_rows = bool(valued_start)
     total_start_value = sum(valued_start, start=Decimal("0")) if has_valued_rows else None
     total_period_pnl = sum(valued_pnl, start=Decimal("0")) if has_valued_rows else None
-    total_period_pnl_percent = (total_period_pnl / abs(total_start_value)) if (total_start_value is not None and total_start_value != 0) else None
+    # A percentage of a part would read as the asset's: none while a broker's figures are missing.
+    total_period_pnl_percent = period_return_on_start(total_period_pnl, total_start_value) if coverage.is_complete else None
 
     return AssetPerformancePayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
@@ -570,96 +592,96 @@ async def _build_performance(context: BuildContext, dependencies: Mapping[str, S
 # =============================================================================
 
 
+def _lot_detail_cutoff_state(lot: LotSummarySchema, period_start: Date) -> str:
+    """How one method's reading of a lot meets the period: `in`, `out` (closed before it) or `degraded`.
+
+    Eligibility follows the shared lot status semantics (`FifoEngineResult.get_lot_states()`): open/partial iff
+    `open_quantity != 0`, always retained regardless of `closing_date`. A lot is only "closed" when `open_quantity ==
+    0`, and closed lots require the authoritative `closing_date` to apply the period cutoff - never `closing_date`
+    alone, and never treating a closed row with a missing `closing_date` as if it were still open: that is a
+    data-quality problem (`degraded`), omitted rather than shown.
+    """
+    if lot.open_quantity != Decimal("0"):
+        return "in"
+    if lot.closing_date is None:
+        return "degraded"
+    return "out" if lot.closing_date < period_start else "in"
+
+
+def _lot_detail_method_fields(lot: LotSummarySchema, *, lot_ref: str, quote_base_quantity: Decimal | None) -> dict[str, object]:
+    """One method's reading of a lot as the fields of `AssetLotDetailRow`, before pairing (EX-B1)."""
+    # F6: market value of the lot at its opening date. The reference unit price (a lot opened by an
+    # ADJUSTMENT: the home's mark on that day — a market quote or a BUY/SELL price, carried forward;
+    # otherwise the lot's own price, as the lots service resolves it) is quoted per quote_base_quantity
+    # units, so the lot is valued like every holding: quantity / quote_base_quantity × price.
+    # None when no reference exists.
+    opening_market_value = compute_holding_value(lot.original_quantity, lot.reference_unit_price, quote_base_quantity) if lot.reference_unit_price is not None else None
+    return {
+        "lot_ref": lot_ref,
+        "opening_broker_id": lot.opening_broker_id,
+        "opening_date": lot.opening_date,
+        "opening_unit_price": lot.opening_unit_price,
+        "original_quantity": lot.original_quantity,
+        "original_cost": lot.original_cost,
+        "opening_reference_unit_price": lot.reference_unit_price,
+        "opening_reference_price_source": lot.reference_price_source,
+        "opening_market_value": opening_market_value,
+        "open_quantity": lot.open_quantity,
+        "realized_quantity": lot.realized_quantity,
+        "cumulative_proceeds": lot.cumulative_proceeds,
+        "realized_pnl": lot.realized_pnl,
+        "open_value": lot.open_value,
+        "unrealized_pnl": lot.market_pnl,
+        "total_pnl": lot.total_pnl,
+        "net_total_pnl": lot.net_total_pnl,
+        "income": lot.asset_income,
+        "allocated_fees": lot.allocated_fees,
+        "allocated_taxes": lot.allocated_taxes,
+        "value_source": lot.value_source,
+        "net_metrics_status": lot.net_metrics_status,
+        "states": tuple(lot.states),
+        "closing_date": lot.closing_date,
+        "current_custody": tuple(AssetLotCustodyRow(broker_id=slice_.broker_id, custody_type=slice_.custody_type, quantity=slice_.quantity) for slice_ in lot.current_custody),
+    }
+
+
 async def _build_lot_detail(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> AssetLotDetailPayload:
     await _require_asset_metadata(context)
     scope = context.scope
     assert scope is not None
     lots_response = await context.db_resource(ASSET_LOTS_RESOURCE, load_asset_lots(scope))
-    failed = lots_response.calculation_status == "FAILED"
+    readings = method_readings(lots_response)
+    status = reconstruction_status(readings)
 
-    eligible_lots = []
+    eligible_lots: list[dict[LotMatchingMethod, LotSummarySchema]] = []
     omitted_degraded_lot_count = 0
     # A FAILED reconstruction exports no lot: every figure of its replay would be wrong (J-12, N81).
-    for lot in () if failed else (lots_response.lots or ()):
-        # Eligibility follows the shared FIFO status semantics
-        # (`FifoEngineResult.get_lot_states()`): open/partial iff
-        # `open_quantity != 0`, always retained regardless of `closing_date`.
-        # A lot is only "closed" when `open_quantity == 0`, and closed lots
-        # require the authoritative `closing_date` to apply the period
-        # cutoff - never `closing_date` alone, and never treating a closed
-        # row with a missing `closing_date` as if it were still open.
-        is_closed = lot.open_quantity == Decimal("0")
-        if not is_closed:
-            pass  # open or partially closed - always included, no cutoff applies
-        elif lot.closing_date is None:
-            # Data-quality problem: a fully-closed lot must carry an
-            # authoritative closing_date. Omit rather than silently treat as
-            # open; no lot/transaction identifier is exposed in this
-            # diagnostic - see `AssetLotDetailPayload.omitted_degraded_lot_count`.
-            omitted_degraded_lot_count += 1
-            continue
-        elif lot.closing_date < scope.period_start:
-            continue
+    if status != "FAILED":
+        for lot in eligible_lot_methods(readings, lambda _lot: True):
+            # EX-B1: a lot closed before the period in both methods stays out; closed in one method only, it stays in.
+            states = {_lot_detail_cutoff_state(lot[method], scope.period_start) for method in LOT_MATCHING_METHODS}
+            if "degraded" in states:
+                omitted_degraded_lot_count += 1
+            elif "in" in states:
+                eligible_lots.append(lot)
 
-        eligible_lots.append(lot)
-
+    first_method = LOT_MATCHING_METHODS[0]
     rows: list[AssetLotDetailRow] = []
-    for index, lot in enumerate(
-        sorted(
-            eligible_lots,
-            key=lambda item: (
-                item.opening_date,
-                item.opening_broker_id,
-                item.lot_id,
-            ),
-        ),
-        start=1,
-    ):
-        custody = tuple(AssetLotCustodyRow(broker_id=slice_.broker_id, custody_type=slice_.custody_type, quantity=slice_.quantity) for slice_ in lot.current_custody)
-        # F6: market value of the lot at its opening date. The reference unit price (a lot opened by an
-        # ADJUSTMENT: the home's mark on that day — a market quote or a BUY/SELL price, carried forward;
-        # otherwise the lot's own price, as the lots service resolves it) is quoted per quote_base_quantity
-        # units, so the lot is valued like every holding: quantity / quote_base_quantity × price.
-        # None when no reference exists.
-        opening_market_value = compute_holding_value(lot.original_quantity, lot.reference_unit_price, lots_response.quote_base_quantity) if lot.reference_unit_price is not None else None
-        rows.append(
-            AssetLotDetailRow(
-                lot_ref=f"L{index}",
-                opening_broker_id=lot.opening_broker_id,
-                opening_date=lot.opening_date,
-                opening_unit_price=lot.opening_unit_price,
-                original_quantity=lot.original_quantity,
-                original_cost=lot.original_cost,
-                open_quantity=lot.open_quantity,
-                realized_quantity=lot.realized_quantity,
-                cumulative_proceeds=lot.cumulative_proceeds,
-                realized_pnl=lot.realized_pnl,
-                open_value=lot.open_value,
-                unrealized_pnl=lot.market_pnl,
-                total_pnl=lot.total_pnl,
-                net_total_pnl=lot.net_total_pnl,
-                income=lot.asset_income,
-                allocated_fees=lot.allocated_fees,
-                allocated_taxes=lot.allocated_taxes,
-                value_source=lot.value_source,
-                net_metrics_status=lot.net_metrics_status,
-                states=tuple(lot.states),
-                closing_date=lot.closing_date,
-                current_custody=custody,
-                opening_reference_unit_price=lot.reference_unit_price,
-                opening_reference_price_source=lot.reference_price_source,
-                opening_market_value=opening_market_value,
-            )
-        )
+    for index, lot in enumerate(sorted(eligible_lots, key=lambda item: (item[first_method].opening_date, item[first_method].opening_broker_id, item[first_method].lot_id)), start=1):
+        method_fields = {method: _lot_detail_method_fields(lot[method], lot_ref=f"L{index}", quote_base_quantity=lots_response.quote_base_quantity) for method in LOT_MATCHING_METHODS}
+        rows.append(AssetLotDetailRow.model_validate(pair_fields(method_fields, common=ASSET_LOT_COMMON_FIELDS)))
 
     return AssetLotDetailPayload(
         asset_id=scope.asset_id,  # type: ignore[arg-type]
         period=DateRangeModel(start=scope.period_start, end=scope.period_end),
         target_currency=lots_response.target_currency,
-        cost_allocation_semantics="Lot fees and taxes include only costs deterministically allocated to this Asset's lots. Broker-level unallocated costs are not included and must not be interpreted as zero.",
-        lot_reconstruction_status=lots_response.calculation_status,
-        failure_codes=tuple(analysis_failure_codes(lots_response)),
+        matching_methods=tuple(matching_method_names()),
+        cost_allocation_semantics="Lot fees and taxes include only costs deterministically allocated to this Asset's lots. Broker-level unallocated costs are not included and must not be interpreted as zero. " + ORPHAN_AMOUNTS_SEMANTICS,
+        lot_reconstruction_status=status,
+        failure_codes=tuple(reconstruction_failure_codes(readings)),
         lots=tuple(rows),
+        # 66 M3: a FAILED reconstruction gives no orphan either, as it gives no lot (J-12)
+        **{public: None if status == "FAILED" else MethodPair(**{method.value.lower(): getattr(readings[method], source) for method in LOT_MATCHING_METHODS}) for public, source in ORPHAN_AMOUNT_FIELDS.items()},
         omitted_degraded_lot_count=omitted_degraded_lot_count,
         unavailable_amount_lot_count=sum(1 for row in rows if _has_unavailable_amount(row)),
     )
@@ -721,7 +743,7 @@ ASSET_PROVENANCE_SPEC = ComponentSpec(
 
 ASSET_POSITIONS_BY_BROKER_SPEC = ComponentSpec(
     component_id="asset.positions_by_broker",
-    version=2,  # v2 (J-17): valuation_source may be ESTIMATED_AT_COST
+    version=3,  # v2 (J-17): valuation_source may be ESTIMATED_AT_COST; v3 (EX-B2): unit_price is the quoted price
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPositionsByBrokerPayload,
     builder=_build_positions_by_broker,
@@ -731,7 +753,7 @@ ASSET_POSITIONS_BY_BROKER_SPEC = ComponentSpec(
 
 ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
     component_id="asset.cost_value_pl",
-    version=1,
+    version=2,  # v2 (EX-B4): the engine's cost_basis, never WAC × quantity
     domains=frozenset({Domain.ASSET}),
     output_model=AssetCostValuePlPayload,
     builder=_build_cost_value_pl,
@@ -741,7 +763,7 @@ ASSET_COST_VALUE_PL_SPEC = ComponentSpec(
 
 ASSET_PERFORMANCE_SPEC = ComponentSpec(
     component_id="asset.performance",
-    version=1,
+    version=2,
     domains=frozenset({Domain.ASSET}),
     output_model=AssetPerformancePayload,
     builder=_build_performance,
@@ -763,15 +785,17 @@ _LOT_DETAIL_CONVERTED_AMOUNTS: tuple[str, ...] = (
 
 
 def _has_unavailable_amount(row: AssetLotDetailRow) -> bool:
-    return any(getattr(row, field_name) is None for field_name in _LOT_DETAIL_CONVERTED_AMOUNTS)
+    """Whether an amount of the lot cannot be valued in the target currency (a missing FX rate), or its cost is not known
+    (EX-L1), in either method."""
+    return any_side_none([getattr(row, field_name) for field_name in _LOT_DETAIL_CONVERTED_AMOUNTS])
 
 
 ASSET_LOT_DETAIL_SPEC = ComponentSpec(
     component_id="asset.lot_detail",
     # v2 (F6): opening_reference_unit_price/_source + opening_market_value; v3 (B3b): unvalued amounts are null;
     # v4 (J-12): lot_reconstruction_status + failure_codes, and a FAILED reconstruction exports no lot; v5 (78 Q): the lots
-    # count the owner's share of each broker, as the asset's positions
-    version=5,
+    # count the owner's share of each broker, as the asset's positions; v6 (EX-B1): FIFO and LIFO side by side
+    version=6,
     domains=frozenset({Domain.ASSET}),
     output_model=AssetLotDetailPayload,
     builder=_build_lot_detail,

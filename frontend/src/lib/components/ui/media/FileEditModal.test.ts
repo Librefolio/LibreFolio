@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 /**
- * FileEditModal — the file size in the UI language, in a legacy component (M-18 CP1).
+ * FileEditModal — the file size in the UI language, (M-18 CP1).
  *
  * Numbers follow the UI language (the developer's rule of 2026-10-12). The modal shows the size of the
  * file it renames through `formatBytes`, which printed `toFixed(1)` — `1.5 KB` for an Italian reader, who
  * writes `1,5 KB` — and now writes its number through `formatFixed`, with a `locale` defaulting to
  * `uiLocale()`, and its unit through `translate`, defaulting to `get(_)`.
  *
- * The trap this file guards (wiki: problems/legacy-component-language-untracked). FileEditModal is a
- * legacy component (`export let`, `$:`, `createEventDispatcher`), and a legacy template compiles a call
+ * The trap this file guards (wiki: problems/legacy-component-language-untracked). FileEditModal was a
+ * legacy component when this was written (runes since 1.5), and a legacy template compiles a call
  * inside an expression to `$.untrack(() => formatBytes(file.size))`, tracking only what the expression
  * names. Whatever `formatBytes` reads by itself is read when the expression last ran, and the size keeps
  * the language it was drawn in. So the template names both sources in the expression —
@@ -146,13 +146,13 @@ describe('FileEditModal — the scope it uploads with (decision 36)', () => {
     async function confirmUpload(props: Record<string, unknown>): Promise<unknown[]> {
         const complete = vi.fn();
         const file = new File(['%PDF-1.4'], 'statement.pdf', {type: 'application/pdf'});
-        render(FileEditModal, {props: {open: true, file, ...props}, events: {complete: (event: CustomEvent) => complete(event)}});
+        render(FileEditModal, {props: {open: true, file, ...props, oncomplete: complete}});
 
         await fireEvent.click(screen.getByTestId('file-edit-confirm'));
 
         await waitFor(() => expect(uploads.uploadFile).toHaveBeenCalledTimes(1));
         await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
-        expect(complete.mock.calls[0][0].detail.url).toBe('/uploads/statement.pdf');
+        expect(complete.mock.calls[0][0].url).toBe('/uploads/statement.pdf');
         const args = uploads.uploadFile.mock.calls[0];
         expect((args[0] as File).name, 'the file it renames').toBe('statement.pdf');
         return args;
@@ -171,7 +171,7 @@ describe('FileEditModal — the scope it uploads with (decision 36)', () => {
     });
 });
 
-describe('FileEditModal — the file size in the UI language, in a legacy component (M-18)', () => {
+describe('FileEditModal — the file size in the UI language (M-18)', () => {
     it('English UI (control): 1.5 and the English unit, today’s exact text', () => {
         mountModal();
 
@@ -245,7 +245,7 @@ describe('FileEditModal — the standard buttons (85 BTN-2b)', () => {
     it('the ✕ is named «Close» from the catalogue, and cancels', async () => {
         const cancel = vi.fn();
         const file = new File(['%PDF-1.4'], 'statement.pdf', {type: 'application/pdf'});
-        render(FileEditModal, {props: {open: true, file}, events: {cancel: () => cancel()}});
+        render(FileEditModal, {props: {open: true, file, oncancel: cancel}});
         const close = screen.getByTestId('file-edit-close');
         const expected = enCatalogue.common.close;
         expect(close).toHaveAttribute('aria-label', expected);
@@ -259,7 +259,7 @@ describe('FileEditModal — the standard buttons (85 BTN-2b)', () => {
         uploads.uploadFile.mockReset().mockImplementation(() => new Promise<string>((resolve) => (finish = resolve)));
         const complete = vi.fn();
         const file = new File(['%PDF-1.4'], 'statement.pdf', {type: 'application/pdf'});
-        render(FileEditModal, {props: {open: true, file}, events: {complete: (event: CustomEvent) => complete(event)}});
+        render(FileEditModal, {props: {open: true, file, oncomplete: complete}});
         const confirm = screen.getByTestId('file-edit-confirm');
         expect(confirm.hasAttribute('aria-busy')).toBe(false);
 
@@ -273,5 +273,25 @@ describe('FileEditModal — the standard buttons (85 BTN-2b)', () => {
 
         finish('/uploads/statement.pdf');
         await waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    });
+});
+
+describe('FileEditModal — closing over a changed name (FS-B1)', () => {
+    it('asks first: Cancel keeps the typed name, Confirm cancels the edit', async () => {
+        const cancel = vi.fn();
+        const file = new File(['%PDF-1.4'], 'statement.pdf', {type: 'application/pdf'});
+        render(FileEditModal, {props: {open: true, file, oncancel: cancel}});
+        const name = screen.getByRole('dialog').querySelector<HTMLInputElement>('input[type="text"]')!;
+        await fireEvent.input(name, {target: {value: 'renamed'}});
+
+        await fireEvent.click(screen.getByTestId('file-edit-close'));
+        await fireEvent.click(await screen.findByTestId('file-edit-discard-cancel'));
+        await waitFor(() => expect(screen.queryByTestId('file-edit-discard-cancel')).toBeNull());
+        expect(name).toHaveValue('renamed');
+        expect(cancel).not.toHaveBeenCalled();
+
+        await fireEvent.click(screen.getByTestId('file-edit-close'));
+        await fireEvent.click(await screen.findByTestId('file-edit-discard-confirm'));
+        expect(cancel).toHaveBeenCalledTimes(1);
     });
 });

@@ -69,8 +69,8 @@ would print `0` next to `reconciled: false`.
 | Portfolio reconciliation | `backend/app/services/ai_export/components/portfolio_financial.py` |
 | Broker reconciliation | `backend/app/services/ai_export/components/broker_financial.py` |
 | Versions (v2) | `backend/app/services/ai_export/components/catalog.py` |
-| Compact map `{1, 2}` | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` |
+| Compact map `{1, 2}` | `frontend/src/lib/features/ai-export/templates/snapshot/componentVersions.ts` |
 | `CONVERSION_DUST` | `backend/app/services/financial_math/native_cash.py` |
 | `is_reconciled` (shared rule) | `backend/app/services/financial_math/portfolio/period.py` |
 | Doc paragraph | `mkdocs_src/docs/developer/architecture/patterns/ai_export_composition/index.md` |
-| Analysis and implementation notes | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Analysis and implementation notes | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |

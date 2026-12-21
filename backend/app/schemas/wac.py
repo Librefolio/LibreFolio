@@ -58,10 +58,10 @@ class WACPreviewResultItem(StrictModel):
     wac: Optional[Currency] = Field(None, description="Calculated WAC per unit. None if FX conversion failed.")
     wac_qualifying_txs: List[WACQualifyingTX] = Field(default_factory=list)
     wac_missing_pairs: List[WACMissingPairInfo] = Field(default_factory=list, description="Missing FX pairs with dates that needed conversion")
-    # Asset price at date (useful for ADJUSTMENT scenario)
-    asset_price: Optional[Currency] = Field(None, description="Asset close price at as_of_date (backward-filled)")
-    asset_price_stale: Optional[BackwardFillInfo] = Field(None, description="Staleness of asset price")
-    asset_price_missing: bool = Field(False, description="True if no price data available at all")
+    # Asset price at date (useful for ADJUSTMENT scenario). In memory only: the response does not carry it, no view reads it.
+    asset_price: Optional[Currency] = Field(None, exclude=True, description="Asset close price at as_of_date (backward-filled)")
+    asset_price_stale: Optional[BackwardFillInfo] = Field(None, exclude=True, description="Staleness of asset price")
+    asset_price_missing: bool = Field(False, exclude=True, description="True if no price data available at all")
 
     # --- Batch-context fields (only set when used inside TXBatchResponse.wac_results) ---
     operation: Optional[Literal["create", "update"]] = Field(None, description="Batch operation type (set only in inline WAC)")

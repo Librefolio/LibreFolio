@@ -20,6 +20,7 @@ from backend.app.schemas.common import Currency
 from backend.app.schemas.portfolio.data_quality import MissingPriceAsset, StalePriceAsset
 from backend.app.schemas.portfolio.summary import AllocationItem, AssetAllocationItem, BrokerBreakdown, HoldingGroupGainLoss, PortfolioHolding, PortfolioSummary
 from backend.app.schemas.wac import WACMissingPairInfo
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.holding_window import oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.income import INCOME_TYPES
 from backend.app.services.financial_math.portfolio import period as period_math
@@ -31,7 +32,9 @@ from backend.app.services.financial_math.returns import (
     cumulative_to_annualized,
     gain_loss_ratio,
     group_gain_loss,
+    holding_day_change_percent,
     net_holding_return,
+    net_invested_capital,
     period_mwrr,
     period_twrr,
     realized_gain,
@@ -40,7 +43,7 @@ from backend.app.services.financial_math.returns import (
 )
 from backend.app.services.financial_math.splits import split_linked_ids
 from backend.app.services.financial_math.valuation import compute_holding_value
-from backend.app.services.financial_math.weights import percent_of
+from backend.app.services.financial_math.weights import percent_of, sum_absent_as_zero
 from backend.app.services.financial_math.yield_on_cost import (
     YieldOnCostPositionInput,
     calculate_yield_on_cost_for_positions,
@@ -93,7 +96,7 @@ class PortfolioSummaryMixin:
         valuation_date = date_to or today
         if date_from is not None:
             date_from = min(date_from, valuation_date)
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
 
         # ── 1. Run engine for aggregate values + performance ──
         if _precomputed_engine_result is not None:
@@ -267,9 +270,7 @@ class PortfolioSummaryMixin:
                         current_position_value = compute_holding_value(ps.quantity, current_price, asset.quote_base_quantity)
                         previous_position_value = compute_holding_value(ps.quantity, prev_price_base, asset.quote_base_quantity)
                         gain_loss_change_1d = current_position_value - previous_position_value
-                        if abs(previous_position_value) > Decimal("0.01"):
-                            value_ratio_1d = change_ratio(gain_loss_change_1d, previous_position_value)
-                            gain_loss_change_1d_percent = (value_ratio_1d * 100).quantize(Decimal("0.01")) if value_ratio_1d is not None else None
+                        gain_loss_change_1d_percent = holding_day_change_percent(gain_loss_change_1d, previous_position_value)
 
             if ps.valuation_source == "MISSING":
                 missing_price_assets.append(
@@ -310,6 +311,7 @@ class PortfolioSummaryMixin:
                     broker_name=broker_name,
                     quantity=ps.quantity,
                     wac_per_unit=wac_per_unit,
+                    cost_basis=ps.cost_basis if ps.cost_complete else None,
                     current_price=current_price,
                     current_value=current_value,
                     valuation_source=ps.valuation_source.value,
@@ -410,7 +412,7 @@ class PortfolioSummaryMixin:
             return [AssetAllocationItem(**item) for item in items]
 
         # Weights from the house (D-MF7): no share of a total at or below zero — the field stays None («—»).
-        total_market = sum((h.current_value for h in all_holdings if h.current_value), Decimal("0"))
+        total_market = sum_absent_as_zero(h.current_value for h in all_holdings) or Decimal("0")
         for h in all_holdings:
             if not h.current_value:
                 continue
@@ -429,8 +431,8 @@ class PortfolioSummaryMixin:
         period_start_date_perf = period.start_date if period.start_date is not None else today
 
         # Net invested for the period (sum of deposits minus withdrawals), from the same flows as the ROI line (MF-K3)
-        period_net_invested = sum(-cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf))
-        simple_roi = calculate_simple_roi(engine_nav, period_net_invested) if period_net_invested > 0 else Decimal("0")
+        period_net_invested = net_invested_capital(sum((cf.amount for cf in views.build_roi_cash_flows(date_from, nav_snapshots, cash_flows_perf)), Decimal("0")))
+        simple_roi = calculate_simple_roi(engine_nav, period_net_invested)
         mwrr_result: Decimal | None = None
         # The Dashboard's TWRR rule lives in the house: the card is the last point of the line (MF-K3), «—» at a value at
         # or below zero
@@ -638,10 +640,14 @@ class PortfolioSummaryMixin:
         holding_groups: list[HoldingGroupGainLoss] = []
         for (group_broker_id, group_asset_type), members in sorted(group_members.items(), key=lambda item: (item[0][0] or 0, item[0][1] is not None, item[0][1] or "")):
             group_gain, group_ratio = group_gain_loss(members)
+            group_value = sum_absent_as_zero(value for value, _gain in members)
+            group_weight = percent_of(group_value, engine_nav) if group_value is not None else None
             holding_groups.append(
                 HoldingGroupGainLoss(
                     broker_id=group_broker_id,
                     asset_type=group_asset_type,
+                    current_value=Currency(code=base_currency, amount=group_value) if group_value is not None else None,
+                    nav_weight_percent=group_weight.quantize(Decimal("0.01")) if group_weight is not None else None,
                     gain_loss=Currency(code=base_currency, amount=group_gain) if group_gain is not None else None,
                     gain_loss_percent=group_ratio,
                 )
@@ -691,6 +697,7 @@ class PortfolioSummaryMixin:
             pnl_change_1d_vs_nav_percent=day_change.vs_nav if day_change is not None else None,
             simple_roi_percent=simple_roi,
             allocation_by_type=_alloc_from_engine(alloc_type),
+            allocation_by_type_family=_alloc_from_engine(views.build_allocation_type_families()),
             allocation_by_sector=_alloc_from_engine(alloc_sector),
             allocation_by_geography=_alloc_from_engine(alloc_geo),
             allocation_by_asset=_asset_alloc_from_engine(alloc_asset),
@@ -729,6 +736,7 @@ def _holdings_by_asset(rows: list[PortfolioHolding], facts: list[HoldingFacts], 
                     "broker_ids": group.broker_ids,
                     "quantity": group.quantity,
                     "wac_per_unit": group.wac_per_unit,
+                    "cost_basis": group.cost_basis,
                     "current_price": group.current_price,
                     "current_value": group.market_value,
                     "valuation_source": group.valuation_source,

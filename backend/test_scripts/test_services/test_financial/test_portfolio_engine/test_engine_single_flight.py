@@ -92,7 +92,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 ``./dev.py test services roi-fifo-utils test_engine_single_flight``.
 
 Reference: backend/app/services/financial_math/portfolio/engine.py (calculate: the single-flight after step 5b;
-_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/
+_compute_uncached; _LeaderGone; _IN_FLIGHT), LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/11_financialMath/
 plan-phase01FinancialMath.prompt.md («MF-J45b», «MF-J45d»).
 """
 
@@ -999,7 +999,7 @@ class TestTheSharedResultIsNotMutatedByItsConsumers:
         assert _differences(_snapshot(build_segments()), _snapshot(build_segments())) == [], "two equal segmented results snapshot differently"
 
         # MF6-1: the engine's marks — a price series (slotted, no equality of its own) and the rates they convert with
-        from backend.app.services.financial_math.portfolio.daily_state import AssetMarks  # noqa: PLC0415
+        from backend.app.services.financial_math.portfolio.marks import AssetMarks  # noqa: PLC0415
         from backend.app.services.financial_math.price_marks import build_asset_price_series  # noqa: PLC0415
 
         def build_marks() -> PortfolioCalculationResult:

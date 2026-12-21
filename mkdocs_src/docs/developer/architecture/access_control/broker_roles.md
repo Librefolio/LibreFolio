@@ -108,7 +108,8 @@ When a broker has a single `OWNER`:
 
 The logic is in `backend/app/services/brokers/access.py` (`BrokerAccessMixin`, part of `BrokerService`):
 
-- 🔍 **`_check_user_access(broker_id, user_id, min_role)`**: the core permission check.
+- 🔍 **`broker_role(session, broker_id, user_id, min_role)`**: the core permission check, the caller's role or None;
+  `role_reaches()` compares two roles. `_check_user_access()` and the transactions' `_check_broker_access()` call it.
 - 📋 **`list_accesses()`**: the users with access to a broker, with role and share.
 - 🔄 **`bulk_update_access()`**: replaces a broker's whole access configuration in one step (OWNER or administrator):
   adds, role changes and removals, at least one OWNER, shares up to 100 %.

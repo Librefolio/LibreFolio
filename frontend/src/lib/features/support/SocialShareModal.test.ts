@@ -19,6 +19,7 @@ import {PUBLIC_PROJECT_URL, SHARE_HASHTAGS, SOCIAL_SHARE_CONFIG, SOCIAL_SHARE_OR
 import {transitionClientSession} from '$lib/stores/app/clientSession';
 import {writeTextToClipboard} from '$lib/utils/clipboard';
 import {reserveShareTab} from './shareNavigation';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 const SHARE_CATALOG = {en, it: itCatalog, fr, es} as const;
 const SUPPORTED_LOCALES = ['en', 'it', 'fr', 'es'] as const;
@@ -281,6 +282,7 @@ describe('SocialShareModal — public share surface', () => {
 describe('SocialShareModal — copy and navigation flow', () => {
     it('starts copy before reserving the tab, then navigates only after copy succeeds', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         const copyRequest = deferred<void>();
         const tab = makeTab();
         const copyWriter = vi.mocked(writeTextToClipboard);
@@ -564,6 +566,7 @@ describe('SocialShareModal — copy and navigation flow', () => {
 
     it('never closes an already handed-off social tab after successful navigation', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         const tab = makeTab();
         vi.mocked(writeTextToClipboard).mockResolvedValue(undefined);
         vi.mocked(reserveShareTab).mockReturnValue(tab);
@@ -581,6 +584,7 @@ describe('SocialShareModal — copy and navigation flow', () => {
 
     it('cleans up the copied-reset timer when the modal unmounts', async () => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
         vi.mocked(writeTextToClipboard).mockResolvedValue(undefined);
         vi.mocked(reserveShareTab).mockReturnValue(makeTab());
         const view = mount();

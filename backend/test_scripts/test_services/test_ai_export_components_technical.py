@@ -14,7 +14,7 @@ memoization and deterministic ordering.
 Mirrors `test_ai_export_components_portfolio_broker_financial.py`'s lightweight
 pattern: no real database schema (a tableless in-memory `AsyncSession` only
 satisfies `BuildContext`'s `isinstance` check). `AssetSourceManager.
-get_prices_bulk`/`PortfolioService.get_report`/`technical_shared.convert_bulk`
+get_prices_bulk`/`PortfolioService.get_report`/`technical_shared.fx_series.convert_bulk`
 are monkeypatched with deterministic synthetic data, but every monkeypatch
 still drives the **real** `SignalService.compute`/`AssetSourceManager.
 derive_signal_source_capability` so indicator/warm-up/volume-gating behavior
@@ -23,6 +23,7 @@ is genuinely exercised, not stubbed away.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 from collections import Counter
@@ -59,6 +60,7 @@ from backend.app.services.ai_export.components.technical_context import (
     FX_TECHNICAL_CONTEXT_COMPONENTS,
     PORTFOLIO_TECHNICAL_CONTEXT_COMPONENTS,
 )
+from backend.app.services.ai_export.components.technical_shared import fx_series, price_series
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain, PeriodBehavior
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
@@ -422,7 +424,7 @@ def _synthetic_fx_rate(day: date) -> Decimal:
 
 
 def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles | None = None) -> list[int]:
-    """Monkeypatches `technical_shared.convert_bulk` with a deterministic synthetic FX rate function.
+    """Monkeypatches `technical_shared.fx_series.convert_bulk` with a deterministic synthetic FX rate function.
 
     With ``holes`` (E-23), a day without a stored rate answers the last stored rate before it, with that rate's date and
     ``backward_filled`` True, as the real `convert_bulk` backward-fills; a day before the first stored rate answers None.
@@ -448,7 +450,7 @@ def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles
             results.append((converted, rate_date, rate_date != as_of_date))
         return results, []
 
-    monkeypatch.setattr(technical_shared, "convert_bulk", _fake_convert_bulk)
+    monkeypatch.setattr(fx_series, "convert_bulk", _fake_convert_bulk)
     return calls
 
 
@@ -458,7 +460,7 @@ def _patch_convert_bulk(monkeypatch: pytest.MonkeyPatch, *, holes: _HistoryHoles
 
 
 def _patch_market_holidays(monkeypatch: pytest.MonkeyPatch, holidays: frozenset[date] = frozenset()) -> list[int]:
-    """Replaces `technical_shared.ensure_market_holidays` with a stub serving ``holidays``; returns the log of its calls.
+    """Replaces `technical_shared.price_series.ensure_market_holidays` with a stub serving ``holidays``; returns the log of its calls.
 
     E-23 (plan, «E-23.2» item 5): the technical builders read the market holiday table through that name, and only when a
     run of empty buckets has to be judged; the real one builds the table in a QuantLib process. ``raising=False``: the
@@ -470,7 +472,7 @@ def _patch_market_holidays(monkeypatch: pytest.MonkeyPatch, holidays: frozenset[
         calls.append(1)
         return holidays
 
-    monkeypatch.setattr(technical_shared, "ensure_market_holidays", _serve_market_holidays, raising=False)
+    monkeypatch.setattr(price_series, "ensure_market_holidays", _serve_market_holidays)
     return calls
 
 
@@ -2042,6 +2044,22 @@ class TestPortfolioUniverseAndBreadth:
         assert sum(summary["exported_count"] for summary in events["selection_summaries"]) == events["exported_event_count"]
 
     @pytest.mark.asyncio
+    async def test_states_without_any_weight_have_no_weighted_share(self, monkeypatch):
+        _patch_get_prices_bulk(monkeypatch)
+        monkeypatch.setattr(technical_shared.asset_universe, "compute_nav_weights", lambda _positions: {})
+        scope = _scope()
+        _patch_get_report(monkeypatch, _report(scope, [_contribution(1, end_value=1000)]))
+        context = _make_context(scope)
+
+        breadth = _envelope_payload(await context.resolve("portfolio.technical_breadth", required=True))
+        indicators = _envelope_payload(await context.resolve("portfolio.technical_indicators", required=True))
+
+        assert breadth["states"], "precondition: the asset is classified"
+        assert breadth["covered_weight_ratio"] is None
+        assert {state["technical_normalized_weight_ratio"] for state in breadth["states"]} == {None}
+        assert indicators["covered_weight_ratio"] is None
+
+    @pytest.mark.asyncio
     async def test_empty_portfolio_yields_valid_empty_technical_payload(self, monkeypatch):
         _patch_get_prices_bulk(monkeypatch)
         scope = _scope()
@@ -2061,7 +2079,8 @@ class TestPortfolioUniverseAndBreadth:
         assert breadth_payload["covered_asset_count"] == 0
         assert breadth_payload["eligible_portfolio_weight_ratio"] == 0
         assert breadth_payload["covered_portfolio_weight_ratio"] == 0
-        assert breadth_payload["covered_weight_ratio"] == 0
+        assert breadth_payload["covered_weight_ratio"] is None
+        assert indicators_payload["covered_weight_ratio"] is None
         assert breadth_payload["states"] == []
         assert events_payload["detected_event_count"] == 0
         assert events_payload["exported_event_count"] == 0
@@ -2511,6 +2530,18 @@ class TestTechnicalContextComponents:
         assert payload["covered_asset_count"] <= payload["eligible_asset_count"] <= payload["period_contributor_asset_count"] <= payload["period_position_leg_count"]
 
     @pytest.mark.asyncio
+    async def test_a_universe_without_weight_has_no_covered_share(self, monkeypatch):
+        scope = _scope()
+        base = _context_universe_bundle((1,), start=scope.period_start, end=scope.period_end)
+        _patch_context_universe_bundle(monkeypatch, dataclasses.replace(base, weights={}, current_scope_weights={}))
+        context = _context_make_context(scope)
+
+        coverage = _envelope_payload(await context.resolve("portfolio.technical_coverage", required=True))
+
+        assert coverage["eligible_portfolio_weight_ratio"] == 0
+        assert coverage["covered_weight_ratio"] is None
+
+    @pytest.mark.asyncio
     async def test_portfolio_coverage_names_current_assets_excluded_from_technical_eligibility(self, monkeypatch):
         scope = _scope()
         base = _context_universe_bundle((1,), start=scope.period_start, end=scope.period_end)
@@ -2893,25 +2924,6 @@ class TestTechnicalContextComponents:
         assert len(payload["events"]) <= 8
 
     @pytest.mark.asyncio
-    async def test_event_digest_rows_carry_plugin_owned_category(self, monkeypatch):
-        """portfolio.event_digest rows carry a plugin-owned signal_category and reconcile underlying counts."""
-        positions = [_contribution(1), _contribution(2)]
-        scope = _scope(period_start=date(2025, 1, 1), period_end=date(2026, 6, 30), detail_level=DetailLevel.FULL)
-        report = _report(scope, positions)
-        _patch_get_prices_bulk(monkeypatch)
-        _patch_get_report(monkeypatch, report)
-        context = _context_make_context(scope)
-
-        payload = _envelope_payload(await context.resolve("portfolio.event_digest", required=True))
-        rows = payload["rows"]
-        for row in rows:
-            plugin = SignalPluginRegistry.get_plugin(row["signal_code"])
-            assert plugin is not None
-            assert row["signal_category"] == plugin.category.value
-        # Underlying event count reconciles the digest's own included_event_count.
-        assert sum(row["event_count"] for row in rows) == payload["included_event_count"]
-
-    @pytest.mark.asyncio
     async def test_full_technical_events_component_shape_is_unchanged(self, monkeypatch):
         """The full technical events (states_events) payload keeps its detected/exported/bucket shape
         and never gains latest_events or per-event signal_category from the category taxonomy work."""
@@ -2959,13 +2971,13 @@ class TestQuoteDayWarmup:
         sessions = _fx_bundle_session_requirement(scope)
         assert sessions == 1200  # premise: EMA 200 drives the curated FX bundle
 
-        assert technical_shared._fx_warmup_days(scope) == 2 * sessions
+        assert fx_series._fx_warmup_days(scope) == 2 * sessions
 
     def test_fx_warmup_days_stay_capped_at_the_first_representable_date(self):
         """T8 — guard: the cap at ``date.min`` is unchanged."""
         scope = _fx_scope(period_start=date.min + timedelta(days=100), period_end=date.min + timedelta(days=130))
 
-        assert technical_shared._fx_warmup_days(scope) == 100
+        assert fx_series._fx_warmup_days(scope) == 100
 
     @pytest.mark.asyncio
     async def test_fx_rate_series_requests_the_doubled_warmup_window(self, monkeypatch):

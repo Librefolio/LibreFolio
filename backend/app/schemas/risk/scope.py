@@ -9,7 +9,7 @@ from typing import Annotated, Dict, List, Literal, Optional, Union
 from pydantic import Field, JsonValue, PositiveInt, field_validator, model_validator
 
 from backend.app.schemas.common import Currency, DateRangeModel, StrictModel
-from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskEligibilityLevel, RiskEligibilityReason, RiskMode, RiskOutputKind, RiskScopeKind
+from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskEligibilityLevel, RiskEligibilityReason, RiskMode, RiskScopeKind
 from backend.app.utils.json_utils import ensure_json_safe
 
 
@@ -130,14 +130,12 @@ class RiskCatalogDefinition(StrictModel):
     """Static definition published by one RiskAnalytic plugin."""
 
     analytic_code: str = Field(..., min_length=1, max_length=80, pattern=r"^[a-z][a-z0-9_]*$")
-    name_i18n_key: str = Field(..., min_length=1)
-    description_i18n_key: str = Field(..., min_length=1)
-    output_kind: RiskOutputKind
+    # CF-7a-bis: the i18n keys, the output kind, the minimum observations and the algorithm version left the model
+    # (CF-6a took them off the wire): the plugin class declares them, and `validate_definition` checks them there.
     supported_scopes: List[RiskScopeKind] = Field(..., min_length=1)
     supported_modes: List[RiskMode] = Field(..., min_length=1)
-    parameters_schema: Dict[str, JsonValue] = Field(default_factory=dict)
-    min_observations: PositiveInt
-    algorithm_version: str = Field(..., min_length=1)
+    # CF-6a: no client reads `parameters_schema`, so it stays in memory for the backend and off the wire.
+    parameters_schema: Dict[str, JsonValue] = Field(default_factory=dict, exclude=True)
 
     @field_validator("supported_scopes", "supported_modes")
     @classmethod

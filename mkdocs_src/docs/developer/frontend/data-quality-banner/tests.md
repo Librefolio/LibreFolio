@@ -123,7 +123,7 @@ the mock refuses a current price for, so it stays stale; the sync the CTA sends 
 
 Each test registers a disposable account that owns the whole dashboard, writes its data through the API and follows the
 engine's own issues to the screen. Positions cells are read by column: DataTable's data cells (`td.td-data` in
-`frontend/src/lib/components/table/DataTable.svelte`) carry `data-column-id`, so the specs read `pnl`, `pnl-percent` and
+`frontend/src/lib/components/table/DataTableRow.svelte`) carry `data-column-id`, so the specs read `pnl`, `pnl-percent` and
 `pmc` of the row `data-row-id="{asset_id}-{broker_id}"`.
 
 | Test | Checks |

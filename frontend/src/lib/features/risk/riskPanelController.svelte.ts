@@ -47,6 +47,7 @@ import {
 
 import {buildBaseAnalytics, normalizeQualityIssue, resultByCode} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
+import {finiteNumber as numberOrNull} from '$lib/utils/core/finiteNumber';
 
 /** The four analyses the user launches by hand, as opposed to the base wave. */
 export type OnDemandAnalysis = 'comparison' | 'stress' | 'replay' | 'simulation';
@@ -202,10 +203,6 @@ type IssueParams = NonNullable<DataQualityIssue['message_params']>;
 
 function isoOrNull(value: unknown): string | null {
     return typeof value === 'string' && value !== '' ? value : null;
-}
-
-function numberOrNull(value: unknown): number | null {
-    return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 /** The first issue's parameters, with keys only the next one has added; ranges widen, `count` is set by the caller. */
@@ -820,6 +817,8 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         loadBase,
         loadScenarioCatalog,
         runGuarded,
+        /** CF-6c: one analysis asked outside the on-demand slots (the yearly bars' other benchmarks, each its own request). */
+        runSingle,
         registerLauncher,
         applyBaseSignature,
         discardOnDemand,

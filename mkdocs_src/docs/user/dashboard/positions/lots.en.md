@@ -55,7 +55,7 @@ A reward with no lot to join keeps its own, at a cost of zero, with a note. The 
   **Open / Closed**, on the timeline, filters every block.
 - **Double-click to jump**: from a chart marker to the lots of that transaction, from a timeline bar to its table
   row, and back.
-- **Full broker amounts**: on a broker you co-own, your share is not applied here, unlike the KPI cards and Holdings.
+- **Full broker amounts**: on a broker you co-own, your share is not applied here, unlike the KPI cards and the Portfolio view.
 
 🔗 **Theory**: [FIFO Engine](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/index.md) ·
 [FIFO Lot Analysis](../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md) ·

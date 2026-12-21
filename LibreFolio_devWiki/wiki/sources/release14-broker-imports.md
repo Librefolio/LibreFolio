@@ -3,7 +3,7 @@ title: "Release 1.4 — broker imports (BRIM plugins): Trade Republic, XTB, Revo
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/
 tags: [brim, import, trade-republic, xtb, revolut, deblock, investimental, directa, danske-bank, scalable, intesa, labels, release-1.4]
 related:
   - decisions/brim-tax-refund-is-interest
@@ -22,7 +22,7 @@ related:
 
 ## Summary
 
-The broker-import work of release 1.4 is spread over several journal folders of `Release_2/Phase_2/`: lane 73
+The broker-import work of release 1.4 is spread over several journal folders of `Release_2/Phase_1.4/`: lane 73
 (`73_tradeRepublic/`, 11/11/2026: the new Trade Republic export and the «tax refund is interest» rule, applied to
 Scalable too), lane 83 (`83_xtbExcel/analisi-XTB.md`, 24/11/2026: the XTB workbook, the CSV dropped, lot 83-B on
 signs), lane 82 (Revolut X and Deblock for issue #90, the label review `82_enricherAttach/etichette-brim-20261201.md`,
@@ -79,12 +79,12 @@ splits) with no change to the importers.
 
 | Role | Path |
 |------|------|
-| Trade Republic plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/plan-phase02TradeRepublic.prompt.md` |
-| Trade Republic analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/analisi-TR.md` |
-| XTB analysis and execution | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/83_xtbExcel/analisi-XTB.md` |
-| Label review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/82_enricherAttach/etichette-brim-20261201.md` |
-| Revolut X and Deblock request | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PENDING-JOBS-20261126.md` |
-| Label answers | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/RECAP-autonomo-20261201.md` |
+| Trade Republic plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/plan-phase02TradeRepublic.prompt.md` |
+| Trade Republic analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/analisi-TR.md` |
+| XTB analysis and execution | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/83_xtbExcel/analisi-XTB.md` |
+| Label review | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/82_enricherAttach/etichette-brim-20261201.md` |
+| Revolut X and Deblock request | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PENDING-JOBS-20261126.md` |
+| Label answers | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/RECAP-autonomo-20261201.md` |
 | Plugins | `backend/app/services/brim_providers/broker_traderepublic/_transactions_export.py`, `backend/app/services/brim_providers/broker_xtb/plugin.py`, `backend/app/services/brim_providers/broker_revolut/plugin.py`, `backend/app/services/brim_providers/broker_deblock/plugin.py`, `backend/app/services/brim_providers/broker_investimental/plugin.py`, `backend/app/services/brim_providers/broker_directa/plugin.py`, `backend/app/services/brim_providers/broker_danske_bank/plugin.py`, `backend/app/services/brim_providers/_scalable.py` |
 | Notice figures | `frontend/src/lib/features/transactions/resolveBrimNotice.ts`, `frontend/src/lib/utils/currency/messageFigures.ts` |
 | Plugin rules | `.claude/skills/brim-plugin/SKILL.md` |

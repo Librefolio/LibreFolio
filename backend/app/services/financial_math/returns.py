@@ -228,6 +228,19 @@ def change_ratio(change: Decimal | None, base: Decimal | None) -> Decimal | None
     return change / abs(base)
 
 
+def holding_day_change_percent(change: Decimal | None, previous_value: Decimal | None) -> Decimal | None:
+    """A holding's change over one day as a percentage of its value the day before, to the cent (the «1D %» of a row).
+
+    :func:`change_ratio` × 100: the sign is the change's, whatever the previous value's. None when either is missing or
+    the previous value is within a cent of zero, where a percentage would be a division by almost nothing. A group of
+    holdings takes the same rule on its sums.
+    """
+    if change is None or previous_value is None or abs(previous_value) <= _PREC_AMT:
+        return None
+    ratio = change_ratio(change, previous_value)
+    return (ratio * 100).quantize(_PREC_AMT) if ratio is not None else None
+
+
 def group_gain_loss(holdings: Iterable[tuple[Decimal | None, Decimal | None]]) -> tuple[Decimal | None, Decimal | None]:
     """The gain or loss of a group of holdings and its fraction of their cost: ``(Σ gain, Σ gain / Σ cost)``.
 
@@ -281,10 +294,42 @@ def price_return(start: Decimal | None, end: Decimal | None) -> Decimal | None:
     return end / start - 1
 
 
-def float_price_return(start: Decimal, end: Decimal) -> float:
+def returns_from_first_value(values: Sequence[Decimal | None]) -> list[Decimal | None]:
+    """Each value's :func:`price_return` from the series' first known, non-zero value (its base), unrounded, in order.
+
+    The percentage view of a chart line (a price, an average cost): every point read against where the line starts.
+    A point before the base is read against it too; a missing point has none, and a series without a base has none at
+    all — never a division by zero.
+    """
+    base = next((value for value in values if value is not None and value != 0), None)
+    return [price_return(base, value) for value in values] if base is not None else [None] * len(values)
+
+
+def index_base_100(base: Decimal | None, value: Decimal | None) -> Decimal | None:
+    """``value`` on an index where ``base`` is 100: ``value / base * 100``, unrounded.
+
+    None when either is missing or ``base`` is 0, as :func:`price_return`.
+    """
+    if base is None or value is None or base == 0:
+        return None
+    return value / base * 100
+
+
+def base_100_of_return(fraction: Decimal | None) -> Decimal | None:
+    """A return (a fraction, 0.12 = 12 %) on an index where the start is 100: ``100 × (1 + fraction)``, unrounded.
+
+    The chart's «base 100» view of a TWRR or of a position's ``pnl_percent`` — the same figure, said as an index. None
+    when the return is None: no return, no point, never 100.
+    """
+    return None if fraction is None else 100 * (1 + fraction)
+
+
+def float_price_return(start: Decimal | float, end: Decimal | float) -> float:
     """``price_return`` as a float, for the return series that the risk and signal statistics read.
 
-    A series never carries an unavailable return: a price that is missing or 0 is the caller's error, ValueError.
+    A series never carries an unavailable return: a price that is missing or 0 is the caller's error, ValueError. Two
+    floats give the float ``end / start - 1`` bit for bit (``risk.metrics``: drawdowns, rallies, a replayed wealth); two
+    Decimals the Decimal return, then converted.
     """
     change = price_return(start, end)
     if change is None:
@@ -389,7 +434,7 @@ class FixedPeriodChange:
     inverse_change_ratio: Decimal | None
 
 
-def day_before(day: date, days: int) -> date | None:
+def days_before(day: date, days: int) -> date | None:
     """``day`` minus ``days`` calendar days; None when that day falls before 0001-01-01, the first day ``date`` has.
 
     The reference day of a fixed period that would sit before the calendar's start does not exist, so the change over it is
@@ -402,10 +447,10 @@ def day_before(day: date, days: int) -> date | None:
 def fixed_period_dates(as_of: date, periods: Sequence[tuple[str, int]] = FIXED_PERIODS) -> tuple[date, ...]:
     """The days a fixed-period table values: ``as_of``, then ``as_of − days`` for each period (calendar days).
 
-    A period whose reference day would fall before 0001-01-01 has none (see :func:`day_before`): the days returned are the
+    A period whose reference day would fall before 0001-01-01 has none (see :func:`days_before`): the days returned are the
     ones that exist, so no caller ever asks for a day the calendar has not.
     """
-    return (as_of, *(day for _key, days in periods if (day := day_before(as_of, days)) is not None))
+    return (as_of, *(day for _key, days in periods if (day := days_before(as_of, days)) is not None))
 
 
 def fixed_period_changes(values: Mapping[date, Decimal | None], as_of: date, periods: Sequence[tuple[str, int]] = FIXED_PERIODS) -> tuple[FixedPeriodChange, ...]:
@@ -420,7 +465,7 @@ def fixed_period_changes(values: Mapping[date, Decimal | None], as_of: date, per
     anchor = values.get(as_of)
     changes = []
     for key, days in periods:
-        reference_day = day_before(as_of, days)
+        reference_day = days_before(as_of, days)
         change = range_change(values.get(reference_day) if reference_day is not None else None, anchor)
         changes.append(FixedPeriodChange(key=key, days=days, change_ratio=change.change_ratio, inverse_change_ratio=change.inverse_change_ratio))
     return tuple(changes)
@@ -476,6 +521,15 @@ def required_recovery_return(drawdown: float) -> float | None:
     if value == 0:
         return 0.0
     return -value / (1.0 + value)
+
+
+def net_invested_capital(cumulative_flow: Decimal) -> Decimal:
+    """The capital a simple ROI divides by: the net of the deposits, ``max(0, −Σ flows)`` (deposits are < 0, withdrawals > 0).
+
+    Withdrawn more than deposited leaves no invested capital: 0, never a negative divisor. One rule for the ROI line
+    (:func:`calculate_simple_roi_series`, at every snapshot) and its card (the summary, over the period's ROI flows).
+    """
+    return -cumulative_flow if cumulative_flow < 0 else Decimal("0")
 
 
 def calculate_simple_roi(current_nav: Decimal, total_invested: Decimal) -> Decimal:
@@ -547,7 +601,7 @@ def calculate_simple_roi_series(
             roi = Decimal("0") if capital == Decimal("0") else ((snap.nav + cumulative_cf) / capital).quantize(_PREC_PCT, rounding=ROUND_HALF_UP)
             result.append(SimpleROIPoint(date=snap.date, roi=roi))
             continue
-        net_invested = -cumulative_cf if cumulative_cf < Decimal("0") else Decimal("0")
+        net_invested = net_invested_capital(cumulative_cf)
 
         roi = calculate_simple_roi(snap.nav, net_invested)
         result.append(SimpleROIPoint(date=snap.date, roi=roi))

@@ -11,12 +11,16 @@ Contents:
 - spreadsheet and CSV readers and the header scan (``xlsx_rows``, ``csv_rows``, ``layout``, ``find_layout``);
 - rule M, several files of one role (``RoleMerge`` and its ``coverage`` / ``by_day`` / ``same_rows``);
 - one-to-one pairing without a guess (``assign``, ``best_assignment``, ``pair_by_key``);
-- the segments of a timeline and the zone of a date (``Segment``, ``build_timeline``, ``zone``).
+- the segments of a timeline and the zone of a date (``Segment``, ``build_timeline``, ``zone``);
+- the mechanical half of the combined table: the ``lf_*`` cells of a line (``lf_cells``), a row's ``lf_source`` from
+  its role (``SourcedRow``), the lines kept and sorted (``CombinedTableBuilder``), the rows no pair holds
+  (``paired_ids``), the summary's outcome, zone and reason counts (``outcome_counts``), and the ``empty_member`` and
+  ``overlap_mismatch`` notices of a set's shape. How each bank finds its truth points stays in the plugin.
 
 Every function is pure and parameterised by what the bank changes (a delimiter, a day accessor,
 a settlement lag, a candidate cap): the plugin passes its own constants.
 
-Design: ``LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md``;
+Design: ``LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md``;
 the extraction itself is step 1 of W5-7 (``plan-phase01ImportTransactions.prompt.md``).
 """
 
@@ -31,11 +35,12 @@ from datetime import date, timedelta
 from decimal import Decimal
 from itertools import permutations
 from pathlib import Path
-from typing import Any, Callable, Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, ClassVar, Collection, Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple
 
 import openpyxl
 
-from backend.app.services.brim.brim_provider import BRIMProvider
+from backend.app.schemas.brim import BRIMNotice
+from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 
 CENT = Decimal("0.01")
 
@@ -94,6 +99,44 @@ def match_key_text(day: Optional[date], amount: Optional[Decimal], currency: str
     if day is None or amount is None:
         return ""
     return f"{day.isoformat()}|{money(amount)}|{currency}"
+
+
+# =============================================================================
+# COMBINED FILES
+# =============================================================================
+
+
+def data_key(day: Optional[date], role_rank: int, file_index: int, row: int) -> Tuple[Any, ...]:
+    """Where a data line stands in a combined file: by day (a line without one first), before the truths of that day."""
+    return (day or date.min, 0, role_rank, file_index, row, "")
+
+
+def truth_key(day: date, rank: int, detail: str) -> Tuple[Any, ...]:
+    """Where a truth line stands in a combined file: after the data lines of its day, by rank and detail."""
+    return (day, 1, rank, 0, 0, detail)
+
+
+def read_combined_lines(path: Path, headers: Sequence[str], *, message: str, code: str) -> List[Tuple[int, Dict[str, str]]]:
+    """The lines of a combined file: ``(line number, {column: text})``, blank lines skipped.
+
+    A file that lacks one of ``headers`` is refused with ``message`` and ``code``.
+    """
+    with BRIMProvider._open_text(path, newline="") as handle:
+        reader = csv.reader(handle, delimiter=";")
+        header = [cell.strip().lstrip("\ufeff") for cell in next(reader, [])]
+        missing = [name for name in headers if name not in header]
+        if missing:
+            raise BRIMParseError(
+                message,
+                details={"missing": missing, "code": code, "context": {"missing": ", ".join(str(c) for c in missing)}},
+            )
+        positions = {name: header.index(name) for name in headers}
+        lines: List[Tuple[int, Dict[str, str]]] = []
+        for cells in reader:
+            if not any(cell.strip() for cell in cells):
+                continue
+            lines.append((reader.line_num, {name: cells[position] if position < len(cells) else "" for name, position in positions.items()}))
+        return lines
 
 
 # =============================================================================
@@ -414,3 +457,105 @@ def zone(timeline: List[Segment], day: Optional[date]) -> Tuple[str, int]:
         if index + 1 < len(timeline) and day <= timeline[index + 1].checkpoint:
             return "gap", index + 1
     return "after", len(timeline) - 1
+
+
+# =============================================================================
+# THE COMBINED TABLE: what every set writes the same way (D0-bis F2-5)
+# =============================================================================
+
+#: The columns LibreFolio writes in front of the banks' own, in every combined file.
+LF_COLUMNS = ("lf_row_kind", "lf_zone", "lf_reason", "lf_checkpoint", "lf_source", "lf_match_key", "lf_value", "lf_currency", "lf_proof")
+
+
+def lf_cells(
+    kind: str,
+    *,
+    zone: str = "",
+    reason: str = "",
+    checkpoint: Optional[date] = None,
+    source: str = "",
+    match_key: str = "",
+    value: str = "",
+    currency: str = "",
+    proof: str = "",
+) -> Dict[str, str]:
+    """The ``lf_*`` cells of a combined line, in ``LF_COLUMNS`` order; the plugin adds the cells of its source rows."""
+    return {
+        "lf_row_kind": kind,
+        "lf_zone": zone,
+        "lf_reason": reason,
+        "lf_checkpoint": checkpoint.isoformat() if checkpoint else "",
+        "lf_source": source,
+        "lf_match_key": match_key,
+        "lf_value": value,
+        "lf_currency": currency,
+        "lf_proof": proof,
+    }
+
+
+class SourcedRow:
+    """A source row of a set: its ``lf_source`` from the role its class names (``ROLE``) and where it sits among the
+    files of that role. The row class (a dataclass) has ``file_index``, ``file_count`` and ``row``."""
+
+    ROLE: ClassVar[str]
+    file_index: int
+    file_count: int
+    row: int
+
+    @property
+    def source(self) -> str:
+        return source(self.ROLE, self.file_index, self.file_count, self.row)
+
+
+class CombinedTableBuilder:
+    """The lines of a combined table, each with its sort key (``data_key``, ``truth_key``); the plugin adds them."""
+
+    def __init__(self) -> None:
+        self.lines: List[Tuple[Tuple[Any, ...], List[str]]] = []
+
+    def _add(self, key: Tuple[Any, ...], line: List[str]) -> None:
+        self.lines.append((key, line))
+
+    def _sorted_rows(self) -> List[List[str]]:
+        return [line for _, line in sorted(self.lines, key=lambda item: item[0])]
+
+
+def paired_ids(pairs: Iterable[Tuple[Any, Any]]) -> Set[int]:
+    """The ids of the rows some pair holds: a row not among them is written on its own line."""
+    return {id(row) for pair in pairs for row in pair}
+
+
+def outcome_counts(lines: Iterable[Tuple[Tuple[Any, ...], List[str]]], truth_kinds: Collection[str]) -> Dict[str, Dict[str, int]]:
+    """The summary's counts of the source lines (truth lines left out): by outcome, by zone («none» without one) and by
+    reason, each sorted by its key."""
+    kinds: Counter = Counter()
+    zones: Counter = Counter()
+    reasons: Counter = Counter()
+    for _, line in lines:
+        kind = line[0]
+        if kind in truth_kinds:
+            continue
+        kinds[kind] += 1
+        zones[line[1] or "none"] += 1
+        if line[2]:
+            reasons[line[2]] += 1
+    return {"outcomes": dict(sorted(kinds.items())), "zones": dict(sorted(zones.items())), "reasons": dict(sorted(reasons.items()))}
+
+
+def empty_member_notices(row_counts_by_role: Iterable[Tuple[str, Sequence[int]]]) -> List[BRIMNotice]:
+    """One warning for each export of the set with no rows, by role and file number (from 1)."""
+    return [BRIMNotice(severity="warning", code="empty_member", message=f"A {role} export has no rows", context={"role": role, "file": index}) for role, counts in row_counts_by_role for index, count in enumerate(counts, start=1) if not count]
+
+
+def overlap_mismatch_notices(mismatch: Dict[str, List[date]], *, kept: str) -> List[BRIMNotice]:
+    """One warning per role whose exports disagree on days they both cover; ``kept`` names the export that wins them."""
+    return [
+        BRIMNotice(
+            severity="warning",
+            code="overlap_mismatch",
+            message=f"Two {role} exports disagree on {len(days)} day(s) they both cover: {kept} is used for those days",
+            context={"role": role, "days": len(days), "first": days[0].isoformat(), "last": days[-1].isoformat()},
+        )
+        for role, days in mismatch.items()
+        if days
+    ]

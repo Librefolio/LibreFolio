@@ -28,7 +28,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date as date_type
-from datetime import timedelta
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,9 +35,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import PriceHistory
 from backend.app.schemas import FAPricePoint
 from backend.app.schemas.prices import AssetBackwardFillInfo
-from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.services.financial_math.fx_rates import at_unit_rate, fx_days_back
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx.stretch_conversion import rate_not_found_error
+from backend.app.utils.datetime_utils import days_through
 
 #: How many distinct conversion errors a series keeps (the day-by-day pass capped its list at the same number).
 MAX_CONVERSION_ERRORS = 10
@@ -125,14 +125,14 @@ def fill_point(row: PriceHistory, day: date_type) -> FAPricePoint:
 
 def _converted(row: PriceHistory, rate_date: date_type, fx_rate: Decimal) -> _Conversion:
     """``row`` converted under the unit rate ``fx_rate`` of the day's step: the four prices are the stored ones times it, the
-    one formula of the engine (MF-A13). The factor is not derived from a converted close: a division would differ from the
-    step at the last digit on an inverse pair."""
+    one formula of the engine (MF-A13, ``fx_rates.at_unit_rate``). The factor is not derived from a converted close: a
+    division would differ from the step at the last digit on an inverse pair."""
     return _Conversion(
         rate_date=rate_date,
-        open=row.open * fx_rate if row.open is not None else None,
-        high=row.high * fx_rate if row.high is not None else None,
-        low=row.low * fx_rate if row.low is not None else None,
-        close=row.close * fx_rate,
+        open=at_unit_rate(row.open, fx_rate),
+        high=at_unit_rate(row.high, fx_rate),
+        low=at_unit_rate(row.low, fx_rate),
+        close=at_unit_rate(row.close, fx_rate),
         fx_rate=fx_rate,
     )
 
@@ -276,7 +276,7 @@ async def observe(session: AsyncSession, asset_id: int, rows: Sequence[PriceHist
     first = start if seed is not None else (inside[0].date if inside else None)
     if first is None or first > end:
         return ObservedPrices(asset_id=asset_id, start=start, end=end, target_currency=target, first_point_date=None, observation_dates=(), native_currency=None, errors=(), _days=())
-    days = [first + timedelta(days=offset) for offset in range((end - first).days + 1)]
+    days = days_through(first, end)
     resolved, errors = await resolve_days(session, ordered, days, target)
     return ObservedPrices(
         asset_id=asset_id,

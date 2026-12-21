@@ -92,6 +92,7 @@ EconomicType = Literal["FEE", "TAX", "DIVIDEND", "INTEREST", "REWARD"]
 AllocationContext = Literal["OPENING", "CLOSURE", "INCOME", "HOLDING"]
 AllocationRule = Literal[
     "ASSET_INCOME_HOLDINGS",
+    "ASSET_INCOME_LAST_HOLDINGS",
     "SAME_DAY_MIXED_TRADES",
     "SAME_DAY_TRADES",
     "SAME_DAY_INCOME",
@@ -379,6 +380,32 @@ class LotEconomicAccumulators:
     open_value: Decimal = Decimal("0")
 
 
+@dataclass(frozen=True, slots=True)
+class LotState:
+    """A lot's open units, everywhere it is (at its brokers and in transit), and their cost in the lot's currency."""
+
+    quantity: Decimal
+    cost: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class LotStateChange:
+    """A lot's state before and after one event of the replay, as the replay applied it.
+
+    ``before`` is None when the event opened the lot. A transaction that touches the lot in several pieces (a sale over
+    two fragments) has one change, from before its first piece to after its last.
+    """
+
+    before: LotState | None
+    after: LotState
+
+
+TransferLeg = Literal["TRANSFER_DEPART", "TRANSFER_ARRIVE"]
+#: The key of a ``LotStateChange``: the id the event's rows carry (the transaction's, or the pair's for a transfer), the
+#: lot, and the transfer's leg (None for every other event).
+LotStateKey = tuple[int, int, TransferLeg | None]
+
+
 @dataclass(slots=True)
 class FifoEngineResult:
     asset_id: int
@@ -396,6 +423,9 @@ class FifoEngineResult:
     reward_allocation: RewardAllocation = RewardAllocation.OWN_LOT
     #: The lots each REWARD joined in the MERGED view, one row per lot (STK-3); empty in OWN_LOT.
     reward_merges: list[RewardMerge] = field(default_factory=list)
+    #: Each lot's state before and after each event that touched it, in the order of the replay (the WAC of the lots
+    #: chart's markers).
+    lot_state_changes: dict[LotStateKey, LotStateChange] = field(default_factory=dict)
 
     @property
     def analysis_status(self) -> Literal["COMPLETE", "DEGRADED", "FAILED"]:

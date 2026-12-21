@@ -7,7 +7,7 @@ description: "Use this skill when creating, extending, or reviewing a BRIM broke
 
 > High-level guide to what a **Broker Report Import Manager (BRIM)** plugin must do
 > and the spirit it must follow. For exact, up-to-date technical details, read the
-> developer guide (see [Where to find the technical details](#where-to-find-the-technical-details)).
+> developer guide (see [Where to find the technical details](#-where-to-find-the-technical-details)).
 
 ## 🎯 What a BRIM plugin is
 
@@ -44,17 +44,26 @@ converter.
    **A tax given back is INTEREST**, never a DEPOSIT (the developer, 11/11/2026): money returned from the
    investment's gain counts in the P&L, a deposit would be new capital. Describe it `Tax refund`, put it on the
    trade's asset when it refunds a trade's tax, and list the rows in one `info` notice. Only for what is imported
-   from now on: never migrate rows already saved.
+   from now on: never migrate rows already saved. **A fee given back is INTEREST too**, described `Fee refund`
+   (15/12/2026), but only when the file **declares** it a refund (its type, or a description such as «refund»,
+   «återbetalning»); a fee or a tax of money in without that sign may be a reversal and follows the next rule.
+   **A sign the type and the charges do not explain is never turned round** (the developer, 15/12/2026, question 8): a sale
+   or a dividend of money out, a buy or a fee of money in, a sale whose loss the fee on the row cannot explain. The row is
+   left out with `RowSkips.unknown(…, "<TYPE> with an unexpected sign")`; ask `cash_sign_fits(tx_type, file_cash, charge)`
+   in `_brim_io.py`, which reads the sign from `TX_TYPE_METADATA`. Forcing the sign by the type (`abs`) is only for a
+   broker whose figures carry no sign.
 7. **`cost_basis_override` is PER-UNIT.** If you freeze an inherited cost basis (WAC) on a
    `TRANSFER`/`ADJUSTMENT` seed (opening snapshot, TRANSFER_IN), store the cost **per single
    unit**, never the total — the engine multiplies it by `quantity`. If the source reports a
    total countervalue, divide by quantity first, and round that quotient with
    `round_computed_value(value, Transaction, "cost_basis_override")` (`backend/app/db/precision.py`):
-   a figure you compute is rounded explicitly, never one you read (C-97, decision D6). Set
+   a figure you compute is rounded explicitly, never one you read. Set
    `cost_basis_currency` alongside it.
-   Limits: a quantity keeps 10 decimal places, an amount 6, a price or per-unit cost 12,
-   any of them 15 significant digits. A number read from the report beyond them is imported
-   as read and refused at **Save All** with the maximum (decision D2): never round it.
+   Limits: any value keeps 15 significant digits, with every decimal place within them (no
+   decimal-place limit). A plugin never rounds a number it reads: the parse
+   (`services/brim/parsing.py`) rounds, for every plugin, what has more than 15 significant digits to the 15th (half to even)
+   and adds one `values_rounded` warning (the developer, 15/12/2026). Beyond the digits before the
+   decimal point the batch still refuses the row at **Save All** with the maximum.
 8. **Fake asset IDs.** Emit high positive placeholder asset IDs — start at
    `FAKE_ASSET_ID_BASE` (`2**31 - 1`, in `backend/app/schemas/brim.py`) and count down, one
    per ISIN/ticker — plus the extracted asset info, so the core can drive the
@@ -96,7 +105,7 @@ converter.
       that carries `context.report_issue = True`. The wizard then shows the link «open an issue
       on GitHub» under the warning, on every instance, self-hosted or hosted: the users become
       the canaries of a broker whose export changes. Example: Danske Bank's `excluded_status`.
-      **Use the shared helper** `_brim_io.RowSkips` (W-B86): `skips = io.RowSkips(header_row)`,
+      **Use the shared helper** `_brim_io.RowSkips`: `skips = io.RowSkips(header_row)`,
       `skips.unknown(line, row, reason)` for a type or status the plugin does not recognise (or does
       not import yet), `skips.unreadable(line, row, reason)` for a date, amount or required field it
       cannot read (a `csv.DictReader` row works too: `skips.set_headers(reader.fieldnames)` first),
@@ -116,6 +125,15 @@ converter.
       import did on purpose (a tax refund as interest, rows not settled yet, rows of another account) gets
       `importWizard.brimNotice.<code>` and `importWizard.brimEvidence.<code>` in EN/IT/FR/ES, whatever the file's
       language; the plugin's own text stays as the English fallback.
+    - **A table's title and the columns the plugin writes have codes** (the designer, 15/12/2026). Every `BRIMEvidence` with a
+      title carries `title_code`, even when its rows are copied from the file, because the title is the plugin's text. A
+      column the plugin writes (a balance, a comparison, a count) has its code in `header_codes` (as many as `headers`,
+      `""` for a column of the file, or an empty list when all come from the file): common codes for every plugin
+      (`date`, `balance`, `source`, `securities`, `account`, `bank_balance`…), shown by the wizard through
+      `importWizard.evidenceTitles.<code>` and `importWizard.evidenceColumns.<code>` in EN/IT/FR/ES, with the plugin's own
+      text as the fallback. A column copied from the file keeps the file's name and has no code. A comment the note's own code
+      cannot pick (several tables, or variants of one comment) has a `comment_code`. Whoever adds a table adds its codes and its
+      keys in the same lot.
     - **The maturity label says where the data came from** (the developer, 01/12/2026). Choose it, and change it, by
       this rule only:
       - **🧪 Beta**: no user behind it. The format comes from sample files found online, or from a source we cannot
@@ -127,15 +145,19 @@ converter.
       The label lives in the user guide (the legend and the card of
       `mkdocs_src/docs/user/transactions/import/index.*.md`, the warning at the top of the broker's page), in
       `providers_list.md` and in the CHANGELOG line. Moving a plugin between labels is a CHANGELOG line too.
-    - **Beta plugins.** While a plugin is in beta it may still write one plain string per skipped
-      row (a `legacy` warning, no link): with no reliable reports there is no way yet to tell the
-      safe rows from the unknown ones (decision of 19/10/2026, confirmed 22/10). That is a
-      **rule, not a lot**: **leaving the beta means adopting `RowSkips`** (or your own codes with
-      `report_issue`), in the same change that removes the Beta label. In
-      `test_brim_row_skips.py` take the plugin out of `ROW_SKIPS_PENDING` and list it in
-      `ROW_SKIPS_BY_PLUGIN` with an unknown and an unreadable row, and bump its
-      `plugin_version`. Fineco did it when it left the beta (W-B92, 1.5.0).
-11. **Every item is only itself; a charge names its one certain parent** (project 66, release 1.4). Details:
+    - **Beta plugins** (the developer, 15/12/2026): a row the plugin cannot import safely is **not imported** (the other
+      rows of the file are: «if you can import the rest, do it, even if the totals will probably not match», the developer, 15/12/2026), and its warning invites the user to open an issue to help the importer leave the beta; it may add that the broker's totals may not match while that row is missing.
+      It is the same mechanism as a stable plugin's: `RowSkips`, one notice per reason with `report_issue`. The beta
+      part comes from the plugin: it overrides `is_beta` → `True`, and `parsing.py` copies `beta: True` into the
+      context of every notice with `report_issue`; the wizard words the invitation and links the form
+      `.github/ISSUE_TEMPLATE/beta_importer_problem.yml`. Never write `beta` by hand and never leave a «skip row» as a
+      plain string, a `legacy` warning or a per-row `io.coded`. Two things carry no link: a row that is still
+      imported (a discarded quantity) and the whole-file «no valid transactions». A row the plugin imports in a
+      defined way is not a problem row (a withholding in another currency, a cost kept in the description). Leaving the
+      beta means removing `is_beta` in the same change that removes the 🧪 label (a test compares the two). A plugin
+      that is not beta yet is listed in `ROW_SKIPS_PENDING` of `test_brim_row_skips.py` only until it adopts
+      `RowSkips`.
+11. **Every item is only itself; a charge names its one certain parent** (release 1.4). Details:
     developer guide, BRIM Architecture, `parse_contract.md#linked-charges` «Charges and their parent».
     - The trade carries its own amount; each fee or tax is a row of its own. Never emit a total that includes the
       charges as the trade's amount. Split a total only where the file proves it (a commission column, quantity ×
@@ -154,16 +176,19 @@ converter.
     - **The link follows the row**: linking never changes an amount. Change how an amount is read only with a real
       statement in hand.
 
-## ⚙️ Settings (prepared, not used yet)
+## ⚙️ Settings
 
 The plugin settings of the foundation (`services/plugin_settings/`) have a family `brim`, with the same rules as the price
-sources: personal and instance-wide values, and secrets encrypted with the instance key. **No real plugin declares a field
-today** (W-BS): a plugin that does not declare `settings_fields` is untouched. The day one needs a value (a date format, a
-key), declare `settings_fields` on the class, as the asset and FX plugins do (skill `asset-plugin`); the card appears in the
-Plugins tab by itself and a secret never comes back in clear. Read `self.settings.get("key")` and `self.settings.secret("key")`
+sources: personal and instance-wide values, and secrets encrypted with the instance key. The one real field today is
+`date_order` of the generic CSV plugin (how a date such as 03/04/2025 is read); a plugin that does not declare
+`settings_fields` is untouched. The day one needs a value (a date format, a key), declare `settings_fields` on the class
+(`mkdocs_src/docs/developer/backend/brim/architecture/settings.md`); the card appears in the Plugins tab by itself and a
+secret never comes back in clear. Read `self.settings.get("key")` and `self.settings.secret("key")`
 **inside `parse`**, never in `__init__`: the parse runs in a worker process that re-creates the plugin, and the values are
 bound to it just before it parses. **Only the parse delivers settings**: detection, report sets and the gap fix create the plugin
 without values (defaults, no secret), so nothing they use may depend on a setting. Never log a secret nor put one in a notice.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 

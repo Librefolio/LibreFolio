@@ -33,19 +33,14 @@
      *   signal to wait on and goes back to sleeping for a fixed number of
      *   milliseconds, which is how a suite becomes slow and flaky at once.
      */
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
+    import {tick} from 'svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts} from './echarts';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
-    import {buildTooltipTheme, scheduleFirstRenderStabilityFix, tooltipPositionAboveFinger} from './echartsTooltipHelpers';
+    import {buildTooltipTheme, tooltipPositionAboveFinger} from './echartsTooltipHelpers';
     import {buildScatterOption, type RiskReturnPoint} from './scatterChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     interface Props {
         points: readonly RiskReturnPoint[];
@@ -55,8 +50,6 @@
          * and knows which surface the chart is standing on.
          */
         labels: {volatility: string; return: string; capitalMarketLine: string};
-        /** As a fraction (0.02 = 2%). Anchors the Capital Market Line at x = 0. */
-        riskFreeRate?: number;
         height?: string;
         /** Rendered as `data-testid`; also namespaces the chart-ready signal. */
         testId?: string;
@@ -71,34 +64,25 @@
         onpointclick?: (id: string) => void;
     }
 
-    let {points, labels, riskFreeRate = 0, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
+    let {points, labels, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let dark = $state(false);
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
-
-    /** Bumped by the Designer Lab's colour edits (C4): the option is rebuilt and its roles read again. */
-    let chartColorsRevision = $state(0);
-    let built = $derived.by(() => {
-        void chartColorsRevision;
-        return buildScatterOption({points, riskFreeRate, dark, labels, selectedId});
+    const host = createEChartHost({
+        name: () => testId,
+        // Once per instance: `render()` runs on every option change, and a listener added each time would report one
+        // click as many. The line's datum is a bare pair and carries no id, so only a dot answers.
+        setup: (chart) => {
+            chart.on('click', (params) => {
+                const id = (params?.data as {id?: unknown} | undefined)?.id;
+                if (typeof id === 'string') onpointclick?.(id);
+            });
+        },
     });
 
-    onMount(() => {
-        dark = isDarkTheme();
-        const darkObserver = onThemeClassChange(() => {
-            dark = isDarkTheme();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-        });
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            chart?.dispose();
-        };
+    /** Rebuilt on a theme switch and on the Designer Lab's colour edits (C4): its roles are read again. */
+    let built = $derived.by(() => {
+        void host.colorsRevision;
+        return buildScatterOption({points, dark: host.dark, labels, selectedId});
     });
 
     $effect(() => {
@@ -111,11 +95,10 @@
             // — a blank chart with no error anywhere. Dispose instead, and let the
             // next non-empty render build a fresh instance.
             if (built.isEmpty || !container) {
-                chart?.dispose();
-                chart = null;
+                host.dispose();
                 return;
             }
-            render();
+            render(container);
         });
     });
 
@@ -124,24 +107,13 @@
         return formatPercent(value, {scale: 100, signed: false, digits: 1});
     }
 
-    function render(): void {
-        if (!container) return;
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, testId);
-            scheduleFirstRenderStabilityFix(chart, container);
-            // Once per instance: `render()` runs on every option change, and a listener
-            // added each time would report one click as many. The line's datum is a bare
-            // pair and carries no id, so only a dot answers.
-            chart.on('click', (params) => {
-                const id = (params?.data as {id?: unknown} | undefined)?.id;
-                if (typeof id === 'string') onpointclick?.(id);
-            });
-        }
-        resizeWatcher.observe(container);
+    function render(element: HTMLDivElement): void {
+        host.draw(element, (chart) => draw(chart, element));
+    }
 
+    function draw(chart: ECharts, element: HTMLDivElement): void {
         const {xAxis, yAxis, ...rest} = built.option;
-        const box = buildTooltipTheme(dark, container);
+        const box = buildTooltipTheme(host.dark, element);
 
         chart.setOption(
             {

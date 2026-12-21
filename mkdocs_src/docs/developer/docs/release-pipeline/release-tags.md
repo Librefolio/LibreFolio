@@ -123,7 +123,7 @@ The full `X.Y.Z` image is the pipeline's last push, after `X.Y.Z-light` and `lat
 while the release run is still building, or when it fails before that push, a failed light build included. When the
 prompt appears, every tag of the release already exists.
 
-The CHANGELOG.md conventions the in-app changelog modal renders: `.github/copilot-instructions.md` → «Changelog Rules».
+The CHANGELOG.md conventions the in-app changelog modal renders: `CLAUDE.md` → «Changelog Rules».
 
 ---
 

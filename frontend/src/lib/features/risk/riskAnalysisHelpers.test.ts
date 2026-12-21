@@ -57,6 +57,7 @@ import {
     stressImpactDimension,
     type BaseAnalyticsContext,
 } from './riskAnalysisHelpers';
+import * as helpers from './riskAnalysisHelpers';
 
 type Issue = NonNullable<RiskDataQualityReport['issues']>[number];
 
@@ -751,7 +752,8 @@ describe('buildBaseAnalytics', () => {
         const DRAWDOWN = ['base-historical-asset_set_drawdown', 'asset_set_drawdown', {}];
         /** RN-19: the KPI the «How did each one move?» table reads, on L1°'s calendar — its own instance, as the two VaRs are. */
         const MOVE_KPI = ['base-historical-asset_set_kpi-move', 'asset_set_kpi', {risk_free_annual_rate: 0.02, target_annual_return: 0.02}];
-        const RISK_RETURN = ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {}];
+        // F-6: the risk/return takes the rate for its line, and the rate alone — a target is refused there (422).
+        const RISK_RETURN = ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {risk_free_annual_rate: 0.02}];
         const COMPARISON = ['base-historical-asset_set_comparison', 'asset_set_comparison', {comparison_asset_id: BENCHMARK, risk_free_annual_rate: 0.02, target_annual_return: 0.02}];
 
         /**
@@ -763,7 +765,7 @@ describe('buildBaseAnalytics', () => {
             ['base-historical-asset_set_var', 'asset_set_var', {confidence_level: 0.95, horizon_days: 1}],
             ['base-historical-asset_set_var-monthly', 'asset_set_var', {confidence_level: 0.95, horizon_days: 30}],
             ['base-historical-asset_set_drawdown', 'asset_set_drawdown', {}],
-            ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {}],
+            ['base-historical-asset_set_risk_return', 'asset_set_risk_return', {risk_free_annual_rate: 0.02}],
             ['base-historical-asset_set_comparison', 'asset_set_comparison', {comparison_asset_id: 47, risk_free_annual_rate: 0.02, target_annual_return: 0.02}],
         ];
 
@@ -878,5 +880,30 @@ describe('amountOnValue', () => {
     it('is no amount without a usable value or fraction: never a guess, never a zero', () => {
         for (const value of [null, undefined, 0, -100, Number.NaN, Number.POSITIVE_INFINITY]) expect(amountOnValue(-0.1, value), `value ${value}`).toBeNull();
         for (const fraction of [null, undefined, Number.NaN]) expect(amountOnValue(fraction, 8000), `fraction ${fraction}`).toBeNull();
+    });
+});
+
+describe('formatCompactCurrencyAmount / compactCurrencyAmountCopy — an amount of a table (DF-8h-5)', () => {
+    const mod = helpers as unknown as {
+        formatCompactCurrencyAmount: (v: string | null | undefined, c: string, l?: string) => string;
+        compactCurrencyAmountCopy: (v: string | null | undefined, c: string, l?: string) => string | null;
+    };
+    afterEach(() => setPrivacyEnabled(false));
+
+    it('2 decimals, or the first 2 significant digits under a cent; the whole value to copy when digits were dropped', () => {
+        expect(mod.formatCompactCurrencyAmount('-1600', 'EUR', 'en-US')).toBe('-€1,600.00');
+        expect(mod.compactCurrencyAmountCopy('-1600', 'EUR', 'en-US')).toBeNull();
+        expect(mod.formatCompactCurrencyAmount('0.0034567', 'EUR', 'en-US')).toBe('€0.0035');
+        expect(mod.compactCurrencyAmountCopy('0.0034567', 'EUR', 'en-US')).toBe('€0.0034567');
+        expect(mod.formatCompactCurrencyAmount('1234.5678', 'EUR', 'en-US')).toBe('€1,234.57');
+        expect(mod.compactCurrencyAmountCopy('1234.5678', 'EUR', 'en-US')).toBe('€1,234.5678');
+    });
+
+    it('an absent value is «—» with no copy; under privacy the number is masked and nothing is copied', () => {
+        expect(mod.formatCompactCurrencyAmount(null, 'EUR', 'en-US')).toBe('—');
+        expect(mod.compactCurrencyAmountCopy(null, 'EUR', 'en-US')).toBeNull();
+        setPrivacyEnabled(true);
+        expect(mod.formatCompactCurrencyAmount('1234.5678', 'EUR', 'en-US')).not.toMatch(/\d/);
+        expect(mod.compactCurrencyAmountCopy('1234.5678', 'EUR', 'en-US')).toBeNull();
     });
 });

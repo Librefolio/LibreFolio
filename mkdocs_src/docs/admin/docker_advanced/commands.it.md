@@ -38,6 +38,8 @@ Varianti dell'immagine:
        - noto-color-emoji: ...
     ```
 
+    L'immagine del pulsante *Buy Me a Coffee* è facoltativa: se manca, la build va avanti e il pulsante resta un link di testo.
+
     La **prima build richiede internet** (o una cache precaricata). Con la rete, rilancia la build; `./dev.py cache js` aggiorna la cache a mano (`--force` riscarica tutto).
 
     **Il frontend è una build di debug.** L'immagine deve contenere la build di produzione dell'applicazione web.
@@ -82,7 +84,11 @@ Varianti dell'immagine:
 docker compose exec librefolio sh -c 'exec gosu "${LIBREFOLIO_UID:-1000}:${LIBREFOLIO_GID:-1000}" python dev.py "$@"' sh user list
 ```
 
-Un semplice `docker compose exec librefolio python dev.py <cmd>` gira come root: ciò che crea in `LibreFolio-data/` appartiene a root fino al successivo avvio, quando l'entrypoint restituisce la directory all'utente dell'immagine.
+Un semplice `docker compose exec librefolio python dev.py <cmd>` parte come root, e così anche `python dev.py <cmd>` digitato in una shell del container o di una macchina Fly (`fly ssh console`). `dev.py` poi passa da solo: prima di ogni altra cosa riavvia lo stesso comando tramite `gosu` come proprietario della directory dei dati (`LIBREFOLIO_DATA_DIR`). Ciò che crea in `LibreFolio-data/` appartiene all'utente del server.
+
+`dev.py backup` passa più tardi, da solo: legge prima come root i file indicati con `--password-file` e `--instance-key-file`, così funziona anche un segreto leggibile solo da root, poi continua come proprietario della directory dei dati ([Backup sicuro](../cli_backup/secure.md#backup-secure)).
+
+`LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; è disattivato per impostazione predefinita. Impostalo per un solo comando, ad es. `docker compose exec -e LIBREFOLIO_ALLOW_ROOT=1 librefolio python dev.py <cmd>`: ciò che quel comando crea appartiene a root fino al successivo avvio, quando l'entrypoint restituisce la directory all'utente dell'immagine.
 
 | Comando | Nell'immagine |
 | --- | --- |

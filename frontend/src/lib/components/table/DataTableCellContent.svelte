@@ -9,6 +9,7 @@
     import {t} from '$lib/i18n';
     import {formatBytes} from '$lib/utils/files/upload';
     import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {ExternalLink, ImageIcon} from 'lucide-svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -60,7 +61,7 @@
     {:else if cellContent.type === 'badge'}
         <span class="cell-badge {cellContent.variant}" class:custom-style={cellContent.customStyle} style={cellContent.customStyle || undefined} data-badge-variant={cellContent.variant}>{cellContent.text}</span>
     {:else if cellContent.type === 'date'}
-        {formatCellDate(cellContent.value, cellContent.format, {today: $t('date.today') || 'Today', yesterday: $t('date.yesterday') || 'Yesterday'})}
+        {formatCellDate(cellContent.value, cellContent.format)}
     {:else if cellContent.type === 'size'}
         {formatBytes(cellContent.bytes)}
     {:else if cellContent.type === 'link'}
@@ -100,7 +101,7 @@
             inputmode="decimal"
             autocomplete="off"
             class="cell-editable-number"
-            value={cellContent.value ?? ''}
+            value={cellContent.value == null ? '' : (floatDecimalText(cellContent.value) ?? '')}
             placeholder={cellContent.placeholder ?? ''}
             oninput={(e) => {
                 const typed = e.currentTarget.value;
@@ -128,7 +129,7 @@
                 if (!Number.isFinite(num)) return;
                 if (cellContent.min !== undefined && num < cellContent.min) num = cellContent.min;
                 if (cellContent.max !== undefined && num > cellContent.max) num = cellContent.max;
-                e.currentTarget.value = String(num);
+                e.currentTarget.value = floatDecimalText(num) ?? '';
                 cellContent.onchange(num);
             }}
             onkeydown={(e) => {
@@ -142,7 +143,7 @@
                 if (!Number.isFinite(num)) return;
                 if (cellContent.min !== undefined && num < cellContent.min) num = cellContent.min;
                 if (cellContent.max !== undefined && num > cellContent.max) num = cellContent.max;
-                e.currentTarget.value = String(num);
+                e.currentTarget.value = floatDecimalText(num) ?? '';
                 cellContent.onchange(num);
             }}
             onclick={(e) => e.stopPropagation()}
@@ -209,7 +210,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div class="cell-editable-date" onclick={(e) => e.stopPropagation()}>
-            <SingleDatePicker value={cellContent.value ?? ''} label="" compact inputStyle clearable allowFuture testid="cell-editable-date" onchange={(date) => cellContent.onchange(date === '' ? null : date)} />
+            <SingleDatePicker value={cellContent.value ?? ''} label="" ariaLabel={cellContent.ariaLabel} compact inputStyle clearable allowFuture testid={cellContent.testId ?? 'cell-editable-date'} onchange={(date) => cellContent.onchange(date === '' ? null : date)} />
         </div>
     {:else if cellContent.type === 'editable-amount'}
         <!-- svelte-ignore a11y_click_events_have_key_events -->

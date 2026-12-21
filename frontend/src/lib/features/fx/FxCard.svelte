@@ -1,6 +1,6 @@
 <!--
   FxCard — Card displaying a currency pair with mini chart and quick actions.
-  Layout B: Header (pair + controls), Rate row, Mini chart, Footer (settings+sync+refresh | edit+delete).
+  Layout B: Header (pair + controls), Rate row, Mini chart, Footer (`EntityCardFooter`: settings+sync+refresh | delete).
   Svelte 5 runes, callback props.
   Used by: /fx list page
 -->
@@ -8,12 +8,14 @@
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {ArrowLeftRight, CalendarSync, ChartLine, Percent, RefreshCw, RotateCw, Settings, Trash2} from 'lucide-svelte';
+    import {ArrowLeftRight, CalendarSync, ChartLine, Percent} from 'lucide-svelte';
+    import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {isCardInverted, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
     import {isFxPairSyncing} from '$lib/features/fx/fxSyncGuard.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
@@ -24,7 +26,7 @@
     import {normalizeToPercentage} from '$lib/utils/chartUtils';
     import {formatPrice} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Props
@@ -120,7 +122,7 @@
     let lastRate = $derived.by(() => {
         if (data.length === 0) return null;
         const last = data[data.length - 1];
-        return displayFxRate(last.rate, inverted);
+        return displayFxRate(last, inverted);
     });
 
     /** The backend's Δ over the range, the way the card shows the pair (X-R59). */
@@ -147,10 +149,6 @@
     // =========================================================================
 
     ensureCurrenciesLoaded($currentLanguage);
-
-    function currencyFlag(code: string): string {
-        return getCurrencyInfo(code).flag_emoji;
-    }
 
     // =========================================================================
     // Handlers
@@ -240,7 +238,7 @@
                     {formatPrice(lastRate, {minDecimals: 4})}
                 </span>
                 {#if deltaPercent !== null}
-                    <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="fx-range-delta">
+                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta">
                         {deltaPercent >= 0 ? '▲' : '▼'}
                         {formatPercent(deltaPercent)}
                     </span>
@@ -288,62 +286,22 @@
         {/if}
     </div>
 
-    <!-- Footer: left actions (settings, sync, refresh) | right actions (edit, delete) -->
-    <div class="px-4 py-2.5 flex items-center justify-between border-t border-lf-subtle">
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('chartSettings.title')}
-                icon={Settings}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                onclick={(e) => {
-                    stop(e);
-                    onsettings?.({slug});
-                }}
-                data-testid="fx-card-settings"
-            />
-            <!-- 85 BTN-7: no busy here: `loading` is the card's own read, and the sync stays clickable meanwhile (as before).
-                 A pair that is syncing is off, with the reason (81 U35): one sync per pair at a time. -->
-            <Button
-                label={$t('fx.card.syncFromProvider')}
-                icon={RotateCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                reason={manualOnly ? $t('fx.card.manualOnly') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: `${base}/${quote}`}}) : undefined}
-                reasonCode={manualOnly ? 'manual-only' : 'pair-syncing'}
-                data-testid="fx-pair-sync-{slug}"
-                data-syncing={pairSyncing}
-                onclick={(e) => {
-                    stop(e);
-                    if (!manualOnly && !pairSyncing) onsync?.({slug, base, quote});
-                }}
-            />
-            <Button
-                label={$t('common.refresh')}
-                icon={RefreshCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                onclick={(e) => {
-                    stop(e);
-                    onrefresh?.({slug});
-                }}
-            />
-        </div>
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('fx.deletePair')}
-                icon={Trash2}
-                display="icon"
-                variant="danger"
-                size="sm"
-                onclick={(e) => {
-                    stop(e);
-                    ondelete?.({base, quote, slug});
-                }}
-            />
-        </div>
-    </div>
+    <!-- Footer: actions. -->
+    <!-- 85 BTN-7: no busy on the sync: `loading` is the card's own read, and the sync stays clickable meanwhile (as before).
+         A pair that is syncing is off, with the reason (81 U35): one sync per pair at a time. -->
+    <EntityCardFooter
+        settings={{testId: 'fx-card-settings', onclick: () => onsettings?.({slug})}}
+        sync={{
+            label: $t('fx.card.syncFromProvider'),
+            testId: `fx-pair-sync-${slug}`,
+            reason: manualOnly ? $t('fx.card.manualOnly') : pairSyncing ? $t('fx.sync.alreadyRunning', {values: {pairs: `${base}/${quote}`}}) : undefined,
+            reasonCode: manualOnly ? 'manual-only' : 'pair-syncing',
+            syncing: pairSyncing,
+            onclick: () => {
+                if (!manualOnly && !pairSyncing) onsync?.({slug, base, quote});
+            },
+        }}
+        onrefresh={() => onrefresh?.({slug})}
+        remove={{label: $t('fx.deletePair'), onclick: () => ondelete?.({base, quote, slug})}}
+    />
 </div>

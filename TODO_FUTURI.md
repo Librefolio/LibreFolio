@@ -1,7 +1,8 @@
 # TODO FUTURI
 
-Idee e miglioramenti ancora da ponderare, per tema. Le voci completate o scartate stanno in `TODO_Completati.md`; i
-lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_2/ATTIVITA_INIZIO_1.4.md`.
+Idee e miglioramenti ancora da ponderare, per tema. Una voce che viene data a un progettista, o realizzata, si toglie da
+qui: la sua storia sta nel journal, nella cartella del tema. I lavori già decisi per la release in corso stanno nel
+journal, `Release_2/Phase_1.5/ATTIVITA_INIZIO_1.5.md`.
 
 ---
 
@@ -14,7 +15,7 @@ lavori già decisi per la 1.4 stanno nel journal, `Release_2/Phase_2/ATTIVITA_IN
 **Origine**: fusione di F16 (feedback Giuseppe + Alfy, 07/08/2026), F-MC-3 (feedback utente 08/09/2026), le voci
 C-86 e C-87 del backlog (utente C, chat del 04/09), due note sciolte (extraETF, aziende) e le richieste GitHub
 #50, #51 e #52 di @Xgialippo (17/10/2026). Ridotta alla chiusura della corsia 68 (journal,
-`Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md`, §11 «Fuori dal piano», r.778–792, e r.766).
+`Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md`, §11 «Fuori dal piano», r.778–792, e r.766).
 Skill di riferimento: `enricher-plugin`, `asset-plugin`.
 
 ### Cosa c'è già (1.4, corsia 68)
@@ -68,7 +69,7 @@ Yahoo, il registro ESMA), e la pagina dell'asset le mostra nella scheda «Profil
   - **fornitori a pagamento con la chiave dell'utente**: EODHD Fundamentals, Financial Modeling Prep, Finnworlds;
     Morningstar o LSEG a livello aziendale;
   - **Interactive Brokers** (ex C-86): prezzo corrente e storico letti con le API e la chiave dell'utente; serve un
-    account per le prove. Dettagli: `Release_2/Phase_0/38_postReleaseBacklog/feedback-early-user-C-20261014.md`,
+    account per le prove. Dettagli: `Release_2/phases/Phase_1.1-1.2/38_postReleaseBacklog/feedback-early-user-C-20261014.md`,
     voce 4.
   - L'arricchitore **CoinGecko** non è qui: è in `PENDING_IDEA_JOBS_1.4.md` (J-2), da decidere per la fine della 1.4.
 - **Le tre correzioni alla nostra libreria justETF** («se serviranno le faremo»): la voce «coperto dal cambio», le
@@ -83,26 +84,11 @@ pagamento vedi `RESIDUO_CLOUD.md`.
 
 ### Collegamenti
 
-- Piano della 1.4: `Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md`.
-- Piano in pausa: `LibreFolio_developer_journal/librefolio/Release_2/phases/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
+- Piano della 1.4: `Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md`.
+- Piano in pausa: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/06_betaTestingReportAndFixing/plan-phase00AssetIdentityAndIdentifiers.prompt.md`
   (identità asset, identificativi).
-- `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/PROSSIMI_LAVORI.md` (#50, #51, #52).
+- `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.3/PROSSIMI_LAVORI.md` (#50, #51, #52).
 - «💱 Settlement multicurrency ed esposizione»: F-MC-1 e F-MC-2 restano lì.
-
-## 🗓️ Profilo: le versioni su un asse del tempo, al posto del selettore (1.5, 02/12/2026)
-
-**Data aggiunta**: 2 Dicembre 2026 · **Status**: 📋 FUTURO — per la 1.5 · **Priorità**: 🔽 Media-bassa
-**Origine**: il developer, guardando il selettore «dati al» delle Classificazioni nella scheda «Profilo» (corsia 87,
-lotto B8, che ne ha tolto i doppioni: un dato per giorno per fonte, una voce per «dati al»).
-
-Oggi le versioni di paesi e settori si scelgono da un menu a tendina (`ProfileClassification.svelte`,
-`compositionDays` in `profileTabState.ts`). L'idea: un **asse del tempo tipo Gantt**, con una barra per ogni voce
-(paesi, settori) e un segno per ogni versione, nel colore della sua fonte. Si sceglie una versione **puntando e
-cliccando** sul segno; con molte versioni, lo **zoom** sull'asse (e lo scorrimento). Il giorno scelto resta quello che
-oggi sceglie il menu, e i due grafici sotto lo seguono.
-
-Da decidere quando si progetta: se l'asse vale anche per le altre voci con storia (la finestra «Storia del dato» ha già
-un grafico per le voci numeriche), e come si presenta su un telefono.
 
 ## 🔀 Split e prezzi rettificati dai fornitori (MF-SPL1, 23/10/2026)
 
@@ -139,6 +125,12 @@ rettificata si calcola in lettura.
 - **Ordine**: tutto in un treno (normalizzatore + lettori), altrimenti i grafici mostrano il −75 % nel giorno dello split.
   Stima 4-6 giorni (MF il fattore e il motore; X/Z il contratto dei plugin e l'ingresso; Z/J `price_query` e
   `market_series`; X dividendi e doc).
+
+**Anche la traiettoria mobile (1.5) ne soffre** (14/12/2026, orientamento del developer: nella 1.5 la traiettoria non tratta
+gli split). Il punto Portafoglio della cometa legge la valutazione: il giorno di uno split entra nella
+finestra come un rendimento enorme (il +313 % dell'esempio qui sopra), la volatilità esplode per tutta la durata della
+finestra e poi crolla quando il giorno ne esce. Il punto di un asset soffre solo finché la sua serie mescola righe
+salvate prima e dopo lo split, cioè fino al «Sync completo». Quando si fa MF-SPL1, va verificata anche la traiettoria.
 
 ## 📐 Chiusura «rendimento totale» calcolata da noi (idea remota, 22/10/2026)
 
@@ -226,7 +218,7 @@ giorno dopo una cedola, a metà ciclo, fra due date di prezzo, e il caso BTP (pr
 ## 💱 Provider FX della Banca di Russia (CBR, lotto L9 sospeso)
 
 **Data aggiunta**: 20 Novembre 2026 · **Status**: ⏸️ SOSPESO (decisione D4 del developer, 16/11/2026) · **Priorità**: ⏬ Bassa
-**Origine**: corsia 75, ondata 1 (journal, `Release_2/Phase_2/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`,
+**Origine**: corsia 75, ondata 1 (journal, `Release_2/Phase_1.4/75_fxCentralBanks/plan-phase02FxCentralBanks.prompt.md`,
 sezione «In attesa», lotto L9, r.273). Finora parcheggiato solo nel piano.
 
 «Niente Russia per ora»: il plugin CBR (`cbr.ru`, storia dal 01/01/1998, ~1,5 giorni) è descritto nel piano, pronto se la
@@ -248,8 +240,15 @@ come una cosa da ricontrollare in seguito».
 - **Da fare**: nella libreria, per le azioni, completare i campi mancanti dalla pagina «dati completi» come già si fa
   per le obbligazioni, con un test su pagine salvate; poi l'arricchitore la usa
   (`enricher_providers/borsa_italiana/plugin.py`, voce `market_cap`).
-- Dettagli: journal, `Release_2/Phase_2/83_xtbExcel/analisi-BI-PROF.md`.
+- Dettagli: journal, `Release_2/Phase_1.4/83_xtbExcel/analisi-BI-PROF.md`.
 
+
+## 📊 Indici di mercato per l'AI Export (VIX e simili, 15/12/2026)
+
+Indici di mercato forniti da LibreFolio (VIX e simili, con la data) per l'AI Export: un provider nuovo, taglia M–L.
+Prima va capito da quale fonte prenderli. Decisione del developer, 15/12/2026: fuori dalla 1.5.
+
+---
 
 # Transazioni e import
 
@@ -314,19 +313,76 @@ Fineco e Trade Republic. Danske Bank ha le schermate di LibreFolio ma non quelle
 
 ## 📥 BRIM — riconoscere all'import una posizione chiusa (Directa, CSV generico)
 
-**Data aggiunta**: 30 Settembre 2026 (appunto del 22/09) · **Status**: ⏳ IN ATTESA — da approfondire se ne vale la pena · **Priorità**: Bassa
+**Data aggiunta**: 30 Settembre 2026 (appunto del 22/09) · **Rivista**: 14/12/2026 dal progettista Import della 1.5, che
+non la prende nella 1.5 · **Status**: ⏳ IN ATTESA — da approfondire se ne vale la pena · **Priorità**: Bassa
 
 ### Contesto
 
-Il flag che fa comparire nel frontend il banner «posizione importata già chiusa: la ricerca potrebbe
-non dare risultati» esiste, ma oggi lo usa solo Crédit Agricole.
+Il segnale esiste già. È l'avviso sull'asset `maturity_suspected` (`_brim_io.py`: `looks_like_maturity`,
+`detect_maturity_hits`; `_brim_output.py`: `attach_maturity_notices`), che il wizard mostra come «titolo forse scaduto o
+rimborsato: la ricerca potrebbe non trovarlo».
+- **Chi lo usa**: Crédit Agricole e Intesa.
+- **Come scatta**: cerca parole di scadenza o rimborso nella descrizione della riga (`scadut`, `rimbors`, `estinzion`…).
+- **A cosa serve**: avvisare che un titolo scaduto o rimborsato non ha più quotazioni, quindi la ricerca dell'asset può
+  non trovarlo.
 
-### Azione Futura
+### Perché non adesso
 
-- **Directa**: con ETF venduti completamente, verificare se dal solo messaggio si capisce che la
-  posizione si è estinta, e in quel caso alzare il flag.
-- **CSV generico** (per esempio Recrowd importato in blocco): tenere traccia della quantità per
-  capire quando la posizione si annulla.
+- **Directa**: un ETF venduto tutto è ancora quotato. La ricerca lo trova, quindi l'avviso direbbe una cosa falsa.
+  Serve solo per un titolo scaduto o tolto dal listino, e solo se il messaggio di Directa lo dice.
+- **CSV generico** (per esempio Recrowd importato in blocco): il plugin non tiene traccia della quantità, e nemmeno P6
+  (le spese collegate della 1.5) lo fa. Non c'è niente su cui appoggiarsi.
+
+### Azione futura
+
+Se un utente lo chiede, una versione sola, nel nucleo BRIM e non nei singoli plugin. Si alza l'avviso quando sono vere
+tutte e due le condizioni:
+- la quantità di un asset, sommata sulle righe del file, torna a zero;
+- una parola di scadenza o di rimborso compare nelle sue righe.
+
+Taglia S. Prima di farlo, un caso vero (un file con un titolo scaduto che la ricerca non trova).
+
+## 🔁 Scambio di un asset con un altro («asset convert»)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 5 del coordinatore) · **Status**: 💡 IDEA — un progetto a sé ·
+**Priorità**: da decidere
+
+### Contesto
+
+Coinbase ha l'operazione «Convert»: dai una cripto e ne ricevi un'altra, senza passare dall'euro. Esempio: dai 0,01 BTC
+e ricevi 300 XRP. Nel file c'è una riga sola, intestata alla cripto che dai. La quantità ricevuta sta solo nelle note
+(«Converted … BTC to … XRP»). Il controvalore in euro della cripto data e di quella ricevuta può differire: lo
+spread della conversione.
+
+Le cripto per LibreFolio sono asset, non valute. Quindi non basta la conversione di valuta: servirebbe una transazione
+nuova, collegata come lo è il cambio di valuta, che scambia un asset con un altro (esce l'uno, entra l'altro, nessuna
+cassa mossa; lo spread è una spesa).
+
+Dalla 1.5 la riga «Convert» non si importa: il plugin, che è in beta, la salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Un progetto con un progettista: tipo di transazione, costo fiscale che passa da un asset all'altro, lotti FIFO, import
+(Coinbase, poi gli altri exchange). Prima, un export vero di un utente che usa «Convert».
+
+## ⚙️ Plugin d'import con una configurazione per utente (valuta di riserva)
+
+**Data aggiunta**: 15/12/2026, dal developer (domanda 6 del coordinatore) · **Status**: 💡 IDEA · **Priorità**: Bassa
+
+### Contesto
+
+Se una riga con un importo ha la valuta vuota, oggi Avanza, Freetrade, Coinbase e BUX scelgono una valuta da soli
+(SEK, GBP o EUR). Swissquote invece salta la riga con l'avviso «valuta mancante». Nessun file d'esempio contiene il caso,
+e i cinque plugin sono in beta: non abbiamo un export vero di un utente.
+
+Dalla 1.5 queste righe non si importano: il plugin, che è in beta, le salta con un avviso e un invito ad aprire una
+issue.
+
+### Azione futura
+
+Solo dopo un export vero che contiene il caso: una configurazione del plugin per utente, in cui l'utente sceglie la
+valuta da usare quando la riga non la dice.
 
 ## 💱 Settlement multicurrency ed esposizione — feedback 2026-09-08
 
@@ -395,6 +451,48 @@ grafici relativi e le funzioni accessorie, come il calcolatore per l'auto.
 - Uno **script di migrazione** da un file HomeBank a LibreFolio, una tabella alla volta.
 - Categorie per le transazioni di cassa, con grafici dedicati.
 
+### Un import «globale»: una tabella sola, più broker, coppie comprese (analisi del 15/12/2026)
+
+Nata dal progetto Privacy della 1.5 (export «Scarica i miei dati», journal `Release_2/Phase_1.5/07_privacy/`). Un
+programma come HomeBank ha giroconti fra conti: per migrarlo servono transazioni **collegate fra due conti**, cioè fra
+due broker. Lo stesso serve per reimportare un export di LibreFolio mantenendo bonifici e trasferimenti di titoli.
+
+**Cosa regge già.** Un batch delle transazioni può contenere righe di più broker: ogni riga porta il suo `broker_id`, e
+l'accesso si controlla broker per broker (`services/transactions/access.py:62`). Nello stesso batch una coppia fra due
+broker si lega con `link_uuid`, e una spesa con `ref` / `parent_ref`.
+
+**Cosa è legato a un broker solo.**
+- Il contratto dei plugin BRIM: `parse(file_path, broker_id)` (`services/brim/brim_provider.py:346`).
+- La rotta del parse: il file appartiene a un broker e la richiesta ne nomina uno (`api/v1/brokers/parse.py:63-102`).
+- I report salvati, i loro insiemi, i punti di verità e la correzione dei buchi (`_report_set_truth`).
+- I duplicati.
+- Il wizard (`frontend/src/lib/features/transactions/import/`: circa 150 riferimenti al broker nei componenti, più la
+  finestra del broker sbagliato).
+
+**Due strade.**
+
+| | A. dentro BRIM: un plugin «globale» | B. un flusso a parte: «Importa una tabella globale» |
+|---|---|---|
+| Cosa | il contratto dei plugin accetta più broker; il wizard ragiona per broker | carichi un CSV con la colonna `broker`; scegli a quali broker corrispondono i nomi (o li crei); gli asset si risolvono come oggi (ISIN, simbolo); anteprima con i duplicati per broker; un solo batch |
+| Tocca | tutti i plugin, la rotta del parse, i report, il wizard | una rotta nuova, il lettore del CSV generico con la colonna `broker`, una finestra nuova |
+| Non serve | — | punti di verità, buchi, insiemi di report: non è il report di una banca |
+| Taglia (stima) | 6–10 giornate di corsia, rischio alto di regressioni nell'import di oggi | 3–5 giornate, più ½ giornata per scrivere `global.csv` nell'export |
+
+**✅ Scelta del developer: B** (15/12/2026), quando arriva la gestione delle spese ordinarie: è il primo passo per
+importare da programmi esterni gruppi di transazioni collegate (HomeBank). Nell'export di LibreFolio diventa un `global.csv` accanto ai CSV per broker.
+Fino ad allora (decisione del developer, 15/12/2026): il CSV generico importa tutto ciò che riguarda **un** broker,
+cambio valuta compreso; bonifici e trasferimenti fra due broker si collegano dopo, con i suggerimenti delle transazioni
+in blocco.
+
+**Cosa ne segue (developer, 15/12/2026):**
+- **Migrazioni con script di conversione.** Con un formato globale stabile, la migrazione da un programma esterno è
+  uno script «secco» che trasforma il suo file (per esempio quello di HomeBank) nel nostro `global.csv`, con la stessa
+  struttura; l'app non impara il formato di ogni programma.
+- **Altri CSV globali, con la stessa struttura**: per caricare in blocco gli **asset**, gli **eventi** degli asset e i
+  **cambi**, oltre alle transazioni.
+- **Lo ZIP dei dati dell'utente** («Scarica i miei dati», PRV-7 della 1.5): quando questi CSV globali esistono, l'export
+  li aggiunge accanto ai file per broker, per asset e per cambio che ha oggi.
+
 ## Approfondire protocollo Enable Banking europeo
 
 Ascoltando online ho trovato di https://enablebanking.com/ come protocollo open per accedere alle banche europee, sarebbe interessante approfondire e capire se si esce a usare per creare un importatore "automatico" delle transazioni nel sistema BRIM
@@ -407,51 +505,33 @@ Aggiunto: 26/10/26
 
 # Portafoglio e grafici
 
-## 🏦 Regime Fiscale — Metodo di Vendita (FIFO, LIFO, PMC, Select ID)
+## 🏦 Metodo dei lotti (FIFO e LIFO): cosa resta
 
-**Data aggiunta**: 20 Febbraio 2026  
-**Status**: 🟡 IN PARTE FATTO — FIFO e LIFO nell'analisi dei lotti (1.4, progetto 69); il resto è backlog  
-**Priorità**: Alta (architettura core)
+**Data aggiunta**: 20 Febbraio 2026 · **Status**: 🟡 IN PARTE FATTO: FIFO e LIFO nell'analisi dei lotti (1.4, progetto 69)
+· **Priorità**: Media · **Ripulita il 14/12/2026**, sul piano 69 e sul codice
 
 > Tocca il motore dei lotti (`backend/app/services/financial_math/fifo/`): da coordinare con ogni lavoro sul cost basis.
 
-### Cosa c'è (1.4, progetto 69)
+**Cosa c'è.** L'analisi dei lotti calcola FIFO e LIFO in una richiesta e il pannello sceglie con un selettore (vista
+iniziale FIFO, non salvata). La norma (in Italia LIFO nel regime dichiarativo, costo medio nell'amministrato) è nella
+pagina di teoria `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, sezione «Italy». Dettagli: piano 69
+nel journal, `Release_2/Phase_1.4/69_lotsLifo/`.
 
-- L'analisi dei lotti calcola **FIFO e LIFO in una richiesta** (`matching_methods`); il pannello sceglie con un selettore,
-  vista iniziale FIFO, non salvata. La selezione dei lotti resta al cambio di metodo (i lotti sono gli stessi).
-- Coda **per broker**; nel giorno **prima le entrate, poi le uscite**, nei due metodi; con tutti i broker nello scope il
-  lotto trasferito tiene la data d'acquisto, visto da un broker solo nasce all'arrivo.
-- Nessun dato salvato sui lotti, nessuna migrazione. L'AI Export resta FIFO (D7), la finestra di detenzione della
-  Dashboard resta FIFO (D6), la Dashboard realizza sul costo medio.
+**Escluso, da non riaprire:**
+- il **costo medio come metodo di abbinamento**: le sue linee esistono già (piano 69);
+- la **Select ID**, cioè la scelta manuale dei lotti chiusi da una vendita col campo `link_transactions_id`, e con lei
+  le note tecniche che la riguardavano (acquisti divisi, dizionario di abbinamento dai plugin BRIM). Esclusa dal
+  developer il 14/12/2026.
 
-### Contesto (la norma)
-
-- **Italia, regime dichiarativo**: **LIFO** — art. 67, comma 1-bis, TUIR; dal 2027 art. 76, comma 2, del nuovo TUIR
-  (d.lgs. 117/2026). Il FIFO non è il metodo di nessun regime italiano.
-- **Italia, regime amministrato**: **costo medio ponderato** — art. 6, comma 4, d.lgs. 461/1997; dal 2027 art. 306,
-  comma 5. Non è un metodo di abbinamento: le linee del costo medio esistono già.
-- **USA**: FIFO, LIFO, Select ID (scelta specifica dell'utente). **Altre**: HIFO (Highest In First Out), etc.
-- Punti incerti (più conti: per conto o sul contribuente; ETF e fondi; cripto) e fonti: pagina di teoria
-  `mkdocs_src/docs/financial-theory/fundamentals/taxation.en.md`, sezione «Italy».
-
-### Ancora da fare
-
-1. **Preferenza dell'utente, impostazione per broker, default dell'admin** (D1: «poi vedremo»): legata a quale metodo
-   è il default.
-2. **Il LIFO nell'AI Export** (D7): legato alla stessa decisione sul default.
-3. **Select ID**: il sell collegato ai buy tramite `link_transactions_id`, scelto dall'utente (vedi le note qui sotto).
-4. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
-5. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
+**Ancora da fare** (dal piano 69, «Fuori dal piano»; le voci della preferenza salvata e del LIFO nell'AI Export sono passate al progettista AI Export della 1.5 il 14/12/2026):
+1. **Rinomino** di `fifo/` e delle classi `Fifo*` (D5), in una finestra quieta, senza toccare il codice di errore.
+2. **Una gamba d'arrivo che porti le date d'acquisto** (D10): oggi, visto da un broker solo, il lotto trasferito nasce
    all'arrivo.
-6. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede.
+3. **Una coda LIFO unica su tutti i broker** (D3): solo se la norma la chiede (punto incerto nella pagina di teoria).
 
-### Note Tecniche
-
-- Analizzare le strade per lo split dei buy: slittare buy e connettere la parte residua, tabella di appoggio, lista di link
-- Deve essere possibile identificare transazioni già importate per evitare doppio import
-- Per PMC il problema del collegamento non sussiste, basta calcolare il valore on-the-fly
-- I plugin BRIM in fase di vendita devono fornire un dizionario di remap con le transazioni linkate più probabili
-- Il vincolo di over-sell va esteso nell'import
+Due vecchie note generiche sono già coperte: i doppioni all'import li trova BRIM (`duplicates`), e la vendita oltre la
+quantità posseduta la ferma la validazione del lotto di transazioni (`BALANCE_ASSET_NEGATIVE`), da cui passa anche
+l'import.
 
 ## 💱 L'effetto del cambio sul rendimento (FX Impact)
 
@@ -465,7 +545,17 @@ cambio, valuta per valuta (`period_unrealized_breakdown`), e la cassa ha la riga
 
 ## ⚡ Motore del portafoglio — caricare solo i prezzi che servono
 
-**Data aggiunta**: 1 Ottobre 2026 · **Status**: 📋 FUTURO · **Priorità**: Media, prima va misurata
+**Data aggiunta**: 1 Ottobre 2026 · **Status**: 📌 NELLA 1.5, ondata 0, corsia K8 (proposta del 14/12/2026) · **Priorità**: Media
+
+**Perché oggi legge tutto** (verificato il 14/12/2026): la query è scritta solo con `date <= actual_to`. Prima del
+periodo serve un prezzo solo, l'ultimo prima dell'inizio, da cui il valutatore riporta in avanti il prezzo del primo
+giorno. Il resto della storia non lo legge nessuno: i segnali non passano da qui, leggono i prezzi da
+`assets/price_query.py`. Attenzione all'insieme delle valute dei prezzi (`range_ccys`, per i cambi da precaricare):
+con la finestra stretta deve restare giusto anche per un asset che ha cambiato valuta.
+
+**Vincolo del developer (14/12/2026)**: se un utente chiede tutti i prezzi, il backend li deve dare tutti. Il taglio
+vale solo per il precaricamento interno del motore del portafoglio; le API dei prezzi (il grafico dell'asset, l'export,
+il «MAX» del periodo) restano come sono, e un test lo fissa.
 
 La PR [#30](https://github.com/Librefolio/LibreFolio/pull/30) ha corretto `convert_bulk` (finestra [ultimo cambio ≤ prima data,
 ultima data] e `bisect`: la ricerca passa da 120–200 ms a meno di 1 ms). Una ricerca O(1) è stata valutata e scartata: meno
@@ -523,7 +613,7 @@ Una modalità di visualizzazione **logaritmica**, soprattutto sulle percentuali.
 Sulle percentuali il logaritmo non si applica ai rendimenti negativi: va applicato al fattore di
 crescita (1 + r). Decidere su quali grafici offrirla (Crescita, prezzo dell'asset, confronto).
 
-**Un caso in più: l'Omega mobile** (corsia 70, 17/11/2026; journal, `Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md`,
+**Un caso in più: l'Omega mobile** (corsia 70, 17/11/2026; journal, `Release_2/Phase_1.4/70_riskNext/plan-phase02RiskNext.prompt.md`,
 r.343–348). Il rapporto vive intorno a 1, ma con la finestra di 30 giorni e molti giorni a rendimento zero fa picchi
 veri e rari (fino a 32 e 56 nelle prove). Il consulente non li taglia: oggi la pagina utente dice di fissare la scala
 dell'asse per guardare la zona vicina a 1. Un asse logaritmico renderebbe leggibili insieme la zona intorno a 1 e i picchi.
@@ -531,12 +621,6 @@ dell'asse per guardare la zona vicina a 1. Un asse logaritmico renderebbe leggib
 ---
 
 # Analisi del rischio
-
-## ✅ La simulazione risponde alla finestra, non al portafoglio — superata (1.4, RN-06/RN-16)
-
-**Misurata il 21/09/2026, superata il 20/11/2026.** Nella 1.4 (corsia 70) la simulazione legge la sua storia, non il
-periodo della pagina, e la dichiara (RN-16, RN-16b); il banner beta è tolto (RN-06); il «denominatore gonfiato» non c'è più,
-perché il calendario conta le quotazioni vere (journal, `Release_2/Phase_2/70_riskNext/plan-phase02RiskNext.prompt.md`, r.20–21).
 
 ## Avanzamento della simulazione Monte Carlo — si può fare, e si sa già dove è difficile
 
@@ -654,32 +738,20 @@ in produzione.
 - Usarla nei calcoli di rischio/rendimento: livelli della Dashboard, pagina del broker, laboratorio di Asset Global.
 - Quando arriva: togliere la riga «solo prezzi» dall'interfaccia, l'avviso dal manuale e il TODO dal codice.
 
-## 🌠 Rischio/rendimento come traiettoria mobile — comete, quadranti, retta che ruota (01/12/2026)
+## 💸 Simulazione con un PAC: versamenti periodici nella Simulazione del Rischio (J-11, 23/11/2026)
 
-**Data aggiunta**: 1 Dicembre 2026 · **Status**: 📋 FUTURO — prima il mockup · **Priorità**: 🔺 Alta, release dopo la 1.4
-(decisione del developer)
-**Origine**: discussione del developer con Gemini (01/12/2026). Richiesta intera e immagine di riferimento nel journal,
-`Release_2/Phase_0/idee-1.5/scatter-traiettoria-mobile/`. Assorbe l'idea «snail trail» del 01/10/2026.
+**Data aggiunta**: 14 Dicembre 2026 (da `PENDING_IDEA_JOBS_1.4` J-11, testlist 6.6) · **Status**: 📋 FUTURO ·
+**Priorità**: 🔽 Bassa (developer, 14/12/2026)
 
-- **Cosa**: lo scatter «Sto venendo pagato per questo rischio?» diventa una vista nel tempo. Uno slider con Play/Pausa
-  scorre la data; ogni punto lascia una scia (cometa); Portafoglio e Benchmark la mostrano sempre, un asset quando lo
-  scegli dal grafico o dalla tabella, con le tappe datate. Lo sfondo ha quattro quadranti tenui (Efficienza, Crescita
-  volatile, Difensivo, Stress) centrati sul Benchmark del giorno, con un controllo discreto per cambiare il centro; la
-  retta da $(0, r_f)$ al Benchmark ruota con la data. La finestra di calcolo si sceglie come nella vista Rendimento
-  mobile.
-- **Vincoli del developer**: la **tabella resta** sopra il grafico e parla col grafico; **nessun interruttore
-  statico/mobile** (lo slider su «oggi» è la vista di oggi); tema, palette e componenti dell'app, non dell'immagine.
-- **Calcolo**: finestra scorrevole rettangolare (a oggi coincide coi numeri attuali), somme incrementali o Welford, un
-  solo posto in `financial_math/`; dati di riscaldamento prima dell'orizzonte, così lo slider non ha buchi.
-- **Da decidere prima del mockup**:
-  - **il rumore delle finestre corte**: il rendimento medio annualizzato su un trimestre si scosta per puro caso di
-    circa 2σ (±40 punti per un ETF azionario, ±140 per una cripto, misura del 01/10/2026): con 1M o 3M le comete si
-    muovono anche su un asset che non cambia. Finestre minime, asse non annualizzato o banda d'incertezza: si sceglie
-    con numeri veri;
-  - **il punto Portafoglio**: oggi misura la composizione di oggi; la traiettoria chiede i pesi di ogni giorno (serie
-    TWRR, o $w(t)^T \Sigma_t w(t)$ con covarianza scorrevole).
-- **Primo passo**: un mockup HTML interattivo partendo dalla pagina di oggi (tabella compresa), poi si itera col
-  developer.
+- **L'idea** (developer): nella Simulazione del Rischio, una frequenza (settimanale, mensile… annuale) e un importo di
+  versamento. A ogni scadenza, in ogni percorso simulato, l'importo entra nel portafoglio e viene investito. Il risultato
+  diventa «quanto avrò, avendo versato N volte», con accanto il capitale versato.
+- **Com'è oggi**: la Simulazione (`risk_plugins/simulation/plugin.py`, `SimulationParams`) prende il portafoglio di oggi
+  e ne mostra il valore all'orizzonte, senza denaro che entra o esce.
+- **Il nodo**, già visto dal developer: su quali asset va il versamento e con quali pesi. Le strade sono tre: i pesi di
+  oggi, un PAC salvato (vedi «💾 Scenari salvati degli Strumenti»), oppure i pesi di un piano del pianificatore. Va
+  progettata.
+- Dettaglio completo: journal, `Release_2/Phase_1.4/PENDING_IDEA_JOBS_1.4.md`, J-11.
 
 ## 📉 Risk Analysis — Tracking Error / Information Ratio con benchmark selezionabile
 
@@ -717,26 +789,6 @@ questi»): affianca `risk_contribution`, si fa in poche righe di NumPy e non ric
 (Ledoit-Wolf 25 ms contro 0,2 ms). Se la pagina resta descrittiva, lo stimatore storico è quello onesto; se diventa
 prescrittiva, uno stimatore ristretto è obbligatorio e va dichiarato nella UI.
 
-## 🔄 Rivalutare le otto misure reimplementate da N contro riskfolio-lib
-
-**Priorità**: Media, non blocca il rilascio.
-
-Il developer, 18/09/2026: «Anche se è un wrapper di NumPy, è meglio usare una libreria collaudata, anche perché nel tempo, se
-arrivano migliorie, le abbiamo for free».
-
-`backend/app/services/risk/acquired.py` reimplementa misure che esistono in riskfolio (`maximum_drawdown`, `ulcer_index`,
-`drawdown_at_risk`…), perché riskfolio si importa solo nel worker e le analitiche sono sincrone.
-
-**Le domande vere.**
-1. Il confine processo/worker è ancora quello giusto?
-2. Quanto costa l'import (~340 MB nativi) in un processo che già carica NumPy e SciPy?
-3. Le due convenzioni nostre (il segno e la baseline della serie underwater) stanno in un adattatore sottile?
-
-La rete c'è già: `test_risk_metrics_oracle.py` confronta le due implementazioni.
-
-🔴 **Divieto che resta** (D130/D244): `riskfolio.SemiDeviation` non è la nostra deviazione di ribasso, perché misura lo scarto
-dalla propria media e non da un MAR fisso.
-
 ## 🔴 I 110 `raise ValueError` del motore di rischio — il metodo per separarli, non il risultato
 
 **Aperto il 21/09/2026** · **Priorità**: Bassa. Il conteggio è di quella data: il 05/11 i `raise ValueError(` in `services/risk` e
@@ -766,6 +818,8 @@ raggiungibile», mai «irraggiungibile». I 110 siti ora loggano: conviene parti
    ripiego silenzioso che B1(b) ha chiuso.
 2. `except ValueError` in `portfolio_optimization/plugin.py` ha ancora il difetto latente corretto in `simulation/plugin.py`:
    avvolge tutta la costruzione della richiesta, quindi anche un errore del motore diventa «parametri non validi».
+   **Nella 1.5, ondata 0** (approvato dal developer il 14/12/2026): il `try` si restringe alla preparazione della
+   richiesta, con un test.
 
 ---
 
@@ -776,7 +830,7 @@ raggiungibile», mai «irraggiungibile». I 110 siti ora loggano: conviene parti
 Salvare la configurazione di un piano (PAC, Ribilanciatore) e riprenderla: un bottone alla fine, la scelta all'inizio,
 anche più di uno scenario. Il calcolo resta senza stato: lo scenario è un documento dell'utente che la pagina rimanda per
 intero. Tre strade (file esportato, memoria del browser, tabella sul server) e i punti aperti (dati copiati che
-invecchiano, versione del contratto) in `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/idea-scenari-salvati-REB.md`.
+invecchiano, versione del contratto) in `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/idea-scenari-salvati-REB.md`.
 Non è nel giro della 1.4.
 
 ## 💸 PAC/Rebalancer — Profili Commissionali Avanzati per Broker e Mercato
@@ -872,64 +926,11 @@ dello stesso gruppo, che legge il `mkdocs.yml` esistente (guida di migrazione:
   traduzioni, formule, diagrammi) e scrivere cosa manca.
 - **Scadenza**: migrare prima del 5 maggio 2027, con margine.
 
-## 🔐 Accesso con un provider OIDC esterno (SSO)
-
-**Data aggiunta**: 30 Settembre 2026 · **Status**: ⏳ IN ATTESA — dopo Release 2 · **Priorità**: Media ·
-**Issue**: [#27](https://github.com/Librefolio/LibreFolio/issues/27)
-
-### Contesto
-
-- Richiesta (Johan3F, 29/09): entrare in LibreFolio con il provider di identità del proprio homelab
-  (Authelia, Authentik, Keycloak, Pocket ID…), senza un'altra password.
-- Oggi c'è solo il login locale: username o email e password. Il login emette un JWT senza stato nel
-  cookie `session`, con la durata presa dalle impostazioni globali; a ogni richiesta
-  `get_current_user` ricarica l'utente e controlla `is_active` (`backend/app/api/v1/auth.py:55`).
-  La registrazione è aperta solo se abilitata nelle impostazioni globali, e il primo utente diventa
-  admin (`auth.py:177`).
-- `hashed_password` è obbligatoria (`models.py:370`), ma la password serve solo al login: nessun dato
-  è cifrato con una chiave derivata da lei.
-- **Più utenti**: i permessi stanno tutti in LibreFolio (ruoli OWNER/EDITOR/VIEWER sui broker in
-  `BrokerUserAccess`, `is_superuser`, impostazioni per utente) e sono legati all'id dell'utente, non
-  al modo in cui entra. OIDC sostituisce solo il passo «chi sei», quindi funziona anche con più
-  utenti.
-- **Le risposte del richiedente** (Johan3F, 01/10, nell'issue; esperienza personale da homelab):
-  - usa **Rauthy**, un provider piccolo, già funzionante con quasi tutte le sue app; si offre per i test;
-  - i permessi dovrebbero venire dal provider, con claim di gruppo configurabili e default sensati: il
-    provider resta la fonte di verità. Attenzione: in LibreFolio OWNER/EDITOR/VIEWER sono ruoli di
-    condivisione **per broker**, non globali. Dal provider si possono prendere solo il permesso di entrare
-    (un gruppo) e l'admin (`is_superuser`);
-  - creazione automatica al primo accesso, configurabile; lui la sceglie sempre;
-  - admin dal provider: il primo utente che entra, oppure chi ha un certo claim o gruppo;
-  - il login locale di riserva per lui non serve («se il provider è giù, il problema è altrove»): resta
-    un'opzione, spenta o accesa dall'admin.
-
-### Azione Futura
-
-- Configurazione da variabili d'ambiente: indirizzo del provider, client id e secret, scope, testo
-  del pulsante. Un solo provider, ma l'identità salvata come coppia (issuer, `sub`), per non
-  escluderne altri.
-- Flusso Authorization Code con PKCE, `state` e `nonce`; verifica del token (firma via JWKS, issuer,
-  audience, scadenza); poi lo stesso JWT di oggi, così il resto dell'app non cambia.
-- DB, con una migrazione Alembic incrementale: `oidc_issuer` e `oidc_subject` unici insieme;
-  `hashed_password` facoltativa per chi entra solo con OIDC.
-- Frontend: pulsante «Accedi con …» nella pagina di login; cambio password nascosto a chi non ha
-  una password.
-- Decisioni da prendere, per il caso con più utenti:
-  - creazione automatica al primo accesso, alle stesse condizioni della registrazione, ed
-    eventualmente solo per i membri di un gruppo del provider;
-  - collegamento a un utente locale già esistente: per email solo se il provider la dà per
-    verificata, oppure dal profilo, dopo il login locale;
-  - admin: gestito in LibreFolio, oppure da un gruppo del provider, riletto a ogni accesso;
-  - username ed email presi da `preferred_username` ed `email`; cosa fare se sono già usati (nel DB
-    sono unici);
-  - login locale: tenerlo accanto, oppure spegnerlo lasciando un admin di riserva per quando il
-    provider è giù;
-  - un utente disattivato nel provider non entra più, ma la sessione aperta dura fino alla scadenza
-    del JWT, a meno di disattivarlo anche in LibreFolio.
-- Test con un provider finto; guida per l'admin con esempi (Authelia, Authentik, Keycloak, Rauthy).
-- Alternativa scartata per ora: l'autenticazione fatta dal reverse proxy con un header («forward
-  auth»), rischiosa se il backend è raggiungibile senza passare dal proxy.
-- Stima: qualche giorno, ben delimitato; non tocca i calcoli.
+> **Studio ZS del 14/12/2026** (journal, `Release_2/Phase_1.5/09_zensical/STUDIO-ZENSICAL-1.5.md`): non semplice.
+> Zensical 0.1.6 (beta) non esegue gli hook (ne abbiamo 9) e non ha le lingue (`mkdocs-static-i18n` ignorato; i18n
+> nella roadmap senza data). Rifarli noi: 15–20 giornate. **Si riprende quando Zensical pubblica la Module API e
+> l'internazionalizzazione** (controllo di mezza giornata all'inizio di ogni release); allora 5–8 giornate. Material
+> resta, bloccato a una versione fissa, anche dopo il 5/5/2027. PRV-2 e PRV-6 si fanno nella 1.5 su Material.
 
 ## 🔒 Ripensare struttura di accesso ai broker Utente-SuperUtente per essere GDPR compliant
 
@@ -1077,7 +1078,7 @@ avviare e trovare un servizio locale.
 **Prerequisiti** (del consulente): «pausa e riprendi» costruita, così il gestore si disegna sul protocollo
 definitivo; e un bisogno reale di più processi.
 
-**Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
+**Dove sta il dettaglio**: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md`,
 §3 punto 2 (le risposte del developer) e lotto PAUSA-2.
 
 ## ⚡ Migrazione a ORJSONResponse per performance JSON
@@ -1092,7 +1093,11 @@ identico sugli endpoint `SafeDecimal` e un benchmark su dati reali.
 
 ## 🔎 Gate sui campi di contratto senza consumatore
 
-**Data aggiunta**: 21 Settembre 2026 · **Status**: 📋 DIFFERITO · **Priorità**: Media
+**Data aggiunta**: 21 Settembre 2026 · **Status**: 📌 NELLA 1.5, ondata 0 · **Priorità**: Media
+
+**Decisione del developer, 14/12/2026**: è il momento della «condensazione», visto che l'ondata 0 divide i file. Compito
+meccanico: una ricerca dei campi che il backend manda e nessuno legge, poi la bonifica (si tolgono, o si collegano dove
+servivano). Il controllo permanente si valuta alla fine del lavoro, quando il rumore è sparito.
 
 **Il buco.** Un campo aggiunto al contratto backend e mai letto dal frontend non dà nessun errore, né in compilazione né in
 esecuzione: il contratto cresce e nulla lo dice.
@@ -1118,7 +1123,7 @@ Due di questi passavano un gate esistente: non basta chiedersi se un controllo c
 **Data aggiunta**: 20 Novembre 2026 · **Status**: 📋 FUTURO — la prima cosa da fare per l'85 % del frontend ·
 **Priorità**: 🔽 Bassa finché la percentuale del frontend non diventa un obiettivo
 **Origine**: corsia 71, passo 3, «Rischi e punti aperti» punto 1 (journal,
-`Release_2/Phase_2/71_openDecisions/plan-phase02Step3Coverage.prompt.md`, r.473–481); decisione D11 (b) dell'11/11.
+`Release_2/Phase_1.4/71_openDecisions/plan-phase02Step3Coverage.prompt.md`, r.473–481); decisione D11 (b) dell'11/11.
 
 `window.__coverage__` vive nel documento: una navigazione piena (`page.goto`, anche quella di `login()`) riparte da zero,
 e la fixture legge i contatori una volta sola, alla fine. Così i colpi di una pagina prima della sua ultima navigazione
@@ -1142,14 +1147,6 @@ il bersaglio, perché `_populate_benchmark_indices` normalizza.
 
 **Il lavoro.** Decidere se `end_price` è un contratto o un'attesa e renderlo esplicito, oppure normalizzare anche le serie non
 indice. Cambia i numeri di tutte le superfici: va fatto come lavoro a sé, con il confronto prima e dopo.
-
-## 🍰 Il rischio di una parte del portafoglio (D58, D59; corsia 70, 16/11/2026)
-
-Idea, da vedere come evolve: guardare il rischio di una sola parte del portafoglio (per esempio la parte azionaria) contro
-un indice scelto per quella parte (un azionario mondiale). Posto: il laboratorio o la Dashboard, non l'Asset Detail. Il
-backend c'è già: `PortfolioRiskScope.asset_ids` e `sliced_asset_ids`, pesi rinormalizzati al 100 % della fetta (D59);
-manca l'interfaccia e la scelta dell'indice di confronto. In modo storico una fetta non può leggere il TWRR e usa la
-composizione di oggi: va detto nella pagina.
 
 ## 📉 Tassi in salita o in discesa sul portafoglio e sul broker (corsia 70, RN-25, 18/11/2026)
 
@@ -1181,27 +1178,7 @@ farlo». Il lotto è deciso nella forma, non nei tempi:
   moltiplica prezzo corrente e storia per quel numero, e `suggest_quote_base()` restituisce lo stesso numero, così la
   finestra dell'asset propone la quote base giusta: il meccanismo che c'è già per i GBp di Yahoo. Esempio: «prezzo per
   1 000 000» salva 3,514249 invece di 0,000003514249, e il valore resta quantità ÷ 1 000 000 × prezzo.
-- **Dettagli**: il lotto P2c nel piano della corsia 76 (journal, `Release_2/Phase_2/76_cryptoPrices/`).
-
-## 🖼️ Le icone dei provider servite da LibreFolio (corsia 76, 20/11/2026)
-
-**Data aggiunta**: 20 Novembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Medio-bassa
-**Origine**: domanda 4 delle decisioni aperte della corsia 76; il developer: «non è un idea da scartare, ma ogni tanto
-dovrebbe aggiornare le icone, o meglio verificare se sono cambiate, ma non la farei ora».
-
-Oggi le icone dei provider (i favicon di Yahoo, justETF, CoinGecko, delle banche centrali) e i loghi delle monete sono
-indirizzi dei siti delle fonti: ogni browser che li mostra chiede a quei siti. Idea: LibreFolio le scarica, ne tiene una
-copia e le serve lui, dallo stesso indirizzo dell'istanza.
-
-- **Cosa risolverebbe**: la privacy verso i siti delle fonti; i siti che vietano di mostrare le loro icone altrove
-  (`Cross-Origin-Resource-Policy: same-origin`, come Banca d'Italia, oggi servita da una copia fissa); e la copia di
-  Banca d'Italia stessa, che non si aggiorna mai.
-- **Il punto del developer**: ogni tanto verificare se un'icona è cambiata (per esempio confrontandone l'impronta), e
-  sostituire la copia solo allora.
-- **Cosa costa**: lo scaricamento, una cache, i limiti di dimensione e di formato, e una protezione dagli indirizzi
-  malevoli (SSRF: l'indirizzo di un'icona lo dà un plugin).
-- **Dettagli**: il piano della corsia 76 (journal, `Release_2/Phase_2/76_cryptoPrices/`, le decisioni del 20/11) e il
-  triage delle icone a puzzle (journal, `76_cryptoPrices/notes/icons-triage/`).
+- **Dettagli**: il lotto P2c nel piano della corsia 76 (journal, `Release_2/Phase_1.4/76_cryptoPrices/`).
 
 ## 🔍 Da approfondire: XERJ, ricerca locale per gli agenti
 
@@ -1240,15 +1217,18 @@ graphify/grep (tempi e token), poi decidere se registrarlo come MCP del progetto
 # Residui della 1.3 (10/11/2026)
 
 Voci trovate aperte nella verifica di chiusura della 1.3 e rimandate a quando servono (decisione del developer, 10/11).
-Dettagli nel journal, `Release_2/Phase_2/DA-DECIDERE-residui-1.3.md`.
+Dettagli nel journal, `Release_2/Phase_1.4/DA-DECIDERE-residui-1.3.md`. Ripulita il 14/12/2026: tolte la variazione del
+giorno in euro (c'è, nella tabella dell'esposizione della Dashboard), O-19 (corretto il 17/11, `f0cbbd916`, senza un
+test dedicato) e i lotti alla quota dell'Owner (78 Q: il riepilogo dei lotti e il report leggono la quota, ed è quello che
+usano l'AI Export e il rischio; le altre analisi dei lotti, chieste con la quota, sono rifiutate apposta e nessuno le
+chiede: il pannello dei lotti mostra il broker intero).
 
 - **Prova vera della connessione** (H-38, H-40): Docker Desktop, Tailscale Serve e IPv6 su una macchina vera. La guida c'è.
 - **PAC `worker_crashed` sotto carico** (J-19): la strumentazione è pronta (`tools/executor.py`), la causa non si è mai
   vista. Se ricapita, si guarda il log.
-- **Variazione del giorno in euro per posizione**: nella tabella delle posizioni, accanto a quella in percentuale.
-- **Colori degli indicatori per tema** (S9): `SIGNAL_DEFAULT_PALETTE` è uguale nel tema chiaro e in quello scuro.
+- **Colori degli indicatori per tema** (S9): `SIGNAL_DEFAULT_PALETTE` è uguale nel tema chiaro e in quello scuro. **Da
+  chiedere alla designer** (developer, 14/12/2026): si aspetta lei.
 - **Base media nel tempo** al posto di MF-A11, per i rendimenti sul capitale (MF, seguito 1).
-- **Lotti e report sulla quota dell'Owner** (MF, seguito 3): oggi l'analisi dei lotti non legge la quota.
 - **Selettore dell'icona del broker** (C-40).
 - **`SearchSelect` che sceglie la voce sbagliata dopo una ricerca**: sospeso finché non ricapita.
 - **Traduzioni dei plugin montati a runtime** (U-B1): facoltativo, oggi c'è il ripiego in inglese.
@@ -1257,8 +1237,6 @@ Dettagli nel journal, `Release_2/Phase_2/DA-DECIDERE-residui-1.3.md`.
 - **Immagine d'avvio su iPhone** (K-6): `app.html` non ha `apple-touch-startup-image`; serve un'immagine per formato.
 - **Quadrato nero sull'icona Android** (K-7): prima una prova sul telefono.
 - **I filtri della lista asset persi al ritorno** (K-19): decisione del 06/10, dopo la lista del Rischio.
-- **Catene FX e provider** (O-19): `leg_rates` ha la chiave `(base, quote, data)` senza provider (`fx/sync.py:75`), quindi
-  due provider della stessa coppia nella stessa sync si sovrascrivono. Mai visto: prima un test di caratterizzazione.
 - **Valuta dei dividendi eToro** (C-6): presa dal ticker (`broker_etoro/plugin.py:256`); serve un export vero con `KER/EUR`.
 
 ## 🧵 Python con thread davvero paralleli (C-60, 10/11/2026)
@@ -1266,7 +1244,7 @@ Dettagli nel journal, `Release_2/Phase_2/DA-DECIDERE-residui-1.3.md`.
 Non interessa una versione di Python in sé, ma **la prima che abilita davvero, di default, l'esecuzione parallela dei
 thread**, cioè senza il global interpreter lock attivo. Finché il lock resta acceso di default, aggiornare il codice non
 porta niente: si resta sulla 3.13. Quando arriverà, si misura il guadagno sui lavori pesanti (sync, report, rischio)
-prima di migrare. La ricerca del 12/10 su Python 3.15 è nel journal, `phases/38_postReleaseBacklog/`.
+prima di migrare. La ricerca del 12/10 su Python 3.15 è nel journal, `phases/Phase_1.1-1.2/38_postReleaseBacklog/`.
 
 ## 🪙 Cifre «cash» delle valute nella tabella del costo accettabile (corsia 67, TL-9, 09/12/2026)
 
@@ -1277,3 +1255,27 @@ decimali che dà il browser (`cldrCurrencyDigits`, Intl). Per CZK e SEK il brows
 usano: l'unità base è 1 invece di 100, e la cifra di riferimento resta sotto 10 000 corone anche su un portafoglio grande.
 HUF e IDR possono cambiare col browser. Idea: una piccola tabella di eccezioni con le cifre «cash» di queste valute.
 Il developer ha deciso di aspettare che un utente lo segnali.
+
+## 🖼️ Miniature delle immagini nella cartella delle cache (idea del developer, 21/12/2026)
+
+**Data aggiunta**: 21 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
+
+Oggi `GET /uploads/{id}?img_preview=WxH` ricalcola la miniatura con Pillow a ogni richiesta (`_resize_image` in
+`backend/app/api/v1/uploads.py`): nessuna copia salvata, solo le intestazioni di cache HTTP. Le icone dei broker e gli
+avatar in una lista la rifanno a ogni pagina. Idea: salvarle nella cartella delle cache «a vita lunga» di CLD-3b
+(`<temp>/librefolio-cache/<id istanza>/thumbnails/`), chiave = file + dimensione + data di modifica, con le regole di
+quella cartella (file provvisorio e poi rinomina, limite di dimensione, si possono perdere e si rifanno). Una miniatura
+di un file personale resta visibile solo a chi può vedere il file: il controllo resta prima della lettura della cache.
+
+## 🗜️ Immagini ridotte e in WebP già nel browser (idea del developer, 21/12/2026)
+
+**Data aggiunta**: 21 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
+
+Oggi le immagini si salvano nel formato dell'utente. L'editor di ritaglio (`ImageEditModal.svelte`, `imageCrop.ts`)
+rifà l'immagine nel browser: JPEG resta JPEG, WebP resta WebP, tutto il resto diventa PNG, il formato più pesante per una
+foto. Idea: dove l'immagine serve come immagine (avatar, icone dei broker, immagini scelte nei moduli), il browser la
+riduce a una dimensione massima (per esempio 1600 px) e la salva in WebP prima di inviarla: meno banda e meno spazio sul
+volume. Il guadagno maggiore viene dalla dimensione, non dal formato. Limiti:
+- non per i file della pagina File (una scansione l'utente la vuole com'è), né per GIF animate e SVG;
+- il server continua ad accettare ogni formato (API usate anche da altri programmi);
+- prima va controllato quali browser sanno scrivere WebP da un canvas (Safari forse no): lì il ripiego è JPEG.

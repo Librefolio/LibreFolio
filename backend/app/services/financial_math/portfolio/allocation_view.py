@@ -49,8 +49,8 @@ from decimal import Decimal
 from enum import StrEnum
 
 from backend.app.services.assets.type_rules import asset_type_content
-from backend.app.services.financial_math.portfolio.daily_state import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, allocation_voice_parts
-from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, percent_cents
+from backend.app.services.financial_math.portfolio.allocation_parts import GEOGRAPHY_VOICE, SECTOR_VOICE, AssetClassification, allocation_voice_parts
+from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder, percent_cents, type_family_items
 from backend.app.services.financial_math.portfolio.models import DailyPortfolioState
 from backend.app.services.financial_math.weights import percent_of, slice_percents
 
@@ -244,6 +244,8 @@ class AllocationView:
     assets: tuple[ScopeAsset, ...]
     matrix: AllocationMatrix | None
     history: list[dict] = field(default_factory=list)
+    #: In the type dimension, the slices summed by family (``type_family_items``, shares of the base); None elsewhere
+    allocation_by_type_family: list[dict] | None = None
 
 
 # =============================================================================
@@ -527,6 +529,7 @@ def build_allocation_view(
             classes=(),
             assets=(),
             matrix=None if dimension not in MATRIX_DIMENSIONS else AllocationMatrix(rows=(), columns=(), cells=(), unattributed=()),
+            allocation_by_type_family=[] if dimension is AllocationDimension.TYPE else None,
         )
     state = daily_states[-1]
     day = state.date
@@ -558,4 +561,5 @@ def build_allocation_view(
         assets=assets,
         matrix=_matrix(state, day, dimension, asset_types, asset_classifications),
         history=_history(builder, dimension, filters, asset_types, asset_classifications, names or {}, date_from) if include_history else [],
+        allocation_by_type_family=type_family_items(split.slices) if dimension is AllocationDimension.TYPE else None,
     )

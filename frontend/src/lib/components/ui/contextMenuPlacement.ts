@@ -1,14 +1,20 @@
 /**
- * Where a context menu opened by a finger goes (85 BTN-0, the developer's phone test of 24/11/2026).
+ * Where a context menu goes, from the point that opened it (FS-P3: placed by the engine, `anchoredPlacement`, with
+ * a point anchor; one call per axis, since each axis flips on its own).
  *
- * A menu opened at the point of a long press, drawn to its right and below, sits under the thumb. A finger's menu goes:
+ * A finger's menu (85 BTN-0, the developer's phone test of 24/11/2026): a menu opened at the point of a long press,
+ * drawn to its right and below, sits under the thumb. A finger's menu goes:
  * - horizontally: to the LEFT of the finger (its right edge a gap short of the point); centred on the finger when the
  *   room on the left is not enough; always inside the viewport;
  * - vertically: ABOVE the finger (its bottom edge a gap short of the point); below only when there is no room above.
  *
- * A mouse keeps the classic placement (to the right and below, flipped at the edges): that path is not here.
+ * A mouse's menu (`pointerMenuPosition`): to the right of the point and below it; to the left of the point when it would
+ * cross the right edge, above it when it would cross the bottom edge, each axis on its own; never past the top or left
+ * edge.
+ *
  * Pure on purpose: jsdom has no layout, so the geometry is tested here with numbers.
  */
+import {anchoredPlacement, pointAnchor} from '$lib/utils/layout/anchoredPlacement';
 
 /** Room between the finger's point and the menu, so the fingertip does not cover its edge. */
 export const FINGER_GAP_PX = 12;
@@ -27,24 +33,29 @@ export interface FingerMenuPosition {
     vertical: 'above' | 'below';
 }
 
-function clamp(value: number, min: number, max: number): number {
-    // A menu wider (or taller) than the viewport starts at the near edge.
-    if (max < min) return min;
-    return Math.min(Math.max(value, min), max);
+/**
+ * The top-left corner of a menu of size `menu`, opened by a finger at `point`, in a viewport of size `viewport`.
+ *
+ * A menu wider (or taller) than the viewport starts at the near edge, its beginning in view and the rest reached by
+ * scrolling: the engine's clamp lets the near edge win, as `OnboardingCoachmark.svelte` places its card (D0-bis, FE-B8).
+ */
+export function fingerMenuPosition(point: {x: number; y: number}, menu: Size, viewport: Size): FingerMenuPosition {
+    const anchor = pointAnchor(point.x, point.y);
+    const leftOfFinger = anchoredPlacement(anchor, menu, viewport, {side: 'left', gap: FINGER_GAP_PX, margin: VIEWPORT_PAD_PX});
+    const horizontal = FINGER_GAP_PX + menu.width <= leftOfFinger.room ? 'left' : 'centre';
+    const vertical = anchoredPlacement(anchor, menu, viewport, {side: 'top', flip: 'fit', fallback: 'bottom', align: 'center', gap: FINGER_GAP_PX, margin: VIEWPORT_PAD_PX, clampMain: true});
+    return {
+        left: horizontal === 'left' ? leftOfFinger.left : vertical.left,
+        top: vertical.top,
+        horizontal,
+        vertical: vertical.side === 'top' ? 'above' : 'below',
+    };
 }
 
-/** The top-left corner of a menu of size `menu`, opened by a finger at `point`, in a viewport of size `viewport`. */
-export function fingerMenuPosition(point: {x: number; y: number}, menu: Size, viewport: Size): FingerMenuPosition {
-    const maxLeft = viewport.width - VIEWPORT_PAD_PX - menu.width;
-    const maxTop = viewport.height - VIEWPORT_PAD_PX - menu.height;
-
-    const leftOfFinger = point.x - FINGER_GAP_PX - menu.width;
-    const horizontal = leftOfFinger >= VIEWPORT_PAD_PX ? 'left' : 'centre';
-    const left = horizontal === 'left' ? leftOfFinger : clamp(point.x - menu.width / 2, VIEWPORT_PAD_PX, maxLeft);
-
-    const aboveFinger = point.y - FINGER_GAP_PX - menu.height;
-    const vertical = aboveFinger >= VIEWPORT_PAD_PX ? 'above' : 'below';
-    const top = vertical === 'above' ? aboveFinger : clamp(point.y + FINGER_GAP_PX, VIEWPORT_PAD_PX, maxTop);
-
-    return {left, top, horizontal, vertical};
+/** The top-left corner of a menu of size `menu`, opened by a mouse (or a key) at `point`, in a viewport of size `viewport`. */
+export function pointerMenuPosition(point: {x: number; y: number}, menu: Size, viewport: Size): {left: number; top: number} {
+    const anchor = pointAnchor(point.x, point.y);
+    const across = anchoredPlacement(anchor, menu, viewport, {side: 'right', flip: 'fit', gap: 0, margin: 0, clampMain: true});
+    const down = anchoredPlacement(anchor, menu, viewport, {side: 'bottom', flip: 'fit', gap: 0, margin: 0, clampMain: true});
+    return {left: across.left, top: down.top};
 }

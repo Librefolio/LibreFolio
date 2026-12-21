@@ -7,7 +7,7 @@ schema.
 
 The basic workflow for making a schema change is:
 
-1. **Modify SQLAlchemy Models**: Make changes to your `db/models.py` files (e.g., add a new column, create a new table).
+1. **Modify SQLAlchemy Models**: Make changes to the modules of `db/models/` (e.g., add a new column, create a new table).
 
 2. **Edit the release's migration file**: a schema change goes into the single migration file of the release in
    development (`backend/alembic/versions/006_release_1_4_0_schema.py` for 1.4), as one `_upgrade_<step>` /
@@ -118,6 +118,17 @@ These are not redundancy:
 A redundancy kept on purpose goes in `_REDUNDANT_INDEXES_ALLOWED`, the pair with its reason on one line; an entry that
 matches no pair fails too. An index nobody reads cannot be told from the catalogue: that is what the
 `EXPLAIN QUERY PLAN` rule is for.
+
+## 🪞 Models Declare What the Migrations Create {: #models-match-migrations }
+
+Every real install is created by the migrations; most test suites build their database with
+`SQLModel.metadata.create_all`. The migrations are the truth, so a model declares what they create: the declared type
+(an enum with `sa_type=Enum(X, length=…)`), `ON DELETE` (`Field(foreign_key=…, ondelete=…)`), every CHECK, and the
+server default (`sa_column_kwargs={"server_default": text("0")}`). A drift would test the suites against a schema no
+install has: a parent deleted with `NO ACTION` where an install cascades.
+
+`./dev.py test db models-match-migrations` builds every table both ways and fails on any difference: columns, types,
+foreign keys with their action, indexes, unique columns, CHECKs and server defaults.
 
 ## ⚠️ SQLite and Alembic Limitations
 

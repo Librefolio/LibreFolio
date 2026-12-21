@@ -1,7 +1,7 @@
 ---
 title: "TODO Files — Project Root"
 category: source
-original_path: TODO_Completati.md, TODO_FUTURI.md
+original_path: TODO_FUTURI.md
 date: 2026-05-10
 tags: [todo, planning, roadmap, features]
 related_features: [F-075, F-076, F-077, F-078, F-079, F-080, F-081, F-082, F-083, F-084, F-085, F-086, F-087, F-088, F-089, F-090, F-091, F-092, F-093, F-094, F-095, F-096]
@@ -9,13 +9,14 @@ related_features: [F-075, F-076, F-077, F-078, F-079, F-080, F-081, F-082, F-083
 
 # Source: TODO Files — Project Root
 
-**Source files**: `TODO_Completati.md` and `TODO_FUTURI.md` (project root)
+**Source files**: `TODO_FUTURI.md` (project root). `TODO_Completati.md` was removed on 2026-12-14 (developer
+decision): completed work is recorded in the developer journal, per theme; the old file stays in Git history.
 **Maintained by**: developer (continuous updates)
 
 ## What these files contain
 
-### `TODO_Completati.md`
-A running log of completed development tasks with implementation details. Entries include:
+### `TODO_Completati.md` (removed 2026-12-14)
+Was a running log of completed development tasks with implementation details. Entries include:
 - Component and service names created
 - File paths for new code
 - Key design decisions made during implementation
@@ -55,12 +56,10 @@ A roadmap of future features, improvements, and ideas. Entries range from high-p
 
 ## Update frequency
 These files are updated continuously by the developer. Re-ingest when:
-- A TODO_Completati entry references a new feature or design decision
 - TODO_FUTURI contains a new entry not yet in the wiki
 
 ## Source files
 
 | Role | Path |
 |------|------|
-| Completed TODOs | `TODO_Completati.md` |
 | Future TODOs | `TODO_FUTURI.md` |

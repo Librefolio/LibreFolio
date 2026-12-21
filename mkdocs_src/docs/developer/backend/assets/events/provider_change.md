@@ -35,8 +35,8 @@ counts what such an item would delete before it is sent.
 
 ### ✂️ The split guard
 
-Among those events can be a `SPLIT`. The plan editor (`ScheduledInvestmentEditor.svelte`) offers only Interest, Price
-Adjustment and Maturity Settlement events. But the schema (`FAScheduledInvestmentSchedule.asset_events`) accepts a
+Among those events can be a `SPLIT`. The plan editor's events table (`ScheduleEventsTable.svelte`) offers only Interest,
+Price Adjustment and Maturity Settlement events. But the schema (`FAScheduledInvestmentSchedule.asset_events`) accepts a
 `SPLIT`, so a plan's split comes through the API, and the sync stores it under the assignment.
 
 - Its linked incoming `ADJUSTMENT`s (quantity above 0) without a `cost_basis_override` (a cost of 0 is a cost) would
@@ -65,8 +65,9 @@ Any other error of the endpoint keeps its answer, a 500 with a string `detail`.
 
 ### 🖥️ In the asset form {: #parametric-change-in-the-form }
 
-In the asset form (`AssetModal.svelte`, in `frontend/src/lib/features/assets/`), `saveEdit()` first PATCHes the
-asset's fields (step 1), then assigns the provider (step 2).
+In the asset form (`AssetModal.svelte`, in `frontend/src/lib/features/assets/`), `saveEdit()` saves through
+`updateAsset()` (`assetModalSave.ts`), which first PATCHes the asset's fields (step 1), then assigns the provider
+(step 2).
 
 - **A step-2 refusal with this code** is shown inline, in the form's error banner (`formError`, `data-form-error`).
 - **The sentence** is one sentence in the interface language, built by `wipeRefusalMessage()`
@@ -77,7 +78,7 @@ asset's fields (step 1), then assigns the provider (step 2).
   It maps no code of the currency change, which never refuses.
 - **Then it stops**: no toast, no automatic sync, the form stays open, and the next save asks its confirmation again.
 - **What step 1 saved stays saved**: only the provider and its parameters are unchanged, as the sentence says.
-- **The `catch` sits in `saveEdit()` itself**, so the sentence is the same on every way in: after the
+- **The `catch` sits in `writeProvider()`** (`assetModalSave.ts`), so the sentence is the same on every way in: after the
   [impact confirmation](#provider-change-impact) (new parameters or another provider) and on the plain save, where
   `doSave()` would read the 409 as a duplicate name. Any other error keeps its handling.
 
@@ -91,7 +92,7 @@ Tests: `backend/test_scripts/test_services/test_provider_wipe_split_guard.py`
 `bulk_remove_providers()` in `assets/provider_management.py`) is what the asset form's **No Provider** calls. It
 deletes the assignments of the listed assets in one `DELETE`, then commits.
 
-- `asset_events.provider_assignment_id` is `ON DELETE CASCADE` (`db/models.py`), so the events each assignment
+- `asset_events.provider_assignment_id` is `ON DELETE CASCADE` (`db/models/market_data.py`), so the events each assignment
   generated go with it, whatever their type: a market provider's dividends and splits, a Scheduled Investment plan's
   coupons (`INTEREST` events).
 - Manual events (`provider_assignment_id IS NULL`) stay, with their links. So do the prices: the removal never
@@ -104,7 +105,7 @@ provider does.
   every transaction linked to an event of the removed assignments (`_unlink_transactions_of()`, one `UPDATE`),
   whoever owns the broker. Only then does it delete the assignments.
 - The transactions are kept; only the link is lost.
-- Every asset of the request is answered a success (`deleted_count` 1), one without an assignment included.
+- Every asset of the request is answered a success, one without an assignment included.
 
 ### ✂️ The same split guard {: #removal-split-guard }
 
@@ -133,13 +134,13 @@ one of those events after the service read their ids can still make the `DELETE`
 
 ### 🖥️ In the asset form {: #removal-in-the-form }
 
-In the asset form (`AssetModal.svelte`, in `frontend/src/lib/features/assets/`), `saveEdit()` removes the provider in
-step 2, the `providerNoProvider` branch, once step 1 has PATCHed the asset's fields.
+In the asset form (`AssetModal.svelte`, in `frontend/src/lib/features/assets/`), `writeProvider()` (`assetModalSave.ts`)
+removes the provider in step 2, when the form says **No Provider**, once step 1 has PATCHed the asset's fields.
 
 - Before step 1 it asks the [dry run](#provider-change-impact) what the removal deletes and, when something goes,
   shows one confirmation.
-- Its `catch` mirrors the assign branch's, just below it: a refusal with either code becomes one sentence in the
-  form's error banner, built by `wipeRefusalMessage()` ([In the asset form](#parametric-change-in-the-form)).
+- Removal and assignment share one `catch`: a refusal with either code becomes one sentence in the form's error
+  banner, built by `wipeRefusalMessage()` ([In the asset form](#parametric-change-in-the-form)).
 - For `PROVIDER_WIPE_SPLIT_ADJUSTMENTS_WITHOUT_COST`, read from `params.splits` as for a change, the sentence says the
   provider was not changed *or removed*.
 - `assets.modal.providerRemovalConflict` takes no values and names nothing: the provider was not removed, some data
@@ -173,7 +174,7 @@ what the [change](#parametric-provider-change) or the [removal](#provider-remova
 | `prices_deleted` | Every price of the asset for `params_changed` and `provider_changed` (manual ones included); always 0 for a removal, which keeps the prices |
 | `events_deleted` | The events the stored assignment generated; manual events are not counted |
 | `transactions_unlinked` | The transactions linked to those events, in total: the ones on brokers the caller cannot see are counted too, and none is ever named |
-| `blocking_splits` | The `SPLIT`s among those events with linked incoming adjustments without a purchase cost, as the refusals name them (`event_id`, `date`, `transaction_ids`, `hidden_transactions_count`). Not empty: the real operation is refused |
+| `blocking_splits` | The `SPLIT`s among those events with linked incoming adjustments without a purchase cost, as the refusals name them, each with its `date`, `transaction_ids` and `hidden_transactions_count`. Not empty: the real operation is refused |
 
 **The same rule as the operations.** `_wipe_reason()` decides `reason` for an assignment, as it decides the write
 loop's wipe, and a removal measures the events of the assignment it would delete.
@@ -194,8 +195,8 @@ loop's wipe, and a removal measures the events of the assignment it would delete
 
 ### 🖥️ The confirmation in the asset form {: #impact-in-the-form }
 
-The asset form (`AssetModal.svelte`) is the only client. `saveEdit()` asks it through `loadProviderImpact()` of
-`providerImpact.ts`, for an existing asset that had a provider when the modal opened, in two cases: the user chose
+The asset form (`AssetModal.svelte`) is the only client. Its save (`updateAsset()`, `assetModalSave.ts`) asks it
+through `loadProviderImpact()` of `providerImpact.ts`, for an existing asset that had a provider when the modal opened, in two cases: the user chose
 **No Provider** (one removal), or kept a provider whose code or parameters changed (one assignment).
 
 **`loadProviderImpact()` is advice, never a gate.** It returns nothing, and the save goes on without a dialog, when:

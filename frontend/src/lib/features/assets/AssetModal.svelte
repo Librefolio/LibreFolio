@@ -13,25 +13,24 @@
 <script lang="ts">
     import {_ as t} from '$lib/i18n';
     import {onDestroy, untrack} from 'svelte';
-    import {zodiosApi} from '$lib/api';
     import {debug} from '$lib/debug';
-    import {ChevronDown, ChevronRight, Search} from 'lucide-svelte';
-    import {Button, CloseButton} from '$lib/components/ui/button';
+    import {CloseButton} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
+    import FoldPanel from '$lib/components/ui/display/FoldPanel.svelte';
+    import AssetModalSearch from './AssetModalSearch.svelte';
     import AssetModalDetails from './AssetModalDetails.svelte';
     import AssetEnrichersModal from './enrichers/AssetEnrichersModal.svelte';
-    import {createEnricherRecognitionState} from './enrichers/enricherRecognition.svelte';
-    import {entersAlone, recognitionLine, type EnricherBinding, type EnricherInfo, type EnricherReadState, type EnrichersBanner} from './enrichers/enrichersEditState';
-    import {invalidateAssetProfile, loadProfileCatalogue, readAssetProfile, type ProfileVoice} from './profile/profileStore';
+    import {type EnricherBinding, type EnricherReadState} from './enrichers/enrichersEditState';
     import AssetModalProfileRow from './profile/AssetModalProfileRow.svelte';
     import ProfileEditModal from './profile/ProfileEditModal.svelte';
-    import {createProfileAutoAsk} from './profile/profileAutoAsk.svelte';
-    import {autoAskRequest, currentFromRead, descriptionShown, mergeAutoFills, profileBlocksSave, profileRowSummary, userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
-    import {profilePatch, type AskAnswer, type CurrentVoice, type PendingChanges, type PendingVoice} from './profile/profileEditState';
-    import {todayIso} from '$lib/utils/dateOnly';
+    import {userChanges, withDescription, withoutFillsOutside} from './profile/assetProfileDraft';
+    import {profilePatch, profileSince, type PendingChanges} from './profile/profileEditState';
+    import {createAssetModalProfile} from './modal/assetModalProfile.svelte';
+    import {createAssetComparison, suggestionHint, type QuoteBaseHint} from './modal/assetModalComparison.svelte';
+    import {createIdentifierChoice} from './modal/assetModalIdentifierChoice.svelte';
+    import {createAssetReuse} from './modal/assetModalReuse.svelte';
     import AssetModalFooter from './AssetModalFooter.svelte';
     import AssetModalImportNotices from './AssetModalImportNotices.svelte';
     import AssetModalIdentifiers from './AssetModalIdentifiers.svelte';
@@ -40,36 +39,27 @@
     import ProviderAssignmentSection from './ProviderAssignmentSection.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import ProviderComparisonModal from './ProviderComparisonModal.svelte';
-    import type {DiffItem} from './ProviderComparisonModal.svelte';
-    import type {IdentifierChoice} from './IdentifierPrimaryChooser.svelte';
     import AssetCurrencyChangeModal from './AssetCurrencyChangeModal.svelte';
-    import {getIndexColor} from '$lib/utils/colors';
     import ImagePickerWrapper from '$lib/components/ui/media/ImagePickerWrapper.svelte';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {probeRateLimitMessage} from './resolveProviderError';
     import {userSettings} from '$lib/stores/app/settings';
     import {get} from 'svelte/store';
     import {trySave} from '$lib/utils/trySave';
-    import {formatDay} from '$lib/utils/core/formatAxisDate';
-    import {wipeRefusalMessage} from './currencyChangeErrors';
-    import {assertPatchCommitted} from './assetPatchResult';
-    import {IMPACT_DIALOG, impactValues, loadProviderImpact, type ProviderImpact} from './providerImpact';
+    import {IMPACT_DIALOG, impactValues, type ProviderImpact} from './providerImpact';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {IDENTIFIER_TYPES} from '$lib/utils/assetTypes';
-    import {columnsToIdentifierRows, fieldToIdType, identifierValue, withIdentifier, mergeOtherIdentifierValues, withElectedPrimary} from './assetIdentifiers';
+    import {identifierValue, withIdentifier} from './assetIdentifiers';
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
-    import {compareMetadata, type ComparisonAction, type ComparisonScope, type ComparisonSnapshot} from './assetMetadataComparison';
-    import {hasSomethingToLose, loadCurrencyChangeImpact, type CurrencyChangeImpact} from './currencyImpact';
-    import {buildCreateItem, buildPatchItem, buildProviderAssignItem, savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
-    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, defaultQuoteBaseQuantity, proposeQuoteBase, quoteBaseNote, computeHasProvider, computeProviderDirty, groupImportNotices, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
-    import {enricherCatalogue as installedEnrichers} from '$lib/stores/reference/pluginCatalogues';
-    import {ensureAssetProvidersCached, getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys, isParametricProvider} from '$lib/utils/providerHelpers';
+    import {type CurrencyChangeImpact} from './currencyImpact';
+    import {savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
+    import {createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
+    import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, blankFormValues, storedFormValues, prefillFormValues, type AssetFormValues, type QuoteBaseSuggestion} from './assetFormState';
+    import {getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
     import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {createProviderProbeState, providerConfigurationKey, type ProviderConfiguration, type ProviderRequestTicket} from './providerProbeState.svelte';
-    import {decideComparison, identifierQuestion, type IdentifierQuestion} from './providerComparisonQueue';
+    import {identifierQuestion, type IdentifierQuestion} from './providerComparisonQueue';
 
     // =========================================================================
     // Types
@@ -99,6 +89,8 @@
         provider_params?: Record<string, any> | null;
         provider_user_url?: string;
         provider_url?: string | null;
+        /** When the assigned provider was last read (ISO instant); edit mode only. */
+        provider_last_fetch_at?: string | null;
         /** The asset's enrichers (plan 68, B3): bindings in their order, and the last read of each. Edit mode only. */
         enrichers?: {config: Record<string, EnricherBinding>; state?: Record<string, EnricherReadState>} | null;
     }
@@ -166,7 +158,7 @@
          * won't be found by the online search). Rendered as amber banners grouped by `kind`;
          * purely informational — never changes behaviour (the user decides via the active toggle).
          */
-        importNotices?: Array<{kind: string; reason: string}>;
+        importNotices?: Array<{kind: string; reason: string; reason_code?: string | null}>;
         /** Asset-global only; contextual creation keeps its existing plain success toast. */
         linkCreatedAsset?: boolean;
         /**
@@ -223,14 +215,6 @@
     let assetType = $state('STOCK');
     let iconUrl: string | null = $state(null);
     let quoteBaseQuantity = $state(1);
-    // Z-32 (d): the provider's suggestion behind the current quote base, shown under the field while it holds for the
-    // provider line it came from (`key`, that line's `providerConfigKey`); null for a typed value or a type default.
-    interface QuoteBaseHint {
-        key: string;
-        provider: string;
-        quoteCurrency: string | null;
-        quantity: number;
-    }
     let quoteBaseHint = $state<QuoteBaseHint | null>(null);
     // R1: the latest explicit suggestion the provider gave for a line (search or probe), for a later probe whose own
     // suggestion failed (a timeout, a pause): it never proposes to undo it.
@@ -295,7 +279,6 @@
     let saving = $state(false);
     let formError: string | null = $state(null);
     let askingProvider = $derived(providerProbe.metadataPending);
-    let autoFilledFields: Set<string> = $state(new Set());
     let conflictFields: Map<string, string> = $state(new Map());
 
     // Confirmation modals
@@ -305,7 +288,7 @@
     let showDiscardConfirm = $state(false);
 
     // Badge-driven search query — updated by clicking initialSearchBadges chips.
-    // Using a separate state allows {#key} remount of AssetSearchAutocomplete.
+    // Using a separate state allows {#key} remount of AssetSearchAutocomplete (in AssetModalSearch).
     let activeSearchQuery = $state(untrack(() => initialSearchQuery));
 
     // X5-1 — one confirmation for every provider change that deletes something: new parameters of a parametric provider
@@ -323,6 +306,8 @@
     // these four fields changed vs what was loaded. Non-provider edits
     // (name, description, classification, etc.) skip the modal entirely.
     let initialProviderCode: string = $state('');
+    /** The saved assignment's last read (CF-2): the provider section words it while that provider stays selected. */
+    let providerLastFetchAt: string | null = $state(null);
     let initialProviderIdentifier: string = $state('');
     let initialProviderIdentifierType: string = $state('TICKER');
 
@@ -333,32 +318,12 @@
     let currencyChangeProviderAssigned = $state(false);
     let pendingSearchResult: any = $state(null);
 
-    // ── Provider vs report: which code leads ────────────────────────────────────────────
-    // A provider search is a *source of information*, not an authority. When it returns an
-    // identifier of a type the form already holds with a different value, overwriting it
-    // silently destroys a code the user got from a document he owns — which is exactly how
-    // the CUM ISIN of an Italian retail BTP used to disappear. So the two values are put
-    // side by side, with their provenance, and the user says which one leads.
-    let identifierChoiceOpen = $state(false);
-    let identifierChoiceType = $state<string | null>(null);
-    let identifierChoiceOptions = $state<IdentifierChoice[]>([]);
-    let identifierChoicePrimary = $state<string | null>(null);
-    let identifierChoiceProvider = $state<string | null>(null);
-    let identifierChoiceDiscardOpen = $state(false);
-
-    // Provider comparison modal
-    let showComparisonModal = $state(false);
-    let comparisonDifferences: DiffItem[] = $state([]);
-    let comparisonContext: ProviderRequestTicket | null = null;
-    let comparisonIntent = new Map<string, number>();
-
     // ── A search selection asks each identifier question once (R18) ─────────────────────
     // Picking a search result can open the primary-identifier chooser at once *and* start the
     // metadata read whose comparison asks the same ISIN again. That comparison waits while any
     // prompt of the selection is open, and loses the rows the chooser already put to the user —
     // whether the answer came before or after the read. `providerComparisonQueue.ts` decides.
     let selectionQuestions: IdentifierQuestion[] = [];
-    let heldComparison: {differences: DiffItem[]; context: ProviderRequestTicket; intent: Map<string, number>} | null = null;
     const manualFieldRevisions = new Map<string, number>();
 
     function markManualField(field: string) {
@@ -366,30 +331,95 @@
         if (field === 'quote_base_quantity') quoteBaseHint = null;
     }
 
+    /** The form fields the comparison and the identifier choice write. */
+    const comparedFields = {
+        get displayName() {
+            return displayName;
+        },
+        set displayName(value) {
+            displayName = value;
+        },
+        get assetType() {
+            return assetType;
+        },
+        set assetType(value) {
+            assetType = value;
+        },
+        get currency() {
+            return currency;
+        },
+        set currency(value) {
+            currency = value;
+        },
+        get currencyUserSet() {
+            return currencyUserSet;
+        },
+        get iconUrl() {
+            return iconUrl;
+        },
+        set iconUrl(value) {
+            iconUrl = value;
+        },
+        get quoteBaseQuantity() {
+            return quoteBaseQuantity;
+        },
+        set quoteBaseQuantity(value) {
+            quoteBaseQuantity = value;
+        },
+        get identifierRows() {
+            return identifierRows;
+        },
+        set identifierRows(value) {
+            identifierRows = value;
+        },
+        get quoteBaseHint() {
+            return quoteBaseHint;
+        },
+        set quoteBaseHint(value) {
+            quoteBaseHint = value;
+        },
+        get lineQuoteBaseSuggestion() {
+            return lineQuoteBaseSuggestion;
+        },
+        set lineQuoteBaseSuggestion(value) {
+            lineQuoteBaseSuggestion = value;
+        },
+        get moreInfoExpanded() {
+            return moreInfoExpanded;
+        },
+        set moreInfoExpanded(value) {
+            moreInfoExpanded = value;
+        },
+    };
+    const identifierChoice = createIdentifierChoice({fields: comparedFields, prefilledIdentifiers: () => prefilledIdentifiers, editMode: () => editMode});
+    const reuse = createAssetReuse({providerProbe, onReuseExisting: () => onReuseExisting, editMode: () => editMode, open: () => open, saving: () => saving, displayName: () => displayName, log: naLog});
+    const comparison = createAssetComparison({
+        fields: comparedFields,
+        providerProbe,
+        manualFieldRevisions,
+        selectionQuestions: () => selectionQuestions,
+        selectionPromptOpen: () => selectionPromptOpen,
+        open: () => open,
+        saving: () => saving,
+        hasProvider: () => hasProvider,
+        providerConfigKey: () => providerConfigKey,
+        getIdentifierByType,
+        translate: () => $t,
+    });
+
     function resetDraftReads(seedUrl: string | null = null) {
         providerProbe.reset(seedUrl);
         manualFieldRevisions.clear();
         lineQuoteBaseSuggestion = null;
-        comparisonContext = null;
-        comparisonIntent.clear();
-        showComparisonModal = false;
-        comparisonDifferences = [];
-        heldComparison = null;
+        comparison.reset();
         selectionQuestions = [];
         showSaveWithoutTestConfirm = false;
         saveConfirmContext = null;
-        reuseModalOpen = false;
-        reuseExistingId = null;
+        reuse.reset();
     }
 
     function reconcileProviderContext() {
-        if (providerProbe.configure()) autoFilledFields = new Set();
-        if (comparisonContext && !providerProbe.isMetadataCurrent(comparisonContext)) {
-            showComparisonModal = false;
-            comparisonDifferences = [];
-            comparisonContext = null;
-        }
-        if (heldComparison && !providerProbe.isMetadataCurrent(heldComparison.context)) heldComparison = null;
+        comparison.reconcile(providerProbe.configure());
         if (saveConfirmContext && !providerProbe.isContextCurrent(saveConfirmContext)) {
             showSaveWithoutTestConfirm = false;
             saveConfirmContext = null;
@@ -431,20 +461,14 @@
     // Duplicate name detection
     let duplicateAssetName: string | null = $state(null);
 
-    // Reuse-existing prompt (wizard create context only): shown after a search selection
-    // whose provider name matches an existing asset — offers to reuse it instead of creating a dup.
-    let reuseModalOpen = $state(false);
-    let reuseExistingId: number | null = $state(null);
-    let reuseExistingName = $state('');
-
     /** A prompt of the current search selection is on screen: its comparison has to wait (R18). */
-    let selectionPromptOpen = $derived(identifierChoiceOpen || identifierChoiceDiscardOpen || reuseModalOpen);
+    let selectionPromptOpen = $derived(identifierChoice.identifierChoiceOpen || identifierChoice.identifierChoiceDiscardOpen || reuse.reuseModalOpen);
 
     // The last prompt of the selection just closed — confirmed, discarded or dismissed: a held
     // comparison may now open, with what is left once the answered rows are gone.
     $effect(() => {
         if (selectionPromptOpen) return;
-        untrack(releaseHeldComparison);
+        untrack(comparison.releaseHeldComparison);
     });
 
     // =========================================================================
@@ -488,234 +512,29 @@
     );
     let title = $derived(editMode ? $t('assets.modal.titleEdit') : $t('assets.modal.title'));
 
-    // =========================================================================
-    // Enrichers (plan 68, E8a)
-    // =========================================================================
-
-    /** The asset's enrichers: code → binding, the order is the priority. */
-    let enrichersConfig = $state<Record<string, EnricherBinding>>({});
-    /** The list the window opened with: an edit sends `enrichers` only when it differs. */
-    let initialEnrichers: Record<string, EnricherBinding> = {};
-    let enrichersReadState = $state<Record<string, EnricherReadState>>({});
-    /** The user applied a list of their own: «Riconosci» no longer changes it. Always true in edit mode. */
-    let enrichersChosen = $state(false);
-    let enrichersModalOpen = $state(false);
-    let enricherCatalogue = $state<EnricherInfo[]>([]);
-    let profileTopics = $state<ProfileVoice[]>([]);
-    const recognition = createEnricherRecognitionState();
-
-    function resetEnrichers(data: AssetData['enrichers'] | null, edit: boolean) {
-        recognition.cancel();
-        enrichersConfig = {...(data?.config ?? {})};
-        initialEnrichers = {...enrichersConfig};
-        enrichersReadState = {...(data?.state ?? {})};
-        enrichersChosen = edit;
-        enrichersModalOpen = false;
-    }
-
-    /** The identifiers of the form, type → value, as «Riconosci» and the enrichers' window read them. */
-    let formIdentifiers = $derived(Object.fromEntries(identifierRows.filter((row) => row.type !== 'OTHER' && row.value.trim() !== '').map((row) => [row.type, row.value.trim()])));
-
-    /** The enrichers that cover the asset's type, and the identifier types they accept between them. */
-    let coveringEnrichers = $derived(enricherCatalogue.filter((info) => info.default_priority?.[assetType as keyof typeof info.default_priority] != null));
-    let coveringTypes = $derived([...new Set(coveringEnrichers.flatMap((info) => info.accepted_identifier_types))]);
-
-    /** The price assignment as «Riconosci»'s seed (ENR-2): the enricher of the same code is asked first with it, its
-     *  parameters too (Borsa Italiana's `codice_fondo`), and its symbol is the ticker a found one may enter by. */
-    let priceSeed = $derived(hasProvider && providerCode && providerIdentifier.trim() ? {code: providerCode, identifier_type: providerIdentifierType, identifier: providerIdentifier.trim(), params: {...(providerParams ?? {})}} : null);
-
-    /** What «Riconosci» asks with: at creation a whole ISIN is needed; for an asset that exists any identifier a covering
-     *  enricher accepts, the price assignment's too (ENR-1, R1; ENR-2). */
-    let recognitionInput = $derived({assetType, identifiers: formIdentifiers, priceProviderCode: hasProvider ? providerCode : null, seed: priceSeed, ...(editMode ? {acceptedTypes: coveringTypes} : {})});
-
-    // At creation «Riconosci» starts by itself with a whole ISIN (PROF, rounds 18 and 21); never in the tour's preview.
-    // A question already asked is not asked again (enricherRecognition).
-    $effect(() => {
-        if (!open || editMode || tourPreview) return;
-        const input = recognitionInput;
-        untrack(() => {
-            if (recognition.start(input)) loadEnricherCatalogues();
-        });
+    // Enrichers and profile (plan 68): see ./modal/assetModalProfile.svelte.ts
+    const assetProfile = createAssetModalProfile({
+        open: () => open,
+        editMode: () => editMode,
+        tourPreview: () => tourPreview,
+        editData: () => editData,
+        assetType: () => assetType,
+        identifierRows: () => identifierRows,
+        hasProvider: () => hasProvider,
+        providerCode: () => providerCode,
+        providerIdentifier: () => providerIdentifier,
+        providerIdentifierType: () => providerIdentifierType,
+        providerParams: () => providerParams,
+        translate: () => $t,
     });
-
-    // For an asset that exists it starts when its enrichers' window opens, once the catalogue says what the enrichers
-    // accept (ENR-1, R1): the same question once per opening of the asset window, not at every opening of the window.
-    // At creation the window's first opening asks too, when nothing was asked yet (ENR-2, E2-1: a symbol picked from
-    // Yahoo's search, no ISIN): opening it is a deliberate gesture, a key typed is not
-    $effect(() => {
-        if (!open || tourPreview || !enrichersModalOpen || !coveringEnrichers.length) return;
-        const input = {...recognitionInput, acceptedTypes: coveringTypes};
-        const edit = editMode;
-        untrack(() => {
-            if (edit || recognition.status === 'idle') recognition.start(input);
-        });
-    });
-
-    // What «Riconosci» proposes is the list until the user applies one of their own
-    $effect(() => {
-        const proposal = recognition.proposal;
-        if (editMode || untrack(() => enrichersChosen)) return;
-        untrack(() => (enrichersConfig = proposal));
-    });
-
-    /**
-     * The catalogues the enrichers' window and the line under the header need: read once, when «Riconosci» starts or the
-     * window opens, never just because the asset window opened.
-     */
-    let enricherCataloguesAsked = false;
-    function loadEnricherCatalogues() {
-        if (enricherCataloguesAsked) return;
-        enricherCataloguesAsked = true;
-        void installedEnrichers.load().then(
-            (catalogue) => (enricherCatalogue = ((catalogue as {enrichers?: EnricherInfo[]} | undefined)?.enrichers ?? []) as EnricherInfo[]),
-            () => (enricherCataloguesAsked = false),
-        );
-        void loadProfileCatalogue().then(
-            (voices) => (profileTopics = voices ?? []),
-            () => (profileTopics = []),
-        );
-    }
-
-    function openEnrichers() {
-        loadEnricherCatalogues();
-        enrichersModalOpen = true;
-    }
-
-    /** The covering enrichers «Riconosci» asks: configured, accepting an identifier the form holds (the cascade never
-     *  answers for the others). */
-    let askableEnrichers = $derived(coveringEnrichers.filter((info) => info.configured !== false && info.accepted_identifier_types.some((type) => type in formIdentifiers || type === priceSeed?.identifier_type)).map((info) => info.code));
-
-    /** The codes «Riconosci» is still asking: the askable ones not answered yet. */
-    let enrichersSearching = $derived(recognition.status === 'running' ? askableEnrichers.filter((code) => !recognition.recognitions[code]) : []);
-
-    /** The line of «Riconosci» on top of the enrichers' window (ENR-1), once the catalogue is known: in edit mode always
-     *  (it says when there is nothing to recognise with), at creation once «Riconosci» has started (the asset window's
-     *  own line says the rest). */
-    let enrichersLine = $derived(
-        coveringEnrichers.length && (editMode || recognition.status !== 'idle')
-            ? recognitionLine(
-                  recognition.status,
-                  recognition.recognitions,
-                  coveringEnrichers.map((info) => info.code),
-                  recognition.canRecognize(recognitionInput),
-                  askableEnrichers,
-              )
-            : null,
-    );
-
-    /** The line under the header: what «Riconosci» found. Only at creation, once it has run. */
-    let enrichersBanner = $derived.by((): EnrichersBanner | null => {
-        if (editMode) return null;
-        if (recognition.status === 'running') return {state: 'running', text: $t('assets.modal.enrichersSearching'), reading: 'none', readingText: null};
-        if (recognition.status === 'refused') return {state: 'refused', text: $t('assets.modal.enrichersRefused'), reading: 'none', readingText: null};
-        if (recognition.status === 'error') return {state: 'error', text: $t('assets.modal.enrichersError'), reading: 'none', readingText: null};
-        if (recognition.status !== 'done') return null;
-        const codes = Object.keys(enrichersConfig);
-        // Found by a ticker alone: not in the list by itself (ENR-1, R2), named so the user checks and adds them
-        const byTicker = Object.values(recognition.recognitions)
-            .filter((answer) => answer.status === 'found' && !(answer.code in enrichersConfig) && !entersAlone(answer, recognition.trustedTickers))
-            .map((answer) => enricherCatalogue.find((info) => info.code === answer.code)?.name ?? answer.name ?? answer.code);
-        const tickerText = byTicker.length ? ` ${$t('assets.modal.enrichersTickerOnly', {values: {names: byTicker.join(', ')}})}` : '';
-        if (!codes.length) return {state: 'none', text: $t('assets.modal.enrichersNone') + tickerText, reading: 'none', readingText: null};
-        const names = codes.map((code) => enricherCatalogue.find((info) => info.code === code)?.name ?? recognition.recognitions[code]?.name ?? code).join(', ');
-        // What the automatic «Chiedi» is doing with them (E9b2, the mock's «I loro dati si stanno leggendo adesso»)
-        const reading = autoAsk.status === 'running' ? 'running' : autoAsk.status === 'refused' ? 'waiting' : 'none';
-        const readingText = reading === 'running' ? $t('assets.modal.enrichersReading') : reading === 'waiting' ? $t('assets.modal.enrichersReadingWaiting') : null;
-        return {state: 'found', text: $t('assets.modal.enrichersFound', {values: {count: codes.length, names}}) + tickerText, reading, readingText};
-    });
-
-    // =========================================================================
-    // Profile (plan 68, E8b2): the «Dati del profilo» row and window, the automatic «Chiedi»
-    // =========================================================================
-
-    /** The changes the profile window kept, and the automatic fills: they leave with the save (`profilePatch`). */
-    let profilePending = $state<PendingChanges>({});
-    /** The automatic fills now in place: a later answer replaces those the user did not touch. */
-    let profileAuto = $state<Record<string, PendingVoice>>({});
-    /** «Adesso» of an asset that exists: its profile of today, read when the asset window opens in edit mode. */
-    let profileCurrent = $state<Record<string, CurrentVoice>>({});
-    let profileVoices = $state<ProfileVoice[]>([]);
-    let profileModalOpen = $state(false);
-    let profileCurrentAsked = false;
-    const autoAsk = createProfileAutoAsk(
-        (request) => zodiosApi.ask_profile_api_v1_assets_profile_ask_post(request as never) as Promise<AskAnswer>,
-        (answer) => {
-            const merged = mergeAutoFills(profilePending, profileAuto, answer, profileCurrent);
-            profilePending = merged.pending;
-            profileAuto = merged.auto;
-            loadProfileVoices();
-        },
-    );
-
-    /** The profile's catalogue: read when something of the profile is shown, never just because the window opened. */
-    function loadProfileVoices() {
-        void loadProfileCatalogue().then(
-            (voices) => (profileVoices = voices ?? []),
-            () => undefined,
-        );
-    }
-
-    function resetProfile() {
-        autoAsk.cancel();
-        profilePending = {};
-        profileAuto = {};
-        profileCurrent = {};
-        profileModalOpen = false;
-        profileCurrentAsked = false;
-    }
-
-    /** «Adesso» of the asset being edited: its profile of today, once per opening (the description field shows it). */
-    function loadProfileCurrent() {
-        const id = editMode ? editData?.id : undefined;
-        if (!id || profileCurrentAsked) return;
-        profileCurrentAsked = true;
-        void readAssetProfile(id, {start: todayIso()}).then(
-            (read) => {
-                if (read.kind === 'found' && editData?.id === id) profileCurrent = currentFromRead(read.voices);
-            },
-            () => (profileCurrentAsked = false),
-        );
-    }
-
-    function openProfile() {
-        loadProfileVoices();
-        loadProfileCurrent();
-        profileModalOpen = true;
-    }
-
-    // At creation, once the enrichers are settled («Riconosci» done, or a list the user applied), the automatic «Chiedi»
-    // fills the empty voices (PROF §14.8); never on the proposal still growing, never in edit mode or in the preview
-    $effect(() => {
-        if (!open) return;
-        const request = autoAskRequest({editMode, tourPreview, assetType, enrichers: enrichersConfig, settled: recognition.status === 'done' || enrichersChosen});
-        if (request) untrack(() => autoAsk.start($state.snapshot(request) as typeof request));
-    });
-
-    // A fill whose source left the list goes: the creation would refuse the whole asset
-    $effect(() => {
-        const config = enrichersConfig;
-        untrack(() => {
-            const kept = withoutFillsOutside(profilePending, config);
-            if (Object.keys(kept).length === Object.keys(profilePending).length) return;
-            profilePending = kept;
-            profileAuto = Object.fromEntries(Object.entries(profileAuto).filter(([key]) => key in kept));
-        });
-    });
-
-    let profileSummary = $derived(profileRowSummary(profilePending, profileVoices));
-    /** The description field: a view of the profile's description, the one waiting else «Adesso»'s (E9). */
-    let descriptionValue = $derived(descriptionShown(profilePending, profileCurrent));
-    /** A value the profile window would refuse blocks the save. */
-    let profileBlocked = $derived(profileBlocksSave(profilePending, profileVoices));
-    let enricherNames = $derived(Object.fromEntries(enricherCatalogue.map((info) => [info.code, info.name])));
 
     /** Build form snapshot for dirty tracking — single source of truth */
     function buildFormSnapshot(): string {
         return JSON.stringify([
             // The profile's changes count once they are the user's: the automatic fills alone change nothing to discard
-            JSON.stringify(userChanges(profilePending, profileAuto)),
+            JSON.stringify(userChanges(assetProfile.profilePending, assetProfile.profileAuto)),
             // The enrichers count only once the user chose them: «Riconosci»'s proposal alone changes nothing to discard
-            enrichersChosen ? JSON.stringify(Object.entries(enrichersConfig)) : null,
+            assetProfile.enrichersChosen ? JSON.stringify(Object.entries(assetProfile.enrichersConfig)) : null,
             displayName,
             currency,
             assetType,
@@ -779,7 +598,7 @@
             // populateFromEditData reads $state vars it just wrote (e.g. identifierRows.length)
             // which would create a dependency loop → effect_update_depth_exceeded.
             untrack(() => {
-                closeIdentifierPrimary();
+                identifierChoice.closeIdentifierPrimary();
                 activeSearchQuery = initialSearchQuery;
                 if (editMode && editData) {
                     populateFromEditData(editData);
@@ -796,42 +615,34 @@
                     providerNoProvider = false;
                     providerExpanded = true;
                 }
-                resetEnrichers(editMode && editData ? (editData.enrichers ?? null) : null, editMode);
-                if (editMode && enrichersOnOpen && !tourPreview) openEnrichers();
-                resetProfile();
+                assetProfile.resetEnrichers(editMode && editData ? (editData.enrichers ?? null) : null, editMode);
+                if (editMode && enrichersOnOpen && !tourPreview) assetProfile.openEnrichers();
+                assetProfile.resetProfile();
                 initialSnapshot = buildFormSnapshot();
                 // The description field shows «Adesso»'s description: the profile of today is read at once in edit mode
-                if (editMode && editData) loadProfileCurrent();
+                if (editMode && editData) assetProfile.loadProfileCurrent();
             });
         } else {
             untrack(() => {
                 providerProbe.cancelPending();
                 // No work in the background (round 28): the answers in flight are dropped with the window
-                recognition.cancel();
-                autoAsk.cancel();
+                assetProfile.recognition.cancel();
+                assetProfile.autoAsk.cancel();
             });
         }
     });
 
+    /** Writes the form's fields (./assetFormState.ts); the rest of the window's state is set by the caller. */
+    function applyValues(values: AssetFormValues) {
+        ({displayName, currency, assetType, iconUrl, quoteBaseQuantity, active, isBenchmark, identifierRows, providerCode, providerIdentifier, providerIdentifierType, providerParams, providerUserUrl, providerNoProvider} = values);
+    }
+
     function populateFromEditData(data: AssetData) {
-        displayName = data.display_name;
-        currency = data.currency;
-        assetType = data.asset_type ?? 'STOCK';
-        iconUrl = data.icon_url ?? null;
-        quoteBaseQuantity = data.quote_base_quantity && data.quote_base_quantity > 0 ? data.quote_base_quantity : 1;
+        applyValues(storedFormValues(data));
         quoteBaseHint = null;
-        active = data.active !== false;
-        isBenchmark = data.is_benchmark === true;
-        identifierRows = columnsToIdentifierRows(data);
         prefilledIdentifiers = new Set();
-        // Provider
-        providerCode = data.provider_code ?? '';
-        providerIdentifier = data.provider_identifier ?? '';
-        providerIdentifierType = data.provider_identifier_type ?? 'TICKER';
-        providerParams = data.provider_params ?? null;
-        providerUserUrl = data.provider_user_url ?? '';
-        providerNoProvider = !data.provider_code;
         resetDraftReads(data.provider_url ?? null);
+        providerLastFetchAt = data.provider_last_fetch_at ?? null;
         // #R3-4 — snapshot initial params to detect scheduled_investment changes at save.
         initialProviderParamsJson = providerParams ? JSON.stringify(providerParams) : '';
         // I-bis #2 — snapshot the other three provider fields too so
@@ -846,62 +657,41 @@
         // Edit mode: the stored currency is a real prior value, not a blank default —
         // treat it as user-set so the provider probe flags a genuine mismatch.
         currencyUserSet = true;
-        autoFilledFields = new Set();
+        comparison.clear();
         conflictFields = new Map();
         formError = null;
-        showComparisonModal = false;
-        comparisonDifferences = [];
         duplicateAssetName = null;
     }
 
     function resetForm() {
-        displayName = '';
-        currency = get(userSettings)?.base_currency ?? 'EUR';
-        assetType = 'STOCK';
+        applyValues(blankFormValues(get(userSettings)?.base_currency ?? 'EUR'));
         blankCurrency = currency;
         blankAssetType = assetType;
-        iconUrl = null;
-        quoteBaseQuantity = 1;
         quoteBaseHint = null;
-        active = true;
-        isBenchmark = false;
-        identifierRows = [];
         prefilledIdentifiers = new Set();
-        providerCode = '';
-        providerIdentifier = '';
-        providerIdentifierType = 'TICKER';
-        providerParams = null;
-        providerUserUrl = '';
-        providerNoProvider = false;
+        providerLastFetchAt = null;
         resetDraftReads();
         moreInfoExpanded = false;
         providerExpanded = false;
         searchResultSelected = false;
         currencyUserSet = false;
-        autoFilledFields = new Set();
+        comparison.clear();
         conflictFields = new Map();
         formError = null;
         saving = false;
-        showComparisonModal = false;
-        comparisonDifferences = [];
         duplicateAssetName = null;
     }
 
     /** Pre-populate create form with partial data (e.g. from BRIM import wizard). */
     function populateFromPrefill(data: Partial<AssetData>) {
         resetForm();
-        displayName = data.display_name?.trim() || data.identifier_isin?.trim() || data.identifier_ticker?.trim() || '';
-        if (data.currency) currency = data.currency;
-        if (data.asset_type) assetType = data.asset_type;
-        // A base the import gives stays; else the type's default (Z-32 d: 100 for a bond)
-        quoteBaseQuantity = data.quote_base_quantity && data.quote_base_quantity > 0 ? data.quote_base_quantity : defaultQuoteBaseQuantity(assetType);
-        // Build identifier rows from prefilled columns (handles OTHER as a JSON list)
-        const rows = columnsToIdentifierRows(data as AssetData);
-        if (rows.length > 0) {
-            identifierRows = rows;
+        const prefill = prefillFormValues(data, {currency, assetType});
+        ({displayName, currency, assetType, quoteBaseQuantity} = prefill);
+        if (prefill.identifierRows.length > 0) {
+            identifierRows = prefill.identifierRows;
             // Remember which codes came from the documents: it is the only way to tell the user
             // later *where* a value came from when a provider proposes a different one.
-            prefilledIdentifiers = new Set(rows.map((r) => r.value.trim().toUpperCase()).filter((v) => v !== ''));
+            prefilledIdentifiers = prefill.prefilledIdentifiers;
             moreInfoExpanded = true;
         }
         naLog(`prefill from import → name="${data.display_name ?? ''}" type=${data.asset_type ?? '—'} currency=${data.currency ?? '—'} qbq=${data.quote_base_quantity ?? '—'} · suggested identifiers: ${identifiersSummary()}`);
@@ -954,7 +744,7 @@
     }
 
     function applySearchResult(result: any) {
-        closeIdentifierPrimary();
+        identifierChoice.closeIdentifierPrimary();
         let question: IdentifierQuestion | null = null;
         // Auto-fill form
         displayName = result.display_name || displayName;
@@ -970,7 +760,7 @@
             // Two codes of the same type, both legitimate: don't pick for the user.
             // The provider link below is established regardless — the search did its job;
             // only the *identity* question is deferred to the chooser.
-            askIdentifierPrimary(identifier.type, identifier.incoming, identifier.current, result.provider_code);
+            identifierChoice.askIdentifierPrimary(identifier.type, identifier.incoming, identifier.current, result.provider_code);
             question = identifierQuestion(identifier.type, [identifier.incoming, identifier.current]);
         } else if (identifier.kind === 'rows') {
             identifierRows = identifier.rows;
@@ -1004,76 +794,14 @@
         // Auto-trigger test + metadata fetch (global ask provider). The read is the selection's:
         // its comparison waits for the chooser and never re-asks what the chooser asked.
         autoTriggerProbe();
-        void fetchAndCompareMetadata('all', 'selection');
+        void comparison.fetchAndCompareMetadata('all', 'selection');
 
         // Wizard create context: if the selected result's provider name matches an existing
         // asset, offer to reuse it (and add the search keys) instead of creating a duplicate.
-        void maybePromptReuse(result.display_name);
+        void reuse.maybePromptReuse(result.display_name);
 
         naLog(`search result selected → name="${result.display_name ?? ''}" provider=${result.provider_code ?? '—'} ${(result.identifier_type ?? 'ID').toUpperCase()}=${result.identifier ?? '—'} type=${result.asset_type ?? '—'} currency=${result.currency ?? '—'}`);
         naLog(`identifiers now present: ${identifiersSummary()}`);
-    }
-
-    /**
-     * Two codes of the same type are on the table — ask which one leads.
-     *
-     * The one the user does *not* elect is not discarded: it lands among the alternate
-     * identifiers, where it no longer quotes but still *recognises*, so any future import
-     * quoting it finds this asset. That is the whole CUM/quoted mechanism for a BTP.
-     */
-    function askIdentifierPrimary(idType: string, incoming: string, current: string, providerCodeForResult?: string | null) {
-        identifierChoiceType = idType;
-        identifierChoiceProvider = providerCodeForResult ? getAssetProviderName(providerCodeForResult) : null;
-        identifierChoiceOptions = [
-            {value: incoming, origin: 'provider'},
-            {value: current, origin: prefilledIdentifiers.has(current.toUpperCase()) ? 'report' : editMode ? 'stored' : 'report'},
-        ];
-        // Default to the provider's value: it is the one a price provider can index.
-        identifierChoicePrimary = incoming;
-        identifierChoiceOpen = true;
-    }
-
-    /** Write the elected primary into its typed row and demote the rest to alternates. */
-    function confirmIdentifierPrimary() {
-        const idType = identifierChoiceType;
-        const primary = identifierChoicePrimary;
-        if (!idType || !primary) return;
-        identifierRows = withElectedPrimary(
-            identifierRows,
-            idType,
-            primary,
-            identifierChoiceOptions.map((c) => c.value),
-        );
-        moreInfoExpanded = true;
-        closeIdentifierPrimary();
-    }
-
-    /**
-     * Leaving without choosing is a real outcome, not a non-event: the provider's code is
-     * dropped and the asset stays on the identifier it started with. Cheap to undo now,
-     * invisible later — so it is stated before it happens, never after.
-     */
-    function requestCloseIdentifierPrimary() {
-        identifierChoiceDiscardOpen = true;
-    }
-
-    function closeIdentifierPrimary() {
-        identifierChoiceDiscardOpen = false;
-        identifierChoiceOpen = false;
-        identifierChoiceType = null;
-        identifierChoiceOptions = [];
-        identifierChoicePrimary = null;
-        identifierChoiceProvider = null;
-    }
-
-    /** A provider's display name, its code when unknown. */
-    function providerDisplayName(code: string | null | undefined): string {
-        return code ? getAssetProviderName(code) || code : '';
-    }
-
-    /** The hint under the quote base field for a proposal of a provider line (Z-32 d): only for its suggestion. */
-    function suggestionHint(source: QuoteBaseSource, code: string | null | undefined, key: string): QuoteBaseHint | null {
-        return source.kind === 'suggestion' ? {key, provider: providerDisplayName(code), quoteCurrency: source.quoteCurrency, quantity: source.quantity} : null;
     }
 
     /**
@@ -1095,265 +823,8 @@
         return identifierRows.map((r) => `${r.type}=${r.value}`).join(', ') || 'none';
     }
 
-    /**
-     * After a search selection in the wizard create flow, check whether an existing asset
-     * already has the same provider-supplied name. If so, prompt the user to reuse it
-     * (optionally adding the import's search keys to its identifiers) instead of creating a
-     * duplicate. No-op outside the wizard create context (onReuseExisting undefined) or edit mode.
-     */
-    async function maybePromptReuse(name: string) {
-        if (!onReuseExisting || editMode) return;
-        const trimmed = (name ?? '').trim();
-        if (trimmed.length < 2) return;
-        const context = providerProbe.captureContext();
-        try {
-            const items = await loadAssetCatalogue();
-            if (!open || saving || !providerProbe.isContextCurrent(context) || displayName.trim() !== trimmed) return;
-            const match = items.find((a) => (a.display_name ?? '').toLowerCase() === trimmed.toLowerCase());
-            if (match) {
-                reuseExistingId = match.id;
-                reuseExistingName = match.display_name;
-                reuseModalOpen = true;
-                naLog(`duplicate name detected → existing asset #${match.id} "${match.display_name}" matches provider name "${trimmed}". Prompting reuse (annulla / usa / usa+aggiungi identificatore).`);
-            } else {
-                naLog(`no duplicate for provider name "${trimmed}" → proceeding as a new asset`);
-            }
-        } catch {
-            /* best-effort: if the lookup fails, just let the user create the asset normally */
-        }
-    }
-
-    function reuseExisting(addKeys: boolean) {
-        const id = reuseExistingId;
-        reuseModalOpen = false;
-        reuseExistingId = null;
-        naLog(`reuse choice → asset #${id} ${addKeys ? 'REUSE + add provider search key to its identifiers' : 'REUSE only (no identifier change)'}`);
-        if (id != null) onReuseExisting?.(id, addKeys);
-    }
-
-    function dismissReuse() {
-        reuseModalOpen = false;
-        reuseExistingId = null;
-        naLog('reuse dismissed → keeping the new-asset form (will create a distinct asset)');
-    }
-
     async function autoTriggerProbe() {
         await providerProbe.run('auto');
-    }
-
-    // =========================================================================
-    // Ask Provider (metadata) — unified fetch + compare logic (C1+C2 refactoring)
-    // =========================================================================
-
-    /** Set or update an identifier row by type */
-    function setIdentifierByType(type: string, val: string) {
-        identifierRows = withIdentifier(identifierRows, type, val);
-    }
-
-    /**
-     * Merge provider "soft" identifiers (identifier_other, a JSON list) as separate OTHER rows.
-     * Additive + deduped: never route the array through the string-oriented compare path
-     * (which would stuff the whole list into one row.value and throw `.trim` at save time).
-     * Returns how many new rows were added.
-     */
-    function mergeOtherIdentifiers(raw: unknown): number {
-        const merged = mergeOtherIdentifierValues(identifierRows, raw);
-        if (merged.added > 0) identifierRows = merged.rows;
-        return merged.added;
-    }
-
-    /**
-     * Unified metadata fetch + comparison logic.
-     * Used by: handleAskProvider() [global], handleAskProviderSection() [per-section],
-     *          and applySearchResult() [auto after search].
-     *
-     * @param scope Which fields to compare. 'all' = everything, others = section-specific.
-     */
-    async function fetchAndCompareMetadata(scope: ComparisonScope, origin: 'manual' | 'selection' = 'manual') {
-        if (!hasProvider || saving) return;
-        const request = providerProbe.beginMetadata();
-        const requestIntent = new Map(manualFieldRevisions);
-        const manuallyChanged = (field: string) => (manualFieldRevisions.get(field) ?? 0) !== (requestIntent.get(field) ?? 0);
-        autoFilledFields = new Set();
-        showComparisonModal = false;
-        comparisonContext = null;
-        heldComparison = null;
-
-        try {
-            const response = (await zodiosApi.probe_provider_config_api_v1_assets_provider_probe_post(providerProbe.requestPayload(request, ['metadata']))) as any;
-            if (!open || saving || !providerProbe.isMetadataCurrent(request)) return;
-
-            const meta = response.metadata;
-            // R1: the provider's explicit suggestion for this line is remembered, for a later probe without one
-            const probeSuggestion: QuoteBaseSuggestion | null = meta?.quote_base_suggestion ?? null;
-            if (probeSuggestion && proposeQuoteBase(probeSuggestion, assetType).kind === 'suggestion') lineQuoteBaseSuggestion = {key: request.key, suggestion: probeSuggestion};
-            if (!meta?.success || !meta.patch_data) {
-                toasts.info($t('assets.identifiers.askProviderHint') + ' — no data from provider');
-                return;
-            }
-            // The decision is pure (./assetMetadataComparison.ts); the writes are applied here, in order.
-            const lineSuggestion = lineQuoteBaseSuggestion?.key === request.key ? lineQuoteBaseSuggestion.suggestion : null;
-            const providerName = providerDisplayName(request.configuration.providerCode);
-            const {actions, differences} = compareMetadata(
-                meta.patch_data,
-                comparisonSnapshot(),
-                scope,
-                manuallyChanged,
-                {
-                    name: $t('common.name'),
-                    type: $t('common.type'),
-                    currency: $t('common.currency'),
-                    icon: $t('common.icon'),
-                    quoteBase: $t('assets.modal.quoteBaseQuantity'),
-                    quoteBaseNote: (source) => {
-                        const note = quoteBaseNote(source, providerName);
-                        return note ? $t(note.key, {values: note.values}) : undefined;
-                    },
-                },
-                lineSuggestion,
-            );
-            for (const action of actions) applyComparisonAction(action);
-
-            // --- RESULTS ---
-            if (differences.length > 0) {
-                const intent = new Map(manualFieldRevisions);
-                if (origin === 'manual') {
-                    openComparison(differences, request, intent);
-                } else {
-                    // Every row answered by the chooser is a silent drop: no dialog, and no "all
-                    // match" either — the differences existed, the user has already settled them.
-                    const decision = decideComparison({differences, questions: selectionQuestions, promptOpen: selectionPromptOpen, current: true});
-                    if (decision.kind === 'open') openComparison(decision.differences, request, intent);
-                    else if (decision.kind === 'hold') heldComparison = {differences: decision.differences, context: request, intent};
-                }
-            } else {
-                toasts.success($t('assets.comparison.allMatch'));
-            }
-        } catch (e: any) {
-            if (!open || saving || !providerProbe.isMetadataCurrent(request)) return;
-            console.error(`Ask Provider (${scope}) failed:`, e);
-            // The probe's own limit (X-R66) says when to try again; any other failure stays generic
-            toasts.error(probeRateLimitMessage(e, $t) ?? $t('common.errorOccurred'));
-        } finally {
-            providerProbe.finishMetadata(request);
-        }
-    }
-
-    function openComparison(differences: DiffItem[], context: ProviderRequestTicket, intent: Map<string, number>) {
-        comparisonDifferences = differences;
-        comparisonContext = context;
-        comparisonIntent = intent;
-        showComparisonModal = true;
-    }
-
-    /** Open the comparison held behind the selection's prompts, if it is still current and still asks something. */
-    function releaseHeldComparison() {
-        const held = heldComparison;
-        if (!held) return;
-        heldComparison = null;
-        const decision = decideComparison({differences: held.differences, questions: selectionQuestions, promptOpen: false, current: open && !saving && providerProbe.isMetadataCurrent(held.context)});
-        if (decision.kind === 'open') openComparison(decision.differences, held.context, held.intent);
-    }
-
-    /** Global "Ask Provider" — compares all fields */
-    function handleAskProvider() {
-        fetchAndCompareMetadata('all');
-    }
-
-    /** Per-section "Ask Provider" — compares only the given section (the identifiers: plan 68 E9 left them alone) */
-    function handleAskProviderSection(section: Exclude<ComparisonScope, 'all'>) {
-        fetchAndCompareMetadata(section);
-    }
-
-    /** The form values a metadata comparison reads (see ./assetMetadataComparison.ts). */
-    function comparisonSnapshot(): ComparisonSnapshot {
-        return {
-            identifiers: Object.fromEntries(IDENTIFIER_TYPES.filter((type) => type !== 'OTHER').map((type) => [type, getIdentifierByType(type)])),
-            displayName,
-            assetType,
-            currency,
-            currencyUserSet,
-            iconUrl: iconUrl ?? '',
-            quoteBaseQuantity,
-        };
-    }
-
-    /** Apply one write of a metadata comparison and mark its field auto-filled. */
-    function applyComparisonAction(action: ComparisonAction) {
-        switch (action.kind) {
-            case 'fill':
-                setFieldValue(action.field, action.value);
-                break;
-            case 'mergeOther':
-                if (mergeOtherIdentifiers(action.values) === 0) return;
-                break;
-            case 'agree':
-                break;
-        }
-        autoFilledFields = new Set([...autoFilledFields, action.field]);
-    }
-
-    /** Generic setter used by comparison logic */
-    function setFieldValue(field: string, value: string) {
-        if (field.startsWith('identifier_')) {
-            const idType = fieldToIdType(field);
-            setIdentifierByType(idType, value);
-        } else {
-            switch (field) {
-                case 'display_name':
-                    displayName = value;
-                    break;
-                case 'asset_type':
-                    assetType = value;
-                    break;
-                case 'quote_base_quantity':
-                    quoteBaseQuantity = Number(value);
-                    break;
-                case 'currency':
-                    currency = value;
-                    break;
-                case 'icon_url':
-                    // The provider's logo (project 76, P3)
-                    iconUrl = value || null;
-                    break;
-            }
-        }
-    }
-
-    /**
-     * Apply selected fields from ProviderComparisonModal.
-     *
-     * Identifier rows carry a `resolution` (P3/B-04): the chosen value lands in the
-     * structured column and everything else is merged into `identifier_other` instead of
-     * being discarded. Keeping the loser matters — for an Italian BTP the two ISINs are
-     * two phases of one security, and losing either breaks a future reimport.
-     */
-    function handleComparisonApply(selectedFields: string[], resolutions: Record<string, {primary: string; alternates: string[]}> = {}) {
-        if (!comparisonContext || !providerProbe.isMetadataCurrent(comparisonContext)) {
-            showComparisonModal = false;
-            return;
-        }
-        const changed = comparisonDifferences.some((diff) => selectedFields.includes(diff.field) && (manualFieldRevisions.get(diff.field) ?? 0) !== (comparisonIntent.get(diff.field) ?? 0));
-        if (changed) {
-            void fetchAndCompareMetadata('all');
-            return;
-        }
-        for (const diff of comparisonDifferences) {
-            if (selectedFields.includes(diff.field)) {
-                if (diff.type === 'string') {
-                    const resolution = resolutions[diff.field];
-                    if (resolution) {
-                        setFieldValue(diff.field, resolution.primary);
-                        mergeOtherIdentifiers(resolution.alternates);
-                    } else {
-                        setFieldValue(diff.field, diff.providerValue);
-                    }
-                    if (diff.field === 'quote_base_quantity') quoteBaseHint = diff.quoteBaseSource ? suggestionHint(diff.quoteBaseSource, comparisonContext?.configuration.providerCode, comparisonContext?.key ?? providerConfigKey) : null;
-                }
-                autoFilledFields = new Set([...autoFilledFields, diff.field]);
-            }
-        }
-        showComparisonModal = false;
     }
 
     // =========================================================================
@@ -1361,7 +832,7 @@
     // =========================================================================
 
     function handleSave() {
-        if (tourPreview || !isValid || profileBlocked) return;
+        if (tourPreview || !isValid || assetProfile.profileBlocked) return;
         // I-bis #2 — retest 1.3 follow-up: when the user changes the provider
         // dropdown, ``ProviderAssignmentSection.handleProviderChange`` clears
         // the identifier on purpose (different providers use different ID
@@ -1441,6 +912,7 @@
 
     /** The form's values, as the save requests are built from them (./assetPayload.ts). */
     function formFields(): AssetFormFields {
+        const profileChanges = withoutFillsOutside($state.snapshot(assetProfile.profilePending) as PendingChanges, assetProfile.enrichersConfig);
         return {
             displayName,
             currency,
@@ -1451,8 +923,9 @@
             isBenchmark,
             userUrl: providerUserUrl,
             identifierRows,
-            enrichers: $state.snapshot(enrichersConfig),
-            profile: profilePatch(withoutFillsOutside($state.snapshot(profilePending) as PendingChanges, enrichersConfig)),
+            enrichers: $state.snapshot(assetProfile.enrichersConfig),
+            profile: profilePatch(profileChanges),
+            profileSince: profileSince(profileChanges),
         };
     }
 
@@ -1461,45 +934,26 @@
         return {code: providerCode, identifier: providerIdentifier, identifierType: providerIdentifierType, params: providerParams};
     }
 
+    /** Create mode (the requests are in ./assetModalSave.ts). */
     async function saveCreate() {
-        // Step 1: Create asset
-        const createItem = buildCreateItem(formFields());
-        const createPayload = [createItem];
+        const {assetId, item, provider} = await createAsset({
+            fields: formFields(),
+            provider: () => (hasProvider ? providerAssignment() : null),
+            onCreated: (createdId, createdItem) => {
+                // Created: what «Riconosci» and the automatic «Chiedi» still have in flight is dropped (round 28)
+                assetProfile.recognition.cancel();
+                assetProfile.autoAsk.cancel();
+                naLog(`created asset #${createdId} "${displayName.trim()}" type=${assetType} currency=${currency} qbq=${createdItem.quote_base_quantity} · identifiers: ${identifiersSummary()} · provider=${hasProvider ? providerCode : 'none'}`);
+            },
+        });
+        const enrichersSaved = savesEnrichers(item);
 
-        const createResp = (await zodiosApi.create_assets_bulk_api_v1_assets_post(createPayload as any)) as any;
-        const result = createResp?.results?.[0];
-        if (!result?.success) {
-            throw new Error(result?.message || 'Failed to create asset');
-        }
-        const assetId = result.asset_id;
-        // Created: what «Riconosci» and the automatic «Chiedi» still have in flight is dropped (round 28)
-        recognition.cancel();
-        autoAsk.cancel();
-        invalidateAssetProfile(assetId);
-        naLog(`created asset #${assetId} "${displayName.trim()}" type=${assetType} currency=${currency} qbq=${createItem.quote_base_quantity} · identifiers: ${identifiersSummary()} · provider=${hasProvider ? providerCode : 'none'}`);
-
-        // Upsert the new asset into the shared cache so other pages
-        // (transactions cell, AssetCard, AssetTable, …) reflect the entry
-        // immediately. The BE response only carries `asset_id`; we merge the
-        // fields the FE just submitted (no extra round-trip).
-        // The asset's own fields only: its enrichers and its profile are not the shared asset cache's
-        const {enrichers: _enrichers, profile: _profile, ...cachedCreate} = createItem as Record<string, unknown>;
-        mergeAssets([{id: assetId, ...cachedCreate}]);
-
-        // Step 2: Assign provider (separate try/catch — asset already created)
-        // Skip assignment for scheduled_investment if no schedule is configured yet
-        const skipProviderAssignment = providerCode === 'scheduled_investment' && (!providerParams || !providerParams.schedule?.length);
-        if (hasProvider && !skipProviderAssignment) {
-            try {
-                const assignPayload = [buildProviderAssignItem(assetId, providerAssignment())];
-                await zodiosApi.assign_providers_bulk_api_v1_assets_provider_post(assignPayload as any);
-            } catch (assignErr: any) {
-                console.error('Provider assignment failed after asset creation:', assignErr);
-                toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
-                open = false;
-                oncreated?.(assetId, {syncing: false, enrichersSaved: savesEnrichers(createItem)});
-                return;
-            }
+        // The asset exists, its provider does not
+        if (provider === 'failed') {
+            toasts.warning($t('assets.modal.createSuccessProviderFailed', {values: {name: displayName}}));
+            open = false;
+            oncreated?.(assetId, {syncing: false, enrichersSaved});
+            return;
         }
 
         // Success UX first — close the modal and notify immediately. The historical price
@@ -1508,165 +962,63 @@
         const createdLabel = linkCreatedAsset ? entityDetailLinkHtml({kind: 'asset', id: assetId}, displayName) : escapeHtml(displayName);
         toasts.success($t('assets.modal.createSuccess', {values: {name: createdLabel}}));
         open = false;
-        const syncing = hasProvider && !skipProviderAssignment;
-        oncreated?.(assetId, {syncing, enrichersSaved: savesEnrichers(createItem)});
+        const syncing = provider === 'assigned';
+        oncreated?.(assetId, {syncing, enrichersSaved});
 
-        // The one price sync of a new asset with a provider (O-20): fire-and-forget, so the modal
-        // closes at once, and reported through `onsynced`, so the caller can show it and reload —
-        // the Assets page used to start a second sync of its own. Parametric providers (e.g.
-        // scheduled_investment) need it too: assigning one stores no price, the sync generates
-        // the series. Errors are non-blocking (the chart stays empty until the next sync).
-        //
-        // `start: 'resume'` is the backend sentinel for "the day after the last price I already
-        // have, or the provider's full history if I have none". A just-created asset has none,
-        // so this is a full-history fetch — expressed as the same rule every other auto-sync
-        // uses, instead of a hardcoded date that silently truncates whatever precedes it.
-        if (syncing) {
-            const end = new Date().toISOString().slice(0, 10);
-            void zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end}}]).then(
-                (response) => onsynced?.(assetId, ((response as any)?.results?.[0] ?? null) as AssetCreateSyncResult | null),
-                // Only the request's failure: an error of the caller's handler must not report the sync a second time.
-                (syncErr) => {
-                    console.warn('Post-create full-history sync failed (non-blocking):', syncErr);
-                    onsynced?.(assetId, null);
-                },
-            );
-        }
+        // Reported through `onsynced`, so the caller can show it and reload (O-20)
+        if (syncing) startFirstPriceSync(assetId, (result) => onsynced?.(assetId, result));
     }
 
+    /**
+     * Edit mode (the requests are in ./assetModalSave.ts). A change that deletes something stops here and asks: confirming
+     * the provider change re-enters with `pendingSaveAssetId` set, which skips the question; the currency's dialog sends the
+     * PATCH itself.
+     */
     async function saveEdit(assetId: number) {
-        // X5-1 — a change of provider, of its parameters, or its removal is first measured by the server (a dry run that
-        // writes nothing): when it would delete something, the user is told how much and confirms; when it would delete
-        // nothing, or the measure fails, the save goes on and the server judges the real call. Confirming re-enters here
-        // with `pendingSaveAssetId` set, which skips the question.
-        await ensureAssetProvidersCached();
-        if (!pendingSaveAssetId) {
-            const paramsChanged = !!initialProviderParamsJson && JSON.stringify(providerParams ?? null) !== initialProviderParamsJson;
-            let impact: ProviderImpact | null = null;
-            if (providerNoProvider && initialProviderCode) {
-                impact = await loadProviderImpact(assetId, {action: 'remove'});
-            } else if (!providerNoProvider && hasProvider && initialProviderCode && (providerCode !== initialProviderCode || paramsChanged)) {
-                impact = await loadProviderImpact(assetId, {action: 'assign', item: buildProviderAssignItem(assetId, providerAssignment())});
-            }
-            if (impact) {
-                pendingSaveAssetId = assetId;
-                providerImpactDialog = {
-                    impact,
-                    from: getAssetProviderName(initialProviderCode) || initialProviderCode,
-                    to: getAssetProviderName(providerCode) || providerCode,
-                };
-                return; // wait for the confirmation; the dialog re-invokes saveEdit()
-            }
+        const outcome = await updateAsset(assetId, {
+            fields: formFields,
+            initialEnrichers: () => assetProfile.initialEnrichers,
+            storedCurrency: () => editData?.currency,
+            currency: () => currency,
+            saved: {providerCode: initialProviderCode, paramsJson: initialProviderParamsJson},
+            noProvider: () => providerNoProvider,
+            hasProvider: () => hasProvider,
+            assignment: providerAssignment,
+            impactConfirmed: !!pendingSaveAssetId,
+            translate: $t,
+        });
+
+        if (outcome.kind === 'confirmProvider') {
+            pendingSaveAssetId = assetId;
+            providerImpactDialog = {
+                impact: outcome.impact,
+                from: getAssetProviderName(initialProviderCode) || initialProviderCode,
+                to: getAssetProviderName(providerCode) || providerCode,
+            };
+            return; // wait for the confirmation; the dialog re-invokes saveEdit()
+        }
+        if (outcome.kind === 'confirmCurrency') {
+            currencyChangeImpact = outcome.impact;
+            currencyChangePatchPayload = outcome.patchItem;
+            currencyChangeProviderAssigned = hasProvider && !providerNoProvider;
+            currencyChangeModalOpen = true;
+            return; // abort save — the modal sends the PATCH on confirm, or the user cancels
+        }
+        if (outcome.kind === 'providerRefused') {
+            // Said inline, the modal stays open on the draft
+            formError = outcome.message;
+            pendingSaveAssetId = null;
+            scrollToFormError();
+            return;
         }
 
-        // Step 1: Patch asset (the profile's changes ride along as `profile`)
-        const patchItem = buildPatchItem(assetId, formFields(), initialEnrichers);
-        const patchPayload = [patchItem];
-
-        // N68 — a currency change is never refused, but the PATCH that makes it deletes, in the same call, the asset's prices and
-        // its events that are not SPLITs, and disconnects the transactions linked to them (the SPLITs stay). So the server's
-        // dry run comes first: when something would go, the user is told how much and confirms (the modal sends the PATCH);
-        // when nothing would, the PATCH goes on its own. The dry run is a gate: when it fails the save fails, nothing is sent.
-        const storedCurrency = editData?.currency;
-        if (storedCurrency && currency !== storedCurrency) {
-            const impact = await loadCurrencyChangeImpact(assetId, storedCurrency, currency);
-            if (hasSomethingToLose(impact)) {
-                currencyChangeImpact = impact;
-                currencyChangePatchPayload = patchItem;
-                currencyChangeProviderAssigned = hasProvider && !providerNoProvider;
-                currencyChangeModalOpen = true;
-                return; // abort save — the modal sends the PATCH on confirm, or the user cancels
-            }
-        }
-
-        // Lane 65: the PATCH is all or nothing and answers 200 either way. Not `committed` → nothing was saved: the sentence of
-        // the first issue (the INDEX block, a name another asset has, …) lands in the inline banner, in the interface language.
-        assertPatchCommitted(await zodiosApi.patch_assets_bulk_api_v1_assets_patch(patchPayload as any), $t, $t('assets.modal.saveFailed'));
-
-        // PATCH succeeded — sync the patched fields into the shared cache so
-        // every consumer (transactions cell, AssetCard, AssetTable, …) sees
-        // the new icon/name/etc. without a manual reload. The BE response
-        // only carries the per-item results; we merge the fields
-        // the FE just submitted.
-        const {enrichers: _enrichers, profile: _profile, ...cachedPatch} = patchItem as unknown as Record<string, unknown>;
-        mergeAssets([{id: assetId, ...cachedPatch}]);
-        // The profile may have changed (its row, the enrichers' read): the pages read it again
-        invalidateAssetProfile(assetId);
-
-        // Step 2: Handle provider change
-        if (providerNoProvider) {
-            // Remove provider
-            try {
-                await zodiosApi.remove_providers_bulk_api_v1_assets_provider_delete(undefined, {
-                    queries: {asset_ids: [assetId]},
-                });
-            } catch (removeErr: unknown) {
-                // X-R62: a removal refused because transactions are linked to the events the provider generated (or to
-                // one linked meanwhile) is said here, inline and in the user's language, as X-R49's refusal below; the
-                // modal stays open on the draft, whose 409 would otherwise read «duplicate name». Any other error goes on.
-                const refusal = wipeRefusalMessage(removeErr, $t, (iso) => formatDay(iso));
-                if (refusal === null) throw removeErr;
-                formError = refusal;
-                pendingSaveAssetId = null;
-                scrollToFormError();
-                return;
-            }
-        } else if (hasProvider) {
-            const assignPayload = [buildProviderAssignItem(assetId, providerAssignment())];
-            try {
-                await zodiosApi.assign_providers_bulk_api_v1_assets_provider_post(assignPayload as any);
-            } catch (assignErr: unknown) {
-                // X-R49: a change refused because a split the provider generated has adjustments without a purchase cost
-                // is said here, inline and in the user's language, and the modal stays open (every way in: the regenerate
-                // and switch-away confirms, and the plain save, whose 409 would read «duplicate name»). Any other error goes on.
-                const refusal = wipeRefusalMessage(assignErr, $t, (iso) => formatDay(iso));
-                if (refusal === null) throw assignErr;
-                formError = refusal;
-                pendingSaveAssetId = null;
-                scrollToFormError();
-                return;
-            }
-        }
-
-        // #R3-4 — after a confirmed scheduled_investment regenerate, trigger an
-        // immediate sync so the prices are regenerated with the new params and
-        // the chart refreshes on close.
-        //
-        // #R6-5 (2026-04-24, retest Batch 4) — extended to cover non-parametric
-        // provider changes too. Scenario 1.3: user changes provider Yahoo →
-        // JustETF with a valid identifier. Without this auto-sync, the page
-        // reloads after save but the chart keeps showing the OLD prices (from
-        // Yahoo) because nothing regenerated the series. The user perceived
-        // this as "no reload happened" and had to F5 manually. Now, any
-        // change to ``providerCode``, ``providerIdentifier`` or
-        // ``providerIdentifierType`` triggers an opportunistic sync so the
-        // new provider fetches fresh data on close. ``providerDirty`` already
-        // covers all four fields including ``providerParams``.
-        const didRegenerate = pendingSaveAssetId === assetId;
+        const impactConfirmed = pendingSaveAssetId === assetId;
         pendingSaveAssetId = null;
-        const providerChanged = providerDirty && !providerNoProvider && hasProvider;
-        const shouldAutoSync = (didRegenerate && isParametricProvider(providerCode)) || providerChanged;
-        if (shouldAutoSync && !providerNoProvider) {
-            try {
-                const end = new Date().toISOString().slice(0, 10);
-                // One rule for both cases: resume from the day after the last price we already
-                // have, and fall back to the provider's full history when there is none.
-                //
-                // It covers the parametric regenerate without a special case, because the backend
-                // wipes every price row before this runs (services/assets/provider_management.py: "params changed … wiped
-                // N price row(s)") — nothing left to resume from, so 'resume' resolves to 'min' by
-                // itself. A provider change wipes nothing, so the old series stays and the new
-                // provider only fills the gap.
-                await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([{asset_id: assetId, date_range: {start: 'resume', end}}]);
-            } catch (syncErr) {
-                console.warn('Post-save auto-sync failed (non-blocking):', syncErr);
-                // Non-blocking: the user can manually re-sync if needed.
-            }
-        }
+        if (needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode})) await resyncPrices(assetId);
 
         toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
-        onupdated?.({assetId, enrichersSaved: savesEnrichers(patchItem)});
+        onupdated?.({assetId, enrichersSaved: savesEnrichers(outcome.patchItem)});
     }
 
     /**
@@ -1727,38 +1079,7 @@
                 <AssetModalImportNotices groups={groupedNotices} />
             {/if}
             <!-- Search Online -->
-            <div use:guideAnchor={'asset.search'} data-testid="asset-tour-search">
-                {#if !editMode && initialSearchBadges.length > 0}
-                    <!-- All three (title, badges, input) in one space-y-1.5 wrapper → uniform 6px gaps -->
-                    <div class="space-y-1.5">
-                        <div class="flex items-center gap-2 text-xs font-semibold text-lf-muted uppercase tracking-wider">
-                            <Search size={12} />
-                            <span>{$t('assets.modal.searchOnline')}</span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="flex items-center gap-1 text-xs text-lf-muted shrink-0">
-                                <Search size={11} class="opacity-60" />
-                                {$t('assets.modal.searchSuggestions')}:
-                            </span>
-                            {#each initialSearchBadges as badge, i}
-                                {@const color = getIndexColor(i, 200)}
-                                <!-- The suggestion's colour belongs to the data: a swatch beside the word, the button keeps its look (rule 13) -->
-                                {#snippet swatch()}
-                                    <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style="background-color:{color.vivid}" aria-hidden="true"></span>
-                                {/snippet}
-                                <Button label={badge.label} size="xs" pill leading={swatch} data-testid="asset-modal-search-badge-{i}" onclick={() => (activeSearchQuery = badge.value)} />
-                            {/each}
-                        </div>
-                        {#key activeSearchQuery}
-                            <AssetSearchAutocomplete onselect={handleSearchSelect} initialQuery={activeSearchQuery} hideTitle={true} hints={searchHints} reportContext={searchReportContext} />
-                        {/key}
-                    </div>
-                {:else}
-                    {#key activeSearchQuery}
-                        <AssetSearchAutocomplete onselect={handleSearchSelect} initialQuery={editMode ? '' : activeSearchQuery} hints={searchHints} reportContext={searchReportContext} />
-                    {/key}
-                {/if}
-            </div>
+            <AssetModalSearch {editMode} badges={initialSearchBadges} bind:query={activeSearchQuery} hints={searchHints} reportContext={searchReportContext} onselect={handleSearchSelect} />
 
             <AssetModalDetails
                 bind:displayName
@@ -1766,7 +1087,7 @@
                 bind:quoteBaseQuantity
                 quoteBaseSuggestion={visibleQuoteBaseHint}
                 bind:providerUserUrl
-                description={descriptionValue}
+                description={assetProfile.descriptionValue}
                 {currency}
                 {iconUrl}
                 {hasProvider}
@@ -1775,56 +1096,29 @@
                 {quoteBaseQuantityInvalid}
                 {quoteBaseQuantityError}
                 onmanualedit={markManualField}
-                onaskprovider={handleAskProvider}
+                onaskprovider={comparison.handleAskProvider}
                 onpickicon={() => (showImagePicker = true)}
                 oncurrencychange={(v) => {
                     currency = v;
                     currencyUserSet = true;
                     markManualField('currency');
                 }}
-                ondescriptioninput={(text) => (profilePending = withDescription(profilePending, profileCurrent, text))}
-                enricherCount={Object.keys(enrichersConfig).length}
-                {enrichersBanner}
-                onenrichers={tourPreview ? undefined : openEnrichers}
+                ondescriptioninput={(text) => (assetProfile.profilePending = withDescription(assetProfile.profilePending, assetProfile.profileCurrent, text))}
+                enricherCount={Object.keys(assetProfile.enrichersConfig).length}
+                enrichersBanner={assetProfile.enrichersBanner}
+                onenrichers={tourPreview ? undefined : assetProfile.openEnrichers}
             />
 
             <!-- The profile's data (plan 68, E8b2), right under the description (87, A1): a window over this one; what it keeps leaves with the save -->
-            <AssetModalProfileRow summary={profileSummary} onopen={openProfile} disabled={tourPreview} />
+            <AssetModalProfileRow summary={assetProfile.profileSummary} onopen={assetProfile.openProfile} disabled={tourPreview} />
 
             <!-- More Info (collapsible — Identifiers) -->
-            <div class="border border-lf-subtle rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
-                <!-- svelte-ignore a11y_no_static_element_interactions -->
-                <div
-                    class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-lf-secondary bg-lf-panel hover:bg-lf-neutral transition-colors cursor-pointer select-none"
-                    role="button"
-                    tabindex="0"
-                    data-testid="asset-modal-more-info"
-                    data-expanded={moreInfoExpanded}
-                    onclick={() => {
-                        moreInfoExpanded = !moreInfoExpanded;
-                    }}
-                    onkeydown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            moreInfoExpanded = !moreInfoExpanded;
-                        }
-                    }}
-                >
-                    <div class="flex items-center gap-2">
-                        {#if moreInfoExpanded}
-                            <ChevronDown size={16} />
-                        {:else}
-                            <ChevronRight size={16} />
-                        {/if}
-                        <span>{$t('assets.modal.moreInfo')}</span>
+            <div class="rounded-lg" use:guideAnchor={'asset.provider'} data-testid="asset-tour-provider">
+                <FoldPanel filled lazy title={$t('assets.modal.moreInfo')} toggleTestId="asset-modal-more-info" bind:open={moreInfoExpanded}>
+                    <div class="space-y-4">
+                        <AssetModalIdentifiers bind:rows={identifierRows} {hasProvider} {askingProvider} onmanualedit={markManualField} onaskprovider={() => comparison.handleAskProviderSection('identifiers')} onbulkdelete={handleIdentifierBulkDelete} />
                     </div>
-                </div>
-
-                {#if moreInfoExpanded}
-                    <div class="px-4 py-3 space-y-4 border-t border-lf-subtle">
-                        <AssetModalIdentifiers bind:rows={identifierRows} {hasProvider} {askingProvider} onmanualedit={markManualField} onaskprovider={() => handleAskProviderSection('identifiers')} onbulkdelete={handleIdentifierBulkDelete} />
-                    </div>
-                {/if}
+                </FoldPanel>
             </div>
 
             <AssetModalProvider
@@ -1832,6 +1126,7 @@
                 bind:noProvider={providerNoProvider}
                 bind:providerCode
                 savedProviderCode={editMode ? initialProviderCode : ''}
+                lastFetchAt={editMode ? providerLastFetchAt : null}
                 bind:identifier={providerIdentifier}
                 bind:identifierType={providerIdentifierType}
                 bind:providerParams
@@ -1858,7 +1153,7 @@
         </fieldset>
     </div>
 
-    <AssetModalFooter bind:active bind:isBenchmark {saving} isValid={isValid && !profileBlocked} {tourPreview} {editMode} oncancel={handleClose} onsave={handleSave} />
+    <AssetModalFooter bind:active bind:isBenchmark {saving} isValid={isValid && !assetProfile.profileBlocked} {tourPreview} {editMode} oncancel={handleClose} onsave={handleSave} />
 </ModalBase>
 
 <!-- Confirmation: Save without test -->
@@ -1879,15 +1174,15 @@
 <AssetModalSelectionPrompts
     {zIndex}
     assetName={displayName}
-    choiceOpen={identifierChoiceOpen}
-    choiceType={identifierChoiceType}
-    choiceOptions={identifierChoiceOptions}
-    bind:choicePrimary={identifierChoicePrimary}
-    choiceProvider={identifierChoiceProvider}
-    bind:choiceDiscardOpen={identifierChoiceDiscardOpen}
-    onchoicerequestclose={requestCloseIdentifierPrimary}
-    onchoiceconfirm={confirmIdentifierPrimary}
-    onchoicediscard={closeIdentifierPrimary}
+    choiceOpen={identifierChoice.identifierChoiceOpen}
+    choiceType={identifierChoice.identifierChoiceType}
+    choiceOptions={identifierChoice.identifierChoiceOptions}
+    bind:choicePrimary={identifierChoice.identifierChoicePrimary}
+    choiceProvider={identifierChoice.identifierChoiceProvider}
+    bind:choiceDiscardOpen={identifierChoice.identifierChoiceDiscardOpen}
+    onchoicerequestclose={identifierChoice.requestCloseIdentifierPrimary}
+    onchoiceconfirm={identifierChoice.confirmIdentifierPrimary}
+    onchoicediscard={identifierChoice.closeIdentifierPrimary}
     identifierChangeOpen={showIdentifierChangeConfirm}
     onidentifierchangeconfirm={() => {
         showIdentifierChangeConfirm = false;
@@ -1898,11 +1193,11 @@
         showIdentifierChangeConfirm = false;
         pendingSearchResult = null;
     }}
-    reuseOpen={reuseModalOpen}
+    reuseOpen={reuse.reuseModalOpen}
     {reuseAllowKeyMerge}
-    {reuseExistingName}
-    onreuse={reuseExisting}
-    onreusedismiss={dismissReuse}
+    reuseExistingName={reuse.reuseExistingName}
+    onreuse={reuse.reuseExisting}
+    onreusedismiss={reuse.dismissReuse}
 />
 
 <!-- Confirmation: Discard unsaved changes -->
@@ -1957,64 +1252,64 @@
 <!-- Provider Comparison Modal -->
 <!-- The enrichers' window over the asset window (plan 68, E8a): it hands the list back, saved with the asset -->
 <!-- The profile window over the asset window (plan 68, E8b2): «Tieni le modifiche» hands the changes back here -->
-{#if profileModalOpen}
+{#if assetProfile.profileModalOpen}
     <ProfileEditModal
-        bind:open={profileModalOpen}
+        bind:open={assetProfile.profileModalOpen}
         assetName={displayName}
         mode="keep"
         {assetType}
         assetId={editMode ? (editData?.id ?? null) : null}
-        askTarget={editMode ? null : {asset_type: assetType, enrichers: enrichersConfig}}
-        catalogue={profileVoices}
-        current={profileCurrent}
-        pending={profilePending}
-        sourceNames={enricherNames}
+        askTarget={editMode ? null : {asset_type: assetType, enrichers: assetProfile.enrichersConfig}}
+        catalogue={assetProfile.profileVoices}
+        current={assetProfile.profileCurrent}
+        pending={assetProfile.profilePending}
+        sourceNames={assetProfile.enricherNames}
         zIndex={zIndex + 30}
         onkeep={(pending) => {
-            profilePending = pending;
-            profileModalOpen = false;
+            assetProfile.profilePending = pending;
+            assetProfile.profileModalOpen = false;
         }}
-        oncancel={() => (profileModalOpen = false)}
+        oncancel={() => (assetProfile.profileModalOpen = false)}
     />
 {/if}
 
-{#if enrichersModalOpen}
+{#if assetProfile.enrichersModalOpen}
     <AssetEnrichersModal
-        bind:open={enrichersModalOpen}
-        asset={{name: displayName, assetType, identifiers: formIdentifiers}}
-        config={enrichersConfig}
-        readState={enrichersReadState}
-        catalogue={enricherCatalogue}
-        profileCatalogue={profileTopics}
-        recognitions={recognition.recognitions}
-        searching={enrichersSearching}
-        proposal={recognition.proposal}
-        adopt={editMode ? Object.keys(enrichersConfig).length === 0 : !enrichersChosen}
-        line={enrichersLine}
-        price={priceSeed ? {name: getAssetProviderName(priceSeed.code), identifier: priceSeed.identifier} : null}
-        trustedTickers={recognition.trustedTickers}
+        bind:open={assetProfile.enrichersModalOpen}
+        asset={{name: displayName, assetType, identifiers: assetProfile.formIdentifiers}}
+        config={assetProfile.enrichersConfig}
+        readState={assetProfile.enrichersReadState}
+        catalogue={assetProfile.enricherCatalogue}
+        profileCatalogue={assetProfile.profileTopics}
+        recognitions={assetProfile.recognition.recognitions}
+        searching={assetProfile.enrichersSearching}
+        proposal={assetProfile.recognition.proposal}
+        adopt={editMode ? Object.keys(assetProfile.enrichersConfig).length === 0 : !assetProfile.enrichersChosen}
+        line={assetProfile.enrichersLine}
+        price={assetProfile.priceSeed ? {name: getAssetProviderName(assetProfile.priceSeed.code), identifier: assetProfile.priceSeed.identifier} : null}
+        trustedTickers={assetProfile.recognition.trustedTickers}
         zIndex={zIndex + 30}
         onapply={(config, extras) => {
-            enrichersConfig = config;
-            enrichersChosen = true;
-            enrichersModalOpen = false;
+            assetProfile.enrichersConfig = config;
+            assetProfile.enrichersChosen = true;
+            assetProfile.enrichersModalOpen = false;
             // R7: what the search found goes to the asset's empty columns only, as suggested rows saved with the asset
             for (const [type, value] of Object.entries(extras?.identifiers ?? {})) {
                 if (!identifierValue(identifierRows, type).trim()) identifierRows = withIdentifier(identifierRows, type, value);
             }
         }}
-        oncancel={() => (enrichersModalOpen = false)}
+        oncancel={() => (assetProfile.enrichersModalOpen = false)}
     />
 {/if}
 
 <ProviderComparisonModal
-    bind:open={showComparisonModal}
-    differences={comparisonDifferences}
+    bind:open={comparison.showComparisonModal}
+    differences={comparison.comparisonDifferences}
     assetName={displayName}
     zIndex={zIndex + 20}
-    onapply={handleComparisonApply}
+    onapply={comparison.handleComparisonApply}
     oncancel={() => {
-        showComparisonModal = false;
+        comparison.showComparisonModal = false;
     }}
 />
 

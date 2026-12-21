@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from backend.app.services.financial_math.fees import calculate_fee
+from backend.app.services.financial_math.valuation import price_per_unit
 from backend.app.services.pac_allocator.evaluation.bounds import current_invested, selected_funding, transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.errors import ExactScenarioContractError
 from backend.app.services.pac_allocator.evaluation.keys import entity_refs, exact_decision_id, source_key
@@ -638,7 +639,7 @@ def _evaluate_assets(
     for holding in holdings:
         check_budget(checkpoint)
         asset = index.assets[holding.asset_id]
-        source_unit = asset.quote.price.amount / asset.quote.quote_base_quantity
+        source_unit = price_per_unit(asset.quote.price.amount, asset.quote.quote_base_quantity)
         current_by_asset[holding.asset_id] += to_valuation(
             index,
             holding.initial_quantity * source_unit,

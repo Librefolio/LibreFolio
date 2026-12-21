@@ -178,7 +178,8 @@
           "configure": "Configurer…",
           "configSummary": "Toutes les {freq}min · {times} · {days}",
           "retryAt": "Éléments en pause réessayés à {time}",
-          "nextAttemptAt": "Échec : nouvel essai à {time}"
+          "nextAttemptAt": "Échec : nouvel essai à {time}",
+          "consecutiveFailures": "{count, plural, one {# exécution échouée} other {# exécutions échouées d’affilée}}"
         },
         "timezone": "Fuseau horaire",
         "timezoneChangeWarning": "Changer de fuseau horaire conserve ces heures et jours inchangés, mais modifie l'instant d'exécution UTC réel.",

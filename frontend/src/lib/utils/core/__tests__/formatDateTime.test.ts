@@ -25,7 +25,7 @@ vi.hoisted(() => {
 
 import {waitLocale} from 'svelte-i18n';
 import {currentLanguage} from '$lib/stores/app/language';
-import {formatDateTime} from '../formatDateTime';
+import {formatDateTime, formatLongDate} from '../formatDateTime';
 
 // 5 June 2024, 14:30 local — local components so no timezone shifts the wall
 // clock, and mid-year so no boundary disturbs the date parts.
@@ -103,5 +103,12 @@ describe('formatDateTime — without a locale, the UI language (M-18 CP2)', () =
 
         expect(formatDateTime(d, 'en-US')).toBe(labelIn('en-US'));
         expect(formatDateTime(d, 'fr')).toBe(labelIn('fr'));
+    });
+});
+
+describe('formatLongDate', () => {
+    it('writes the day of a timestamp in full, in the locale asked', () => {
+        expect(formatLongDate('2026-03-15T12:00:00Z', 'en')).toBe('March 15, 2026');
+        expect(formatLongDate('2026-03-15T12:00:00Z', 'it')).toBe('15 marzo 2026');
     });
 });

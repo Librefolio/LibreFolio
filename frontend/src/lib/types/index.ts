@@ -5,7 +5,7 @@
  * Types are derived from Zod schemas in generated.ts to stay in sync with backend.
  *
  * Organization:
- * - common.ts: Shared utility types (Currency, UserRole, etc.)
+ * - common.ts: Shared utility types (Currency, safeDecimal, etc.)
  * - user.ts: User and authentication types
  * - settings.ts: User preferences and global settings
  * - broker.ts: Broker entity types

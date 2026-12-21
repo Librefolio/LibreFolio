@@ -20,7 +20,7 @@
     import LazyImage from '$lib/components/ui/media/LazyImage.svelte';
     import {Check, Download, Eye, File as FileIcon, FileSpreadsheet, FileText, Image as ImageIcon, Link2, Lock, Search, Trash2, Users, X} from 'lucide-svelte';
     import type {UploadedFile, UploadScope} from '$lib/types';
-    import {getPreviewTypeForUploadedFile} from '$lib/utils/files/filePreview';
+    import {getPreviewTypeForUploadedFile, imagePreviewUrl, isImageMime} from '$lib/utils/files/filePreview';
     import {writeTextToClipboard} from '$lib/utils/clipboard';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {buttonClasses} from '$lib/components/ui/button/buttonClasses';
@@ -65,23 +65,11 @@
     const filteredFiles = $derived(searchQuery ? files.filter((f) => f.original_name.toLowerCase().includes(searchQuery.toLowerCase())) : files);
 
     // Helpers
-    function isImage(contentType: string): boolean {
-        return contentType?.startsWith('image/');
-    }
-
     function getFileIcon(contentType: string, filename?: string) {
         if (contentType?.startsWith('image/')) return ImageIcon;
         if (contentType?.includes('csv') || filename?.endsWith('.csv')) return FileSpreadsheet;
         if (contentType?.includes('text') || contentType?.includes('json')) return FileText;
         return FileIcon;
-    }
-
-    function formatDate(dateStr: string): string {
-        return formatDateTime(dateStr);
-    }
-
-    function getPreviewUrl(file: UploadedFile, size: string): string {
-        return `${file.url}?img_preview=${size}`;
     }
 
     function canPreview(file: UploadedFile): boolean {
@@ -149,8 +137,8 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div class="file-card" class:selectable={mode === 'select'} class:selected={selectedFileId === file.id} onclick={() => handleCardClick(file)} ondblclick={() => handleCardDblClick(file)}>
                 <div class="file-preview" class:compact={cardSize === 'compact'}>
-                    {#if isImage(file.mime_type)}
-                        <LazyImage fileId={file.id} previewUrl={getPreviewUrl(file, cardSize === 'compact' ? '120x120' : previewSize)} alt={file.original_name} placeholder="generic" width="100%" height={cardSize === 'compact' ? '80px' : '120px'} />
+                    {#if isImageMime(file.mime_type)}
+                        <LazyImage fileId={file.id} previewUrl={imagePreviewUrl(file, cardSize === 'compact' ? '120x120' : previewSize)} alt={file.original_name} placeholder="generic" width="100%" height={cardSize === 'compact' ? '80px' : '120px'} />
                     {:else}
                         {@const FileIcon = getFileIcon(file.mime_type, file.original_name)}
                         <div class="file-icon-wrapper">
@@ -174,7 +162,7 @@
                 <div class="card-meta" class:compact={cardSize === 'compact'}>
                     <span data-testid={`file-grid-size-${file.id}`}>{formatBytes(file.size_bytes, $t)}</span>
                     {#if mode === 'browse'}
-                        • {formatDate(file.uploaded_at)}{/if}
+                        • {formatDateTime(file.uploaded_at)}{/if}
                 </div>
 
                 <!-- Actions (browse mode only) -->

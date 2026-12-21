@@ -204,7 +204,7 @@ async function openRowMenu(id: string): Promise<HTMLElement> {
 // The first import of the table pulls in the whole DataTable: slower than a case's own 5 s on a loaded machine. It is done once, here.
 beforeAll(async () => {
     await loadList();
-}, 120_000);
+});
 
 beforeEach(() => {
     // The table keeps its column preferences in localStorage, which this Node's jsdom may not provide: an empty one of
@@ -301,6 +301,15 @@ describe('BackupList — the rows', () => {
         expect(cellOf(jobId(2), 'kind')).toHaveTextContent('backup.list.kind.password');
         expect(cellOf(jobId(3), 'kind')).toHaveTextContent('backup.list.kind.sealed');
         expect(cellOf(jobId(4), 'kind')).toHaveTextContent('backup.list.kind.clear');
+    });
+
+    it('a sealed backup with recipients says how many people can open it (CF-7b); one with none keeps the plain «sealed»', async () => {
+        await mountReady([entry(1, {encrypted: true, sealed: true, sealed_recipients: ['age1invented0one', 'age1invented0two']}), entry(2, {encrypted: true, sealed: true, sealed_recipients: []})]);
+
+        // The identity translator renders the key: the count goes in its values, read by the catalogue's plural.
+        expect(cellOf(jobId(1), 'kind')).toHaveTextContent('backup.list.kind.sealedFor');
+        expect(cellOf(jobId(2), 'kind')).toHaveTextContent('backup.list.kind.sealed');
+        expect(cellOf(jobId(2), 'kind')).not.toHaveTextContent('backup.list.kind.sealedFor');
     });
 
     it('size: a size is written; date: a date is written', async () => {

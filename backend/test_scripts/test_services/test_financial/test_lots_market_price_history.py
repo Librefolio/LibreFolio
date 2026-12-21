@@ -5,15 +5,15 @@ FAILED half (the series stays when the replay fails, its rate gaps stay in the d
 ``test_lots_failed_analysis_withholding.py``; the pure builder and the window of a long-opened lot in ``test_lots_analysis_pure.py``; the
 endpoint in ``test_api/test_portfolio_api.py``.
 
-WHY. The price/WAC chart drew its price line from ``PRICE_HISTORY``, which is per lot: a point for each day of each
-selected lot's life. With ``calculation_status == "FAILED"`` (J-12, N81) every lot section is None, ``price_history``
-included, and the chart lost its price line; on a day with no lot open the line had a hole even when nothing failed.
+WHY. The price/WAC chart drew its price line from a per-lot price history: a point for each day of each selected lot's
+life. With ``calculation_status == "FAILED"`` (J-12, N81) every lot section is None, that history included, and the
+chart lost its price line; on a day with no lot open the line had a hole even when nothing failed.
 
 THE CONTRACT.
 
 - ``LotAnalysisType.MARKET_PRICE_HISTORY`` asks for ``LotsAnalysisResponse.market_price_history``, a list of
-  ``MarketPriceHistoryPoint`` (``date``, ``market_price``, ``currency`` = the target currency, ``estimated``): the
-  per-lot point without ``lot_id``. None unless requested.
+  ``MarketPriceHistoryPoint`` (``date``, ``market_price``, ``currency`` = the target currency, ``estimated``), with no
+  ``lot_id``. None unless requested.
 - One point per day of the computed window — from the first transaction of the scope (whatever its year, L2) to
   ``date_to`` — trimmed to ``[date_from or that first day, date_to]`` like the other histories, on each day that has a
   mark convertible to the target currency. The mark is the unified price resolver's (``financial_math/price_marks.py``):
@@ -23,7 +23,7 @@ THE CONTRACT.
   replay with such a gap is DEGRADED.
 - Independent of the lots: a day with no lot open has its point, and ``selected_lot_ids`` does not change the series.
 - It values nothing at cost, so asking for it never raises ``CURRENT_PRICE_ASSUMED_AT_COST``; its rates are asked for
-  every day even when it is requested alone. ``PRICE_HISTORY`` (per lot) is unchanged.
+  every day even when it is requested alone.
 
 TODAY (base ``340f49a58``): the service normalizes the requested analyses first, and ``'MARKET_PRICE_HISTORY' is not a
 valid LotAnalysisType`` (ValueError); the response has no ``market_price_history`` (AttributeError). The analysis is
@@ -63,12 +63,9 @@ MARKET_PRICE_HISTORY = "MARKET_PRICE_HISTORY"  # asked for by its string: the Lo
 OTHER_SECTIONS = (
     "lots",
     "gantt_segments",
-    "custody_history",
     "lot_events",
     "value_history",
     "return_history",
-    "price_history",
-    "performance_history",
     "income_events",
     "economic_allocation_groups",
     "broker_wac_history",
@@ -111,8 +108,6 @@ LIFE_LINE = [
     (date(2025, 3, 15), "109", True),  # carried — no lot open
     (date(2025, 3, 16), "109", True),  # carried — no lot open, the reading day
 ]
-LOT_1_DAYS = _days(LIFE_FIRST_BUY, LIFE_FIRST_SALE)  # 3–6 Mar: the first lot's life, its sale day included
-LOT_2_DAYS = _days(LIFE_SECOND_BUY, LIFE_SECOND_SALE)  # 10–13 Mar
 NO_LOT_DAYS = [*_days(date(2025, 3, 7), date(2025, 3, 9)), *_days(date(2025, 3, 14), LIFE_DATE_TO)]
 
 # --------------------------------------------------------------------------- #
@@ -288,40 +283,19 @@ def _market_issue_pairs(result: LotsAnalysisResponse) -> list[list[str]]:
 
 
 @pytest.mark.asyncio
-async def test_market_price_guard_the_per_lot_price_history_stops_with_its_lots(session):
-    """GUARD (green today and after): ``PRICE_HISTORY`` is per lot and unchanged by Y-30. On ledger LIFE the first lot has
-    the marks of 3–6 Mar, the second those of 10–13 Mar — the same marks as the market line on those days (``LIFE_LINE``)
-    — and no lot has a point on the days no lot is open, 7–9 and 14–16 Mar."""
-    book = await seed_life(session)
-
-    result = await _analysis(session, book, [LotAnalysisType.LOT_SUMMARY, LotAnalysisType.PRICE_HISTORY], date_to=LIFE_DATE_TO)
-
-    assert result.calculation_status == "COMPLETE", _issue_codes(result)
-    first_lot, second_lot = book.rows["buy"].id, book.rows["rebuy"].id
-    assert sorted(lot.lot_id for lot in result.lots) == [first_lot, second_lot]
-    by_lot = {lot_id: [(point.date, point.market_price, point.estimated) for point in daily_points(result.price_history) if point.lot_id == lot_id] for lot_id in (first_lot, second_lot)}
-    marks = {day: (day, D(price), estimated) for day, price, estimated in LIFE_LINE}
-    assert by_lot == {first_lot: [marks[day] for day in LOT_1_DAYS], second_lot: [marks[day] for day in LOT_2_DAYS]}
-    assert {point.date for point in daily_points(result.price_history)} & set(NO_LOT_DAYS) == set()
-
-
-@pytest.mark.asyncio
 async def test_market_price_history_has_a_point_on_every_marked_day_whatever_lot_is_open(session):
-    """A1: ledger LIFE, the per-lot line and the market line in one answer. The market line has one point for each day from
-    the first transaction (3 Mar) to ``date_to`` (16 Mar), the quotes carried and the trades marking their days: on the
-    days with no lot open too, between the first sale and the second purchase (7–9 Mar) and after the last sale (14–16
-    Mar). The per-lot line of the same answer has none there: the control that the two differ.
+    """A1: ledger LIFE. The market line has one point for each day from the first transaction (3 Mar) to ``date_to``
+    (16 Mar), the quotes carried and the trades marking their days: on the days with no lot open too, between the first
+    sale and the second purchase (7–9 Mar) and after the last sale (14–16 Mar).
 
     Today: ValueError — 'MARKET_PRICE_HISTORY' is not a valid LotAnalysisType.
     """
     book = await seed_life(session)
 
-    result = await _analysis(session, book, [LotAnalysisType.PRICE_HISTORY, MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO)
+    result = await _analysis(session, book, [MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO)
 
     assert result.calculation_status == "COMPLETE", _issue_codes(result)
     assert _points(result.market_price_history) == _expected(LIFE_LINE)
-    # The control, in the same answer: the per-lot line stops with its lots; the market line covers the days between.
-    assert sorted({point.date for point in daily_points(result.price_history)}) == [*LOT_1_DAYS, *LOT_2_DAYS]
     assert set(NO_LOT_DAYS) <= {point.date for point in daily_points(result.market_price_history)}
 
 
@@ -332,7 +306,7 @@ async def test_market_price_history_has_a_point_on_every_marked_day_whatever_lot
 
 @pytest.mark.asyncio
 async def test_market_price_history_ignores_selected_lot_ids(session):
-    """A2: ledger LIFE, the first lot alone selected (its life is 3–6 Mar). The per-lot line follows the selection — the
+    """A2: ledger LIFE, the first lot alone selected (its life is 3–6 Mar). The lot summary follows the selection — the
     control that it took effect —, the market line does not: the same 14 points as with no selection, 3–16 Mar.
 
     Today: the precondition passes (the ledger has its two lots, each with the id of the BUY that opened it); then
@@ -344,10 +318,10 @@ async def test_market_price_history_ignores_selected_lot_ids(session):
     summary = await _analysis(session, book, [LotAnalysisType.LOT_SUMMARY], date_to=LIFE_DATE_TO)
     assert sorted(lot.lot_id for lot in summary.lots) == sorted([first_lot, book.rows["rebuy"].id])
 
-    whole = await _analysis(session, book, [LotAnalysisType.PRICE_HISTORY, MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO)
-    narrowed = await _analysis(session, book, [LotAnalysisType.PRICE_HISTORY, MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO, selected_lot_ids=[first_lot])
+    whole = await _analysis(session, book, [LotAnalysisType.LOT_SUMMARY, MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO)
+    narrowed = await _analysis(session, book, [LotAnalysisType.LOT_SUMMARY, MARKET_PRICE_HISTORY], date_to=LIFE_DATE_TO, selected_lot_ids=[first_lot])
 
-    assert ({point.lot_id for point in daily_points(narrowed.price_history)}, sorted({point.date for point in daily_points(narrowed.price_history)})) == ({first_lot}, LOT_1_DAYS)
+    assert [lot.lot_id for lot in narrowed.lots] == [first_lot]
     assert _points(narrowed.market_price_history) == _points(whole.market_price_history) == _expected(LIFE_LINE)
 
 
@@ -360,17 +334,11 @@ async def test_market_price_history_ignores_selected_lot_ids(session):
 async def test_market_price_history_estimated_only_on_a_trade_mark_and_no_point_before_any_observation(session):
     """A3: ledger ESTIMATED, the series alone. 3–4 Mar have no observation on or before them (the ADJUSTMENT's cost is
     no price): no point. 5–6 Mar the BUY's 110, estimated (a trade's mark, before the first quote). From 7 Mar the quote,
-    112, exact then carried: not estimated. The ADJUSTMENT's lot is open every day, so its per-lot line reads the same
-    points — the precondition, which checks this ledger's marks today.
+    112, exact then carried: not estimated.
 
-    Today: the precondition passes (the lot's per-lot line is ``EST_LINE``); then ValueError — 'MARKET_PRICE_HISTORY' is
-    not a valid LotAnalysisType.
+    Today: ValueError — 'MARKET_PRICE_HISTORY' is not a valid LotAnalysisType.
     """
     book = await seed_estimated(session)
-    adjustment_lot = book.rows["adjustment"].id
-    # Precondition: the lot open all along has exactly these marks, and none on 3–4 Mar.
-    per_lot = await _analysis(session, book, [LotAnalysisType.PRICE_HISTORY], date_to=EST_DATE_TO)
-    assert _points(point for point in per_lot.price_history if point.lot_id == adjustment_lot) == _expected(EST_LINE)
 
     result = await _analysis(session, book, [MARKET_PRICE_HISTORY], date_to=EST_DATE_TO)
 
@@ -421,16 +389,12 @@ async def test_market_price_history_has_no_point_on_a_day_without_a_rate_and_rep
     ``missing_fx_pairs`` with exactly those days, ``MISSING_FX_MARKET`` for the pair (no route: not configured), and the
     COMPLETE replay DEGRADED. With no rate at all: no point, 3–8 Mar missing. With a rate owned from 6 Mar (20 000 VND a
     euro): 26 000 VND is 1.3 EUR on 6–8 Mar (the quote carried, not estimated), 3–5 Mar missing — which also proves the
-    series asks for its rates when it is requested alone. The per-lot line of the lot open all along reads the same points
-    and reports the same gap: the precondition, which checks the rates this test owns today.
+    series asks for its rates when it is requested alone.
 
-    Today: the precondition passes; then ValueError — 'MARKET_PRICE_HISTORY' is not a valid LotAnalysisType.
+    Today: ValueError — 'MARKET_PRICE_HISTORY' is not a valid LotAnalysisType.
     """
     book = await seed_vnd(session, rate_from=rate_from)
     expected_points = _expected(points)
-    # Precondition: the per-lot line on the same rates — the same points, the same gap, reported the same way.
-    per_lot = await _analysis(session, book, [LotAnalysisType.PRICE_HISTORY], date_to=VND_DATE_TO)
-    assert (per_lot.calculation_status, _points(per_lot.price_history), _missing_fx(per_lot), _market_issue_pairs(per_lot)) == ("DEGRADED", expected_points, {"VND/EUR": missing_days}, [["EUR-VND"]])
 
     result = await _analysis(session, book, [MARKET_PRICE_HISTORY], date_to=VND_DATE_TO)
 
@@ -474,8 +438,7 @@ async def test_market_price_history_alone_fills_only_the_series_and_never_assume
 
 @pytest.mark.asyncio
 async def test_market_price_history_is_none_unless_requested(session):
-    """A7: ledger LIFE, every other analysis requested — the lot sections, the per-lot price line, the average-cost lines,
-    the performance, the income markers: ``market_price_history`` is None, like every section nobody asked for.
+    """A7: ledger LIFE, every other analysis requested — the lot sections, the average-cost lines, the income markers: ``market_price_history`` is None, like every section nobody asked for.
 
     Today: the analysis answers, and AttributeError — the response has no ``market_price_history``.
     """
@@ -484,5 +447,38 @@ async def test_market_price_history_is_none_unless_requested(session):
 
     result = await _analysis(session, book, every_other, date_to=LIFE_DATE_TO)
 
-    assert result.price_history, "precondition: the per-lot price line was computed"
+    assert result.value_history, "precondition: the lot value line was computed"
     assert result.market_price_history is None
+
+
+# --------------------------------------------------------------------------- #
+# DEC-8.1 (lane K8 of 1.5) — each line's percentage view, from the backend
+# --------------------------------------------------------------------------- #
+
+
+def _rebased(values: list[Decimal | None]) -> list[Decimal | None]:
+    """The chart's percentage rule, written out: each value against the line's first known non-zero value, end / start − 1."""
+    base = next((value for value in values if value is not None and value != 0), None)
+    return [None if base is None or value is None else value / base - 1 for value in values]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("date_from", [None, date(2025, 3, 8)], ids=["whole-window", "trimmed-from-8-Mar"])
+async def test_each_line_carries_its_change_ratio_from_its_first_point_in_the_answer(session, date_from):
+    """DEC-8.1. Ledger LIFE, from the first transaction or from 8 Mar: every point of the price line and of the two WAC
+    lines carries ``change_ratio``, its value against its line's first point in the answer — after the trim, where the
+    chart's percentage view starts. A WAC point of an empty pool (the lot sold whole) has none and is never the base.
+
+    Before DEC-8.1 the points have no ``change_ratio`` (AttributeError): the browser rebased them (``toPercentSeries``)."""
+    book = await seed_life(session)
+    analyses = [MARKET_PRICE_HISTORY, LotAnalysisType.BROKER_WAC_HISTORY, LotAnalysisType.CUMULATIVE_WAC_HISTORY]
+
+    result = await _analysis(session, book, analyses, date_from=date_from, date_to=date(2025, 3, 15))
+
+    market = result.market_price_history or []
+    assert market and [point.change_ratio for point in market] == _rebased([point.market_price for point in market])
+    assert market[0].change_ratio == 0
+    for line in (result.broker_wac_history or [], result.cumulative_wac_history or []):
+        drawn = [None if point.wac == 0 or point.pool_qty == 0 else point.wac for point in line]
+        assert line and any(value is None for value in drawn) and any(value is not None for value in drawn), "precondition: a line with an empty pool and a priced one"
+        assert [point.change_ratio for point in line] == _rebased(drawn)

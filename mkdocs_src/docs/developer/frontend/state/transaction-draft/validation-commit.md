@@ -60,8 +60,8 @@ All deep ledger validation (a sale that would make a cash or asset balance negat
 [suggestions nobody looked at](split-promote.md#promote-suggestions), then the warning todos
 ([below](#validation-resolution-lifecycle)).
 
-Then `resolveOps()` turns `PendingOp[]` into create, update and delete operations, and `buildBatchPayload()` assembles
-them, with the queued splits and promotes, into one atomic batch:
+Then `resolveOps()` (`bulk/bulkPayloads.ts`) turns `PendingOp[]` into create, update and delete operations, and
+`buildBatchPayload()` assembles them, with the queued splits and promotes, into one atomic batch:
 
 | List | Holds |
 |---|---|

@@ -39,4 +39,4 @@ key with the one taken at opening and asked to discard changes.
 | Role | Path |
 |------|------|
 | The bulk editor (`removeRow`, `addDualRowFromForm`) | `frontend/src/lib/features/transactions/bulk/TransactionBulkModal.svelte` |
-| Plan 46 (§12.10) | `LibreFolio_developer_journal/librefolio/Release_2/phases/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |
+| Plan 46 (§12.10) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/46_dataQualityE2E/plan-phase00DataQualityE2E.prompt.md` |

@@ -1,10 +1,10 @@
 # 🏦 Crédit Agricole Importer
 
 `broker_credit_agricole` imports the two Italian exports of Crédit Agricole as one **report set**
-(version **2.1.0**):
+(version **2.2.0**):
 
 - the securities movements, *Lista Movimenti Deposito Titoli* (role `securities`);
-- the account movements, *Lista Movimenti Conto* (role `account`).
+- the account movements, *Lista Movimenti Conto* (role `account`, optional: a securities export alone is a complete set).
 
 Each export is a CSV or an XLSX, and each may be downloaded several times. The plugin lives in
 `backend/app/services/brim_providers/broker_credit_agricole/`. It is a report-set plugin like
@@ -53,8 +53,9 @@ flowchart LR
 
 ## 🔖 Version {: #versions }
 
-- `plugin_version` is **2.1.0**; its comment in `plugin.py` lists what each version changed.
-- A file read alone raises `BRIMSetRequiredError` (HTTP 422 `set_required`), naming the missing role.
+- `plugin_version` is **2.2.0**; its comment in `plugin.py` lists what each version changed.
+- A file read alone raises `BRIMSetRequiredError` (HTTP 422 `set_required`), naming the required roles it is missing (none for a
+  securities export, which is a set by itself; `securities` for an account export).
 - The history tag is `credit_agricole`.
 
 ??? info "Transactions from an earlier version"
@@ -62,6 +63,10 @@ flowchart LR
     The single-file plugin (up to 1.5.0) imported each export on its own, the securities export with an automatic
     counter-entry (`auto_cash`) per row. Its transactions carry the same tag, `credit_agricole`, and get no warning
     and no clean-up.
+
+    A set imported with 2.1.0 left out the securities rows before the first account export. 2.2.0 imports them with their
+    own cash and the tag `no_account_cover`, but the rows an earlier import already holds are not offered again: to get that
+    older history, delete the broker's Crédit Agricole transactions and import again.
 
 ---
 

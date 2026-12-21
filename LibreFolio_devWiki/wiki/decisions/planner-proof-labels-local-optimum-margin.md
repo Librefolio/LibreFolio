@@ -90,4 +90,4 @@ With no plan held yet it raises `SolverStageError`, an `execution_failed` the lo
 | Issue `allocation.solver_numerical_error` | `backend/app/services/pac_allocator/issues.py` |
 | Badge and help texts | `frontend/src/lib/features/tools/pac-allocator/i18n/en.json` |
 | Proof tests | `backend/test_scripts/test_services/test_pac_planner_proof.py`, `backend/test_scripts/test_services/test_pac_planner_seeds.py` |
-| Specification §16.18 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
+| Specification §16.18 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/specifica-REB.md` |

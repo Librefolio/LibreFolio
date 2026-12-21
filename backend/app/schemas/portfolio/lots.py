@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from backend.app.schemas.common import Currency, DateSpan, OpenDateRangeModel, SafeDecimal, StepSpan, StrictModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.services.financial_math.fifo.models import LotMatchingMethod, RewardAllocation  # plain enums of the layer, no service
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis  # a plain enum of the layer, no service
 
 LotDirection = Literal["LONG", "SHORT"]
 
@@ -33,6 +34,9 @@ LotNetMetricsStatus = Literal["AVAILABLE", "UNAVAILABLE"]
 
 
 LotValueSource = Literal["MARKET_PRICE", "ESTIMATED_AT_COST"]
+#: The lots the Lots table's «Open | Closed» toggle leaves in view: every lot, those with a quantity still open (or in
+#: the OPEN state), the others.
+LotVisibility = Literal["ALL", "OPEN", "CLOSED"]
 
 
 class LotAnalysisType(StrEnum):
@@ -40,15 +44,12 @@ class LotAnalysisType(StrEnum):
 
     LOT_SUMMARY = "LOT_SUMMARY"
     GANTT_TOPOLOGY = "GANTT_TOPOLOGY"
-    CUSTODY_HISTORY = "CUSTODY_HISTORY"
     EVENT_HISTORY = "EVENT_HISTORY"
     VALUE_HISTORY = "VALUE_HISTORY"
     RETURN_HISTORY = "RETURN_HISTORY"
-    PRICE_HISTORY = "PRICE_HISTORY"
     MARKET_PRICE_HISTORY = "MARKET_PRICE_HISTORY"
     BROKER_WAC_HISTORY = "BROKER_WAC_HISTORY"
     CUMULATIVE_WAC_HISTORY = "CUMULATIVE_WAC_HISTORY"
-    PERFORMANCE_HISTORY = "PERFORMANCE_HISTORY"
     INCOME_EVENTS = "INCOME_EVENTS"
 
 
@@ -143,7 +144,15 @@ class LotSummarySchema(StrictModel):
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot, target_currency (positive magnitude); None when a TAX pool reaching the lot cannot be valued in target_currency.")
     net_total_pnl: Optional[SafeDecimal] = Field(None, description="total_pnl - allocated_fees - allocated_taxes, in target_currency.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="net_total_pnl / opening_value, when opening_value > 0.")
+    total_unit_value: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's value per unit with all its P&L: opening_unit_price × (1 + total_return), i.e. (original_cost + total_pnl) / original_quantity, per single unit in target_currency like opening_unit_price — the height of the lot's bubble on the price chart. None when either is unknown.",
+    )
     net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="AVAILABLE when net metrics are reliable; UNAVAILABLE when the lot belongs to a degraded economic pool.")
+    cost_basis: LotCostBasis = Field(
+        LotCostBasis.KNOWN,
+        description="What the lot's cost is. KNOWN: a cost paid or a known value. FREE_REWARD: a reward that arrived where nothing of the asset was held the day before (an airdrop): every amount, no return (cash_yield, total_return, net_total_return, annualized_return are null). UNKNOWN: opened by a reward without a value or an adjustment in without a cost: original_cost, opening_unit_price, realized_pnl, every P&L and every return are null; the value is known.",
+    )
 
     @field_validator("currency")
     @classmethod
@@ -185,8 +194,8 @@ class LotTimelineEventKind(StrEnum):
 class LotTimelineEventSchema(StrictModel):
     """Flat lot timeline row.
 
-    Shared by both custody_history and lot_events. Flat list + lot_id keeps response
-    shape consistent with existing point-based history DTOs and simplifies multi-select UI.
+    The rows of lot_events. Flat list + lot_id keeps response shape consistent with the point-based history DTOs and
+    simplifies multi-select UI.
     """
 
     lot_id: int
@@ -213,6 +222,16 @@ class LotTimelineEventSchema(StrictModel):
         None,
         description="For a row of a TRANSFER leg whose partner sits at a broker outside the scope, read as an adjustment: IN when its units came into the scope, OUT when they left it. A label only, the economics follow kind; the partner broker is never named. None on every other row.",
     )
+    lot_quantity_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The lot's open units before this row's transaction (every piece of the lot, in transit included), as the replay applied it: its day's phases, not the order of the list. None on the row that opens the lot. Every row of one transaction and lot carries the state of the whole transaction; a TRANSFER leaves it unchanged.",
+    )
+    lot_quantity_after: Optional[SafeDecimal] = Field(None, description="The lot's open units after this row's transaction: 0 once it is closed.")
+    lot_unit_cost_before: Optional[SafeDecimal] = Field(
+        None,
+        description="The cost of one unit of the lot's open units before this row's transaction (their cost ÷ lot_quantity_before), per single unit, in target_currency at the rate of the lot's opening date, like the lot summary's opening_unit_price. None on the opening row, with no units, or when that rate is missing.",
+    )
+    lot_unit_cost_after: Optional[SafeDecimal] = Field(None, description="The same unit cost after this row's transaction: None once the lot is closed or when the rate is missing.")
 
 
 class LotValueHistoryPoint(StepSpan):
@@ -222,12 +241,13 @@ class LotValueHistoryPoint(StepSpan):
     open_value: SafeDecimal
     proceeds: SafeDecimal
     total_value: SafeDecimal
-    original_cost: SafeDecimal
-    pnl: SafeDecimal
+    original_cost: Optional[SafeDecimal] = Field(..., description="The lot's cost in target_currency; null when the cost is not known (the lot's cost_basis is UNKNOWN).")
+    pnl: Optional[SafeDecimal] = Field(..., description="total_value - original_cost (a short's total value); null when the cost is not known.")
     income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative asset-linked income (dividends+interest) allocated to this lot up to date, in target_currency; None from the date of an income pool without a rate.")
     allocated_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative FEE allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a FEE pool that cannot be valued.")
     allocated_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative TAX allocated to this lot up to date, in target_currency (positive magnitude); None from the date of a TAX pool that cannot be valued.")
-    net_pnl: Optional[SafeDecimal] = Field(default=Decimal("0"), description="pnl - allocated_fees - allocated_taxes up to date, in target_currency; None when fees or taxes are unknown.")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    net_pnl: Optional[SafeDecimal] = Field(default=Decimal("0"), description="pnl - allocated_fees - allocated_taxes up to date, in target_currency; None when fees or taxes are unknown.", exclude=True)
 
 
 class LotReturnHistoryPoint(StepSpan):
@@ -239,31 +259,19 @@ class LotReturnHistoryPoint(StepSpan):
         description="(OpenValue(t)+Proceeds(t)+Income(t))/OriginalCost - 1. Includes asset-linked income. Computable when original_cost != 0.",
     )
     relative_return: Optional[SafeDecimal] = Field(None, description="None when reference price is unavailable or zero.")
-    reference_price_source: Optional[ReferencePriceSource] = Field(None, description="Reference price resolution echoed for chart/tooltips.")
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    reference_price_source: Optional[ReferencePriceSource] = Field(None, description="Reference price resolution echoed for chart/tooltips.", exclude=True)
     income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Cumulative asset-linked income allocated to this lot up to date, in target_currency; None from the date of an income pool without a rate.")
     net_total_return: Optional[SafeDecimal] = Field(None, description="(total_value + income - allocated_fees - allocated_taxes)/original_cost - 1, when original_cost != 0.")
 
 
-class LotPriceHistoryPoint(StepSpan):
-    """Per-lot market price point."""
-
-    lot_id: int
-    market_price: SafeDecimal
-    currency: str = Field(..., description="Currency of market_price, normally equal to response target_currency.")
-    estimated: bool = Field(default=False, description="True when market_price is estimated from the last-known trade (no real market quote on/before this date), False for an actual price-history quote.")
-
-    @field_validator("currency")
-    @classmethod
-    def validate_currency(cls, v: str) -> str:
-        return Currency.validate_code(v)
-
-
 class MarketPriceHistoryPoint(StepSpan):
-    """The asset's market price on one day, whatever lots are open (Y-30): a LotPriceHistoryPoint without lot_id."""
+    """The asset's market price on one day, whatever lots are open (Y-30)."""
 
     market_price: SafeDecimal
     currency: str = Field(..., description="Currency of market_price: the response target_currency.")
     estimated: bool = Field(default=False, description="True when market_price is estimated from the last-known trade (no real market quote on/before this date), False for an actual price-history quote, exact or carried forward.")
+    change_ratio: Optional[SafeDecimal] = Field(None, description="market_price as a return from the first non-zero market_price of the response (end / start - 1, unrounded): the line's percentage view. None without such a price.")
 
     @field_validator("currency")
     @classmethod
@@ -277,6 +285,9 @@ class BrokerWACHistoryPoint(StepSpan):
     broker_id: int
     wac: SafeDecimal
     pool_qty: SafeDecimal
+    change_ratio: Optional[SafeDecimal] = Field(
+        None, description="wac as a return from this broker's first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 (an empty pool has no average cost) or without such a point."
+    )
 
 
 class CumulativeWACHistoryPoint(StepSpan):
@@ -284,13 +295,7 @@ class CumulativeWACHistoryPoint(StepSpan):
 
     wac: SafeDecimal
     pool_qty: SafeDecimal
-
-
-class PerformanceHistoryPoint(StepSpan):
-    """Asset-level ROI/TWRR time-series point (whole asset in filtered broker scope, independent of selected_lot_ids)."""
-
-    roi: Optional[SafeDecimal] = Field(None, description="Simple ROI at this date, None if not computable (e.g. no cash flow yet).")
-    twrr: Optional[SafeDecimal] = Field(None, description="Cumulative TWRR at this date, None if not computable.")
+    change_ratio: Optional[SafeDecimal] = Field(None, description="wac as a return from the first point of the response with a non-zero wac and pool_qty (end / start - 1, unrounded): the line's percentage view. None where wac or pool_qty is 0 or without such a point.")
 
 
 class LotIncomeEventKind(StrEnum):
@@ -326,6 +331,7 @@ AllocationContextLiteral = Literal["OPENING", "CLOSURE", "INCOME", "HOLDING"]
 
 AllocationRuleLiteral = Literal[
     "ASSET_INCOME_HOLDINGS",
+    "ASSET_INCOME_LAST_HOLDINGS",
     "SAME_DAY_MIXED_TRADES",
     "SAME_DAY_TRADES",
     "SAME_DAY_INCOME",
@@ -386,12 +392,41 @@ class LotsAnalysisMetadata(StrictModel):
     selected_lot_ids: Optional[List[int]] = None
     requested_analyses: List[LotAnalysisType]
     matching_methods: List[LotMatchingMethod] = Field(default_factory=lambda: [LotMatchingMethod.FIFO], description="The matching methods computed, in the order asked: the keys of methods.")
-    reward_allocation: RewardAllocation = Field(RewardAllocation.OWN_LOT, description="Where the REWARD units went in this answer: OWN_LOT or MERGED.")
-    requested_date_from: Optional[date_type] = None
-    requested_date_to: Optional[date_type] = None
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
+    reward_allocation: RewardAllocation = Field(RewardAllocation.OWN_LOT, description="Where the REWARD units went in this answer: OWN_LOT or MERGED.", exclude=True)
+    requested_date_from: Optional[date_type] = Field(None, exclude=True)
+    requested_date_to: Optional[date_type] = Field(None, exclude=True)
     computed_date_from: Optional[date_type] = None
     computed_date_to: Optional[date_type] = None
-    generated_at: date_type
+
+
+class RewardLotGroupSchema(StrictModel):
+    """The REWARD lots of one broker as one row of the Lots table (two at least), in one variant of the «Open | Closed»
+    toggle: the lots, their column sums and the returns of those sums. Amounts in target_currency; an amount is None
+    as soon as one lot's is, since a partial sum would read as the total."""
+
+    opening_broker_id: int
+    visibility: LotVisibility = Field(..., description="The lots of the toggle this group is read from: ALL, OPEN or CLOSED.")
+    lot_ids: List[int] = Field(..., description="The group's lots in the table's order: opening date, then lot id.")
+    first_date: date_type = Field(..., description="The opening date of the group's first lot.")
+    last_date: date_type = Field(..., description="The opening date of the group's last lot.")
+    original_quantity: SafeDecimal = Field(..., description="Σ original_quantity.")
+    open_quantity: SafeDecimal = Field(..., description="Σ open_quantity.")
+    original_cost: Optional[SafeDecimal] = Field(None, description="Σ original_cost, the opening value.")
+    open_value: Optional[SafeDecimal] = Field(None, description="Σ open_value.")
+    asset_income: Optional[SafeDecimal] = Field(None, description="Σ asset_income.")
+    total_pnl: Optional[SafeDecimal] = Field(None, description="Σ total_pnl.")
+    total_return: Optional[SafeDecimal] = Field(
+        None,
+        description="Σ total_pnl / Σ original_cost of the lots with a real cost (cost_basis KNOWN), when that cost is above zero; null with a lot whose cost is not known, or with no lot of real cost. A free reward's gain is free_reward_gain.",
+    )
+    allocated_fees: Optional[SafeDecimal] = Field(None, description="Σ allocated_fees.")
+    allocated_taxes: Optional[SafeDecimal] = Field(None, description="Σ allocated_taxes.")
+    net_total_pnl: Optional[SafeDecimal] = Field(None, description="Σ net_total_pnl.")
+    net_total_return: Optional[SafeDecimal] = Field(None, description="Σ net_total_pnl / Σ original_cost of the lots with a real cost, by the rule of total_return.")
+    net_metrics_status: LotNetMetricsStatus = Field("AVAILABLE", description="UNAVAILABLE when one of the group's lots is.")
+    cost_basis: LotCostBasis = Field(LotCostBasis.KNOWN, description="What the group's cost is: UNKNOWN with one lot whose cost is not known, FREE_REWARD when every lot is a free reward, else KNOWN.")
+    free_reward_gain: Optional[SafeDecimal] = Field(None, description="Σ total_pnl of the group's free rewards, out of its return; null without one, or when one is unknown.")
 
 
 class LotsAnalysisCommon(StrictModel):
@@ -430,26 +465,26 @@ class LotsMethodAnalysis(StrictModel):
     data_quality: Optional[DataQualityReport] = None
     lots: Optional[List[LotSummarySchema]] = Field(None, description="LOT_SUMMARY payload.")
     gantt_segments: Optional[List[GanttSegmentSchema]] = Field(None, description="GANTT_TOPOLOGY payload.")
-    custody_history: Optional[List[LotTimelineEventSchema]] = Field(None, description="CUSTODY_HISTORY payload.")
     lot_events: Optional[List[LotTimelineEventSchema]] = Field(None, description="EVENT_HISTORY payload.")
     value_history: Optional[List[LotValueHistoryPoint]] = Field(None, description="Flat per-lot VALUE_HISTORY points.")
     return_history: Optional[List[LotReturnHistoryPoint]] = Field(None, description="Flat per-lot RETURN_HISTORY points.")
-    price_history: Optional[List[LotPriceHistoryPoint]] = Field(None, description="Flat per-lot PRICE_HISTORY points.")
-    performance_history: Optional[List[PerformanceHistoryPoint]] = Field(
-        None,
-        description="PERFORMANCE_HISTORY payload — asset-wide ROI/TWRR, ignores selected_lot_ids.",
-    )
     income_events: Optional[List[LotIncomeEventSchema]] = Field(
         None,
         description="INCOME_EVENTS payload — asset-linked DIVIDEND/INTEREST allocated to LONG lots, for chart markers.",
     )
+    reward_lot_groups: Optional[List[RewardLotGroupSchema]] = Field(
+        None,
+        description="With LOT_SUMMARY: the REWARD lots of each broker that has two at least, as one row of the Lots table, in the three variants of the «Open | Closed» toggle (by broker, then ALL, OPEN, CLOSED).",
+    )
+    # CF-5b: the fields marked `exclude=True` stay on the model for the backend and the AI Export; no client reads them, so the answers leave them out.
     economic_allocation_groups: Optional[List[EconomicAllocationGroupSchema]] = Field(
         None,
         description="Inline one-shot economic audit (FEE/TAX/income pooling + allocations). Present with LOT_SUMMARY.",
+        exclude=True,
     )
-    asset_orphan_income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Income with no eligible lot, in target_currency; None when an orphan income pool has no rate.")
-    asset_orphan_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="FEE with no eligible lot, in target_currency; None when an orphan FEE pool has no rate.")
-    asset_orphan_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="TAX with no eligible lot, in target_currency; None when an orphan TAX pool has no rate.")
+    asset_orphan_income: Optional[SafeDecimal] = Field(default=Decimal("0"), description="Income with no eligible lot, in target_currency; None when an orphan income pool has no rate.", exclude=True)
+    asset_orphan_fees: Optional[SafeDecimal] = Field(default=Decimal("0"), description="FEE with no eligible lot, in target_currency; None when an orphan FEE pool has no rate.", exclude=True)
+    asset_orphan_taxes: Optional[SafeDecimal] = Field(default=Decimal("0"), description="TAX with no eligible lot, in target_currency; None when an orphan TAX pool has no rate.", exclude=True)
 
 
 class LotsAnalysisResponse(LotsAnalysisCommon, LotsMethodAnalysis):

@@ -6,7 +6,8 @@ whole). Found by the consultant on the fake portfolio: Apple, 5.70 units in the 
 at 30%. The broker page keeps the whole broker for both (R11).
 
 Ledger L1 of ``_scope_boundary_books.py`` with A and B owned at 50%: B holds 6 units of the asset, 3 of them the user's.
-Rows are written into the test's session and rolled back.
+Rows are written into the test's session and rolled back. L1 opens one lot only, so FIFO and LIFO (EX-B1: every lot
+table gives both) read it the same: each figure is asserted on both sides.
 """
 
 from datetime import date
@@ -47,6 +48,12 @@ async def _book_at_half(session: AsyncSession):
     return book
 
 
+def _both(pair: dict) -> Decimal:
+    """The value of a FIFO/LIFO pair (``{"fifo", "lifo"}``, an amount with its ``code`` too) whose sides must agree."""
+    assert D(str(pair["fifo"])) == D(str(pair["lifo"])), pair
+    return D(str(pair["fifo"]))
+
+
 def _context(session: AsyncSession, scope: BuildScope) -> BuildContext:
     return BuildContext(build_component_registry(), request_id=scope.request_id, scope=scope, bucket_plan=build_bucket_plan_for_scope(scope), session=session)
 
@@ -74,7 +81,8 @@ async def test_portfolio_fifo_summary_counts_the_users_share(session):
     envelope = await _context(session, scope).resolve("portfolio.fifo_summary", required=True)
 
     row = next(row for row in envelope.payload["assets"] if row["asset_id"] == book.asset.id)
-    assert (D(str(row["open_quantity"])), D(str(row["open_value"]["amount"]))) == (D("3"), D("450"))
+    assert row["open_value"]["code"] == "EUR"
+    assert (_both(row["open_quantity"]), _both(row["open_value"])) == (D("3"), D("450"))
 
 
 @pytest.mark.asyncio
@@ -87,7 +95,8 @@ async def test_asset_lot_detail_counts_the_users_share(session):
     envelope = await _context(session, scope).resolve("asset.lot_detail", required=True)
 
     (lot,) = envelope.payload["lots"]
-    observed = {key: D(str(lot[key])) if not isinstance(lot[key], dict) else D(str(lot[key]["amount"])) for key in ("original_quantity", "original_cost", "open_quantity", "realized_quantity", "cumulative_proceeds")}
+    # original_* are common to both methods (plain decimals); the others are FIFO/LIFO pairs.
+    observed = {key: D(str(lot[key])) if not isinstance(lot[key], dict) else _both(lot[key]) for key in ("original_quantity", "original_cost", "open_quantity", "realized_quantity", "cumulative_proceeds")}
     assert observed == {"original_quantity": D("5"), "original_cost": D("500"), "open_quantity": D("3"), "realized_quantity": D("2"), "cumulative_proceeds": D("300")}
 
 
@@ -100,4 +109,4 @@ async def test_the_broker_page_keeps_the_whole_broker(session):
     envelope = await _context(session, scope).resolve("broker.fifo_summary", required=True)
 
     row = next(row for row in envelope.payload["assets"] if row["asset_id"] == book.asset.id)
-    assert (D(str(row["open_quantity"])), D(str(row["open_value"]["amount"]))) == (D("6"), D("900"))
+    assert (_both(row["open_quantity"]), _both(row["open_value"])) == (D("6"), D("900"))

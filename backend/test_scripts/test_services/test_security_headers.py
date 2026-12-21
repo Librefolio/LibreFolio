@@ -8,17 +8,19 @@ Under test: ``SecurityHeadersMiddleware``, a pure ASGI middleware of the new mod
 (a) ``MIDDLEWARE_STACK`` holds one entry named ``security_headers``, of class ``SecurityHeadersMiddleware``, outside
     ``gzip``: checked with ``assert_in_relative_order`` of ``test_app_lifecycle``, so that an entry of another workstream
     (Z's ``activity``) may stand before, between or after. The app of ``backend.app.main`` carries it outside GZip.
-(b) Every HTTP response carries ``X-Content-Type-Options: nosniff`` and ``Referrer-Policy: strict-origin-when-cross-origin``,
+(b) Every HTTP response carries ``X-Content-Type-Options: nosniff``, ``Referrer-Policy: strict-origin-when-cross-origin``
+    and ``Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()``,
     each exactly once: a JSON response, an HTML one, a streamed one (several body messages, no ``Content-Length``), the
     router's 404, a CORS preflight that the CORS middleware answers itself, a body over 1024 bytes that GZip compresses
     (``Content-Encoding: gzip``, the body the gzip of what the route returned), and a response start without ``headers``,
     which ASGI allows ("Optional; if missing defaults to an empty list").
 (c) A header a route set is never overwritten nor repeated: a route's ``Referrer-Policy: no-referrer`` stays the only
-    ``Referrer-Policy``, a route's ``X-Content-Type-Options: nosniff`` stays the only one, and the other header is added.
+    ``Referrer-Policy``, a route's ``X-Content-Type-Options: nosniff`` stays the only one, a route's own
+    ``Permissions-Policy`` stays the only one, and the other headers are added.
 (d) A scope that is not HTTP (``lifespan``, ``websocket``) reaches the app untouched: the same scope, unchanged, the same
     ``receive`` and ``send``, every message the app sends unchanged (a WebSocket accept gets no header).
 (e) The app of ``backend.app.main``: a route of the API that needs no login (``GET /api/v1/system/health``) and the SPA
-    catch-all carry both headers, and so does the 500 Starlette sends for an exception, which still reaches the server.
+    catch-all carry the three headers, and so does the 500 Starlette sends for an exception, which still reaches the server.
 
 The module is imported inside each test, so this file collects before the module exists and each test fails on its own.
 (b), (c) and (d) run the middleware on a fresh app holding the entries ``security_headers``, ``gzip`` and ``cors`` of
@@ -65,6 +67,7 @@ ENTRY_NAME = "security_headers"
 
 NOSNIFF = "nosniff"
 REFERRER_POLICY = "strict-origin-when-cross-origin"
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 
 #: Every raw call ends within this, or the test fails instead of hanging.
 CALL_SECONDS = 10.0
@@ -181,11 +184,12 @@ async def call(app: Callable, path: str, *, method: str = "GET", headers: Sequen
     return Reply(starts=starts, status=status, headers=sent_headers, body=bytes(body), body_messages=body_messages, raised=raised)
 
 
-def assert_both_headers(reply: Reply, what: str, *, referrer_policy: str = REFERRER_POLICY) -> None:
-    """One response, with ``X-Content-Type-Options: nosniff`` and ``Referrer-Policy`` once each."""
+def assert_both_headers(reply: Reply, what: str, *, referrer_policy: str = REFERRER_POLICY, permissions_policy: str = PERMISSIONS_POLICY) -> None:
+    """One response, with ``X-Content-Type-Options: nosniff``, ``Referrer-Policy`` and ``Permissions-Policy`` once each."""
     assert reply.starts == 1, f"{what}: {reply.starts} response starts were sent"
     assert reply.values("x-content-type-options") == [NOSNIFF], f"{what}: X-Content-Type-Options is {reply.values('x-content-type-options')}, wanted exactly one, {NOSNIFF!r}; headers {reply.headers}"
     assert reply.values("referrer-policy") == [referrer_policy], f"{what}: Referrer-Policy is {reply.values('referrer-policy')}, wanted exactly one, {referrer_policy!r}; headers {reply.headers}"
+    assert reply.values("permissions-policy") == [permissions_policy], f"{what}: Permissions-Policy is {reply.values('permissions-policy')}, wanted exactly one, {permissions_policy!r}; headers {reply.headers}"
 
 
 # =============================================================================
@@ -221,6 +225,10 @@ async def nosniff_route() -> PlainTextResponse:
     return PlainTextResponse("once", headers={"X-Content-Type-Options": NOSNIFF})
 
 
+async def permissions_policy_route() -> PlainTextResponse:
+    return PlainTextResponse("own", headers={"Permissions-Policy": "geolocation=(self)"})
+
+
 ROUTES: dict[str, Callable] = {
     "/json": json_route,
     "/html": html_route,
@@ -228,6 +236,7 @@ ROUTES: dict[str, Callable] = {
     "/large": large_route,
     "/sets-referrer-policy": referrer_policy_route,
     "/sets-nosniff": nosniff_route,
+    "/sets-permissions-policy": permissions_policy_route,
 }
 
 #: The entries of MIDDLEWARE_STACK the fresh app holds: this one, and the two whose responses it must see.
@@ -361,6 +370,17 @@ async def test_a_referrer_policy_the_route_set_is_kept() -> None:
     assert (reply.raised, reply.status, reply.body) == (None, 200, b"kept"), f"barrier: not the route's answer: {reply.status} {reply.body!r}, raised {reply.raised!r}"
     assert_both_headers(reply, "GET /sets-referrer-policy", referrer_policy="no-referrer")
     print_success("✓ no-referrer kept, alone; nosniff added")
+
+
+@pytest.mark.asyncio
+async def test_a_permissions_policy_the_route_set_is_kept() -> None:
+    print_section("F15: the route sends Permissions-Policy: geolocation=(self)")
+
+    reply = await call(stack_app(), "/sets-permissions-policy")
+
+    assert (reply.raised, reply.status, reply.body) == (None, 200, b"own"), f"barrier: not the route's answer: {reply.status} {reply.body!r}, raised {reply.raised!r}"
+    assert_both_headers(reply, "GET /sets-permissions-policy", permissions_policy="geolocation=(self)")
+    print_success("✓ the route's Permissions-Policy kept, alone; the other headers added")
 
 
 @pytest.mark.asyncio

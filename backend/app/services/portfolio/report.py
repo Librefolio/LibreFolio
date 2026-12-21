@@ -11,20 +11,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import (
     Asset,
+    AssetType,
     BrokerUserAccess,
     PriceHistory,
     Transaction,
 )
 from backend.app.schemas.common import DateSpan
+from backend.app.schemas.portfolio.coupon_calendar import PortfolioCouponCalendar
 from backend.app.schemas.portfolio.history import AcquisitionFundingSeries, BrokerPnlHistory, CostHistorySeries, DepositHistorySeries, IncomeHistorySeries, MwrrLinePoint, PnlCandleSeries, PortfolioHistoryPoint
 from backend.app.schemas.portfolio.report import AllocationHistoryDimensions, PortfolioReportMetadata, PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, PortfolioSummary, PositionsContribution
+from backend.app.services.accounts.settings_service import get_effective_base_currency
+from backend.app.services.assets.coupons import COUPON_KEYS
 from backend.app.services.assets.profile.store import rows_fingerprint
+from backend.app.services.financial_math.native_cash import broker_shares
 from backend.app.services.financial_math.portfolio.engine import CLASSIFICATION_VOICES
 from backend.app.services.financial_math.yield_on_cost import (
     compute_yield_on_cost_dependency_identity,
 )
 from backend.app.services.portfolio import engine_facts
+from backend.app.services.portfolio.coupon_calendar import build_coupon_calendar, linked_event_days
 from backend.app.utils.datetime_utils import latest_range_end
 from backend.app.utils.runtime.cache import get_ttl_cache
 
@@ -58,7 +64,7 @@ class PortfolioReportMixin:
         from backend.app.services.financial_math.portfolio.engine import compute_portfolio_fx_cache_identity, compute_tx_fingerprint  # noqa: PLC0415
 
         today = date_type.today()
-        base_currency = query.target_currency or await self._get_base_currency(user_id)
+        base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
         date_from = query.date_range.resolved_start() if query.date_range else None
         date_to = query.date_range.resolved_end() if query.date_range else None
         # R13-SEC7-1: the report — history, summary, metadata, cache key — ends by latest_range_end(), and a start after
@@ -72,6 +78,8 @@ class PortfolioReportMixin:
         # ── 0. Layer 2 cache check ──
         # Build a fingerprint from transactions + prices to detect data changes
         l2_key = None
+        all_txs_for_fp: list[Transaction] = []
+        coupon_event_days: dict[int, date_type] = {}
         broker_ids_for_scope = query.broker_ids
         scope_stmt = select(BrokerUserAccess).where(BrokerUserAccess.user_id == user_id)
         if broker_ids_for_scope:
@@ -120,6 +128,23 @@ class PortfolioReportMixin:
                 asset_fp_rows = (await self.db.execute(asset_fp_stmt)).all()
                 asset_fp = hashlib.sha256(repr([tuple(row) for row in asset_fp_rows]).encode("utf-8")).hexdigest()
             classification_fp = await rows_fingerprint(self.db, asset_ids_for_fp, CLASSIFICATION_VOICES)
+            coupon_fp = None
+            if query.include_coupon_calendar:
+                # The calendar also reads what the other sections do not (PF-C5, test 12): today (at midnight an expected
+                # coupon becomes not recorded), the coupon voices of the bonds' profile, the day of each linked asset
+                # event (an event moved or a link removed changes the matching), the bonds' quote base (PF-D54), and the
+                # rates up to today (an income after «a» is converted at its own day)
+                coupon_event_days = await linked_event_days(self.db, all_txs_for_fp)
+                bond_rows = (await self.db.execute(select(Asset.id, Asset.quote_base_quantity).where(Asset.id.in_(asset_ids_for_fp)).where(Asset.asset_type == AssetType.BOND).order_by(Asset.id))).all() if asset_ids_for_fp else []
+                bond_ids = [row[0] for row in bond_rows]
+                coupon_fx_fp = await compute_portfolio_fx_cache_identity(self.db, set(scope_broker_ids), base_currency, today) if today > effective_date_to else None
+                coupon_fp = (
+                    str(today),
+                    await rows_fingerprint(self.db, bond_ids, COUPON_KEYS),
+                    tuple(sorted(coupon_event_days.items())),
+                    tuple(tuple(row) for row in bond_rows),
+                    coupon_fx_fp,
+                )
 
             l2_key = (
                 user_id,
@@ -143,6 +168,8 @@ class PortfolioReportMixin:
                 query.include_acquisition_funding,
                 query.apply_ownership_share,
                 query.group_by,
+                query.include_coupon_calendar,
+                coupon_fp,
                 # Before the other fingerprints: a test reads fx_fp and yield_on_cost_fp from the end of the key
                 classification_fp,
                 tx_fp,
@@ -308,6 +335,21 @@ class PortfolioReportMixin:
                 _precomputed_engine_result=engine_result,
             )
 
+        # ── 4i. The bonds' coupon calendar (PF-C5): from the scope's transactions, never a second engine run ──
+        coupon_calendar: PortfolioCouponCalendar | None = None
+        if query.include_coupon_calendar:
+            included.append("coupon_calendar")
+            coupon_calendar = await build_coupon_calendar(
+                self.db,
+                scope_transactions=all_txs_for_fp,
+                shares=broker_shares(scope_accesses, apply_ownership_share=query.apply_ownership_share),
+                event_days=coupon_event_days,
+                date_from=date_from,
+                date_to=effective_date_to,
+                today=today,
+                report_currency=base_currency,
+            )
+
         # ── 5. Data quality from engine (already computed if summary was built) ──
         if summary:
             data_quality = summary.data_quality
@@ -363,6 +405,7 @@ class PortfolioReportMixin:
             cost_history=cost_history,
             deposit_history=deposit_history,
             acquisition_funding=acquisition_funding,
+            coupon_calendar=coupon_calendar,
         )
 
         # Store in Layer 2 cache

@@ -20,7 +20,7 @@
     "format": "prettier --write 'src/**/*.{ts,svelte,js,css,html,json}' 'e2e/**/*.ts'",
     "format:check": "prettier --check 'src/**/*.{ts,svelte,js,css,html,json}' 'e2e/**/*.ts'",
     "lint:dead": "knip --no-progress",
-    "generate-api": "node scripts/sanitize-openapi-descriptions.mjs && npx openapi-zod-client src/lib/api/openapi.json -o src/lib/api/generated.ts --export-types --with-docs --with-description && node scripts/fix-openapi-discriminators.mjs && node scripts/tools-fix-main-discriminators.mjs && npm run generate-tools",
+    "generate-api": "node scripts/sanitize-openapi-descriptions.mjs && npx openapi-zod-client src/lib/api/openapi.json -o src/lib/api/generated.ts --export-types --with-docs && node scripts/strip-client-descriptions.mjs && node scripts/fix-openapi-discriminators.mjs && node scripts/tools-fix-main-discriminators.mjs && npm run generate-tools && node scripts/price-query-schema.mjs --write",
     "generate-tools": "node scripts/generate-tools-client.mjs",
     "i18n:audit": "python scripts/i18n-audit.py",
     "i18n:audit:xlsx": "python scripts/i18n-audit.py --format xlsx",
@@ -37,15 +37,16 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.61.0",
-    "@sveltejs/adapter-static": "^3.0.10",
-    "@sveltejs/kit": "^2.48.5",
+    "@sveltejs/adapter-static": "^3.0.11",
+    "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^6.2.1",
     "@tailwindcss/postcss": "^4.1.17",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/svelte": "^5.4.2",
-    "@vitest/coverage-istanbul": "^4.1.11",
+    "@vitest/coverage-istanbul": "^4.1.12",
     "autoprefixer": "^10.4.22",
     "dotenv": "^17.2.3",
+    "intl-messageformat": "^10.7.18",
     "istanbul-lib-coverage": "^3.2.2",
     "istanbul-lib-report": "^3.0.1",
     "istanbul-lib-source-maps": "^5.0.6",
@@ -53,16 +54,16 @@
     "jsdom": "^30.0.1",
     "knip": "^6.31.0",
     "openapi-zod-client": "^1.18.0",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.23",
     "prettier": "^3.8.3",
     "prettier-plugin-svelte": "^3.5.1",
-    "svelte": "^5.43.8",
+    "svelte": "^5.61.1",
     "svelte-check": "^4.3.4",
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
-    "vite": "^7.3.5",
+    "vite": "^7.3.7",
     "vite-plugin-istanbul": "^9.0.1",
-    "vitest": "^4.1.0"
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@embedpdf/engines": "^2.14.3",
@@ -82,15 +83,23 @@
     "@zxcvbn-ts/language-en": "^3.0.2",
     "cheetah-grid": "^1.16.6",
     "cropperjs": "^2.1.0",
-    "dompurify": "^3.4.8",
-    "echarts": "^6.0.0",
+    "dompurify": "^3.5.0",
+    "echarts": "^6.1.0",
     "graphology": "^0.26.0",
     "graphology-types": "^0.24.8",
-    "katex": "^0.16.38",
+    "katex": "^0.18.2",
+    "lucide-static": "^0.559.0",
     "lucide-svelte": "^0.559.0",
     "marked": "^18.0.4",
     "svelte-i18n": "^4.0.1",
     "yaml": "^2.9.0",
     "zod": "3.24.1"
+  },
+  "overrides": {
+    "axios": "~1.20.0",
+    "cookie": "^0.7.0",
+    "svelte-i18n": {
+      "esbuild": "^0.25.0"
+    }
   }
 }

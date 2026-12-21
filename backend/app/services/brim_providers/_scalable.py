@@ -46,7 +46,7 @@ from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtra
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
-from backend.app.services.brim_providers._brim_io import RowSkips, read_rows, to_date, to_decimal_it
+from backend.app.services.brim_providers._brim_io import RowSkips, label_index, read_rows, to_date, to_decimal_it
 
 logger = structlog.get_logger(__name__)
 
@@ -145,13 +145,6 @@ class ScalableFile:
     rows: List[Tuple[int, List[str]]] = field(default_factory=list)
 
 
-def _index(header: List[str]) -> Dict[str, int]:
-    index: Dict[str, int] = {}
-    for position, name in enumerate(header):
-        index.setdefault(name.strip().lower(), position)
-    return index
-
-
 def _account(index: Dict[str, int], rows: List[Tuple[int, List[str]]]) -> str:
     if not rows:
         return "empty"
@@ -176,7 +169,7 @@ def read_file(provider: BRIMProvider, file_path: Path) -> Optional[ScalableFile]
         return None
     raw = read_rows(file_path, delimiter=delimiter)
     header = [str(cell).strip() for cell in raw[0]] if raw else [cell.strip() for cell in first]
-    index = _index(header)
+    index = label_index(header, fold_case=True)
     rows = [(line, [str(cell) for cell in cells]) for line, cells in enumerate(raw[1:], start=2) if any(str(cell).strip() for cell in cells)]
     if "lf_account" not in index:
         return ScalableFile(kind="prime", account=BROKER, header=header, index=index, rows=rows)

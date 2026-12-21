@@ -5,7 +5,6 @@ Tests the canonical asset-source core contracts:
 - _run_provider_in_thread(): thread isolation, timeout, exception propagation
 - _asset_history_cache: smart range with per-date granularity
 - _asset_current_cache: simple TTL cache for current values
-- _asset_metadata_cache: simple TTL cache for metadata
 - _search_query_cache: Layer 2 exact query cache
 - _search_result_cache: Layer 1 individual-result cache
 - probe_provider_config bypasses cache
@@ -59,7 +58,7 @@ from backend.app.services.assets import provider_management as provider_manageme
 from backend.app.services.assets import refresh as refresh_operations
 from backend.app.services.assets import search as search_operations
 from backend.app.services.assets.base import AssetSourceError, AssetSourceProvider
-from backend.app.services.assets.core import _asset_current_cache, _asset_history_cache, _asset_metadata_cache, _run_provider_in_thread, _search_query_cache, _search_result_cache
+from backend.app.services.assets.core import _asset_current_cache, _asset_history_cache, _run_provider_in_thread, _search_query_cache, _search_result_cache
 from backend.app.services.assets.crud import AssetCRUDService
 from backend.app.services.assets.manager import AssetSourceManager
 from backend.app.services.assets.registry import AssetProviderRegistry
@@ -77,7 +76,6 @@ def _clear_caches():
     caches = (
         _asset_history_cache,
         _asset_current_cache,
-        _asset_metadata_cache,
         _search_query_cache,
         _search_result_cache,
     )
@@ -468,38 +466,6 @@ class TestCurrentCache:
 
 
 # ============================================================================
-# Metadata Cache
-# ============================================================================
-
-
-class TestMetadataCache:
-    """Tests for _asset_metadata_cache."""
-
-    def test_hit(self):
-        """Set cache → get returns metadata."""
-        print_section("Metadata cache: hit")
-        cache_key = ("test_prov", "AAPL", "TICKER")
-        mock_meta = {"display_name": "Apple Inc.", "asset_type": "STOCK", "currency": "USD"}
-        _asset_metadata_cache.set(cache_key, mock_meta)
-
-        cached, ok = _asset_metadata_cache.get(cache_key)
-        assert ok is True
-        assert cached["display_name"] == "Apple Inc."
-        print_success("Metadata cache hit OK")
-
-    def test_none_value_cached(self):
-        """None can be cached (provider returned no metadata)."""
-        print_section("Metadata cache: None value")
-        cache_key = ("test_prov", "NODATA", "TICKER")
-        _asset_metadata_cache.set(cache_key, None)
-
-        cached, ok = _asset_metadata_cache.get(cache_key)
-        assert ok is True
-        assert cached is None
-        print_success("None value cached correctly")
-
-
-# ============================================================================
 # Search Query Cache (Layer 2)
 # ============================================================================
 
@@ -637,7 +603,7 @@ class TestProbeBypassesCache:
         )
 
         # Each seed has the key the cached path would compute for this config (refresh's for history and current,
-        # metadata's, search's for the query "cache-probe"), so a probe that consulted or filled a cache would meet its
+        # search's for the query "cache-probe"), so a probe that consulted or filled a cache would meet its
         # sentinel. Since CP10 the provider's settings part closes those keys (core.settings_cache_part): "" for this
         # double, which declares no settings, yet still an element of the key. Nothing reads the search-result cache
         # by key, so its seed keeps its shape.
@@ -652,11 +618,6 @@ class TestProbeBypassesCache:
                 _asset_current_cache,
                 ("cache-probe", "CACHE-PROBE", ProviderInputType.TICKER.value, "none", settings_part),
                 {"sentinel": "current"},
-            ),
-            (
-                _asset_metadata_cache,
-                ("cache-probe", "CACHE-PROBE", ProviderInputType.TICKER.value, settings_part),
-                {"sentinel": "metadata"},
             ),
             (
                 _search_query_cache,

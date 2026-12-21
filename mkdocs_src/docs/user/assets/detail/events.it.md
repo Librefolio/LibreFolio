@@ -20,7 +20,7 @@ I codici tra parentesi sono quelli previsti da un'[importazione CSV](data-editor
 
 ## 📈 Eventi sul grafico
 
-In modalità **Prices**, gli eventi appaiono come marcatori sul [grafico dei prezzi](chart.md), ciascun tipo con la propria forma: un triangolo per un dividendo, un rombo per l'interesse, un quadrato per una rettifica prezzo, un quadrato arrotondato per la scadenza, una freccia per uno split. Passa il puntatore su un marcatore per vederne data, tipo, importo e note.
+In modalità **Prices**, gli eventi appaiono come marcatori sul [grafico dei prezzi](chart.md), ciascun tipo con la propria forma: un triangolo per un dividendo, un rombo per l'interesse, un quadrato per una rettifica prezzo, un quadrato arrotondato per la scadenza, una freccia per uno split. Passa il puntatore su un marcatore per vederne data, tipo, importo e note. L'importo dice per quante unità è quotato il prezzo e, se più eventi cadono nello stesso giorno, un solo suggerimento li elenca tutti.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Grafico dell'asset con un marcatore di evento sotto il puntatore">
@@ -41,6 +41,8 @@ Una sincronizzazione aggiorna gli eventi del provider e non tocca mai i tuoi. Un
 ### ✨ Nuovo evento da una transazione {: #new-event }
 
 **+ New event**, nel campo **Linked Event** di un dividendo, di un interesse o di una rettifica, crea un evento per l'asset della transazione e lo collega alla transazione. Non sovrascrive mai un evento: se l'asset ha già un evento di quel tipo in quella data, inserito a mano o da un provider di dati, non viene salvato nulla e la finestra mostra quello che c'è sotto *This event already exists*. Per ogni evento: il suo tipo, la data, l'importo e le note, da dove proviene e quante transazioni sono collegate ad esso. Poi scegli:
+
+La finestra propone solo gli eventi che quel tipo di transazione può collegare: un dividendo accetta un dividendo, un interesse accetta un interesse o una scadenza, una rettifica accetta un frazionamento o una rettifica prezzo.
 
 - **Use this** — collega quell'evento alla transazione e non cambia nient'altro.
 - **Edit this** — solo per un evento inserito a mano: la finestra diventa *Edit event for …*, compilata con i valori di quell'evento. Modifica ciò che ti serve e clicca **Save**: quello stesso evento viene aggiornato, anche per le transazioni già collegate ad esso, e questa transazione viene collegata ad esso.

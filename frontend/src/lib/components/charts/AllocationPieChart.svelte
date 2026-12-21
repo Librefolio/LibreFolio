@@ -33,15 +33,14 @@
   - Asset Detail Page (metadata section, sector distribution)
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
+    import type {EChartsOption, PieSeriesOption} from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import type {ECharts} from '$lib/components/charts/echarts';
     import {CHART_ANIMATION_CONFIG} from '$lib/components/charts/echartsAnimationConfig';
-    import {scheduleFirstRenderStabilityFix, tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
+    import {tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
     import {_ as t} from '$lib/i18n';
     import {ASSET_TYPES, LIQUIDITY_KEY, assetTypeBadgeHtml, assetTypeFamily, sectorI18nKey, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {buildAllocationHierarchy} from '$lib/components/charts/allocationHierarchy';
@@ -53,7 +52,6 @@
     import {CATEGORY_SEQUENCE, categoryColor, sequenceColor} from '$lib/theme/chartCategories';
     import {familyShade, shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {ensureSectorsLoaded, getSectorEmoji, sectorEmojiVersion} from '$lib/stores/reference/sectorStore';
     import {assetSliceIconUrl, createIconProbe} from './assetPieIcons';
     import {createDoublePress} from './doublePress';
@@ -76,6 +74,15 @@
         assetType?: string | null;
     }
 
+    /** A family of asset types with the figures the backend sums for it. */
+    export interface AllocationFamily {
+        /** The family as the backend keys it (`ETF`, `CROWDFUND`, `Liquidity`). */
+        name: string;
+        /** Its share in percent; `null` when the slices have none. */
+        value: number | null;
+        amount: number | null;
+    }
+
     interface Props {
         /** Allocation data array from backend AllocationItem[] */
         data: AllocationEntry[];
@@ -93,6 +100,11 @@
         legendPosition?: 'auto' | 'bottom';
         /** Currency code for absolute amount formatting */
         currency?: string;
+        /**
+         * 'type' mode: the families' figures (`allocation_by_type_family`), read by the inner ring and by a member's family
+         * line. A family the list does not name shows «—»; the pie never sums the members.
+         */
+        families?: AllocationFamily[];
         /** A slice the caller points at, by what it is: the entry's `name` as sent and, in 'asset' mode, its id. */
         pointed?: SliceIdentity | null;
         /**
@@ -116,22 +128,39 @@
         filler?: boolean;
     }
 
-    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick}: Props = $props();
+    let {data = [], height = '280px', mode = 'sector', legendPosition = 'auto', currency = 'EUR', colorRanks, pointed = null, onSliceDoubleClick, families}: Props = $props();
 
     // =========================================================================
     // State
     // =========================================================================
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | null = null;
-    const resizeWatcher = createResizeWatcher(() => {
-        // Bugfix: chartInstance.resize() is required to make ECharts actually re-measure
+    const host = createEChartHost({
+        name: 'allocation-pie',
+        setup: (chart) => {
+            chart.on('click', (params) => {
+                const arc = params.data as DrawnSlice | undefined;
+                // A filler is the empty space beside a family the outer ring does not split: not a slice.
+                if (arc?.rawName && !arc.filler && doublePress(`${params.seriesIndex}:${arc.rawName}:${arc.assetId ?? ''}`)) onSliceDoubleClick?.(entryOf(arc));
+            });
+        },
+        onResize: (chart) => resizeChart(chart),
+        onThemeChange: () => renderChart(),
+        // A colour changed without a theme switch (a Designer Lab edit, contract C4): rebuild the whole option, never
+        // the data-only fast path below.
+        onColorsChange: () => {
+            chartFullyInitialized = false;
+            renderChart();
+        },
+    });
+    function resizeChart(chart: ECharts) {
+        // Bugfix: chart.resize() is required to make ECharts actually re-measure
         // the container and resize the underlying <canvas> pixel dimensions — setOption()
         // alone re-applies percentage-based geometry (pieCenter/pieRadius) against the
         // STALE canvas size from the last init()/resize(), so the chart appeared "frozen"
         // at the old size/position on window/panel resize (every sibling chart component
         // — GeographyMap, SemiDonutChart, LineChart, etc. — already calls resize() here).
-        chartInstance?.resize();
+        chart.resize();
         // Container size ALSO affects layout (pieCenter/pieRadius/legend orientation) which
         // the fast-path below skips — force a full rebuild so resizing actually
         // repositions the chart. Skip the enter/update animation for this specific
@@ -141,7 +170,7 @@
         // smoothly as before.
         chartFullyInitialized = false;
         renderChart({skipAnimation: true});
-    });
+    }
     let lastDark: boolean | null = null;
     /** The interface locale of the last full build: its legend names and formatters belong to it. */
     let lastLocale: string | null = null;
@@ -162,7 +191,6 @@
     let lastMode: Props['mode'] | null = null;
     /** The colour ranks the last full build painted the asset pie with: new ranks rebuild in full. */
     let lastRanksKey = '';
-    let needsInitialLayoutStabilityPass = false;
     /** The sector store's version the last full build wrote its emoji from: a new list rebuilds the names. */
     let lastEmojiVersion = -1;
     /** The own icons known to load ('asset' mode); each answer redraws the pie, which writes the icons in its labels. */
@@ -173,21 +201,7 @@
     // Lifecycle
     // =========================================================================
 
-    onMount(() => {
-        const observer = onThemeClassChange(() => renderChart());
-        // A colour changed without a theme switch (a Designer Lab edit, contract C4): rebuild the whole option, never
-        // the data-only fast path below.
-        const colors = onChartColorsChange(() => {
-            chartFullyInitialized = false;
-            renderChart();
-        });
-        return () => {
-            observer.disconnect();
-            colors.disconnect();
-            iconProbe.dispose();
-            cleanup();
-        };
-    });
+    onMount(() => () => iconProbe.dispose());
 
     // The sector emoji come from the sector store (the backend's one map), in every view.
     $effect(() => {
@@ -201,6 +215,7 @@
         // re-fired when the parent rebuilt the slices. Same defect that made
         // SemiDonutChart render blank — see its $effect for the reference fix.
         void data.map((slice) => ({...slice}));
+        void families?.map((family) => ({...family}));
         // Labels and amounts are written in the interface locale: a language switch redraws them (M-18).
         void uiLocale();
         // The sector names carry their emoji, which arrive with the sector store: a new list redraws them.
@@ -214,10 +229,7 @@
         }
 
         if (chartContainer) {
-            tick().then(() => {
-                setupResizeObserver();
-                renderChart();
-            });
+            tick().then(() => renderChart());
         }
     });
 
@@ -248,6 +260,7 @@
     /** Draws the slice the caller points at as under the mouse, tooltip included, and puts the one before it back. */
     function applyPointed() {
         const wanted = pointed;
+        const chartInstance = host.chart;
         if (!chartInstance) return;
         const arc = wanted ? arcOf(wanted) : null;
         if (shownPoint && (shownPoint.seriesIndex !== arc?.seriesIndex || shownPoint.dataIndex !== arc.dataIndex)) {
@@ -259,6 +272,9 @@
             chartInstance.dispatchAction({type: 'showTip', ...arc});
         }
         shownPoint = arc;
+        // A canvas has nothing to read: the element says which slice stands out.
+        if (arc && wanted) chartContainer?.setAttribute('data-pointed', String(wanted.id ?? wanted.name));
+        else chartContainer?.removeAttribute('data-pointed');
     }
 
     /** The entry an arc stands for. */
@@ -270,40 +286,20 @@
         return {name: arc.rawName, id: arc.assetId ?? null};
     }
 
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
-    function cleanup() {
-        resizeWatcher.disconnect();
-        chartInstance?.dispose();
-        chartInstance = null;
-    }
-
     // =========================================================================
     // Chart Rendering
     // =========================================================================
 
     function renderChart(opts: {skipAnimation?: boolean} = {}) {
-        if (!chartContainer) return;
+        const element = chartContainer;
+        if (!element) return;
+        // ECharts draws to a canvas, so a colour has no DOM an E2E could read: the host keeps the instance on the
+        // element as `__lfChart` (`attachChartReady`), the hook a test reads the option through.
+        host.draw(element, (chart) => drawPie(chart, element, opts));
+    }
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'allocation-pie');
-            // ECharts draws to a canvas, so a colour has no DOM an E2E could read.
-            // Exposing the instance is the only way a test can assert that the
-            // hierarchy actually reached the option — same hook, same name, as
-            // PriceChartFull.svelte.
-            (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
-            needsInitialLayoutStabilityPass = true;
-            chartInstance.on('click', (params) => {
-                const arc = params.data as DrawnSlice | undefined;
-                // A filler is the empty space beside a family the outer ring does not split: not a slice.
-                if (arc?.rawName && !arc.filler && doublePress(`${params.seriesIndex}:${arc.rawName}:${arc.assetId ?? ''}`)) onSliceDoubleClick?.(entryOf(arc));
-            });
-        }
-
-        const isDark = isDarkTheme();
+    function drawPie(chartInstance: ECharts, chartContainer: HTMLDivElement, opts: {skipAnimation?: boolean}) {
+        const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, chartContainer);
         const tr = $t;
         // GR4: a subtype is a shade of its family's colour, toward white in the light theme and toward the card the
@@ -323,7 +319,7 @@
                 displayName = entry.name;
             } else if (mode === 'sector') {
                 const i18nKey = `sectors.${sectorI18nKey(entry.name)}`;
-                const translated = tr(i18nKey) !== i18nKey ? tr(i18nKey) : entry.name.replace(/_/g, ' ');
+                const translated = translateOr(tr, i18nKey, entry.name.replace(/_/g, ' '));
                 const emoji = getSectorEmoji(entry.name);
                 displayName = emoji ? `${emoji} ${translated}` : translated;
             } else {
@@ -331,8 +327,7 @@
                 // singular "asset.types.X" key does not exist, so this translation was
                 // silently failing and falling back to the raw untranslated type string.
                 const typeKey = `assets.types.${entry.name.toUpperCase()}`;
-                const translated = tr(typeKey);
-                displayName = translated !== typeKey ? translated : entry.name;
+                displayName = translateOr(tr, typeKey, entry.name);
             }
             return {name: displayName, value: entry.value, amount: entry.amount, rawName: entry.name, assetId: entry.id ?? null, iconUrl: entry.iconUrl ?? null, assetType: entry.assetType ?? null};
         });
@@ -379,19 +374,25 @@
 
         const typeLabel = (key: string) => {
             const i18nKey = `assets.types.${key.toUpperCase()}`;
-            const translated = tr(i18nKey);
-            return translated !== i18nKey ? translated : key;
+            return translateOr(tr, i18nKey, key);
         };
         // Percentages arrive with two decimals; a family's sum must not surface as
         // 3.5299999%, and a member and its family are always shown at the same precision.
         const roundedPercent = (value: number) => Math.round(value * 100) / 100;
+        // The families are keyed without case, as the rings file them: the backend writes `Liquidity`, the arc `LIQUIDITY`.
+        const familyByKey = new Map((families ?? []).map((family) => [family.name.toUpperCase(), family]));
+        const familyFigures = (primary: string) => {
+            const family = familyByKey.get(primary.toUpperCase());
+            return {share: family?.value ?? null, amount: family?.amount ?? null};
+        };
         const ringData = rings
             ? buildAllocationRingData(layout!, {
+                  familyFigures,
                   familyLabel: typeLabel,
                   memberLabel: (item) => item.name,
                   // $t, not the tr alias: the i18n audit only sees $t( and t( call sites.
                   genericCaption: (family) => $t('dashboard.allocationGeneric', {values: {type: family}}),
-                  amountOf: (item) => item.amount ?? 0,
+                  amountOf: (item) => item.amount,
                   round: roundedPercent,
               })
             : null;
@@ -599,7 +600,8 @@
             // The data item carries its own amount. With two rings a family and its pure
             // member share a display name ("Bonds") but not an amount, so a lookup by
             // name would give the family's arc the member's figure or vice versa.
-            const absAmount = typeof params.data?.amount === 'number' ? params.data.amount : amountByName[params.name];
+            // A family arc with no figure says `null`: never the amount of the member that shares its name.
+            const absAmount = params.data?.amount !== undefined ? params.data.amount : amountByName[params.name];
             const amountLine = absAmount != null && absAmount > 0 ? `<br/><span style="font-size:11px;opacity:0.8">${escapeHtml(formatCurrencyAmountPlain(absAmount, currency, {showSign: false}))}</span>` : '';
             if (mode === 'type') {
                 // Bugfix: same as above — use the raw backend type from the data item
@@ -630,14 +632,17 @@
                 let parentLine = '';
                 if (showParent && primaryKey) {
                     const parentI18nKey = `assets.types.${primaryKey}`;
-                    const parentTranslated = tr(parentI18nKey);
-                    const parentLabel = parentTranslated !== parentI18nKey ? parentTranslated : primaryKey;
+                    const parentLabel = translateOr(tr, parentI18nKey, primaryKey);
                     // Same precision as the member's own figure: two decimals beside one read
                     // as two different quantities (review of R12, 24/09/2026).
-                    const parentTotal = roundedPercent(params.data?.primaryTotal ?? 0);
-                    parentLine = `<br/><span style="font-size:11px;opacity:0.7">↳ ${escapeHtml(parentLabel)} ${formatPercent(parentTotal, {digits: 2, signed: false, trim: true})}</span>`;
+                    const parentTotal: number | null = params.data?.primaryTotal ?? null;
+                    const parentShare = parentTotal === null ? '—' : formatPercent(roundedPercent(parentTotal), {digits: 2, signed: false, trim: true});
+                    parentLine = `<br/><span style="font-size:11px;opacity:0.7">↳ ${escapeHtml(parentLabel)} ${parentShare}</span>`;
                 }
-                const nameLine = `${escapeHtml(String(translated))}: ${formatPercent(Number(params.value), {digits: 2, signed: false, trim: true})}${amountLine}${parentLine}`;
+                // A ring's arc says its own share; `value` is its angle, which on a family arc is the members' sum.
+                const ownShare: number | null = params.data?.share !== undefined ? params.data.share : Number(params.value);
+                const ownPercent = ownShare === null ? '—' : formatPercent(ownShare, {digits: 2, signed: false, trim: true});
+                const nameLine = `${escapeHtml(String(translated))}: ${ownPercent}${amountLine}${parentLine}`;
                 return hasBadge ? `${badgeLine}${nameLine}` : `${iconHtml}${nameLine}`;
             }
             if (mode === 'asset') {
@@ -658,7 +663,7 @@
             return `${escapeHtml(String(params.name ?? ''))}: ${formatPercent(Number(params.value), {digits: 2, signed: false, trim: true})}${amountLine}`;
         };
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             ...CHART_ANIMATION_CONFIG,
             ...(opts.skipAnimation ? {animation: false} : {}),
             tooltip: {
@@ -711,7 +716,7 @@
         // No angular padding on either ring: `padAngle` removes one pad per arc, and the
         // rings do not have the same number of arcs — padded, they would drift apart. The
         // white border separates the slices instead, identically on both rings.
-        function ringSeries(): echarts.PieSeriesOption[] {
+        function ringSeries(): PieSeriesOption[] {
             const [start, end] = pieRadius.map((value) => Number.parseFloat(value));
             const span = end - start;
             const innerEnd = `${start + span * 0.67}%`;
@@ -748,10 +753,6 @@
         lastLocale = locale;
         lastEmojiVersion = emojiVersion;
         applyPointed();
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
     }
 </script>
 

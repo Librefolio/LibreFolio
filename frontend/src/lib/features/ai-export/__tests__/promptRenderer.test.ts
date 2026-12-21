@@ -2,20 +2,14 @@ import {describe, expect, it} from 'vitest';
 
 import {handleProbeMessage, probeTranslation} from '../../../../../scripts/ai-export-render-prompt-probe';
 import {AI_EXPORT_ANALYSIS_IDS, AI_EXPORT_DATASET_IDS, type AiExportCompatibleSelection} from '../catalog/shared';
-import {AiExportPromptRenderError, renderAiExportPrompt, renderAiExportPromptDiagnostics, type AiExportPromptDiagnostics, type AiExportResponseLanguageDisplayName} from '../templates/promptRenderer';
+import {AiExportPromptRenderError, calculateAiExportPromptStats, renderAiExportPrompt, renderAiExportPromptDiagnostics, type AiExportPromptDiagnostics, type AiExportResponseLanguageDisplayName} from '../templates/promptRenderer';
 import * as sharedInstructions from '../templates/sharedInstructions';
-import {AI_EXPORT_DOMAIN_NOTES, AI_EXPORT_LEGAL_NOTICE, AI_EXPORT_LEGAL_NOTICE_TITLE, findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
+import {AI_EXPORT_DOMAIN_NOTES, AI_EXPORT_LEGAL_NOTICE, AI_EXPORT_LEGAL_NOTICE_TITLE} from '../templates/sharedInstructions';
 import appCatalogue from '../../../i18n/app/en.json';
 import {serializeYaml} from '../serialization/yaml';
 import {backendCatalogFixture, compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
 const markKey = (key: string): string => `⟦${key}⟧`;
-/**
- * The analyses still in today's shape (objective, verification instructions, contract in sections, Answer Focus). Those in
- * the new shape (plan 78, L1) close differently — legal notice, user question, language — and are pinned in
- * `promptRenderer.newShape.test.ts`.
- */
-const SECTIONS_SHAPE_ANALYSIS_IDS = AI_EXPORT_ANALYSIS_IDS.filter((id) => findAiExportAnalysisInstruction(id).shape === 'sections');
 /** The four interface languages, each with the response language the UI derives from it (`aiExportResponseLanguageFromLocale`). */
 const LOCALES = [
     ['en', 'English'],
@@ -25,49 +19,21 @@ const LOCALES = [
 ] as const;
 
 describe('AI Export prompt renderer', () => {
-    it('renders analysis sections in the exact deterministic order', () => {
-        const compatibility = compatibilityFixture();
+    // The section order of an analysis prompt, with and without a question, is pinned in `promptRenderer.newShape.test.ts`
+    it('puts the user question under the shared trusted sentence and names the response language', () => {
         const selection = selectionFixture('analysis', 'asset.market_analysis');
         const diagnostics = renderAiExportPromptDiagnostics({
             selection,
-            compatibility,
+            compatibility: compatibilityFixture(),
             snapshot: snapshotFixture(selection),
             responseLanguage: 'Italian',
             userNotes: 'Focus on recovery duration.',
             translate: probeTranslation('it'),
         });
-        const withoutNotes = renderAiExportPromptDiagnostics({
-            selection,
-            compatibility,
-            snapshot: snapshotFixture(selection),
-            responseLanguage: 'Italian',
-            translate: probeTranslation('it'),
-        });
 
-        // Red until E-24: answer_focus, the trusted instruction to answer rather than restate the data, comes right after the
-        // optional user question and right before the legal notice; the legal notice comes right before response_language,
-        // which stays last: the app's trusted instruction. 78 L2: the user's text is the User Question, in the old shape
-        // too, and keeps its place before that trusted closing.
-        expect(diagnostics.sections.map((section) => section.id)).toEqual([
-            'analysis_objective',
-            'shared_verification_instructions',
-            'response_contract',
-            'snapshot_metadata',
-            'snapshot_data',
-            'additional_librefolio_data',
-            'domain_notes',
-            'user_question',
-            'answer_focus',
-            'legal_notice',
-            'response_language',
-        ]);
-        // Red until E-24: user_question only when non-empty; without it answer_focus follows domain_notes.
-        expect(withoutNotes.sections.map((section) => section.id)).toEqual(['analysis_objective', 'shared_verification_instructions', 'response_contract', 'snapshot_metadata', 'snapshot_data', 'additional_librefolio_data', 'domain_notes', 'answer_focus', 'legal_notice', 'response_language']);
-        expect(diagnostics.rendered.mode).toBe('full_prompt');
         const question = diagnostics.sections.find((section) => section.id === 'user_question')?.content ?? '';
         expect(question).toContain('Focus on recovery duration.');
-        expect(question.startsWith(`## User Question\n\n${sharedInstructions.AI_EXPORT_USER_QUESTION_INTRO}\n\n`), 'the old shape takes the sentence too (78 L2)').toBe(true);
-        expect(diagnostics.rendered.prompt).not.toContain('## User Notes');
+        expect(question.startsWith(`## User Question\n\n${sharedInstructions.AI_EXPORT_USER_QUESTION_INTRO}\n\n`), 'the shared sentence, under its heading').toBe(true);
         expect(diagnostics.sections.find((section) => section.id === 'response_language')?.content).toContain('Italian');
     });
 
@@ -188,16 +154,10 @@ describe('AI Export prompt renderer', () => {
         }
         // Every analysis and every dataset of the catalogue, across the four domains.
         const analyses = AI_EXPORT_ANALYSIS_IDS.map((id) => selectionFixture('analysis', id));
-        const sectionsShaped = SECTIONS_SHAPE_ANALYSIS_IDS.map((id) => selectionFixture('analysis', id));
         const datasets = AI_EXPORT_DATASET_IDS.map((id) => selectionFixture('dataset', id));
 
         // response_language stays the analysis prompt's last word: the app's trusted instruction after the untrusted user notes.
         expect(analyses.map((selection) => fromEnd(selection, -1))).toEqual(analyses.map((selection) => [selection.id, 'response_language', 'response_language']));
-        // In today's shape legal_notice sits immediately before it, with and without user notes ...
-        expect(sectionsShaped.map((selection) => fromEnd(selection, -2))).toEqual(sectionsShaped.map((selection) => [selection.id, 'legal_notice', 'legal_notice']));
-        // ... and answer_focus immediately before the legal notice (E-24). The new shape closes on legal notice, user question
-        // and language (78 L1, its own test file).
-        expect(sectionsShaped.map((selection) => fromEnd(selection, -3))).toEqual(sectionsShaped.map((selection) => [selection.id, 'answer_focus', 'answer_focus']));
         // Red until E-24: data only, reply_instructions is the last word, the trusted instruction that closes the data ...
         expect(datasets.map((selection) => [selection.id, sectionIds(selection).at(-1)])).toEqual(datasets.map((selection) => [selection.id, 'reply_instructions']));
         // ... and legal_notice sits immediately before it.
@@ -497,44 +457,37 @@ describe('AI Export prompt renderer', () => {
 });
 
 /**
- * E-24 (developer's decision, level L2, 20/10): after the paste, AI assistants restated every exported figure. Both variants
- * now close on a trusted instruction that asks for the answer, not the data.
+ * E-24 (developer's decision, level L2, 20/10): after the paste, AI assistants restated every exported figure. A prompt
+ * now carries a trusted instruction that asks for the answer, not the data.
  *
- * - Request Analysis (`full_prompt`) gains `answer_focus`, under `## Answer Focus`, right after the optional `user_notes`
- *   and right before `legal_notice`; `response_language` stays the last word (A9), the legal notice right before it. Its
- *   body is fixed English, local copy that reads no catalogue key: every interface language renders the same bytes.
- * - Export Data (`data_only`) gains `reply_instructions`, under `## Reply Instructions`, last, right after `legal_notice`.
- *   Its body is fixed English but for one quoted sentence, the acknowledgement the AI replies with when the user asks
- *   nothing: `aiExport.replyInstructions.dataReceived`, read through the caller's `translate` as the legal notice reads
- *   `legal.title`, so the UI and the probe, which translate from the same catalogue, render the same bytes.
+ * - Request Analysis (`full_prompt`) says it in the analysis's own instructions («Your Task», «Rules of Reasoning», «How
+ *   to Answer», «Ground Rules»): pinned in `promptRenderer.newShape.test.ts`.
+ * - Export Data (`data_only`) has `reply_instructions`, under `## Reply Instructions`, last, right after `legal_notice`,
+ *   and none of an analysis's instructions. Its body is fixed English but for one quoted sentence, the acknowledgement the
+ *   AI replies with when the user asks nothing: `aiExport.replyInstructions.dataReceived`, read through the caller's
+ *   `translate` as the legal notice reads `legal.title`, so the UI and the probe, which translate from the same
+ *   catalogue, render the same bytes.
  *
- * No wording is frozen here (skill `ai-export-probe-tuning`): the tests pin the section ids, the two headings, one
- * occurrence, no fence, and where the one localized sentence comes from. The sentences are read from the catalogues
- * through `probeTranslation`, never written here. Each language is paired with the response language the UI derives
- * from it, so neither section may depend on that either.
- *
- * Today (base `01a54c915`) neither section exists and no catalogue has the key: AF-01, AF-02 and RI-01 to RI-03 are red,
- * and so are three order pins of the suite above (the analysis order, the data-only order, the endings). AF-03 and RI-04
- * are guards, green today and after; so is the Export Data probe equivalence above, now in the four languages.
+ * No wording is frozen here (skill `ai-export-probe-tuning`): the tests pin the section ids, the heading, one occurrence,
+ * no fence, and where the one localized sentence comes from. The sentences are read from the catalogues through
+ * `probeTranslation`, never written here. Each language is paired with the response language the UI derives from it, so
+ * the section may not depend on that either.
  *
  * E-24.2 (coordinator's decision, 20/10): right after asking for a web search when the data is not enough, Reply
- * Instructions also tells the AI what to do when it cannot search, never inventing a source or a news item, as the Shared
- * Verification Instructions already ask of every analysis. That sentence is one exported constant of `sharedInstructions`,
- * `AI_EXPORT_NO_INVENTED_SOURCES_RULE`, interpolated once. RI-05 pins the constant, never its words: one plain line,
- * carried exactly once by every dataset's reply_instructions, with key markers and in the four languages, and by no
- * analysis' answer_focus, which must not repeat what the analyses' Shared Verification Instructions already say. That
- * absence is no guard of its own: before the cure there is no constant to look for, so it would be green for the wrong
- * reason; it is asserted after the presence. RI-05 reads the constant by name from the module namespace, so that this file
- * compiles and runs before the cure. Today (base `e31312c37`) the constant does not exist: RI-05 is red until E-24.2.
+ * Instructions also tells the AI what to do when it cannot search, never inventing a source or a news item. That sentence
+ * is one exported constant of `sharedInstructions`, `AI_EXPORT_NO_INVENTED_SOURCES_RULE`, interpolated once. RI-05 pins
+ * the constant, never its words: one plain line, carried exactly once by every dataset's reply_instructions, with key
+ * markers and in the four languages, and by no analysis prompt, which must not repeat what its own «Ground Rules» already
+ * say. That absence is asserted after the presence, so that it is not green for want of a findable rule. RI-05 reads the
+ * constant by name from the module namespace, so that a missing export fails that case alone.
  */
-describe('AI Export prompt renderer — every prompt closes on a trusted instruction to answer, not to restate the data (E-24)', () => {
+describe('AI Export prompt renderer — Export Data closes on a trusted instruction to answer, not to restate the data (E-24)', () => {
     /** The one catalogue key of Reply Instructions: the sentence the AI replies with when the user adds no question. */
     const DATA_RECEIVED_KEY = 'aiExport.replyInstructions.dataReceived';
     /** E-24.2: the export of sharedInstructions holding the one sentence that forbids invented sources (RI-05). */
     const NO_INVENTED_SOURCES_EXPORT = 'AI_EXPORT_NO_INVENTED_SOURCES_RULE';
-    const ANSWER_FOCUS_HEADING = '## Answer Focus';
     const REPLY_INSTRUCTIONS_HEADING = '## Reply Instructions';
-    /** user_notes is rendered only when non-empty, right before answer_focus: both cases. */
+    /** An analysis carries a user question only when user notes are written: both cases. */
     const NOTES_CASES = [
         ['without user notes', undefined],
         ['with user notes', 'Focus on recovery duration.'],
@@ -588,35 +541,14 @@ describe('AI Export prompt renderer — every prompt closes on a trusted instruc
         return rule;
     }
 
-    it.each(SECTIONS_SHAPE_ANALYSIS_IDS)('AF-01: %s renders answer_focus exactly once, under "## Answer Focus", outside any fence, with and without user notes', (id) => {
-        const selection = selectionFixture('analysis', id);
-        for (const [notes, userNotes] of NOTES_CASES) {
-            const label = `${id} ${notes}`;
-            const diagnostics = render(selection, markKey, {userNotes});
-            expectTrustedSection(diagnostics, onlySection(diagnostics, 'answer_focus', label), ANSWER_FOCUS_HEADING, label);
-        }
-    });
-
-    it.each(SECTIONS_SHAPE_ANALYSIS_IDS)('AF-02: %s renders answer_focus from no catalogue: in every language, the bytes of the key-marker render', (id) => {
-        const selection = selectionFixture('analysis', id);
-        for (const [notes, userNotes] of NOTES_CASES) {
-            const label = `${id} ${notes}`;
-            const marked = onlySection(render(selection, markKey, {userNotes}), 'answer_focus', `${label}, key markers`);
-            expect(marked, `${label}: answer_focus reads no catalogue key`).not.toContain('⟦');
-            for (const [locale, responseLanguage] of LOCALES) {
-                const localized = onlySection(render(selection, probeTranslation(locale), {responseLanguage, userNotes}), 'answer_focus', `${label}, ${locale}`);
-                expect(localized, `${label}: answer_focus in ${locale} is the key-marker render, byte for byte`).toBe(marked);
-            }
-        }
-    });
-
-    it('AF-03: no dataset renders answer_focus (guard)', () => {
+    it('AF-03: no dataset renders the instructions of an analysis (guard)', () => {
+        const instructionSections = ['task', 'rules_of_reasoning', 'how_to_answer', 'ground_rules'];
         const renders = AI_EXPORT_DATASET_IDS.map((id) => ({id, diagnostics: render(selectionFixture('dataset', id), markKey)}));
 
         // Presence barrier: each render carries its legal notice, the trusted section both variants share ...
         expect(renders.map(({id, diagnostics}) => [id, hasSection(diagnostics, 'legal_notice')])).toEqual(renders.map(({id}) => [id, true]));
-        // ... and no answer_focus: that one belongs to Request Analysis.
-        expect(renders.map(({id, diagnostics}) => [id, hasSection(diagnostics, 'answer_focus')])).toEqual(renders.map(({id}) => [id, false]));
+        // ... and none of the instructions: those belong to Request Analysis.
+        expect(renders.map(({id, diagnostics}) => [id, instructionSections.filter((section) => hasSection(diagnostics, section))])).toEqual(renders.map(({id}) => [id, []]));
     });
 
     it.each(AI_EXPORT_DATASET_IDS)('RI-01: %s renders reply_instructions exactly once, under "## Reply Instructions", outside any fence, quoting aiExport.replyInstructions.dataReceived and no other catalogue key', (id) => {
@@ -667,7 +599,7 @@ describe('AI Export prompt renderer — every prompt closes on a trusted instruc
         expect(renders.map(({label, diagnostics}) => [label, hasSection(diagnostics, 'reply_instructions')])).toEqual(renders.map(({label}) => [label, false]));
     });
 
-    it('RI-05: every dataset renders AI_EXPORT_NO_INVENTED_SOURCES_RULE exactly once in reply_instructions, with key markers and in every language, and no analysis repeats it in answer_focus', () => {
+    it('RI-05: every dataset renders AI_EXPORT_NO_INVENTED_SOURCES_RULE exactly once in reply_instructions, with key markers and in every language, and no analysis prompt repeats it', () => {
         const rule = noInventedSourcesRule();
         expect(rule.trim(), `${NO_INVENTED_SOURCES_EXPORT}: a non-empty sentence`).not.toBe('');
         expect(rule, `${NO_INVENTED_SOURCES_EXPORT}: a single line`).not.toMatch(/[\r\n]/u);
@@ -684,14 +616,24 @@ describe('AI Export prompt renderer — every prompt closes on a trusted instruc
         );
         expect(replies, `every dataset's reply_instructions carries ${NO_INVENTED_SOURCES_EXPORT} exactly once, with key markers and in the four languages`).toEqual(replies.map(([label]) => [label, 1]));
 
-        // ... and, now that the rule is proved findable in a render, no analysis' answer_focus carries it, with or without user
-        // notes. answer_focus reads no catalogue (AF-02): the key-marker render stands for every language.
-        const focuses = SECTIONS_SHAPE_ANALYSIS_IDS.flatMap((id) =>
+        // ... and, now that the rule is proved findable in a render, no analysis prompt carries it, with or without a user
+        // question. A catalogue cannot bring it in (it is a constant of the templates): the key-marker render stands for all.
+        const analyses = AI_EXPORT_ANALYSIS_IDS.flatMap((id) =>
             NOTES_CASES.map(([notes, userNotes]) => {
                 const label = `${id} ${notes}`;
-                return [label, occurrences(onlySection(render(selectionFixture('analysis', id), markKey, {userNotes}), 'answer_focus', label), rule)];
+                return [label, occurrences(render(selectionFixture('analysis', id), markKey, {userNotes}).rendered.prompt, rule)];
             }),
         );
-        expect(focuses, `no analysis' answer_focus carries ${NO_INVENTED_SOURCES_EXPORT}: analyses already forbid invented sources in their Shared Verification Instructions`).toEqual(focuses.map(([label]) => [label, 0]));
+        expect(analyses, `no analysis prompt carries ${NO_INVENTED_SOURCES_EXPORT}: its Ground Rules already forbid invented sources`).toEqual(analyses.map(([label]) => [label, 0]));
+    });
+});
+
+describe('AI Export prompt renderer — the prompt statistics hold the final prompt only (CF-8)', () => {
+    it('measures the text that is copied and passes no backend statistics through', () => {
+        const stats = calculateAiExportPromptStats('1234€');
+
+        expect(stats.finalPrompt).toEqual({characterCountUtf16CodeUnits: 5, byteCountUtf8: 7, estimatedTokens: 2, estimationMethod: 'ceil_utf16_code_units_div_4_v1'});
+        // the keys, not toEqual on the object: toEqual ignores a key whose value is undefined
+        expect(Object.keys(stats)).toEqual(['finalPrompt']);
     });
 });

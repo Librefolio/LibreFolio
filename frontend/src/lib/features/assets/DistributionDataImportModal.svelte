@@ -2,6 +2,7 @@
     import DataImportModal from '$lib/components/ui/data-editor/DataImportModal.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {_ as t} from '$lib/i18n';
+    import {importedWeightFraction, weightsComplete, weightsTotal} from '$lib/utils/core/distributionWeights';
     import type {CsvColumnDef, CsvIdentityDef, ParsedRow} from '$lib/components/ui/data-editor/CsvEditor.svelte';
 
     interface Props {
@@ -31,15 +32,15 @@
     ];
 
     function validateRows(rows: ParsedRow[]): string | null {
-        const total = rows.reduce((sum, row) => sum + Number(row.values.weight), 0);
-        return Math.abs(total - 100) < 0.005 ? null : $t('assets.distribution.weightsTotal', {values: {total}});
+        const total = weightsTotal(rows.map((row) => Number(row.values.weight)));
+        return weightsComplete(total) ? null : $t('assets.distribution.weightsTotal', {values: {total}});
     }
 
     function handleImport(rows: ParsedRow[]) {
         const distribution: Record<string, number> = {};
         for (const row of rows) {
             if (row.kind !== 'identified') return;
-            distribution[row.identity] = Number(row.values.weight) / 100;
+            distribution[row.identity] = importedWeightFraction(Number(row.values.weight));
         }
         onimport?.(distribution);
     }

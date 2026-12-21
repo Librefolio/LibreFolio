@@ -55,12 +55,14 @@ FLOOR_ANALYTICS = [
 # Who reads which threshold, and must read it from the shared module.
 CONSUMERS = {
     # The daily state holds a position only above the dust threshold (MF6-2), as the holdings do.
-    "backend/app/services/financial_math/portfolio/daily_state.py": {"STALE_PRICE_THRESHOLD_DAYS", "QUANTITY_DUST_THRESHOLD"},
+    "backend/app/services/financial_math/portfolio/daily_state.py": {"QUANTITY_DUST_THRESHOLD"},
+    # ...and values a price no older than the stale threshold (its valuation half, cut out of daily_state.py by K8 of 1.5).
+    "backend/app/services/financial_math/portfolio/daily_state_valuation.py": {"STALE_PRICE_THRESHOLD_DAYS"},
     # The holdings read positions through the dust threshold...
     "backend/app/services/portfolio/engine_facts.py": {"QUANTITY_DUST_THRESHOLD"},
     "backend/app/services/portfolio/summary.py": {"TRANSACTION_IMPLIED_GRACE_DAYS"},
     # ...and so do the asset list's held-now flags.
-    "backend/app/services/assets/crud.py": {"QUANTITY_DUST_THRESHOLD"},
+    "backend/app/services/assets/crud_list.py": {"QUANTITY_DUST_THRESHOLD"},
     "backend/app/services/market_series.py": {"is_stale"},
     "backend/app/services/risk/eligibility.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
     "backend/app/services/risk/service.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
@@ -155,8 +157,6 @@ def test_the_portfolio_reads_the_shared_dust_threshold_under_its_old_name():
 @pytest.mark.parametrize("analytic", FLOOR_ANALYTICS, ids=lambda analytic: analytic.analytic_code)
 def test_the_statistical_analytics_share_the_project_observation_floor(analytic):
     assert analytic.min_observations == RISK_MIN_OBSERVATIONS
-    # The catalogue publishes the same floor, so the frontend reads it from one place too.
-    assert analytic.catalog_definition().min_observations == RISK_MIN_OBSERVATIONS
 
 
 def test_correlation_pairs_default_to_the_project_observation_floor():

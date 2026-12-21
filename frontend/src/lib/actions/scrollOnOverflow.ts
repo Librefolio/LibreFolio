@@ -19,6 +19,8 @@
  *   refresh, etc.) and attaches/detaches the same marquee behavior automatically.
  */
 
+import {prefersReducedMotion} from '$lib/utils/reducedMotion';
+
 const START_DELAY_MS = 2000; // pause before the first (and every repeat) scroll starts
 const PAUSE_AT_END_MS = 1200; // pause once fully scrolled, before the instant reset
 const PIXELS_PER_SECOND = 28; // constant speed — long names take proportionally longer, not faster
@@ -46,7 +48,7 @@ export function attachOverflowMarquee(node: HTMLElement): () => void {
     // avoids that.
     let scrollPosition = 0;
 
-    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
 
     function clearTimer() {
         if (timer) {
@@ -118,7 +120,7 @@ export function attachOverflowMarquee(node: HTMLElement): () => void {
 
         if (isOverflowing) {
             node.setAttribute('data-overflowing', 'true');
-            if (!prefersReducedMotion) scheduleWait();
+            if (!reducedMotion) scheduleWait();
         } else {
             node.removeAttribute('data-overflowing');
             stopLoop();

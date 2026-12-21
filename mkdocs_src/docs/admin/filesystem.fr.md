@@ -32,6 +32,7 @@ backend/data/
 │   ├── 🔐 secrets/                   # Created when LibreFolio first needs the key
 │   │   └── 🔑 instance.key           # The instance key: back it up, never change it
 │   ├── 📋 scheduler_state.json       # Scheduled syncs: last run, pending retry
+│   ├── 🕒 data_changed.json          # When your data last changed, not part of any backup
 │   └── 🎫 panel_tickets.sqlite3      # Only with a hosting panel: tickets already used
 │
 └── 🧪 test/                          # Test data (completely isolated)
@@ -53,6 +54,7 @@ backend/data/
 | 🔐 `secrets/` | `instance.key`, la clé d'instance | LibreFolio, la première fois qu'il a besoin de la clé |
 | ♻️ `.restore/` | Les archives téléversées pour une restauration et leurs copies ouvertes, la restauration en attente du prochain démarrage | Restauration |
 | 📋 `scheduler_state.json` | Dernière exécution et nouvelle tentative en attente des synchronisations planifiées | Les synchronisations planifiées |
+| 🕒 `data_changed.json` | Le moment du dernier changement de vos données, pour qu'un service d'hébergement sache s'il doit les copier à nouveau (avec son fichier de verrou vide `.data_changed.lock`) | Le serveur et la ligne de commande |
 | 🎫 `panel_tickets.sqlite3` | Le registre des tickets qu'un panneau d'hébergement a déjà acceptés (petit fichier SQLite, `0600`) | Le serveur, à la première utilisation d'un ticket de panneau |
 
 ---
@@ -62,6 +64,7 @@ backend/data/
 ### 🗃️ `sqlite/`
 
 - 📎 `app.db-wal` et `app.db-shm` : fichiers de travail de SQLite (mode WAL), présents pendant que le serveur tourne. Ne copiez jamais `app.db` seul lorsque le serveur est démarré.
+- 🔒 `app.db.migrate.lock` : fichier vide utilisé au démarrage, pour que plusieurs workers créent ou migrent la base de données l'un après l'autre ; laissez-le en place.
 - 🔒 `app.db.post-migration.lock` : fichier vide utilisé au démarrage, laissez-le en place.
 - 🗑️ `app.db.pre-<fix>-<UTC time>.bak` : copie conservée après l'échec d'une [correction post-migration](cli_tools/post_migration_fixes.md#post-migration-fixes). Supprimez-la dès que vous n'en avez plus besoin.
 

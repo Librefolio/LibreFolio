@@ -123,7 +123,7 @@ Two leniencies separate it from `plan`:
 
 - Limits that contradict each other or the portfolio do not stop it: they move from `issues` to `limit_problems`.
 - Targets that do not sum to one yet are counted on equal neutral weights (`COUNTED_ANYWAY`,
-  `_counted_with_neutral_weights` in `normalize.py`).
+  `_counted_with_neutral_weights` in `normalize/assembly.py`).
 
 A request that cannot be counted at all answers `preview_needs_input`, `preview_invalid` or `preview_unsupported` with
 the normalizer's issues. The frontend builds the table «Maximum acceptable cost» from `total` and

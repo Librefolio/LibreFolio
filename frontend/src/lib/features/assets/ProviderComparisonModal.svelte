@@ -19,6 +19,7 @@
   Svelte 5 runes.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import {Info} from 'lucide-svelte';
@@ -279,8 +280,7 @@
     function formatDistKey(key: string, field: string): string {
         if (field === 'sector') {
             const i18nKey = `sectors.${sectorI18nKey(key)}`;
-            const localized = $t(i18nKey);
-            return localized !== i18nKey ? localized : key;
+            return translateOr($t, i18nKey, key);
         }
         return key;
     }
@@ -288,8 +288,7 @@
     /** The localized name of an asset type; the raw code when the catalogue has none (`$t` echoes a missing key). */
     function typeLabel(type: string): string {
         const i18nKey = `assets.types.${type}`;
-        const localized = $t(i18nKey);
-        return localized !== i18nKey ? localized : type;
+        return translateOr($t, i18nKey, type);
     }
 </script>
 

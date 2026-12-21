@@ -20,6 +20,7 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
+    import {MediaQuery} from 'svelte/reactivity';
     import {CalendarCheck, CalendarPlus, CalendarSearch, CalendarSync, CalendarX, Link2, ListChecks} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -34,8 +35,9 @@
     import {currencyStoreVersion} from '$lib/stores/reference/currencyStore';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import {compactDecimalParts, formatExactDecimal} from '$lib/utils/core/formatFixed';
+    import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+    import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
     import {ensureTypesLoaded, getEventTypeEmoji, getTransactionTypeIconUrl, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import EventReconciliationCreateModal from './EventReconciliationCreateModal.svelte';
     import EventReconciliationChooseModal from './EventReconciliationChooseModal.svelte';
@@ -81,15 +83,8 @@
 
     /** The selection: one per selectable table, read together; the rows are the live ones, so a linked row leaves it. */
     /** Below 640 px the row's button shows only its icon, so its column can be narrower. */
-    let phone = $state(false);
-    $effect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const query = window.matchMedia('(max-width: 639px)');
-        phone = query.matches;
-        const follow = (event: MediaQueryListEvent) => (phone = event.matches);
-        query.addEventListener('change', follow);
-        return () => query.removeEventListener('change', follow);
-    });
+    const phoneQuery = new MediaQuery('(max-width: 639px)');
+    let phone = $derived(phoneQuery.current);
 
     let selectedIds = $state<Record<'unique' | 'none', string[]>>({unique: [], none: []});
     let tables = $state<Partial<Record<ReconciliationStatus, DataTable<ReconciliationRow>>>>({});
@@ -107,6 +102,8 @@
         loadFailed = false;
         linkFailed = false;
         try {
+            // The event types a row can take are the server's table: the list waits for it (a read that fails is a failed list)
+            await ensureTypesLoaded();
             const loaded = await loadEventReconciliation(filters);
             if (mine !== generation) return null;
             rows = loaded;
@@ -126,8 +123,6 @@
     // Open → read the list; closed → forget it (a reopening starts from the server's answer).
     $effect(() => {
         if (open) {
-            // The events' emojis come from the types the server lists: asked here too, for a page that has not
-            ensureTypesLoaded().catch((error) => console.warn('[event-reconciliation] the event types could not be read: the emoji stay generic', error));
             void load();
         } else {
             generation++;
@@ -209,11 +204,14 @@
         const icon = `<img src="${escapeHtml(getTransactionTypeIconUrl(row.type))}" alt="" class="w-5 h-5 object-contain shrink-0" />`;
         const cash = Number(row.amount);
         let value: string;
-        if (row.currency && cash !== 0) value = formatCurrencyAmountHtml(cash, row.currency, {showSign: true});
+        if (row.currency && cash !== 0) value = formatCompactCurrencyAmountHtml(row.amount, row.currency, {showSign: true});
         else if (Number(row.quantity) !== 0) {
-            const quantity = formatExactDecimal(row.quantity);
-            const signed = Number(row.quantity) > 0 ? `+${quantity}` : quantity;
-            value = `<span class="currency-amount">${escapeHtml($t('transactions.reconcile.quantityUnits', {values: {n: signed}}))}</span>`;
+            // A table column, compact like the cash beside it; the whole quantity rides in `data-copy-text` (DF-8, Q2).
+            const parts = compactDecimalParts(row.quantity, {minFraction: 0});
+            const sign = Number(row.quantity) > 0 ? '+' : '-';
+            const signed = parts === null ? formatExactDecimal(row.quantity, {maxFrac: NO_DECIMAL_CAP}) : `${sign}${parts.shown}`;
+            const copy = parts?.whole == null ? '' : ` data-copy-text="${escapeHtml(`${sign}${parts.whole}`)}"`;
+            value = `<span class="currency-amount"${copy}>${escapeHtml($t('transactions.reconcile.quantityUnits', {values: {n: signed}}))}</span>`;
         } else value = '—';
         return `<span class="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">${icon}${value}</span>`;
     }

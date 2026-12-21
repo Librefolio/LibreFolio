@@ -13,6 +13,8 @@
     import type DataTable from './DataTable.svelte';
     import OrderableList from '$lib/components/ui/OrderableList.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+    import {dismissOnOutsideClick, followViewport} from '$lib/utils/layout/anchoredPanel';
 
     // =========================================================================
     // Props
@@ -80,23 +82,20 @@
         open = false;
     }
 
+    /**
+     * The placement engine (FS-P3): the panel's right edge on the trigger's, 4 px from it, 8 px from every viewport edge
+     * and kept inside it; above when the room below is under the panel's height (at most 400 px) and above is larger.
+     * Measured by its offsets: 320 × 400 before the first render.
+     */
     function updatePosition() {
         if (!triggerEl) return;
-        const rect = triggerEl.getBoundingClientRect();
         const margin = 8;
-        const maxWidth = Math.max(0, window.innerWidth - margin * 2);
-        const dropW = Math.min(dropdownRef?.offsetWidth ?? 320, maxWidth);
-        const dropH = Math.min(dropdownRef?.offsetHeight ?? 400, 400);
-        const spaceBelow = window.innerHeight - rect.bottom - margin;
-        const spaceAbove = rect.top - margin;
-        const openAbove = spaceBelow < dropH && spaceAbove > spaceBelow;
-        const preferredTop = openAbove ? rect.top - dropH - 4 : rect.bottom + 4;
-        const maxTop = Math.max(margin, window.innerHeight - dropH - margin);
-        const top = Math.min(Math.max(preferredTop, margin), maxTop);
-        const preferredLeft = rect.right - dropW;
-        const maxLeft = Math.max(margin, window.innerWidth - dropW - margin);
-        const left = Math.min(Math.max(preferredLeft, margin), maxLeft);
-        dropdownStyle = `position: fixed; top: ${top}px; left: ${left}px; width: max-content; max-width: calc(100vw - 1rem); z-index: 9999;`;
+        const panel = {
+            width: Math.min(dropdownRef?.offsetWidth ?? 320, Math.max(0, window.innerWidth - margin * 2)),
+            height: Math.min(dropdownRef?.offsetHeight ?? 400, 400),
+        };
+        const placed = anchoredPlacement(triggerEl.getBoundingClientRect(), panel, {width: window.innerWidth, height: window.innerHeight}, {side: 'bottom', flip: 'room', enoughRoom: panel.height, align: 'end', gap: 4, margin, clampMain: true});
+        dropdownStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; width: max-content; max-width: calc(100vw - 1rem); z-index: 9999;`;
     }
 
     // Keep the dropdown anchored to the trigger while the page scrolls (ignore internal
@@ -106,16 +105,16 @@
     // dropdown that had just opened — looking like the click "did nothing".
     $effect(() => {
         if (!open) return;
-        const handleViewportChange = (e?: Event) => {
+        return followViewport((e?: Event) => {
             if (dropdownRef && e?.target instanceof Node && dropdownRef.contains(e.target)) return;
             updatePosition();
-        };
-        window.addEventListener('scroll', handleViewportChange, true);
-        window.addEventListener('resize', handleViewportChange);
-        return () => {
-            window.removeEventListener('scroll', handleViewportChange, true);
-            window.removeEventListener('resize', handleViewportChange);
-        };
+        });
+    });
+
+    // A click outside the panel closes it and goes no further, the trigger's included: what the full-screen backdrop did.
+    $effect(() => {
+        if (!open) return;
+        return dismissOnOutsideClick((el) => !!dropdownRef?.contains(el), close);
     });
 
     function handleToggleColumn(columnId: string) {
@@ -141,10 +140,6 @@
 <Button bind:element={triggerEl} label={$t('table.columns')} icon={Eye} display="auto" hideWord={!showLabel} variant="secondary" size="sm" class={extraClass} aria-haspopup="dialog" aria-expanded={open ? 'true' : 'false'} onclick={toggle} data-testid="column-visibility-toggle" />
 
 {#if open}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <!-- svelte-ignore a11y_click_events_have_key_events -->
-    <div class="fixed inset-0 z-[9998]" onclick={close}></div>
-
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <!-- svelte-ignore a11y_click_events_have_key_events -->
     <div bind:this={dropdownRef} class="overflow-y-auto rounded-lg border border-lf-raised bg-lf-card p-2 text-lf-primary shadow-lg shadow-lf-shadow max-h-[400px]" style={dropdownStyle} onclick={(e) => e.stopPropagation()} data-testid="column-visibility-dropdown">

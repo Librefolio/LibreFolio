@@ -433,6 +433,25 @@ describe('/setup — an expired link on a managed instance (A5-6)', () => {
 
 describe('/setup — a valid link opens the setup form', () => {
     // red until A7b
+    it('says when the link stops working: the expires_at of the check, under the card (CF-7b)', async () => {
+        openAt(`/setup#token=${TOKEN}`);
+
+        render(SetupPage);
+
+        await formShown();
+        expect(screen.getByTestId('link-expires-at')).toHaveAttribute('data-expires-at', '2026-10-17T08:00:00Z');
+    });
+
+    it('says nothing of an expiry while the link is dead', async () => {
+        mocks.inspect.mockResolvedValue({status: 'expired', purpose: 'admin_setup'});
+        openAt(`/setup#token=${TOKEN}`);
+
+        render(SetupPage);
+
+        await expectStatus('expired');
+        expect(screen.queryByTestId('link-expires-at')).toBeNull();
+    });
+
     it('names the account the server named', async () => {
         openAt(`/setup#token=${TOKEN}`);
 

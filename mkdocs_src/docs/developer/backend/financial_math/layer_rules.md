@@ -81,7 +81,9 @@ flowchart LR
 ## 🖥️ The Frontend's Exceptions {: #frontend-exceptions }
 
 **Where the line is.** A small sum or product on the numbers the user types stays in the browser; anything with a
-series, a date, a rate or a rule is the backend's.
+series, a date, a rate or a rule is the backend's. In one sentence (DEC-4 of release 1.5): a calculation stays in the
+frontend only if the user sees it change in real time as they type or choose; if it waits for the backend's data
+anyway, it belongs to the backend.
 
 **How an exception is declared.** The tag `@financial-math-exception` in the file's leading JSDoc block, followed by
 what the exception computes and why it stays in the browser. The
@@ -92,13 +94,19 @@ list of declared files: adding an exception means extending that list on purpose
 |---|---|---|
 | The chart measuring tool | `frontend/src/lib/features/signals/MeasureSignal.ts` | Δ, Δ% and the annualized change between the two points the user picks |
 | The what-if curves of the [synthetic benchmarks](../../../financial-theory/technical-analysis/synthetic-benchmarks/index.md) | `CompoundSignal.ts`, `LinearSignal.ts`, `SineSignal.ts` (same folder) | compound and linear growth at the rate the user sets, a sine of the amplitude and period they set |
-| The lots table footer | `frontend/src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts` | sums, weighted averages and returns over the selection, else the filtered rows |
-| The lot comparison chart | `lotComparisonChartHelpers.ts` (same folder) | the aggregate of the selected lots |
+| The lots table footer | `frontend/src/lib/features/brokers/lots/unifiedLotsTableHelpers.ts` | sums, weighted averages and returns over the selection, else the filtered rows; the return of a selection is one rule, `selectionReturn`, shared with the chart: Σ gains ÷ Σ costs of the lots with a real cost, a free reward's gain apart, «—» with a lot whose cost is not known |
+| The lot comparison chart | `lotComparisonChartHelpers.ts` (same folder) | the aggregate of the selected lots, its return by the table's `selectionReturn` |
 | The WAC chart's percentage view | `lotWacPriceChartHelpers.ts` (same folder) | the value series rebased on its first known value |
 | The return chart of the positions the user ticks | `frontend/src/lib/features/dashboard/positionsSeries.ts` | the backend's fraction shown in «base 100», and the Dashboard's history moved to the left edge of the user's window: a unit and a shift, not a new calculation |
 | The trade amount of the transaction form | `frontend/src/lib/features/transactions/form/txTradeAmount.ts` | the amount from the unit price the user types, or the reverse, `quantity / quote_base_quantity × price`; and the total of a parent with its linked charges, «Addebito totale» / «Netto incassato» |
 | The Rebalancer's table «Maximum acceptable cost» | `frontend/src/lib/features/tools/pac-allocator/planner/acceptableCost.ts` | `2·λ·d²/F` per fidelity level, and the «Custom» `λ` from the euros the user types |
 | The summary row of the Targets step | `frontend/src/lib/features/tools/pac-allocator/planner/limitSums.ts` | the minimums typed together and the maximums typed together |
+| The info tooltip of an FX_CONVERSION pair, in the transaction form and the bulk editor | `frontend/src/lib/features/fx/fxConversionHelper.ts` | the implied rate, the amount received ÷ the amount given, and its spread from the market rate already on the page, exact on the amounts' decimal text (15 significant digits, never a float); «—» without a usable market rate. The import's preview reads the rate its parse computed (`fx_rates.implied_rate`, `pair_rates`), and computes it the same way once the user changed a leg's amount |
+| The value proposed for «Create event» from a dividend or an interest | `frontend/src/lib/features/transactions/events/eventValue.ts` | the income ÷ the quantity held at the start of the day × the quote base (PF-D49), both numbers sent by the backend (`POST /transactions/event-value-basis`, PF-D50), exact on the decimal text, six decimals; developer decision of 15/12/2026, so the field fills as the window opens |
+| The split of an imported row into a trade and its charges | `frontend/src/lib/features/transactions/import/splitRowCharges.ts` | the trade leg, the row's amount less the charges the user types, so the legs add back up to the row |
+| The weights of a distribution while typed (countries, sectors) | `frontend/src/lib/utils/core/distributionWeights.ts` | a typed percentage as its share, to four decimals, the total of the percentages and the check that they make 100 % |
+| The charts' change from a base | `frontend/src/lib/utils/core/changePct.ts` | `(value − base) ÷ base` of the series on screen, in percent; no value on a zero base |
+| The charts' flows by bucket | `frontend/src/lib/components/charts/timeSeriesAggregation.ts` | `aggregateSumSeries`: the income, costs and deposits of the days a chart groups into a week, a month or a year, summed at the resolution the user's zoom and the chart's width choose (DEC-4 of release 1.5); the days and their amounts are the backend's |
 
 ??? info "Details of the exceptions"
 
@@ -107,21 +115,27 @@ list of declared files: adding an exception means extending that list on purpose
       `frontend/src/lib/features/signals/__tests__/measureSignal.test.ts`, so changing one without the other fails
       that test.
     - **One Δ% rule.** `changePct` (null on a zero start: the move is then unknown, not 0 %) is defined in
-      `frontend/src/lib/components/charts/priceChartHelpers.ts`. The measuring tool imports it, and the chart
-      tooltip's `buildDeltaHtml` in the same file reads it: neither keeps a copy.
-    - **Trade amount.** Exact decimals (`BigInt`), half-even to the stored 6 (amount) and 12 (unit price) decimals, no
-      float and no library: one product or quotient does not deserve a route. The linked-charges total is one exact
+      `frontend/src/lib/utils/core/changePct.ts`, with `rebasePoint`, the same rule for a chart point. The measuring
+      tool, the chart tooltip's `buildDeltaHtml`, the percentage view of the price chart and of the candles, and
+      every overlay signal's percentage view read it: none keeps a copy. The sign is `(v − base) ÷ base`, not the
+      backend's `change_ratio` (`÷ |base|`): the file's comment says why.
+    - **Trade amount.** Exact decimals (`BigInt`), the result exact or rounded half-even at its 15th significant
+      digit, as the backend's `trade_amount.py`; no float and no library: one product or quotient does not deserve a
+      route. The linked-charges total is one exact
       sum per currency, never across currencies.
     - **Maximum acceptable cost.** The rows are misplaced money at 1/5, 1/2, 1 and 2 times a reference, the
       `base unit × 10^x` nearest to 5 % of the plan's total, from 10 to 10 000 base units. The base unit is 100 times
       the currency's smallest unit from the browser's CLDR data, never below 1. The «Custom» `λ` is `x·F / (2·d²)` to
       six significant digits, on exact rationals (`BigInt`).
     - **Where its numbers come from.** The preview gives `F` and the levels' `λ` (`FIDELITY_LEVEL_WEIGHTS` of
-      `pac_allocator/models.py`, which the plan reads too); the page combines them, so a level chosen or a figure typed
+      `pac_allocator/models/targets.py`, which the plan reads too); the page combines them, so a level chosen or a figure typed
       changes the table at once, with no call. The plan reads `λ`, never the table, so the table has no backend copy.
     - **Targets summary.** An amount counts as typed, a percentage as its share of the preview's total, on exact
       rationals. It is drawn only: whether the minimums are too many is the backend's verdict (`limit_problems`), which
       counts a cash entry's trapped cash.
+    - **FX conversion tooltip.** The spread reads a market rate, but one the page already holds, and changes as the user
+      types the two amounts. With a market rate of 0, missing or not a number there is no spread (`computeSpread` gives
+      null and the tooltip writes «—»): a spread of 0 % would read as «converted at the market rate».
 
 ---
 
@@ -177,7 +191,7 @@ list of declared files: adding an exception means extending that list on purpose
     runs as a whole, as a pure unit.
 
 5. **Update the maps.** The module map in the docstring of `financial_math/__init__.py` (and of the sub-package, for a
-   module of `fifo/`, `portfolio/` or `lots/`), the table in `.github/instructions/financial-math.instructions.md`, the
-   map in `.github/instructions/backend.instructions.md` (section «Financial Math — One Home»), and the
+   module of `fifo/`, `portfolio/` or `lots/`), the table in `.claude/rules/financial-math.md`, the
+   map in `.claude/rules/backend.md` (section «Financial Math — One Home»), and the
    [package map](package_map.md#package-map) of this guide.
 6. **Look for copies** of what you changed, and report them ([The Rule](index.md#rule)).
