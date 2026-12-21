@@ -273,7 +273,6 @@
     const fmtMoneyUnsigned = (v: number) => formatCurrencyAmountPlain(v, displayCurrency, {showSign: false});
     const fmtPct = (v: number) => formatPercent(v, {signed: false});
     /** The shares in brackets: `+` above zero, as `formatPercent` writes them by default. */
-    const fmtPctSigned = (v: number) => formatPercent(v);
 </script>
 
 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-lf-primary" data-testid="kpi-row">
@@ -305,7 +304,7 @@
                             <p class="text-xs text-right tabular-nums transition-colors duration-300 {signTone(pnlDeltaDay, 'portfolio')}" data-testid="kpi-pnl-delta-day" data-direction={pnlDeltaDayDirection}>
                                 <TweenedValue value={pnlDeltaDay} format={fmtMoney} />
                                 {#if pnlDeltaDayPct != null}
-                                    <span> (<span data-testid="kpi-pnl-delta-day-pct"><TweenedValue value={pnlDeltaDayPct} format={fmtPctSigned} /></span>)</span>
+                                    <span> (<span data-testid="kpi-pnl-delta-day-pct"><TweenedValue value={pnlDeltaDayPct} format={formatPercent} /></span>)</span>
                                 {/if}
                             </p>
                         </Tooltip>
@@ -401,7 +400,7 @@
                     <p class="text-xs text-right tabular-nums transition-colors duration-300 {signTone(totalPnlAmt, 'portfolio')}" data-testid="kpi-total-pnl-delta">
                         <TweenedValue value={totalPnlAmt} format={fmtMoney} />
                         {#if absRoiPct != null}
-                            <span> (<TweenedValue value={absRoiPct} format={fmtPctSigned} />)</span>
+                            <span> (<TweenedValue value={absRoiPct} format={formatPercent} />)</span>
                         {/if}
                     </p>
                 {/if}
