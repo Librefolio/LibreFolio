@@ -66,6 +66,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/layout/headerScroll.test.ts",
             "src/lib/utils/layout/headerOffset.test.ts",
             "src/lib/utils/layout/labelShrink.test.ts",
+            "src/lib/utils/layout/anchoredPlacement.test.ts",
+            "src/lib/utils/layout/dropdownPosition.test.ts",
             "src/lib/utils/security/connectionSecurity.test.ts",
             "src/lib/features/signals/__tests__/loadComparisonData.test.ts",
             "src/lib/features/signals/comparisonLoader.svelte.test.ts",
@@ -346,6 +348,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/portfolio-view/portfolioBannerActions.test.ts",
             "src/lib/features/portfolio-view/portfolioScopeProfile.test.ts",
             "src/lib/features/portfolio-view/PortfolioToolbar.test.ts",
+            "src/lib/features/portfolio-view/BrokerFilterSelect.test.ts",
             "src/lib/features/portfolio-view/transactionsWriter.svelte.test.ts",
             "src/lib/features/brokers/lots/lotGanttChartHelpers.test.ts",
             "src/lib/features/brokers/lots/lotStateVisual.test.ts",
@@ -559,6 +562,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/select/AssetTypeSelect.test.ts",
             "src/lib/components/ui/select/AssetPickerPanel.test.ts",
             "src/lib/components/ui/select/AssetPickerPanel.rows.test.ts",
+            "src/lib/components/ui/select/dropdownPlacement.test.ts",
             "src/lib/features/signals/components/SignalAssetParamControl.test.ts",
             "src/lib/features/signals/components/SignalParamControl.test.ts",
             "src/lib/components/ui/ViewModeToggle.test.ts",
@@ -1371,6 +1375,18 @@ def front_toolbar_width_sweep(verbose: bool = False, ui: bool = False, headed: b
     return _run_playwright("layout/toolbar-width-sweep.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_dropdown_placement(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the fixed dropdowns' geometry: the pager's page-size menu opens above near the bottom edge, the broker filter below near the top, both inside the viewport (lot FS-P1)."""
+    print_section("Frontend Dropdown Placement Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("layout/dropdown-placement.spec.ts", ui=ui, headed=headed, debug=debug, project="", test_names=test_names, coverage=coverage)
+
+
 def front_app_start_auth(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the app-start auth gate: a slow /auth/me is not a sign-out, and the login keeps the requested page (K step 19)."""
     print_section("Frontend App Start Auth Tests")
@@ -2101,6 +2117,15 @@ def populate_registry(registry: dict) -> None:
         desc="The five PageToolbar bars (assets list and detail, dashboard, broker detail, FX list) swept 1700 → 320 px every 10 px in English, French, Italian and Spanish: no box past its bar, no sideways page scroll, every violation in one table per bar and language; then the Assets Active/Inactive pill from 390 to 320 px in the same four languages, both labels whole inside it and Search still usable beside it (K step 13, item 5; lot 51)",
         prereq="Populated DB + test users",
         tests="layout/toolbar-width-sweep.spec.ts",
+    )
+    add_test(
+        cat,
+        "dropdown-placement",
+        front_dropdown_placement,
+        name="Dropdown Placement",
+        desc="The toolbars' fixed dropdowns on the one placement engine, measured on desktop and mobile: the pager's page-size menu near the window's bottom edge opens 4 px above its trigger, the dashboard broker filter near the top 4 px below, both at least 8 px inside every viewport edge; an option click keeps the broker filter open, an outside click closes both (lot FS-P1)",
+        prereq="Populated DB + test users",
+        tests="layout/dropdown-placement.spec.ts",
     )
     add_test(
         cat,

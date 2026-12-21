@@ -24,6 +24,7 @@
 <script lang="ts">
     import type {Snippet} from 'svelte';
 
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
     import {dropdownPlacement} from './assetPicker';
 
     interface Props {
@@ -66,9 +67,8 @@
 
     function place(): void {
         if (!placement || !root) return;
-        const anchor = root.getBoundingClientRect();
-        const where = dropdownPlacement({top: anchor.top, bottom: anchor.bottom, left: anchor.left, width: anchor.width}, {width: window.innerWidth, height: window.innerHeight}, placement);
-        const vertical = where.side === 'bottom' ? `top:${anchor.bottom + 4}px` : `bottom:${window.innerHeight - anchor.top + 4}px`;
+        const where = dropdownPlacement(root.getBoundingClientRect(), {width: window.innerWidth, height: window.innerHeight}, placement);
+        const vertical = where.side === 'bottom' ? `top:${where.top}px` : `bottom:${where.bottom}px`;
         fixedStyle = `position:fixed; ${vertical}; left:${where.left}px; width:${where.width}px; max-height:${where.maxHeight}px; z-index:9999;`;
     }
 
@@ -76,12 +76,7 @@
     $effect(() => {
         if (!open || !placement) return;
         place();
-        window.addEventListener('scroll', place, true);
-        window.addEventListener('resize', place);
-        return () => {
-            window.removeEventListener('scroll', place, true);
-            window.removeEventListener('resize', place);
-        };
+        return followViewport(place);
     });
 
     function handlePointerDown(event: PointerEvent): void {
