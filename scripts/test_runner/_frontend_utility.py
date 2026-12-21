@@ -261,6 +261,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/assets/assetDataSaveSummary.test.ts",
             "src/lib/features/assets/assetMetadataComparison.test.ts",
             "src/lib/features/assets/assetFormState.test.ts",
+            "src/lib/features/assets/assetModalSave.test.ts",
             "src/lib/features/assets/scheduleSerialization.test.ts",
             "src/lib/features/assets/scheduleOps.test.ts",
             "src/lib/features/assets/assetBrowse.test.ts",
