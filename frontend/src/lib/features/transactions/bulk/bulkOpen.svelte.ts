@@ -18,9 +18,7 @@ import type {WorkspaceIntent} from './TransactionBulkModal.svelte';
 import {opTxId} from './bulkRowModel';
 import {serializeOps} from './bulkDisplay';
 import {adoptCharges, isUnderParent, unlinkCharge, wireClonedRows} from './bulkCharges';
-
-/** How many parents one read asks for (`GET /transactions?parent_ids=…`): the query string stays short. */
-export const CHARGES_READ_BATCH = 100;
+import {CHARGES_READ_BATCH} from './bulkChargesLoad.svelte';
 
 /** What the opening reads and writes of the editor. */
 export interface BulkOpenContext {
