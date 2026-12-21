@@ -7,7 +7,7 @@
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {settleOnListedDays} from '$lib/stores/allPeriod';
-import {historyStart, setDateRange} from '$lib/stores/dateRangeStore.svelte';
+import {getEnd, getStart, historyStart, setDateRange} from '$lib/stores/dateRangeStore.svelte';
 import {forgetAllFirstDates, isFirstDateKnown, rememberFirstDate} from '$lib/stores/firstSeriesDates';
 import {createDateRangeController} from './dateRangeController.svelte';
 
@@ -130,5 +130,37 @@ describe('date range controller — «All» over the days a list already knows',
         expect(controller.isMaxPending).toBe(false);
         expect(controller.start).toBe('2015-02-03');
         expect(isFirstDateKnown('fx', 'EUR-USD')).toBe(true);
+    });
+});
+
+describe('date range controller — «widen», a period the page widened itself', () => {
+    it('moves the dates of the page only: not the global store, and no change is announced', () => {
+        setDateRange('2024-01-01', '2024-06-30');
+        const onchange = vi.fn();
+        const controller = createDateRangeController(onchange);
+
+        controller.widen('2023-03-01', '2024-09-30');
+
+        expect(controller.start).toBe('2023-03-01');
+        expect(controller.end).toBe('2024-09-30');
+        expect(controller.displayStart).toBe('2023-03-01');
+        expect(controller.isMaxPending).toBe(false);
+        expect(getStart()).toBe('2024-01-01');
+        expect(getEnd()).toBe('2024-06-30');
+        expect(onchange).not.toHaveBeenCalled();
+    });
+
+    it('leaves a pending «All» pending, its picker still on «min», and its preset alone', () => {
+        setDateRange('min', '2026-10-28');
+        const controller = createDateRangeController();
+
+        controller.widen('2019-05-02', '2026-11-30');
+
+        expect(controller.isMaxPending).toBe(true);
+        expect(controller.displayStart).toBe('min');
+        expect(controller.activePreset).toBe('MAX');
+        expect(controller.start).toBe('2019-05-02');
+        expect(controller.end).toBe('2026-11-30');
+        expect(getStart()).toBe('min');
     });
 });

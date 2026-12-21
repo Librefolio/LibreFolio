@@ -72,9 +72,9 @@
     import {fxPairTargets} from '$lib/features/fx/detail/fxDetailCalendarStates';
     import {createFxDetailRollingReturn} from '$lib/features/fx/detail/fxDetailRollingReturn.svelte';
     import FxDetailChartSection from '$lib/features/fx/detail/FxDetailChartSection.svelte';
-    import {createAllPeriod, rearmAllPeriod, settleOnDay} from '$lib/stores/allPeriod';
+    import {settleOnDay} from '$lib/stores/allPeriod';
+    import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
     import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
-    import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
     import {COLORS} from '$lib/components/charts/lineChartHelpers';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
     import {exchangeRateAxisLabel, percentageAxisLabel, secondaryAxisLabel} from '$lib/components/charts/axisLabelHelpers';
@@ -135,10 +135,10 @@
         signals: () => signals,
         period: () => ({start: dateStart, end: dateEnd, maxPending: isMaxPending}),
         mounted: () => pageMounted,
-        adoptFirstDay: (day) => allPeriod.settle(day),
+        adoptFirstDay: (day) => dateRange.allPeriod.settle(day),
         resolveMaxStart: resolveMaxStartFromChartData,
     });
-    const {loadFxSignalDefinitions, loadChartData} = chartLoad;
+    const {catalogue, loadChartData} = chartLoad;
     let chartData = $derived(chartLoad.chartData);
     let discardedChartLoads = $derived(chartLoad.discardedChartLoads);
     let loading = $derived(chartLoad.loading);
@@ -156,32 +156,14 @@
     // Confirm modal for swap while editing
     let showSwapConfirm = $state(false);
 
-    // Date range — global store is source of truth
-    let dateEnd = $state(resolveDateSentinel(getEnd()));
-    const initialStart = getStart();
-    let dateStart = $state(resolveDateSentinel(initialStart));
-    // Whether "All" (MAX) is the active semantic choice and its real earliest date
-    // hasn't been resolved yet from backend data (survives navigation via the store).
-    const initialIsMaxPending = isMaxSentinel(initialStart);
-    let isMaxPending = $state(initialIsMaxPending);
-    // Bound to the picker's `start` — shows the literal "min" sentinel (pending
-    // label) while isMaxPending, otherwise mirrors the resolved dateStart.
-    // Seeded from the plain `initialIsMaxPending`/`initialStart` above (not from the
-    // dateStart/isMaxPending $state bindings) to avoid a state_referenced_locally warning —
-    // displayDateStart is manually resynced elsewhere and bound bidirectionally to
-    // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
-    let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(initialStart));
-    let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
-    /** «All» as the shared steps see it (`stores/allPeriod.ts`): the state stays here, the date picker is bound to it. */
-    const allPeriod = createAllPeriod({
-        selected: () => activePreset === 'MAX',
-        pending: () => isMaxPending,
-        write: (pending, start, shown) => {
-            isMaxPending = pending;
-            dateStart = start;
-            displayDateStart = shown;
-        },
-    });
+    // Date range — the global store is the source of truth. The shared controller keeps the page's mirror of it: the
+    // resolved dates the requests use, the picker's «min» while «All» waits for its first day, and «All» as the shared
+    // steps see it (`dateRange.allPeriod`). The picker is bound to the controller; the page reads these aliases.
+    const dateRange = createDateRangeController((rawStart, rawEnd) => void handleDateRangeChange(rawStart, rawEnd));
+    let dateStart = $derived(dateRange.start);
+    let dateEnd = $derived(dateRange.end);
+    let isMaxPending = $derived(dateRange.isMaxPending);
+    let activePreset = $derived(dateRange.activePreset);
 
     /**
      * Sentinel-aware values for building URLs (own history + cross-page nav
@@ -401,7 +383,7 @@
     // True when no real provider is configured (MANUAL sentinel is already filtered out)
     let isManualOnly = $derived(providers.length === 0);
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     let backendOverlaySignals: RenderedSignal[] = $derived(renderBackendResults(signals, signalInstanceResults, signalDefinitionsByType, lineData, viewMode, (key) => $t(key)));
 
@@ -492,10 +474,7 @@
     // =========================================================================
 
     async function retryBackendSignals() {
-        await pageBusy.track('fx-detail-signals-retry', async () => {
-            await loadFxSignalDefinitions(true);
-            await loadChartData();
-        });
+        await catalogue.retry('fx-detail-signals-retry', () => loadChartData());
     }
 
     function connectCreationCompletion() {
@@ -516,7 +495,7 @@
             rearmMaxPendingBeforeReload();
             if (!signalDefinitionsReady) {
                 completionWhileInitializing = true;
-                await (initialSignalDefinitions ??= loadFxSignalDefinitions());
+                await (initialSignalDefinitions ??= catalogue.load());
                 if (!pageMounted || !isClientSessionCurrent(sessionGeneration) || data.canonicalSlug !== slug) return;
                 signalDefinitionsReady = true;
             }
@@ -542,7 +521,7 @@
             rollingReturn.open();
             void loadFxAiExportCompatibility();
 
-            await (initialSignalDefinitions ??= loadFxSignalDefinitions());
+            await (initialSignalDefinitions ??= catalogue.load());
             if (!current()) return;
             signalDefinitionsReady = true;
             if (completionWhileInitializing) {
@@ -666,14 +645,14 @@
 
     /**
      * When "All" (MAX) is pending resolution, extract the real earliest date
-     * from just-loaded chart data and update dateStart/displayDateStart.
+     * from just-loaded chart data and update the controller's start and displayed start.
      * The URL is left untouched — it keeps showing the generic "min"/"max"
      * sentinel (set in handleDateRangeChange) so the "All" selection survives
      * reloads/shares instead of freezing to a specific historical date.
      * No-op once already resolved or if there's no data yet.
      */
     function resolveMaxStartFromChartData() {
-        settleOnDay(allPeriod, chartData[0]?.date);
+        settleOnDay(dateRange.allPeriod, chartData[0]?.date);
     }
 
     /**
@@ -690,7 +669,7 @@
      */
     function rearmMaxPendingBeforeReload(dataChanged = true) {
         // FB-7b: a sync, a catch-up or Refresh may have moved the pair's first day: it is asked again
-        rearmAllPeriod(allPeriod, 'fx', () => (dataChanged ? [data.canonicalSlug] : []));
+        dateRange.rearm('fx', () => (dataChanged ? [data.canonicalSlug] : []));
     }
 
     async function loadProviders() {
@@ -735,7 +714,7 @@
     function showEarliestStart(loaded: ComparisonAssetsLoadResult | null) {
         if (activePreset !== 'MAX' || isMaxPending) return;
         const oldest = loaded === null ? null : earliestComparisonDate(loaded);
-        displayDateStart = oldest !== null && oldest < dateStart ? oldest : dateStart;
+        dateRange.displayStart = oldest !== null && oldest < dateStart ? oldest : dateStart;
     }
 
     /** N64 (Q1): the chart load under the page's busy token only when it asks the server; one the caches answer runs without. */
@@ -903,12 +882,8 @@
         overlayDataVersion++;
     }
 
+    /** The picker chose a period: the controller already holds it and wrote the global store (`dateRange.onDateRangeChange`). */
     async function handleDateRangeChange(newStart: string, newEnd: string) {
-        isMaxPending = isMaxSentinel(newStart);
-        dateStart = resolveDateSentinel(newStart);
-        dateEnd = resolveDateSentinel(newEnd);
-        displayDateStart = isMaxPending ? 'min' : dateStart;
-        setDateRange(newStart, newEnd);
         // Sync URL for shareability. Keep the generic "min"/"max" sentinel when
         // "All" is selected (instead of a concrete resolved date) so the URL
         // stays meaningful across reloads/shares and the "All" badge doesn't
@@ -1040,7 +1015,18 @@
                  not explicitly reported for this page): `contents` (not `flex flex-1 ...`) —
                  see assets/+page.svelte's equivalent wrapper for the full explanation. -->
             <div class="contents">
-                <DateRangePicker bind:activePreset bind:end={dateEnd} bind:start={displayDateStart} compact={true} align="start" maxWidthTwoRow={420} layoutMode={pageLayoutMode} debugName="fxDetail" onchange={handleDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker
+                    bind:activePreset={dateRange.activePreset}
+                    bind:end={dateRange.end}
+                    bind:start={dateRange.displayStart}
+                    compact={true}
+                    align="start"
+                    maxWidthTwoRow={420}
+                    layoutMode={pageLayoutMode}
+                    debugName="fxDetail"
+                    onchange={dateRange.onDateRangeChange}
+                    bind:effectiveMaxWidth={pickerMaxWidth}
+                />
             </div>
         {/snippet}
 
@@ -1172,10 +1158,8 @@
                     bind:dirtyCount={editorDirtyCount}
                     onsave={async (expandedRange) => {
                         if (expandedRange) {
-                            dateStart = expandedRange.start;
-                            dateEnd = expandedRange.end;
-                            displayDateStart = isMaxPending ? 'min' : dateStart;
-                            activePreset = null;
+                            dateRange.widen(expandedRange.start, expandedRange.end);
+                            dateRange.activePreset = null;
                         }
                         await handleRefresh();
                         closeDataEditor();
