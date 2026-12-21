@@ -1255,3 +1255,27 @@ decimali che dà il browser (`cldrCurrencyDigits`, Intl). Per CZK e SEK il brows
 usano: l'unità base è 1 invece di 100, e la cifra di riferimento resta sotto 10 000 corone anche su un portafoglio grande.
 HUF e IDR possono cambiare col browser. Idea: una piccola tabella di eccezioni con le cifre «cash» di queste valute.
 Il developer ha deciso di aspettare che un utente lo segnali.
+
+## 🖼️ Miniature delle immagini nella cartella delle cache (idea del developer, 21/12/2026)
+
+**Data aggiunta**: 21 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
+
+Oggi `GET /uploads/{id}?img_preview=WxH` ricalcola la miniatura con Pillow a ogni richiesta (`_resize_image` in
+`backend/app/api/v1/uploads.py`): nessuna copia salvata, solo le intestazioni di cache HTTP. Le icone dei broker e gli
+avatar in una lista la rifanno a ogni pagina. Idea: salvarle nella cartella delle cache «a vita lunga» di CLD-3b
+(`<temp>/librefolio-cache/<id istanza>/thumbnails/`), chiave = file + dimensione + data di modifica, con le regole di
+quella cartella (file provvisorio e poi rinomina, limite di dimensione, si possono perdere e si rifanno). Una miniatura
+di un file personale resta visibile solo a chi può vedere il file: il controllo resta prima della lettura della cache.
+
+## 🗜️ Immagini ridotte e in WebP già nel browser (idea del developer, 21/12/2026)
+
+**Data aggiunta**: 21 Dicembre 2026 · **Status**: 📋 FUTURO · **Priorità**: 🔽 Bassa
+
+Oggi le immagini si salvano nel formato dell'utente. L'editor di ritaglio (`ImageEditModal.svelte`, `imageCrop.ts`)
+rifà l'immagine nel browser: JPEG resta JPEG, WebP resta WebP, tutto il resto diventa PNG, il formato più pesante per una
+foto. Idea: dove l'immagine serve come immagine (avatar, icone dei broker, immagini scelte nei moduli), il browser la
+riduce a una dimensione massima (per esempio 1600 px) e la salva in WebP prima di inviarla: meno banda e meno spazio sul
+volume. Il guadagno maggiore viene dalla dimensione, non dal formato. Limiti:
+- non per i file della pagina File (una scansione l'utente la vuole com'è), né per GIF animate e SVG;
+- il server continua ad accettare ogni formato (API usate anche da altri programmi);
+- prima va controllato quali browser sanno scrivere WebP da un canvas (Safari forse no): lì il ripiego è JPEG.
