@@ -15,6 +15,13 @@ Autocompletion setup:
     eval "$(register-python-argcomplete dev.py)"
 """
 
+if __name__ == "__main__":
+    # First, before anything opens a file in the data dir: run as root inside the container (docker exec,
+    # fly ssh console), re-exec through gosu as the data dir's owner, so nothing it creates ends up owned by root.
+    from scripts.privilege_drop import drop_privileges_if_root
+
+    drop_privileges_if_root()
+
 import argparse
 import hashlib
 import json
