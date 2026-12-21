@@ -70,6 +70,9 @@ export default defineConfig({
             '$app/navigation': path.resolve(__dirname, 'src/__mocks__/$app/navigation.ts'),
             '$app/environment': path.resolve(__dirname, 'src/__mocks__/$app/environment.ts'),
             '$app/stores': path.resolve(__dirname, 'src/__mocks__/$app/stores.ts'),
+            // `echarts/core` is the whole library in the tests, so that `vi.mock('echarts', …)` still reaches the app's
+            // charts (src/__mocks__/echartsCore.ts).
+            'echarts/core': path.resolve(__dirname, 'src/__mocks__/echartsCore.ts'),
         },
     },
 });

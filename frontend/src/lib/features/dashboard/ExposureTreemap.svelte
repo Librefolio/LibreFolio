@@ -5,28 +5,27 @@
   Area = current_value, color = gain_loss_percent (red→green gradient).
   Tooltip: asset name, broker, type, value, NAV weight, unrealized P&L.
 
-  Pattern: ECharts lifecycle (init, MutationObserver, ResizeObserver),
-  Svelte 5 Runes, dark mode, data-testid.
+  Pattern: the shared ECharts host (creation, size, theme and colours, the end); the size of the chart is laid out here,
+  from the panel and the viewport. Svelte 5 Runes, dark mode, data-testid.
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import type {ECharts} from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
+    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {RotateCcw} from 'lucide-svelte';
     import {assetMenuItems, runAssetAction} from './assetActions';
     import {_} from '$lib/i18n';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
     import {Button} from '$lib/components/ui/button';
-    import {buildTooltipTheme, buildTooltipRow, buildTooltipHeader, buildTooltipDivider, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildTooltipTheme, buildTooltipRow, buildTooltipHeader, buildTooltipDivider} from '$lib/components/charts/echartsTooltipHelpers';
     import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {brokerStoreVersion, ensureBrokersLoaded, getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {ensurePluginIconsLoaded, getBrokerIconUrl} from '$lib/utils/broker/brokerHelpers';
-    import {attachTreemapZoomGuard, resetTreemapView, panTreemapBy, type TreemapZoomGuardHandle} from '$lib/components/charts/echartsTreemapZoomGuard';
+    import {attachTreemapZoomGuard, resetTreemapView, panTreemapBy} from '$lib/components/charts/echartsTreemapZoomGuard';
     import {truncateName} from '$lib/utils/text';
     import {safeCurrency, safeDecimal, safeNumber, safeString} from '$lib/types';
     import type {PortfolioSummary} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -35,7 +34,6 @@
     import {themed} from '$lib/theme/themePair';
     import {CHART_GAIN_LOSS, chartNeutrals, TREEMAP_COLORS} from '$lib/theme/chartTheme';
     import {treemapPnlColor} from '$lib/theme/chartColorScales';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     interface Holding {
         asset_id: number;
@@ -67,15 +65,9 @@
 
     let chartWrapper: HTMLDivElement | undefined = $state(undefined);
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | null = null;
-    let resizeObserver: ResizeObserver | null = null;
-    let zoomGuard: TreemapZoomGuardHandle | null = null;
     let brokerIconsReady = $state(false);
     let chartWidth: number = $state(0);
     let chartHeight: number = $state(0);
-    let windowResizeHandler: (() => void) | null = null;
-    let pendingResizeFrame: number | null = null;
-    let needsInitialLayoutStabilityPass = false;
     /** True once the user has zoomed in beyond the default 1:1 fit — i.e. there is
      *  actually something to pan. Gates the two-finger pan handler below so it never
      *  bothers dispatching a guaranteed no-op at the default fit. Two-finger touch never
@@ -104,13 +96,49 @@
         return translateOr($_, key, rawType);
     }
 
+    /**
+     * The chart's life (FS-C5): creation, theme and colours, the end. The host watches the chart's element, whose size this
+     * component sets (`chartWidth`, `chartHeight`): when it changes, the chart takes it, exactly.
+     */
+    const host = createEChartHost({
+        name: 'exposure-treemap',
+        setup: (chart, element) => {
+            const zoomGuard = attachTreemapZoomGuard(chart, () => ({width: element.clientWidth, height: element.clientHeight}), {
+                minScale: 0.9,
+                maxScale: computeMaxZoomScale,
+                onScaleChange: (scale, rect) => {
+                    isZoomedIn = scale > 1.01;
+                    lastKnownRect = rect;
+                },
+            });
+            chart.on('contextmenu', handleTreemapContextMenu);
+            // {passive: false} is required — we conditionally call preventDefault() in
+            // handleTouchPanMove, which a passive listener would silently ignore.
+            element.addEventListener('touchstart', handleTouchPanStart, {passive: true});
+            element.addEventListener('touchmove', handleTouchPanMove, {passive: false});
+            element.addEventListener('touchend', handleTouchPanEnd, {passive: true});
+            element.addEventListener('touchcancel', handleTouchPanEnd, {passive: true});
+            return () => {
+                zoomGuard.dispose();
+                element.removeEventListener('touchstart', handleTouchPanStart);
+                element.removeEventListener('touchmove', handleTouchPanMove);
+                element.removeEventListener('touchend', handleTouchPanEnd);
+                element.removeEventListener('touchcancel', handleTouchPanEnd);
+            };
+        },
+        onResize: (chart) => chart.resize({width: chartWidth, height: chartHeight}),
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
+    });
+
+    /** The panel around the chart decides its size (`updateChartSize`): a layout watch, apart from the chart's own. */
+    const wrapperWatcher = createResizeWatcher(() => updateChartSize());
+
     onMount(() => {
-        const observer = onThemeClassChange(() => renderChart());
-        const chartColors = onChartColorsChange(() => renderChart());
-        windowResizeHandler = () => updateChartSize();
+        // The height follows the viewport (65% of it at most), which a resize of the window changes without the panel.
+        const windowResizeHandler = () => updateChartSize();
         window.addEventListener('resize', windowResizeHandler);
-        resizeObserver = new ResizeObserver(() => updateChartSize());
-        if (chartWrapper) resizeObserver.observe(chartWrapper);
+        wrapperWatcher.observe(chartWrapper);
         updateChartSize();
         void (async () => {
             try {
@@ -121,34 +149,10 @@
             }
         })();
         return () => {
-            observer.disconnect();
-            chartColors.disconnect();
-            cleanup();
+            window.removeEventListener('resize', windowResizeHandler);
+            wrapperWatcher.disconnect();
         };
     });
-
-    function cleanup() {
-        if (windowResizeHandler) {
-            window.removeEventListener('resize', windowResizeHandler);
-            windowResizeHandler = null;
-        }
-        if (pendingResizeFrame != null) {
-            cancelAnimationFrame(pendingResizeFrame);
-            pendingResizeFrame = null;
-        }
-        resizeObserver?.disconnect();
-        resizeObserver = null;
-        zoomGuard?.dispose();
-        zoomGuard = null;
-        if (chartContainer) {
-            chartContainer.removeEventListener('touchstart', handleTouchPanStart);
-            chartContainer.removeEventListener('touchmove', handleTouchPanMove);
-            chartContainer.removeEventListener('touchend', handleTouchPanEnd);
-            chartContainer.removeEventListener('touchcancel', handleTouchPanEnd);
-        }
-        chartInstance?.dispose();
-        chartInstance = null;
-    }
 
     /** Manual TWO-finger drag-to-pan bridge for touch devices.
      *
@@ -201,6 +205,7 @@
             touchPanState = null;
             return;
         }
+        const chartInstance = host.chart;
         if (!touchPanState || !chartInstance || !lastKnownRect) return;
         const centroid = centroidOf(e.touches);
         const dx = centroid.x - touchPanState.x;
@@ -259,28 +264,9 @@
         chartWidth = nextWidth;
         chartHeight = nextHeight;
 
-        if (chartInstance) {
-            scheduleChartResize();
-        } else if (nextWidth > 0 && nextHeight > 0) {
-            void tick().then(() => {
-                renderChart();
-                scheduleChartResize();
-            });
-        }
-    }
-
-    function scheduleChartResize() {
-        if (!chartInstance) return;
-        if (pendingResizeFrame != null) cancelAnimationFrame(pendingResizeFrame);
-        const instanceAtSchedule = chartInstance;
-        const widthAtSchedule = chartWidth;
-        const heightAtSchedule = chartHeight;
-        pendingResizeFrame = requestAnimationFrame(() => {
-            pendingResizeFrame = null;
-            if (instanceAtSchedule === chartInstance && !instanceAtSchedule.isDisposed()) {
-                instanceAtSchedule.resize({width: widthAtSchedule, height: heightAtSchedule});
-            }
-        });
+        // A chart already drawn takes the new size from the host, when its element has it (`onResize`); a first size
+        // draws it.
+        if (!host.chart && nextWidth > 0 && nextHeight > 0) void tick().then(() => renderChart());
     }
 
     function sanitizeRichKeySegment(value: string | number | null | undefined): string {
@@ -488,7 +474,7 @@
     }
 
     function pnlColor(pct: number | null): string {
-        return treemapPnlColor(pct, isDarkTheme());
+        return treemapPnlColor(pct, host.dark);
     }
 
     function handleTreemapContextMenu(params: any) {
@@ -540,39 +526,23 @@
     }
 
     function renderChart() {
-        if (!chartContainer || chartWidth <= 0 || chartHeight <= 0) return;
-        const isDark = isDarkTheme();
-        const neutrals = chartNeutrals(isDark, chartContainer);
+        const container = chartContainer;
+        if (!container || chartWidth <= 0 || chartHeight <= 0) return;
         applyTouchScrollHint();
+        host.draw(container, (chart) => drawTreemap(chart, container));
+    }
 
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'exposure-treemap');
-            needsInitialLayoutStabilityPass = true;
-            zoomGuard = attachTreemapZoomGuard(chartInstance, () => ({width: chartContainer?.clientWidth ?? 0, height: chartContainer?.clientHeight ?? 0}), {
-                minScale: 0.9,
-                maxScale: computeMaxZoomScale,
-                onScaleChange: (scale, rect) => {
-                    isZoomedIn = scale > 1.01;
-                    lastKnownRect = rect;
-                },
-            });
-            chartInstance.on('contextmenu', handleTreemapContextMenu);
-            // {passive: false} is required — we conditionally call preventDefault() in
-            // handleTouchPanMove, which a passive listener would silently ignore.
-            chartContainer.addEventListener('touchstart', handleTouchPanStart, {passive: true});
-            chartContainer.addEventListener('touchmove', handleTouchPanMove, {passive: false});
-            chartContainer.addEventListener('touchend', handleTouchPanEnd, {passive: true});
-            chartContainer.addEventListener('touchcancel', handleTouchPanEnd, {passive: true});
-        }
-
+    /** One drawing: false when there is nothing to draw (the chart is cleared), so the first real one gets the host's stability pass. */
+    function drawTreemap(chartInstance: ECharts, chartContainer: HTMLDivElement): boolean {
+        const isDark = host.dark;
+        const neutrals = chartNeutrals(isDark, chartContainer);
         const theme = buildTooltipTheme(isDark, chartContainer);
         const data = buildTreeData();
         const upperLabelRich = buildUpperLabelRich(data);
 
         if (data.length === 0) {
             chartInstance.clear();
-            return;
+            return false;
         }
 
         chartInstance.setOption(
@@ -678,16 +648,14 @@
             },
             true,
         );
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
+        return true;
     }
 
     /** Instantly restores the natural, un-zoomed full-container view — see
      *  resetTreemapView() in echartsTreemapZoomGuard.ts for why a plain
      *  `setOption({series:[{zoom:1,...}]})` does NOT work for treemap roam. */
     function resetView() {
+        const chartInstance = host.chart;
         if (chartInstance) resetTreemapView(chartInstance);
     }
 </script>

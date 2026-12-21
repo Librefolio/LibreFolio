@@ -9,19 +9,15 @@
   - Net period P&L shown as final label on each row.
 -->
 <script lang="ts">
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
+    import {tick} from 'svelte';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {assetMenuItems, runAssetAction} from './assetActions';
     import {t} from '$lib/i18n';
     import ContextMenu from '$lib/components/ui/ContextMenu.svelte';
-    import {setupTooltipAutoHide, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {setupTooltipAutoHide} from '$lib/components/charts/echartsTooltipHelpers';
     import {shouldMaskAmount} from '$lib/utils/privacy/maskable';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {buildPerformanceLabels, palette} from './performanceChartLabels';
     import {buildPerformanceOption, type PerformanceOptionView} from './performanceChartOption';
     import {buildChartRows, buildDisplayRows, computeAxisBound, type AssetPeriodContribution, type ChartRow, type DisplaySlot, type OtherPeriodEffect} from './performanceChartRows';
@@ -38,12 +34,27 @@
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
     let scrollWrapper: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | undefined = undefined;
-    const resizeWatcher = createResizeWatcher(() => chartInstance?.resize());
-    let darkModeObserver: MutationObserver | null = null;
-    let tooltipCleanup: (() => void) | null = null;
-    let isDark = $state(false);
-    let needsInitialLayoutStabilityPass = false;
+    /**
+     * The chart's life (FS-C5): creation, size, theme and colours, the end. The one size watcher also decides the narrow
+     * layout (`isMobile`), before the chart exists too: the effect below points it at the container (`host.watch`).
+     */
+    const host = createEChartHost({
+        name: 'performance',
+        setup: (chart, element) => {
+            const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
+            setupRowHighlightEvents(chart);
+            chart.on('contextmenu', handleChartContextMenu);
+            return tooltipCleanup;
+        },
+        onResize: (chart, entry) => {
+            measureNarrow(entry);
+            chart.resize();
+        },
+        onResizeBeforeChart: (entry) => measureNarrow(entry),
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
+    });
+    const isDark = $derived(host.dark);
     let contextMenu = $state<{x: number; y: number; assetId: number; anchorEl: HTMLElement | null} | null>(null);
 
     // Narrow layout: label+bar side-by-side leaves almost no room for the bar itself
@@ -57,18 +68,17 @@
     // sidebar) or the same, but it's always the real constraint either way.
     const NARROW_CONTAINER_THRESHOLD = 480;
     let isMobile = $state(false);
-    let narrowResizeObserver: ResizeObserver | null = null;
+    /** The narrow layout from the container's width: the observed entry's, or the element's own when there is none. */
+    function measureNarrow(entry?: ResizeObserverEntry): void {
+        const el = chartContainer;
+        if (!el) return;
+        const width = entry?.contentRect.width ?? el.clientWidth;
+        isMobile = width > 0 && width < NARROW_CONTAINER_THRESHOLD;
+    }
     $effect(() => {
         if (!chartContainer) return;
-        const el = chartContainer;
-        isMobile = el.clientWidth > 0 && el.clientWidth < NARROW_CONTAINER_THRESHOLD;
-        narrowResizeObserver?.disconnect();
-        narrowResizeObserver = new ResizeObserver((entries) => {
-            const width = entries[0]?.contentRect.width ?? el.clientWidth;
-            isMobile = width > 0 && width < NARROW_CONTAINER_THRESHOLD;
-        });
-        narrowResizeObserver.observe(el);
-        return () => narrowResizeObserver?.disconnect();
+        measureNarrow();
+        host.watch(chartContainer);
     });
 
     /** Mobile only: which logical row (matched by `ChartRow.key`, shared across its
@@ -105,14 +115,10 @@
         }));
     });
 
-    function syncTheme() {
-        isDark = isDarkTheme();
-    }
-
     $effect(() => {
         if (!scrollWrapper) return;
         const wrapper = scrollWrapper;
-        const hideTooltipOnScroll = () => chartInstance?.dispatchAction({type: 'hideTip'});
+        const hideTooltipOnScroll = () => host.chart?.dispatchAction({type: 'hideTip'});
         wrapper.addEventListener('scroll', hideTooltipOnScroll, {passive: true});
         return () => wrapper.removeEventListener('scroll', hideTooltipOnScroll);
     });
@@ -158,43 +164,9 @@
         }
     }
 
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
     function renderChart() {
         if (!chartContainer || chartRows.length === 0) return;
-
-        syncTheme();
-
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            tooltipCleanup?.();
-            resizeWatcher.disconnect();
-            delete (chartInstance.getDom() as unknown as Record<string, unknown>).__lfChart;
-            chartInstance.dispose();
-            chartInstance = undefined;
-        }
-
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            attachChartReady(chartInstance, chartContainer, 'performance');
-            // ECharts draws to a canvas, so an axis label or a bar has no DOM a test could
-            // read. Exposing the instance is the only way to assert what reached the option
-            // — same hook, same name, as PriceChartFull.svelte.
-            (chartContainer as unknown as Record<string, unknown>).__lfChart = chartInstance;
-            needsInitialLayoutStabilityPass = true;
-            setupResizeObserver();
-            tooltipCleanup?.();
-            tooltipCleanup = setupTooltipAutoHide(chartContainer, () => chartInstance);
-            setupRowHighlightEvents(chartInstance);
-            chartInstance.on('contextmenu', handleChartContextMenu);
-        }
-
-        chartInstance.setOption(buildPerformanceOption(optionView()), true);
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
+        host.draw(chartContainer, (chart) => chart.setOption(buildPerformanceOption(optionView()), true));
     }
 
     /** Mobile row-highlight hover wiring (see rowHighlightSeries in buildSeries()).
@@ -222,24 +194,6 @@
             instance.setOption({series: [{id: ROW_HIGHLIGHT_SERIES_ID, data: []}]});
         });
     }
-
-    onMount(() => {
-        syncTheme();
-        darkModeObserver = onThemeClassChange(() => {
-            syncTheme();
-            renderChart();
-        });
-        const chartColors = onChartColorsChange(() => renderChart());
-
-        return () => {
-            tooltipCleanup?.();
-            darkModeObserver?.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            if (chartInstance) delete (chartInstance.getDom() as unknown as Record<string, unknown>).__lfChart;
-            chartInstance?.dispose();
-        };
-    });
 
     $effect(() => {
         void positions;
