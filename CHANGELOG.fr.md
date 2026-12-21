@@ -187,6 +187,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - **Page de l'actif** : ouvrir un autre actif ferme désormais l'éditeur de données. Avant, les lignes modifiées ou marquées pour suppression et pas encore enregistrées restaient là, et l'enregistrement les appliquait à l'actif qu'on venait d'ouvrir ; passer à un autre actif pendant un enregistrement n'écrit plus les événements de cet enregistrement sur le nouvel actif.
 - Actifs : le badge Transactions sur la page d'un actif, la colonne « Tx » et les « N tx » sur les cartes comptent désormais seulement les transactions des courtiers que vous pouvez voir, pas celles des autres utilisateurs.
 - **Calendrier d'intérêts** : les fenêtres « Supprimer la période » et « Diviser la période » gardent le focus du clavier à l'intérieur ; Échap ne ferme que cette fenêtre, pas celle de l'actif en dessous, et Entrée sur un bouton actionne ce bouton au lieu de confirmer.
+- **Page de l'actif** : après un enregistrement dans l'éditeur de données qui élargit la période, les boutons de période ne gardent plus allumé le préréglage choisi avant (par exemple « 1M »), comme sur la page du taux de change.
 
 #### 💱 Taux de change
 

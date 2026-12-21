@@ -187,6 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Asset page**: opening another asset now closes the data editor. Before, rows edited or marked for deletion and not yet saved stayed there, and saving applied them to the newly opened asset; switching to another asset while a save is running no longer writes that save's events to the new asset.
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
 - **Interest Schedule**: the «Delete Period» and «Split Period» windows keep the keyboard focus inside; Escape closes only that window, not the asset window under it, and Enter on a button presses that button instead of confirming.
+- **Asset page**: after a save in the data editor widens the period, the period buttons no longer keep the preset chosen before (for example «1M») lit, as on the exchange-rate page.
 
 #### 💱 Exchange rates
 

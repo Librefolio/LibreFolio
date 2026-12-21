@@ -187,6 +187,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - **Página del activo**: abrir otro activo ahora cierra el editor de datos. Antes, las filas editadas o marcadas para borrar y aún sin guardar se quedaban allí, y guardar las aplicaba al activo recién abierto; cambiar a otro activo mientras se está guardando ya no escribe los eventos de ese guardado en el nuevo activo.
 - Activos: la insignia Transacciones en la página de un activo, la columna «Tx» y los «N tx» de las tarjetas ahora cuentan solo las transacciones de los brókeres que puedes ver, no las de otros usuarios.
 - **Calendario de intereses**: las ventanas «Eliminar Período» y «Dividir Período» mantienen el foco del teclado dentro; Esc cierra solo esa ventana, no también la del activo que está debajo, e Intro sobre un botón pulsa ese botón en lugar de confirmar.
+- **Página del activo**: después de un guardado en el editor de datos que amplía el período, los botones del período ya no mantienen encendido el preajuste elegido antes (por ejemplo «1M»), como en la página del tipo de cambio.
 
 #### 💱 Tipos de cambio
 
