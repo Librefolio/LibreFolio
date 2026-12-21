@@ -7,7 +7,7 @@
  * @module brokers/lots/lotGanttSeries
  */
 
-import * as echarts from 'echarts';
+import {echarts} from '$lib/components/charts/echarts';
 import {LOT_GANTT_COLORS, type chartNeutrals} from '$lib/theme/chartTheme';
 import {withAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';

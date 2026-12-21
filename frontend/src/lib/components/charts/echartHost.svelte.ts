@@ -5,7 +5,9 @@
  *   chartInitOptions(element))` — the theme of K-13, the density and the interface language of `chartPixelRatio.ts` —
  *   then the `data-chart-ready` signal (`attachChartReady`) and the component's own handlers (`setup`, once per
  *   instance). After the first drawing, the first-render stability pass (`scheduleFirstRenderStabilityFix`), as its
- *   doc asks: once, right after the first full `setOption` (`afterStabilityResize` runs after each of its resizes).
+ *   doc asks: once, right after the first full `setOption` (`afterStabilityResize` runs after each of its resizes). A
+ *   drawing whose `apply` returns `false` drew nothing (an empty state, `chart.clear()`): the pass waits for the first
+ *   real one (FS-C4).
  * - **Size**: one resize watcher (`createResizeWatcher`), pointed at the element of each drawing; by default it calls
  *   `chart.resize()`. A chart that cannot draw yet — its element has no size, in a tab not shown or a modal still
  *   opening — points it with {@link EChartHost.watch}: the first size reaches `onResizeBeforeChart`, which draws.
@@ -59,10 +61,11 @@ export interface EChartHost {
     readonly chart: ECharts | null;
     /**
      * Draws on `element`: creates the chart there if there is none (or if the element is a new one), points the resize
-     * watcher at it, and hands the chart to `apply` — `first` is true for a new chart. Returns the chart, or `null`
-     * without an element.
+     * watcher at it, and hands the chart to `apply` — `first` is true for a new chart. `apply` returns `false` when it
+     * drew nothing (an empty state): the stability pass then waits for the first drawing that does. Returns the chart,
+     * or `null` without an element.
      */
-    draw(element: HTMLElement | null | undefined, apply: (chart: ECharts, first: boolean) => void): ECharts | null;
+    draw(element: HTMLElement | null | undefined, apply: (chart: ECharts, first: boolean) => void | boolean): ECharts | null;
     /**
      * Points the resize watcher at `element` without drawing: its first size reaches `onResizeBeforeChart`. A chart on
      * another element is disposed first, as {@link draw} does.
@@ -78,6 +81,8 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
     let chart: ECharts | null = null;
     let element: HTMLElement | null = null;
     let undoSetup: (() => void) | null = null;
+    /** The chart has not had its first-render stability pass: it waits for the first drawing that draws something. */
+    let stabilityPending = false;
 
     const resizeWatcher = createResizeWatcher((entry) => {
         if (!chart || chart.isDisposed()) options.onResizeBeforeChart?.(entry);
@@ -136,11 +141,15 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
                 element = target;
                 attachChartReady(chart, target, nameOf());
                 undoSetup = options.setup?.(chart, target) ?? null;
+                stabilityPending = true;
             }
             resizeWatcher.observe(target);
             const drawn = chart;
-            apply(drawn, first);
-            if (first && chart === drawn) scheduleFirstRenderStabilityFix(drawn, target, options.afterStabilityResize);
+            const drew = apply(drawn, first) !== false;
+            if (drew && stabilityPending && chart === drawn) {
+                stabilityPending = false;
+                scheduleFirstRenderStabilityFix(drawn, target, options.afterStabilityResize);
+            }
             return drawn;
         },
         watch(target) {
