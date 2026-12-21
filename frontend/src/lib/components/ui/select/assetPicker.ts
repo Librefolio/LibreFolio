@@ -9,6 +9,8 @@
  * verdict is described by its shape, which the risk engine's worded verdicts already have.
  */
 
+import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+
 /** An asset as the panel reads it. Everything but the identity is optional, so the store's `AssetInfo` and a page's own rows both fit. */
 export interface PickerAsset {
     id: number;
@@ -149,12 +151,18 @@ export interface DropdownPlacement {
     left: number;
     width: number;
     maxHeight: number;
+    /** The panel's top edge when it opens below: 4 px under the trigger. */
+    top: number;
+    /** From the viewport's bottom edge to the panel's when it opens above: 4 px over the trigger, whatever its height. */
+    bottom: number;
 }
 
 /** Room a panel with a search, two filters and a handful of rows is comfortable in: below the trigger whenever this much is left. */
 const ENOUGH_ROOM = 420;
-/** Kept between the dropdown and the trigger, and between the dropdown and the viewport's edges. */
+/** Kept between the dropdown and the viewport's edges; also what the height leaves free under (or over) the panel. */
 const GAP = 8;
+/** Between the trigger and the dropdown. */
+const TRIGGER_GAP = 4;
 /**
  * The width an asset list reads at (32rem): the row's fixed parts (tick, icon, type badge, flag and currency, about
  * 210 px) leave the name about 300 px, some 45 characters. A trigger in a narrow column on a wide screen gave the
@@ -175,12 +183,17 @@ const WIDE_VIEWPORT = 640;
  *   trigger near the right edge still opens a full-width-enough list.
  */
 export function dropdownPlacement(trigger: {top: number; bottom: number; left: number; width: number}, viewport: {width: number; height: number}, options: {position: 'top' | 'bottom' | 'auto'; minWidth: number; readableWidth?: number}): DropdownPlacement {
-    const below = viewport.height - trigger.bottom - GAP;
-    const above = trigger.top - GAP;
-    const side = options.position !== 'auto' ? options.position : below >= ENOUGH_ROOM || below >= above ? 'bottom' : 'top';
     const floor = viewport.width >= WIDE_VIEWPORT ? Math.max(options.minWidth, options.readableWidth ?? 0) : options.minWidth;
     const width = Math.min(Math.max(trigger.width, floor), viewport.width - 2 * GAP);
-    const left = Math.max(GAP, Math.min(trigger.left, viewport.width - width - GAP));
-    const room = side === 'bottom' ? below : above;
-    return {side, left, width, maxHeight: Math.max(room - GAP, 2 * GAP)};
+    const anchor = {top: trigger.top, bottom: trigger.bottom, left: trigger.left, right: trigger.left + trigger.width};
+    // The height is not known before the list renders: the side follows the room, and the panel's height follows it.
+    const placed = anchoredPlacement(anchor, {width, height: 0}, viewport, {
+        side: options.position === 'top' ? 'top' : 'bottom',
+        flip: options.position === 'auto' ? 'room' : 'none',
+        enoughRoom: ENOUGH_ROOM,
+        gap: TRIGGER_GAP,
+        margin: GAP,
+    });
+    const side = placed.side === 'top' ? 'top' : 'bottom';
+    return {side, left: placed.left, width, maxHeight: Math.max(placed.room - GAP, 2 * GAP), top: placed.top, bottom: placed.bottom};
 }

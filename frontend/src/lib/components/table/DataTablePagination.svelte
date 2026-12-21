@@ -5,7 +5,9 @@
     import {t} from '$lib/i18n';
     import {ChevronLeft, ChevronRight} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {FIXED_DROPDOWN} from '$lib/utils/layout/dropdownPosition';
 
     interface Props {
         pageIndex: number;
@@ -41,15 +43,10 @@
         const anchor = dropdownRef;
         const panel = dropdownPanel;
         const updatePosition = () => {
-            dropdownPosition = getFixedDropdownPosition(anchor, panel, 'start');
+            dropdownPosition = placeAgainst(anchor, panel, FIXED_DROPDOWN);
         };
         updatePosition();
-        window.addEventListener('resize', updatePosition);
-        window.addEventListener('scroll', updatePosition, true);
-        return () => {
-            window.removeEventListener('resize', updatePosition);
-            window.removeEventListener('scroll', updatePosition, true);
-        };
+        return followViewport(updatePosition);
     });
 
     $effect(() => {
@@ -60,9 +57,7 @@
     $effect(() => {
         if (showDropdown) {
             const handleClickOutside = (e: MouseEvent) => {
-                if (dropdownRef && !dropdownRef.contains(e.target as Node)) {
-                    showDropdown = false;
-                }
+                if (isOutsideClick(e.target, (el) => !dropdownRef || dropdownRef.contains(el))) showDropdown = false;
             };
             document.addEventListener('click', handleClickOutside);
             return () => document.removeEventListener('click', handleClickOutside);
