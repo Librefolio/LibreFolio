@@ -10,18 +10,13 @@
 <script lang="ts">
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
-    import {Upload, Trash2, Check} from 'lucide-svelte';
-    import {extractErrorMessage} from '$lib/utils/trySave';
+    import {Trash2} from 'lucide-svelte';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {getAssetInfo, refreshAllAssets} from '$lib/stores/reference/assetStore';
-    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
+    import {getAssetInfo} from '$lib/stores/reference/assetStore';
     import {isFakeAssetId} from '$lib/features/transactions/import/isFakeAssetId';
     import AssetModal from '$lib/features/assets/AssetModal.svelte';
-    import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
-    import {clusterSignature, electPrimary, groupExtractedAssets, groupSignature, memberKey, orderedIdentifiers, representativeMap, representativeOf, type AssetGroup, type ExtractedAsset, type GroupOverride, type IdentifierKind, type PrimaryMap} from '$lib/features/assets/assetGrouping';
+    import {groupSignature} from '$lib/features/assets/assetGrouping';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -32,58 +27,45 @@
     import ImportAssetCreateModals from '$lib/features/transactions/import/ImportAssetCreateModals.svelte';
     import ParseDetailModal from '$lib/features/transactions/import/ParseDetailModal.svelte';
     import ImportBrokerMismatchModal from '$lib/features/transactions/import/ImportBrokerMismatchModal.svelte';
-    import {generateUUID} from '$lib/utils/core/uuid';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
     import type {ColumnDef, RowAction} from '$lib/components/table/types';
-    import type {BrimNotice} from '$lib/types/files';
-    import {noticeCounts, noticeSeverity} from '$lib/features/transactions/import/importNotices';
+    import {noticeCounts, noticeSections} from '$lib/features/transactions/import/importNotices';
     import FixFlaggedStep from '$lib/features/transactions/import/FixFlaggedStep.svelte';
     import AssetGroupStep from '$lib/features/transactions/import/AssetGroupStep.svelte';
     import GapFixStep from '$lib/features/transactions/import/GapFixStep.svelte';
     import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
     import TransactionCompareModal from '$lib/features/transactions/import/TransactionCompareModal.svelte';
     import type {ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
-    import {type DuplicateTier, type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
-    import {duplicateStatusIsSelectedWarning, isResolvedAwayDuplicate} from '$lib/features/transactions/import/importDedup';
-    import {buildMergedTransactions, mergeCandidates, uniqueCandidateId} from '$lib/features/transactions/import/importMerge';
+    import {type DuplicateGroup, type MergedTx, type AssetResolution} from '$lib/features/transactions/import/importTypes';
+    import {buildMergedTransactions} from '$lib/features/transactions/import/importMerge';
     import {resolutionLabel as resolutionLabelPure} from '$lib/features/transactions/import/importResolutionHelpers';
-    import {
-        brokerIdForTx,
-        beforeOpeningInfo,
-        isBeforeHistory as isBeforeHistoryPure,
-        isBeforeOpening as isBeforeOpeningPure,
-        isRepresentedNoAccount,
-        isRowAssetResolved as isRowAssetResolvedPure,
-        representedOperationCount,
-        shouldAutoSelectOnRecheck,
-    } from '$lib/features/transactions/import/importRowState';
     import {formatIsoDay} from '$lib/features/transactions/import/importReportSets';
-    import {completePairsOnly, freshLinkFor, linkedPairs, setPairSelected} from '$lib/features/transactions/import/importPairs';
-    import {completeNeutralLegs, neutralLegPartners, selectWithNeutralLegs} from '$lib/features/transactions/import/importNeutralLegs';
-    import {chargeParents, chargesUnderParents, completeChargeNames} from '$lib/features/transactions/import/importChargeNames';
-    import {defaultGapFixSelection, gapFixHasSomethingToShow, truthSourcesOf} from '$lib/features/transactions/import/gapFixModel';
     import {resolveBrokerName} from '$lib/features/brokers/lots/lotChartShared';
-    import {onboardingGuide, type ImportGuideStepId} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     import type {TransactionCreateItem, BrimFile} from '$lib/types';
-    import type {BrokerOpeningIssue, PendingFileEntry, StepId, Step1SetWarning} from './wizardTypes';
+    import type {PendingFileEntry, Step1SetWarning} from './wizardTypes';
     import {buildPendingFileColumns} from './uploadColumns';
     import {buildBrokerFileColumns} from './brokerFileColumns';
     import {buildAnalyzeColumns, buildAnalyzeRowActions} from './analyzeColumns';
-    import {buildReviewColumns} from './reviewColumns';
     import {buildResolverMemberColumns} from './duplicateColumns';
+    import {duplicateGroupTitle, duplicateTierBadgeClass, duplicateTierPanels, marqueeDescendants, similarityLabelKey} from './duplicateViews';
     import ImportWarningConfirm from './ImportWarningConfirm.svelte';
     import ImportIdentifierPrompt from './ImportIdentifierPrompt.svelte';
+    import {createAssetGroupingState} from './assetGroupingState.svelte';
+    import {createAssetInspector} from './assetInspector.svelte';
     import {createAssetResolution} from './assetResolution.svelte';
     import {createCompareFlow} from './compareFlow.svelte';
     import {createGapFixFlow} from './gapFixFlow.svelte';
     import {createDuplicatesState} from './duplicatesState.svelte';
     import {createFixStep} from './fixStep.svelte';
     import {createIdentifierPrompt} from './identifierPrompt.svelte';
+    import {createImportHandOver} from './importHandOver.svelte';
     import {createReportSetFlow} from './reportSetFlow.svelte';
+    import {createReviewState} from './reviewState.svelte';
     import {createParseEngine} from './parseEngine.svelte';
     import {createUploadFlow} from './uploadFlow.svelte';
+    import {createWizardGuide} from './wizardGuide.svelte';
+    import {createWizardSteps} from './wizardSteps.svelte';
     import {createFilePreview} from '$lib/features/files/filePreview.svelte';
     import {createFxMarketLookup} from '$lib/features/fx/fxMarketLookup';
     import {createBrokerEditing} from './brokerEditing.svelte';
@@ -93,6 +75,7 @@
     import DuplicatesStep from './DuplicatesStep.svelte';
     import ReviewStep from './ReviewStep.svelte';
     import WizardFooter from './WizardFooter.svelte';
+    import WizardStepper from './WizardStepper.svelte';
 
     // =========================================================================
     // Props
@@ -116,85 +99,6 @@
     let {open, zIndex = 70, defaultBrokerId = null, pendingCreateTransactions = [], pendingDeleteTxIds = [], onClose, onImportBatch}: Props = $props();
 
     // =========================================================================
-    // Constants
-    // =========================================================================
-
-    /**
-     * Wizard steps, in canonical order.
-     *
-     * `fix` and `duplicates` only appear when they have something to do. A wizard that
-     * always shows every step, half of them empty, teaches the user to click through
-     * without reading — which is exactly the habit that makes a review step useless.
-     *
-     * Order matters and encodes the invariant that motivated the split: nothing is
-     * compared against the database until the data is complete. Understand → unify →
-     * correct → compare → review. A report set adds, after the review, the alignment with the
-     * bank (`gapFix`): what the bank states at its truth points against what LibreFolio will know.
-     *
-     * `assets` sits before `fix` deliberately. The correction step asks the user to attach an
-     * asset to a flagged row, and its list is derived from the resolutions: unify afterwards and
-     * the same security would appear twice there, indistinguishable, so half the rows would land
-     * on half the instrument. Unifying first makes that choice unambiguous and asks it once.
-     */
-
-    const STEP_DEFS: ReadonlyArray<{id: StepId; titleKey: string}> = [
-        {id: 'upload', titleKey: 'step1Title'},
-        {id: 'select', titleKey: 'step2Title'},
-        {id: 'analyze', titleKey: 'step3Title'},
-        {id: 'assets', titleKey: 'stepAssetsTitle'},
-        {id: 'fix', titleKey: 'stepFixTitle'},
-        {id: 'duplicates', titleKey: 'stepDuplicatesTitle'},
-        {id: 'review', titleKey: 'step4Title'},
-        {id: 'gapFix', titleKey: 'reportSet.gapFix.stepTitle'},
-    ];
-
-    const STEP_ORDER: ReadonlyArray<StepId> = STEP_DEFS.map((s) => s.id);
-
-    // =========================================================================
-    // Stepper State
-    // =========================================================================
-
-    let currentStepId = $state<StepId>('upload');
-    let guideObservedOpen = false;
-    let guideHandedOff = false;
-
-    function importGuideStep(id: StepId): ImportGuideStepId {
-        return `import.${id}` as ImportGuideStepId;
-    }
-
-    $effect(() => {
-        const isOpen = open;
-        const step = currentStepId;
-        const stepIndex = visibleSteps.findIndex((candidate) => candidate.id === step);
-        const progress = {
-            current: Math.max(stepIndex + 1, 1),
-            total: visibleSteps.length,
-        };
-        if (isOpen) {
-            if (!guideObservedOpen) {
-                guideObservedOpen = true;
-                guideHandedOff = false;
-                if (onboardingGuide.active?.flow === 'transaction_bulk_guide') {
-                    onboardingGuide.queueContextual('transaction_bulk_guide', onboardingGuide.active.stepId);
-                    onboardingGuide.dismissHost();
-                }
-            }
-            if (guideHandedOff) return;
-            if (onboardingGuide.active?.flow === 'import_guide' && onboardingGuide.active.stepId === importGuideStep(step)) {
-                onboardingGuide.setStep(importGuideStep(step), progress);
-            } else if (!onboardingGuide.active) {
-                onboardingGuide.startImportAt(importGuideStep(step), progress);
-            }
-            return;
-        }
-        if (guideObservedOpen && !guideHandedOff && onboardingGuide.active?.flow === 'import_guide') {
-            onboardingGuide.dismissHost({restartAtFirst: true});
-        }
-        guideObservedOpen = false;
-        guideHandedOff = false;
-    });
-
-    // =========================================================================
     // Step 1 State — Upload & Assign Broker
     // =========================================================================
 
@@ -203,14 +107,12 @@
     const fxRates = createFxMarketLookup();
 
     const upload = createUploadFlow({t: (key, options) => $t(key, options), brokers: () => brokers, open: () => open, ensureImportPlugins: () => ensureImportPlugins()});
-    const {handleFilesChanged, uploadAllPendingFiles, retryRefusedUploads, reviewDefaultPluginMismatches, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
+    const {handleFilesChanged, answerMismatch, clearAllPendingFiles, onGlobalBrokerChange, onFileBrokerChange, renamePendingFile, removePendingFileById, removePendingFilesByIds} = upload;
     const pendingFiles = $derived(upload.pendingFiles);
     const uploading = $derived(upload.uploading);
     const uploadRefusal = $derived(upload.uploadRefusal);
     const mismatchPrompt = $derived(upload.mismatchPrompt);
     const mismatchBusy = $derived(upload.mismatchBusy);
-    /** Continue on step 1 is running — uploads, the default-plugin check, the report-set check: a second click waits, or it would skip them. */
-    let step1Continuing = $state(false);
     let dropZoneContainerRef: HTMLDivElement | undefined = $state(undefined);
 
     let step1SetWarnings = $state<Step1SetWarning[]>([]);
@@ -320,16 +222,8 @@
     const parseAggregateStats = $derived(parse.parseAggregateStats);
 
     // =========================================================================
-    // Step 4 State — Review & Import
+    // Merged rows: resolution, duplicates, corrections, review
     // =========================================================================
-
-    // Value-object types (MergedTx, AssetResolution, DedupKey, DuplicateGroup, …) and the
-    // dedup tolerances live in `$lib/features/transactions/import/importTypes`, so the pure Step-4
-    // logic can be extracted and unit-tested. See the import at the top of this script.
-
-    // Duplicate-resolver logic lives in $lib/features/transactions/import/importDuplicateResolver.ts; these
-    // thin wrappers inject the reactive wizard state (duplicateFilePriorityIds, the manual-choice
-    // set, the per-row selections) so all call sites and the markup stay unchanged.
 
     let mergedTransactions = $state<MergedTx[]>([]);
     // Asset resolution and the questions about its codes (assetResolution.svelte.ts, identifierPrompt.svelte.ts)
@@ -338,7 +232,7 @@
         open: () => open,
         wizardDataEpoch: () => wizardDataEpoch,
         onBindingChanged: () => (duplicates.duplicateRecheckDone = false),
-        reselectImportableRows,
+        reselectImportableRows: () => review.reselectImportableRows(),
     });
     const {resolveAsset, clearResolution, openMergeFromCard, onCardMerged, closeMerge, refreshCandidates, manualAssetSelections} = resolution;
     const assetResolutions = $derived(resolution.assetResolutions);
@@ -347,33 +241,22 @@
     const mergeSourceAsset = $derived(resolution.mergeSourceAsset);
     const identifierPrompt = createIdentifierPrompt({t: (key, options) => $t(key, options), assetResolutions: () => assetResolutions, resolveAsset, clearResolution, refreshCandidates});
     const {startCreateAsset, confirmCreatePrimary, reuseExistingForCreate, resolveAssetManual, checkAndPromptIdentifier, confirmAddIdentifier, cancelAddIdentifier, skipAddIdentifier} = identifierPrompt;
-    const identifierPromptOpen = $derived(identifierPrompt.identifierPromptOpen);
-    const identifierPromptField = $derived(identifierPrompt.identifierPromptField);
-    const identifierPromptValues = $derived(identifierPrompt.identifierPromptValues);
-    const identifierPromptAssetName = $derived(identifierPrompt.identifierPromptAssetName);
-    const identifierPromptSaving = $derived(identifierPrompt.identifierPromptSaving);
-    const identifierPromptIsConflict = $derived(identifierPrompt.identifierPromptIsConflict);
-    const identifierPromptExistingValue = $derived(identifierPrompt.identifierPromptExistingValue);
-    const identifierPromptExtraOther = $derived(identifierPrompt.identifierPromptExtraOther);
-    const identifierPromptLabels = $derived(identifierPrompt.identifierPromptLabels);
     let wizardDataEpoch = 0;
-    let navigationEpoch = 0;
-    let importPreparing = $state(false);
     /** The per-file remap of the last merge: the gap-fix maps the truth positions through it. */
     let mergeFakeRemapByFile = new Map<string, Map<number, number>>();
     const gapFix = createGapFixFlow({
         t: (key, options) => $t(key, options),
         brokers: () => brokers,
         mergeFakeRemapByFile: () => mergeFakeRemapByFile,
-        assetGroups: () => assetGroups,
+        assetGroups: () => grouping.groups,
         assetResolutions: () => assetResolutions,
         pendingCreateTransactions: () => pendingCreateTransactions,
         pendingDeleteTxIds: () => pendingDeleteTxIds,
-        buildFinalTxList: () => buildFinalTxList(),
-        handOffToEditor: (creates) => handOffToEditor(creates),
-        importPreparing: () => importPreparing,
+        buildFinalTxList: () => review.buildFinalTxList(),
+        handOffToEditor: (creates) => handOver.handOffToEditor(creates),
+        importPreparing: () => handOver.importPreparing,
     });
-    const {clearGapFix, gapFixBrokerName, computeGapFixView, toggleGapFixProposal, setGapFixProposals, handleGapFixContinue} = gapFix;
+    const {clearGapFix, gapFixBrokerName, toggleGapFixProposal, setGapFixProposals, handleGapFixContinue} = gapFix;
     /** "Align with the bank" (report sets): the view of the last gap-fix, and the corrections the user keeps. */
     const gapFixView = $derived(gapFix.gapFixView);
     const gapFixSelected = $derived(gapFix.gapFixSelected);
@@ -382,30 +265,20 @@
     function invalidateCandidateRequests() {
         wizardDataEpoch += 1;
         resolution.invalidate();
-        navigationEpoch += 1;
+        steps.invalidate();
         duplicates.invalidate();
     }
 
     onDestroy(invalidateCandidateRequests);
 
-    /*
-     * Unification state.
-     *
-     * `assetGroupOverride` holds the user's partition once they have touched the layout. It is a
-     * whole partition rather than a delta because the automatic grouping is recomputed from
-     * scratch on every re-merge, and a delta against a partition that no longer exists cannot be
-     * replayed. Members are addressed by content key, since fake ids are reallocated each time.
-     */
-    let assetGroups = $state<AssetGroup[]>([]);
-    let assetGroupOverride = $state<GroupOverride>(null);
-    /** Signatures of proposals the user accepted as they stood, without reshaping anything. */
-    let assetGroupConfirmed = $state<Set<string>>(new Set());
-    /**
-     * Which code leads its kind, per group. Keyed by cluster signature so the choice outlives the
-     * fake ids; the elected value is moved to the front of the group's list, which is how it
-     * reaches the creation form and the search hints without any of them learning a new concept.
-     */
-    let assetGroupPrimary = $state<PrimaryMap>({});
+    /** Step «assets» (assetGroupingState.svelte.ts): one resolution per security, and the user's partition of them. */
+    const grouping = createAssetGroupingState({
+        parseResults: () => parseResults,
+        mergedTransactions: () => mergedTransactions,
+        assetResolutions: () => assetResolutions,
+        resolutionLabel,
+        remerge: mergeAllTransactions,
+    });
     /** The duplicates: the groups, the resolver and the recheck against the database (duplicatesState.svelte.ts). */
     const duplicates = createDuplicatesState({
         open: () => open,
@@ -417,7 +290,7 @@
         brokers: () => brokers,
         pendingCreateTransactions: () => pendingCreateTransactions,
         pendingDeleteTxIds: () => pendingDeleteTxIds,
-        isBeforeHistory: (mt) => isBeforeHistory(mt),
+        isBeforeHistory: (mt) => review.isBeforeHistory(mt),
     });
     const {
         syncDuplicateFilePriority,
@@ -448,21 +321,37 @@
     const fix = createFixStep({
         mergedTransactions: () => mergedTransactions,
         setMergedTransactions: (rows) => (mergedTransactions = rows),
-        isBeforeHistory: (mt) => isBeforeHistory(mt),
+        isBeforeHistory: (mt) => review.isBeforeHistory(mt),
     });
     const {toggleFixRow, applyFixToRow, acceptPluginFallback, reopenFixRow, acceptAllPluginFallbacks, resetFixRow, resetAllFixRows} = fix;
     const fixStepRows = $derived(fix.fixStepRows);
     const fixStepPendingCount = $derived(fix.fixStepPendingCount);
     const fixExpandedIndices = $derived(fix.fixExpandedIndices);
     const fixCreatedAssets = $derived(fix.fixCreatedAssets);
-    let step4ShowResolveSection = $state(true);
-    let step4TableRef = $state<DataTable<MergedTx> | undefined>(undefined);
+    /** Step «review» (reviewState.svelte.ts): which rows it shows and hands over, its counts, its columns and its ticks. */
+    const review = createReviewState({
+        t: (key, options) => $t(key, options),
+        mergedTransactions: () => mergedTransactions,
+        setMergedTransactions: (rows) => (mergedTransactions = rows),
+        parseResults: () => parseResults,
+        assetResolutions: () => assetResolutions,
+        brokers: () => brokers,
+        candidatesRefreshing: () => candidatesRefreshing,
+        candidatesError: () => candidatesError,
+        duplicateRecheckRunning: () => duplicateRecheckRunning,
+        importPreparing: () => handOver.importPreparing,
+        fxRates,
+        getAssetDisplayName: (assetId) => getAssetDisplayName(assetId),
+        openBadgeCompare: (mt) => openBadgeCompare(mt),
+        openBrokerOpeningEditById: (brokerId) => openBrokerOpeningEditById(brokerId),
+    });
+    const {confidenceBadgeClass, step4SelectAll, step4DeselectAll, step4SelectVisible} = review;
     const brokerEditing = createBrokerEditing({
         t: (key) => $t(key),
         ensureImportPlugins: () => ensureImportPlugins(),
         onGlobalBrokerChange,
         onFileBrokerChange,
-        onOpeningsRefreshed: reselectImportableRows,
+        onOpeningsRefreshed: () => review.reselectImportableRows(),
     });
     const {loadBrokers, openBrokerOpeningEditById, autoFixBrokerOpening, handleBrokerCreated, closeCreateBroker, recheckOpenings, closeEditBroker} = brokerEditing;
     const brokers = $derived(brokerEditing.brokers);
@@ -472,7 +361,7 @@
     const compare = createCompareFlow({
         t: (key, options) => $t(key, options),
         getSourceFileName: (fileId) => getSourceFileName(fileId),
-        getBrokerIdForTx: (mt) => getBrokerIdForTx(mt),
+        getBrokerIdForTx: (mt) => review.getBrokerIdForTx(mt),
         getBrokerName: (brokerId) => getBrokerName(brokerId),
         getAssetDisplayName: (assetId) => getAssetDisplayName(assetId),
         resolverGroupMembers: (group) => resolverGroupMembers(group),
@@ -482,175 +371,6 @@
         duplicateGroups: () => duplicateGroups,
     });
     const {openLotCompare, openBadgeCompare} = compare;
-    const nwCompareOpen = $derived(compare.nwCompareOpen);
-    const nwCompareTitle = $derived(compare.nwCompareTitle);
-    const nwCompareHint = $derived(compare.nwCompareHint);
-    const nwCompareFields = $derived(compare.nwCompareFields);
-    const nwCompareColumns = $derived(compare.nwCompareColumns);
-    const nwCompareDefaultKept = $derived(compare.nwCompareDefaultKept);
-    const nwCompareResetKept = $derived(compare.nwCompareResetKept);
-    const nwCompareOnKeep = $derived(compare.nwCompareOnKeep);
-    let confirmCloseOpen = $state(false);
-    let showWarningConfirm = $state(false);
-
-    function getBrokerIdForTx(mt: MergedTx): number | null {
-        return brokerIdForTx(mt, parseResults);
-    }
-
-    function getBeforeOpeningInfo(mt: MergedTx): {brokerId: number; openedAt: string} | null {
-        return beforeOpeningInfo(mt, parseResults, brokers);
-    }
-
-    function isBeforeOpening(mt: MergedTx): boolean {
-        return isBeforeOpeningPure(mt, parseResults, brokers);
-    }
-
-    let beforeOpeningIndices = $derived.by(() => new Set(mergedTransactions.filter(isBeforeOpening).map((t) => t.index)));
-
-    $effect(() => {
-        if (!mergedTransactions.some((t) => t.selected && beforeOpeningIndices.has(t.index))) return;
-        mergedTransactions = mergedTransactions.map((t) => (beforeOpeningIndices.has(t.index) ? {...t, selected: false} : t));
-    });
-
-    /** A report set's rows before H0: already represented in LibreFolio, hidden in the review and never imported. */
-    function isBeforeHistory(mt: MergedTx): boolean {
-        return isBeforeHistoryPure(mt, parseResults);
-    }
-
-    let beforeHistoryIndices = $derived.by(() => new Set(mergedTransactions.filter(isBeforeHistory).map((t) => t.index)));
-    let showBeforeHistory = $state(false);
-
-    $effect(() => {
-        if (!mergedTransactions.some((t) => t.selected && beforeHistoryIndices.has(t.index))) return;
-        mergedTransactions = mergedTransactions.map((t) => (beforeHistoryIndices.has(t.index) ? {...t, selected: false} : t));
-    });
-
-    /** True unless the row's asset is an unresolved fake mapping (no bound real asset yet). */
-    function isRowAssetResolved(t: MergedTx): boolean {
-        return isRowAssetResolvedPure(t, assetResolutions);
-    }
-
-    // Step 4 deriveds
-    // A linked pair (a currency conversion's two legs) is one table row, its paying leg's; the counts stay in transactions.
-    let pairs = $derived(linkedPairs(mergedTransactions));
-    // IP-4: a row made without its account export and its neutral cash leg are two table rows with one selection.
-    let neutralPartners = $derived(neutralLegPartners(mergedTransactions, parseResults));
-    /** The rows the parse lists as made without an account export on a day already imported with it (a subset of the before-history rows). */
-    let representedNoAccountIndices = $derived(new Set(mergedTransactions.filter((t) => isRepresentedNoAccount(t, parseResults)).map((t) => t.index)));
-    let step4RepresentedNoAccountCount = $derived(representedOperationCount(mergedTransactions, parseResults));
-    let mergedByIndex = $derived(new Map(mergedTransactions.map((t) => [t.index, t])));
-    let step4LegRows = $derived(mergedTransactions.filter((t) => !isResolvedAwayDuplicate(t) && (showBeforeHistory || !beforeHistoryIndices.has(t.index))));
-    // 66 TL-18: each linked charge right under its parent, on every row of the step whatever is ticked, so a row never
-    // jumps under the user's finger. A pair's hidden leg is first set right after the row that shows it and dropped
-    // after the ordering, so a charge of that leg lands under the pair's row.
-    let step4Rows = $derived(chargesUnderParents(hiddenLegsAfterPartners(step4LegRows)).filter((t) => !pairs.hidden.has(t.index)));
-    /** The rows one hand-over takes (`buildFinalTxList`): ticked, not before opening or history, pairs whole. */
-    let handOverRows = $derived(
-        completeNeutralLegs(
-            completePairsOnly(
-                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)),
-                pairs,
-            ),
-            neutralPartners,
-        ),
-    );
-    /**
-     * 66 TL-18: the links the review draws, charge index → its parent's table row. Computed on the hand-over's rows with
-     * the hand-over's rule, so the table shows what the editor will receive (D10); a parent that is a pair's hidden leg
-     * answers through its shown partner.
-     */
-    let reviewChargeParents = $derived.by(() => {
-        const shown = new Map<number, number>();
-        for (const [charge, parent] of chargeParents(handOverRows)) shown.set(charge, pairs.hidden.has(parent) ? (pairs.partnerOf.get(parent) ?? parent) : parent);
-        return shown;
-    });
-    /** Whether the step holds a linked charge, ticked or not: the type column's minimum, steady under the ticks. */
-    let step4HasCharges = $derived(chargeParents(step4LegRows).size > 0);
-    let reviewChargeCounts = $derived.by(() => {
-        const counts = new Map<number, number>();
-        for (const parent of reviewChargeParents.values()) counts.set(parent, (counts.get(parent) ?? 0) + 1);
-        return counts;
-    });
-    let step4SelectedCount = $derived(
-        completeNeutralLegs(
-            completePairsOnly(
-                mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index)),
-                pairs,
-            ),
-            neutralPartners,
-        ).length,
-    );
-    let step4TotalCount = $derived(step4LegRows.filter((t) => !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index)).length);
-
-    /** `rows` with each pair's hidden leg moved right after its shown partner (a leg whose partner is absent is kept in place). */
-    function hiddenLegsAfterPartners(rows: readonly MergedTx[]): MergedTx[] {
-        const present = new Set(rows.map((t) => t.index));
-        const legOf = new Map<number, MergedTx>();
-        for (const t of rows) {
-            const partner = pairs.partnerOf.get(t.index);
-            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) legOf.set(partner, t);
-        }
-        if (legOf.size === 0) return [...rows];
-        const out: MergedTx[] = [];
-        for (const t of rows) {
-            const partner = pairs.partnerOf.get(t.index);
-            if (pairs.hidden.has(t.index) && partner !== undefined && present.has(partner)) continue;
-            out.push(t);
-            const leg = legOf.get(t.index);
-            if (leg) out.push(leg);
-        }
-        return out;
-    }
-
-    /** The other leg of a pair's row, shown as its "To"; undefined for a row that is no pair. */
-    function pairPartner(mt: MergedTx): MergedTx | undefined {
-        const partner = pairs.partnerOf.get(mt.index);
-        return partner === undefined ? undefined : mergedByIndex.get(partner);
-    }
-    function neutralPartner(mt: MergedTx): MergedTx | undefined {
-        const partner = neutralPartners.get(mt.index);
-        return partner === undefined ? undefined : mergedByIndex.get(partner);
-    }
-    let step4UnresolvedCount = $derived(assetResolutions.filter((r) => r.resolvedAssetId === null).length);
-    let step4MissingAssetCount = $derived(assetResolutions.filter((r) => r.resolvedAssetId === null && r.candidates.length === 0).length);
-    let step4HasUnresolvedSelected = $derived(mergedTransactions.some((t) => t.selected && !beforeOpeningIndices.has(t.index) && !isRowAssetResolved(t)));
-    let step4CanImport = $derived(step4SelectedCount > 0 && !step4HasUnresolvedSelected && !candidatesRefreshing && !candidatesError && !duplicateRecheckRunning && !importPreparing);
-    let step4SelectedDuplicateCount = $derived(mergedTransactions.filter((t) => t.selected && !beforeOpeningIndices.has(t.index) && duplicateStatusIsSelectedWarning(t.duplicateStatus)).length);
-    let step4BeforeOpeningCount = $derived(beforeOpeningIndices.size);
-    /** Every candidate row is dated before its broker's opening (a new broker, an older file): the reason «Import» is off. */
-    let step4AllBeforeOpening = $derived(step4BeforeOpeningCount > 0 && step4TotalCount === 0);
-    let step4BeforeHistoryCount = $derived(beforeHistoryIndices.size);
-    /** Every candidate row is before the start of its broker's history (already represented) and none is before the opening. */
-    let step4AllBeforeHistory = $derived(step4BeforeHistoryCount > 0 && step4TotalCount === 0 && step4BeforeOpeningCount === 0);
-    // Reasons a visible step-4 row is pre-deselected (for the explanatory banner)
-    let step4DeselectPendingDup = $derived(step4LegRows.filter((t) => !t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && t.duplicateStatus === 'pending_duplicate').length);
-    let step4DeselectDbDup = $derived(step4LegRows.filter((t) => !t.selected && !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && t.duplicateStatus === 'likely').length);
-    let step4HasDeselectReasons = $derived(step4BeforeOpeningCount > 0 || step4DeselectPendingDup > 0 || step4DeselectDbDup > 0);
-
-    /** Brokers whose opening date is later than one or more of their (before-opening) transactions. */
-    let brokerOpeningIssues = $derived.by<BrokerOpeningIssue[]>(() => {
-        const byBroker = new Map<number, {openedAt: string; minTxDate: string; count: number}>();
-        for (const t of mergedTransactions) {
-            if (!beforeOpeningIndices.has(t.index)) continue;
-            const info = getBeforeOpeningInfo(t);
-            if (!info) continue;
-            const d = t.tx.date ? String(t.tx.date).slice(0, 10) : '';
-            const cur = byBroker.get(info.brokerId);
-            if (!cur) {
-                byBroker.set(info.brokerId, {openedAt: String(info.openedAt).slice(0, 10), minTxDate: d, count: 1});
-            } else {
-                cur.count += 1;
-                if (d && (cur.minTxDate === '' || d < cur.minTxDate)) cur.minTxDate = d;
-            }
-        }
-        return [...byBroker.entries()].map(([brokerId, v]) => ({
-            brokerId,
-            broker: getBrokerInfo(brokerId) ?? brokers.find((b) => b.id === brokerId) ?? {id: brokerId, name: `#${brokerId}`},
-            openedAt: v.openedAt,
-            minTxDate: v.minTxDate,
-            count: v.count,
-        }));
-    });
 
     function mergeAllTransactions() {
         invalidateCandidateRequests();
@@ -661,7 +381,7 @@
         // Unification runs *before* anything else looks at assets: the duplicate report, the
         // correction step and the review all read the resulting list, so a partition applied
         // later would mean asking the user to pick an asset twice.
-        applyAssetGrouping(txArr, assetMap, fileIdOfFake);
+        grouping.applyAssetGrouping(txArr, assetMap, fileIdOfFake);
         for (const resolution of assetMap.values()) {
             const signature = groupSignature({members: resolution.groupMembers});
             if (manualAssetSelections.has(signature)) {
@@ -682,158 +402,7 @@
 
         mergedTransactions = txArr;
         resolution.assetResolutions = [...assetMap.values()];
-        step4ShowResolveSection = assetMap.size > 0;
-    }
-
-    /**
-     * Fold the per-file extracted assets into one resolution per security, rewriting the
-     * transactions of the folded members onto the survivor.
-     *
-     * Rewriting `tx.asset_id` rather than keeping a parallel lookup is what makes the rest of the
-     * wizard correct for free: the duplicate detector finally sees two files' rows as the same
-     * instrument, the correction step's picker lists the security once, and the final import
-     * needs no translation table.
-     */
-    function applyAssetGrouping(txArr: MergedTx[], assetMap: Map<number, AssetResolution>, fileIdOfFake: Map<number, string>) {
-        const extracted: ExtractedAsset[] = [...assetMap.values()].map((res) => {
-            const fileId = fileIdOfFake.get(res.fakeAssetId) ?? '';
-            return {
-                fakeAssetId: res.fakeAssetId,
-                fileId,
-                fileName: parseResults.find((r) => r.fileId === fileId)?.fileName ?? fileId,
-                name: res.extractedName,
-                isin: res.extractedIsin,
-                symbol: res.extractedSymbol,
-            };
-        });
-
-        const groups = groupExtractedAssets(extracted, assetGroupOverride, assetGroupConfirmed);
-        assetGroups = groups;
-        const survivorOf = representativeMap(groups);
-
-        for (const group of groups) {
-            const lead = representativeOf(group.members);
-            const leadRes = assetMap.get(lead.fakeAssetId);
-            if (!leadRes) continue;
-            const primary = assetGroupPrimary[groupSignature(group)];
-            const identifiers = orderedIdentifiers(group.members, primary);
-
-            leadRes.groupIsins = identifiers.isins;
-            leadRes.groupSymbols = identifiers.symbols;
-            leadRes.groupNames = identifiers.names;
-            leadRes.groupMembers = group.members;
-            leadRes.groupState = group.state;
-            leadRes.groupLinks = group.links;
-            leadRes.groupPrimaryIsin = primary?.isin !== undefined;
-            leadRes.groupPrimarySymbol = primary?.symbol !== undefined;
-
-            for (const member of group.members) {
-                if (member.fakeAssetId === lead.fakeAssetId) continue;
-                const folded = assetMap.get(member.fakeAssetId);
-                if (!folded) continue;
-                // A member may have been the only one the backend could match: keep its
-                // candidates and its binding rather than losing them with the entry.
-                leadRes.candidates = mergeCandidates(leadRes.candidates, folded.candidates);
-                leadRes.notices = [...leadRes.notices, ...folded.notices];
-                assetMap.delete(member.fakeAssetId);
-            }
-            if (group.members.length > 1) leadRes.resolvedAssetId = uniqueCandidateId(leadRes.candidates);
-        }
-
-        // Rewriting the bindings through the map rather than per group is what keeps the two
-        // representations from drifting: a row can only point at a fake id the map knows.
-        for (const mt of txArr) {
-            const current = (mt.tx as {asset_id?: number | null}).asset_id;
-            if (typeof current !== 'number') continue;
-            const survivor = survivorOf.get(current);
-            if (survivor !== undefined && survivor !== current) (mt.tx as {asset_id?: number | null}).asset_id = survivor;
-        }
-    }
-
-    /** Union of two candidate lists, keeping the strongest confidence seen for each asset. */
-
-    function buildFinalTxList(): Array<{tx: TransactionCreateItem; todos: ImportTodo[]}> {
-        // Whole pairs only, each under a fresh link_uuid: a plugin's ids repeat in every upload of one statement.
-        const freshLinks = new Map<string, string>();
-        // 66 P1b: the linked charges' names too, renewed for this hand-over, a name whose other end is not chosen dropped.
-        // The review draws its links on these same rows (66 TL-18).
-        return completeChargeNames(handOverRows, generateUUID).map((t) => {
-            const tx = {...t.tx} as any;
-            const link = freshLinkFor(t, freshLinks, generateUUID);
-            if (link) tx.link_uuid = link;
-            const assetId = typeof tx.asset_id === 'number' ? tx.asset_id : null;
-            if (assetId !== null && isFakeAssetId(assetId)) {
-                const res = assetResolutions.find((r) => r.fakeAssetId === assetId);
-                if (res?.resolvedAssetId) tx.asset_id = res.resolvedAssetId;
-            }
-            return {tx: tx as TransactionCreateItem, todos: t.todos};
-        });
-    }
-
-    function handOffToEditor(creates: Array<{tx: TransactionCreateItem; todos: ImportTodo[]}>) {
-        const bulkProgress = {
-            current: visibleSteps.length + 1,
-            total: visibleSteps.length + 1,
-        };
-        onImportBatch(creates, bulkProgress);
-        if (onboardingGuide.active?.flow === 'import_guide') {
-            guideHandedOff = true;
-        }
-    }
-
-    async function handleImport() {
-        if (importPreparing) return;
-        const session = getClientSessionGeneration();
-        importPreparing = true;
-        try {
-            if (!(await refreshCandidates()) || !open || !isClientSessionCurrent(session)) return;
-            if (step4HasUnresolvedSelected || step4SelectedCount === 0) return;
-            if (!duplicateRecheckDone) {
-                const context = wizardDataEpoch;
-                const previousSelection = new Set(mergedTransactions.filter((row) => row.selected && !beforeOpeningIndices.has(row.index)).map((row) => row.index));
-                const changedGroups = await refreshDuplicateReport(true);
-                if (!open || context !== wizardDataEpoch || !isClientSessionCurrent(session) || duplicates.duplicateRecheckError || !duplicates.duplicateRecheckDone) return;
-                // The groups already arbitrated kept their choices through the recheck: only one the
-                // user has not seen in its current form is a reason to go back to that step.
-                if (changedGroups.length > 0) {
-                    notify({
-                        name: 'tx.import.duplicates.changed',
-                        detail: {groups: changedGroups.map((group) => ({key: group.key, memberIndices: [...group.memberIndices].sort((a, b) => a - b)}))},
-                        toast: {variant: 'warning', message: $t('importWizard.duplicatesChangedReview')},
-                    });
-                    currentStepId = 'duplicates';
-                    return;
-                }
-                const currentSelection = mergedTransactions.filter((row) => row.selected && !beforeOpeningIndices.has(row.index)).map((row) => row.index);
-                if (currentSelection.length !== previousSelection.size || currentSelection.some((index) => !previousSelection.has(index))) {
-                    notify({
-                        name: 'tx.import.selection.changed',
-                        detail: {previousIndices: [...previousSelection], currentIndices: currentSelection},
-                        toast: {variant: 'warning', message: $t('importWizard.selectionChangedReview')},
-                    });
-                    return;
-                }
-            }
-            if (step4HasUnresolvedSelected || step4SelectedCount === 0) return;
-            const finalList = buildFinalTxList();
-            // A report set brings the bank's truth points: compare them with what LibreFolio will
-            // know, and stop on "Align with the bank" only when there is something to show (§4.6).
-            const sources = truthSourcesOf(parseResults);
-            if (sources.length > 0) {
-                const context = wizardDataEpoch;
-                const view = await computeGapFixView(sources, finalList);
-                if (!open || context !== wizardDataEpoch || !isClientSessionCurrent(session)) return;
-                if (gapFixHasSomethingToShow(view)) {
-                    gapFix.gapFixView = view;
-                    gapFix.gapFixSelected = new Set(defaultGapFixSelection(view));
-                    currentStepId = 'gapFix';
-                    return;
-                }
-            }
-            handOffToEditor(finalList);
-        } finally {
-            importPreparing = false;
-        }
+        review.step4ShowResolveSection = assetMap.size > 0;
     }
 
     /**
@@ -863,40 +432,6 @@
         return parseResults.find((r) => r.fileId === fileId)?.fileName ?? fileId;
     }
 
-    function getDuplicateGroupTitle(group: DuplicateGroup): string {
-        const first = mergedTransactions.find((mt) => mt.index === group.memberIndices[0]);
-        if (!first) return group.key;
-        const description = String(first.tx.description ?? '').trim();
-        if (description) return description;
-        return getAssetDisplayName(typeof first.tx.asset_id === 'number' ? first.tx.asset_id : null);
-    }
-
-    /**
-     * Badge colour by overlap tier — semantics are *safety*, not severity:
-     *  - `sure`     = total overlap → green: keeping one copy is the safe, obvious call.
-     *  - `probable` = partial overlap → orange: the rows only partly match, so the
-     *                 automatic choice may be wrong and deserves a look.
-     */
-    function duplicateTierBadgeClass(tier: DuplicateTier): string {
-        return tier === 'sure' ? 'bg-lf-success-soft text-lf-success-on-soft ring-lf-success-line' : 'bg-lf-warning-soft text-lf-warning-on-soft ring-lf-warning-line';
-    }
-
-    /**
-     * Svelte action: attach the auto-scrolling marquee to overflowing text cells (file name,
-     * description) rendered as raw HTML inside a member DataTable — mirrors the asset-name
-     * marquee used across the main tables. The container's MutationObserver re-attaches on
-     * every DataTable re-render (sort, resolver recompute).
-     */
-    function marqueeDescendants(node: HTMLElement) {
-        const dispose = attachOverflowMarqueeToDescendants(node);
-        return {destroy: dispose};
-    }
-
-    /** Discrete overlap-similarity label for a group header (Totale / Parziale). */
-    function duplicateSimilarityLabel(tier: DuplicateTier): string {
-        return tier === 'sure' ? $t('importWizard.resolver.similarityTotal') : $t('importWizard.resolver.similarityPartial');
-    }
-
     /**
      * Transaction-style columns for the in-group member table (DataTable), mirroring the main
      * transactions page (type icon, cash formatting) plus a keeper checkbox and a File column.
@@ -906,118 +441,6 @@
         return buildResolverMemberColumns((key) => $t(key), {applyDuplicateResolverChoice, defaultKeeperIndices, getSourceFileName, resolverGroupMembers, resolverSelectionFor}, group);
     }
 
-    function confidenceBadgeClass(conf: string): string {
-        if (conf === 'exact') return 'bg-lf-success-soft text-lf-success-on-soft';
-        if (conf === 'high') return 'bg-lf-info-soft text-lf-info-on-soft';
-        if (conf === 'medium') return 'bg-lf-warning-soft text-lf-warning-on-soft';
-        return 'bg-lf-panel text-lf-secondary';
-    }
-
-    async function openBrokerOpeningEdit(mt: MergedTx) {
-        const brokerId = getBrokerIdForTx(mt);
-        if (brokerId === null) return;
-        await openBrokerOpeningEditById(brokerId);
-    }
-
-    /**
-     * Re-select rows that are now importable: not before-opening, asset resolved,
-     * not already selected, and their duplicate verdict allows it (W7).
-     *
-     * Pure pass over current state — no broker refetch. Called both by
-     * `recheckOpenings` (broker-opening path) and by the asset-resolution
-     * points below: a row that was gated on before-opening AND had an
-     * unresolved asset stays deselected if the user fixes the broker first and
-     * assigns the asset afterwards, because `recheckOpenings` already ran while
-     * the row was still unresolved. Resolution must re-run the same pass.
-     */
-    function reselectImportableRows() {
-        mergedTransactions = mergedTransactions.map((t) => (shouldAutoSelectOnRecheck(t, parseResults, brokers, assetResolutions) ? {...t, selected: true} : t));
-    }
-
-    let step4Columns = $derived.by<ColumnDef<MergedTx>[]>(() =>
-        buildReviewColumns((key, options) => $t(key, options), {
-            fxRates,
-            get assetResolutions() {
-                return assetResolutions;
-            },
-            get beforeHistoryIndices() {
-                return beforeHistoryIndices;
-            },
-            get representedNoAccountIndices() {
-                return representedNoAccountIndices;
-            },
-            get beforeOpeningIndices() {
-                return beforeOpeningIndices;
-            },
-            get brokers() {
-                return brokers;
-            },
-            get mergedByIndex() {
-                return mergedByIndex;
-            },
-            get mergedTransactions() {
-                return mergedTransactions;
-            },
-            get pairs() {
-                return pairs;
-            },
-            get parseResults() {
-                return parseResults;
-            },
-            get reviewChargeCounts() {
-                return reviewChargeCounts;
-            },
-            get reviewChargeParents() {
-                return reviewChargeParents;
-            },
-            get step4HasCharges() {
-                return step4HasCharges;
-            },
-            setRowSelected: (index, selected) => {
-                mergedTransactions = selectWithNeutralLegs(setPairSelected(mergedTransactions, index, selected, pairs), index, selected, neutralPartners);
-            },
-            getAssetDisplayName,
-            getBrokerIdForTx,
-            openBadgeCompare,
-            openBrokerOpeningEdit,
-            pairPartner,
-            neutralPartner,
-        }),
-    );
-
-    function step4SelectAll() {
-        // Do not re-select in-batch duplicates that were resolved away (non-keeper group members):
-        // selecting them would surface hidden duplicates. Keepers and non-group rows are selected.
-        mergedTransactions = mergedTransactions.map((t) => ({...t, selected: !beforeOpeningIndices.has(t.index) && !beforeHistoryIndices.has(t.index) && !(t.dupGroupKey != null && t.isDupKeeper === false)}));
-    }
-    function step4DeselectAll() {
-        mergedTransactions = mergedTransactions.map((t) => ({...t, selected: false}));
-    }
-    /**
-     * Select every selectable row on the current DataTable page (respecting active filters,
-     * sort, and pagination) without touching selections on other pages. Skips before-opening
-     * rows and resolved-away in-batch duplicate members, mirroring step4SelectAll's selectability.
-     */
-    function step4SelectVisible() {
-        const ids = new Set(step4TableRef?.getPageRowIds() ?? []);
-        if (ids.size === 0) return;
-        // A pair's row stands for both legs: its hidden leg is selected with it.
-        for (const id of [...ids]) {
-            const partner = pairs.partnerOf.get(Number(id)) ?? neutralPartners.get(Number(id));
-            if (partner !== undefined) ids.add(String(partner));
-        }
-        mergedTransactions = mergedTransactions.map((t) => {
-            if (!ids.has(String(t.index))) return t;
-            if (beforeOpeningIndices.has(t.index) || beforeHistoryIndices.has(t.index)) return t;
-            if (t.dupGroupKey != null && t.isDupKeeper === false) return t;
-            return {...t, selected: true};
-        });
-    }
-
-    // =========================================================================
-    // Shared State
-    // =========================================================================
-
     // =========================================================================
     // Derived
     // =========================================================================
@@ -1025,44 +448,72 @@
     let hasUnsavedWork = $derived(pendingFiles.length > 0 || selectedFiles.length > 0 || parseResults.length > 0 || mergedTransactions.length > 0);
     let selectedBrokerCount = $derived(new Set(selectedFiles.map((f) => f.brokerId)).size);
     let step3Warnings = $derived(parseResults.flatMap((r) => r.response?.warnings ?? []));
-    /**
-     * Notices grouped by *severity first, file second*.
-     *
-     * Severity is the axis the reader acts on: an `info` explains a deliberate plugin
-     * decision, a `warning` asks for attention. Grouping by file alone mixed the two,
-     * so a single warning buried among informational notes looked identical to them.
-     * Warnings are emitted first so the section that needs action is on top.
-     */
-    let step3NoticeSections = $derived(
-        (['warning', 'info'] as const)
-            .map((severity) => ({
-                severity,
-                files: parseResults
-                    .filter((r) => r.status === 'done' && (r.response?.warnings?.length ?? 0) > 0)
-                    .map((r) => ({
-                        fileName: r.fileName,
-                        fileId: r.fileId,
-                        pluginCode: r.pluginUsed,
-                        warnings: (r.response!.warnings as BrimNotice[]).filter((w) => noticeSeverity(w) === severity),
-                    }))
-                    .filter((f) => f.warnings.length > 0),
-            }))
-            .filter((s) => s.files.length > 0),
-    );
+    let step3NoticeSections = $derived(noticeSections(parseResults));
     /** The step's warnings and notes counted apart (B-51): the confirmation's intro counts only what it names. */
     let step3NoticeTally = $derived(noticeCounts(step3Warnings));
     let step3HasWarningSeverity = $derived(step3NoticeTally.warnings > 0);
 
-    /**
-     * Duplicate groups split by overlap tier, partial first.
-     *
-     * `probable` (partial overlap) is the only tier that really needs a human: the rows
-     * only partly match, so the automatic keeper may be the wrong one. `sure` (total
-     * overlap) is mechanical — keep one copy — and is folded away behind its own panel
-     * so it stops competing for attention.
-     */
-    let resolverTierPanels = $derived((['probable', 'sure'] as const).map((tier) => ({tier: tier as DuplicateTier, groups: duplicateGroups.filter((g) => g.tier === tier)})).filter((p) => p.groups.length > 0));
+    let resolverTierPanels = $derived(duplicateTierPanels(duplicateGroups));
     let resolverPartialCount = $derived(duplicateGroups.filter((g) => g.tier === 'probable').length);
+
+    // =========================================================================
+    // Steps (wizardSteps.svelte.ts) and the onboarding guide that follows them (wizardGuide.svelte.ts)
+    // =========================================================================
+
+    const steps = createWizardSteps({
+        open: () => open,
+        hasContent: {
+            assets: () => grouping.groups.some((g) => g.members.length > 1 || g.state === 'proposed'),
+            fix: () => fixStepRows.length > 0,
+            duplicates: () => duplicateGroups.length > 0,
+            gapFix: () => gapFixView !== null,
+        },
+        busy: () => candidatesRefreshing || duplicateRecheckRunning,
+        invalidateRequests: invalidateCandidateRequests,
+        upload,
+        brokersLoading: () => brokersLoading,
+        collectSetWarnings: () => collectStep1SetWarnings(),
+        showSetWarnings: (warnings) => (step1SetWarnings = warnings),
+        loadBrokerFiles: () => loadBrokerFiles(),
+        startParse: () => {
+            // Init parse results and auto-start parsing
+            initParseResults();
+            if (!usingCachedResults) doParseAll();
+            else mergeAllTransactions();
+        },
+        parseNoticeCount: () => step3Warnings.length,
+        parsing: () => parseParsing,
+        abortParse: () => parse.abort(),
+        mergeAllTransactions,
+        refreshCandidates: () => refreshCandidates(),
+        duplicateRecheckDone: () => duplicateRecheckDone,
+        refreshDuplicateReport: () => refreshDuplicateReport(),
+        clearSelection: () => reportSets.clearSelection(),
+        resetDownstreamState,
+        dropAlignment: () => {
+            if (gapFixView !== null) clearGapFix();
+        },
+        hasUnsavedWork: () => hasUnsavedWork,
+        resetState,
+        onClose: () => onClose(),
+    });
+    const {goNext, goBack, handleClose} = steps;
+    const guide = createWizardGuide({open: () => open, currentStepId: () => steps.currentStepId, visibleSteps: () => steps.visibleSteps});
+    /** The review's «Import» (importHandOver.svelte.ts): the last checks, then the alignment with the bank or the editor. */
+    const handOver = createImportHandOver({
+        t: (key) => $t(key),
+        open: () => open,
+        wizardDataEpoch: () => wizardDataEpoch,
+        refreshCandidates: () => refreshCandidates(),
+        mergedTransactions: () => mergedTransactions,
+        parseResults: () => parseResults,
+        review,
+        duplicates,
+        gapFix,
+        goTo: (step) => (steps.currentStepId = step),
+        guide,
+        onImportBatch: (creates, progress) => onImportBatch(creates, progress),
+    });
 
     // =========================================================================
     // Lifecycle
@@ -1080,255 +531,47 @@
     function resetState() {
         invalidateCandidateRequests();
         manualAssetSelections.clear();
-        importPreparing = false;
-        inspectRequestEpoch += 1;
-        inspectAssetData = null;
-        inspectAssetLoading = false;
-        currentStepId = 'upload';
+        handOver.reset();
+        inspector.reset();
+        steps.reset();
         upload.reset();
-        step1Continuing = false;
         reportSets.reset();
         step1SetWarnings = [];
-        showBeforeHistory = false;
-        confirmCloseOpen = false;
         step1SelectedIds = [];
         // Step 3 reset
         parse.reset();
         // Step 4 reset
         mergedTransactions = [];
         resolution.assetResolutions = [];
-        assetGroups = [];
+        grouping.reset();
         clearGapFix();
         mergeFakeRemapByFile = new Map();
-        // Only a full reset drops the user's unification: member keys are content-based, so a
-        // re-parse of the same files replays their decisions instead of asking again.
-        assetGroupOverride = null;
-        assetGroupConfirmed = new Set();
-        assetGroupPrimary = {};
         duplicates.clearReview();
         fxRates.clear();
         fix.reset();
         duplicates.clearRecheck({running: true});
-        step4ShowResolveSection = true;
+        review.reset();
         identifierPrompt.reset();
         brokerEditing.reset();
     }
 
-    // =========================================================================
-    // Close / Unsaved Guard
-    // =========================================================================
-
-    function handleClose() {
-        if (hasUnsavedWork) {
-            confirmCloseOpen = true;
-        } else {
-            onClose();
-        }
-    }
-
-    function confirmDiscard() {
-        confirmCloseOpen = false;
-        resetState();
-        onClose();
-    }
-
-    // =========================================================================
-    // Navigation — step machine
-    // =========================================================================
-
-    /**
-     * The instruments the analysis already recognised. A flagged row's asset is nearly
-     * always one of them — the file named it on another line — so offering the whole
-     * database first would mean asking the user to find what the import already found.
-     */
-    let fixAnalysisAssets = $derived(
-        assetResolutions.map((r) => ({
-            id: r.fakeAssetId,
-            label: resolutionLabel(r),
-            // A unified entry shows every code it absorbed: two files, two ISINs, one instrument
-            // — and the user must be able to recognise it as the one they just unified.
-            detail: [...r.groupSymbols, ...r.groupIsins].join(' · ') || [r.extractedSymbol, r.extractedIsin].filter(Boolean).join(' · '),
-            // Already bound to an archived asset: the picker must not list it twice.
-            archiveId: r.resolvedAssetId,
-        })),
-    );
-
-    /** Transactions per member, so the unification step can weigh each group. */
-    let assetGroupTxCounts = $derived.by(() => {
-        const counts: Record<number, number> = {};
-        for (const mt of mergedTransactions) {
-            const id = (mt.tx as {asset_id?: number | null}).asset_id;
-            if (typeof id === 'number') counts[id] = (counts[id] ?? 0) + 1;
-        }
-        return counts;
+    /** An asset opened from the «assets» or «review» step (assetInspector.svelte.ts). */
+    const inspector = createAssetInspector({
+        t: (key) => $t(key),
+        open: () => open,
+        wizardDataEpoch: () => wizardDataEpoch,
+        refreshCandidates: () => refreshCandidates(),
+        recheckReview: async () => {
+            if (steps.currentStepId === 'review' && !duplicateRecheckDone) await refreshDuplicateReport(true);
+        },
     });
-
-    /** Groups already bound to a real asset, so the step can offer the inspect pencil. */
-    let assetGroupResolvedIds = $derived.by(() => {
-        const ids: Record<number, number> = {};
-        for (const res of assetResolutions) if (res.resolvedAssetId !== null) ids[res.fakeAssetId] = res.resolvedAssetId;
-        return ids;
-    });
-
-    /**
-     * The archive's name for each bound group, so the unification step shows the same label the
-     * user will see everywhere else instead of whichever spelling one file happened to use.
-     */
-    let assetGroupResolvedNames = $derived.by(() => {
-        const names: Record<number, string> = {};
-        for (const res of assetResolutions) if (res.resolvedAssetId !== null) names[res.fakeAssetId] = resolutionLabel(res);
-        return names;
-    });
-
-    /**
-     * Store the user's partition and rebuild everything downstream from it.
-     *
-     * Re-merging is the right answer rather than patching the existing list in place: the fold
-     * rewrites transaction bindings, candidate unions and duplicate groups, and reproducing that
-     * by hand for one moved chip is how the two representations drift apart.
-     */
-    function applyGroupPartition(partition: string[][]) {
-        assetGroupOverride = partition;
-        mergeAllTransactions();
-    }
-
-    /** Accept a proposal as it stands — no reshaping, so the automatic partition still applies. */
-    function confirmGroupProposal(signature: string) {
-        assetGroupConfirmed = new Set([...assetGroupConfirmed, signature]);
-        mergeAllTransactions();
-    }
-
-    function confirmAllGroupProposals() {
-        const signatures = assetGroups.filter((group) => group.state === 'proposed').map((group) => clusterSignature(group.members.map(memberKey)));
-        if (signatures.length === 0) return;
-        assetGroupConfirmed = new Set([...assetGroupConfirmed, ...signatures]);
-        mergeAllTransactions();
-    }
-
-    /** Promote one code to lead its kind for a group. */
-    function electGroupPrimary(signature: string, kind: IdentifierKind, value: string) {
-        assetGroupPrimary = electPrimary(assetGroupPrimary, signature, kind, value);
-        mergeAllTransactions();
-    }
-
-    /**
-     * Throw away every decision taken on this step and go back to what the engine proposes.
-     *
-     * The escape hatch matters because the partition is stored whole: once the user has touched
-     * anything the engine stops shaping the layout, so a few wrong drags leave a mess that no
-     * single undo can clear.
-     */
-    function resetGrouping() {
-        assetGroupOverride = null;
-        assetGroupConfirmed = new Set();
-        assetGroupPrimary = {};
-        mergeAllTransactions();
-    }
-
-    /** True once anything on the unification step has been decided by hand. */
-    let assetGroupingTouched = $derived(assetGroupOverride !== null || assetGroupConfirmed.size > 0 || Object.keys(assetGroupPrimary).length > 0);
-
-    /** Groups the engine is not confident enough to settle on its own. */
-    let assetGroupOpenProposals = $derived(assetGroups.filter((g) => g.state === 'proposed').length);
-
-    /*
-     * Collisions with the database are deliberately NOT listed here. They carry no
-     * decision — the re-check recomputes them after the corrections and they land
-     * straight in the review table as pre-deselected rows with a ⚠ status. Showing
-     * a second, read-only copy of them would only add noise to a step whose whole
-     * job is arbitrating overlaps *between the files being imported*.
-     */
-
-    /**
-     * Asset opened for inspection from the resolution step. Picking the right instrument
-     * from a list of names is guesswork when two of them read alike — the currency, the
-     * identifiers and the provider decide it, and they are only visible in the asset form.
-     */
-    let inspectAssetData = $state<AssetEditData | null>(null);
-    let inspectAssetLoading = $state(false);
-    let inspectRequestEpoch = 0;
-    onDestroy(() => (inspectRequestEpoch += 1));
-
-    async function openAssetInspector(assetId: number) {
-        if (inspectAssetLoading) return;
-        const request = ++inspectRequestEpoch;
-        const session = getClientSessionGeneration();
-        const current = () => open && request === inspectRequestEpoch && isClientSessionCurrent(session);
-        inspectAssetLoading = true;
-        try {
-            const data = await loadAssetEditData(assetId);
-            if (current()) inspectAssetData = data;
-        } catch (error: unknown) {
-            if (current()) toasts.error(extractErrorMessage(error, $t('common.errorOccurred')));
-        } finally {
-            if (request === inspectRequestEpoch) inspectAssetLoading = false;
-        }
-    }
-
-    async function refreshAssetCatalog(): Promise<void> {
-        const context = wizardDataEpoch;
-        const session = getClientSessionGeneration();
-        const current = () => open && context === wizardDataEpoch && isClientSessionCurrent(session);
-        try {
-            await refreshAllAssets();
-            if (!current() || !(await refreshCandidates())) return;
-            if (currentStepId === 'review' && !duplicateRecheckDone) await refreshDuplicateReport(true);
-        } catch (error: unknown) {
-            if (current()) toasts.error(extractErrorMessage(error, $t('common.errorOccurred')));
-        }
-    }
-
-    async function handleInspectedAssetUpdated() {
-        const request = ++inspectRequestEpoch;
-        inspectAssetData = null;
-        inspectAssetLoading = true;
-        try {
-            await refreshAssetCatalog();
-        } finally {
-            if (request === inspectRequestEpoch) inspectAssetLoading = false;
-        }
-    }
-
-    function stepIsActive(id: StepId): boolean {
-        // Nothing to unify means nothing to ask: a single-file import where every security is
-        // distinct never sees this step. It opens when two extractions were merged, or when the
-        // engine found a resemblance it is not confident enough to act on alone.
-        if (id === 'assets') return assetGroups.some((g) => g.members.length > 1 || g.state === 'proposed');
-        if (id === 'fix') return fixStepRows.length > 0;
-        // Database collisions do NOT open this step: there is nothing to arbitrate about
-        // them here — they simply arrive at the review deselected. The step exists for the
-        // one decision only the user can make: which copy to keep when the same movement
-        // appears in two of the files being imported.
-        if (id === 'duplicates') return duplicateGroups.length > 0;
-        // Reached only from the review's Import, and only with something to show.
-        if (id === 'gapFix') return gapFixView !== null;
-        return true;
-    }
-
-    /**
-     * The step currently shown always stays in the bar even if its reason to exist just
-     * disappeared — fixing the last flagged row must not make the step vanish from under
-     * the user mid-click.
-     */
-    let visibleSteps = $derived(STEP_DEFS.filter((s) => s.id === currentStepId || stepIsActive(s.id)));
-
-    let currentStepIndex = $derived(
-        Math.max(
-            0,
-            visibleSteps.findIndex((s) => s.id === currentStepId),
-        ),
-    );
-
-    function isStepBeforeCurrent(id: StepId): boolean {
-        const idx = visibleSteps.findIndex((s) => s.id === id);
-        return idx >= 0 && idx < currentStepIndex;
-    }
+    const {openAssetInspector, refreshAssetCatalog} = inspector;
 
     /** The review of an earlier parse says nothing about a new one. */
     function clearReviewForFreshParse() {
         mergedTransactions = [];
         resolution.assetResolutions = [];
-        assetGroups = [];
+        grouping.clearGroups();
         duplicates.clearReview();
     }
 
@@ -1336,122 +579,11 @@
         invalidateCandidateRequests();
         mergedTransactions = [];
         resolution.assetResolutions = [];
-        assetGroups = [];
+        grouping.clearGroups();
         duplicates.clearReview();
         fix.reset();
         duplicates.clearRecheck();
         clearGapFix();
-    }
-
-    function goToStep(target: StepId) {
-        if (!isStepBeforeCurrent(target)) return;
-        invalidateCandidateRequests();
-        // Leaving the alignment drops it: the next Import recomputes it on the current selection.
-        if (gapFixView !== null) clearGapFix();
-        if (target === 'upload') reportSets.clearSelection();
-        if (target === 'upload' || target === 'select') resetDownstreamState();
-        currentStepId = target;
-    }
-
-    /**
-     * Walks forward from `from` and lands on the first step that has something to do.
-     * The duplicate report is refreshed just before its step is evaluated: it must be
-     * computed on the corrected transactions, otherwise the step would either be skipped
-     * on a stale "nothing to arbitrate" or shown with the plugin's original verdict.
-     */
-    async function enterNextActiveStep(from: StepId) {
-        const navigation = ++navigationEpoch;
-        const current = () => open && navigation === navigationEpoch && currentStepId === from;
-        if (!(await refreshCandidates())) return;
-        if (!current()) return;
-        if (from === 'duplicates' && !duplicateRecheckDone) {
-            await refreshDuplicateReport();
-            if (!current()) return;
-            if (stepIsActive('duplicates')) return;
-        }
-        for (let i = STEP_ORDER.indexOf(from) + 1; i < STEP_ORDER.length; i++) {
-            const id = STEP_ORDER[i];
-            if (id === 'duplicates') await refreshDuplicateReport();
-            if (!current()) return;
-            if (stepIsActive(id)) {
-                currentStepId = id;
-                return;
-            }
-        }
-        currentStepId = 'review';
-    }
-
-    function goNext() {
-        if (candidatesRefreshing || duplicateRecheckRunning) return;
-        if (currentStepId === 'upload') {
-            // Next is disabled while the broker list loads; a click that lands anyway waits for it too.
-            if (step1Continuing || brokersLoading) return;
-            // A file a refusal left behind (the space limit, say) is sent again with the next Continue.
-            retryRefusedUploads();
-            const uploadIds = new Set(pendingFiles.filter((f) => f.status === 'pending' && f.brokerId !== null).map((f) => f.id));
-            const uploadsNow = uploadIds.size > 0;
-            step1Continuing = true;
-            void uploadAllPendingFiles()
-                .then(async () => {
-                    // A file outside its broker's format is moved, kept or removed before anything reads it as a set.
-                    // A file the server refused is not there: the wizard stays here, where the refusal is said and the
-                    // file can be sent again or removed, instead of going on without it (C9-1).
-                    const refused = pendingFiles.filter((f) => uploadIds.has(f.id) && f.status === 'error');
-                    if (refused.length > 0) {
-                        if (uploadRefusal === null) upload.uploadError = refused[0].errorMessage ?? null;
-                        return;
-                    }
-                    if (uploadsNow) await reviewDefaultPluginMismatches(uploadIds);
-                    if (!open || currentStepId !== 'upload') return;
-                    // Every file just uploaded was removed: stay here, where new files can be dropped.
-                    if (uploadsNow && pendingFiles.length === 0) return;
-                    // A set this upload left incomplete is announced here, where its missing export can
-                    // still be dropped into the same set; a second Continue goes on regardless (§4.2).
-                    const warnings = uploadsNow ? await collectStep1SetWarnings() : [];
-                    if (!open || currentStepId !== 'upload') return;
-                    step1SetWarnings = warnings;
-                    if (warnings.length > 0) {
-                        upload.dropZoneExpanded = true;
-                        return;
-                    }
-                    currentStepId = 'select';
-                    loadBrokerFiles();
-                })
-                .finally(() => {
-                    step1Continuing = false;
-                });
-        } else if (currentStepId === 'select') {
-            currentStepId = 'analyze';
-            // Init parse results and auto-start parsing
-            initParseResults();
-            if (!usingCachedResults) doParseAll();
-            else mergeAllTransactions();
-        } else if (currentStepId === 'analyze') {
-            if (step3Warnings.length > 0 && !showWarningConfirm) {
-                showWarningConfirm = true;
-                return;
-            }
-            showWarningConfirm = false;
-            mergeAllTransactions();
-            enterNextActiveStep('analyze');
-        } else if (currentStepId === 'assets') {
-            enterNextActiveStep('assets');
-        } else if (currentStepId === 'fix') {
-            enterNextActiveStep('fix');
-        } else if (currentStepId === 'duplicates') {
-            void enterNextActiveStep('duplicates');
-        }
-    }
-
-    function goBack() {
-        invalidateCandidateRequests();
-        if (currentStepId === 'analyze' && parseParsing) {
-            parse.abort();
-        }
-        if (currentStepIndex > 0) {
-            currentStepId = visibleSteps[currentStepIndex - 1].id;
-        }
-        if (gapFixView !== null && currentStepId !== 'gapFix') clearGapFix();
     }
 
     // =========================================================================
@@ -1540,59 +672,12 @@
         <CloseButton onclick={handleClose} data-testid="import-wizard-close" />
     </div>
 
-    <!-- ================================================================== -->
-    <!-- Stepper Bar -->
-    <!-- ================================================================== -->
-    <!-- A step indicator (85 BTN-4): each step a tab, the finished ones reachable; `aria-current="step"` marks where the walk is. -->
-    <div class="flex items-center justify-center gap-0 px-6 py-3 border-b border-lf-subtle" role="tablist" aria-label={$t('importWizard.stepsLabel')} data-testid="import-wizard-stepper">
-        {#each visibleSteps as step, i}
-            {@const stepNum = i + 1}
-            {@const isCompleted = i < currentStepIndex}
-            {@const isCurrent = i === currentStepIndex}
-            {@const isFuture = i > currentStepIndex}
-            {@const isClickable = i < currentStepIndex}
-
-            {#if i > 0}
-                <div class="w-8 sm:w-12 h-0.5 mx-1 {isCompleted || isCurrent ? 'bg-lf-checked' : 'bg-lf-neutral'}" aria-hidden="true"></div>
-            {/if}
-
-            <button
-                type="button"
-                role="tab"
-                aria-selected={isCurrent}
-                aria-label={$t(`importWizard.${step.titleKey}`)}
-                class="flex items-center gap-1.5 px-2 py-1 rounded-lg transition-colors
-                    {isClickable ? 'cursor-pointer hover:bg-lf-hover' : 'cursor-default'}
-                    {isCurrent ? 'font-semibold' : ''}"
-                onclick={() => isClickable && goToStep(step.id)}
-                disabled={isFuture}
-                aria-current={isCurrent ? 'step' : undefined}
-                data-testid="import-wizard-step-{stepNum}"
-                data-step-id={step.id}
-            >
-                <span
-                    class="flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold
-                        {isCompleted ? 'bg-lf-checked text-lf-on-checked' : ''}
-                        {isCurrent ? 'bg-lf-checked text-lf-on-checked' : ''}
-                        {isFuture ? 'bg-lf-neutral text-lf-muted' : ''}"
-                >
-                    {#if isCompleted}
-                        <Check size={14} />
-                    {:else}
-                        {stepNum}
-                    {/if}
-                </span>
-                <span class="hidden sm:inline text-xs {isFuture ? 'text-lf-muted' : 'text-lf-secondary'}">
-                    {$t(`importWizard.${step.titleKey}`)}
-                </span>
-            </button>
-        {/each}
-    </div>
+    <WizardStepper steps={steps.visibleSteps} currentIndex={steps.currentStepIndex} onSelect={steps.goToStep} />
 
     <!-- ================================================================== -->
     <!-- Content -->
     <!-- ================================================================== -->
-    <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto" data-testid="import-wizard-content" data-guide-scroll-root aria-busy={candidatesRefreshing || duplicateRecheckRunning || importPreparing} data-busy={candidatesRefreshing || duplicateRecheckRunning || importPreparing}>
+    <div class="p-5 space-y-4 max-h-[65vh] overflow-y-auto" data-testid="import-wizard-content" data-guide-scroll-root aria-busy={candidatesRefreshing || duplicateRecheckRunning || handOver.importPreparing} data-busy={candidatesRefreshing || duplicateRecheckRunning || handOver.importPreparing}>
         {#if candidatesError}
             <div role="alert" class="rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger" data-testid="import-wizard-candidates-error">
                 <p>{candidatesError}</p>
@@ -1602,7 +687,7 @@
         <!-- ============================================================ -->
         <!-- Step 1: Upload & Assign Broker -->
         <!-- ============================================================ -->
-        {#if currentStepId === 'upload'}
+        {#if steps.currentStepId === 'upload'}
             <UploadStep
                 {brokers}
                 {brokersLoading}
@@ -1630,7 +715,7 @@
             <!-- ============================================================ -->
             <!-- Step 2: Select Files from Broker Panels (DataTable) -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'select'}
+        {:else if steps.currentStepId === 'select'}
             <SelectFilesStep
                 {brokerFilesLoading}
                 {brokerFilesMap}
@@ -1669,7 +754,7 @@
             <!-- ============================================================ -->
             <!-- Step 3: Parse Engine -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'analyze'}
+        {:else if steps.currentStepId === 'analyze'}
             <AnalyzeStep
                 {candidatesRefreshing}
                 {duplicateRecheckRunning}
@@ -1693,20 +778,20 @@
             <!-- ============================================================ -->
             <!-- Step ASSETS: how many distinct securities are really here -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'assets'}
+        {:else if steps.currentStepId === 'assets'}
             <div class="space-y-4" data-testid="import-wizard-step-assets">
                 <AssetGroupStep
-                    groups={assetGroups}
-                    txCounts={assetGroupTxCounts}
-                    resolvedIds={assetGroupResolvedIds}
-                    resolvedNames={assetGroupResolvedNames}
-                    primaries={assetGroupPrimary}
-                    touched={assetGroupingTouched}
-                    onpartition={applyGroupPartition}
-                    onconfirm={confirmGroupProposal}
-                    onconfirmall={confirmAllGroupProposals}
-                    onprimary={electGroupPrimary}
-                    onreset={resetGrouping}
+                    groups={grouping.groups}
+                    txCounts={grouping.txCounts}
+                    resolvedIds={grouping.resolvedIds}
+                    resolvedNames={grouping.resolvedNames}
+                    primaries={grouping.primaries}
+                    touched={grouping.touched}
+                    onpartition={grouping.applyGroupPartition}
+                    onconfirm={grouping.confirmGroupProposal}
+                    onconfirmall={grouping.confirmAllGroupProposals}
+                    onprimary={grouping.electGroupPrimary}
+                    onreset={grouping.resetGrouping}
                     oninspect={openAssetInspector}
                 />
             </div>
@@ -1714,11 +799,11 @@
             <!-- ============================================================ -->
             <!-- Step FIX: correct the rows the plugin flagged -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'fix'}
+        {:else if steps.currentStepId === 'fix'}
             <div class="space-y-4" data-testid="import-wizard-step-fix">
                 <FixFlaggedStep
                     rows={fixStepRows}
-                    analysisAssets={fixAnalysisAssets}
+                    analysisAssets={grouping.analysisAssets}
                     expanded={fixExpandedIndices}
                     createdAssets={fixCreatedAssets}
                     ontoggle={toggleFixRow}
@@ -1739,7 +824,7 @@
             <!-- ============================================================ -->
             <!-- Step DUPLICATES: arbitrate against the database -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'duplicates'}
+        {:else if steps.currentStepId === 'duplicates'}
             <DuplicatesStep
                 bind:duplicateFilePriorityIds={duplicates.duplicateFilePriorityIds}
                 {duplicateGroups}
@@ -1750,9 +835,9 @@
                 {expandedDuplicateTiers}
                 {resolverPartialCount}
                 {resolverTierPanels}
-                {duplicateSimilarityLabel}
+                duplicateSimilarityLabel={(tier) => $t(similarityLabelKey(tier))}
                 {duplicateTierBadgeClass}
-                {getDuplicateGroupTitle}
+                getDuplicateGroupTitle={(group) => duplicateGroupTitle(group, mergedTransactions, getAssetDisplayName)}
                 {getSourceFileName}
                 {marqueeDescendants}
                 {openLotCompare}
@@ -1770,33 +855,33 @@
             <!-- ============================================================ -->
             <!-- Step 4: Review & Import -->
             <!-- ============================================================ -->
-        {:else if currentStepId === 'review'}
+        {:else if steps.currentStepId === 'review'}
             <ReviewStep
                 {assetResolutions}
                 {autoFixingBrokerId}
                 {candidatesRefreshing}
                 {duplicateRecheckError}
                 {duplicateRecheckRunning}
-                {importPreparing}
-                {inspectAssetLoading}
+                importPreparing={handOver.importPreparing}
+                inspectAssetLoading={inspector.loading}
                 {recheckingOpenings}
-                bind:showBeforeHistory
-                bind:step4ShowResolveSection
-                bind:step4TableRef
-                {brokerOpeningIssues}
-                {step4BeforeHistoryCount}
-                {step4RepresentedNoAccountCount}
-                {step4BeforeOpeningCount}
-                {step4Columns}
-                {step4DeselectDbDup}
-                {step4DeselectPendingDup}
-                {step4HasDeselectReasons}
-                {step4MissingAssetCount}
-                {step4Rows}
-                {step4SelectedCount}
-                {step4SelectedDuplicateCount}
-                {step4TotalCount}
-                {step4UnresolvedCount}
+                bind:showBeforeHistory={review.showBeforeHistory}
+                bind:step4ShowResolveSection={review.step4ShowResolveSection}
+                bind:step4TableRef={review.step4TableRef}
+                brokerOpeningIssues={review.brokerOpeningIssues}
+                step4BeforeHistoryCount={review.step4BeforeHistoryCount}
+                step4RepresentedNoAccountCount={review.step4RepresentedNoAccountCount}
+                step4BeforeOpeningCount={review.step4BeforeOpeningCount}
+                step4Columns={review.step4Columns}
+                step4DeselectDbDup={review.step4DeselectDbDup}
+                step4DeselectPendingDup={review.step4DeselectPendingDup}
+                step4HasDeselectReasons={review.step4HasDeselectReasons}
+                step4MissingAssetCount={review.step4MissingAssetCount}
+                step4Rows={review.step4Rows}
+                step4SelectedCount={review.step4SelectedCount}
+                step4SelectedDuplicateCount={review.step4SelectedDuplicateCount}
+                step4TotalCount={review.step4TotalCount}
+                step4UnresolvedCount={review.step4UnresolvedCount}
                 {autoFixBrokerOpening}
                 {confidenceBadgeClass}
                 {openAssetInspector}
@@ -1809,7 +894,7 @@
                 {step4SelectAll}
                 {step4SelectVisible}
             />
-        {:else if currentStepId === 'gapFix' && gapFixView}
+        {:else if steps.currentStepId === 'gapFix' && gapFixView}
             <!-- ============================================================ -->
             <!-- Align with the bank (report sets) -->
             <!-- ============================================================ -->
@@ -1821,18 +906,18 @@
     <!-- Footer -->
     <!-- ================================================================== -->
     <WizardFooter
-        {assetGroups}
+        assetGroups={grouping.groups}
         {brokersLoading}
         {candidatesRefreshing}
-        {currentStepId}
+        currentStepId={steps.currentStepId}
         {duplicateRecheckRunning}
-        {importPreparing}
+        importPreparing={handOver.importPreparing}
         {pendingFiles}
         {selectedFiles}
-        {step1Continuing}
+        step1Continuing={steps.step1Continuing}
         {uploading}
         {usingCachedResults}
-        {assetGroupOpenProposals}
+        assetGroupOpenProposals={grouping.openProposals}
         {fixStepPendingCount}
         {gapFixSelectedTotal}
         {parseCompletedCount}
@@ -1849,26 +934,26 @@
         {step1ValidCount}
         {step2CanParse}
         {step3CanContinue}
-        {step4CanImport}
-        {step4HasUnresolvedSelected}
-        {step4SelectedCount}
-        {step4SelectedDuplicateCount}
-        {step4BeforeOpeningCount}
-        {step4AllBeforeOpening}
-        {step4BeforeHistoryCount}
-        {step4AllBeforeHistory}
+        step4CanImport={review.step4CanImport}
+        step4HasUnresolvedSelected={review.step4HasUnresolvedSelected}
+        step4SelectedCount={review.step4SelectedCount}
+        step4SelectedDuplicateCount={review.step4SelectedDuplicateCount}
+        step4BeforeOpeningCount={review.step4BeforeOpeningCount}
+        step4AllBeforeOpening={review.step4AllBeforeOpening}
+        step4BeforeHistoryCount={review.step4BeforeHistoryCount}
+        step4AllBeforeHistory={review.step4AllBeforeHistory}
         {ungroupedFiles}
         {clearAllPendingFiles}
         {goBack}
         {goNext}
         {handleClose}
         {handleGapFixContinue}
-        {handleImport}
+        handleImport={handOver.handleImport}
     />
 </ModalBase>
 
 <!-- Unsaved guard -->
-<ConfirmModal open={confirmCloseOpen} title={$t('common.discardImport')} message={$t('common.discardChangesMessage')} confirmText={$t('common.discard')} warning zIndex={80} onConfirm={confirmDiscard} onCancel={() => (confirmCloseOpen = false)} />
+<ConfirmModal open={steps.confirmCloseOpen} title={$t('common.discardImport')} message={$t('common.discardChangesMessage')} confirmText={$t('common.discard')} warning zIndex={80} onConfirm={steps.confirmDiscard} onCancel={steps.cancelDiscard} />
 
 {#if mismatchPrompt}
     <ImportBrokerMismatchModal
@@ -1906,12 +991,12 @@
 
 <!-- Step 3 → 4: parser notice acknowledgement. -->
 <ImportWarningConfirm
-    open={showWarningConfirm}
+    open={steps.showWarningConfirm}
     hasWarningSeverity={step3HasWarningSeverity}
     tally={step3NoticeTally}
     sections={step3NoticeSections}
     openPreview={(fileId, callerZIndex, highlightRows) => openPreview(fileId, {callerZIndex, highlightRows})}
-    onClose={() => (showWarningConfirm = false)}
+    onClose={() => (steps.showWarningConfirm = false)}
     onConfirm={goNext}
 />
 
@@ -1955,22 +1040,22 @@
 {/if}
 
 <!-- Asset inspection from the resolution step — the picked instrument, in full -->
-{#if inspectAssetData !== null}
-    <AssetModal open={true} editMode={true} editData={inspectAssetData} zIndex={90} onupdated={handleInspectedAssetUpdated} onclose={() => (inspectAssetData = null)} />
+{#if inspector.data !== null}
+    <AssetModal open={true} editMode={true} editData={inspector.data} zIndex={90} onupdated={inspector.handleInspectedAssetUpdated} onclose={inspector.close} />
 {/if}
 
 <!-- N-way duplicate compare modal — side-by-side field×transaction grid -->
 <TransactionCompareModal
-    open={nwCompareOpen}
-    title={nwCompareTitle}
-    hint={nwCompareHint}
-    fields={nwCompareFields}
-    columns={nwCompareColumns}
-    defaultKept={nwCompareDefaultKept}
-    resetKept={nwCompareResetKept}
-    onKeep={nwCompareOnKeep
+    open={compare.nwCompareOpen}
+    title={compare.nwCompareTitle}
+    hint={compare.nwCompareHint}
+    fields={compare.nwCompareFields}
+    columns={compare.nwCompareColumns}
+    defaultKept={compare.nwCompareDefaultKept}
+    resetKept={compare.nwCompareResetKept}
+    onKeep={compare.nwCompareOnKeep
         ? (choice) => {
-              nwCompareOnKeep?.(choice);
+              compare.nwCompareOnKeep?.(choice);
               compare.close();
           }
         : undefined}
@@ -1979,15 +1064,15 @@
 />
 
 <ImportIdentifierPrompt
-    open={identifierPromptOpen}
-    isConflict={identifierPromptIsConflict}
-    existingValue={identifierPromptExistingValue}
-    values={identifierPromptValues}
-    assetName={identifierPromptAssetName}
-    field={identifierPromptField}
-    extraOther={identifierPromptExtraOther}
-    labels={identifierPromptLabels}
-    saving={identifierPromptSaving}
+    open={identifierPrompt.identifierPromptOpen}
+    isConflict={identifierPrompt.identifierPromptIsConflict}
+    existingValue={identifierPrompt.identifierPromptExistingValue}
+    values={identifierPrompt.identifierPromptValues}
+    assetName={identifierPrompt.identifierPromptAssetName}
+    field={identifierPrompt.identifierPromptField}
+    extraOther={identifierPrompt.identifierPromptExtraOther}
+    labels={identifierPrompt.identifierPromptLabels}
+    saving={identifierPrompt.identifierPromptSaving}
     bind:primary={identifierPrompt.identifierPromptPrimary}
     zIndex={zIndex + 30}
     onCancel={cancelAddIdentifier}
