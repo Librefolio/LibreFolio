@@ -64,7 +64,7 @@ Opens a `.tar` for `inspect`, `restore` and `decrypt`: a key file as `age-keygen
 
 - 🔑 **No password to give**: `--sealed` and `--recipient` go without `--encrypt`, `--password-file` and `--password-stdin`, otherwise the command stops before anything is written. It needs no terminal: it runs from cron as it is.
 - 🗝️ **Never the instance key**, not even one LibreFolio generated: unlike a [secure archive](secure.md#backup-secure), a sealed archive leaves `secrets/instance.key` out.
-- 💽 **Space**: sealing writes the `.tar` beside the `.lfbk`, so the work folder in `backups/` needs the `.lfbk`'s size again, plus 64 MB, otherwise `backup_no_space`.
+- 💽 **Space**: sealing writes the `.tar` beside the `.lfbk`, so the [work folder](../filesystem.md#work-folder) needs the `.lfbk`'s size again, plus 64 MB, otherwise `backup_no_space`.
 - 🔓 **How it opens**: the command checks the `.tar` and its manifest, opens the password with the key, checks it against `backup.lfbk`, then copies `backup.lfbk` into a private folder of the system's temporary folder, removed at the end.
 - ❌ A `.tar` without `--identity-file` stops with `sealed_backup_needs_key`; `--identity-file` with any other archive with `❌ --identity-file opens a sealed backup (.tar) only: <path> is not one`.
 - 🧾 **The refusals**, at the end of the message. Every message, with what to do: [Making or Opening a Sealed Backup](../backup_moving.md#sealed-problems).

@@ -103,7 +103,7 @@ Never in the archive:
 
 - 🔑 `secrets/`, apart from the generated key of a secure backup: never a key you set yourself with `LIBREFOLIO_INSTANCE_KEY` or `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` and `scheduler_state.json` (the last run of the scheduled syncs);
-- 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), and `.restore/`, the work folder of a restore;
+- 💾 `backups/`, where LibreFolio [keeps the backups it makes](kept.md#kept-backups), `.restore/`, where a restore checks its copy, and `.sqlite-tmp/`, SQLite's temporary files;
 - ⚙️ the configuration: `.env` and the environment variables, the [email](../email/index.md) settings included.
 
 ### 🧭 What Follows {: #what-follows }

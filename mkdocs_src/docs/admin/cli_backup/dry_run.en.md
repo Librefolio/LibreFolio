@@ -121,7 +121,7 @@ The blockers stop the restore:
 ## 💡 Good to Know {: #dry-run-good-to-know }
 
 - 💽 The copy needs free space on the disk of the data directory: the unpacked content of the archive, plus twice its database for the upgrade, plus 64 MB (`backup inspect` shows those sizes). The archive is read where it is, never copied.
-- 🔐 A secure archive also needs room for the decrypted archive, about its own size, until it is unpacked.
+- 🔐 A secure archive also needs room for the decrypted archive, about its own size, in the [work folder](../filesystem.md#work-folder) outside the data directory, until it is unpacked.
 - ⛔ Not enough space → the check stops before unpacking, with the bytes needed (`no_space`); a disk that fills up during the check stops it too.
 - 📦 An archive that unpacks past `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` is refused with `unpacked_too_large`, before anything is unpacked: [Limit the Unpacked Size](../backup_restore/restore_limits.md#restore-size-limit). To lift the limit for one command, put `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` in front of it:
 
