@@ -21,6 +21,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest
 import {createRawSnippet, mount, unmount, flushSync} from 'svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import Tooltip from './Tooltip.svelte';
+import {loadKatex} from '$lib/utils/katexLoader.svelte';
 import TooltipInControlHarness from './__tests__/TooltipInControlHarness.svelte';
 import TooltipInModalHarness from './__tests__/TooltipInModalHarness.svelte';
 import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
@@ -524,7 +525,8 @@ describe('Tooltip — the name and the description of the plain trigger (85 BTN-
         expect(trigger()).toHaveAccessibleDescription('European Central Bank Daily reference rates Weekly One Two');
     });
 
-    it('a formula reads as its MathML text: no TeX source, no glyph twice', () => {
+    it('a formula reads as its MathML text: no TeX source, no glyph twice', async () => {
+        await loadKatex(); // KaTeX comes with the first formula (FS-A2): here it has arrived
         render(Tooltip, {props: {text: 'Ratio $\\frac{x}{z}$ per year', math: true, label: 'About it', children: icon()}});
         // x and z once each: KaTeX draws them twice (its HTML glyphs and its MathML), the description keeps one.
         expect(trigger()).toHaveAccessibleDescription(/^Ratio [^xz$\\]*x[^xz$\\]*z[^xz$\\]* per year$/);

@@ -48,7 +48,8 @@
       "introRelease": "Here is what's new in version {version}.",
       "close": "Got it",
       "fullChangelog": "Full changelog"
-    }
+    },
+    "loadFailed": "The changelog could not be loaded. Reload the page and try again."
   },
   "support": {
     "title": "Support LibreFolio",

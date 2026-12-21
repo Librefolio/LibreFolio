@@ -121,3 +121,54 @@ describe('SignalStyleEditor — the choices are named radios (85 BTN-8b)', () =>
         expect(group(popover, 'width')).toBeInTheDocument();
     });
 });
+
+describe('SignalStyleEditor — where the popover opens and how it closes (FS-P3)', () => {
+    const PREVIEW = {left: 400, top: 500, width: 120, height: 28};
+    const POPOVER = {width: 300, height: 150};
+
+    function rect(left: number, top: number, width: number, height: number): DOMRect {
+        return {left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({})} as DOMRect;
+    }
+
+    async function openAt(previewLeft: number) {
+        vi.stubGlobal('innerWidth', 1000);
+        vi.stubGlobal('innerHeight', 800);
+        const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+            if (this.dataset.testid === 'signal-style-popover') return rect(0, 0, POPOVER.width, POPOVER.height);
+            if (this.querySelector(':scope > button[aria-expanded]')) return rect(previewLeft, PREVIEW.top, PREVIEW.width, PREVIEW.height);
+            return rect(0, 0, 0, 0);
+        });
+        mount();
+        const popover = await openPopover();
+        return {popover, restore: () => (spy.mockRestore(), vi.unstubAllGlobals())};
+    }
+
+    it('centred over the preview, 4 px above it: the place the CSS gave it', async () => {
+        const {popover, restore} = await openAt(PREVIEW.left);
+        // Offsets inside the preview's box: (120 − 300) / 2 = −90; −4 − 150 = −154.
+        expect(popover.style.left).toBe('-90px');
+        expect(popover.style.top).toBe('-154px');
+        restore();
+    });
+
+    it('near the right edge it stays 8 px inside the viewport (declared: the CSS let it cross the edge)', async () => {
+        const {popover, restore} = await openAt(900);
+        // Centred it would start at 900 + 60 − 150 = 810 and end at 1110; kept at 1000 − 8 − 300 = 692 → 692 − 900.
+        expect(popover.style.left).toBe('-208px');
+        restore();
+    });
+
+    it('a click outside closes it and presses nothing under it', async () => {
+        const under = document.createElement('button');
+        const pressed = vi.fn();
+        under.addEventListener('click', pressed);
+        document.body.append(under);
+        const {restore} = await openAt(PREVIEW.left);
+        await fireEvent.pointerDown(under);
+        await fireEvent.click(under, {detail: 1});
+        expect(screen.queryByTestId('signal-style-popover')).toBeNull();
+        expect(pressed).not.toHaveBeenCalled();
+        under.remove();
+        restore();
+    });
+});

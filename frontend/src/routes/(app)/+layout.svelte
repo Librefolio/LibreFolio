@@ -1,5 +1,5 @@
 <script lang="ts">
-    import {onMount, untrack, type Snippet} from 'svelte';
+    import {onMount, untrack, type Component, type Snippet} from 'svelte';
     import {browser} from '$app/environment';
     import {page} from '$app/stores';
     import {afterNavigate, beforeNavigate, goto, onNavigate, preloadCode} from '$app/navigation';
@@ -29,8 +29,6 @@
     import {loginUrl} from '$lib/utils/internalPath';
     import ServerUnreachable from '$lib/components/layout/ServerUnreachable.svelte';
     import InstanceNotices from '$lib/features/instance/components/InstanceNotices.svelte';
-    import InstanceBlockedPage from '$lib/features/instance/components/InstanceBlockedPage.svelte';
-    import UserLimitPage from '$lib/features/instance/components/UserLimitPage.svelte';
     import {userLimit} from '$lib/features/instance/userLimit.svelte';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {instanceBlock} from '$lib/features/instance/instanceBlock.svelte';
@@ -260,6 +258,21 @@
     }
 </script>
 
+<!-- A page that takes the whole app's place in a rare state: its code is asked for only then, so no other load carries
+     it (FS-A4; the block page brings the backups and their table). -->
+{#snippet instancePage(loading: Promise<{default: Component<{onlogout: () => Promise<void>}>}>)}
+    {#await loading}
+        <div class="min-h-screen flex items-center justify-center bg-lf-app" data-testid="app-instance-page-loading">
+            <div class="text-lf-link text-xl">{$_('common.loading')}</div>
+        </div>
+    {:then { default: InstancePage }}
+        <InstancePage onlogout={logout} />
+    {:catch}
+        <!-- The code did not arrive (server gone, or a newer release): a reload asks for the current files -->
+        <ServerUnreachable busy={false} onretry={() => window.location.reload()} />
+    {/await}
+{/snippet}
+
 {#if !i18nBooted}
     <!-- Loading screen while the first translations load -->
     <div class="min-h-screen flex items-center justify-center bg-lf-app">
@@ -267,10 +280,10 @@
     </div>
 {:else if $isAuthenticated && instanceBlock.blocked}
     <!-- The hosting provider blocked this instance: the block page instead of the app, before its bootstrap -->
-    <InstanceBlockedPage onlogout={logout} />
+    {@render instancePage(import('$lib/features/instance/components/InstanceBlockedPage.svelte'))}
 {:else if $isAuthenticated && userLimit.exceeded}
     <!-- More active accounts than the plan holds (A5-7): the choice for an administrator, the wait for anyone else, before the app's bootstrap -->
-    <UserLimitPage onlogout={logout} />
+    {@render instancePage(import('$lib/features/instance/components/UserLimitPage.svelte'))}
 {:else if $isAuthenticated && appBootstrap.state === 'blocked'}
     <OnboardingBootstrapBlock error={appBootstrap.error} onretry={retryBootstrap} onlogout={logout} />
 {:else if $isAuthenticated && !appBootstrap.ready}

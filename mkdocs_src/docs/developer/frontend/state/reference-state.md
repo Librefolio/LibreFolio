@@ -46,7 +46,7 @@ graph TD
     end
 
     subgraph UI_Components ["UI Components"]
-        Dropdown["Forms & Dropdowns (AssetSelect, CurrencySearchSelect, TransactionTypeSearchSelect)"]
+        Dropdown["Forms & Dropdowns (AssetPickerPanel, CurrencySearchSelect, TransactionTypeSearchSelect)"]
         Tables["DataTables (TransactionsTable, …)"]
     end
 

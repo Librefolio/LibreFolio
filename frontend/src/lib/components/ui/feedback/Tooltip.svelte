@@ -37,6 +37,8 @@
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {describedBy, descriptionText} from './describedBy';
+    import {tooltipPlacement} from './tooltipPlacement';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
 
     interface Props {
         text?: string;
@@ -375,98 +377,16 @@
 
     /**
      * Calculate tooltip position in fixed (viewport) coordinates.
-     * This avoids clipping by parent overflow:hidden/auto (e.g. modals).
+     * This avoids clipping by parent overflow:hidden/auto (e.g. modals). Where it goes: `tooltipPlacement.ts`, on the
+     * shared placement engine (FS-P4).
      */
     function calculateFixedPosition() {
         if (!tooltipElement || !triggerElement) return;
-
         const tooltipRect = tooltipElement.getBoundingClientRect();
-        const triggerRect = triggerElement.getBoundingClientRect();
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const gap = 8; // gap between trigger and tooltip
-        const pad = 10; // viewport edge padding
-
-        if (anchor) {
-            placeAgainst(anchor.getBoundingClientRect(), triggerRect, tooltipRect, vw, vh, gap, pad);
-            placed = true;
-            return;
-        }
-
-        // Determine best position (flip if needed, fall back to top/bottom when horizontal space is insufficient)
-        let pos = position;
-        switch (position) {
-            case 'top':
-                if (triggerRect.top - tooltipRect.height - gap < pad) pos = 'bottom';
-                break;
-            case 'bottom':
-                if (triggerRect.bottom + tooltipRect.height + gap > vh - pad) pos = 'top';
-                break;
-            case 'left':
-                if (triggerRect.left - tooltipRect.width - gap < pad) {
-                    // Try right first, fall back to bottom if right also doesn't fit
-                    if (triggerRect.right + tooltipRect.width + gap <= vw - pad) pos = 'right';
-                    else pos = 'bottom';
-                }
-                break;
-            case 'right':
-                if (triggerRect.right + tooltipRect.width + gap > vw - pad) {
-                    // Try left first, fall back to bottom if left also doesn't fit
-                    if (triggerRect.left - tooltipRect.width - gap >= pad) pos = 'left';
-                    else pos = 'bottom';
-                }
-                break;
-        }
-
-        // Compute fixed coordinates
-        let top = 0;
-        let left = 0;
-        switch (pos) {
-            case 'top':
-                top = triggerRect.top - tooltipRect.height - gap;
-                left = triggerRect.left + triggerRect.width / 2 - tooltipRect.width / 2;
-                break;
-            case 'bottom':
-                top = triggerRect.bottom + gap;
-                left = triggerRect.left + triggerRect.width / 2 - tooltipRect.width / 2;
-                break;
-            case 'left':
-                top = triggerRect.top + triggerRect.height / 2 - tooltipRect.height / 2;
-                left = triggerRect.left - tooltipRect.width - gap;
-                break;
-            case 'right':
-                top = triggerRect.top + triggerRect.height / 2 - tooltipRect.height / 2;
-                left = triggerRect.right + gap;
-                break;
-        }
-
-        // Clamp to viewport
-        left = Math.max(pad, Math.min(left, vw - tooltipRect.width - pad));
-        top = Math.max(pad, Math.min(top, vh - tooltipRect.height - pad));
-
-        fixedTop = top;
-        fixedLeft = left;
+        const placement = tooltipPlacement(triggerElement.getBoundingClientRect(), anchor ? anchor.getBoundingClientRect() : null, {width: tooltipRect.width, height: tooltipRect.height}, {width: window.innerWidth, height: window.innerHeight}, position);
+        fixedTop = placement.top;
+        fixedLeft = placement.left;
         placed = true;
-    }
-
-    /** Beside the anchor (the asked side first, then the other), level with the trigger; else above it, else below. */
-    function placeAgainst(anchorRect: DOMRect, triggerRect: DOMRect, tooltipRect: DOMRect, vw: number, vh: number, gap: number, pad: number) {
-        const fitsRight = anchorRect.right + gap + tooltipRect.width <= vw - pad;
-        const fitsLeft = anchorRect.left - gap - tooltipRect.width >= pad;
-        const sides = position === 'left' ? ['left', 'right'] : ['right', 'left'];
-        const side = sides.find((candidate) => (candidate === 'right' ? fitsRight : fitsLeft));
-        let top: number;
-        let left: number;
-        if (side) {
-            left = side === 'right' ? anchorRect.right + gap : anchorRect.left - gap - tooltipRect.width;
-            top = triggerRect.top + triggerRect.height / 2 - tooltipRect.height / 2;
-        } else {
-            const above = anchorRect.top - gap - tooltipRect.height >= pad;
-            top = above ? anchorRect.top - gap - tooltipRect.height : anchorRect.bottom + gap;
-            left = anchorRect.left + anchorRect.width / 2 - tooltipRect.width / 2;
-        }
-        fixedLeft = Math.max(pad, Math.min(left, vw - tooltipRect.width - pad));
-        fixedTop = Math.max(pad, Math.min(top, vh - tooltipRect.height - pad));
     }
 
     function schedulePositionUpdate() {
@@ -524,8 +444,7 @@
                 document.addEventListener('touchstart', handleTouchOutside);
                 document.addEventListener('keydown', handleEscape, true);
             }
-            document.addEventListener('scroll', schedulePositionUpdate, {capture: true, passive: true});
-            window.addEventListener('resize', schedulePositionUpdate);
+            const stopFollowing = followViewport(schedulePositionUpdate);
             listenersAttached = true;
             return () => {
                 listenersAttached = false;
@@ -534,8 +453,7 @@
                     document.removeEventListener('touchstart', handleTouchOutside);
                     document.removeEventListener('keydown', handleEscape, true);
                 }
-                document.removeEventListener('scroll', schedulePositionUpdate, true);
-                window.removeEventListener('resize', schedulePositionUpdate);
+                stopFollowing();
                 if (pendingPositionFrame !== null) {
                     cancelAnimationFrame(pendingPositionFrame);
                     pendingPositionFrame = null;

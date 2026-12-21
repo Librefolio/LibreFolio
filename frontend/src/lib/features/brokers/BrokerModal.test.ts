@@ -816,3 +816,22 @@ describe('BrokerForm — the pre-filled opening date (FE-B1)', () => {
         }
     });
 });
+
+describe('BrokerModal — closing over an unsaved draft (FS-B1)', () => {
+    it('asks first: «Continue editing» keeps the draft, «Discard and close» closes', async () => {
+        const {callbacks} = mountModal();
+        const name = screen.getByTestId('broker-name-input');
+        await fireEvent.input(name, {target: {value: 'Draft broker'}});
+
+        await fireEvent.click(screen.getByTestId('broker-modal-close'));
+        await waitFor(() => expect(screen.getByTestId('broker-modal-discard-confirm')).toBeVisible());
+        await fireEvent.click(screen.getByTestId('broker-modal-continue-editing'));
+        await waitFor(() => expect(screen.queryByTestId('broker-modal-discard-confirm')).toBeNull());
+        expect(name).toHaveValue('Draft broker');
+        expect(callbacks.onclose).not.toHaveBeenCalled();
+
+        await fireEvent.click(screen.getByTestId('broker-modal-close'));
+        await fireEvent.click(await screen.findByTestId('broker-modal-discard'));
+        expect(callbacks.onclose).toHaveBeenCalledTimes(1);
+    });
+});

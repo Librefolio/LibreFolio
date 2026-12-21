@@ -32,39 +32,34 @@
   data-testid everywhere.
 -->
 <script lang="ts">
-    import type {WacMissingPair} from '$lib/features/transactions/wac/missingPairDays';
-    import {onDestroy, tick, untrack} from 'svelte';
+    import {onDestroy, untrack} from 'svelte';
     import {_ as t, locale} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, Check, Pencil, Save} from 'lucide-svelte';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
-    import Button from '$lib/components/ui/button/Button.svelte';
-    import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import WacPreviewSection from '../wac/WacPreviewSection.svelte';
 
-    import {zodiosApi} from '$lib/api';
-    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {assetStoreVersion, ensureAssetsLoaded, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
+    import {assetStoreVersion, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
-    import {ensureBrokersLoaded, getEditableBrokers, brokerStoreVersion, getBrokerRole, type BrokerInfo} from '$lib/stores/reference/brokerStore';
-    import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, ensureTypesLoaded, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
-    import {createValidateScheduler} from '$lib/features/transactions/useValidateScheduler.svelte';
-    import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
+    import {getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
-    import {generateUUID} from '$lib/utils/core/uuid';
-    import {pairSlug} from '$lib/utils/sync/syncRange';
-    import {draftFromTx, dualCreatesOf, dualUpdatesOf, emptyDraftFor, emptyDualTo, txFieldsOf, withPartnerSides} from './txFormDraft';
+    import {draftFromTx, emptyDraftFor, emptyDualTo} from './txFormDraft';
     import {preFloorDates} from '$lib/features/transactions/preFloorDate';
     import {createTradeEntry} from './txFormTradeEntry.svelte';
     import {createTxFormLinks} from './txFormLinks.svelte';
+    import {createTxFormHydrate} from './txFormHydrate';
+    import {createTxFormValidate} from './txFormValidate.svelte';
+    import TxFormHeader from './TxFormHeader.svelte';
+    import TxFormFooter from './TxFormFooter.svelte';
+    import {createStateContext} from '$lib/utils/core/stateContext';
     import {fetchRewardValue, sameRewardValue, type RewardValueSuggestion} from '$lib/features/transactions/form/rewardValue';
     import {computeTxFormChecks, type TxFormCell, type TxFormCheckKind} from '$lib/features/transactions/form/txFormChecks';
-    import {deduplicateIssues, signLabel, signHintKey} from '$lib/features/transactions/form/txFormFields';
+    import {signLabel, signHintKey} from '$lib/features/transactions/form/txFormFields';
     import {isBulkBalanceIssue} from '$lib/features/transactions/bulk/bulkDisplay';
-    import {buildCreatePayload, buildUpdateDiff, exactDecimalSign, upgradeAutoToDetail, type TxFields, type TxOriginal} from '$lib/features/transactions/txPayloadHelpers';
+    import {exactDecimalSign} from '$lib/features/transactions/txPayloadHelpers';
     import {lookupFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {TXReadItem} from '../types';
     import {type FormModalItems, isInaccessible} from '../resolveFormItems';
@@ -77,7 +72,7 @@
     import TxFormOptionalSection from './TxFormOptionalSection.svelte';
     import TxFormChargesSection from './TxFormChargesSection.svelte';
     import TxFormParentSection from './TxFormParentSection.svelte';
-    import {bulkRowOf, chargeCashDirection, chargesKey, type BulkSavedGroup} from './txCharges';
+    import {bulkRowOf, chargeCashDirection, type BulkSavedGroup} from './txCharges';
     import TxFormLinkDialogs from './TxFormLinkDialogs.svelte';
     import TxFormSideModals from './TxFormSideModals.svelte';
 
@@ -292,7 +287,6 @@
     /** Anti-bounce: track last commit draft key + timestamp to prevent duplicate network requests. */
     let lastCommitDraftKey = $state('');
     let lastCommitAt = $state(0);
-    const COMMIT_ANTI_BOUNCE_MS = 10000;
     let optionalOpen = $state(untrack(() => initialOptionalOpen));
     /** Snapshot of `draft` at modal-open time, used to detect unsaved
      *  changes (Bugfix-3 §C11). */
@@ -300,6 +294,80 @@
     let confirmCloseOpen = $state(false);
     /** «Open» waiting for the discard confirmation: what shows the other row once the user confirms. */
     let pendingOpen = $state.raw<(() => void) | null>(null);
+    // The one context of the form's modules: its state read and written live, and its helpers (`utils/core/stateContext.ts`).
+    const form = createStateContext(
+        {
+            issues: [() => issues, (value) => (issues = value)],
+            formError: [() => formError, (value) => (formError = value)],
+            commitFailed: [() => commitFailed, (value) => (commitFailed = value)],
+            optionalOpen: [() => optionalOpen, (value) => (optionalOpen = value)],
+            confirmCloseOpen: [() => confirmCloseOpen, (value) => (confirmCloseOpen = value)],
+            inaccessiblePartnerBrokerId: [() => inaccessiblePartnerBrokerId, (value) => (inaccessiblePartnerBrokerId = value)],
+            partnerRow: [() => partnerRow, (value) => (partnerRow = value)],
+            loadingPartner: [() => loadingPartner, (value) => (loadingPartner = value)],
+            quantityInputValid: [() => quantityInputValid, (value) => (quantityInputValid = value)],
+            preFloorConfirmedKey: [() => preFloorConfirmedKey, (value) => (preFloorConfirmedKey = value)],
+            checksArmed: [() => checksArmed, (value) => (checksArmed = value)],
+            formWacResult: [() => formWacResult, (value) => (formWacResult = value)],
+            wacCurrencyHint: [() => wacCurrencyHint, (value) => (wacCurrencyHint = value)],
+            dualTo: [() => dualTo, (value) => (dualTo = value)],
+            draft: [() => draft, (value) => (draft = value)],
+            costBasisMode: [() => costBasisMode, (value) => (costBasisMode = value)],
+            lastTypeForReset: [() => lastTypeForReset, (value) => (lastTypeForReset = value)],
+            pendingOpen: [() => pendingOpen, (value) => (pendingOpen = value)],
+            initialDraftKey: [() => initialDraftKey, (value) => (initialDraftKey = value)],
+            lastDraftKey: [() => lastDraftKey, (value) => (lastDraftKey = value)],
+            lastValidatedDraftKey: [() => lastValidatedDraftKey, (value) => (lastValidatedDraftKey = value)],
+            issuesDismissed: [() => issuesDismissed, (value) => (issuesDismissed = value)],
+            committing: [() => committing, (value) => (committing = value)],
+            lastCommitDraftKey: [() => lastCommitDraftKey, (value) => (lastCommitDraftKey = value)],
+            lastCommitAt: [() => lastCommitAt, (value) => (lastCommitAt = value)],
+            fxSyncPairs: [() => fxSyncPairs, (value) => (fxSyncPairs = value)],
+            fxSyncDateStart: [() => fxSyncDateStart, (value) => (fxSyncDateStart = value)],
+            fxSyncDateEnd: [() => fxSyncDateEnd, (value) => (fxSyncDateEnd = value)],
+            showFxSyncModal: [() => showFxSyncModal, (value) => (showFxSyncModal = value)],
+            open: [() => open],
+            mode: [() => mode],
+            items: [() => items],
+            forcedBroker: [() => forcedBroker],
+            defaultBrokerId: [() => defaultBrokerId],
+            initialOptionalOpen: [() => initialOptionalOpen],
+            links: [() => links],
+            trade: [() => trade],
+            _injectedPartner: [() => _injectedPartner],
+            _inaccessibleFromItems: [() => _inaccessibleFromItems],
+            isReadonly: [() => isReadonly],
+            commitOnSave: [() => commitOnSave],
+            canCommit: [() => canCommit],
+            onOpenTransaction: [() => onOpenTransaction],
+            onOpenRow: [() => onOpenRow],
+            onClose: [() => onClose],
+            onCommitted: [() => onCommitted],
+            onPushDraft: [() => onPushDraft],
+            getBulkContext: [() => getBulkContext],
+            isFormComplete: [() => isFormComplete],
+            hasLocalErrors: [() => hasLocalErrors],
+            pairLayout: [() => pairLayout],
+            effectiveDualTo: [() => effectiveDualTo],
+            mainRow: [() => mainRow],
+            rule: [() => rule],
+            formChecks: [() => formChecks],
+            dualValidationError: [() => dualValidationError],
+            preFloorPending: [() => preFloorPending],
+            formBodyEl: [() => formBodyEl],
+            typesVersion: [() => $typesVersion],
+            translate: [() => $t],
+        },
+        {
+            emptyDraft,
+            fromTx,
+            focusFirstMarkedCell: () => focusFirstMarkedCell(),
+            commit: () => commit(),
+        },
+    );
+    // How the form fills itself at each opening, its baseline and the close guard (`txFormHydrate.ts`).
+    const hydrate = createTxFormHydrate(form);
+    const {hydrateOnOpen, applyAndOpen, confirmDiscardAndClose, keepingBaseline, requestClose, requestOpenRow, requestOpenTransaction} = hydrate;
     // The links of the row (project 66). Created here: their effect keeps this place among the form's effects.
     const links = createTxFormLinks({
         mode: () => mode,
@@ -337,294 +405,8 @@
         const m = mode;
         const row = items?.[0] ?? null;
         const typesAtOpen = untrack(() => isTypesLoaded());
-        untrack(() => {
-            // Extract partner info from items[1]
-            const injected = _injectedPartner;
-            const inaccessFromItems = _inaccessibleFromItems;
-
-            issues = [];
-            formError = null;
-            commitFailed = false;
-            optionalOpen = initialOptionalOpen;
-            confirmCloseOpen = false;
-            inaccessiblePartnerBrokerId = inaccessFromItems?.broker_id ?? null;
-            partnerRow = null;
-            loadingPartner = false;
-            quantityInputValid = true;
-            preFloorConfirmedKey = '';
-            checksArmed = false;
-            trade.reset();
-            formWacResult = null;
-            wacCurrencyHint = null;
-            dualTo = emptyDualTo();
-            if (m === 'create') {
-                // C1-fix: when items[0] is present (e.g. editing a 'new' draft
-                // from BulkModal), populate from it instead of starting blank.
-                if (row) {
-                    draft = fromTx(row);
-                    // Injected partner for paired drafts
-                    if (injected) {
-                        partnerRow = injected;
-                        const layout = getPairFormLayout(row.type);
-                        if (layout) {
-                            applyPartnerToDualTo(row, injected, layout);
-                        }
-                        // Derive costBasisMode from receiver's state
-                        if (layout === 'transfer_asset' && (injected as any).cost_basis_mode === 'manual') {
-                            costBasisMode = 'manual';
-                        } else {
-                            costBasisMode = 'auto';
-                        }
-                        // Restore receiver's cost_basis_override into draft so WacPreviewSection.value is correct
-                        if (dualTo.cost_basis_override) {
-                            draft = {...draft, cost_basis_override: dualTo.cost_basis_override};
-                            // Recover WAC currency hint from the stored sentinel override
-                            if (costBasisMode === 'auto' && dualTo.cost_basis_override.code && String(dualTo.cost_basis_override.amount) === '0') {
-                                wacCurrencyHint = dualTo.cost_basis_override.code;
-                            }
-                        }
-                    } else {
-                        // Solo op (no partner) — use explicit mode from BulkModal when available
-                        costBasisMode = row.cost_basis_mode === 'manual' || row.cost_basis_mode === 'auto' ? row.cost_basis_mode : 'auto';
-                        // Recover WAC currency hint from stored sentinel override
-                        const cbo = row.cost_basis_override;
-                        if (costBasisMode === 'auto' && cbo && typeof cbo === 'object' && cbo.code && String(cbo.amount) === '0') {
-                            wacCurrencyHint = cbo.code;
-                        }
-                    }
-                } else {
-                    draft = emptyDraft();
-                    costBasisMode = 'auto';
-                }
-            } else if ((m === 'edit' || m === 'view') && row) {
-                draft = fromTx(row);
-                // Use injected partner directly instead of fetching from the API.
-                if (injected) {
-                    partnerRow = injected;
-                    const layout = getPairFormLayout(row.type);
-                    if (layout) {
-                        applyPartnerToDualTo(row, injected, layout);
-                    }
-                    // Derive costBasisMode from receiver's state
-                    if (layout === 'transfer_asset') {
-                        costBasisMode = (injected as any).cost_basis_mode === 'manual' ? 'manual' : 'auto';
-                    } else {
-                        costBasisMode = row.cost_basis_mode === 'manual' || row.cost_basis_mode === 'auto' ? row.cost_basis_mode : 'auto';
-                    }
-                    // Restore receiver's cost_basis_override into draft for WacPreviewSection
-                    if (dualTo.cost_basis_override) {
-                        draft = {...draft, cost_basis_override: dualTo.cost_basis_override};
-                        // Recover WAC currency hint from stored sentinel override
-                        if (costBasisMode === 'auto' && dualTo.cost_basis_override.code && String(dualTo.cost_basis_override.amount) === '0') {
-                            wacCurrencyHint = dualTo.cost_basis_override.code;
-                        }
-                    }
-                } else if (row.related_transaction_id != null && row.related_transaction_id > 0) {
-                    // If the row has a linked partner and its type has a pairFormLayout,
-                    // fetch the partner for dual-form editing.
-                    const layout = getPairFormLayout(row.type);
-
-                    // Bug13-fix: pre-populate dualTo synchronously from partner_broker_id
-                    // so the template shows the correct state immediately (lock/name),
-                    // BEFORE fetchPartner resolves. Don't gate on `layout` because
-                    // getPairFormLayout may return null if types haven't loaded yet.
-                    const pBid = row.partner_broker_id;
-                    if (pBid != null) {
-                        dualTo = {broker_id: pBid, cash: null, date: ''};
-                        // If the user has no role on the partner broker, mark it inaccessible now
-                        if (getBrokerRole(pBid) == null) {
-                            inaccessiblePartnerBrokerId = pBid;
-                        }
-                    }
-                    // Use explicit mode if available (BulkModal); fallback to override heuristic for DB rows
-                    costBasisMode = row.cost_basis_mode === 'manual' || row.cost_basis_mode === 'auto' ? row.cost_basis_mode : draft.cost_basis_override ? 'manual' : 'auto';
-
-                    if (layout) {
-                        loadingPartner = true;
-                        fetchPartner(row);
-                    } else {
-                        // Types not loaded yet — defer fetchPartner to when types arrive.
-                        // The $derived pairLayout will re-trigger via $typesVersion,
-                        // but we need to also trigger fetchPartner. Schedule it.
-                        loadingPartner = true;
-                        void ensureTypesLoaded().then(() => {
-                            const l = getPairFormLayout(row.type);
-                            if (l) fetchPartner(row);
-                            else loadingPartner = false;
-                        });
-                    }
-                } else if (row.related_transaction_id === -1) {
-                    // C1-fix: sentinel -1 means "paired but new/no DB id" —
-                    // partner should have been injected above. If not, the dual
-                    // form will still show (from pairLayout) but partner fields empty.
-                    const layout = getPairFormLayout(row.type);
-                    void layout; // dual form will activate via pairLayout derived
-                    costBasisMode = row.cost_basis_mode === 'manual' || row.cost_basis_mode === 'auto' ? row.cost_basis_mode : 'auto';
-                } else {
-                    // Standalone edit (no partner) — use explicit mode from BulkModal when available
-                    costBasisMode = row.cost_basis_mode === 'manual' || row.cost_basis_mode === 'auto' ? row.cost_basis_mode : 'auto';
-                }
-            } else {
-                draft = emptyDraft();
-                costBasisMode = 'auto';
-            }
-            lastTypeForReset = draft.type;
-            links.load(row);
-            pendingOpen = null;
-            initialDraftKey = baselineKey();
-        });
-        // Async hydration (brokers + currencies + asset cache for the picked asset).
-        void (async () => {
-            await Promise.all([ensureBrokersLoaded(), ensureCurrenciesLoaded($currentLanguage), ensureAssetsLoaded(), ensureTypesLoaded()]);
-            untrack(() => {
-                // P-18 (66 TL-1d): opened before the type rules arrived, `fromTx` read the permissive fallback, so a Buy's
-                // amount kept its minus. Rebuild the draft of a saved row standing alone, if nobody has touched it yet.
-                const stillShown = open && mode === m && items?.[0] === row;
-                const standalone = row != null && (row.related_transaction_id == null || row.related_transaction_id <= 0);
-                if (!typesAtOpen && stillShown && (m === 'edit' || m === 'view') && row && standalone && baselineKey() === initialDraftKey) {
-                    draft = fromTx(row);
-                    lastTypeForReset = draft.type;
-                }
-            });
-            // After brokers loaded, backfill broker_id only if a single broker is
-            // available (Bugfix-2 §C9) — otherwise leave it 0 so the user must
-            // pick. `forcedBroker` (locked) and `defaultBrokerId` (soft) still win.
-            untrack(() => {
-                if (mode === 'create' && draft.broker_id === 0) {
-                    if (forcedBroker != null) {
-                        draft = {...draft, broker_id: forcedBroker};
-                    } else if (defaultBrokerId != null) {
-                        draft = {...draft, broker_id: defaultBrokerId};
-                    } else {
-                        const all = getEditableBrokers();
-                        if (all.length === 1) draft = {...draft, broker_id: all[0].id};
-                    }
-                }
-                // Refresh the unsaved-changes baseline now that any auto-set
-                // broker_id is in place — otherwise the user would be asked
-                // to confirm "discard" on a broker we ourselves just picked.
-                initialDraftKey = baselineKey();
-            });
-        })();
+        hydrateOnOpen(m, row, typesAtOpen, $currentLanguage);
     });
-
-    // =========================================================================
-    // Dual-form: partner fetch for edit mode
-    // =========================================================================
-
-    async function fetchPartner(row: TXReadItem) {
-        if (!row.related_transaction_id) return;
-        try {
-            const results = (await zodiosApi.query_transactions_api_v1_transactions_get({
-                queries: {ids: [row.related_transaction_id], limit: 1},
-            })) as unknown as TXReadItem[];
-            if (results.length > 0) {
-                const partner = results[0];
-                partnerRow = partner;
-                // Bug13-fix: clear pre-set inaccessible flag — partner IS accessible
-                inaccessiblePartnerBrokerId = null;
-                const layout = getPairFormLayout(row.type);
-                if (layout) {
-                    applyPartnerToDualTo(row, partner, layout);
-                }
-            } else {
-                // Bug5-fix: partner not accessible — use partner_broker_id to
-                // show a placeholder in the dual form "To" side.
-                const pBid = row.partner_broker_id;
-                if (pBid != null) {
-                    const layout = getPairFormLayout(row.type);
-                    if (layout && layout !== 'fx') {
-                        dualTo = {broker_id: pBid, cash: null, date: row.date};
-                    }
-                    inaccessiblePartnerBrokerId = pBid;
-                }
-            }
-        } catch (e) {
-            console.error('[TransactionFormModal] Failed to fetch partner', e);
-        } finally {
-            loadingPartner = false;
-        }
-    }
-
-    function applyPartnerToDualTo(row: TXReadItem, partner: TXReadItem, layout: PairFormLayout) {
-        const sides = withPartnerSides(row, partner, layout, {draft, dualTo}, mode);
-        draft = sides.draft;
-        dualTo = sides.dualTo;
-        initialDraftKey = baselineKey();
-    }
-
-    /** The form's state as one string: the draft, the pair's other side and the linked charges. */
-    function baselineKey(): string {
-        return JSON.stringify(draft) + JSON.stringify(dualTo) + links.baselinePart();
-    }
-
-    /** A change the form makes itself (a load) joins the baseline, unless the user already changed something. */
-    function keepingBaseline(change: () => void) {
-        const clean = baselineKey() === initialDraftKey;
-        change();
-        if (clean) initialDraftKey = baselineKey();
-    }
-
-    /** «Open» (F3): show another transaction in this modal; with unsaved changes, after the discard confirmation. */
-    function requestOpenTransaction(id: number) {
-        requestOpen(() => onOpenTransaction?.(id));
-    }
-
-    /** The same on a new row of the Bulk (66 TL-11). */
-    function requestOpenRow(tempId: string) {
-        requestOpen(() => onOpenRow?.(tempId));
-    }
-
-    function requestOpen(show: () => void) {
-        if (hasUnsavedChanges()) {
-            pendingOpen = show;
-            confirmCloseOpen = true;
-            return;
-        }
-        show();
-    }
-
-    /** Detect unsaved changes vs. the snapshot taken at modal-open. */
-    function hasUnsavedChanges(): boolean {
-        if (isReadonly) return false;
-        return baselineKey() !== initialDraftKey;
-    }
-
-    function requestClose() {
-        if (committing) return;
-        if (hasUnsavedChanges()) {
-            confirmCloseOpen = true;
-            return;
-        }
-        onClose();
-    }
-
-    function confirmDiscardAndClose() {
-        confirmCloseOpen = false;
-        if (pendingOpen !== null) {
-            const show = pendingOpen;
-            pendingOpen = null;
-            show();
-            return;
-        }
-        onClose();
-    }
-
-    /** 66 FIX-1: «Apply and go» of the discard window reached from «Open» in the Bulk: the row goes to the Bulk's table as
-     *  «Apply» takes it (nothing is saved), then the form shows the other row. A form that cannot apply stays open, its
-     *  cells marked, and nothing changes. */
-    async function applyAndOpen() {
-        const show = pendingOpen;
-        confirmCloseOpen = false;
-        pendingOpen = null;
-        if (show === null || commitOnSave) return;
-        if (!canCommit) {
-            checksArmed = true;
-            void focusFirstMarkedCell();
-            return;
-        }
-        if (await commit()) show();
-    }
 
     // -------------------------------------------------------------------------
     // Type-rule enforcement: when `draft.type` changes the rules for
@@ -925,97 +707,15 @@
         watchAssets: () => void $assetStoreVersion,
     });
 
-    // =========================================================================
-    // Validate scheduler — debounced/manual/idle, always enabled (1 row).
-    // =========================================================================
-
-    const scheduler = createValidateScheduler({
-        // Auto-fire only when the form is fully complete (both sides for paired) and holds
-        // no error of its own (V-37). The manual dispatch ignores `enabled`: «Validate now»
-        // checks `hasLocalErrors` itself, in `validateNow`.
-        enabled: () => !isReadonly && isFormComplete && !hasLocalErrors,
-        draftKey: () => lastDraftKey,
-        validateFn: async () => {
-            if (isReadonly) return {issuesCount: 0};
-
-            // Build my payload
-            const myPayload: Record<string, unknown> = pairLayout ? (mode === 'edit' ? {updates: collectDualUpdates()} : {creates: collectDualCreates()}) : mode === 'edit' ? {updates: [collectUpdate()]} : {creates: [collectCreate()]};
-
-            // Context-aware: merge bulk context if available
-            let payload: Record<string, unknown>;
-            let myOperation: 'create' | 'update' = mode === 'edit' ? 'update' : 'create';
-            // Where my rows sit in the list sent: after the batch's, at the end. The answer names rows by position.
-            let myFirst = 0;
-            const myCount = (myPayload[`${myOperation}s`] as unknown[]).length;
-            const isMyRow = (i: {operation?: unknown; index?: unknown}) => i.operation === myOperation && typeof i.index === 'number' && i.index >= myFirst && i.index < myFirst + myCount;
-            if (getBulkContext) {
-                const ctx = getBulkContext();
-                const mergedCreates = [...(ctx.creates || []), ...((myPayload.creates as Record<string, unknown>[]) || [])];
-                const mergedUpdates = [...(ctx.updates || []), ...((myPayload.updates as Record<string, unknown>[]) || [])];
-                payload = {};
-                if (mergedCreates.length > 0) payload.creates = mergedCreates;
-                if (mergedUpdates.length > 0) payload.updates = mergedUpdates;
-                if (ctx.deletes?.length > 0) payload.deletes = ctx.deletes;
-                myFirst = (myOperation === 'create' ? mergedCreates : mergedUpdates).length - myCount;
-            } else {
-                payload = myPayload;
-            }
-
-            upgradeAutoToDetail(payload);
-            const sentKey = lastDraftKey;
-            const result = await validateTransactions(payload, {fallback: $t('transactions.form.saveFailed')});
-            // Superseded response: the draft moved on while the server was
-            // thinking, so this verdict is about a state that no longer exists.
-            // The change that moved the key already armed a newer run.
-            if (lastDraftKey !== sentKey) return {issuesCount: issues.length};
-
-            if (result.networkError) {
-                issues = [{operation: myOperation, index: 0, error: result.networkError}];
-            } else {
-                // Filter: show only issues for my rows (or global with index=-1)
-                const allIssues = result.issues as unknown as ValidationIssue[];
-                const mine = getBulkContext ? allIssues.filter((i) => isMyRow(i) || i.index === -1) : allIssues;
-                // W42: deduplicate issues by code (both halves produce the same error)
-                issues = pairLayout ? deduplicateIssues(mine) : mine;
-            }
-            lastValidatedDraftKey = sentKey;
-            issuesDismissed = false;
-
-            // Phase D: extract wac_results from validate response
-            if (costBasisMode === 'auto') {
-                const rawResp = result.rawResponse as Record<string, unknown> | null;
-                const rawWacResults = (rawResp?.wac_results as Array<Record<string, unknown>> | null | undefined) ?? null;
-                if (rawWacResults && rawWacResults.length > 0) {
-                    // The backend answers only for rows with a cost_basis_mode: of a pair, the receiving one.
-                    const myWr = rawWacResults.find(isMyRow) ?? null;
-                    if (myWr) {
-                        formWacResult = {
-                            wac: (myWr.wac as {code: string; amount: string} | null) ?? null,
-                            qualifying_txs: (myWr.wac_qualifying_txs as Array<Record<string, any>>) ?? [],
-                            missing_pairs: (myWr.wac_missing_pairs as WacMissingPair[]) ?? [],
-                        };
-                        // Sync currency hint from backend response (first calc or when null)
-                        if (!wacCurrencyHint && formWacResult.wac?.code) {
-                            wacCurrencyHint = formWacResult.wac.code;
-                        }
-                    } else {
-                        formWacResult = null;
-                    }
-                } else {
-                    formWacResult = null;
-                }
-            }
-
-            return {issuesCount: issues.length};
-        },
-    });
+    // The validation and the save: the scheduler, its triggers, the payloads, «Validate now», «Save» (`txFormValidate.svelte.ts`).
+    const validation = createTxFormValidate(form);
+    const {scheduler, collectCreate, commit, focusFirstMarkedCell, handleSyncFx, onWacCurrencyChange, validateNow} = validation;
 
     onDestroy(() => {
         scheduler.dispose();
         if (guideObservedOpen) releaseCreateGuideHost();
     });
 
-    // Trigger 'change' on every meaningful draft mutation.
     let lastDraftKey = $state('');
     /** Bugfix-4 §U16: track validate freshness for the green/warning banner UX. */
     let lastValidatedDraftKey = $state('');
@@ -1041,24 +741,6 @@
                 style: 'display:inline-block;vertical-align:middle;margin-right:2px;border-radius:2px',
             }),
     });
-    $effect(() => {
-        if (!open || isReadonly) return;
-        const key = JSON.stringify(draft) + JSON.stringify(effectiveDualTo) + (wacCurrencyHint ?? '') + `:${$typesVersion}` + chargesKey(links.charges);
-        if (key === lastDraftKey) return;
-        lastDraftKey = key;
-        commitFailed = false;
-        scheduler.trigger('change');
-    });
-    // V-37: when the form's own errors clear, ask the scheduler again. The change that cleared them can reach it
-    // while they still stand — the quantity input and the date picker report their validity after the draft
-    // moves — and the scheduler drops a change it is not enabled for. Either order ends in one debounced run.
-    let hadLocalErrors = false;
-    $effect(() => {
-        const blocked = hasLocalErrors;
-        if (hadLocalErrors && !blocked && open && !isReadonly) scheduler.trigger('change');
-        hadLocalErrors = blocked;
-    });
-
     // -------------------------------------------------------------------------
     // UI helpers (SimpleSelect options for Type, autocomplete name suffix)
     // -------------------------------------------------------------------------
@@ -1081,178 +763,11 @@
     let brokerToIdValue = $derived<number | null>(dualTo.broker_id || null);
 
     // =========================================================================
-    // Sanitizers
-    // =========================================================================
-
-    function collectCreate(): Record<string, unknown> {
-        return buildCreatePayload(draftToTxFields(), rule);
-    }
-
-    function collectUpdate(): Record<string, unknown> {
-        if (!mainRow) return {};
-        const origRule = getTypeRule(mainRow.type as TransactionTypeCode);
-        return buildUpdateDiff(draftToTxFields(), mainRow as unknown as TxOriginal, rule, origRule);
-    }
-
-    /** The form draft as the payload builders read it. */
-    function draftToTxFields(): TxFields {
-        return txFieldsOf(draft, costBasisMode, wacCurrencyHint);
-    }
-
-    /** Handle WAC currency chip change — re-trigger validate without switching to manual */
-    function onWacCurrencyChange(code: string) {
-        wacCurrencyHint = code;
-        formWacResult = null; // clear stale result to show placeholder while recalculating
-        // Re-trigger validate to recompute WAC in new currency
-        scheduler.trigger('change');
-    }
-
-    // =========================================================================
-    // Dual-form collect helpers
-    // =========================================================================
-
-    function collectDualCreates(): Record<string, unknown>[] {
-        // Bug14-fix: reuse existing link_uuid in edit mode so BulkModal can
-        // match the hidden partner draft; only generate a new UUID for create.
-        const linkUuid = draft.link_uuid || generateUUID();
-        if (!pairLayout) return [collectCreate()];
-        return dualCreatesOf(pairLayout, draftToTxFields(), effectiveDualTo, linkUuid);
-    }
-
-    function collectDualUpdates(): Record<string, unknown>[] {
-        if (!mainRow || !partnerRow) return [];
-        return dualUpdatesOf(collectDualCreates(), pairLayout, mainRow, partnerRow, costBasisMode);
-    }
-
-    // =========================================================================
     // Local errors (V-37): «Validate now» and the first field to fix
     // =========================================================================
 
     /** The scrollable form body, searched by `focusFirstMarkedCell`. */
     let formBodyEl = $state<HTMLDivElement | undefined>(undefined);
-
-    /**
-     * Moves the focus to the first marked cell in screen order. Each cell is a `[data-cell]` wrapper that carries
-     * `data-cell-invalid` while it is marked, so `querySelector` returns the first in document order whatever the layout
-     * (single, pair, FX); the focus goes to the first control inside it — the typed field, or the combobox.
-     */
-    async function focusFirstMarkedCell() {
-        await tick();
-        const cell = formBodyEl?.querySelector<HTMLElement>('[data-cell][data-cell-invalid]');
-        // The typed field or the combobox first: the date picker's calendar button comes before its text field in the DOM.
-        (cell?.querySelector<HTMLElement>('input:not([disabled]), [role="combobox"]') ?? cell?.querySelector<HTMLElement>('button:not([disabled])'))?.focus();
-    }
-
-    /**
-     * «Validate now» (V-37b) is always available. It arms the marks, then asks the form first: required fields, then
-     * format. With anything wrong it marks every wrong cell, leads to the first and does not call the server; with
-     * nothing wrong it validates.
-     */
-    function validateNow() {
-        checksArmed = true;
-        if (formChecks.length > 0) {
-            void focusFirstMarkedCell();
-            return;
-        }
-        scheduler.trigger('manual');
-    }
-
-    // =========================================================================
-    // Commit
-    // =========================================================================
-
-    /** «Save», or «Apply» in the Bulk; whether the form handed its row on (66 FIX-1: «Apply and go» goes on only then). */
-    async function commit(): Promise<boolean> {
-        if (isReadonly || committing) return false;
-        // Client-side dual validation
-        if (pairLayout && dualValidationError) {
-            formError = dualValidationError;
-            return false;
-        }
-        // V-37: Apply is disabled while the form holds an error of its own; this guard
-        // covers a click that lands before the button repaints.
-        if (hasLocalErrors) {
-            checksArmed = true;
-            void focusFirstMarkedCell();
-            return false;
-        }
-        // D-P4: a date before 1900 waits for its confirmation (the banner has the button).
-        if (preFloorPending) return false;
-        // Bugfix-5 §A4: when wired from the BulkModal, "Apply" pushes the draft
-        // back to the parent grid instead of committing to the backend.
-        if (!commitOnSave) {
-            if (pairLayout) {
-                // Dual mode: emit full pair payload so BulkModal can create
-                // both the visible draft and the hidden partner draft.
-                const items = collectDualCreates();
-                const payload: Record<string, unknown> = {
-                    _dual: true,
-                    _items: items,
-                    _partnerBrokerId: effectiveDualTo.broker_id,
-                    _partnerCash: effectiveDualTo.cash,
-                    _partnerDate: effectiveDualTo.date,
-                    _cost_basis_mode: costBasisMode,
-                    _wac_currency_hint: wacCurrencyHint,
-                };
-                // Also carry the "from" side fields for applyFormPayload
-                Object.assign(payload, items[0]);
-                // 66 TL-15: a type of pair has no link, so the choices of the role-break window ride along: the Bulk applies them.
-                Object.assign(payload, links.linkChoices());
-                onPushDraft?.(payload);
-            } else {
-                const payload = collectCreate();
-                (payload as any)._cost_basis_mode = costBasisMode;
-                (payload as any)._wac_currency_hint = wacCurrencyHint;
-                // Project 66: every charge draft, all states; the Bulk saves them with the parent (lot F7).
-                if (links.chargesEditable && links.showCharges) (payload as any)._charges = $state.snapshot(links.charges);
-                // F3: the charge unlinked from its parent in this form; the Bulk saves it (lot F7).
-                // 66 TL-12: an unlink confirmed by a change of type still goes, though the form no longer shows «Linked to».
-                // 66 TL-15: so do the choices of the role-break window (`linkChoices`).
-                Object.assign(payload, links.linkChoices());
-                // F4: the parent picked for a charge that has none; the Bulk saves it (lot F7).
-                // 66 PARENT-PICK: a new row of the Bulk by its key (`op-<tempId>`), a saved one by its id.
-                if (links.chargesEditable && links.showParent && links.parentPending) {
-                    if (links.pickedKey !== null) (payload as any)._parent_link_key = links.pickedKey;
-                    else (payload as any)._parent_link = links.parentPending.id;
-                }
-                onPushDraft?.(payload);
-            }
-            onClose();
-            return true;
-        }
-        committing = true;
-        formError = null;
-        commitFailed = false;
-        // Anti-bounce: if draft unchanged and < 10s since last commit attempt, skip.
-        const currentKey = lastDraftKey;
-        if (currentKey === lastCommitDraftKey && Date.now() - lastCommitAt < COMMIT_ANTI_BOUNCE_MS) {
-            committing = false;
-            return false;
-        }
-        try {
-            // Build payload based on mode + pairLayout
-            const payload: Record<string, unknown> = pairLayout ? (mode === 'edit' && partnerRow ? {updates: collectDualUpdates()} : {creates: collectDualCreates()}) : mode === 'edit' ? {updates: [collectUpdate()]} : {creates: [collectCreate()]};
-
-            const result = await commitTransactions(payload, {fallback: $t('transactions.form.saveFailed')});
-            if (result.networkError) {
-                formError = result.networkError;
-                return false;
-            }
-            if (!result.committed) {
-                issues = result.issues as unknown as ValidationIssue[];
-                issuesDismissed = false;
-                commitFailed = true;
-                return false;
-            }
-            onCommitted?.({transaction_id: result.results?.[0]?.ids?.[0] ?? null});
-            onClose();
-            return true;
-        } finally {
-            committing = false;
-            lastCommitDraftKey = currentKey;
-            lastCommitAt = Date.now();
-        }
-    }
 
     // =========================================================================
     // Field handlers
@@ -1343,38 +858,6 @@
     }
 
     // =========================================================================
-    // Sync FX (WAC FX unavailable recovery)
-    // =========================================================================
-
-    async function handleSyncFx() {
-        // Collect pairs and dates from wacFxUnavailable issues (pair_details has dates)
-        const pairs: string[] = [];
-        const allDates: string[] = [];
-        for (const issue of issues) {
-            if (issue.code === 'wacFxUnavailable' && issue.params) {
-                if (issue.params.pairs) {
-                    for (const p of issue.params.pairs) {
-                        if (!pairs.includes(p)) pairs.push(p);
-                    }
-                }
-                if (issue.params.pair_details) {
-                    for (const pd of issue.params.pair_details as Array<{pair: string; dates: string[]}>) {
-                        allDates.push(...(pd.dates ?? []));
-                    }
-                }
-            }
-        }
-        if (pairs.length === 0) return;
-        // The sync's own spelling of a pair: "USD/EUR" → "EUR-USD", alphabetical, each pair once.
-        fxSyncPairs = [...new Set(pairs.map(pairSlug).filter((pair): pair is string => pair !== null))];
-        // Use min/max dates from backend (covers all needed dates), fallback to draft.date
-        const sortedDates = allDates.length > 0 ? allDates.sort() : [draft.date];
-        fxSyncDateStart = sortedDates[0] ?? draft.date;
-        fxSyncDateEnd = sortedDates[sortedDates.length - 1] ?? draft.date;
-        showFxSyncModal = true;
-    }
-
-    // =========================================================================
     // Quantity / cash sign hints
     // =========================================================================
     // Sign hints — unified for both quantity and cash fields
@@ -1440,42 +923,7 @@
         <!-- ============================================================= -->
         <!-- Header -->
         <!-- ============================================================= -->
-        <div class="flex items-center justify-between gap-2 p-5 pb-4 border-b border-lf-subtle shrink-0">
-            <h2 class="min-w-0 break-words text-lg font-semibold text-lf-primary" data-testid="tx-form-title">
-                {#if pairLayout}
-                    {#if pairLayout === 'fx'}💱{:else if pairLayout === 'transfer_asset'}📦{:else}🏦{/if}
-                    {#if mode === 'edit'}
-                        ✎ {dualTitle}
-                        {#if mainRow?.id != null && mainRow?.related_transaction_id != null && mainRow.related_transaction_id > 0}
-                            #{mainRow.id} ↔ #{mainRow.related_transaction_id}
-                        {:else if mainRow?.id != null}
-                            #{mainRow.id}
-                        {:else}
-                            {$t('transactions.form.newPair')}
-                        {/if}
-                    {:else if mode === 'view'}
-                        👁 {dualTitle}
-                        {#if mainRow?.id != null && mainRow?.related_transaction_id != null && mainRow.related_transaction_id > 0}
-                            #{mainRow.id} ↔ #{mainRow.related_transaction_id}
-                        {:else if mainRow?.id != null}
-                            #{mainRow.id}
-                        {/if}
-                    {:else}{dualTitle}{/if}
-                {:else if mode === 'create'}
-                    ➕ {$t('transactions.form.titleCreate')}
-                {:else if mode === 'edit'}
-                    ✎ {$t('transactions.form.titleEdit')} #{mainRow?.id}
-                {:else}
-                    👁 {$t('transactions.form.titleView')} #{mainRow?.id}
-                {/if}
-            </h2>
-            <div class="flex shrink-0 items-center gap-1">
-                {#if isReadonly && onSwitchToEdit && canEdit}
-                    <Button label={$t('transactions.form.titleEdit') || 'Edit'} icon={Pencil} display="icon" variant="ghost" onclick={onSwitchToEdit} data-testid="tx-form-switch-edit" />
-                {/if}
-                <CloseButton onclick={requestClose} data-testid="tx-form-close" />
-            </div>
-        </div>
+        <TxFormHeader {pairLayout} {mode} {dualTitle} {mainRow} {isReadonly} {onSwitchToEdit} {canEdit} {requestClose} />
 
         <!-- ============================================================= -->
         <!-- Body (scrollable) -->
@@ -1698,45 +1146,7 @@
         <!-- ============================================================= -->
         <!-- Footer -->
         <!-- ============================================================= -->
-        <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-lf-subtle shrink-0 text-xs">
-            <div class="flex items-center gap-2 flex-wrap">
-                {#if !isReadonly}
-                    <Button label={$t('transactions.validate.now')} display="auto" hideWordBelow="sm" variant="ghost-strong" size="sm" onclick={validateNow} data-testid="tx-form-validate-now">
-                        {#snippet leading()}⚡{/snippet}
-                    </Button>
-                {/if}
-                {#if markedCount > 0}
-                    <span class="text-[11px] text-lf-danger" data-testid="tx-form-check-summary" data-check-count={markedCount}>{$t('transactions.validate.checkSummary', {values: {n: markedCount}})}</span>
-                {:else if scheduler.state.isValidating || scheduler.state.isPending}
-                    <span class="text-[11px] text-lf-muted">{$t('transactions.validate.validating')}</span>
-                {:else if isFreshlyValid}
-                    <span class="text-lf-success text-xs flex items-center gap-1" data-testid="tx-form-valid-inline">
-                        <Check size={14} />
-                        {$t('transactions.validate.ok')}
-                    </span>
-                {/if}
-            </div>
-            <div class="flex items-center gap-2">
-                <Button label={isReadonly ? $t('common.close') || 'Close' : $t('common.cancel')} icon={X} display="auto" hideWordBelow="sm" onclick={requestClose} data-testid="tx-form-cancel" />
-                {#if !isReadonly}
-                    <!-- D2 (85 BTN-4): while saving, the spinner takes the icon's place and «Saving…» the word, so the button never
-                         goes blank; below `sm` the icon (or the spinner) stays alone. -->
-                    <Button
-                        label={commitOnSave ? $t('common.save') : $t('common.apply')}
-                        icon={commitOnSave ? Save : Check}
-                        display="auto"
-                        hideWordBelow="sm"
-                        variant="primary"
-                        busy={committing}
-                        busyLabel={$t('common.saving')}
-                        disabled={!canCommit}
-                        onclick={commit}
-                        bind:element={saveButtonEl}
-                        data-testid="tx-form-save"
-                    />
-                {/if}
-            </div>
-        </div>
+        <TxFormFooter {isReadonly} {validateNow} {markedCount} {scheduler} {isFreshlyValid} {requestClose} {commitOnSave} {committing} {canCommit} {commit} bind:saveButtonEl />
     </div>
 </ModalBase>
 

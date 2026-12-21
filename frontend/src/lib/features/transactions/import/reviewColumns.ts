@@ -20,6 +20,7 @@ import type {TransactionCreateItem} from '$lib/types';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {getStringColor} from '$lib/utils/colors';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {tagChipsHtml} from '../tagChips';
 import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
 import type {ParsedFileResult} from './wizardTypes';
 
@@ -469,13 +470,7 @@ export function buildReviewColumns(t: Translate, ctx: ReviewColumnsContext): Col
             cell: (mt) => {
                 const tags = txTagsToArray(mt.tx.tags);
                 if (tags.length === 0) return {type: 'html', html: '<span class="text-lf-muted">—</span>'};
-                const html = tags
-                    .map((tag) => {
-                        const escaped = tag.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-                        const c = getStringColor(tag);
-                        return `<span class="inline-block shrink-0 px-1.5 py-0.5 text-[10px] rounded" style="background:${c.bg};color:${c.text}">${escaped}</span>`;
-                    })
-                    .join('');
+                const html = tagChipsHtml(tags, 'oneLine');
                 // 66 TL-18b: one line, so a row keeps its height — a tag past the cell's edge is clipped, the title names them all.
                 const all = escapeHtml(tags.join(', '));
                 return {type: 'html', html: `<span class="flex flex-nowrap gap-0.5 overflow-hidden" title="${all}" data-testid="import-wizard-tags-${mt.index}">${html}</span>`};

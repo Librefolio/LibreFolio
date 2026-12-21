@@ -39,8 +39,6 @@ export function createProfileRealign(after: (assetId: number) => Promise<unknown
     };
 }
 
-export type ProfileRealign = ReturnType<typeof createProfileRealign>;
-
 type RealignListener = (assetId: number) => unknown;
 const listeners = new Set<RealignListener>();
 

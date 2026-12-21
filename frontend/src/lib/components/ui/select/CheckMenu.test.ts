@@ -8,6 +8,7 @@
  * `aria-selected`, inside a `listbox` with `aria-multiselectable`), where they carried `aria-pressed` before.
  */
 import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {createRawSnippet} from 'svelte';
 import {Filter} from 'lucide-svelte';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import CheckMenu from './CheckMenu.svelte';
@@ -66,5 +67,56 @@ describe('CheckMenu — the clear (85 BTN-2c)', () => {
         await fireEvent.click(clear);
         expect(onclear).toHaveBeenCalledTimes(1);
         expect(ontoggle).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * The full form of the menu, the one the Assets list's type filter wears: the caller's own button, «Select all» and
+ * «Clear all» on top whatever is on, and ids of the caller's own for the values.
+ */
+describe('CheckMenu — the full form', () => {
+    const trigger = createRawSnippet<[{open: boolean; toggle: () => void}]>((args) => ({
+        render: () => '<button type="button" data-testid="probe-trigger">probe: open</button>',
+        setup: (node) => {
+            node.addEventListener('click', () => args().toggle());
+        },
+    }));
+
+    function mountFull(selected: string[]) {
+        const onclear = vi.fn();
+        const onselectall = vi.fn();
+        const ontoggle = vi.fn();
+        render(CheckMenu, {props: {label: 'Type', items: ITEMS, selected, ontoggle, onclear, clearLabel: 'probe: clear all', testId: TID, optionTestId: `${TID}-option`, trigger, selectAll: {label: 'probe: select all', onclick: onselectall}}});
+        return {onclear, onselectall, ontoggle};
+    }
+
+    it('opens from the caller’s own button, and names the values with the caller’s prefix', async () => {
+        const {ontoggle} = mountFull([]);
+        expect(screen.queryByTestId(`${TID}-button`), 'the default button is not drawn').toBeNull();
+
+        await fireEvent.click(screen.getByTestId('probe-trigger'));
+
+        expect(screen.getAllByRole('option').map((option) => option.getAttribute('data-testid'))).toEqual([`${TID}-option-STOCK`, `${TID}-option-ETF`]);
+        await fireEvent.click(screen.getByTestId(`${TID}-option-ETF`));
+        expect(ontoggle.mock.calls).toEqual([['ETF']]);
+    });
+
+    it('offers «Select all» and «Clear all» on top, with nothing on as well', async () => {
+        const {onclear, onselectall} = mountFull([]);
+        await fireEvent.click(screen.getByTestId('probe-trigger'));
+
+        await fireEvent.click(screen.getByRole('button', {name: 'probe: select all'}));
+        await fireEvent.click(screen.getByRole('button', {name: 'probe: clear all'}));
+
+        expect(onselectall).toHaveBeenCalledTimes(1);
+        expect(onclear).toHaveBeenCalledTimes(1);
+        expect(screen.getAllByRole('button', {name: 'probe: clear all'}), 'no second clear at the bottom').toHaveLength(1);
+    });
+
+    it('keeps a long name whole, on as many lines as it needs', async () => {
+        mountFull([]);
+        await fireEvent.click(screen.getByTestId('probe-trigger'));
+
+        expect(within(screen.getByTestId(`${TID}-option-ETF`)).getByText('Funds')).not.toHaveClass('truncate');
     });
 });

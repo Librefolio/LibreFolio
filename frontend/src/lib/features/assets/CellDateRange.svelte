@@ -22,6 +22,7 @@
 
     import {numericArrows} from '$lib/actions/numericArrows';
     import {portal} from '$lib/actions/portal';
+    import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
     interface Props {
         start: string;
         end: string;
@@ -63,18 +64,41 @@
         localD = ymd.d;
     });
 
-    // Note: No scroll listener needed — grace popover uses position:fixed.
+    /** The grace popover's size for its placement: at least 260 px wide, about 200 high (estimated, not measured). */
+    const GRACE_POPOVER = {width: 260, height: 200};
 
-    /** Svelte action: portal — moves the node to document.body */
+    /**
+     * The placement engine (FS-P3): 4 px under the trigger while the popover fits there, else 4 px over it; its left
+     * edge on the trigger's; 4 px from every viewport edge. It follows the trigger on scroll and resize: without the
+     * backdrop the table under it scrolls.
+     */
+    function placeGracePopover() {
+        if (!anchorEl) return;
+        const placed = placeAgainst(anchorEl, null, {side: 'bottom', flip: 'fit', fallback: 'top', gap: 4, margin: 4, clampMain: true}, GRACE_POPOVER);
+        gracePopoverStyle = `position:fixed;top:${placed.top}px;left:${placed.left}px;z-index:99999;`;
+    }
+
     function openGracePopover() {
         if (disabled || !anchorEl) return;
-        const rect = anchorEl.getBoundingClientRect();
-        const spaceBelow = window.innerHeight - rect.bottom;
-        const top = spaceBelow > 200 ? rect.bottom + 4 : rect.top - 200;
-        const left = Math.min(rect.left, window.innerWidth - 260);
-        gracePopoverStyle = `position:fixed;top:${Math.max(4, top)}px;left:${Math.max(4, left)}px;z-index:99999;`;
+        placeGracePopover();
         showGracePopover = true;
     }
+
+    $effect(() => {
+        if (!showGracePopover) return;
+        return followViewport(placeGracePopover);
+    });
+
+    // A click outside the popover closes it and goes no further, the trigger's included: what its full-screen backdrop
+    // did (FS-P3).
+    let gracePopoverEl: HTMLDivElement | undefined = $state();
+    $effect(() => {
+        if (!showGracePopover) return;
+        return dismissOnOutsideClick(
+            (el) => !!gracePopoverEl?.contains(el),
+            () => (showGracePopover = false),
+        );
+    });
 
     function handleDateChange(newStart: string, newEnd: string) {
         onchange?.(newStart, newEnd);
@@ -129,17 +153,7 @@
 
     {#if showGracePopover}
         <div use:portal>
-            <!-- svelte-ignore a11y_click_events_have_key_events -->
-            <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div
-                class="fixed inset-0"
-                style="z-index:99998;"
-                data-testid="celldr-grace-backdrop"
-                onclick={() => {
-                    showGracePopover = false;
-                }}
-            ></div>
-            <div style={gracePopoverStyle} data-testid="celldr-grace-popover">
+            <div bind:this={gracePopoverEl} style={gracePopoverStyle} data-testid="celldr-grace-popover">
                 <div
                     class="bg-lf-card border border-lf-raised
                             rounded-xl shadow-xl shadow-lf-shadow p-3 space-y-3"

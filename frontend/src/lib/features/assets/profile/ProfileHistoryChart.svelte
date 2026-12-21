@@ -10,19 +10,15 @@
   Pattern: Svelte 5 Runes, ECharts, colour roles only.
 -->
 <script lang="ts">
-    import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
+    import {tick} from 'svelte';
+    import type {ECharts} from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
-    import {attachChartReady} from '$lib/utils/chartReady';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {PRICE_SERIES, chartNeutrals} from '$lib/theme/chartTheme';
     import {chartRoles} from '$lib/theme/roleColors';
     import {themed} from '$lib/theme/themePair';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {buildHistoryOption, type HistoryPoint} from './profileHistory';
 
     interface Props {
@@ -40,37 +36,20 @@
     let {points, formatValue, formatDay, sourceName, height = '220px', testId = 'profile-history-chart'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let dark = $state(false);
-    let colorsRevision = $state(0);
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
-
-    onMount(() => {
-        dark = isDarkTheme();
-        const darkObserver = onThemeClassChange(() => (dark = isDarkTheme()));
-        const chartColors = onChartColorsChange(() => (colorsRevision += 1));
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            chart?.dispose();
-        };
-    });
+    const host = createEChartHost({name: () => testId});
 
     $effect(() => {
         void points;
-        void dark;
-        void colorsRevision;
-        void tick().then(render);
+        void host.dark;
+        void host.colorsRevision;
+        void tick().then(() => {
+            const element = container;
+            host.draw(element, (chart) => draw(chart, element!));
+        });
     });
 
-    function render(): void {
-        if (!container) return;
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, testId);
-        }
-        resizeWatcher.observe(container);
+    function draw(chart: ECharts, container: HTMLElement): void {
+        const dark = host.dark;
         const roles = chartRoles(dark, container);
         const axes = chartNeutrals(dark, container).priceAxis;
         const option = buildHistoryOption(points, {line: themed(PRICE_SERIES.line, dark), hand: roles.color('--lf-info'), axisLine: axes.line, axisLabel: axes.label, gridLine: axes.gridLine, formatDay});

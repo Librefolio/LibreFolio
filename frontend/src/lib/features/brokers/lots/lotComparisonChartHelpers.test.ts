@@ -172,6 +172,12 @@ describe('formatAxisPercent', () => {
         expect(formatAxisPercent(-0, 'en-US')).toBe('0%');
         expect(formatAxisPercent(0, 'en-US')).toBe('0%');
     });
+
+    it('writes the percent sign the language writes (FS-B9: through formatPercent)', () => {
+        const french = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1}).format(0.125);
+        expect(formatAxisPercent(12.5, 'fr-FR')).toBe(french);
+        expect(french).not.toBe('12,5%');
+    });
 });
 
 describe('formatAxisCurrency', () => {

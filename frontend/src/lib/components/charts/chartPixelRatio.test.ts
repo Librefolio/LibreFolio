@@ -447,12 +447,14 @@ describe('chartPixelRatio() — the screen’s density, never under 1', () => {
 // =============================================================================
 
 describe('chartInitOptions() — the options of echarts.init: the canvas renderer and the density of this moment', () => {
-    it('{renderer: canvas, devicePixelRatio: <the screen’s>}, with an element or without', () => {
+    it('{renderer: canvas, locale: <the interface language’s>, devicePixelRatio: <the screen’s>}, with an element or without', async () => {
         setDensity(1.5);
+        const {chartLocale} = await import('./echarts');
+        const expected = {renderer: 'canvas', locale: chartLocale(), devicePixelRatio: 1.5};
 
-        expect(pixelRatio.chartInitOptions(hostElement())).toEqual({renderer: 'canvas', devicePixelRatio: 1.5});
-        expect(pixelRatio.chartInitOptions(null)).toEqual({renderer: 'canvas', devicePixelRatio: 1.5});
-        expect(pixelRatio.chartInitOptions(undefined)).toEqual({renderer: 'canvas', devicePixelRatio: 1.5});
+        expect(pixelRatio.chartInitOptions(hostElement())).toEqual(expected);
+        expect(pixelRatio.chartInitOptions(null)).toEqual(expected);
+        expect(pixelRatio.chartInitOptions(undefined)).toEqual(expected);
     });
 
     it('keeps what extra adds, and extra cannot override the density', () => {
@@ -545,11 +547,12 @@ describe('the density watcher — one matchMedia query on the raw density, armed
         ['no matchMedia', undefined],
         ['a matchMedia whose list has no addEventListener (Safari before 14)', () => ({matches: true, media: '(resolution: 2dppx)', addListener: () => {}, removeListener: () => {}})],
         ['a matchMedia that answers null', () => null],
-    ])('%s: chartInitOptions answers all the same, and throws nothing', (_, replacement) => {
+    ])('%s: chartInitOptions answers all the same, and throws nothing', async (_, replacement) => {
         vi.stubGlobal('matchMedia', replacement);
         setDensity(2);
+        const {chartLocale} = await import('./echarts');
 
-        expect(pixelRatio.chartInitOptions(hostElement())).toEqual({renderer: 'canvas', devicePixelRatio: 2});
+        expect(pixelRatio.chartInitOptions(hostElement())).toEqual({renderer: 'canvas', locale: chartLocale(), devicePixelRatio: 2});
         expect(() => pixelRatio.chartInitOptions(hostElement())).not.toThrow();
     });
 });

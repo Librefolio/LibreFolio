@@ -19,22 +19,17 @@
      * - **Colours** are read again at every draw (`resolveTimelineColors`), and the chart draws again on a theme switch and on
      *   the Designer Lab's edits.
      */
-    import {onMount, tick, untrack} from 'svelte';
-    import * as echarts from 'echarts';
+    import {tick, untrack} from 'svelte';
     import {Maximize2, ZoomIn, ZoomOut} from 'lucide-svelte';
 
     import Button from '$lib/components/ui/button/Button.svelte';
     import {_ as t} from '$lib/i18n';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
 
-    import {CHART_INIT_THEME} from './chartFont';
-    import {chartInitOptions} from './chartPixelRatio';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from './echartsDataZoomTouchPan';
+    import {createEChartHost} from './echartHost.svelte';
+    import type {ECharts} from './echarts';
+    import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
     import {CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
-    import {scheduleFirstRenderStabilityFix} from './echartsTooltipHelpers';
     import {buildTimelineLanesOption, resolveTimelineColors} from './timelineLanesOption';
     import {dayMs, dayPixel, groupZoomRange, laneLayout, markGroupsOf, msDay, nextPick, openWindow, percentOf, windowContaining, windowDays, zoomedWindow, type TimelineLane, type TimelinePeriod, type ZoomWindow} from './timelineLanes';
 
@@ -72,18 +67,27 @@
     let {lanes, start, end, today, todayLabel, period, periodBand = true, cursor, selected = [], open, onpick, oncursor, minSpanDays = 7, nameWidth, testId = 'timeline-lanes'}: Props = $props();
 
     let container: HTMLDivElement | undefined = $state(undefined);
-    let chart: echarts.ECharts | null = null;
-    let touchPan: DataZoomTouchPanHandle | null = null;
-    let dark = $state(false);
-    /** Bumped by the Designer Lab's colour edits (C4): the option is rebuilt and its roles read again. */
-    let chartColorsRevision = $state(0);
     /** The width ECharts measured, in pixels: it decides the layout (a phone puts the names above the lanes). */
     let width = $state(900);
     let win: ZoomWindow = $state({start: 0, end: 100});
 
-    const resizeWatcher = createResizeWatcher(() => {
-        chart?.resize();
-        if (chart) width = chart.getWidth();
+    const host = createEChartHost({
+        name: () => testId,
+        setup: (chart, element) => {
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            chart.on('click', (raw) => onChartClick(chart, raw));
+            chart.on('datazoom', () => onDataZoom(chart));
+            // A click on nothing: the choice is cleared, once, by the canvas layer — no shape is under it.
+            chart.getZr().on('click', (event: {target?: unknown}) => {
+                if (!event.target && selected.length > 0) onpick?.(null);
+            });
+            width = chart.getWidth();
+            return () => touchPan.dispose();
+        },
+        onResize: (chart) => {
+            chart.resize();
+            width = chart.getWidth();
+        },
     });
 
     const startMs = $derived(dayMs(start));
@@ -120,27 +124,9 @@
 
     const zoomDays = $derived(windowDays(win, startMs, endMs));
 
-    onMount(() => {
-        dark = isDarkTheme();
-        const darkObserver = onThemeClassChange(() => {
-            dark = isDarkTheme();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-        });
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            touchPan?.dispose();
-            chart?.dispose();
-            chart = null;
-        };
-    });
-
     $effect(() => {
         // Everything the drawing depends on is read here, so each of them draws again.
-        void [lanes, start, end, today, todayLabel, period, periodBand, cursor, selected, win.start, win.end, dark, chartColorsRevision, layout, container];
+        void [lanes, start, end, today, todayLabel, period, periodBand, cursor, selected, win.start, win.end, host.dark, host.colorsRevision, layout, container];
         void uiLocale();
         void tick().then(render);
     });
@@ -155,23 +141,13 @@
     }
 
     function render(): void {
-        if (!container) return;
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, testId);
-            scheduleFirstRenderStabilityFix(chart, container);
-            touchPan = attachDataZoomTouchPan(chart, container);
-            chart.on('click', onChartClick);
-            chart.on('datazoom', onDataZoom);
-            // A click on nothing: the choice is cleared, once, by the canvas layer — no shape is under it.
-            chart.getZr().on('click', (event: {target?: unknown}) => {
-                if (!event.target && selected.length > 0) onpick?.(null);
-            });
-            width = chart.getWidth();
-        }
-        resizeWatcher.observe(container);
+        const element = container;
+        if (!element) return;
+        host.draw(element, (chart) => draw(chart, element));
+    }
 
-        const colors = resolveTimelineColors(dark, container);
+    function draw(chart: ECharts, element: HTMLDivElement): void {
+        const colors = resolveTimelineColors(host.dark, element);
         const measured = laneLayout(chart.getWidth(), lanes.length, nameWidth);
         const plotWidth = Math.max(chart.getWidth() - measured.gridLeft - measured.gridRight, 1);
         const markGroups = markGroupsOf(lanes, dayPixel(startMs, endMs, win, plotWidth));
@@ -204,7 +180,7 @@
         data?: {tick?: {id: string | null}; mark?: {day: string; pickable?: boolean}; group?: {day: string}[]};
     }
 
-    function onChartClick(raw: unknown): void {
+    function onChartClick(chart: ECharts, raw: unknown): void {
         const params = raw as ClickParams;
         const data = params?.data;
         if (!data) return;
@@ -216,7 +192,7 @@
         if (params.seriesId !== 'marks') return;
         if (data.group) {
             const {startMs: from, endMs: to} = groupZoomRange(data.group);
-            chart?.dispatchAction({type: 'dataZoom', startValue: from, endValue: to});
+            chart.dispatchAction({type: 'dataZoom', startValue: from, endValue: to});
             win = {start: Math.max(0, percentOf(from, startMs, endMs)), end: Math.min(100, percentOf(to, startMs, endMs))};
         } else if (data.mark?.pickable) {
             oncursor?.(data.mark.day);
@@ -224,8 +200,8 @@
     }
 
     /** The user zoomed or panned on the canvas: the window follows. */
-    function onDataZoom(): void {
-        const option = chart?.getOption() as {dataZoom?: {start?: number; end?: number}[]} | undefined;
+    function onDataZoom(chart: ECharts): void {
+        const option = chart.getOption() as {dataZoom?: {start?: number; end?: number}[]} | undefined;
         const zoom = option?.dataZoom?.[0];
         if (zoom?.start === undefined || zoom.end === undefined) return;
         if (Math.abs(zoom.start - win.start) > 0.01 || Math.abs(zoom.end - win.end) > 0.01) win = {start: zoom.start, end: zoom.end};

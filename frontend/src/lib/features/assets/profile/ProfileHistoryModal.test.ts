@@ -24,7 +24,8 @@ vi.mock('./profileStore', () => ({
 vi.mock('./profileSources', async (original) => ({...((await original()) as object), loadProfileSources: vi.fn(async () => ({borsa_italiana: {name: 'Borsa Italiana', icon: null}}))}));
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: vi.fn()}));
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined), getCountryInfo: (iso3: string) => ({name: iso3 === 'IRL' ? 'Ireland' : iso3})}));
-vi.mock('echarts', () => ({init: () => ({setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), on: vi.fn()})}));
+// isDisposed: the shared host's first-render stability pass asks it (FS-C4).
+vi.mock('echarts', () => ({init: () => ({setOption: vi.fn(), resize: vi.fn(), dispose: vi.fn(), on: vi.fn(), isDisposed: () => false})}));
 vi.mock('$lib/stores/reference/sectorStore', () => ({ensureSectorsLoaded: vi.fn(async () => undefined), getSectorEmoji: () => ''}));
 // The Dashboard's area chart is its own subject: here only what it is handed (87 B3)
 const area = vi.hoisted(() => ({props: null as null | {data: unknown; dimension: string; highlight: unknown; colorOrder?: readonly string[]}}));

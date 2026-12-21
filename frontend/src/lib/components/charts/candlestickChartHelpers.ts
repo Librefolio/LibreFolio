@@ -15,10 +15,9 @@
  */
 
 import type {LineDataPoint} from './LineChart.svelte';
-import {formatPrice} from '$lib/utils/core/formatFixed';
+import {formatCompactNumber, formatPrice} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {changePct} from '$lib/utils/core/changePct';
-import {uiLocale} from '$lib/stores/app/uiLocale';
 
 /**
  * Baseline for percentage mode: the first point's open (falling back to its
@@ -112,7 +111,7 @@ export function formatCandlePrice(v: number, isPercentage: boolean): string {
 
 /** A volume for the tooltip: the compact form of the interface language with at most two decimals; the axes keep every digit. */
 export function formatVolume(vol: number): string {
-    return new Intl.NumberFormat(uiLocale(), {notation: 'compact', maximumFractionDigits: 2}).format(vol);
+    return formatCompactNumber(vol, {fractionDigits: 2});
 }
 
 /**

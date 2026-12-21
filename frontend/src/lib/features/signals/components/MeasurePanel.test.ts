@@ -23,9 +23,10 @@
  *     itself put into the fixture* (e.g. `+21.00%`), never on a label.
  *   - CSS classes. Sign colouring (`text-emerald-*` / `text-red-*`) is a styling
  *     concern; the contract asserted is the *value* that drives it.
- *   - geometry. jsdom reports zeroes for every rect, and MeasurePanel's only
- *     layout branch (`isNarrow`) is driven by `matchMedia`, which is stubbed to a
- *     fixed answer below — the responsive pixel behaviour is E2E territory.
+ *   - geometry. jsdom reports zeroes for every rect, so the responsive pixel
+ *     behaviour is E2E territory. MeasurePanel's only layout branch (`isNarrow`)
+ *     is driven by `matchMedia`, stubbed below: wide unless a case says narrow,
+ *     and the last describe pins which layout each answer gives.
  *   - what ECharts draws. MeasurePanel never touches a canvas; it emits plain
  *     data objects, and those are what the assertions read.
  *
@@ -42,33 +43,48 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
-import {cleanup, fireEvent, render, setupI18n, waitFor, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {_} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import MeasurePanel from './MeasurePanel.svelte';
 import type {LineDataPoint} from '../../../components/charts/LineChart.svelte';
 import type {RenderedSignal} from '$lib/features/signals';
 
+/** The query MeasurePanel asks for its narrow layout, as written in the source. */
+const NARROW_QUERY = '(max-width: 639px)';
+
 /**
- * `isNarrow` reads `window.matchMedia('(max-width: 639px)')` inside an $effect.
- * jsdom ships no matchMedia, so without this the panel throws on mount. A fixed
- * answer is correct here: the responsive layout is not what this spec tests.
+ * `isNarrow` follows `window.matchMedia('(max-width: 639px)')`; jsdom ships no
+ * matchMedia. One MediaQueryList-like object per query, as a browser answers it:
+ * `matches` is read live and `change` reaches whoever subscribed. Only the narrow
+ * query ever matches, so a query that drifts reads as wide.
  */
-function stubMatchMedia(matches = false): void {
-    Object.defineProperty(window, 'matchMedia', {
-        writable: true,
-        configurable: true,
-        value: (query: string) => ({
-            matches,
-            media: query,
-            onchange: null,
-            addEventListener: () => {},
-            removeEventListener: () => {},
-            addListener: () => {},
-            removeListener: () => {},
-            dispatchEvent: () => false,
-        }),
-    });
+function stubMatchMedia(narrow = false) {
+    const state = {narrow};
+    const lists = new Map<string, MediaQueryList>();
+    const matchMedia = (query: string): MediaQueryList => {
+        let list = lists.get(query);
+        if (!list) {
+            list = Object.defineProperties(new EventTarget(), {
+                media: {value: query},
+                matches: {get: () => query === NARROW_QUERY && state.narrow},
+                onchange: {value: null, writable: true},
+                addListener: {value: () => {}},
+                removeListener: {value: () => {}},
+            }) as MediaQueryList;
+            lists.set(query, list);
+        }
+        return list;
+    };
+    Object.defineProperty(window, 'matchMedia', {writable: true, configurable: true, value: matchMedia});
+    return {
+        /** The window crosses the breakpoint: the new answer, and the `change` that announces it. */
+        setNarrow(next: boolean): void {
+            state.narrow = next;
+            const change = Object.defineProperties(new Event('change'), {matches: {value: next}, media: {value: NARROW_QUERY}});
+            matchMedia(NARROW_QUERY).dispatchEvent(change);
+        },
+    };
 }
 
 /** Clean, round values so every delta the summary table prints is exact. */
@@ -338,7 +354,7 @@ describe('MeasurePanel — summary table (expanded card)', () => {
         expect(text).toContain('100.00'); // valueStart (fmtValue)
         expect(text).toContain('121.00'); // valueEnd
         expect(text).toContain('+21.00'); // deltaAbs (fmtDelta)
-        expect(text).toContain('+21.00%'); // deltaPct (fmtPct)
+        expect(text).toContain('+21.00%'); // deltaPct (formatPercent)
     });
 
     it('adds a ghost original-currency row under FX conversion', async () => {
@@ -913,5 +929,41 @@ describe('MeasurePanel — the card’s chevron is named (85 BTN-8b)', () => {
         expect(expand).toHaveAttribute('aria-expanded', 'false');
         await fireEvent.click(expand);
         await waitFor(() => expect(container.querySelector('[data-row-id="main"]')).not.toBeNull());
+    });
+});
+
+describe('MeasurePanel — the narrow layout follows (max-width: 639px)', () => {
+    /** The card header publishes the layout the query decides. */
+    const header = () => screen.getByTestId('measure-card-header');
+
+    async function mountOneCard() {
+        const {api} = mount();
+        api.addMeasureFromChartData(); // auto-expands the new card → its range picker mounts
+        await waitFor(() => expect(screen.getByTestId('date-range-input-start')).toBeInTheDocument());
+    }
+
+    it('keeps the two dates side by side while the query does not match', async () => {
+        await mountOneCard();
+
+        expect(header()).toHaveAttribute('data-layout', 'row');
+    });
+
+    it('stacks them when the query matches at mount', async () => {
+        stubMatchMedia(true);
+        await mountOneCard();
+
+        await waitFor(() => expect(header()).toHaveAttribute('data-layout', 'stacked'));
+    });
+
+    it('follows the window across the breakpoint, both ways', async () => {
+        const media = stubMatchMedia(false);
+        await mountOneCard();
+        expect(header()).toHaveAttribute('data-layout', 'row');
+
+        media.setNarrow(true);
+        await waitFor(() => expect(header()).toHaveAttribute('data-layout', 'stacked'));
+
+        media.setNarrow(false);
+        await waitFor(() => expect(header()).toHaveAttribute('data-layout', 'row'));
     });
 });

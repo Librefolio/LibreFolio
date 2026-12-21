@@ -54,9 +54,6 @@ export interface MineRow {
     isNext: boolean;
 }
 
-/** Re-exported for the cells: the kinds of a day's parts. */
-export type {CouponPartKind};
-
 /** The card shows: the section is there and holds a bond, with or without its calendar (PF-D19). */
 export function hasCouponCard(calendar: PortfolioCouponCalendar | null | undefined): calendar is PortfolioCouponCalendar {
     return !!calendar && ((calendar.bonds ?? []).length > 0 || (calendar.without_calendar ?? []).length > 0);

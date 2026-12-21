@@ -41,7 +41,7 @@
  * @module features/assets/assetGrouping
  */
 
-import {buildAssetGroups, type SimilarityGroup, type SimilarityLink} from './assetSimilarity';
+import {buildAssetGroups, type SimilarityLink} from './assetSimilarity';
 
 /** One asset as a single file described it. */
 export interface ExtractedAsset {
@@ -368,7 +368,7 @@ export function hasOpenProposals(groups: readonly AssetGroup[]): boolean {
 }
 
 /**
- * Convenience for `SimilarityGroup` consumers that only need the raw engine output.
+ * Convenience for `SimilarityLink` consumers that only need the raw engine output.
  * Exported so callers do not have to import two modules to reach one answer.
  */
-export type {SimilarityGroup, SimilarityLink};
+export type {SimilarityLink};

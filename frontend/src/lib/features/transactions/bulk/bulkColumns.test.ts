@@ -6,6 +6,7 @@
  * written, and markup written in it stays text.
  */
 import {describe, expect, it, vi} from 'vitest';
+import {getStringColor} from '$lib/utils/colors';
 import {buildBulkColumns, type BulkColumnsContext} from './bulkColumns';
 import type {PendingOp} from './txBulkTypes';
 
@@ -27,6 +28,15 @@ function tagsCell(tags: string[]): HTMLElement {
 }
 
 describe('buildBulkColumns, tags cell', () => {
+    it('writes one spaced chip per tag, wrapping', () => {
+        const chip = (tag: string) => {
+            const c = getStringColor(tag);
+            return `<span class="inline-block px-1.5 py-0.5 text-[10px] rounded mr-0.5 mb-0.5" style="background:${c.bg};color:${c.text}">${tag}</span>`;
+        };
+
+        expect(tagsCell(['import', 'broker']).innerHTML).toBe(`<span class="flex flex-wrap gap-0.5" data-testid="tx-bulk-tags">${chip('import')}${chip('broker')}</span>`);
+    });
+
     it.each(['long term', '<b>bold</b>', 'R&amp;D', '&lt;x'])('shows the tag %s exactly as typed', (tag) => {
         const cell = tagsCell([tag]);
         const chips = [...cell.querySelectorAll('[data-testid="tx-bulk-tags"] > span')];

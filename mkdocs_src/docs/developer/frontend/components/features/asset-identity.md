@@ -317,7 +317,7 @@ never raise it — two funds from the same issuer are supposed to look alike.
     or name match can exclude it. An ISIN the user deliberately saved under `identifier_other` is an assertion; a name
     resemblance is a guess. The assertion has to win.
 
-The frontend side is symmetrical: `AssetSelect` and `ImportAssetPicker` search `identifier_other` too — otherwise a code
+The frontend side is symmetrical: `AssetPickerPanel` and `ImportAssetPicker` search `identifier_other` too — otherwise a code
 the user saved on purpose would be invisible in the very field where they would look for it.
 
 !!! tip "What is searchable is what is *named*, not what is *described*"

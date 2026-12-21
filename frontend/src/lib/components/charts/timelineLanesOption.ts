@@ -17,7 +17,7 @@
  *
  * @module lib/components/charts/timelineLanesOption
  */
-import * as echarts from 'echarts';
+import {echarts} from './echarts';
 
 import {chartNeutrals, COUPON_CALENDAR_COLORS, PROFILE_TIMELINE_COLORS} from '$lib/theme/chartTheme';
 import {toRgba} from '$lib/theme/colorAlpha';

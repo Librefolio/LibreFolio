@@ -72,10 +72,6 @@
         return FileIcon;
     }
 
-    function formatDate(dateStr: string): string {
-        return formatDateTime(dateStr);
-    }
-
     function canPreview(file: UploadedFile): boolean {
         return getPreviewTypeForUploadedFile(file) !== null;
     }
@@ -166,7 +162,7 @@
                 <div class="card-meta" class:compact={cardSize === 'compact'}>
                     <span data-testid={`file-grid-size-${file.id}`}>{formatBytes(file.size_bytes, $t)}</span>
                     {#if mode === 'browse'}
-                        • {formatDate(file.uploaded_at)}{/if}
+                        • {formatDateTime(file.uploaded_at)}{/if}
                 </div>
 
                 <!-- Actions (browse mode only) -->

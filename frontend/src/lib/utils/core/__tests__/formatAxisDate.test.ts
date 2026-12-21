@@ -8,7 +8,7 @@
  * runner's timezone.
  */
 import {describe, expect, it} from 'vitest';
-import {formatAxisDate, formatDayRange, parseDisplayDate} from '../formatAxisDate';
+import {formatAxisDate, formatDayRange, formatNumericDay, parseDisplayDate} from '../formatAxisDate';
 
 // 15 June 2024, noon local — a mid-year day so no timezone can shift it across a
 // year (or even month) boundary and disturb the year-presence assertions.
@@ -150,5 +150,28 @@ describe('formatDayRange', () => {
     it('gives back what it cannot read, joined by an en dash, instead of «Invalid Date»', () => {
         expect(formatDayRange('x', '2026-11-05', 'en')).toBe('x \u2013 2026-11-05');
         expect(formatDayRange('2026-02-30', '2026-03-01', 'en')).toBe('2026-02-30 \u2013 2026-03-01');
+    });
+});
+
+// Literal outputs on purpose: day and month differ, so a swapped order or a day moved by a zone is
+// visible. The first day of the year is the one a UTC reading west of Greenwich would push back a year.
+describe('formatNumericDay', () => {
+    it.each([
+        ['en-US', '01/02/2026', '01/01/2026'],
+        ['en-GB', '02/01/2026', '01/01/2026'],
+        ['it', '02/01/2026', '01/01/2026'],
+        ['fr', '02/01/2026', '01/01/2026'],
+        ['es', '02/01/2026', '01/01/2026'],
+    ])('writes a calendar day in numbers, two digits each, as %s does', (locale, secondOfJanuary, newYear) => {
+        expect(formatNumericDay('2026-01-02', locale)).toBe(secondOfJanuary);
+        expect(formatNumericDay('2026-01-01', locale)).toBe(newYear);
+    });
+
+    it('keeps a year below 100 as written', () => {
+        expect(formatNumericDay('0024-03-01', 'en-GB')).toBe('01/03/24');
+    });
+
+    it.each(['', 'not-a-day', '2026-01-02T23:30:00Z', '2026-1-2', '2026-02-31', '2026-13-01'])('gives %j back unchanged: it is not a calendar day', (value) => {
+        expect(formatNumericDay(value, 'en-GB')).toBe(value);
     });
 });

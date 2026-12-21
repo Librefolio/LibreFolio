@@ -21,11 +21,12 @@ import {browser} from '$app/environment';
 
 import {getClientSessionUserId, registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {ensureAssetsLoaded, getAssetInfo} from '$lib/stores/reference/assetStore';
+import {storedValue, userStorageKey} from '$lib/utils/storedValue';
 
 const STORAGE_BASE_KEY = 'risk_benchmark_asset';
 
 function storageKey(): string {
-    return `lf_${getClientSessionUserId() ?? 'anon'}_${STORAGE_BASE_KEY}`;
+    return userStorageKey(getClientSessionUserId(), STORAGE_BASE_KEY);
 }
 
 /**
@@ -48,20 +49,17 @@ function parse(raw: string | null): number | null {
     return parsed;
 }
 
-function readStored(key: string): number | null {
-    if (!browser) return null;
-    try {
-        return parse(localStorage.getItem(key));
-    } catch {
-        // A browser with storage disabled is not a broken app: it is an app
-        // without persistence, which still has to render.
-        return null;
-    }
-}
+/** As the browser holds it: the id as text, no entry for no choice. */
+const saved = storedValue<number | null>({
+    key: storageKey,
+    parse,
+    serialize: (assetId) => (assetId === null ? null : String(assetId)),
+});
 
 function current(): {key: string; assetId: number | null} {
     const key = storageKey();
-    if (cache?.key !== key) cache = {key, assetId: readStored(key)};
+    // A browser with storage disabled is not a broken app: it is an app without persistence, which still renders.
+    if (cache?.key !== key) cache = {key, assetId: browser ? saved.read() : null};
     return cache;
 }
 
@@ -78,14 +76,9 @@ export const riskBenchmark = {
         const key = current().key;
         cache = {key, assetId: value};
         revision += 1;
-        if (!browser) return;
-        try {
-            if (value === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, String(value));
-        } catch {
-            // Persistence is best-effort; the in-memory choice still holds for
-            // this session, and both pages still agree, which is the point.
-        }
+        // Persistence is best-effort; the in-memory choice still holds for
+        // this session, and both pages still agree, which is the point.
+        if (browser) saved.write(value);
     },
 };
 

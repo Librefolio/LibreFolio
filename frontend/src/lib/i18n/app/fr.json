@@ -48,7 +48,8 @@
       "introRelease": "Voici les nouveautés de la version {version}.",
       "close": "J'ai compris",
       "fullChangelog": "Journal des modifications complet"
-    }
+    },
+    "loadFailed": "Impossible de charger le journal des modifications. Rechargez la page et réessayez."
   },
   "support": {
     "title": "Soutenir LibreFolio",

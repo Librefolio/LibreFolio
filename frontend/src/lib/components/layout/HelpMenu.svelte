@@ -5,6 +5,8 @@
     import {onMount} from 'svelte';
     import {Book, Bug, Coffee, Download, ExternalLink, HelpCircle, MessageCircle} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {currentLanguage} from '$lib/stores/app/language';
+    import {docsUrl} from '$lib/utils/docs/docsUrl';
 
     interface Props {
         onOpenChange?: (open: boolean) => void;
@@ -23,13 +25,6 @@
 
     const githubIssuesUrl = 'https://github.com/Librefolio/LibreFolio/issues';
     const bmcUrl = 'https://www.buymeacoffee.com/librefolio';
-
-    /** Build a MkDocs URL with locale prefix matching the app's current language. */
-    function mkdocsUrl(path: string = ''): string {
-        const lang = localStorage.getItem('librefolio-locale') || 'en';
-        const prefix = lang !== 'en' ? `${lang}/` : '';
-        return `/mkdocs/${prefix}${path}`;
-    }
 
     function setOpen(next: boolean) {
         if (isOpen === next) return;
@@ -118,12 +113,12 @@
                 <div class="border-t border-lf-subtle my-1"></div>
             {/if}
 
-            <a href={mkdocsUrl('community/faq/')} target="_blank" rel="noopener noreferrer" class="flex items-center space-x-3 px-4 py-2.5 text-sm text-lf-primary hover:bg-lf-hover transition-colors" role="menuitem">
+            <a href={docsUrl('/mkdocs/community/faq/', $currentLanguage)} target="_blank" rel="noopener noreferrer" class="flex items-center space-x-3 px-4 py-2.5 text-sm text-lf-primary hover:bg-lf-hover transition-colors" role="menuitem">
                 <Book size={18} class="text-lf-muted" />
                 <span>{$_('help.faq')}</span>
             </a>
 
-            <a href={mkdocsUrl()} target="_blank" rel="noopener noreferrer" class="flex items-center space-x-3 px-4 py-2.5 text-sm text-lf-primary hover:bg-lf-hover transition-colors" role="menuitem">
+            <a href={docsUrl('/mkdocs/', $currentLanguage)} target="_blank" rel="noopener noreferrer" class="flex items-center space-x-3 px-4 py-2.5 text-sm text-lf-primary hover:bg-lf-hover transition-colors" role="menuitem">
                 <MessageCircle size={18} class="text-lf-muted" />
                 <span>{$_('common.documentation')}</span>
             </a>

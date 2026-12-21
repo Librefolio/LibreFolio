@@ -42,6 +42,30 @@ const {charts, echartsModule} = vi.hoisted(() => {
     return {charts, echartsModule: {init: (dom: unknown) => fakeChart(dom), registerMap: () => {}}};
 });
 
+/**
+ * The system's «reduce motion» preference, off unless a case turns it on. Installed before the imports, one stable
+ * object per query with `matches` read live: whoever holds on to the list, at import time or later, sees the change.
+ */
+const motion = vi.hoisted(() => {
+    const state = {reduced: false};
+    const lists = new Map<string, MediaQueryList>();
+    window.matchMedia = (query: string): MediaQueryList => {
+        let list = lists.get(query);
+        if (!list) {
+            list = Object.defineProperties(new EventTarget(), {
+                media: {value: query},
+                matches: {get: () => query === '(prefers-reduced-motion: reduce)' && state.reduced},
+                onchange: {value: null, writable: true},
+                addListener: {value: () => {}},
+                removeListener: {value: () => {}},
+            }) as MediaQueryList;
+            lists.set(query, list);
+        }
+        return list;
+    };
+    return state;
+});
+
 vi.mock('echarts', () => echartsModule);
 
 vi.mock('$lib/api', () => ({
@@ -198,5 +222,26 @@ describe('the PAC header', () => {
         // PREMISE: these answers carry no note, so the badge is neutral; its tone follows the notes' severities.
         expect(fixture.result.issues).toEqual([]);
         expect(notes[0].getAttribute('data-tone')).toBe('neutral');
+    });
+});
+
+describe('«Proof and timings» brings the proof into view', () => {
+    it.each([
+        ['smoothly', false, 'smooth'],
+        ['at once when the system asks for less motion', true, 'auto'],
+    ] as const)('%s', async (_name, reduced, behavior) => {
+        motion.reduced = reduced;
+        mounted(noroad);
+        const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
+        try {
+            await fireEvent.click(screen.getByTestId('pac-planner-goto-proof'));
+
+            await vi.waitFor(() => expect(scroll).toHaveBeenCalled());
+            expect(scroll.mock.calls).toEqual([[{behavior, block: 'start'}]]);
+            expect(scroll.mock.contexts[0]).toHaveAttribute('data-section', 'proof');
+        } finally {
+            scroll.mockRestore();
+            motion.reduced = false;
+        }
     });
 });
