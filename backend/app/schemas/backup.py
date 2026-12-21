@@ -346,6 +346,9 @@ class RestoreStageReport(BaseModel):
     storage_limit_locked: bool = False
     storage_required_bytes: int | None = Field(default=None, ge=0)
     storage_disk_missing_bytes: int = Field(default=0, ge=0)
+    # CLD-3a: with the blocker storage_limit, why: the limit would be passed (``limit``), or only the disk would keep less free
+    # than its reserve of 64 MiB (``disk``, ``storage_limit_mb`` then null when there is no limit); null without the blocker.
+    storage_reason: Literal["limit", "disk"] | None = None
     control_totals: Literal["same", "changed", "absent", "other_version", "unreadable"]
     control_totals_differences: list[RestoreTotalsDifference]
     control_totals_differences_count: int = Field(ge=0)

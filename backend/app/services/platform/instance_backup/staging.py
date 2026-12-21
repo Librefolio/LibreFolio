@@ -253,6 +253,9 @@ class StagingReport(BaseModel):
     storage_limit_locked: bool = False
     storage_required_bytes: int | None = None
     storage_disk_missing_bytes: int = Field(default=0, ge=0)
+    #: CLD-3a: with the blocker ``storage_limit``, why: ``limit`` (the limit would be passed) or ``disk`` (only the disk would
+    #: keep less free than its reserve); ``None`` without the blocker, and in a report written before.
+    storage_reason: Literal["limit", "disk"] | None = None
     warnings: list[str]
     blockers: list[str]
 
@@ -1067,16 +1070,25 @@ def _report(
 
 
 def with_storage_limit(report: StagingReport, data_dir: Path | None = None) -> StagingReport:
-    """``report`` with the space limit applied (C8). The limit in force is recorded (``storage_limit_mb``, and whether its
-    provider fixes it): the confirmation asks again from it, without the database. When the data after the restore (the
-    copy's database and files, and what stays) would pass it, the blocker ``storage_limit`` and the numbers for the message
-    are added. Without a limit, the report as it is. Never raises: a measure or a limit that cannot be read is no blocker."""
+    """``report`` with the space limit applied (C8), and the room of the disk (CLD-3a). The limit in force, when there is
+    one, is recorded (``storage_limit_mb``, and whether its provider fixes it): the confirmation asks again from it, without
+    the database. When the data after the restore (the copy's database and files, and what stays) would pass it, or leave
+    the disk less free than its reserve, the blocker ``storage_limit``, its reason and the numbers for the message are
+    added. Without a limit and with room, the report as it is. Never raises: a measure or a limit that cannot be read is no
+    blocker."""
     limit_mb, locked, problem = problem_after_restore(report.database_size + report.files_size, data_dir=data_dir)
-    if limit_mb is None:
+    if limit_mb is None and problem is None:
         return report
-    update: dict[str, object] = {"storage_limit_mb": limit_mb, "storage_limit_locked": locked}
+    update: dict[str, object] = {"storage_limit_mb": limit_mb, "storage_limit_locked": locked} if limit_mb is not None else {}
     if problem is not None:
-        update.update({"blockers": [*report.blockers, "storage_limit"], "storage_required_bytes": problem.required_bytes, "storage_disk_missing_bytes": problem.disk_missing_bytes})
+        update.update(
+            {
+                "blockers": [*report.blockers, "storage_limit"],
+                "storage_required_bytes": problem.required_bytes,
+                "storage_disk_missing_bytes": problem.disk_missing_bytes,
+                "storage_reason": problem.reason,
+            }
+        )
     return report.model_copy(update=update)
 
 

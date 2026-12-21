@@ -223,6 +223,7 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         storage_limit_locked=report.storage_limit_locked,
         storage_required_bytes=report.storage_required_bytes,
         storage_disk_missing_bytes=report.storage_disk_missing_bytes,
+        storage_reason=report.storage_reason,
         restorable=report.restorable,
         expires_at=report.expires_at,
         owner_choice=_owner_choice_view(report),

@@ -98,7 +98,7 @@ FIELDS_BEFORE = {
     "blockers",
 }
 USERS_FIELDS = ("users_active", "users_limit", "users_over_limit")
-STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes")  # lot C8, after this one
+STORAGE_FIELDS = ("storage_limit_mb", "storage_limit_locked", "storage_required_bytes", "storage_disk_missing_bytes", "storage_reason")  # lots C8 and CLD-3a, after this one
 PARTS_FIELDS = ("uploads_size", "broker_reports_size")  # lot C9B, after this one: the bar of what the backup holds
 
 
