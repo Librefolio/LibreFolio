@@ -95,6 +95,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📦 Asset: elenco, ricerca e modifica
 
 - Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
+- La scelta dell'asset in **Unisci asset** e nella revisione dell'import usa lo stesso selettore del resto dell'app, con i filtri per tipo e valuta.
 
 #### 💱 Tassi di cambio
 
@@ -119,11 +120,15 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I grafici e il selettore degli eventi usano le stesse emoji degli eventi del resto dell'app.
 - Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
 - Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
+- Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
+- L'app si apre più in fretta: il primo download è circa un quinto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
 
 #### 📈 Grafici
 
 - Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua; il volume nel tooltip delle candele ha la stessa forma breve, con al massimo due decimali.
+- I filtri a intervallo scrivono i valori sotto il cursore nella forma corta della tua lingua da mille in su (12,345K), con tutte le cifre; l'asse percentuale del confronto dei lotti scrive il segno di percentuale come lo scrive la tua lingua (12,5 % in francese).
 - Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
+- I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
 
 #### 🗂️ File e spazio di archiviazione
 
@@ -151,6 +156,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Procedura guidata di importazione: le intestazioni delle tabelle e i messaggi «caricamento non riuscito» e «anteprima non riuscita» sono ora tradotti.
 - La procedura guidata di importazione non conserva più l'avviso del limite di spazio di un caricamento rifiutato dopo che la chiudi e la riapri.
 - Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
+- Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
 
 #### 🧾 Transazioni e spese collegate
 
@@ -162,6 +168,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Nuovo broker: la data di apertura proposta è il tuo giorno locale, anche subito dopo la mezzanotte; la pagina di un broker non mostra più la data di apertura un giorno prima a ovest di Greenwich.
 - Selettore degli eventi programmati: una finestra di date a cavallo del cambio d'ora non perde più un giorno a un'estremità.
 - Editor bulk: un importo pagato lungo o molto piccolo conserva tutte le cifre.
+- Premendo Esc con l'elenco degli asset aperto si chiude solo l'elenco, non più anche la finestra che lo contiene (per esempio il modulo della transazione).
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -179,6 +186,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento, anche se apri un asset subito dopo aver scritto o mentre la pagina sta ancora caricando.
 - **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
+- **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
 
 #### 💱 Tassi di cambio
 
@@ -199,6 +207,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📉 Analisi del rischio
 
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
+- Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
 
 #### 🤖 AI Export
 
@@ -209,6 +218,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I riepiloghi dei lotti di AI Export mostrano le spese, le tasse e i proventi registrati su un asset quando nessun lotto era aperto.
 - Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
 
+#### 🖥️ Interfaccia e accessibilità
+
+- I link alla guida ora si aprono nella lingua dell'interfaccia, anche quando non è mai stata scelta a mano e segue quella del browser.
+
 #### 📈 Grafici
 
 - Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
@@ -218,6 +231,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Un file di prezzi, eventi o cambi scaricato subito dopo la mezzanotte non porta più nel nome la data del giorno prima.
 - Pagina File e file importati di un broker: un'anteprima che non riesce ora lo dice nella tua lingua.
 - Nell'anteprima dei file, un'immagine ingrandita si può ora spostare anche con le frecce della tastiera, non solo trascinandola.
+- Se l'anteprima di un foglio di calcolo non riesce a disegnare la griglia, ora mostra la tabella semplice invece di ritentare senza fine e bloccare la pagina.
 
 #### ⚙️ Impostazioni, plugin e account
 
