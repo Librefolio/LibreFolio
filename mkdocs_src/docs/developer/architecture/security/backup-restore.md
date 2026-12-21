@@ -123,7 +123,8 @@ upload, at the start of a backup and at the confirmation of a restore, and `no_s
 of a check that runs out of space.
 
 `UploadWriter` (`restore_jobs.py`) maps a full disk met anywhere in the upload to `UploadNoSpaceError`: from the
-creation of its folder, `.restore/upload/`, to the end of the file, its `fsync` and `close` included (a network file
+creation of its folder, `<work>/jobs/upload/` in the [work folder](../database/data_directory.md#work-folder), to the
+end of the file, its `fsync` and `close` included (a network file
 system or a quota may report it only there). It takes its descriptor before closing it, so that `abort()` never closes
 it twice: nothing of the upload is left.
 

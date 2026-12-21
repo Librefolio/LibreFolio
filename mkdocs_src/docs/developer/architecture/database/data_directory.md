@@ -1,7 +1,8 @@
 # 📂 Data Directory on Disk {: #data-directory }
 
-Everything LibreFolio writes lives under one data directory: the database, the uploads, the broker reports, the logs,
-the backups. The admin view of the same layout is [Filesystem Structure](../../../admin/filesystem.md).
+Everything LibreFolio keeps lives under one data directory: the database, the uploads, the broker reports, the logs,
+the backups. What a job needs only while it runs, and copies that can be fetched again, live in two folders outside it
+([below](#outside-folders)). The admin view of the same layout is [Filesystem Structure](../../../admin/filesystem.md).
 
 ## 📍 Which Directory
 
@@ -18,7 +19,7 @@ At every startup, `ensure_data_dirs()` creates `sqlite/`, `custom-uploads/`, `br
 and `logs/`. Outside test mode it also writes the `.librefolio-production-data` marker.
 
 `validate_test_data_dir()` refuses a test root that overlaps a production root, lies inside a marked one, or aliases
-one of its paths (the instance key and the PDF font cache included).
+one of its paths (the instance key, `.sqlite-tmp/` and `cache/` included).
 
 ## 🗂️ What Is Inside
 
@@ -37,9 +38,9 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 | `.scheduler.lock` | `services/platform/scheduler/run_lock.py` | Lock that serialises the scheduler's runs ([below](#scheduler-files)) |
 | `data_changed.json` + `.data_changed.lock` | `services/platform/data_mark.py` | When data last changed, and the lock of its writers ([The data-changed mark](../security/endpoints.md#data-changed-mark)); not in a backup, and a restore does not swap them |
 | `secrets/instance.key` | `services/platform/instance_key.py` | The [instance key](../security/secrets.md#instance-key), when no variable gives it ([below](#instance-key-file)) |
-| `cache/pdf-fonts/<package>/<file>` | `services/files/pdf_fonts.py` (`cache_dir()`) | The PDF viewer's CJK fonts ([below](#pdf-font-cache)) |
+| `.sqlite-tmp/` | `config/work_dir.py` (`prepare_sqlite_tmp_dir()`) | SQLite's temporary files ([below](#sqlite-tmp)) |
 | `scenario_catalog/{historical,hypothetical}/` | the administrator | Optional host scenarios ([Scenario Catalogue](../../backend/risk/architecture/data_quality.md#scenario-catalog)); carried whole by an instance backup |
-| `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state and work files in `backups/.jobs/<job id>/` |
+| `backups/` | `services/platform/instance_backup/paths.py` (`BACKUPS_FOLDER`) | The instance-backup archives, never archived themselves; the background jobs keep their state in `backups/.jobs/<job id>/`, their work files in the [work folder](#work-folder) |
 | `.restore/` | `services/platform/instance_backup/paths.py` (`RESTORE_FOLDER`) | The restore's own folder, never archived ([below](#restore-folder)) |
 | `panel_tickets.sqlite3` | `services/platform/hosting_panel/ticket_registry.py` (`REGISTRY_FILE`) | The hosting panel's registry of used tickets: a small SQLite file of its own, created on first use with permissions `600`; not in a backup, and a restore does not touch it |
 
@@ -87,20 +88,83 @@ UTC (`when="W0"`, `utc=True`) and keeps 52 archives (`backupCount=52`). Its rota
 - **Published with a hard link**, so the first key wins; then never rewritten.
 - **A file that goes missing** is generated again: see the [known limitation](../security/secrets.md#instance-key).
 
-## 🔤 PDF Font Cache {: #pdf-font-cache }
+## 🧮 SQLite Temporary Files {: #sqlite-tmp }
 
-`cache/pdf-fonts/<package>/<file>` holds the PDF viewer's CJK fonts, fetched once by the server and kept only when
+SQLite's temporary files (a large sort, a temporary index or table) hold the instance's data, so they stay in the data
+directory: `.sqlite-tmp/`, `0700`. Two functions of `backend/app/config/work_dir.py` share the work:
+
+- `point_sqlite_tmp_dir()` sets `SQLITE_TMPDIR`, writing nothing. SQLite reads the variable once, when the `sqlite3`
+  module is imported (measured on SQLite 3.53: a value set later, even before the first connection, is ignored). So
+  `backend/app/main.py` calls it at its top, before the imports that load `sqlite3`; `dev.py backup` calls it once it
+  runs as the data directory's owner, before it imports anything that loads it (`_use_sqlite_tmp_dir()` in
+  `scripts/backup_cli.py`). Until the folder exists, SQLite uses the system's temporary folder.
+- `prepare_sqlite_tmp_dir()`, the startup step `sqlite-tmp`, creates the folder and empties it, before the restore's
+  steps open a database ([Startup](../overview/startup.md#startup-steps)). The command line never empties it: a running
+  server shares it.
+- A `SQLITE_TMPDIR` the operator set to another folder is kept as it is, and never emptied. A value that names a
+  `.sqlite-tmp` folder is LibreFolio's, inherited from a parent process: replaced by the process's own.
+- The test `test_sqlite_really_writes_its_temporary_files_in_the_data_directory` (`test_work_dir.py`) checks where
+  SQLite's temporary file really lands, in a child process that imports the app.
+- Emptying it never takes a file from a running process: SQLite unlinks its temporary files as soon as it opens them.
+
+## 📁 Outside the Data Directory {: #outside-folders }
+
+`backend/app/config/work_dir.py` names two folders that hold nothing the instance cannot lose:
+
+| Folder | Variable | Default |
+|--------|----------|---------|
+| Work | `LIBREFOLIO_WORK_DIR` | `<tempfile.gettempdir()>/librefolio` |
+| Cache | `LIBREFOLIO_CACHE_DIR` | `<tempfile.gettempdir()>/librefolio-cache` |
+
+Each gets one subfolder per instance, `instance_id()`: eight hex digits of the SHA-256 of the data directory's real path.
+Two instances on one machine, or two test lanes, never share one.
+
+**The rules**, checked each time a folder is asked for (`ensure_work_dir()`, `ensure_cache_dir()` and their `_subdir`
+forms):
+
+- an absolute path, never inside the data directory nor holding it (`_paths_overlap()`);
+- base and instance folder created `0700`; an existing one must be a folder itself (`lstat`, not a link), owned by the
+  process's effective user, with no group or other bits.
+
+Otherwise `WorkDirError`, whose message names the folder and the variable. The startup step `work-folders` checks both,
+so a folder that breaks a rule stops the start ([Startup](../overview/startup.md#startup-steps)).
+
+### 🛠️ Work Folder {: #work-folder }
+
+`<work>/jobs/` holds the jobs' files (`services/platform/instance_backup/paths.py`):
+
+| Path | Content |
+|------|---------|
+| `backup-<job id>/` (`backup_work_dir()`) | A backup's database copy, its zip, a secure one's `.lfbk`, a sealed one's `.tar` |
+| `upload/<upload id>` (`uploads_dir()`) | The archives uploaded for a restore check |
+| `check-<stage id>/` (`check_work_dir()`) | A secure archive decrypted for its check, removed with its folder when the check ends |
+| `inspect-<random>/` | The decrypted archive of `dev.py backup inspect` |
+
+- **At every start**, `sweep_work_folder()` (`instance_backup/leftovers.py`) empties `jobs/`. It skips the `backup-*`
+  folders while the backups' run lock is held, `upload/` and `check-*` while the lock of the checks is held, and an
+  `inspect-*` younger than an hour: the server and the command line share the folder.
+- **A kept backup** moves, once built, to `backups/.jobs/<id>/` (`jobs._place_on_volume()`, then `_keep()`).
+  `move_durably()` (`utils/runtime/durable_files.py`) renames on one file system and copies through `.part` across two.
+  Across two, the move is refused `BackupNoSpaceError` when the data disk would keep less than
+  `storage_limit.disk_reserve_bytes()` free after it.
+- **A backup not kept** (`keep=False`, a hosting panel's origin) leaves its archive in its work folder; `job_archive()`
+  finds it there (`_archive_path()`). `delete_job()` and the expiry remove the work folder with the job.
+
+### 🔤 PDF Font Cache {: #pdf-font-cache }
+
+`<cache>/pdf-fonts/<package>/<file>` holds the PDF viewer's CJK fonts, fetched once by the server and kept only when
 their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security/response-headers-third-party.md#pdf-fonts)).
 
 - A font is written to a temporary name in the same folder, then renamed; a file of the wrong size is fetched again.
-- The folder is safe to delete, and never archived by a backup: `ARCHIVED_FOLDERS` of
-  `services/platform/instance_backup/paths.py` does not hold it.
+- LibreFolio never empties the cache folder. It is safe to delete, and never archived by a backup.
+- At every start, `remove_legacy_cache()` (`services/files/pdf_fonts.py`) removes `cache/pdf-fonts/` from the data
+  directory when it finds one, and `cache/` when left empty; it logs the bytes freed. Nothing through a link.
 
 ## ♻️ Restore Folder {: #restore-folder }
 
 `.restore/` is never archived. It holds:
 
 - the copies being checked (`stage/<stage id>/`);
-- the uploaded archives and the state of each check;
+- the state of each check (the uploaded archives are in the [work folder](#work-folder));
 - the restore confirmed for the next start (`restore.json`);
 - the hash of the outcome's one-time ticket (`outcome-ticket.json`).

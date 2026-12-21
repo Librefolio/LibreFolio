@@ -98,13 +98,15 @@ hold no path and no secret.
 
 **A hosting panel's backup is temporary.** A backup that ends `done` is kept, moved to `backups/<kept name>/` among the
 owner's backups, except two: the command line's with `--output` (`keep=False`) and every backup of an origin of
-`jobs.TEMPORARY_ORIGINS`, the hosting panel's. Such a job stays in `backups/.jobs/<id>/`:
+`jobs.TEMPORARY_ORIGINS`, the hosting panel's. Such a job keeps its state in `backups/.jobs/<id>/` and its archive in
+its [work folder](../database/data_directory.md#work-folder), `<work>/jobs/backup-<id>/`, never on the data directory:
 
 - the panel follows, downloads and deletes it by its id as before (`DELETE` answers `204`, or `404`
   `backup_job_not_found` once it is gone);
 - it is never in `GET /backup/instance/jobs` and never counts in the clean-up of the kept backups, so it neither stays
   as «the latest backup» nor pushes the owner's backups out;
-- it counts in the space used (`storage_usage.py` counts `.jobs/`, and so does `LIBREFOLIO_STORAGE_LIMIT_MB`);
+- its archive counts neither in the space used nor against `LIBREFOLIO_STORAGE_LIMIT_MB` (`storage_usage.py` measures
+  the data directory), and any start of the server removes it with the rest of the work folder;
 - `JOB_RETENTION` (one hour) after its end it expires, and the first of these removes it: a read of the job, the next
   start of a backup, the startup sweep, or the scheduler's run, which calls `jobs.remove_expired_jobs()` every
   `TICK_SECONDS` (60 s). While the instance is awake a panel's job nobody deleted is gone about a minute after its hour;
@@ -140,13 +142,14 @@ whatever the log level. None of the three is personal data.
 
 The work of `jobs._run()`, when a password is given:
 
-1. `build_archive()` writes the zip as for a clear backup, in the job's folder `backups/.jobs/<id>/` (`0700`, the zip
-   `0600`), with the [instance key entry](#backup-instance-key-entry) when there is one to carry.
+1. `build_archive()` writes the zip as for a clear backup, in the job's work folder `<work>/jobs/backup-<id>/` (`0700`,
+   the zip `0600`), with the [instance key entry](#backup-instance-key-entry) when there is one to carry.
 2. `_encrypt()` checks the free space for the envelope: the zip's size plus 64 MiB, or `backup_no_space`.
 3. It reports the phase `encrypting` (`done_bytes` of `total_bytes`, the zip's bytes) and writes
    `librefolio-backup-<UTC>.lfbk` beside the zip.
 4. The job records `encrypted: true` and the envelope's name, size and SHA-256 (`InstanceBackupJob`).
-5. `_remove_work_files()` removes the clear zip with the other work files, on success as on failure.
+5. `_end_run()` removes the clear zip with the other work files, on success as on failure; a kept backup's `.lfbk`
+   has moved to `backups/.jobs/<id>/` first (`_place_on_volume()`).
 
 A run killed outright (a power cut, `kill -9`) removes nothing: the next read of its job, or the next start, ends it
 and removes them ([What a Run Killed Outright Leaves](secure-backups-leftovers.md#backup-leftovers)).
@@ -278,9 +281,11 @@ out of one. Refusing it in a zip would refuse LibreFolio's own output; the rule 
 over the envelope):
 
 1. Free space for the envelope's size plus 64 MiB, or `no_space`.
-2. `decrypt_file()` into `.restore/stage/<id>/archive.zip` (`STAGE_DECRYPTED_ARCHIVE`, `0600` in the stage's `0700`
-   folder), through `archive.zip.part`.
-3. The checks of a zip follow on that archive, which is removed once unpacked.
+2. `decrypt_file()` into `<work>/jobs/check-<stage id>/archive.zip` (`check_work_dir()`, `STAGE_DECRYPTED_ARCHIVE`,
+   `0600` in a `0700` folder of the [work folder](../database/data_directory.md#work-folder)), through
+   `archive.zip.part`. The free space of step 1 is measured there.
+3. The checks of a zip follow on that archive, which is removed once unpacked; `stage_archive()` removes its folder
+   when the check ends, whatever its end, still under the lock of the checks.
 
 - A check killed outright leaves the archive, or its `.part`, until the next start
   ([What a Run Killed Outright Leaves](secure-backups-leftovers.md#backup-leftovers)).
@@ -291,11 +296,11 @@ over the envelope):
 
 **On the command line.**
 
-- `inspect` decrypts into a folder `mkdtemp(prefix=".decrypt-")` of `backups/` (made private by
-  `ensure_private_dir()`) and removes it at the end.
-- A killed `inspect` leaves its folder. Before making its own, `inspect` removes the `.decrypt-*` folders older than an
+- `inspect` decrypts into a folder `mkdtemp(prefix="inspect-")` of `<work>/jobs/` (made private by
+  `ensure_work_subdir()`) and removes it at the end.
+- A killed `inspect` leaves its folder. Before making its own, `inspect` removes the `inspect-*` folders older than an
   hour (`remove_stale_decrypt_folders()` in `leftovers.py`); a younger one may be another `inspect`'s, still running.
-  Every start applies the same rule.
+  Every start applies the same rule (`sweep_work_folder()`).
 - `restore` decrypts through `stage_archive()`.
 - `decrypt FILE -o OUT` writes `OUT` through `_NewFile`. Before it asks the password, it refuses an `OUT` that exists
   and a `FILE` that is not an envelope (`not_an_envelope`).

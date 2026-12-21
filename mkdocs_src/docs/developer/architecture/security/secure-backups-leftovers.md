@@ -12,13 +12,29 @@ of the backup keep clear data on disk while they work:
 
 | Run | What it leaves in clear |
 |-----|-------------------------|
-| The check of a secure backup | Its decrypted copy, `.restore/stage/<id>/archive.zip` (written through `archive.zip.part`), until it is unpacked: the backup's data, and the instance key when the backup carries it |
-| `dev.py backup inspect` | A folder `backups/.decrypt-<random>/` |
-| A backup | The database's copy and the zip in its job folder, `backups/.jobs/<id>/`; a secure one keeps the clear zip there until it is encrypted, then writes the envelope through `.lfbk.part` |
+| The check of a secure backup | Its decrypted copy, `<work>/jobs/check-<stage id>/archive.zip` (written through `archive.zip.part`), until it is unpacked: the backup's data, and the instance key when the backup carries it |
+| `dev.py backup inspect` | A folder `<work>/jobs/inspect-<random>/` |
+| A backup | The database's copy and the zip in its work folder, `<work>/jobs/backup-<id>/`; a secure one keeps the clear zip there until it is encrypted, then writes the envelope through `.lfbk.part` |
 
-The startup step `backup-leftovers`, right after `restore-commit` (see the [startup steps](../overview/index.md)), removes
-them at every start: `sweep_backup_leftovers()` in `backend/app/services/platform/instance_backup/leftovers.py`, in a
-thread. Four parts, in this order:
+All three are in the [work folder](../database/data_directory.md#work-folder), outside the data directory. Two
+startup steps remove them:
+
+- **`work-folders`**, before the restore's steps and before anything reads the data: `sweep_work_folder()` empties
+  `<work>/jobs/` (below).
+- **`backup-leftovers`**, right after `restore-commit` (see the [startup steps](../overview/startup.md#startup-steps)):
+  `sweep_backup_leftovers()` in `backend/app/services/platform/instance_backup/leftovers.py`, in a thread, for the
+  states of the jobs and the checks, and the clear files it finds in the data directory.
+
+**`sweep_work_folder()`** removes every entry of `<work>/jobs/`, folders with their content, but:
+
+- the `backup-*` folders while the backups' run lock (`backups/.jobs/.lock`) is held;
+- `upload/` and the `check-*` folders while the lock of the checks (`.restore/stage/.stage.lock`) is held;
+- an `inspect-*` last modified less than `DECRYPT_FOLDER_LIFETIME` (one hour) before.
+
+It never removes the work folder itself, follows no link, and logs `Work folder emptied at startup` with `removed`,
+`backup_running` and `check_running` when it removed something.
+
+`sweep_backup_leftovers()` runs four parts, in this order:
 
 1. **`restore`.** `restore_jobs.prune()`, as at the start of a check, then
    `restore_jobs.remove_stray_decrypted_archives()` (below).
@@ -31,7 +47,7 @@ thread. Four parts, in this order:
 copy and its upload removed; `prune()` returns how many it ended. What is older than `STAGE_LIFETIME` (24 hours) is
 removed too.
 
-**`remove_stray_decrypted_archives()`.**
+**`remove_stray_decrypted_archives()`**, for a decrypted archive found inside a copy of `.restore/stage/`.
 
 - It acts while `.restore/` and `.restore/stage/` are plain folders and the lock of the checks
   (`.restore/stage/.stage.lock`) is free.
@@ -42,22 +58,27 @@ removed too.
   always under that lock: with the lock free, one still there is what a killed run left.
 - The rest of the copy, its `data/` and its report, stays: `prune()` removes it at its age.
 
-**`remove_stale_decrypt_folders()`** removes with their content the entries of `backups/` named `.decrypt-*`
-(`DECRYPT_FOLDER_PREFIX`) that are folders themselves (`lstat`, never followed) and were last modified more than
-`DECRYPT_FOLDER_LIFETIME` (one hour) before. A younger one may be an `inspect` still running; a link or a file of that
-name stays. `inspect` applies the same function before it makes its own folder: one rule, one home.
+**`remove_stale_decrypt_folders()`** removes with their content the entries of a folder named with a prefix that are
+folders themselves (`lstat`, never followed) and were last modified more than `DECRYPT_FOLDER_LIFETIME` (one hour)
+before. A younger one may be an `inspect` still running; a link or a file of that name stays.
+
+- The sweep applies it to `backups/` with `.decrypt-*` (`DECRYPT_FOLDER_PREFIX`), the folders `inspect` made in the
+  data directory before it used the work folder.
+- `inspect` applies it to `<work>/jobs/` with `inspect-*` (`INSPECT_WORK_PREFIX`) before it makes its own folder: one
+  rule, one home.
 
 **`end_interrupted_jobs()`** acts while no run holds the run lock (`backups/.jobs/.lock`). Every job folder (a plain
 folder with a job-id name) whose state reads `running` gets the end `get_job()` gives a run that died with its
 process (`_end_interrupted()`):
 
 - `failed`, `backup_interrupted`, `finished_at` now, its state written;
-- then everything in the folder but `state.json` removed.
+- then everything in the folder but `state.json` removed, and its work folder (`_remove_work_folder()`).
 
 A state that cannot be read is left to the expiry.
 
 **`remove_expired_jobs()`**, as at the start of every backup and in every scheduler run, removes the jobs that ended
-more than `JOB_RETENTION` (one hour) ago, and a folder whose state cannot be read once it is that old. An interrupted
+more than `JOB_RETENTION` (one hour) ago with their work folders, and a folder whose state cannot be read once it is
+that old. An interrupted
 job's state stays for that hour, like any finished job's. A folder another process or a read removes meanwhile is
 skipped. Both job functions act only while `backups/` and `backups/.jobs/` are plain folders: with `backups` a link,
 `.jobs` in its target would look plain.

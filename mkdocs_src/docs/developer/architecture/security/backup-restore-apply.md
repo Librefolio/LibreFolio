@@ -58,8 +58,8 @@ of `.restore/`, `EIO`, a link swapped in as it is opened.
 
 ## 🔄 The Swap, the Journal and the Rollback {: #backup-restore-swap }
 
-The startup step `pending-restore` (`app_lifespan.STARTUP_STEPS`, after `tool-catalog`, before `data-directories` and
-`database`) applies a `pending` restore:
+The startup step `pending-restore` (`app_lifespan.STARTUP_STEPS`, after `tool-catalog`, `sqlite-tmp` and `work-folders`,
+before `data-directories` and `database`) applies a `pending` restore:
 
 1. **It leaves it waiting**, with `waiting` recorded, in this order when:
     - the data directory's real path is not the one the restore was confirmed for (`other_data_directory`: a copy of
