@@ -22,10 +22,13 @@ import {firstDateOf, rememberFirstDate} from '../../stores/firstSeriesDates';
 import {canonicalCacheKey, fxAnswerGenerations, fxCardSignalAnswers} from '../../stores/signalResultCache';
 import type {ChainStep} from '$lib/utils/currency/currencyGraph';
 import {zodiosApi} from '$lib/api';
+import {createPairSlug} from '$lib/utils/fx/pairSlug';
 import {BULK_SIGNAL_MARGIN_DAYS, MIN_START, bulkRangeDays, sendBulkBatches} from '$lib/api/bulkBatches';
 import {todayIso} from '$lib/utils/dateOnly';
 import {schemas} from '$lib/api/generated';
 import {z} from 'zod';
+
+export {createPairSlug};
 
 // Re-export ChainStep for consumers that import from fxStoreRegistry
 export type {ChainStep};
@@ -43,6 +46,11 @@ export interface FxDataPoint extends TimeSeriesPoint {
     date: string;
     /** Exchange rate (1 base = rate * quote); null means API has a point without a rate */
     rate: number | null;
+    /**
+     * The pair read the other way, the backend's `inverse_rate` (one over `rate` at 15 significant digits, DF-8h-7):
+     * the registry never divides. Null where `rate` is, or where the backend sent none.
+     */
+    inverseRate: number | null;
     /** Backward-fill info — null means exact date match */
     backwardFillInfo: {
         actualRateDate: string;
@@ -56,10 +64,21 @@ export function parseFxRate(rate: string | number | null | undefined): number | 
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function displayFxRate(rate: number | null, inverted: boolean): number | null {
-    if (rate === null || rate <= 0) return null;
-    if (!inverted) return rate;
-    return 1 / rate;
+/** The two rates of a point, as far as reading a direction needs them. */
+export type FxRatePair = {rate: number | null; inverseRate: number | null};
+
+/**
+ * The rate of `point` in the direction shown: its `rate`, or the backend's `inverseRate` when the pair is read the other
+ * way (DF-8h-7). It picks a field and never divides. A missing or legacy zero rate is null.
+ */
+export function displayFxRate(point: FxRatePair, inverted: boolean): number | null {
+    const value = inverted ? point.inverseRate : point.rate;
+    return value !== null && value !== undefined && value > 0 ? value : null;
+}
+
+/** `point` read in the direction asked: read the other way, its two rates swap (DF-8h-7). Zero rates become null. */
+export function orientedFxPoint<P extends FxRatePair>(point: P, inverted: boolean): P {
+    return {...point, rate: displayFxRate(point, inverted), inverseRate: displayFxRate(point, !inverted)};
 }
 
 /**
@@ -97,20 +116,6 @@ registerPortfolioMutationListener('fxStoreRegistry', (signal) => {
     if (signal.kind !== 'prices') return;
     for (const store of fxStores.values()) store.markStale();
 });
-
-/**
- * Create a pair slug from base and quote currencies.
- * Always in alphabetical order (matching backend convention).
- *
- * @example
- * createPairSlug('EUR', 'USD') → 'EUR-USD'
- * createPairSlug('USD', 'EUR') → 'EUR-USD'  // normalized
- */
-export function createPairSlug(base: string, quote: string): string {
-    const a = base.toUpperCase();
-    const b = quote.toUpperCase();
-    return a < b ? `${a}-${b}` : `${b}-${a}`;
-}
 
 /**
  * Parse a pair slug back into base and quote currencies.
@@ -186,6 +191,7 @@ export function getRegisteredPairs(): string[] {
 type FxApiDataPoint = {
     conversion_date: string;
     rate?: string | null | Array<string | null>;
+    inverse_rate?: string | null | Array<string | null>;
     backward_fill_info?:
         | {
               actual_rate_date: string;
@@ -199,12 +205,13 @@ type FxApiDataPoint = {
 };
 
 export function apiResultToFxDataPoint(result: FxApiDataPoint): FxDataPoint {
-    if (Array.isArray(result.rate) || Array.isArray(result.backward_fill_info)) {
+    if (Array.isArray(result.rate) || Array.isArray(result.inverse_rate) || Array.isArray(result.backward_fill_info)) {
         throw new TypeError('Expected one FX conversion result per requested date');
     }
     return {
         date: result.conversion_date,
         rate: parseFxRate(result.rate),
+        inverseRate: parseFxRate(result.inverse_rate),
         backwardFillInfo: result.backward_fill_info
             ? {
                   actualRateDate: result.backward_fill_info.actual_rate_date,
@@ -215,7 +222,8 @@ export function apiResultToFxDataPoint(result: FxApiDataPoint): FxDataPoint {
 }
 
 export function apiResultsToCanonicalFxDataPoints(results: Array<Parameters<typeof apiResultToFxDataPoint>[0]>, displayedOrientationIsInverted: boolean): FxDataPoint[] {
-    return results.map(apiResultToFxDataPoint).map((point) => (displayedOrientationIsInverted ? {...point, rate: displayFxRate(point.rate, true)} : point));
+    // Asked in the displayed direction, a result is the canonical one read the other way: its two rates swap (DF-8h-7)
+    return results.map(apiResultToFxDataPoint).map((point) => (displayedOrientationIsInverted ? orientedFxPoint(point, true) : point));
 }
 
 // ============================================================================
@@ -233,9 +241,8 @@ export function lookupFxRateSync(base: string, quote: string, date: string): FxD
     const point = store.get(date);
     if (!point) return undefined;
     const {base: canonBase} = parsePairSlug(slug);
-    if (canonBase === base.toUpperCase()) return {...point, rate: displayFxRate(point.rate, false)};
-    // Invert: stored is canonBase→canonQuote, we need base→quote where base != canonBase
-    return {...point, rate: displayFxRate(point.rate, true)};
+    // Stored is canonBase→canonQuote; the other way its two rates swap, nothing is divided (DF-8h-7)
+    return orientedFxPoint(point, canonBase !== base.toUpperCase());
 }
 
 // ============================================================================
@@ -581,9 +588,8 @@ export async function lookupFxRate(base: string, quote: string, date: string): P
         const store = getFxStore(slug);
         store.merge([point]);
         store.markFetched(date, date);
-        // Return in requested direction
-        if (canonBase === base.toUpperCase()) return point;
-        return {...point, rate: displayFxRate(point.rate, true)};
+        // Return in requested direction: the other way, its two rates swap (DF-8h-7)
+        return orientedFxPoint(point, canonBase !== base.toUpperCase());
     } catch {
         return null;
     }

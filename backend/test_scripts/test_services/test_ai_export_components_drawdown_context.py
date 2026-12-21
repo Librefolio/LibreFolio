@@ -503,18 +503,6 @@ class TestDrawdownCatalogWiring:
             assert spec.version == (3 if component_id == "portfolio.drawdown_summary" else 2)
             assert spec.dependencies == deps
 
-    def test_drawdown_datasets_excluded_from_all_data(self):
-        registry = build_dataset_registry()
-        for all_data_id, drawdown_id in (
-            ("portfolio.all_data", "portfolio.drawdown_summary"),
-            ("broker.all_data", "broker.drawdown_summary"),
-            ("asset.all_data", "asset.drawdown_summary"),
-        ):
-            all_data = registry.get(all_data_id)
-            assert drawdown_id not in all_data.section_order
-            assert drawdown_id not in all_data.required_component_ids
-            assert drawdown_id not in all_data.optional_component_ids
-
     def test_public_general_datasets_include_optional_drawdown_context(self):
         datasets = build_dataset_registry()
         assert "portfolio.drawdown_summary" in datasets.get("portfolio.overview_and_history").optional_component_ids

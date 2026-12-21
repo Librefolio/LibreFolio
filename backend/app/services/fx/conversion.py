@@ -20,7 +20,7 @@ from backend.app.schemas.common import Currency, DateRangeModel, MinStartDateRan
 from backend.app.services.financial_math.fx_rates import oriented_rate
 from backend.app.services.fx.base import RateNotFoundError
 from backend.app.services.fx.conversion_issues import FxIssueText, day_issue
-from backend.app.utils.sql_chunks import OR_TERMS_PER_QUERY
+from backend.app.utils.sql_chunks import OR_TERMS_PER_QUERY, chunks
 
 logger = get_logger(__name__)
 
@@ -36,7 +36,7 @@ FX_PAIRS_PER_QUERY = OR_TERMS_PER_QUERY
 
 def _usable_rate(rate: Decimal | None) -> bool:
     """A leg rate a chain may use (X-R38): one ``fx_rates.rate`` can keep (finite, at most 14 digits before the decimal
-    point, not 0 at 10 decimal places), above 0."""
+    point, 15 significant digits, not 0), above 0."""
     return rate is not None and storable_fx_rate(rate) is not None and rate > 0
 
 
@@ -120,8 +120,8 @@ async def _usable_rates(session, spans: Mapping[tuple[str, str], tuple[date, dat
         anchor = sql_select(func.max(FxRate.date)).where(FxRate.base == base, FxRate.quote == quote, FxRate.date <= first, usable).scalar_subquery()
         conditions.append(and_(FxRate.base == base, FxRate.quote == quote, FxRate.date <= last, FxRate.date >= func.coalesce(anchor, first), usable))
     rates: dict[tuple[str, str], tuple[list[date], list[Decimal]]] = {}
-    for start in range(0, len(conditions), FX_PAIRS_PER_QUERY):
-        stmt = sql_select(FxRate.base, FxRate.quote, FxRate.date, FxRate.rate).where(or_(*conditions[start : start + FX_PAIRS_PER_QUERY])).order_by(FxRate.base, FxRate.quote, FxRate.date)
+    for chunk in chunks(conditions, FX_PAIRS_PER_QUERY):
+        stmt = sql_select(FxRate.base, FxRate.quote, FxRate.date, FxRate.rate).where(or_(*chunk)).order_by(FxRate.base, FxRate.quote, FxRate.date)
         for rate_base, rate_quote, rate_date, rate_value in (await session.execute(stmt)).all():
             dates, values = rates.setdefault((rate_base, rate_quote), ([], []))
             dates.append(rate_date)
@@ -141,8 +141,8 @@ async def resolve_min_start_ranges(session, conversions: list) -> list:
     if pairs:
         smallest_rate, first_refused_rate = usable_fx_rate_bounds()
         ordered = sorted(pairs)
-        for start in range(0, len(ordered), FX_PAIRS_PER_QUERY):
-            terms = [and_(FxRate.base == base, FxRate.quote == quote) for base, quote in ordered[start : start + FX_PAIRS_PER_QUERY]]
+        for chunk in chunks(ordered, FX_PAIRS_PER_QUERY):
+            terms = [and_(FxRate.base == base, FxRate.quote == quote) for base, quote in chunk]
             stmt = sql_select(FxRate.base, FxRate.quote, func.min(FxRate.date)).where(or_(*terms), FxRate.rate >= smallest_rate, FxRate.rate < first_refused_rate).group_by(FxRate.base, FxRate.quote)
             for base, quote, first in (await session.execute(stmt)).all():
                 firsts[(base, quote)] = first

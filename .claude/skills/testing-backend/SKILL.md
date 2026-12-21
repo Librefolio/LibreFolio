@@ -9,7 +9,7 @@ description: "Use this skill when creating, modifying, or running backend Python
 
 ```text
 backend/test_scripts/
-├── test_api/               # 280+ tests — REST endpoints via httpx
+├── test_api/               # REST endpoints via httpx
 │   ├── test_transactions_api.py   # TX CRUD, linked pairs, partner_broker_id
 │   ├── test_broker_access_api.py  # Broker access/sharing, role hierarchy
 │   ├── test_brokers_api.py        # Broker CRUD
@@ -26,18 +26,19 @@ backend/test_scripts/
 
 ## How to Run
 
-> **Scope of a run (developer decision, 11/11/2026).** A workstream runs only the suites of the files it touched and
-> their direct neighbours: the runner actions for those files, Vitest of those files, the E2E of the pages it changed,
-> `front check` after a move. Never `all-backend`, `all-frontend` or a whole category for a checkpoint: the coordinator
-> runs the full suites on the merged result, and only once enough changes have piled up across several subsystems
-> since the previous full run. A red found after a merge is fixed then: testing everything every time costs hours
-> and rarely finds a bug that the targeted suites missed. Only runs that start the shared backend or Playwright take
-> `flock /tmp/librefolio-heavy.lock`; pure pytest and Vitest do not. Docs runs (`mkdocs build`, `check-links`,
-> `translate-validate`: about 2 min and 550 MB) take their own lock, `/tmp/librefolio-docs.lock`, one at a time.
+> **Scope of a run (developer decisions, 11/11 and 02/12/2026, restated 16/12/2026).** A lane delivers light
+> checkpoints: red-then-green on single files (one pytest file without the server, one Vitest file with
+> `--maxWorkers=1`) and the light checks, outside any lock, while the 1-minute load is below 50. The coordinator's
+> train runs everything wider (categories, API and E2E suites, `front check`, the gates, the gallery) on its own
+> integration branch. The heavy lock (`~/.cache/librefolio-test-tmp/heavy.sh`, never a bare `flock`) is for trains,
+> plus one server-backed red-then-green file, one spec being debugged (`--workers 1`), mockup photos, or a run the
+> coordinator named; Vitest under it `--maxWorkers=4`, E2E and gallery `--workers 3` at most. Docs runs take their own
+> lock through `~/.cache/librefolio-test-tmp/docs.sh`. Full rule: agent `coordinated-workstream`, «Your checkpoint is
+> light».
 
 
 ```bash
-# All backend tests (800+)
+# All backend tests
 ./dev.py test all-backend
 
 # Single category
@@ -49,11 +50,8 @@ backend/test_scripts/
 # With coverage
 ./dev.py test --coverage api all
 
-# With verbose output
-./dev.py test --verbose api all
-
-# Dedicated lane for a concurrent worktree
-./dev.py test --test-port 6151 --data-dir /tmp/librefolio-r2-b api all
+# Dedicated lane for a concurrent worktree (rules: skill devpy-server, «Independent worktree runtimes»)
+./dev.py test --test-port 6151 --data-dir /tmp/librefolio-<lane> api all
 
 # Filter external providers (useful when a service is down)
 ./dev.py test --exclude-providers yfinance external asset-providers 
@@ -76,16 +74,9 @@ API tests use `_TestingServerManager` from `test_server_helper.py`:
    `<--data-dir>/sqlite/app.db`
 4. **HTTP Client**: `httpx.AsyncClient`
 
-Each active worktree needs its own port and data directory. The runner exports
-both to every child process. Tests inside one lane still share that backend and
-database, so unique ids, cleanup and ownership rules remain unchanged. An
-occupied lane is rejected; the runner never reuses or force-kills an
-unidentified listener.
-
-In an app-managed worktree, select the shared locked environment with
-`PIPENV_CUSTOM_VENV_NAME=LibreFolio-SAUMUTtc pipenv run python dev.py ...`.
-Plain `pipenv run` may create an empty venv because the worktree has a different
-filesystem path.
+Each active worktree needs its own port and data directory, and an app-managed worktree runs `dev.py` through the
+shared venv: skill `devpy-server`, «Independent worktree runtimes». Inside one lane the tests still share the backend
+and the database, so unique ids, cleanup and ownership rules stay.
 
 ### Pattern for an API test
 
@@ -126,43 +117,11 @@ class TestFeatureX:
             assert resp.status_code == 201
 ```
 
-## How to Add a New Backend Test
+## Adding a backend test
 
-### Step 1: Choose the right file
-
-Tests go in the appropriate `test_api/` file based on the endpoint being tested:
-
-| Endpoint | File |
-|----------|------|
-| `/transactions/*` | `test_transactions_api.py` |
-| `/brokers/*` | `test_brokers_api.py` |
-| `/brokers/{id}/access` | `test_broker_access_api.py` |
-| `/assets/*` | `test_assets_*.py` |
-| `/fx/*` | `test_fx_api.py` |
-
-### Step 2: Write the test function
-
-```python
-@pytest.mark.asyncio
-async def test_my_new_feature(test_server):
-    """TX-A-XXX: Description of what this tests."""
-    print_section("Test TX-A-XXX: Description")
-
-    async with httpx.AsyncClient() as client:
-        await create_test_user(client)
-
-        # Setup: create broker, asset, etc.
-        # Action: call the endpoint
-        # Assert: verify the response
-
-        print_success("✓ Feature works as expected")
-```
-
-### Step 3: Registration
-
-Backend tests are auto-discovered by pytest from the `test_api/` directory. No manual registration needed — just add the function to an existing `test_*.py` file and it will be picked up by `./dev.py test api all`.
-
-The test runner modules in `scripts/test_runner/_backend_api.py` register entire directories, not individual files.
+Where a test goes and how it is registered: agent `test-author`, «Where a test goes», the one home of the procedure. In
+short: a new function in a file already registered runs with that file; a new file gets its own `add_test(...)` in its
+category's module (one file per action), then `./dev.py test check-orphans`. A file nobody registered never runs.
 
 ## Mock Data
 
@@ -269,7 +228,7 @@ Rules:
 A symbol at 0 % **and** flagged by vulture is dead with near-certainty: static analysis
 can miss dynamic dispatch, but coverage cannot miss code that actually ran. Use the two
 together before proposing any removal. See
-`../LibreFolio_developer_journal/librefolio/Release_2/Phase_0/05_cleanAudit/12_test_coverage.md`.
+`../LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/05_cleanAudit/12_test_coverage.md`.
 
 - **Exclusion belongs in the report, not in reference collection.** Auditing a subset
   of the tree (e.g. signals+risk without `ai_export/`) is legitimate for *readability*;
@@ -277,7 +236,7 @@ together before proposing any removal. See
   coverage cross-check) must run on the whole codebase first and filter findings
   afterwards — otherwise a symbol used only by the excluded area reads as dead. It
   happened twice with `resolve_ai_export_temporal_class` (`signals/base.py`,
-  called only from `ai_export/components/technical_shared.py`): both audits excluded
+  called only from `ai_export/components/technical_shared/indicator_tables.py`): both audits excluded
   ai_export up front and both reported the same false positive. Collect wide, report
   narrow.
 
@@ -323,33 +282,10 @@ than the culprit.
 
 ## Test Runner Architecture (`scripts/test_runner/`)
 
-All tests are orchestrated by a modular Python test runner, invoked via `./dev.py test`.
-
-```text
-scripts/test_runner/
-├── _registry.py          # TEST_REGISTRY — single source of truth for all tests
-├── _inventory.py         # Derives what exists: units, isolation classes, reachability
-├── _scheduler.py         # inventory + --workers N → execution plan (LPT balanced)
-├── _executor.py          # Runs a plan; one resource lot per worker; combines coverage
-├── _cli.py               # Argument parsing + dispatch (argparse + argcomplete)
-├── _common.py            # Shared: run_command, _build_pytest_cmd, _run_test_suite
-├── _suites.py            # Aggregate suites: all, all-backend, all-frontend
-├── _coverage.py          # Coverage DB management, combine, finalize
-├── _backend_api.py       # Registers "api" + "e2e" categories (pytest runners)
-├── _backend_db.py        # "db" category: create-clean, populate
-├── _backend_services.py  # "services" category
-├── _backend_external.py  # "external" category with --providers/--exclude-providers
-├── _backend_schemas.py   # "schemas" category
-├── _backend_utils.py     # "utils" category
-└── _frontend_*.py        # Frontend E2E categories (one per domain)
-```
-
-### How it works
-
-1. Each `_backend_*.py` exports `populate_registry(registry)` → adds entries to `TEST_REGISTRY`
-2. `_registry.py` assembles the full registry by calling all pop functions in order
-3. `_cli.py` auto-generates argparse subcommands from `TEST_REGISTRY` entries
-4. `./dev.py test <category> <action>` dispatches to the registered function via `run_test_from_registry()`
+`./dev.py test` runs a modular runner, `scripts/test_runner/`, described module by module in the developer guide:
+`mkdocs_src/docs/developer/test-walkthrough/runner_architecture/` (`modules.md`, `registry.md`, `inventory.md`,
+`scheduler-executor.md`). Its catalogue, `TEST_REGISTRY`, is the single source of truth: what is not registered does
+not run, and `./dev.py test check-orphans` lists it.
 
 ### Running in parallel
 
@@ -359,6 +295,8 @@ scripts/test_runner/
 ./dev.py test --workers 4 services all
 ./dev.py test --workers auto all-backend      # auto = cpu_count/2
 ```
+
+On the shared machine a run that starts the server goes under `heavy.sh`: skill `testing-frontend`, «Shared machine».
 
 `--workers N` never changes *which* tests run — verify that with the count, not with the colour.
 See `test-walkthrough/runner_architecture/` (`inventory.md`, `scheduler-executor.md`) for the isolation classes and the scheduler.
@@ -384,55 +322,14 @@ release coverage, a lane's macro test), pointing at the run's own folder next to
 into `00_archive/`, and the run folder keeps the evidence with the log that refers to it. Never pass
 `--log-dir ""` on such a run.
 
-Measured on the whole backend: 4654 tests both ways, 0 failures both ways, coverage identical to the
-statement (37336 / 3224 / 91.36 %), 38 min 52 s → 31 min 03 s. The parallel pass itself is fast —
-51 units and 1494 tests in 32.2 s, workers landing within 0.1 s of each other — so the ceiling is set
-by the serial WRITE-GLOBAL remainder, not by the balancing.
+The parallel pass is fast; the ceiling of a whole run is the serial WRITE-GLOBAL remainder, not the balancing.
 
-Compare coverage **per file**, not on the total: the two live-network provider modules
-(`services/assets/`, `borsa_italiana/plugin.py`) vary by a handful of statements between runs depending on
-what the remote site returns, so the total carries ~0.01 % of noise that would otherwise be
-indistinguishable from lost data. Every other module is reproducible exactly.
-
-That tolerance is a *handful* of statements, and knowing its size is what makes a larger gap
-readable. A full `--coverage all --workers 4 all` run reported 91.38 %, then 91.64 % after a frontend
-crash was fixed — 98 statements, twenty times the noise floor, and in the direction that looks
-harmless. Three frontend specs had been dying mid-run and taking their backend E2E coverage with
-them. **Coverage going quietly down is a symptom, not a fluctuation.**
+Compare coverage **per file**, not on the total: the two live-network provider modules (`services/assets/`,
+`borsa_italiana/plugin.py`) vary by a handful of statements between runs, depending on what the remote site returns;
+every other module is reproducible exactly. A gap larger than that handful has a cause: once it was three frontend
+specs dying mid-run and taking their backend E2E coverage with them. **Coverage going quietly down is a symptom, not a
+fluctuation.**
 
 A run reports **every** red instead of stopping at the first, across the parallel pass, the
 consolidation pass and the serial suite — because several reds in one worker are usually several
 symptoms of one cause, and stopping at the first hides that. `--fail-fast` opts back into stopping.
-
-!!! info "Port 6041 and `db create` — fixed, and worth knowing why"
-    `db create` used to unlink the database *before* `db:upgrade` ran, and `db:upgrade` refuses to
-    migrate while a server holds port 6041 — so a run with the shared backend up destroyed the
-    database and then failed to rebuild it, producing 116 `no such table: users` errors twenty lines
-    below the one message that named the cause.
-
-    Now the precondition is checked **before** anything is destroyed, `db create` pauses the shared
-    backend for the duration, and a failed setup is **fatal to its category** instead of a warning
-    followed by a hundred misleading errors.
-
-### Adding a new backend test
-
-Backend API tests are **auto-discovered** by pytest — no manual registration needed:
-
-1. Add a `test_*()` function to an existing `test_*.py` file in `backend/test_scripts/test_api/`
-2. It's automatically picked up by `./dev.py test api all`
-3. Run individually: `pipenv run pytest backend/test_scripts/test_api/test_file.py::test_func -v`
-
-For a new **category** (not just a new test), create `_backend_{name}.py` with `populate_registry()` and import it in `_registry.py`.
-
-### Key functions
-
-| Function | Module | Purpose |
-|----------|--------|---------|
-| `build_inventory()` | `_inventory.py` | Every unit with its category and isolation class |
-| `plan(units, workers)` | `_scheduler.py` | Splits parallel vs serial, balances by measured duration |
-| `run_groups(...)` | `_executor.py` | Executes a plan, one `COVERAGE_FILE` per worker |
-| `_build_pytest_cmd(path, test_names)` | `_common.py` | Builds pytest command with optional `-k` filter |
-| `run_command(cmd, description, verbose)` | `_common.py` | Runs subprocess with coverage tracking integration |
-| `add_test(cat, action, func, ...)` | `_common.py` | Registers a named test in a category dict |
-| `make_category(help, desc)` | `_common.py` | Creates `_meta` entry for a new category |
-| `_run_test_suite(tests, ...)` | `_common.py` | Runs tests sequentially with pass/fail summary |

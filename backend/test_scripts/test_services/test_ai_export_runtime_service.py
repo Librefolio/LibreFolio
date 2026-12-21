@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import decimal
-import json
 from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -52,7 +51,6 @@ from backend.app.services.ai_export.runtime_service import (
     AiExportUnsupportedSelectionError,
     AiExportVersionMismatchError,
     _api_section_envelope,
-    _stable_snapshot_stats,
 )
 
 START = date(2026, 1, 1)
@@ -63,12 +61,6 @@ class _ValuePayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     value: int
-
-
-class _TextPayload(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    value: str
 
 
 class _RowsPayload(BaseModel):
@@ -213,7 +205,7 @@ def _portfolio_dataset_request() -> AiExportPortfolioSnapshotRequest:
         domain="portfolio",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="portfolio.overview",
+            id="portfolio.overview_and_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -271,6 +263,16 @@ def test_catalog_exposes_exact_public_v1_catalog_without_prompts():
     assert "prompt" not in serialized.lower()
     assert "web_research" not in serialized.lower()
 
+    dumped = catalog.model_dump(mode="json")
+    for entry in dumped["datasets"]:
+        assert {"period_semantics", "required_component_ids", "optional_component_ids"} <= set(entry), entry["id"]
+        assert entry["required_component_ids"], entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
+    for entry in dumped["analyses"]:
+        assert {"required_dataset_ids", "optional_dataset_ids"} <= set(entry), entry["id"]
+        assert entry["required_dataset_ids"], entry["id"]
+        assert "applicability_code" not in entry, entry["id"]
+
 
 def test_default_services_share_immutable_registries_and_cached_catalog():
     first = AiExportSnapshotService(_session_with_accessible_brokers([1]))
@@ -299,39 +301,8 @@ def test_api_section_bridge_preserves_validated_payload_without_round_trip():
     assert bridged.payload is internal.payload
 
 
-@pytest.mark.parametrize(
-    ("base_characters", "base_bytes"),
-    (
-        (9, 9),
-        (10, 17),
-        (99, 106),
-        (100, 107),
-        (999, 1_006),
-        (9_999, 10_006),
-        (499_999, 500_006),
-    ),
-)
-def test_stable_snapshot_stats_solve_digit_boundaries(
-    base_characters,
-    base_bytes,
-):
-    stats = _stable_snapshot_stats(
-        base_characters=base_characters,
-        base_bytes=base_bytes,
-        dataset_count=1,
-        section_count=1,
-    )
-    digit_delta = len(str(stats.serialized_characters)) + len(str(stats.serialized_bytes)) + len(str(stats.estimated_tokens)) - 3
-
-    assert stats.serialized_characters == base_characters + digit_delta
-    assert stats.serialized_bytes == base_bytes + digit_delta
-    assert stats.estimated_tokens == (stats.serialized_characters + 3) // 4
-
-
 @pytest.mark.asyncio
-async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
-    monkeypatch,
-):
+async def test_dataset_selection_builds_manifest_and_sections_with_only_read_fields():
     session = _session_with_accessible_brokers([2, 1])
     component = _component(
         "portfolio.summary",
@@ -340,20 +311,11 @@ async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
         _ValuePayload(value=7),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
     service = _service(session, (component,), (dataset,))
-    canonical_calls = 0
-    original_canonical_json = rs_module.canonical_json
-
-    def _counted_canonical_json(payload):
-        nonlocal canonical_calls
-        canonical_calls += 1
-        return original_canonical_json(payload)
-
-    monkeypatch.setattr(rs_module, "canonical_json", _counted_canonical_json)
 
     response = await service.build_snapshot(41, _portfolio_dataset_request())
 
@@ -362,45 +324,12 @@ async def test_dataset_selection_builds_manifest_sections_and_stable_stats(
     assert response.sections[0].payload == {"value": 7}
     assert response.technical_sampling is None
     assert response.event_selection is None
-    serialized = json.dumps(
-        response.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-    assert response.stats.serialized_characters == len(serialized)
-    assert response.stats.serialized_bytes == len(serialized.encode("utf-8"))
-    assert response.stats.estimated_tokens == (len(serialized) + 3) // 4
-    assert canonical_calls == 1
 
-
-@pytest.mark.asyncio
-async def test_snapshot_stats_remain_exact_with_large_unicode_payload():
-    session = _session_with_accessible_brokers([1])
-    component = _component(
-        "portfolio.summary",
-        Domain.PORTFOLIO,
-        _TextPayload,
-        _TextPayload(value="€" * 25_000),
-    )
-    dataset = _dataset(
-        "portfolio.overview",
-        Domain.PORTFOLIO,
-        ("portfolio.summary",),
-    )
-    service = _service(session, (component,), (dataset,))
-
-    response = await service.build_snapshot(41, _portfolio_dataset_request())
-    serialized = json.dumps(
-        response.model_dump(mode="json"),
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-
-    assert response.stats.serialized_characters == len(serialized)
-    assert response.stats.serialized_bytes == len(serialized.encode("utf-8"))
-    assert response.stats.serialized_bytes > response.stats.serialized_characters
+    dumped = response.model_dump(mode="json")
+    assert dumped["meta"]["snapshot_as_of"] == END.isoformat()
+    assert dumped["meta"]["exported_period"] == {"start": START.isoformat(), "end": END.isoformat()}
+    assert "stats" not in dumped
+    assert {"earliest_calculation_date", "warmup_policy"}.isdisjoint(dumped["meta"])
 
 
 @pytest.mark.asyncio
@@ -435,7 +364,7 @@ async def test_snapshot_exposes_deduplicated_sampling_manifests_in_v1():
         period_behavior=PeriodBehavior.WINDOWED,
     )
     dataset = _dataset(
-        "portfolio.technical",
+        "portfolio.asset_history",
         Domain.PORTFOLIO,
         ("portfolio.technical_prices",),
     )
@@ -444,7 +373,7 @@ async def test_snapshot_exposes_deduplicated_sampling_manifests_in_v1():
         update={
             "selection": AiExportDatasetSelection(
                 kind="dataset",
-                id="portfolio.technical",
+                id="portfolio.asset_history",
                 version=1,
             )
         }
@@ -522,7 +451,7 @@ async def test_snapshot_builds_minimal_entity_directory_from_component_reference
         _EntityPayload(asset_id=7, broker_id=3),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -583,7 +512,7 @@ async def test_owned_scope_keeps_inactive_broker_in_entity_directory():
         _EntityPayload(asset_id=7, broker_id=3),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -608,14 +537,14 @@ async def test_analysis_selection_echoes_contract_and_required_manifest():
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
     analysis = _analysis(
         "portfolio.review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
     )
     service = _service(session, (component,), (dataset,), (analysis,))
 
@@ -637,14 +566,14 @@ async def test_prepare_request_rejects_catalog_selection_and_contract_mismatches
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
     analysis = _analysis(
         "portfolio.review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
     )
     service = _service(session, (component,), (dataset,), (analysis,))
 
@@ -686,7 +615,7 @@ async def test_prepare_request_rejects_catalog_selection_and_contract_mismatches
     internal_analysis = _analysis(
         "portfolio.internal_review",
         Domain.PORTFOLIO,
-        ("portfolio.overview",),
+        ("portfolio.overview_and_history",),
         visibility=CatalogVisibility.INTERNAL,
     )
     internal_analysis_service = _service(session, (component,), (dataset,), (internal_analysis,))
@@ -725,7 +654,7 @@ async def test_explicit_inaccessible_broker_scope_is_rejected_without_filtering(
         _ValuePayload(value=1),
     )
     dataset = _dataset(
-        "portfolio.overview",
+        "portfolio.overview_and_history",
         Domain.PORTFOLIO,
         ("portfolio.summary",),
     )
@@ -748,7 +677,7 @@ async def test_required_component_failure_and_missing_asset_are_typed():
         error=RuntimeError("source unavailable"),
     )
     dataset = _dataset(
-        "asset.overview",
+        "asset.position_and_history",
         Domain.ASSET,
         ("asset.identity",),
     )
@@ -757,7 +686,7 @@ async def test_required_component_failure_and_missing_asset_are_typed():
         domain="asset",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="asset.overview",
+            id="asset.position_and_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -792,14 +721,14 @@ async def test_fx_exposure_analysis_with_empty_rows_is_not_applicable():
         _RowsPayload(),
     )
     dataset = _dataset(
-        "fx.direct_exposure",
+        "fx.market_and_exposure",
         Domain.FX,
         ("fx.exposure_base_quote",),
     )
     analysis = _analysis(
         "fx.exposure_impact",
         Domain.FX,
-        ("fx.direct_exposure",),
+        ("fx.market_and_exposure",),
         applicability_code="requires_direct_exposure",
     )
     service = _service(session, (exposure,), (dataset,), (analysis,))
@@ -864,7 +793,7 @@ async def test_asset_analysis_applicability_uses_real_component_payloads(
         output_model,
         output,
     )
-    dataset_id = "asset.position_performance" if analysis_id == "asset.position_review" else "asset.market_technical"
+    dataset_id = "asset.position_and_history" if analysis_id == "asset.position_review" else "asset.market_history"
     dataset = _dataset(dataset_id, Domain.ASSET, (component_id,))
     analysis = _analysis(
         analysis_id,
@@ -907,7 +836,7 @@ def _fx_request_with_catalog_v2(*, start: date, end: date) -> AiExportFxSnapshot
         domain="fx",
         selection=AiExportDatasetSelection(
             kind="dataset",
-            id="fx.overview",
+            id="fx.market_history",
             version=1,
         ),
         detail_level=AiExportDetailLevel.STANDARD,
@@ -920,16 +849,18 @@ def _fx_request_with_catalog_v2(*, start: date, end: date) -> AiExportFxSnapshot
 
 
 @pytest.mark.asyncio
-async def test_fx_direct_exposure_does_not_force_rate_history_coverage():
+async def test_fx_dataset_outside_the_history_coverage_list_does_not_load_rate_history():
+    """EX-P1: every public FX dataset is in the history-coverage list; a dataset outside it (here a synthetic one, like the old
+    direct-exposure dataset removed by EX-P1) never loads the pair's rate history."""
     period_start = date(2026, 1, 1)
     period_end = date(2026, 3, 31)
     session = _session_with_accessible_brokers([1])
     component = _component("fx.exposure_base_quote", Domain.FX, _RowsPayload, _RowsPayload())
-    dataset = _dataset("fx.direct_exposure", Domain.FX, ("fx.exposure_base_quote",))
+    dataset = _dataset("fx.exposure_only", Domain.FX, ("fx.exposure_base_quote",))
     service = _service(session, (component,), (dataset,))
     request = AiExportFxSnapshotRequest(
         domain="fx",
-        selection=AiExportDatasetSelection(kind="dataset", id="fx.direct_exposure", version=1),
+        selection=AiExportDatasetSelection(kind="dataset", id="fx.exposure_only", version=1),
         detail_level=AiExportDetailLevel.STANDARD,
         period={"start": period_start, "end": period_end},
         target_currency="EUR",
@@ -941,7 +872,7 @@ async def test_fx_direct_exposure_does_not_force_rate_history_coverage():
     original_load = rs_module.load_fx_rate_series
 
     async def _unexpected_load(context):
-        raise AssertionError("fx.direct_exposure must not load base/quote rate history")
+        raise AssertionError("a dataset outside the history-coverage list must not load base/quote rate history")
 
     rs_module.load_fx_rate_series = _unexpected_load
     try:
@@ -972,8 +903,8 @@ async def test_fx_snapshot_with_complete_history_has_no_history_coverage_warning
     ]
     full_series = FxRateSeriesResource.from_observations(full_observations)
 
-    component = _component("fx.overview", Domain.FX, _ValuePayload, _ValuePayload(value=1))
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    component = _component("fx.current_rate", Domain.FX, _ValuePayload, _ValuePayload(value=1))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=period_start, end=period_end)
 
@@ -1018,8 +949,8 @@ async def test_fx_snapshot_with_partial_history_yields_coverage_and_reason():
     partial_series = FxRateSeriesResource.from_observations(observations)
 
     session = _session_with_accessible_brokers([1])
-    component = _component("fx.overview", Domain.FX, _ValuePayload, _ValuePayload(value=1))
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    component = _component("fx.current_rate", Domain.FX, _ValuePayload, _ValuePayload(value=1))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=period_start, end=period_end)
 
@@ -1058,7 +989,7 @@ async def test_fx_snapshot_source_error_propagates_reason_code():
         )
 
     component = ComponentSpec(
-        component_id="fx.overview",
+        component_id="fx.current_rate",
         version=1,
         domains=frozenset({Domain.FX}),
         output_model=_ValuePayload,
@@ -1066,12 +997,12 @@ async def test_fx_snapshot_source_error_propagates_reason_code():
         period_behavior=PeriodBehavior.WINDOWED,
     )
     session = _session_with_accessible_brokers([1])
-    dataset = _dataset("fx.overview", Domain.FX, ("fx.overview",))
+    dataset = _dataset("fx.market_history", Domain.FX, ("fx.current_rate",))
     service = _service(session, (component,), (dataset,))
     request = _fx_request_with_catalog_v2(start=date(2026, 1, 1), end=date(2026, 3, 31))
 
     with pytest.raises(AiExportSnapshotSourceError) as exc_info:
         await service.build_snapshot(41, request)
 
-    assert exc_info.value.component_id == "fx.overview"
+    assert exc_info.value.component_id == "fx.current_rate"
     assert exc_info.value.reason_code == "fx_no_usable_rate"

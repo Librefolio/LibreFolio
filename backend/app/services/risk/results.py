@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
 from collections.abc import Set as AbstractSet
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime
 from typing import Optional
 
 from sqlalchemy import select
@@ -32,6 +31,7 @@ from backend.app.services.risk.metrics import (
 )
 from backend.app.services.risk.plan import AnalyticPlan, reads_no_price_series, reads_the_twrr_alone
 from backend.app.services.risk.scope import ScopeInputs, scope_exclusions, scope_reference
+from backend.app.utils.datetime_utils import days_through
 
 # What the scope says about its per-asset composition: the assets left without a series, and a
 # zero-return residual that includes value in transit. Neither enters the portfolio TWRR.
@@ -39,12 +39,6 @@ _COMPOSITION_WARNING_CODES = frozenset({"assets_excluded", "zero_risk_residual_i
 # RN-11: what the per-asset preparation says about its own window. A TWRR reader measures another series, and a
 # hypothetical shock no window at all, so neither carries them.
 _HISTORY_WINDOW_WARNING_CODES = frozenset({"analysis_starts_late", "short_history"})
-
-
-def _days(first: date, last: date) -> Iterator[date]:
-    """The calendar days ``first``..``last``, both included."""
-    for offset in range((last - first).days + 1):
-        yield first + timedelta(days=offset)
 
 
 def held_quote_dates(prepared: PreparedAssetSeriesSet, held_asset_ids: tuple[int, ...]) -> frozenset[date]:
@@ -82,7 +76,7 @@ def portfolio_twrr_returns(
         kept_days = [baseline_day, *(day for day in sorted(observation_dates) if baseline_day < day <= last_day and (step := value_at(report.history, day)) is not None and step.twrr is not None)]
         points = [(day, value_at(report.history, day).twrr) for day in kept_days]
     else:
-        points = [(day, step.twrr) for step in with_twrr for day in _days(max(step.date, baseline_day), step.through)]
+        points = [(day, step.twrr) for step in with_twrr for day in days_through(max(step.date, baseline_day), step.through)]
     if len(points) < 2:
         return None, (), (), 0, None, 0.0
     cumulative = [float(twrr) for _day, twrr in points]
@@ -198,8 +192,10 @@ def dedupe_warnings(
     seen: set[str] = set()
     result: list[RiskWarning] = []
     for warning in warnings:
+        # `degrades_result` is off the wire (`exclude=True`), hence out of `model_dump`: named here, since the
+        # result's OK or PARTIAL status reads it.
         key = json.dumps(
-            warning.model_dump(mode="json"),
+            {**warning.model_dump(mode="json"), "degrades_result": warning.degrades_result},
             sort_keys=True,
         )
         if key not in seen:

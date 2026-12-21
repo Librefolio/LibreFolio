@@ -45,7 +45,10 @@ What is pinned (B0, and design v5.3 §3.4.2–§3.4.4, §3.5, §7.1):
 - project 66, wave P2c (``TestLinkedCharges``, P2 contract §6): a trade whose sum works out is recorded at
   quantity × Kurssi with its commission as a linked FEE, and one info notice lists those trades; a trade whose sum does
   not work out keeps its charges todo; a zero difference has neither; the withdrawal tax names the one withdrawal of its
-  day. Compared with the snapshots of version 1.1.0 in ``brim_previous_outputs/broker_danske_bank/``.
+  day. Compared with the snapshots of version 1.1.0 in ``brim_previous_outputs/broker_danske_bank/``;
+- version 1.2.1, notes translatable by code (``TestTranslatableNotes``): what the plugin itself writes for the user in a
+  notice, a todo or an evidence table is English (the fallback the interface shows without a translation), the demerger
+  todos name their security, and the charges todo codes its suggestions. No wording is pinned.
 
 Edge cases are built in temporary folders by two small writers: an XLSX custody export
 (dates as text unless asked otherwise) and a cash statement written the way the bank
@@ -56,8 +59,8 @@ in-memory SQLite database of their own, never the lane's. The one log it reads i
 ``structlog.testing.capture_logs``, behind a barrier: a canary through the plugin module's
 own logger must reach it.
 
-Design: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3)
-Plan: LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §4 B0
+Design: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md (v5.3)
+Plan: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md, §4 B0
 """
 
 from __future__ import annotations
@@ -80,6 +83,7 @@ from sqlmodel import SQLModel
 from structlog.testing import capture_logs
 
 import backend.app.db.models  # noqa: F401 — registers the app tables on SQLModel.metadata (the B-52 end-to-end proofs)
+from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import COMBINED_REQUIRED_HEADERS, BRIMCombinedTable, BRIMCoverage, BRIMGapFixRequest, BRIMParseOutput, BRIMReportRole, BRIMSetShape, is_fake_asset_id
 from backend.app.schemas.common import DateRangeModel
 from backend.app.services.brim import brim_report_sets
@@ -146,10 +150,11 @@ DEMERGER_TAGS = ["import", "danske_bank", "demerger"]
 CHARGES = "danske_trade_charges_included"
 # Project 66, P2c: the info notice that lists the trades whose commission was split out as a linked FEE.
 SPLIT_NOTICE = "danske_trade_charges_split"
-# The opening of the old suggestion «Määrä × kurssi = … €: … erotus … € on todennäköisesti palkkio» (the plugin's own Finnish
-# text, not the UI's). Project 66, P2c (the developer's decision of 21/11): a charges todo exists only for a trade quantity
-# × price does not explain (a price in another currency, or 0), so it never suggests that figure nor carries «charges».
-GROSS_SUGGESTION = "Määrä × kurssi"
+# Project 66, P2c (the developer's decision of 21/11): a charges todo exists only for a trade quantity × price does not
+# explain (a price in another currency, or 0), so it suggests no amount and carries no «charges».
+# 1.2.1: the codes of the two suggestions of a charges todo, in the order of ``split_suggestions``. The list is closed, so
+# it also says that no suggestion of an amount is among them, without pinning any wording.
+SPLIT_SUGGESTION_CODES = ["price_currency_unknown", "trade_confirmation"]
 DEMERGER = "demerger"
 DEMERGER_OLD = "demerger_old_leg"
 DANSKE_REASON_CODES = {CHARGES, DEMERGER, DEMERGER_OLD}
@@ -168,7 +173,7 @@ SILENT_REASONS = {"reservation"}
 REPORT_ISSUE_NOTICES = {"excluded_status"}
 SET_NOTICES = {"gap", "overlap_mismatch", "empty_member", "balance_chain_broken", "mixed_accounts_in_file"}
 # The todo context keys the wizard reads (developer guide, "context keys the frontend understands").
-CHARGES_CONTEXT = ("row", "cash", "currency", "compare_nominal", "split_hint", "split_suggestions")
+CHARGES_CONTEXT = ("row", "cash", "currency", "compare_nominal", "split_hint", "split_suggestions", "split_suggestion_codes")
 
 
 # =============================================================================
@@ -487,7 +492,7 @@ def _owed_rows(records: List[Dict[str, str]]) -> List[Tuple[Tuple[Any, ...], Lis
     date). A cash-only row keeps its ``Pvm``, the only date it has.
 
     Project 66, P2c (``_owed_split``): a trade whose sum quantity × Kurssi explains is owed at the gross, followed by its
-    FEE (the difference, negative, same date and title, ``Palkkio: `` + the trade's description) when the difference is
+    FEE (the difference, negative, same date and title, ``Fee: `` + the trade's description) when the difference is
     not zero; it has no todo. A trade whose sum is not explained keeps the cash of its pair and its charges todo."""
     owed: List[Tuple[Tuple[Any, ...], List[Tuple[str, str, str]]]] = []
     for record in records:
@@ -502,7 +507,7 @@ def _owed_rows(records: List[Dict[str, str]]) -> List[Tuple[Tuple[Any, ...], Lis
             todos = [(CHARGES, "cash", "warning")] if tx_type != "DIVIDEND" and split is None else []
             owed.append(((tx_type, day, Decimal(0) if tx_type == "DIVIDEND" else quantity, cash, title, description, TAGS), todos))
             if split is not None and split[1] > 0:
-                owed.append((("FEE", day, Decimal(0), -split[1], title, f"Palkkio: {description}", TAGS), []))
+                owed.append((("FEE", day, Decimal(0), -split[1], title, f"Fee: {description}", TAGS), []))
         elif kind == "standalone" and record["cash:Pvm"]:
             label = record["cash:Saaja/Maksaja"]
             owed.append(((_cash_type(label), _from_fi_date(record["cash:Pvm"]), Decimal(0), _number(record["cash:Määrä"]), None, label, TAGS), []))
@@ -1124,12 +1129,13 @@ class TestIdentity:
         assert type(plugin).__module__ == PLUGIN_MODULE
 
     def test_metadata(self) -> None:
-        """Name, extensions, priority, version, icon and docs page. The version is 1.2.0 (project 66, P2c: the commission
-        split out as a linked FEE, the withdrawal tax linked)."""
+        """Name, extensions, priority, version, icon and docs page. The version is 1.2.1 (notes translatable by code; 1.2.0,
+        project 66, P2c: the commission split out as a linked FEE, the withdrawal tax linked)."""
         plugin = _danske()
 
-        # 1.2.0: project 66, P2c, linked charges (1.1.0: lot B-52, trades on Kauppapäivä; 1.0.2: lot W-B85; 1.0.1: lot N74).
-        assert (plugin.provider_name, plugin.supported_extensions, plugin.detection_priority, plugin.plugin_version) == ("Danske Bank", [".xlsx", ".csv"], 100, "1.2.0")
+        # 1.2.1: notes translatable by code (1.2.0: project 66, P2c, linked charges; 1.1.0: lot B-52, trades on Kauppapäivä;
+        # 1.0.2: lot W-B85; 1.0.1: lot N74).
+        assert (plugin.provider_name, plugin.supported_extensions, plugin.detection_priority, plugin.plugin_version) == ("Danske Bank", [".xlsx", ".csv"], 100, "1.2.1")
         assert plugin.description and plugin.description.strip()
         assert (plugin.icon_url, plugin.docs_url) == ("https://danskebank.fi/favicon.ico", "/mkdocs/user/transactions/import/danske-bank/")
         assert plugin.test_file_pattern == "danske_bank"
@@ -1148,15 +1154,24 @@ class TestIdentity:
         assert [(role.code, role.required, role.multiple, role.extensions, role.max_history, role.must_cover) for role in roles] == [("custody", True, True, [".xlsx"], "P1Y", None), ("cash", True, True, [".csv"], "P5Y", "custody")]
         assert all(role.description.strip() for role in roles)
 
+    def test_no_role_may_start_late(self) -> None:
+        """IP-1 (15/12/2026): ``may_start_late`` is the Crédit Agricole account's alone. Danske's cash export must cover the custody period
+        from its first day: a late start keeps raising ``coverage_starts_late``."""
+        roles = _danske().report_roles
+
+        assert [role.code for role in roles] == ["custody", "cash"]
+        assert [role.may_start_late for role in roles] == [False, False]
+
     def test_plugin_catalogue_shows_the_roles(self) -> None:
-        """The catalogue entry: identity, version 1.2.0 (project 66, P2c) and the two roles."""
+        """The catalogue entry: identity, version 1.2.1 and the two roles."""
         plugin = _danske()
 
         info = plugin.to_plugin_info()
         catalogue = {item.code: item for item in BRIMProviderRegistry.list_plugin_info()}
 
-        # 1.2.0: project 66, P2c, linked charges (1.1.0: lot B-52, trades on Kauppapäivä; 1.0.2: lot W-B85; 1.0.1: lot N74).
-        assert (info.code, info.name, info.plugin_version, info.detection_priority, info.icon_url, info.docs_url) == (PLUGIN_CODE, "Danske Bank", "1.2.0", 100, plugin.icon_url, plugin.docs_url)
+        # 1.2.1: notes translatable by code (1.2.0: project 66, P2c, linked charges; 1.1.0: lot B-52, trades on Kauppapäivä;
+        # 1.0.2: lot W-B85; 1.0.1: lot N74).
+        assert (info.code, info.name, info.plugin_version, info.detection_priority, info.icon_url, info.docs_url) == (PLUGIN_CODE, "Danske Bank", "1.2.1", 100, plugin.icon_url, plugin.docs_url)
         assert info.report_roles == plugin.report_roles
         assert [role.code for role in catalogue[PLUGIN_CODE].report_roles] == ["custody", "cash"]
 
@@ -1695,6 +1710,41 @@ def _one_notice(output: BRIMParseOutput, code: str) -> Any:
     return notices[0]
 
 
+class TestTradeGrossToTheCent:
+    """The gross a trade is compared with is quantity × price to the cent, half to even: the bank's Summa is in cents, so a
+    gross with sub-cent digits would invent a sub-cent fee, or no split at all.
+
+    Without the ``quantize`` of ``_trade_split`` the first case gives ``None`` (3 × 10.337 = 31.011 is above the 31.01 paid,
+    a negative commission, so the trade is not explained and stays a todo).
+    """
+
+    @staticmethod
+    def _split(tx_type: TransactionType, quantity: str, price: str, amount: str):
+        trade_split = importlib.import_module("backend.app.services.brim_providers.broker_danske_bank._parse")._trade_split
+        return trade_split(tx_type, Decimal(quantity), {"custody:Kurssi": price}, Decimal(amount))
+
+    @pytest.mark.parametrize(
+        ("tx_type", "quantity", "price", "amount", "gross", "charges"),
+        [
+            # 3 × 10.337 = 31.011 -> 31.01: the cent paid is the gross, a gross of 31.011 would make the fee -0.001.
+            pytest.param(TransactionType.BUY, "3", "10.337", "-31.01", "31.01", "0.00", id="buy-gross-rounds-down-to-the-cent-no-fee"),
+            # 3 × 10.333 = 30.999 -> 31.00.
+            pytest.param(TransactionType.BUY, "3", "10.333", "-31.00", "31.00", "0.00", id="buy-gross-rounds-up-to-the-cent-no-fee"),
+            # The fee is a whole cent: 31.02 paid for a gross of 31.01.
+            pytest.param(TransactionType.BUY, "3", "10.337", "-31.02", "31.01", "0.01", id="buy-one-cent-fee"),
+            # A sale: the fee is the gross less what came in, 31.01 - 31.00.
+            pytest.param(TransactionType.SELL, "3", "10.337", "31.00", "31.01", "0.01", id="sell-one-cent-fee"),
+        ],
+    )
+    def test_the_gross_is_to_the_cent_and_the_fee_a_whole_number_of_cents(self, tx_type: TransactionType, quantity: str, price: str, amount: str, gross: str, charges: str):
+        split = self._split(tx_type, quantity, price, amount)
+
+        assert split is not None, "quantity × price to the cent explains the sum: it is a split, not a todo"
+        assert (split.gross, split.charges) == (Decimal(gross), Decimal(charges))
+        assert split.gross == split.gross.quantize(Decimal("0.01")), "the gross has no sub-cent digits"
+        assert split.charges == split.charges.quantize(Decimal("0.01")), "the fee has no sub-cent digits"
+
+
 class TestKnownAndUnknownRows:
     """Lot W-B85 on the "classes" scenario. A «Varaus» cash row is a reservation, known and safe to drop: left out in
     silence, still counted in the set, logged once. Every other row not booked is unknown: left out with a warning that
@@ -1904,6 +1954,9 @@ class TestPairing:
         assert (trade_cash, charges) == (Decimal("-200"), Decimal("8")), "premise: 10 × 20 explains the 208 paid"
         [buy] = [tx for tx in output.transactions if tx.type.value == "BUY" and tx.cash is not None and tx.cash.amount == trade_cash]
         assert [(tx.type.value, tx.cash.amount) for tx in output.transactions if buy.ref and tx.parent_ref == buy.ref] == [("FEE", -charges)], "its commission is a FEE linked to it"
+        # Danske 1.5 (developer, 15/12): the split FEE's description is English from now on, «Fee: …» as its context.
+        [fee] = [tx for tx in output.transactions if buy.ref and tx.parent_ref == buy.ref]
+        assert fee.description is not None and fee.description.startswith("Fee: ") and "Palkkio" not in fee.description, fee.description
         assert (_names(output)[buy.asset_id], buy.description) == ("Aurora Metsä Oyj", "Osto Revontuli Oyj (Rajakurssi)")
 
     def test_names_sort_out_two_titles_with_the_same_key(self, tmp_path_factory: pytest.TempPathFactory) -> None:
@@ -3088,9 +3141,9 @@ class TestParseContract:
             assert (context["currency"], context["compare_nominal"], context["split_hint"]) == ("EUR", False, "trade_charges"), where
             suggestions = context["split_suggestions"]
             assert isinstance(suggestions, list) and suggestions and all(isinstance(item, str) and item.strip() for item in suggestions), where
+            assert (context["split_suggestion_codes"], len(suggestions)) == (SPLIT_SUGGESTION_CODES, len(SPLIT_SUGGESTION_CODES)), f"{where}: one code per suggestion, same order"
             # P2c (21/11): quantity × price does not explain this trade, so the todo has no amount to suggest.
             assert "charges" not in context, f"{where}: a charges todo carries no «charges»"
-            assert not any(GROSS_SUGGESTION in item for item in suggestions), f"{where}: no «{GROSS_SUGGESTION}» suggestion: {suggestions}"
 
     @pytest.mark.parametrize(("source", "name"), PARSED_SETS)
     def test_every_todo_shows_its_source_rows(self, source: str, name: str, tmp_path_factory: pytest.TempPathFactory) -> None:
@@ -3184,9 +3237,9 @@ class TestParseContract:
 
 def _with_fee(trade: Tuple[Optional[str], ...], fee: str) -> List[Tuple[Optional[str], ...]]:
     """A split trade (project 66, P2c) and the FEE right after it: same date and title, no shares, ``fee`` as cash, and
-    ``Palkkio: `` + the trade's description."""
+    ``Fee: `` + the trade's description."""
     _tx_type, day, _quantity, _cash, title, description = trade
-    return [trade, ("FEE", day, "0", fee, title, f"Palkkio: {description}")]
+    return [trade, ("FEE", day, "0", fee, title, f"Fee: {description}")]
 
 
 # (type, date, quantity, cash, title, description), in the order of the combined file (by value date). Lot B-52: a paired
@@ -3274,7 +3327,7 @@ def _expected_todos(transactions: Sequence[Tuple[Optional[str], ...]]) -> List[T
     todos = []
     for index, (tx_type, _day, quantity, cash, _title, description) in enumerate(transactions):
         follower = transactions[index + 1] if index + 1 < len(transactions) else None
-        split = follower is not None and follower[0] == "FEE" and follower[5] == f"Palkkio: {description}"
+        split = follower is not None and follower[0] == "FEE" and follower[5] == f"Fee: {description}"
         if tx_type in ("BUY", "SELL") and not split:
             todos.append((index, CHARGES, "cash", "warning", f"{abs(Decimal(cash)):.2f}", None))
         elif tx_type == "ADJUSTMENT":
@@ -4129,7 +4182,7 @@ class TestLinkedCharges:
             assert (todo.context or {}).get("split_hint") == "trade_charges", f"{name}: {todo.context}"
             # A price in another currency or of 0: quantity × price explains nothing, so there is no amount to suggest (21/11).
             assert "charges" not in (todo.context or {}), f"{name}: {todo.context}"
-            assert not any(GROSS_SUGGESTION in item for item in (todo.context or {}).get("split_suggestions", [])), f"{name}: {todo.context}"
+            assert (todo.context or {}).get("split_suggestion_codes") == SPLIT_SUGGESTION_CODES, f"{name}: {todo.context}"
 
     @pytest.mark.parametrize("name", ["main", "gap"])
     def test_the_sample_todos(self, name: str, tmp_path_factory: pytest.TempPathFactory) -> None:
@@ -4163,7 +4216,7 @@ class TestLinkedCharges:
         notice = notices[0]
         count = len(expect.splits)
         assert (notice.severity, (notice.context or {}).get("count")) == ("info", count)
-        assert notice.message and notice.message.strip(), "a Finnish message, as every notice of the plugin"
+        assert notice.message and notice.message.strip(), "a message, as every notice of the plugin"
         assert _shown(notice) == lines
         for evidence in notice.evidence:
             assert evidence.title.strip() and evidence.comment and evidence.comment.strip() and len(evidence.row_numbers) == len(evidence.rows)
@@ -4293,7 +4346,7 @@ class TestLinkedCharges:
         assert context.get("split_suggestions"), "presence barrier: the todo still offers its suggestions"
 
         assert "charges" not in context, f"a price of 0 explains nothing: no amount to suggest, got charges={context.get('charges')!r}"
-        assert not any(GROSS_SUGGESTION in item for item in context["split_suggestions"]), f"no «{GROSS_SUGGESTION}» figure: {context['split_suggestions']}"
+        assert context.get("split_suggestion_codes") == SPLIT_SUGGESTION_CODES, f"no amount to suggest: {context}"
 
     def test_two_taxes_with_one_withdrawal_both_name_it(self, tmp_path_factory: pytest.TempPathFactory) -> None:
         """Two taxes on a day with one withdrawal: each tax has exactly one withdrawal on its day, so both name it (the
@@ -4355,3 +4408,134 @@ class TestLinkedCharges:
 
         found = sorted(((todo.context or {}).get("type"), output.transactions[todo.tx_index].type.value) for todo in todos)
         assert all(given == expected for given, expected in found), f"context «type» against the transaction's type: {found}"
+
+
+# =============================================================================
+# 15. NOTES TRANSLATABLE BY CODE (plugin 1.2.1)
+# =============================================================================
+
+# Words of the sentences the plugin wrote in Finnish up to 1.2.0 (notice messages, evidence titles and comments, todo
+# messages and suggestions), copied from its source by hand: read at run time they would vanish with the translation.
+# Matched as whole words. No word of the bank's own vocabulary is here (column headers such as «Summa», «Määrä» or
+# «Palkkio sis. Alv», order types, cash labels such as «Osto …», security names such as «Tunturi Pankki Oyj»): an English
+# sentence may quote those.
+FINNISH_WORDS = frozenset("""
+    aina arvopaperilla arvopaperirivit arvopaperitapahtumat arvopaperitiedostossa arvopaperitiedoston arvoon automaattisesti avaa
+    eikä eivät ennen ensimmäistä erikseen erotettiin erotus euroissa haluat hankintameno hankintamenoa hyvitystä ilman
+    ilmoittaa ilmoittama ilmoittamassa jakautumisessa jaksoa joita jokin joten jälkeen jätettiin jätettyjä kanssa kappaletta
+    kassa kattaa kauppa kauppaa kauppaan kauppavahvistuksessa kauppojen kaupan kaupassa kaupasta kerro kertonut kirjattiin
+    kirjattu kohden kokonaissumman korjata korjauksiin korvattiin koska kuitenkin kulukseen käsin käytetä käytetään laskea
+    liitetty lisää lopussa luotettavasti luvut lähellä maksajan maksetaan maksettiin muita muussa muutu määrän neutraali
+    niiden niistä niitä nimeen nämä näiden oikein oikeita omaksi omistuksen omistusmäärää osakesäästötilille osakkeen
+    osakkeille paikkansa palkkioita palkkioksi palkkion palkkiosarake palkkiota pankin perusteella pienene pitää poistaa
+    poistuu pois päivää päivät päätellä pääoma rahaa rivejä rivi rivien riviä rivit saatu saldoja saldot samalla samasta
+    samat selittää seurata seuraavassa siirrä sijoitettu sisältyy sisältää suhteessa summaan summan summasta talletuksiksi
+    talletukseksi tallettaa tapahtuma tapahtumatyyppi tapahtumia tapahtumien tarkat tarkista tiedosto tiedostoista
+    tiedostolla tiedostossa tiedostosta tilaa tilitapahtumaa tilitapahtuman tilitapahtumat tilitiedoston toisessa tulevat
+    tulkittu tunneta tunnettu tuntematonta tuoda tuonnissa tuontiin tyyppiä täsmäytyksessä täsmää täsmäävät uudemmalla
+    uusien uusille valuutassa vanhan vastinetta verkkopankissa verohallinnon verotuksessa verrataan vertailuun viimeisen
+    virheellisiä voitu yhdistetyssä yhdistettiin yhdistää yksiselitteisesti
+    """.split())
+WORD_RE = re.compile(r"[^\W\d_]+")
+# A reason the plugin has no sentence for: its notice falls back to the generic one.
+UNLISTED_REASON = "unlisted_reason"
+
+
+def _words(text: str) -> Set[str]:
+    return set(WORD_RE.findall(text.casefold()))
+
+
+def _finnish_words(text: str) -> List[str]:
+    return sorted(_words(text) & FINNISH_WORDS)
+
+
+def _evidence_texts(where: str, tables: Sequence[Any]) -> List[Tuple[str, str]]:
+    return [(f"{where}, evidence {part}", getattr(table, part) or "") for table in tables for part in ("title", "comment")]
+
+
+def _plugin_texts(output: BRIMParseOutput) -> List[Tuple[str, str]]:
+    """``(where, text)`` of every string the plugin itself writes for the user. Not the evidence headers and rows (the
+    bank's), nor the transaction descriptions (data, unchanged by 1.2.1)."""
+    texts: List[Tuple[str, str]] = []
+    for notice in output.warnings:
+        where = f"notice {notice.code}"
+        texts += [(f"{where}, message", notice.message), *_evidence_texts(where, notice.evidence)]
+    for todo in output.field_todos:
+        where = f"todo {todo.reason_code}"
+        texts += [(f"{where}, message", todo.message), *_evidence_texts(where, todo.evidence)]
+        texts += [(f"{where}, split suggestion", item) for item in (todo.context or {}).get("split_suggestions", [])]
+    for checkpoint in output.checkpoints:
+        texts += _evidence_texts("checkpoint", checkpoint.evidence)
+    for verification in output.verifications:
+        texts += _evidence_texts("verification", verification.evidence)
+    return texts
+
+
+def _unlisted_reason_parse(folder: Path, tmp_path_factory: pytest.TempPathFactory) -> BRIMParseOutput:
+    """The "classes" combined file with one excluded row given a reason the plugin has no sentence for."""
+    _builder, table = _scenario("classes", tmp_path_factory)
+    kind, reason = table.headers.index("lf_row_kind"), table.headers.index("lf_reason")
+    next(row for row in table.rows if row[kind] == "excluded")[reason] = UNLISTED_REASON
+    path = folder / "combined.csv"
+    write_combined_csv(path, table)
+    return _danske().parse(path, broker_id=BROKER_ID)
+
+
+class TestTranslatableNotes:
+    """Plugin 1.2.1: the notes are translated by the interface from their codes; the plugin's own text is the English
+    fallback, and the todos carry what a translated sentence needs. No wording is pinned."""
+
+    def test_fixture_guard_the_finnish_detector(self) -> None:
+        """Fixture guard: a sentence of 1.2.0 is caught; an English one that quotes the bank's headers, order types and
+        security names is not."""
+        assert _finnish_words("Rivi 5: osto Tunturi Pankki Oyj — summa sisältää palkkion.") == ["palkkion", "rivi", "sisältää"]
+        english = "Row 5: Osto Tunturi Pankki Oyj (Päivän kurssi), Aurora Metsä Oyj — «Summa» includes the fee, «Palkkio<br/>sis. Alv» is 0, Määrä × Kurssi, Saldo, Jakautuminen, vanha."
+        assert _finnish_words(english) == []
+
+    def test_no_text_of_the_plugin_is_finnish(self, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """Every notice code, todo and evidence table the fixtures raise. Presence barriers first: all of them are there,
+        none is blank, and no word of the detector is a word of the bank's data in these outputs."""
+        sources = [tuple(param.values[:2]) for param in [*EXCLUDED_SOURCES, *NOTICE_SOURCES]]
+        outputs = {name: _combined(source, name, tmp_path_factory)[2] for source, name in sources}
+        outputs[UNLISTED_REASON] = _unlisted_reason_parse(tmp_path, tmp_path_factory)
+        texts = [(f"{name}: {where}", text) for name, output in outputs.items() for where, text in _plugin_texts(output)]
+
+        codes = {notice.code for output in outputs.values() for notice in output.warnings}
+        excluded = {f"excluded_{reason}" for reason in (REASONS - SILENT_REASONS) | {UNLISTED_REASON}}
+        assert excluded | set(PARSE_NOTICES) <= codes, f"barrier: notice codes not raised: {sorted((excluded | set(PARSE_NOTICES)) - codes)}"
+        assert {todo.reason_code for output in outputs.values() for todo in output.field_todos} == DANSKE_REASON_CODES, "barrier: every todo is raised"
+        for part in ("split suggestion", "checkpoint, evidence title", "verification, evidence comment"):
+            assert any(part in where for where, _text in texts), f"barrier: no {part}"
+        assert [where for where, text in texts if not text or not text.strip()] == [], "barrier: a blank text would pass"
+        bank = [name for output in outputs.values() for name in _names(output).values()]
+        bank += [cell for output in outputs.values() for notice in output.warnings for table in notice.evidence for row in [table.headers, *table.rows] for cell in row]
+        assert sorted({word for text in bank for word in _finnish_words(text)}) == [], "barrier: the detector must not know the bank's words"
+
+        finnish = {where: _finnish_words(text) for where, text in texts if _finnish_words(text)}
+        assert finnish == {}, f"{len(finnish)} texts still carry Finnish words"
+
+    def test_guard_the_set_notices_are_not_finnish(self, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """Guard (green today, must stay): the notices of the set preview are English already."""
+        sets = ("zones", "overlap_diff", "empty_member", "chain", "mixed_accounts")
+        notices = [notice for name in sets for notice in _danske().describe_set(_scenario_files(name, tmp_path_factory).members()).notices]
+
+        assert {notice.code for notice in notices} == SET_NOTICES, "barrier: every set notice is raised"
+        assert all(notice.message.strip() for notice in notices)
+        assert {notice.code: _finnish_words(notice.message) for notice in notices if _finnish_words(notice.message)} == {}
+
+    @pytest.mark.parametrize(("source", "name"), [("sample", "main"), ("scenario", "classes"), ("scenario", "same_day")])
+    def test_a_demerger_todo_names_its_security(self, source: str, name: str, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """Both demerger todos carry the line and the security as the file writes it, and nothing else: what a translated
+        sentence needs."""
+        table, _path, output = _combined(source, name, tmp_path_factory)
+        records, names = _records(table), _names(output)
+        todos = [todo for todo in output.field_todos if todo.reason_code in (DEMERGER, DEMERGER_OLD)]
+        assert {todo.reason_code for todo in todos} == {DEMERGER, DEMERGER_OLD}, "barrier: a new and an old line"
+
+        expected = []
+        for todo in todos:
+            line = (todo.context or {}).get("row")
+            security = records[line - 2]["custody:Sijoituskohde"]
+            assert security == names[output.transactions[todo.tx_index].asset_id], f"premise: line {line} is the todo's row"
+            expected.append({"row": line, "name": security})
+        assert [todo.context for todo in todos] == expected

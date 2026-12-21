@@ -14,11 +14,11 @@
  *   - on mount the card calls `instanceConfig.load()` once, not forced: the sign-in page's request already answered, it
  *     asks the server nothing of its own;
  *   - the page's request still in flight when the card is drawn: the warning and the commands first, then the form in
- *     their place, the commands gone, once the answer says `email.links: true` — the card is a legacy component, and its
- *     `{#if}` must still follow the store —, the request shared, none of the card's own;
+ *     their place, the commands gone, once the answer says `email.links: true` — the card's `{#if}` must follow the
+ *     store in place —, the request shared, none of the card's own;
  *   - no request yet (or the last one failed): the card's `load()` asks `GET /system/instance` itself, once, and shows the
  *     form when the answer says `email.links: true`;
- *   - «back to login» (`forgot-back-to-login`) dispatches `gotoLogin`, with the form shown or not.
+ *   - «back to login» (`forgot-back-to-login`) calls `ongotoLogin`, with the form shown or not.
  *
  * Mocks, all owned here: the instance configuration is the real store (`instanceConfig.svelte`), its answer set per test
  * by a forced `load` whose `fetchConfig` the test controls; `instanceConfig.load` is then spied, calling through; the
@@ -57,11 +57,11 @@ const INSTANCE_ALIAS = 'get_instance_config_api_v1_system_instance_get';
 /** The generated client seen through that one alias: spying through the full client type sends TS into an excessively deep instantiation. */
 const instanceEndpoint = zodiosApi as unknown as Record<typeof INSTANCE_ALIAS, () => Promise<InstanceConfig>>;
 const BASE: InstanceConfig = {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}};
-const WITH_LINKS: InstanceConfig = {...BASE, email: {available: true, links: true}};
+const WITH_LINKS: InstanceConfig = {...BASE, email: {links: true}};
 const WITHOUT_LINKS: Array<{label: string; config: InstanceConfig}> = [
     {label: 'no email part (an older server)', config: BASE},
-    {label: 'email available, links false', config: {...BASE, email: {available: true, links: false}}},
-    {label: 'email unavailable, links absent', config: {...BASE, email: {available: false}}},
+    {label: 'links false', config: {...BASE, email: {links: false}}},
+    {label: 'links absent', config: {...BASE, email: {}}},
 ];
 
 function say(key: string, language = 'en'): string {
@@ -105,11 +105,11 @@ function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void} {
     return {promise, resolve};
 }
 
-/** Draw the card, its `load()` spied from now on; `gotoLogin` records each dispatch. */
+/** Draw the card, its `load()` spied from now on; `gotoLogin` records each call of `ongotoLogin`. */
 function mount(): {load: MockInstance<typeof instanceConfig.load>; gotoLogin: ReturnType<typeof vi.fn>} {
     const load = vi.spyOn(instanceConfig, 'load');
     const gotoLogin = vi.fn();
-    render(ForgotPasswordCard, {$$events: {gotoLogin: () => gotoLogin()}} as never);
+    render(ForgotPasswordCard, {ongotoLogin: () => gotoLogin()});
     return {load, gotoLogin};
 }
 
@@ -213,7 +213,7 @@ describe('ForgotPasswordCard — back to the sign-in', () => {
     it.each([
         {label: 'the form shown', config: WITH_LINKS, form: true},
         {label: 'the warning shown', config: BASE, form: false},
-    ])('FCE-06: $label — «back to login» dispatches gotoLogin, once', async ({config, form}) => {
+    ])('FCE-06: $label — «back to login» calls ongotoLogin, once', async ({config, form}) => {
         await answered(config);
         const {gotoLogin} = mount();
         expect(emailForm() !== null, `premise: ${form ? 'the form' : 'no form'}`).toBe(form);

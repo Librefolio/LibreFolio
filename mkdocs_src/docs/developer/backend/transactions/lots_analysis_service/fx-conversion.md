@@ -33,7 +33,7 @@ exactly 1.
 
 ---
 
-## 📋 What the service converts
+## 📋 What the service converts {: #what-the-service-converts }
 
 - the lot's opening cost and opening unit price;
 - each selected lot's reference price, from its currency at the lot's opening date (see
@@ -42,10 +42,14 @@ exactly 1.
   currency at the opening date: the opening unit price, and `opening_value`, the lot's original cost (the summary's
   `original_cost`, in the currency of `unit_price`);
 - the closures, through `convert_closure()` only (see [below](#closure-conversion));
+- the lot's state on each event row (`lot_unit_cost_before` / `_after`, `_lot_state_fields()`): the replay's cost ÷ units
+  (`lot_state_unit_cost()`), from the lot's currency at its **opening** date, like every other cost of the lot. A split
+  on a day of another rate leaves the total cost unchanged. A split stored as one row per broker reads, on each of its
+  rows, the state of the whole split (`_whole_split_changes()`), never a state halfway between two brokers;
 - the Gantt fragments' unit prices;
 - the resolver's native marks, each at the date it values;
 - the income, FEE / TAX amounts and the `BUY` / `SELL` amounts that weight the FEE / TAX split;
-- the external flows of the performance history.
+- the external flows of the performance history (`build_performance_history()`, which no analysis calls).
 
 For the opening rows `collect_fx_needs()` registers the lot's currency on every opening event. The lot's currency is a
 `BUY`'s own, or the cost basis's for an `ADJUSTMENT_IN` priced by its `cost_basis_override` (see
@@ -100,9 +104,9 @@ A figure that needs a missing rate is `None`, or has no point. It is never compu
 `data_quality` (see [WAC Lines](histories.md#wac-lines)); any of them turns a `COMPLETE` run `DEGRADED`.
 
 - Only what is returned is converted, so the report holds no gap of a figure nobody reads.
-- Event rows (`_build_lot_event_rows()`) are built only when `CUSTODY_HISTORY` or `EVENT_HISTORY` is requested.
-- The daily valuation covers the candidate days only for the value, return, price, market price and performance
-  histories (`daily_series`); a `LOT_SUMMARY` alone values just the last day.
+- Event rows (`_build_lot_event_rows()`) are built only when `EVENT_HISTORY` is requested.
+- The daily valuation covers the candidate days only for the value, return and market price histories
+  (`daily_series`); a `LOT_SUMMARY` alone values just the last day.
 
 The WAC lines do not go through `FxRateResolver`: `compute_average_costs()` converts each acquisition itself, at its own
 date.
@@ -158,7 +162,8 @@ fragment without a broker (in transit) or unknown. A lot opened at A, moved to B
 
 **Market P&L.** The lot summary keeps `market_pnl = pnl − realized_pnl`. Every closure's cost converts at the opening
 date, like `original_cost`. So a fully closed LONG lot has `market_pnl = 0` and `realized_pnl = pnl`, and the FX move
-between purchase and sale is realized with the units, as on the Dashboard. The theory page
+between purchase and sale is realized with the units, as on the Dashboard. A difference below `CONVERSION_DUST`
+(`native_cash.py`, 1e-9) is the rest of the closures' divisions, and the summary counts it as 0. The theory page
 [FIFO Lot Analysis](../../../../financial-theory/technical-analysis/performance-metrics/fifo-engine/fifo-lot-analysis/index.md)
 works an example through.
 

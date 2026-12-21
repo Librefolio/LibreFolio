@@ -1,4 +1,5 @@
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
     import {_, LANGUAGE_OPTIONS} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
     import {zodiosApi} from '$lib/api';
@@ -394,8 +395,11 @@
         }
         // Try to get localized name, fallback to key
         const localizedKey = `settings.globalSettingNames.${key}`;
-        const localized = $_(localizedKey);
-        return localized !== localizedKey ? localized : key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        return translateOr(
+            $_,
+            localizedKey,
+            key.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()),
+        );
     }
 
     function getCategoryLabel(id: string): string {
@@ -403,8 +407,11 @@
             return $_(CATEGORY_LABEL_OVERRIDES[id]);
         }
         const key = `settings.globalSettingCategories.${id}`;
-        const localized = $_(key);
-        return localized !== key ? localized : id.replace(/\b\w/g, (l) => l.toUpperCase());
+        return translateOr(
+            $_,
+            key,
+            id.replace(/\b\w/g, (l) => l.toUpperCase()),
+        );
     }
 
     // Keep the explicit locale dependency alongside the translator-store reads.
@@ -786,6 +793,12 @@
                                             {$_('settings.global.scheduler.status.neverRun')}
                                         {/if}
                                     </p>
+                                    {#if (schedulerState?.current_price?.consecutive_failures ?? 0) > 0}
+                                        <!-- CF-7b: how many runs in a row raised, as the backend counts them (`consecutive_failures`). -->
+                                        <p class="text-xs text-lf-danger mt-0.5" data-testid="scheduler-status-failures" data-count={schedulerState.current_price.consecutive_failures}>
+                                            {$_('settings.global.scheduler.status.consecutiveFailures', {values: {count: schedulerState.current_price.consecutive_failures}})}
+                                        </p>
+                                    {/if}
                                     {#if schedulerRetry}
                                         <p class="text-xs text-lf-warning mt-0.5" data-testid="scheduler-status-retry" data-kind={schedulerRetry.kind}>
                                             {$_(schedulerRetry.kind === 'failure' ? 'settings.global.scheduler.status.nextAttemptAt' : 'settings.global.scheduler.status.retryAt', {values: {time: schedulerRetry.at.toLocaleString(uiLocale())}})}

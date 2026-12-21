@@ -973,11 +973,11 @@ class TestInstanceConfigLive:
         body = response.json()
         assert set(body) == INSTANCE_KEYS and body["profile"] == "selfhosted", f"the public configuration must be exactly the declared fields, the profile the lane's default: {response.text}"
         accounts = body["accounts"]
-        assert set(accounts) == ACCOUNTS_KEYS and accounts["registration_mode"] in {"open", "invite", "disabled"} and isinstance(accounts["registration_locked"], bool) and isinstance(accounts["first_account_open"], bool), (
-            f"accounts must be exactly the registration mode, whether it is locked, whether the instance has no account yet — the last two booleans (the lane's database is shared: the mode and first_account_open are not pinned here) — and the password rules: {response.text}"
-        )
+        assert (
+            set(accounts) == ACCOUNTS_KEYS and accounts["registration_mode"] in {"open", "invite", "disabled"} and isinstance(accounts["registration_locked"], bool) and isinstance(accounts["first_account_open"], bool)
+        ), f"accounts must be exactly the registration mode, whether it is locked, whether the instance has no account yet — the last two booleans (the lane's database is shared: the mode and first_account_open are not pinned here) — and the password rules: {response.text}"
         assert _password_rule_pairs(accounts["password_rules"]) == PASSWORD_RULES, f"accounts.password_rules must be the backend's rules, the same on every instance (decision 37): expected {PASSWORD_RULES} as (code, value), got {accounts['password_rules']}"
-        assert set(body["email"]) == {"available", "links"} and all(isinstance(body["email"][key], bool) for key in ("available", "links")), f"email must be exactly whether the instance can send emails, and emails with a link (the lane's configuration, not pinned here): {response.text}"
+        assert set(body["email"]) == {"links"} and isinstance(body["email"]["links"], bool), f"email must be exactly whether emails with a link can go out (CF-7b: available stays in the process) (the lane's configuration, not pinned here): {response.text}"
         assert body["support_url"] is None, f"support_url must be null on a lane that sets no {SUPPORT_URL_VARIABLE}, and the asset search then offers a new GitHub issue on a self-hosted instance, no report link on a managed one: {response.text}"
         assert body["client_log_level"] == "debug", f"client_log_level (D4, H-60) must be 'debug' on a test lane: dev.py server --test runs it with LIBREFOLIO_LOG_LEVEL=DEBUG (a server started in this process, outside ./dev.py test, reads this process's level instead): {response.text}"
 
@@ -1018,11 +1018,11 @@ class TestInstanceConfigInProcess:
         body = response.json()
         assert set(body) == INSTANCE_KEYS and body["profile"] == profile, f"LIBREFOLIO_PROFILE={configured!r} must be answered as profile {profile!r}, beside accounts, email, support_url, legal and client_log_level and nothing else: {response.text}"
         accounts = body["accounts"]
-        assert set(accounts) == ACCOUNTS_KEYS and accounts["registration_mode"] in {"open", "invite", "disabled"} and isinstance(accounts["registration_locked"], bool) and isinstance(accounts["first_account_open"], bool), (
-            f"accounts must be exactly the registration mode, whether it is locked, whether the instance has no account yet — the last two booleans (read from the lane's shared database: not pinned here) — and the password rules: {response.text}"
-        )
+        assert (
+            set(accounts) == ACCOUNTS_KEYS and accounts["registration_mode"] in {"open", "invite", "disabled"} and isinstance(accounts["registration_locked"], bool) and isinstance(accounts["first_account_open"], bool)
+        ), f"accounts must be exactly the registration mode, whether it is locked, whether the instance has no account yet — the last two booleans (read from the lane's shared database: not pinned here) — and the password rules: {response.text}"
         assert _password_rule_pairs(accounts["password_rules"]) == PASSWORD_RULES, f"accounts.password_rules must be the backend's rules, the same on every instance (decision 37): expected {PASSWORD_RULES} as (code, value), got {accounts['password_rules']}"
-        assert set(body["email"]) == {"available", "links"} and all(isinstance(body["email"][key], bool) for key in ("available", "links")), f"email must be exactly whether the instance can send emails, and emails with a link: {response.text}"
+        assert set(body["email"]) == {"links"} and isinstance(body["email"]["links"], bool), f"email must be exactly whether emails with a link can go out (CF-7b: available stays in the process): {response.text}"
 
     @pytest.mark.asyncio
     @pytest.mark.usefixtures("fresh_link_reports")
@@ -1062,8 +1062,8 @@ def _schema_component(document: dict, schema: dict) -> dict:
 def test_first_account_open_is_optional_and_false_unless_set():
     """accounts.first_account_open (A6d, C3): optional, false unless set. An AccountsInstanceConfig built without it
     serializes it false, so an answer that forgets the flag never offers the first account to whoever asks; in the
-    OpenAPI of GET /system/instance, accounts declares it as a boolean without requiring it, as email.available is
-    (EMA-022 in test_email_api.py). Its value on the lane is not pinned: the lane's database is shared."""
+    OpenAPI of GET /system/instance, accounts declares it as a boolean without requiring it
+    (email.available, which EMA-022 in test_email_api.py pinned the same way, left the answer in CF-7b). Its value on the lane is not pinned: the lane's database is shared."""
     answer = AccountsInstanceConfig(registration_mode="open", registration_locked=False).model_dump(mode="json")
     document = _instance_app().openapi()
     response_schema = document["paths"]["/api/v1/system/instance"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]

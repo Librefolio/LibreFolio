@@ -9,7 +9,7 @@ from datetime import date
 
 import numpy as np
 
-from backend.app.services.financial_math.returns import positive_annualization_factor, required_recovery_return
+from backend.app.services.financial_math.returns import float_price_return, positive_annualization_factor, required_recovery_return
 from backend.app.services.risk.acquired import best_realization, best_realization_index
 
 ZERO_TOLERANCE = 1e-15
@@ -154,6 +154,73 @@ def compounded_return(returns: Sequence[float]) -> float:
     return wealth - 1.0
 
 
+_YEAR_EDGE_DAYS = 7
+"""The calendar days at each end of a year within which its first and last points still make it whole."""
+
+
+@dataclass(frozen=True, slots=True)
+class CalendarYearReturn:
+    """One calendar year of one or more return series on the same dates.
+
+    ``start`` is the date the year's first return runs from (the last observation before it,
+    or the baseline), ``end`` the year's last observation. ``complete`` says the year is
+    measured from its first day to its last (CF-6c2), allowing for the market's closed days:
+    ``start`` is the close of the year before or falls in the first week of January, and
+    ``end`` falls in the last week of December of a year that is over, followed by a later
+    observation or closed by a window that reaches 31 December.
+    """
+
+    year: int
+    start: date
+    end: date
+    returns: tuple[float, ...]
+    complete: bool
+
+
+def calendar_year_returns(
+    baseline: date,
+    dates: Sequence[date],
+    series: Sequence[Sequence[float]],
+    *,
+    window_end: date,
+) -> list[CalendarYearReturn]:
+    """Compound each series' simple returns year by year (CF-6c, the yearly bars of risk level 3).
+
+    Every series holds one simple return per date, each running from the date before it (the
+    baseline for the first). A return is counted in the year of its date, so one spanning New
+    Year (29 December → 3 January) belongs to the year it ends in. Compounded, a series' yearly
+    returns give back its return over the whole window.
+    """
+    if any(len(values) != len(dates) for values in series):
+        raise ValueError("every series needs one return per date")
+    if any(later <= earlier for earlier, later in zip([baseline, *dates], dates, strict=False)):
+        raise ValueError("dates must be strictly increasing and after the baseline")
+    years: list[CalendarYearReturn] = []
+    first = 0
+    while first < len(dates):
+        year = dates[first].year
+        last = first
+        while last + 1 < len(dates) and dates[last + 1].year == year:
+            last += 1
+        start = dates[first - 1] if first > 0 else baseline
+        # The first trading day after New Year, and the last before it, may be days away from 1 January
+        # and 31 December: a week of slack at each end. A year still in course stays partial.
+        whole_start = start <= date(year, 1, _YEAR_EDGE_DAYS)
+        over = last + 1 < len(dates) or window_end >= date(year, 12, 31)
+        whole_end = dates[last] > date(year, 12, 31 - _YEAR_EDGE_DAYS) and over
+        years.append(
+            CalendarYearReturn(
+                year=year,
+                start=start,
+                end=dates[last],
+                returns=tuple(compounded_return(values[first : last + 1]) for values in series),
+                complete=whole_start and whole_end,
+            )
+        )
+        first = last + 1
+    return years
+
+
 def sample_variance(values: Sequence[float]) -> float:
     """Return unbiased sample variance (ddof=1)."""
     values = _finite_values(values)
@@ -239,6 +306,19 @@ def daily_risk_free_rate(annual_rate: float, periods_per_year: float) -> float:
     if not math.isfinite(annual_rate) or annual_rate <= -1.0:
         raise ValueError("annual risk-free rate must be finite and greater than -1")
     return math.expm1(math.log1p(annual_rate) / positive_annualization_factor(periods_per_year))
+
+
+def capital_market_line_slope(expected_annual_return: float | None, volatility: float | None, annual_risk_free_rate: float) -> float | None:
+    """The slope of the line from ``(0, rf)`` through a risk/return point: ``(expected return − rf) / volatility``.
+
+    The Capital Market Line of the risk/return plot, anchored on one point (the benchmark, else the portfolio). Its
+    intercept is the annual rate itself, so this is not :func:`annualized_sharpe`, which charges the rate per
+    observation and crosses the return axis at ``f × expm1(log1p(rf) / f)``. None without both coordinates, and at a
+    volatility ≤ 0: a point without risk has no line through it.
+    """
+    if expected_annual_return is None or volatility is None or not volatility > 0:
+        return None
+    return (expected_annual_return - annual_risk_free_rate) / volatility
 
 
 def annualized_sharpe(
@@ -460,7 +540,7 @@ def underwater_drawdown(values: Sequence[float]) -> list[float]:
     result: list[float] = []
     for value in values:
         peak = max(peak, value)
-        result.append(value / peak - 1.0)
+        result.append(float_price_return(peak, value))
     return result
 
 
@@ -501,7 +581,7 @@ def largest_rally(wealth: Sequence[float]) -> LargestRally:
         if low_index is None or value < values[low_index]:
             low_index = index
             continue
-        gain = value / values[low_index] - 1.0
+        gain = float_price_return(values[low_index], value)
         if gain > best.gain:
             best = LargestRally(gain=gain, trough_index=low_index, peak_index=index)
     return best
@@ -682,7 +762,7 @@ def period_returns_from_cumulative(cumulative_returns: Sequence[float]) -> list[
         return []
     if any(value <= -1.0 for value in cumulative):
         raise ValueError("cumulative returns must be greater than -1")
-    return [(1.0 + current) / (1.0 + previous) - 1.0 for previous, current in zip(cumulative[:-1], cumulative[1:], strict=True)]
+    return [float_price_return(1.0 + previous, 1.0 + current) for previous, current in zip(cumulative[:-1], cumulative[1:], strict=True)]
 
 
 def pearson_correlation(
@@ -884,7 +964,7 @@ def current_buy_and_hold_returns(  # noqa: C901 — sequential validation raises
                 raise ValueError("simple returns must be greater than or equal to -1")
             asset_wealth[asset_id] *= 1.0 + value
         portfolio_wealth = cash_weight + math.fsum(normalized_weights[asset_id] * asset_wealth[asset_id] for asset_id in rows)
-        portfolio_returns.append(portfolio_wealth / previous_portfolio_wealth - 1.0)
+        portfolio_returns.append(float_price_return(previous_portfolio_wealth, portfolio_wealth))
         previous_portfolio_wealth = portfolio_wealth
     return portfolio_returns
 
@@ -1251,6 +1331,7 @@ def _bars_between_the_cuts(pinned: float, green: float | None, width: float, spa
 __all__ = [
     "NORMAL_PEARSON_KURTOSIS",
     "ZERO_TOLERANCE",
+    "CalendarYearReturn",
     "ComparisonSummary",
     "ContributionSummary",
     "DrawdownSummary",
@@ -1267,6 +1348,8 @@ __all__ = [
     "annualized_volatility",
     "best_horizon_window",
     "beta",
+    "calendar_year_returns",
+    "capital_market_line_slope",
     "comparison_summary",
     "compounded_return",
     "correlation_matrix",

@@ -24,12 +24,13 @@
  * BrokerBadge (with its broker icon) is mounted. The asset store is only looked up, and it is empty, so the title
  * names the asset `#id`. Neither makes a request.
  *
- * Expectations. The cell is read by its test id, `lot-custody-modal-opening-value`, inside the modal's own. An amount is
- * expected through the formatter `formatPrice` calls, `formatCurrencyAmountPlain(value, currency)` with no options, in
- * this runtime: the locale and the currency suffix are whatever the modal gets, never a frozen string. The missing
- * value is `formatPrice`'s own `—`, a literal: a placeholder has no locale. Nothing here reads translated text.
+ * Expectations. The cell is read by its test id, `lot-custody-modal-opening-value`, inside the modal's own. A modal is a
+ * detail (DF-8h-5): an amount is expected through `formatExactCurrencyAmountPlain(text, currency)`, every digit of the
+ * backend's decimal text, in this runtime: the locale and the currency suffix are whatever the modal gets, never a frozen
+ * string. The missing value is `formatPrice`'s own `—`, a literal: a placeholder has no locale. Nothing here reads
+ * translated text.
  *
- * C-97c-2 (the next block): the modal's quantities and prices per unit lose no digit. That block mounts lots with a
+ * DF-8 (the next block): every number of the modal is a detail and loses no digit. That block mounts lots with a
  * history, because its subject is shown there; the opening value above does not depend on it.
  *
  * J-48 (the last block): a TRANSFER leg crossing the analysis scope reads as a transfer in the History. Its subject is a
@@ -44,7 +45,7 @@ import {schemas} from '$lib/api';
 import {_} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import type {BrokerLike} from '$lib/utils/broker/brokerColors';
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCurrencyAmountPlain, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
 import LotCustodyModal from './LotCustodyModal.svelte';
 
 type LotSummary = z.infer<typeof schemas.LotSummarySchema>;
@@ -102,9 +103,9 @@ function openingValueCellFor(lot: LotSummary): HTMLElement {
     return within(screen.getByTestId('lot-custody-modal')).getByTestId(OPENING_VALUE);
 }
 
-/** An amount as the modal's `formatPrice` writes it: the shared formatter, called the way `formatPrice` calls it. */
-function money(amount: number): string {
-    return formatCurrencyAmountPlain(amount, CURRENCY);
+/** An amount as the modal's `formatPrice` writes it: a detail, every digit of its decimal text (DF-8h-5), personal. */
+function money(amount: string): string {
+    return formatExactCurrencyAmountPlain(amount, CURRENCY);
 }
 
 /** The text the cell shows. */
@@ -136,12 +137,12 @@ describe('LotCustodyModal — the opening value is the backend’s original_cost
         const lot = closedLot({original_quantity: '10', opening_unit_price: '10', original_cost: '150'});
         // Controls: the expected text carries the digits put in and differs from the product's. A formatter that masked
         // both (privacy on) would otherwise leave this test unable to tell the two sources apart.
-        expect(money(150).replace(/\D/g, ''), 'control: the expected text carries the digits of 150').toBe('15000');
-        expect(money(150), 'control: the cost and the product print differently').not.toBe(money(100));
+        expect(money('150').replace(/\D/g, ''), 'control: the expected text carries the digits of 150').toBe('15000');
+        expect(money('150'), 'control: the cost and the product print differently').not.toBe(money('100'));
 
         const cell = openingValueCellFor(lot);
 
-        expect(shown(cell), 'the opening value is original_cost, formatted as the modal formats money, not the product of quantity and price').toBe(money(150));
+        expect(shown(cell), 'the opening value is original_cost, formatted as the modal formats money, not the product of quantity and price').toBe(money('150'));
     });
 
     // Red on b037b86fe: quantity and price are both there, so the product is a number, 100.
@@ -155,43 +156,44 @@ describe('LotCustodyModal — the opening value is the backend’s original_cost
     it('control (J’s edge case): a lot opened without cost, original_cost 0, is worth zero, not the placeholder', () => {
         const cell = openingValueCellFor(closedLot({original_quantity: '10', opening_unit_price: '0', original_cost: '0'}));
 
-        expect(money(0), 'control: zero prints as an amount, not as the placeholder').not.toBe(MISSING);
-        expect(shown(cell), 'a cost of zero is a value: zero formatted as money').toBe(money(0));
+        expect(money('0'), 'control: zero prints as an amount, not as the placeholder').not.toBe(MISSING);
+        expect(shown(cell), 'a cost of zero is a value: zero formatted as money').toBe(money('0'));
+    });
+
+    it('shows original_cost with every digit it has: a modal is a detail (DF-8h-5)', () => {
+        const cell = openingValueCellFor(closedLot({original_quantity: '10', opening_unit_price: '15.0123456789', original_cost: '150.123456789'}));
+        expect(money('150.123456789'), 'control: the exact form tells the 2-decimal one apart').not.toBe(formatCurrencyAmountPlain(150.123456789, CURRENCY));
+
+        expect(shown(cell), 'every digit of the backend’s figure (it was 150.12)').toBe(money('150.123456789'));
     });
 });
 
 // ---------------------------------------------------------------------------
-// C-97c-2 — the modal's quantities and prices per unit lose no digit
+// DF-8 — a modal is a detail: every number with every digit it has
 // ---------------------------------------------------------------------------
 
 /**
- * D-C97c-1 (the coordinator, 17/10), applied to the lots (BK). A lot quantity keeps the ten decimals of its column; a
- * price per unit the decimals its first four significant digits need (`priceFractionDigits`, formatFixed.ts). Today the
- * modal's `formatQuantity` hands a number to `formatExactDecimal(abs, {maxFrac: 8})`: 0.1234567891 is cut at the eighth
- * decimal, and a quantity under 1e-6 goes through `String()`, so 0.0000001 reads `1e-7`. Its `formatUnitPrice`, the
- * opening and the closing price per unit (public), writes two fixed decimals: 0.000003457312 EUR reads 0.00. The
- * contract: the quantity through the lots' shared `formatLotQuantity` (up to ten decimals, never an exponent), the price
- * per unit with `{minFraction, maxFraction}` from `priceFractionDigits(value)`. Totals stay money, as they are.
+ * DF-8 (the developer, 15/12/2026), DF-8h-3/4/5 applied to the custody modal: a modal is a detail, so every number shows
+ * every digit it has — no ten-decimal cap on a quantity, no 4-significant-digit cap on a price, no 2-decimal cap on an
+ * amount, no eighth-decimal cap on a split ratio, and never an exponent. A decimal string from the API is shown whole,
+ * past what a double holds. Quantities stay masked under privacy (D5′), prices per unit public, amounts personal.
  *
- * Reds: a quantity of 0.1234567891 and one of 0.0000001 (10 satoshis), in every quantity cell the modal marks with a
- * test id — the custody summary row, the custody fragment row, and the history's opening (BUY, signed) and departure
- * (TRANSFER_DEPART) rows; a price per unit of 0.000003457312, in the history's opening (BUY) and closing (SELL) details.
- * Guards, green today and after: a quantity of 2.5 in the same cells — the control that each cell is read where its
- * quantity is — and a price per unit of 123.45 in both details. The summary's quantity and price cells carry no test id:
- * they go through the same two functions, and are not read here.
+ * Cells: every quantity cell the modal marks with a test id — the custody summary row, the custody fragment row, and the
+ * history's opening (BUY, signed) and departure (TRANSFER_DEPART) rows; the history's opening (BUY) and closing (SELL)
+ * details for the prices per unit and the proceeds; a SPLIT row for the ratio. Guards: a quantity of 2.5 and a price of
+ * 123.45 read as before — the control that each cell is read where its figure is.
  *
  * Fixtures, each parsed by the generated client's schemas, as the app receives it. An open lot in transit: bought at
  * Broker Alfa at 1 EUR a unit (so its cost is its quantity), then sent off; its one custody slice is IN_TRANSIT, so no
  * BrokerBadge is mounted (its icon would ask the API for the broker). A closed lot: 10 units bought and sold at one
- * price, the sale carrying it as `close_unit_price` and `unit_price` alike (the modal reads the first, else the second),
- * with the proceeds of 10 units at that price — a figure no price token can be mistaken for. The history rows come by
- * date, so the opening is row 0.
+ * price, the sale carrying it as `close_unit_price` and `unit_price` alike, with the proceeds of 10 units at that price.
+ * The history rows come by date, so the opening is row 0.
  *
  * Reading. A cell by its test id inside the modal's own; a figure is matched as a whole number token in the cell's text —
  * no digit, decimal mark or separator glued to either side — never as the full currency string, which stays the shared
  * formatter's business. English UI: jsdom's browser is en-US, checked before each case, so the expected digits are typed.
  */
-describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97c-2, D-C97c-1)', () => {
+describe('LotCustodyModal — every number is a detail: every digit (DF-8h-3/4/5)', () => {
     const BROKER = {id: 61, name: 'Broker Alfa'} satisfies BrokerLike;
     /** The transfer that sends the open lot off; the backend keys its departure row by the pair id. */
     const TRANSFER_ID = 7_520;
@@ -204,9 +206,11 @@ describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97
         tenUnits: string;
     }
 
-    /** Its first four significant digits are 0.000003457. */
     const TINY_PRICE: PriceCase = {price: '0.000003457312', tenUnits: '0.00003457312'};
     const PLAIN_PRICE: PriceCase = {price: '123.45', tenUnits: '1234.5'};
+
+    /** A quantity of eighteen decimals: more digits than a double holds, so only a string keeps it whole. */
+    const LONG_QUANTITY = '0.123456789012345678';
 
     /** A number written in exponent notation, as `String()` writes one under 1e-6: `1e-7`. */
     const EXPONENT = /\d[eE][-+]?\d/;
@@ -307,16 +311,51 @@ describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97
         return {opening: textOf('lot-custody-modal-history-details-0'), closing: textOf('lot-custody-modal-history-details-1')};
     }
 
+    /** Mount the modal on an open lot of 20 units bought at Broker Alfa, then split by `ratio`. */
+    function mountLotSplitBy(ratio: string): void {
+        const lot = schemas.LotSummarySchema.parse({
+            lot_id: LOT_ID,
+            opening_transaction_id: LOT_ID,
+            asset_id: 9_031,
+            direction: 'LONG',
+            opening_broker_id: BROKER.id,
+            opening_date: '2025-02-03',
+            opening_unit_price: '10',
+            original_quantity: '20',
+            original_cost: '200',
+            open_quantity: '20',
+            realized_quantity: '0',
+            states: ['LONG', 'OPEN'],
+            current_custody: [],
+        });
+        const history = [timelineEvent({date: '2025-02-03', kind: 'BUY', transaction_id: LOT_ID, broker_id: BROKER.id, quantity: '20', unit_price: '10', opening_value: '200'}), timelineEvent({date: '2025-06-02', kind: 'SPLIT', transaction_id: 7_560, broker_id: BROKER.id, quantity: '20', ratio})];
+        expect(history[1].ratio, 'control: the generated client keeps the ratio as sent').toBe(ratio);
+        render(LotCustodyModal, {open: true, lot, history, brokers: [BROKER], currency: CURRENCY, onClose: vi.fn()});
+    }
+
     beforeEach(() => {
         // The expected digits are typed: the premise that the modal writes en-US, checked.
         expect(uiLocale(), 'control: an English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
     });
 
-    it('a quantity of 0.1234567891 reads whole in every quantity cell: the ten decimals of its column, not eight', () => {
-        mountLotInTransit('0.1234567891');
+    it('a quantity of eighteen decimals, as the API sends it, reads whole in every cell that shows the string', () => {
+        expect(String(Number(LONG_QUANTITY)), 'control: a double would lose its last digits').not.toBe(LONG_QUANTITY);
+        mountLotInTransit(LONG_QUANTITY);
+        const {'custody summary': summary, ...stringCells} = quantityCells();
+
+        for (const [cell, shown] of Object.entries(stringCells)) {
+            expect.soft(shown, `${cell}: every digit (it was cut at the tenth: 0.1234567890)`).toMatch(numberToken(LONG_QUANTITY));
+        }
+        // The summary adds the slices of one custody in the browser (`groupCustodySlices`), so its quantity is a double:
+        // every digit that double holds (15 significant), never the old cut at the tenth decimal.
+        expect(summary, 'custody summary: the sum’s 15 significant digits').toMatch(numberToken('0.123456789012346'));
+    });
+
+    it('a quantity of 0.12345678912 reads whole in every quantity cell, the summary’s sum included', () => {
+        mountLotInTransit('0.12345678912');
 
         for (const [cell, shown] of Object.entries(quantityCells())) {
-            expect.soft(shown, `${cell}: ten decimals (today cut at the eighth: 0.12345678)`).toMatch(numberToken('0.1234567891'));
+            expect.soft(shown, `${cell}: every digit (it was cut at the tenth: 0.1234567891)`).toMatch(numberToken('0.12345678912'));
         }
     });
 
@@ -324,8 +363,8 @@ describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97
         mountLotInTransit('0.0000001');
 
         for (const [cell, shown] of Object.entries(quantityCells())) {
-            expect.soft(shown, `${cell}: its seventh decimal (today 1e-7)`).toMatch(numberToken('0.0000001'));
-            expect.soft(shown, `${cell}: no exponent notation (today 1e-7: String() of a number under 1e-6)`).not.toMatch(EXPONENT);
+            expect.soft(shown, `${cell}: its seventh decimal`).toMatch(numberToken('0.0000001'));
+            expect.soft(shown, `${cell}: no exponent notation`).not.toMatch(EXPONENT);
         }
     });
 
@@ -337,12 +376,18 @@ describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97
         }
     });
 
-    it('a price per unit of 0.000003457312 EUR shows 0.000003457, opening and closing: four significant digits, not 0.00', () => {
+    it('a price per unit of 0.000003457312 EUR reads every digit, opening and closing, where 4 significant digits were kept', () => {
         mountLotClosedAt(TINY_PRICE);
         const {opening, closing} = priceDetails();
 
-        expect.soft(opening, 'the opening price (today 0.00)').toMatch(numberToken('0.000003457'));
-        expect.soft(closing, 'the closing price (today 0.00)').toMatch(numberToken('0.000003457'));
+        expect.soft(opening, 'the opening price (it was 0.000003457)').toMatch(numberToken(TINY_PRICE.price));
+        expect.soft(closing, 'the closing price (it was 0.000003457)').toMatch(numberToken(TINY_PRICE.price));
+    });
+
+    it('proceeds of 0.00003457312 EUR read every digit in the closing details, where 2 decimals were kept', () => {
+        mountLotClosedAt(TINY_PRICE);
+
+        expect(priceDetails().closing, 'the proceeds (it was +0.00)').toMatch(numberToken(TINY_PRICE.tenUnits));
     });
 
     it('guard: a price per unit of 123.45 EUR still shows 123.45, opening and closing', () => {
@@ -351,6 +396,19 @@ describe('LotCustodyModal — quantities and prices per unit lose no digit (C-97
 
         expect.soft(opening, 'the opening price').toMatch(numberToken('123.45'));
         expect.soft(closing, 'the closing price').toMatch(numberToken('123.45'));
+    });
+
+    it('a split ratio of 0.123456789012 reads ×0.123456789012 in the split row and its details, not cut at the eighth decimal', () => {
+        mountLotSplitBy('0.123456789012');
+
+        expect(textOf('lot-custody-modal-history-row-1'), 'the split row (it was ×0.12345678)').toMatch(/×0\.123456789012(?![.,]?\d)/);
+        expect(textOf('lot-custody-modal-history-details-1'), 'the split details').toMatch(/×0\.123456789012(?![.,]?\d)/);
+    });
+
+    it('guard: a whole split ratio, 2, reads ×2', () => {
+        mountLotSplitBy('2');
+
+        expect(textOf('lot-custody-modal-history-details-1')).toMatch(/×2(?![.,]?\d)/);
     });
 });
 

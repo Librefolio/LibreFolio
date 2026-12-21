@@ -14,6 +14,8 @@
  */
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {riskMetadata, singleValue} from '$lib/features/risk/riskTypes';
+import {finiteNumber} from '$lib/utils/core/finiteNumber';
+import {translateOr} from '$lib/utils/core/translateOr';
 
 export interface LevelMetadataRow {
     /** Dedup signature; stable across renders because it is built from the values. */
@@ -28,7 +30,7 @@ export interface LevelMetadataRow {
 
 function finiteOrNull(value: unknown): number | null {
     const single = singleValue(value as number | null | undefined);
-    return typeof single === 'number' && Number.isFinite(single) ? single : null;
+    return finiteNumber(single);
 }
 
 /**
@@ -91,7 +93,5 @@ export function levelMetadata(results: ReadonlyArray<RiskAnalyticResult | null |
  * version of it, and it does not repeat the fault.
  */
 export function translateOrRaw(prefix: string, value: string, translate: (key: string) => string): string {
-    const key = `${prefix}.${value}`;
-    const translated = translate(key);
-    return translated === key ? value : translated;
+    return translateOr(translate, `${prefix}.${value}`, value);
 }

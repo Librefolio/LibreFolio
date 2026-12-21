@@ -545,14 +545,14 @@ describe('LineChart — a price in its tooltip keeps its significant digits, its
         expect.soft(bounds, 'the band’s bounds').toBe(boundsLine('1.0912', '1.0756'));
     });
 
-    it('guard: the y-axis labels stay compact — 1.2k, 1.23, 0.1234, and 0 for a tick in millionths', async () => {
+    it('guard: the y-axis labels stay compact — 1.2345K with its exact digits, 1.23, 0.1234, and 0 for a tick in millionths', async () => {
         render(LineChart, {props: {data: DATA, currency: 'EUR'}});
         await drawnOver(DATA.map((point) => point.date));
         const yAxis = lastDraw().yAxis as Array<{axisLabel?: {formatter?: (value: number) => string}}>;
         const label = yAxis[0]?.axisLabel?.formatter;
         expect(typeof label, 'barrier: the first y-axis has a label formatter').toBe('function');
 
-        expect(Object.fromEntries([1234.5, 1.234, 0.1234, 0.0000034573].map((value) => [String(value), label!(value)]))).toEqual({'1234.5': '1.2k', '1.234': '1.23', '0.1234': '0.1234', '0.0000034573': '0'});
+        expect(Object.fromEntries([1234.5, 1.234, 0.1234, 0.0000034573].map((value) => [String(value), label!(value)]))).toEqual({'1234.5': '1.2345K', '1.234': '1.23', '0.1234': '0.1234', '0.0000034573': '0'});
     });
 });
 

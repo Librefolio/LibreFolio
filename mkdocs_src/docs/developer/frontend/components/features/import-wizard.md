@@ -4,13 +4,14 @@ The **Import Wizard** (`ImportWizardModal.svelte`) drives the broker import: the
 files, the backend BRIM plugin parses each into draft transactions, and the wizard lets the user review, deduplicate
 and stage them before they land in the `TransactionBulkModal` editor.
 
-The modal owns the whole state machine: the step, the files, the parse results, the resolutions, every handler. Each
-step's markup is a component that reads that state as props, writes back only what it binds, and calls the modal's
-handlers:
+The modal owns the merged rows and the merge, and wires the rest: the step machine, the review and the hand-over to
+the editor each live in a module beside it ([Where the wizard's state lives](import-wizard/modules.md)). Each step's
+markup is a component that reads that state as props, writes back only what it binds, and calls the handlers it is given:
 
 - `UploadStep`, `SelectFilesStep`, `AnalyzeStep`, `DuplicatesStep`, `ReviewStep`, and the `WizardFooter` (each step's
   Back, Continue and Import buttons);
-- `AssetGroupStep` (step `assets`), `FixFlaggedStep` (step `fix`) and `GapFixStep` (step `gapFix`)
+- `WizardStepper` (the bar of the steps), `AssetGroupStep` (step `assets`), `FixFlaggedStep` (step `fix`) and
+  `GapFixStep` (step `gapFix`)
   ([Step components](import-wizard/step-components.md), [Step `gapFix`](import-wizard/gap-fix.md)).
 
 They all live in `frontend/src/lib/features/transactions/import/`, with the types they share in `wizardTypes.ts`
@@ -20,8 +21,8 @@ They all live in `frontend/src/lib/features/transactions/import/`, with the type
 
 ## 🪜 Wizard flow {: #wizard-flow }
 
-The stepper is a **conditional state machine**, not an index. `StepId` is a union of eight ids and `STEP_DEFS` holds
-their canonical order. Four of them are skipped when they have nothing to do, so `currentStepId` is never a number and
+The stepper is a **conditional state machine**, not an index. `StepId` is a union of eight ids and `STEP_DEFS`
+(`wizardSteps.svelte.ts`) holds their canonical order. Four of them are skipped when they have nothing to do, so `currentStepId` is never a number and
 there is nothing to renumber when a step is added.
 
 ```mermaid
@@ -46,15 +47,17 @@ The rounded steps appear only when they have something to do.
 
 ### 🎚️ What makes a step appear
 
-`stepIsActive(id)` is the single source of truth. `enterNextActiveStep()` walks forward and lands on the first step
-that returns `true`, so auto-skip is a property of the predicate, not a special case in the navigation:
+`stepIsActive(id)` in the step machine is the single source of truth. `enterNextActiveStep()` walks forward and lands on
+the first step that returns `true`, so auto-skip is a property of the predicate, not a special case in the navigation.
+The modal gives the machine what each conditional step has to show:
 
 ```ts
-if (id === 'assets')     return assetGroups.some((g) => g.members.length > 1 || g.state === 'proposed');
-if (id === 'fix')        return fixStepRows.length > 0;
-if (id === 'duplicates') return duplicateGroups.length > 0;
-if (id === 'gapFix')     return gapFixView !== null;
-return true;
+hasContent: {
+    assets: () => grouping.groups.some((g) => g.members.length > 1 || g.state === 'proposed'),
+    fix: () => fixStepRows.length > 0,
+    duplicates: () => duplicateGroups.length > 0,
+    gapFix: () => gapFixView !== null,
+},
 ```
 
 `gapFix` is the exception to the walk: `enterNextActiveStep()` never reaches it, because `review` is always active and
@@ -73,7 +76,7 @@ under them.
 
 ### ⚠️ Why `assets` precedes `fix`
 
-This ordering is load-bearing, and the code says so in `STEP_DEFS`. `fixAnalysisAssets`, the list behind the asset
+This ordering is load-bearing, and the code says so at the top of `wizardSteps.svelte.ts`. `analysisAssets`, the list behind the asset
 picker of the correction step, is **derived from `assetResolutions`**. Because `fakeRemap` is per-file, the same bond
 read from two files would produce two resolutions: that picker would show **two indistinguishable entries for one
 security**, and half the corrected rows would attach to half the instrument, invisibly.
@@ -83,7 +86,7 @@ Unifying first makes that choice unambiguous and asks it once. Inverting the ord
 
 !!! note "The grouping is folded into the merge, not bolted next to it"
 
-    `applyAssetGrouping()` runs inside `mergeAllTransactions()`, after the per-file loop and **before**
+    `applyAssetGrouping()` (`assetGroupingState.svelte.ts`) runs inside `mergeAllTransactions()`, after the per-file loop and **before**
     `rebuildDuplicateGroups()`. It rewrites `tx.asset_id` onto the group representative and drops the absorbed
     entries from `assetMap`. Three consequences follow: the correction picker shows one entry per security,
     cross-file duplicates match (the dedup signature includes asset identity), and the final import needs no
@@ -95,6 +98,11 @@ Unifying first makes that choice unambiguous and asks it once. Inverting the ord
 
 - 🧭 **[Broker mismatch](import-wizard/broker-mismatch.md)** — the prompt of step `upload` for a file in the wrong
   broker.
+- 🧱 **[Where the wizard's state lives](import-wizard/modules.md)** — the flows, the pure modules and the column
+  factories next to the modal.
+- 🗣️ **[Notices and evidence tables](import-wizard/notices.md)** — how the plugins' notices and tables are worded by code.
+- 📋 **[Rows the review does not offer](import-wizard/review-rows.md)** — before opening, before history, represented
+  without an account export, neutral legs.
 - 🧩 **[Step components](import-wizard/step-components.md)** — `AssetGroupStep`, `FixFlaggedStep`, `ImportAssetPicker`
   and the review's linked charges.
 - 🧺 **[Report sets](import-wizard/report-sets.md)** — several exports of one bank imported as one: the pure modules,

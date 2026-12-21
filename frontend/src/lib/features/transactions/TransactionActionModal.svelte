@@ -13,6 +13,7 @@
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import {getBrokerInfo, getAccessibleBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {getStringBadgeStyle} from '$lib/utils/colors';
     import {formatTxQuantity, formatTxCash} from './txDisplayHelpers';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
@@ -63,7 +64,7 @@
     const fC = formatTxCash;
 
     function typeLabel(typeCode: string): string {
-        return $t(`transactions.types.${typeCode}`) || typeCode;
+        return transactionTypeName($t, typeCode);
     }
 
     // Split: compute post-split types

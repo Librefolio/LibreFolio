@@ -11,6 +11,7 @@ from backend.app.schemas.ai_export_runtime import (
     AI_EXPORT_CATALOG_VERSION,
     AI_EXPORT_SCHEMA_VERSION,
     AI_EXPORT_SELECTION_VERSION,
+    AiExportAnalysisCatalogEntry,
     AiExportAssetDirectoryEntry,
     AiExportBrokerDirectoryEntry,
     AiExportCatalogResponse,
@@ -34,7 +35,6 @@ from backend.app.schemas.ai_export_runtime import (
     AiExportSnapshotRequest,
     AiExportSnapshotResponse,
     AiExportSnapshotSourceFailureProblem,
-    AiExportSnapshotStats,
     AiExportTechnicalSamplingManifest,
 )
 from backend.app.schemas.signals.vocabulary import SignalTemporalClass
@@ -43,10 +43,19 @@ START = date(2026, 1, 1)
 END = date(2026, 3, 31)
 
 
+#: EX-P1: one public dataset per domain (the internal ``<domain>.overview`` datasets are gone).
+_PUBLIC_DATASET_BY_DOMAIN = {
+    "portfolio": "portfolio.overview_and_history",
+    "broker": "broker.overview_and_history",
+    "asset": "asset.position_and_history",
+    "fx": "fx.market_and_exposure",
+}
+
+
 def _dataset_selection(domain: str = "portfolio") -> dict[str, object]:
     return {
         "kind": "dataset",
-        "id": f"{domain}.overview",
+        "id": _PUBLIC_DATASET_BY_DOMAIN[domain],
         "version": AI_EXPORT_SELECTION_VERSION,
     }
 
@@ -139,27 +148,61 @@ def test_request_and_problem_unions_publish_discriminators():
     assert problem_schema["discriminator"]["propertyName"] == "code"
 
 
+#: CF-8: response fields nobody reads; they are not part of the public contract.
+_REMOVED_CATALOG_ENTRY_KEYS = {"applicability_code"}
+_REMOVED_SNAPSHOT_META_KEYS = {"earliest_calculation_date", "warmup_policy"}
+
+
 def test_catalog_separates_datasets_and_analyses_without_prompt_text():
     dataset = AiExportDatasetCatalogEntry(
         kind="dataset",
-        id="portfolio.overview",
+        id="portfolio.overview_and_history",
         version=AI_EXPORT_SELECTION_VERSION,
         domain=AiExportDomain.PORTFOLIO,
-        display_i18n_key="aiExport.dataset.portfolio.overview.display",
-        description_i18n_key="aiExport.dataset.portfolio.overview.description",
+        display_i18n_key="aiExport.dataset.portfolio.overview_and_history.display",
+        description_i18n_key="aiExport.dataset.portfolio.overview_and_history.description",
         icon="layout-dashboard",
-        applicability_code="always_applicable",
         applicable_pages=("dashboard",),
         supported_detail_levels=tuple(AiExportDetailLevel),
         period_semantics=AiExportPeriodSemantics.AS_OF,
         required_component_ids=("portfolio.summary",),
         optional_component_ids=(),
+        reads_brokers=True,
+    )
+    analysis = AiExportAnalysisCatalogEntry(
+        kind="analysis",
+        id="portfolio.trend_analysis",
+        version=AI_EXPORT_SELECTION_VERSION,
+        domain=AiExportDomain.PORTFOLIO,
+        display_i18n_key="aiExport.analysis.portfolio.trend_analysis.display",
+        description_i18n_key="aiExport.analysis.portfolio.trend_analysis.description",
+        icon="activity",
+        applicable_pages=("dashboard",),
+        supported_detail_levels=tuple(AiExportDetailLevel),
+        required_dataset_ids=("portfolio.overview_and_history",),
+        optional_dataset_ids=("portfolio.asset_history",),
+        instruction_template_id="portfolio.trend_analysis.instructions",
+        instruction_template_version=AI_EXPORT_SELECTION_VERSION,
+        response_contract_id="portfolio.trend_analysis.response",
+        response_contract_version=AI_EXPORT_SELECTION_VERSION,
+        reads_brokers=True,
     )
     catalog = AiExportCatalogResponse(
         datasets=(dataset,),
-        analyses=(),
+        analyses=(analysis,),
     )
     serialized = catalog.model_dump_json()
+    dumped = catalog.model_dump(mode="json")
+    [dumped_dataset] = dumped["datasets"]
+    [dumped_analysis] = dumped["analyses"]
+
+    assert dumped_dataset["period_semantics"] == "as_of"
+    assert dumped_dataset["required_component_ids"] == ["portfolio.summary"]
+    assert dumped_dataset["optional_component_ids"] == []
+    assert dumped_analysis["required_dataset_ids"] == ["portfolio.overview_and_history"]
+    assert dumped_analysis["optional_dataset_ids"] == ["portfolio.asset_history"]
+    assert _REMOVED_CATALOG_ENTRY_KEYS.isdisjoint(dumped_dataset)
+    assert _REMOVED_CATALOG_ENTRY_KEYS.isdisjoint(dumped_analysis)
 
     assert catalog.schema_version == AI_EXPORT_SCHEMA_VERSION
     assert catalog.catalog_version == AI_EXPORT_CATALOG_VERSION
@@ -167,10 +210,10 @@ def test_catalog_separates_datasets_and_analyses_without_prompt_text():
     assert "web_research" not in serialized.lower()
 
 
-def test_snapshot_response_accepts_json_sections_and_enforces_stats():
+def test_snapshot_response_accepts_json_sections_and_dumps_only_read_fields():
     selection = AiExportDatasetSelection(
         kind="dataset",
-        id="portfolio.overview",
+        id="portfolio.overview_and_history",
         version=AI_EXPORT_SELECTION_VERSION,
     )
     section = AiExportSectionEnvelope(
@@ -195,25 +238,24 @@ def test_snapshot_response_accepts_json_sections_and_enforces_stats():
         ),
         dataset_manifest=(
             AiExportDatasetManifestEntry(
-                dataset_id="portfolio.overview",
+                dataset_id="portfolio.overview_and_history",
                 dataset_version=AI_EXPORT_SELECTION_VERSION,
                 role=AiExportManifestRole.SELECTED,
             ),
         ),
         sections=(section,),
-        stats=AiExportSnapshotStats(
-            dataset_count=1,
-            section_count=1,
-            serialized_characters=100,
-            serialized_bytes=100,
-            estimated_tokens=25,
-        ),
     )
 
     assert response.sections[0].payload == {"nav": 100.0}
+    dumped = response.model_dump(mode="json")
+    assert dumped["meta"]["snapshot_as_of"] == END.isoformat()
+    assert dumped["sections"][0]["payload"] == {"nav": 100.0}
+    assert "stats" not in dumped
+    assert _REMOVED_SNAPSHOT_META_KEYS.isdisjoint(dumped["meta"])
+
     invalid = response.model_dump(mode="python")
-    invalid["stats"]["section_count"] = 2
-    with pytest.raises(ValidationError, match="section_count"):
+    invalid["sections"] = (invalid["sections"][0], invalid["sections"][0])
+    with pytest.raises(ValidationError, match="section component_ids must be unique"):
         AiExportSnapshotResponse.model_validate(invalid)
 
 
@@ -388,7 +430,7 @@ def test_snapshot_source_failure_problem_carries_optional_reason_code():
         "message": "A required AI Export component is unavailable.",
         "domain": "fx",
         "selection_kind": "dataset",
-        "selection_id": "fx.overview",
+        "selection_id": "fx.market_history",
         "detail_level": "standard",
         "component_id": "fx.technical_coverage",
         "retryable": False,

@@ -3,7 +3,7 @@ title: "Projects 68, 82, 87, 62 and 65 — the asset profile, its enrichers, and
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/68_assetProfile/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/68_assetProfile/
 tags: [assets, profile, enrichers, bulk-edit, esma, borsa-italiana, coingecko, release-1.4, project-68, project-82, project-87, project-65]
 related:
   - entities/asset-profile-enrichers
@@ -21,7 +21,7 @@ related:
 
 ## Summary
 
-Five folders of `Release_2/Phase_2/` in the developer journal, one subject: what an asset **is**, beside what it is
+Five folders of `Release_2/Phase_1.4/` in the developer journal, one subject: what an asset **is**, beside what it is
 worth.
 
 - **68 `68_assetProfile/`** (issues #50, #51, #52) designed the profile in 41 rounds with the developer, approved
@@ -93,13 +93,13 @@ worth.
 
 | Role | Path |
 |------|------|
-| 68 plan, with «Avanzamento» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/68_assetProfile/plan-phase02AssetProfile.prompt.md` |
-| 68 checkpoint of the approved plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/68_assetProfile/PROF-CHECKPOINT-READY.md` |
-| 68 summary for the developer | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/68_assetProfile/riepilogo-PROF.md` |
-| 82 analysis and plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/82_enricherAttach/plan-phase02EnricherAttach.prompt.md` |
-| 87 plan and closing | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |
-| 62 plan and note for 68 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/62_borsaItaliana/plan-phase02BorsaItaliana.prompt.md` |
-| 65 plan, questions, UX plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/65_assetBulkEdit/plan-phase02AssetBulkEdit.prompt.md` |
+| 68 plan, with «Avanzamento» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/68_assetProfile/plan-phase02AssetProfile.prompt.md` |
+| 68 checkpoint of the approved plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/68_assetProfile/PROF-CHECKPOINT-READY.md` |
+| 68 summary for the developer | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/68_assetProfile/riepilogo-PROF.md` |
+| 82 analysis and plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/82_enricherAttach/plan-phase02EnricherAttach.prompt.md` |
+| 87 plan and closing | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/87_assetProfileUx/plan-phase02AssetProfileUx.prompt.md` |
+| 62 plan and note for 68 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/62_borsaItaliana/plan-phase02BorsaItaliana.prompt.md` |
+| 65 plan, questions, UX plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/65_assetBulkEdit/plan-phase02AssetBulkEdit.prompt.md` |
 | Enricher plugins | `backend/app/services/enricher_providers/` |
 | Enricher core | `backend/app/services/enrichers/` |
 | Profile catalogue, store, freshness | `backend/app/services/assets/profile/` |

@@ -29,6 +29,9 @@
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import type {TreeSelectGroup, TreeSelectItem} from './treeSelect';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
 
     type NavigationEntry =
         | {
@@ -199,12 +202,13 @@
 
     function updatePosition() {
         if (!containerRef) return;
+        // The placement engine, with this select's parameters: 16 px kept from the top and bottom edges, 8 px from the
+        // sides; above when below is under 360 px and above is larger.
         const rect = containerRef.getBoundingClientRect();
         const width = Math.min(Math.max(rect.width, minDropdownWidth), window.innerWidth - 16);
-        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-        const spaceBelow = window.innerHeight - rect.bottom - 16;
-        const openAbove = spaceBelow < 360 && rect.top > spaceBelow;
-        dropdownStyle = openAbove ? `position:fixed; bottom:${window.innerHeight - rect.top + 4}px; left:${left}px; width:${width}px; z-index:9999;` : `position:fixed; top:${rect.bottom + 4}px; left:${left}px; width:${width}px; z-index:9999;`;
+        const placed = anchoredPlacement(rect, {width, height: 0}, {width: window.innerWidth, height: window.innerHeight}, {side: 'bottom', flip: 'room', enoughRoom: 360, gap: 4, margin: 16, crossMargin: 8});
+        const vertical = placed.side === 'top' ? `bottom:${placed.bottom}px` : `top:${placed.top}px`;
+        dropdownStyle = `position:fixed; ${vertical}; left:${placed.left}px; width:${width}px; z-index:9999;`;
     }
 
     /** The collapsible group that should open by itself, or null. */
@@ -313,16 +317,13 @@
     $effect(() => {
         if (!isOpen) return;
         const handleOutside = (event: MouseEvent) => {
-            if (!containerRef?.contains(event.target as Node)) close();
+            if (isOutsideClick(event.target, (el) => !!containerRef?.contains(el))) close();
         };
-        const reposition = () => updatePosition();
         document.addEventListener('mousedown', handleOutside, true);
-        window.addEventListener('resize', reposition);
-        window.addEventListener('scroll', reposition, true);
+        const stopFollowing = followViewport(updatePosition);
         return () => {
             document.removeEventListener('mousedown', handleOutside, true);
-            window.removeEventListener('resize', reposition);
-            window.removeEventListener('scroll', reposition, true);
+            stopFollowing();
         };
     });
 </script>

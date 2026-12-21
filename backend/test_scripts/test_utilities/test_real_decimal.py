@@ -1,5 +1,12 @@
 """C-97a (workstream W, GitHub #43): crypto quantities and prices keep their decimals -- the column type and the digit limits.
 
+DF-8 (the developer's decision, 15/12/2026) supersedes the scales of the contract below: the declared scale of a
+``RealDecimal`` column limits nothing. A value reads back with every decimal place it was written with (no rounding to
+the scale on read), ``decimal_limit_issue`` refuses only past 15 significant digits or the integer digits (no
+``decimalPlacesExceeded``), a provider's value is cut at its 15th significant digit (``ROUND_DOWN``), a computed one
+rounded there (``ROUND_HALF_EVEN``), an FX rate too (no 10 decimal places). The tests below say so where they changed;
+where the contract still says «10 decimals», «12» or «6», read it as history.
+
 Measured before the lot (SQLite 3.54, SQLAlchemy 2.0.52): ``Transaction.quantity`` and the five
 ``PriceHistory`` price columns are ``Numeric(18, 6)``. The value is written as a float (a REAL that
 keeps all its digits in the file) and ``Numeric`` rounds it to 6 decimals ON READ (``'%.6f'``): a BTC
@@ -15,7 +22,7 @@ The contract (developer's decisions of 16/10):
   to the column scale when it has more decimals, padded to 6 decimals when it has fewer (today's form:
   10 reads back 10.000000).
 * ``Transaction.quantity`` is ``RealDecimal(22, 10)``; ``Transaction.cost_basis_override`` (a PER-UNIT price,
-  decision D5) and ``PriceHistory`` open, high, low, close and adjusted_close are ``RealDecimal(24, 12)``.
+  decision D5) and ``PriceHistory`` open, high, low and close are ``RealDecimal(24, 12)``.
   Unchanged by C-97a: ``amount``, ``AssetEvent.value`` (``Numeric(18, 6)``, until W-B60 below), ``volume``
   (``Numeric(24, 0)``), ``FxRate.rate`` (``Numeric(24, 10)``; both until W-B63 below).
 * ``db/precision.py``: ``get_model_column_precision`` reads a ``RealDecimal`` column;
@@ -131,7 +138,6 @@ _REAL_DECIMAL_COLUMNS = [
     pytest.param(PriceHistory, "high", (24, 12), id="PriceHistory.high"),
     pytest.param(PriceHistory, "low", (24, 12), id="PriceHistory.low"),
     pytest.param(PriceHistory, "close", (24, 12), id="PriceHistory.close"),
-    pytest.param(PriceHistory, "adjusted_close", (24, 12), id="PriceHistory.adjusted_close"),
 ]
 
 # The columns W-B63 moves to RealDecimal, with the declaration they keep: a volume (whole units), an exchange rate.
@@ -202,13 +208,17 @@ def _write_and_read(engine: Engine, column_type: TypeEngine, value: object, *, r
         pytest.param(Transaction, "cost_basis_override", "0.0000034573", "a PEPE cost basis of 0.0000034573 EUR per unit", id="cost-basis-pepe"),
         pytest.param(PriceHistory, "close", "0.000003457312", "a close of 0.000003457312 EUR (12 decimals, the new maximum)", id="close-12-decimals"),
         pytest.param(PriceHistory, "close", "123.456789012345", "a close of 123.456789012345 EUR (15 significant digits, the maximum)", id="close-15-significant-digits"),
+        pytest.param(Transaction, "amount", "0.02600996", "a fee of 0.02600996 EUR (8 decimals, DF-8)", id="amount-8-decimals"),
+        pytest.param(Transaction, "quantity", "0.000000000000000001", "a quantity of 1 wei, 0.000000000000000001 (18 decimals, DF-8)", id="quantity-18-decimals"),
+        pytest.param(PriceHistory, "close", "0.000000000000012345", "a close of 0.000000000000012345 EUR (18 decimals, DF-8)", id="close-18-decimals"),
+        pytest.param(AssetEvent, "value", "0.00012345678901234", "an event value of 0.00012345678901234 (17 decimals, DF-8)", id="event-17-decimals"),
     ],
 )
 def test_a_value_within_the_column_limits_reads_back_exactly(memory_engine, model, column, typed, story):
     """Red. Before: ``Numeric(18, 6)`` rounds on read: 0.12345678 reads 0.123457, 0.0000034573 reads 0.000003.
 
-    Contract: whatever fits the column (10 decimals for a quantity, 12 for a price, 15 significant
-    digits) reads back exactly.
+    Contract: whatever fits the column (15 significant digits; since DF-8 any number of decimal places) reads back
+    exactly.
     """
     read, _storage = _write_and_read(memory_engine, _column_type(model, column), Decimal(typed))
 
@@ -233,22 +243,25 @@ def test_a_stored_double_with_17_significant_digits_reads_back_with_15(memory_en
 @pytest.mark.parametrize(
     ("model", "column", "expected"),
     [
-        pytest.param(Transaction, "quantity", "0.1234567890", id="Transaction.quantity-scale-10"),
-        pytest.param(Transaction, "cost_basis_override", "0.123456789012", id="Transaction.cost_basis_override-scale-12"),
-        pytest.param(PriceHistory, "close", "0.123456789012", id="PriceHistory.close-scale-12"),
+        pytest.param(Transaction, "quantity", "0.123456789012346", id="Transaction.quantity"),
+        pytest.param(Transaction, "cost_basis_override", "0.123456789012346", id="Transaction.cost_basis_override"),
+        pytest.param(PriceHistory, "close", "0.123456789012346", id="PriceHistory.close"),
+        pytest.param(Transaction, "amount", "0.123456789012346", id="Transaction.amount"),
+        pytest.param(AssetEvent, "value", "0.123456789012346", id="AssetEvent.value"),
     ],
 )
-def test_a_stored_double_with_more_decimals_than_the_scale_reads_back_rounded_to_the_scale(memory_engine, model, column, expected):
-    """Red. A REAL with more decimals than the column keeps (repr 0.12345678901234566) is rounded to the column scale.
+def test_a_stored_double_with_more_decimals_than_the_scale_reads_back_with_its_15_significant_digits(memory_engine, model, column, expected):
+    """DF-8: a REAL with more decimals than the column declares (repr 0.12345678901234566) reads back with its 15
+    significant digits, every decimal place among them: the scale is no limit.
 
-    Before: rounded to 6 decimals, 0.123457. Contract: 0.1234567890 for a quantity (scale 10),
-    0.123456789012 for a price (scale 12). The digit after the scale is 1, 2 or 3: any rounding agrees.
+    Before DF-8: rounded to the column scale, 0.1234567890 for a quantity (scale 10), 0.123456789012 for a price
+    (scale 12), 0.123457 for an amount (scale 6).
     """
     stored = float("0.12345678901234567")
 
     read, _storage = _write_and_read(memory_engine, _column_type(model, column), stored, raw=True)
 
-    assert read == Decimal(expected), f"the REAL {stored!r} in {model.__name__}.{column} reads back as {read}: expected {expected}, rounded to the column scale"
+    assert read == Decimal(expected), f"the REAL {stored!r} in {model.__name__}.{column} reads back as {read}: expected {expected}, its 15 significant digits"
 
 
 @pytest.mark.parametrize(
@@ -338,16 +351,17 @@ def test_get_model_column_precision_reads_the_new_declaration(model, column, dec
 
 
 # --------------------------------------------------------------------------- #
-# Truncation on write: to the scale, then to 15 significant digits on a RealDecimal column, ROUND_DOWN
+# Truncation on write: to 15 significant digits on a RealDecimal column, ROUND_DOWN, every decimal place within them (DF-8)
 # --------------------------------------------------------------------------- #
 
 
-@pytest.mark.parametrize("column", ["open", "high", "low", "close", "adjusted_close"])
-def test_truncate_price_history_keeps_12_decimals(column):
-    """Red. Before: truncated to 6 decimals, 0.000003. Contract: 12 decimals, ROUND_DOWN: 0.000003457312."""
-    found = precision.truncate_priceHistory(Decimal("0.00000345731234567"), column)
+@pytest.mark.parametrize("column", ["open", "high", "low", "close"])
+def test_truncate_price_history_keeps_every_decimal_within_15_significant_digits(column):
+    """DF-8. Before: 12 decimals, ROUND_DOWN: 0.000003457312. Contract: 15 significant digits, ROUND_DOWN, every decimal
+    place within them: 0.0000034573123456789123 (17 significant digits) keeps 0.00000345731234567891."""
+    found = precision.truncate_priceHistory(Decimal("0.0000034573123456789123"), column)
 
-    assert found == Decimal("0.000003457312"), f"a provider's PEPE {column} of 0.00000345731234567 EUR is stored as {found}: expected 0.000003457312 (12 decimals, ROUND_DOWN)"
+    assert found == Decimal("0.00000345731234567891"), f"a provider's PEPE {column} of 0.0000034573123456789123 EUR is stored as {found}: expected 0.00000345731234567891 (15 significant digits, ROUND_DOWN)"
 
 
 @pytest.mark.parametrize(
@@ -355,11 +369,13 @@ def test_truncate_price_history_keeps_12_decimals(column):
     [
         pytest.param("65432.123456789012", "65432.123456789", "15 significant digits, ROUND_DOWN", id="15-significant-digits"),
         pytest.param("99999.9999999999999", "99999.9999999999", "15 significant digits, ROUND_DOWN: never rounded up to 100000", id="significant-digits-round-down"),
-        pytest.param("1.9999999999999", "1.999999999999", "12 decimals, ROUND_DOWN: never rounded up to 2", id="decimals-round-down"),
+        pytest.param("1.9999999999999", "1.9999999999999", "13 decimals kept (DF-8; 1.999999999999 at 12 before)", id="decimals-kept"),
+        pytest.param("1.99999999999999999", "1.99999999999999", "15 significant digits, ROUND_DOWN: never rounded up to 2", id="decimals-round-down-at-15-digits"),
     ],
 )
-def test_truncate_price_history_cuts_to_12_decimals_then_15_significant_digits(delivered, expected, rule):
-    """Red. Before: truncated to 6 decimals (65432.123456, 99999.999999, 1.999999). Contract: 12 decimals, then 15 significant digits, both ROUND_DOWN."""
+def test_truncate_price_history_cuts_to_15_significant_digits(delivered, expected, rule):
+    """DF-8. Before: 12 decimals, then 15 significant digits. Contract: 15 significant digits, ROUND_DOWN, every decimal
+    place within them."""
     found = precision.truncate_priceHistory(Decimal(delivered))
 
     assert found == Decimal(expected), f"a provider close of {delivered} is stored as {found}: expected {expected} ({rule})"
@@ -368,12 +384,12 @@ def test_truncate_price_history_cuts_to_12_decimals_then_15_significant_digits(d
 @pytest.mark.parametrize(
     ("typed", "expected", "rule"),
     [
-        pytest.param("0.123456789012", "0.1234567890", "10 decimals, ROUND_DOWN", id="10-decimals"),
+        pytest.param("0.123456789012", "0.123456789012", "12 decimals kept (DF-8; 0.1234567890 at 10 before)", id="every-decimal-kept"),
         pytest.param("1234567890.12345678", "1234567890.12345", "15 significant digits, ROUND_DOWN", id="15-significant-digits"),
     ],
 )
-def test_truncate_to_db_precision_cuts_a_quantity_to_10_decimals_then_15_significant_digits(typed, expected, rule):
-    """Red. Before: truncated to 6 decimals (0.123456, 1234567890.123456). Contract: 10 decimals, then 15 significant digits."""
+def test_truncate_to_db_precision_cuts_a_quantity_to_15_significant_digits(typed, expected, rule):
+    """DF-8. Before: 10 decimals, then 15 significant digits. Contract: 15 significant digits, every decimal place within them."""
     found = precision.truncate_to_db_precision(Decimal(typed), Transaction, "quantity")
 
     assert found == Decimal(expected), f"a quantity of {typed} truncates to {found}: expected {expected} ({rule})"
@@ -382,12 +398,12 @@ def test_truncate_to_db_precision_cuts_a_quantity_to_10_decimals_then_15_signifi
 @pytest.mark.parametrize(
     ("typed", "expected", "rule"),
     [
-        pytest.param("0.00000345731234567", "0.000003457312", "12 decimals, ROUND_DOWN", id="12-decimals"),
+        pytest.param("0.00000345731234567", "0.00000345731234567", "17 decimals kept (DF-8; 0.000003457312 at 12 before)", id="every-decimal-kept"),
         pytest.param("65432.123456789012", "65432.123456789", "15 significant digits, ROUND_DOWN", id="15-significant-digits"),
     ],
 )
-def test_truncate_to_db_precision_cuts_a_cost_basis_to_12_decimals_then_15_significant_digits(typed, expected, rule):
-    """Red. Before: truncated to 6 decimals (0.000003, 65432.123456). Contract (D5): a per-unit cost basis is cut like a price."""
+def test_truncate_to_db_precision_cuts_a_cost_basis_to_15_significant_digits(typed, expected, rule):
+    """DF-8. Before: 12 decimals, then 15 significant digits. Contract (D5): a per-unit cost basis is cut like a price."""
     found = precision.truncate_to_db_precision(Decimal(typed), Transaction, "cost_basis_override")
 
     assert found == Decimal(expected), f"a per-unit cost basis of {typed} EUR truncates to {found}: expected {expected} ({rule})"
@@ -411,8 +427,8 @@ def test_truncate_to_db_precision_cuts_an_amount_to_6_decimals_then_15_significa
     significant digits, 999999999999999.999999 21: more than the column gives back, so what is compared before a write is
     not what is read after it.
 
-    Contract (W-B60): like every ``RealDecimal`` column, 6 decimals, then 15 significant digits, both ``ROUND_DOWN``:
-    1234567890123.45, and 999999999999999, never rounded up to 1E+15. This test replaces the C-97a guard
+    Contract (W-B60, DF-8): like every ``RealDecimal`` column, 15 significant digits, ``ROUND_DOWN``, every decimal place
+    within them: 1234567890123.45, and 999999999999999, never rounded up to 1E+15. This test replaces the C-97a guard
     ``test_guard_an_amount_gets_no_significant_digit_cut``, which pinned the cut stopping at the scale. The event value
     is derived from "both columns become ``RealDecimal(18, 6)``".
     """
@@ -424,15 +440,19 @@ def test_truncate_to_db_precision_cuts_an_amount_to_6_decimals_then_15_significa
 @pytest.mark.parametrize(
     ("rate", "expected"),
     [
-        pytest.param("1.123456789012345", "1.1234567890", id="10-decimals"),
-        pytest.param("12345678.123456789012", "12345678.1234567890", id="18-significant-digits-kept"),
+        pytest.param("1.123456789012345", "1.12345678901234", id="16-significant-digits"),
+        pytest.param("12345678.123456789012", "12345678.1234567", id="20-significant-digits"),
+        pytest.param("0.000000000012345", "0.000000000012345", id="15-decimals-kept"),
+        pytest.param("1.0850123456", "1.0850123456", id="10-decimals-unchanged"),
     ],
 )
-def test_guard_truncate_fx_rate_is_unchanged(rate, expected):
-    """GUARD (green before and after): FX rates keep 10 decimals and get no significant-digit cut."""
+def test_truncate_fx_rate_cuts_to_15_significant_digits(rate, expected):
+    """DF-8. Before: 10 decimals and no significant-digit cut (1.1234567890, 12345678.1234567890; a rate of
+    0.000000000012345 became 0). Contract: 15 significant digits, ``ROUND_DOWN``, every decimal place within them, as
+    the column reads it back."""
     found = precision.truncate_fx_rate(Decimal(rate))
 
-    assert found == Decimal(expected), f"an FX rate of {rate} truncates to {found}: expected {expected}, as today"
+    assert found == Decimal(expected), f"an FX rate of {rate} truncates to {found}: expected {expected}"
 
 
 # --------------------------------------------------------------------------- #
@@ -451,30 +471,35 @@ def _decimal_limit_issue():
 @pytest.mark.parametrize(
     ("typed", "model", "column", "expected"),
     [
-        pytest.param("0.12345678901", Transaction, "quantity", ("decimalPlacesExceeded", 10), id="quantity-11-decimals"),
+        pytest.param("0.12345678901", Transaction, "quantity", None, id="quantity-11-decimals"),
+        pytest.param("0.000000000000000001", Transaction, "quantity", None, id="quantity-18-decimals"),
         pytest.param("0.1234567890", Transaction, "quantity", None, id="quantity-10-decimals"),
         pytest.param("1.50000000000000", Transaction, "quantity", None, id="quantity-trailing-zeros-not-counted"),
         pytest.param("1234567890123.456", Transaction, "quantity", ("significantDigitsExceeded", 15), id="quantity-16-significant-digits"),
         pytest.param("12345.6789012345", Transaction, "quantity", None, id="quantity-15-significant-digits-10-decimals"),
-        pytest.param("1234567890.12345678901", Transaction, "quantity", ("decimalPlacesExceeded", 10), id="quantity-both-exceeded-decimals-first"),
-        pytest.param("-0.12345678901", Transaction, "quantity", ("decimalPlacesExceeded", 10), id="quantity-sell-11-decimals"),
+        pytest.param("1234567890.12345678901", Transaction, "quantity", ("significantDigitsExceeded", 15), id="quantity-21-significant-digits"),
+        pytest.param("-0.1234567890123456", Transaction, "quantity", ("significantDigitsExceeded", 15), id="quantity-sell-16-significant-digits"),
         pytest.param("0", Transaction, "quantity", None, id="quantity-zero"),
-        pytest.param("1.1234567", Transaction, "amount", ("decimalPlacesExceeded", 6), id="amount-7-decimals"),
+        pytest.param("1.1234567", Transaction, "amount", None, id="amount-7-decimals"),
+        pytest.param("-0.02600996", Transaction, "amount", None, id="amount-a-fee-of-8-decimals"),
         pytest.param("0.0000034573", PriceHistory, "close", None, id="close-pepe"),
         pytest.param("0.0000034573", Transaction, "cost_basis_override", None, id="cost-basis-pepe"),
-        pytest.param("0.0000000000001", Transaction, "cost_basis_override", ("decimalPlacesExceeded", 12), id="cost-basis-13-decimals"),
-        pytest.param("0.0000000000001", PriceHistory, "close", ("decimalPlacesExceeded", 12), id="close-13-decimals"),
+        pytest.param("0.0000000000001", Transaction, "cost_basis_override", None, id="cost-basis-13-decimals"),
+        pytest.param("0.0000000000001", PriceHistory, "close", None, id="close-13-decimals"),
+        pytest.param("1E-100", PriceHistory, "close", None, id="close-1E-100-the-api-bound"),
+        pytest.param("1E-101", PriceHistory, "close", ("integerDigitsExceeded", 12), id="close-closer-to-zero-than-the-api-carries"),
         pytest.param("123.456789012345", PriceHistory, "close", None, id="close-15-significant-digits-12-decimals"),
         pytest.param("3333.333333333333", PriceHistory, "close", ("significantDigitsExceeded", 15), id="close-16-significant-digits"),
-        pytest.param("1.1234567", AssetEvent, "value", ("decimalPlacesExceeded", 6), id="event-7-decimals"),
+        pytest.param("1.1234567", AssetEvent, "value", None, id="event-7-decimals"),
         pytest.param("1234567890.123456", AssetEvent, "value", ("significantDigitsExceeded", 15), id="event-16-significant-digits"),
         pytest.param("123456789.123456", AssetEvent, "value", None, id="event-15-significant-digits-6-decimals"),
     ],
 )
 def test_decimal_limit_issue(typed, model, column, expected):
-    """Red (the function does not exist). Contract: ``("decimalPlacesExceeded", <scale>)`` when the decimals, trailing zeros
-    not counted, exceed the column scale; otherwise ``("significantDigitsExceeded", 15)`` beyond 15 significant digits;
-    ``None`` within both.
+    """Contract (DF-8): the decimal places are not limited; ``("significantDigitsExceeded", 15)`` beyond 15 significant
+    digits, trailing zeros not counted; ``("integerDigitsExceeded", max)`` past the integer digits, or closer to zero than
+    the API carries (from 1E-101 down, its exponent bound); ``None`` within them. Before DF-8,
+    ``("decimalPlacesExceeded", <scale>)`` came first.
     """
     found = _decimal_limit_issue()(Decimal(typed), model, column)
 
@@ -499,20 +524,20 @@ def _round_computed_value():
     [
         pytest.param(Decimal(1000) / Decimal(3), Transaction, "cost_basis_override", "333.333333333333", id="cost-basis-1000-over-3"),
         pytest.param(Decimal(100000) / Decimal(3), Transaction, "cost_basis_override", "33333.3333333333", id="cost-basis-100000-over-3-15-significant-digits"),
-        pytest.param(Decimal(2) / Decimal(3), Transaction, "cost_basis_override", "0.666666666667", id="cost-basis-2-over-3-rounded-up"),
-        pytest.param(Decimal(1) / Decimal(3), Transaction, "amount", "0.333333", id="amount-1-over-3-6-decimals"),
-        pytest.param(Decimal(1) / Decimal(3), Transaction, "quantity", "0.3333333333", id="quantity-1-over-3-scale-10"),
-        pytest.param(Decimal("1.0000000000005"), Transaction, "cost_basis_override", "1.000000000000", id="tie-at-the-scale-to-even"),
+        pytest.param(Decimal(2) / Decimal(3), Transaction, "cost_basis_override", "0.666666666666667", id="cost-basis-2-over-3-rounded-up"),
+        pytest.param(Decimal(1) / Decimal(3), Transaction, "amount", "0.333333333333333", id="amount-1-over-3-15-significant-digits"),
+        pytest.param(Decimal(1) / Decimal(3), Transaction, "quantity", "0.333333333333333", id="quantity-1-over-3-15-significant-digits"),
+        pytest.param(Decimal("1.0000000000005"), Transaction, "cost_basis_override", "1.0000000000005", id="13-decimals-kept"),
         pytest.param(Decimal("12345.12345678905"), Transaction, "cost_basis_override", "12345.1234567890", id="tie-at-15-significant-digits-to-even"),
     ],
 )
 def test_round_computed_value(computed, model, column, expected):
-    """Red (the function does not exist). Contract (D6): the column scale, ROUND_HALF_EVEN; then, on a RealDecimal
-    column, 15 significant digits, ROUND_HALF_EVEN; the result always passes ``decimal_limit_issue``.
+    """Contract (D6, DF-8): on a RealDecimal column, 15 significant digits, ROUND_HALF_EVEN, every decimal place within
+    them (before DF-8, the column scale first: 0.333333 for an amount, 0.3333333333 for a quantity); the result always
+    passes ``decimal_limit_issue``.
 
-    The first four are the coordinator's examples (2/3 rounds UP, so ROUND_DOWN is excluded). Derived from the
-    rule: the quantity (scale 10), and the two ties, which only ROUND_HALF_EVEN sends down (ROUND_HALF_UP gives
-    1.000000000001 and 12345.1234567891).
+    The first three are the coordinator's examples (2/3 rounds UP, so ROUND_DOWN is excluded). The tie at the 15th
+    digit only ROUND_HALF_EVEN sends down (ROUND_HALF_UP gives 12345.1234567891).
     """
     found = _round_computed_value()(computed, model, column)
 
@@ -558,8 +583,8 @@ def test_round_computed_value_rounds_an_amount_to_6_decimals_then_15_significant
     """Red today: the column is a plain ``Numeric(18, 6)``, so the rounding stops at the scale: 1234567890.1234567 comes
     back 1234567890.123457, 16 significant digits, which ``decimal_limit_issue`` refuses and a REAL does not give back.
 
-    Contract (W-B60): like every ``RealDecimal`` column, 6 decimals, then 15 significant digits, both ``ROUND_HALF_EVEN``:
-    1234567890.12346 (…123457 rounds up at the 15th digit), which ``decimal_limit_issue`` accepts. The event value is
+    Contract (W-B60, DF-8): like every ``RealDecimal`` column, 15 significant digits, ``ROUND_HALF_EVEN``:
+    1234567890.12346 (…1234567 rounds up at the 15th digit), which ``decimal_limit_issue`` accepts. The event value is
     derived from "both columns become ``RealDecimal(18, 6)``".
     """
     found = _round_computed_value()(Decimal("1234567890.1234567"), model, column)
@@ -767,7 +792,6 @@ def _max_integer_digits():
         pytest.param(PriceHistory, "high", 12, id="PriceHistory.high-12"),
         pytest.param(PriceHistory, "low", 12, id="PriceHistory.low-12"),
         pytest.param(PriceHistory, "close", 12, id="PriceHistory.close-12"),
-        pytest.param(PriceHistory, "adjusted_close", 12, id="PriceHistory.adjusted_close-12"),
         pytest.param(PriceHistory, "volume", 24, id="PriceHistory.volume-24"),
         pytest.param(AssetEvent, "value", 12, id="AssetEvent.value-12"),
         pytest.param(FxRate, "rate", 14, id="derived-FxRate.rate-14"),
@@ -810,7 +834,7 @@ def test_the_integer_digits_code_is_named():
         pytest.param("1E+13", AssetEvent, "value", ("integerDigitsExceeded", 12), id="event-1E+13"),
         pytest.param("1E+25", PriceHistory, "volume", ("integerDigitsExceeded", 24), id="volume-1E+25"),
         pytest.param("1E+1000000", Transaction, "quantity", ("integerDigitsExceeded", 15), id="quantity-1E+1000000-no-overflow"),
-        pytest.param("1E-2000000", PriceHistory, "close", ("decimalPlacesExceeded", 12), id="close-1E-2000000-no-underflow"),
+        pytest.param("1E-2000000", PriceHistory, "close", ("integerDigitsExceeded", 12), id="close-1E-2000000-no-underflow-closer-to-zero-than-a-double"),
         pytest.param("Infinity", Transaction, "quantity", ("integerDigitsExceeded", 15), id="quantity-Infinity"),
         pytest.param("-Infinity", Transaction, "amount", ("integerDigitsExceeded", 15), id="amount--Infinity"),
         pytest.param("NaN", PriceHistory, "close", ("integerDigitsExceeded", 12), id="close-NaN"),
@@ -826,8 +850,9 @@ def test_decimal_limit_issue_refuses_more_integer_digits_than_the_column_keeps(t
     Contract (R13-SEC2, limits of decision N63): computed from the digits, without a context, never raising: decimal
     places, then significant digits, then integer digits — more than ``max_integer_digits`` (15 for a quantity and an
     amount, 12 for a cost basis, a price and an event value, 24 for a volume) answers ``("integerDigitsExceeded",
-    max)``, as does a non-finite value. ``1E-2000000`` has two million decimal places. ``sNaN`` is derived from "never
-    raises for any Decimal".
+    max)``, as does a non-finite value. ``1E-2000000`` is closer to zero than the API carries, so it is refused like a
+    non-finite value (DF-8; before, it had two million decimal places). ``sNaN`` is derived from "never raises for any
+    Decimal".
     """
     found = _never_raising(precision.decimal_limit_issue, typed, model, column)
 
@@ -849,7 +874,7 @@ def test_decimal_limit_issue_refuses_more_integer_digits_than_the_column_keeps(t
         pytest.param("1234567890123.456", Transaction, "quantity", ("significantDigitsExceeded", 15), id="quantity-16-significant-digits-still-significant"),
         pytest.param("1234567890123456.7", Transaction, "quantity", ("significantDigitsExceeded", 15), id="order-quantity-significant-digits-before-integer-digits"),
         pytest.param("1234567890123456.7", Transaction, "amount", ("significantDigitsExceeded", 15), id="order-amount-significant-digits-before-integer-digits"),
-        pytest.param("10000000000000000.12345678901", Transaction, "quantity", ("decimalPlacesExceeded", 10), id="order-decimal-places-before-integer-digits"),
+        pytest.param("10000000000000000.12345678901", Transaction, "quantity", ("significantDigitsExceeded", 15), id="order-significant-digits-before-integer-digits-no-decimal-places-limit"),
         pytest.param("1234567890123.45678", Transaction, "cost_basis_override", ("significantDigitsExceeded", 15), id="order-cost-basis-significant-digits-before-integer-digits"),
     ],
 )
@@ -857,8 +882,8 @@ def test_guard_decimal_limit_issue_keeps_its_results_at_and_around_the_integer_l
     """Guard: green today and after. The integer limit is reached, not passed: 15 digits for a quantity and an amount
     (decision N63: a quantity of 13 digits and an amount of -1E+13 are accepted), 12 for a cost basis and a price;
     trailing zeros are not counted; a zero is a zero whatever its exponent; and the order keeps the results of C-97a: a
-    value past two limits gets the code of the first (decimal places, then significant digits), so a quantity of 16
-    digits still reads ``significantDigitsExceeded``.
+    value past two limits gets the code of the first (significant digits, then integer digits; the decimal places have no
+    limit since DF-8), so a quantity of 16 digits still reads ``significantDigitsExceeded``.
     """
     found = _never_raising(precision.decimal_limit_issue, typed, model, column)
 
@@ -909,6 +934,8 @@ def test_integer_digits_issue_measures_the_magnitude_and_the_finiteness_alone(ty
         pytest.param("NaN", PriceHistory, "high", None, id="derived-high-NaN"),
         pytest.param("1E+1000000", PriceHistory, "low", None, id="derived-low-1E+1000000"),
         pytest.param("999999999999.9999999", PriceHistory, "close", Decimal("999999999999.999"), id="derived-close-12-integer-digits-truncated"),
+        pytest.param("0.0000000000000123456", PriceHistory, "close", Decimal("0.0000000000000123456"), id="close-19-decimals-kept"),
+        pytest.param("1E-101", PriceHistory, "close", None, id="close-closer-to-zero-than-the-api-carries"),
     ],
 )
 def test_storable_value_truncates_a_provider_value_or_answers_none(typed, model, column, expected):
@@ -916,8 +943,9 @@ def test_storable_value_truncates_a_provider_value_or_answers_none(typed, model,
     ``InvalidOperation`` from ``1E+48`` up (12 decimals in 60 digits) and on any non-finite value.
 
     Contract (R13-SEC2): ``storable_value(value, model, column)`` is the value truncated to the column
-    (``truncate_to_db_precision``: 12 decimals then 15 significant digits, ``ROUND_DOWN``), or None when
-    ``integer_digits_issue`` is not None; it never raises. The ``derived-`` cases read the same rule.
+    (``truncate_to_db_precision``: 15 significant digits, ``ROUND_DOWN``, every decimal place within them since DF-8),
+    or None when ``integer_digits_issue`` is not None or the value is closer to zero than the API carries; it never
+    raises. The ``derived-`` cases read the same rule.
     """
     found = _never_raising(_storable_value(), typed, model, column)
 
@@ -953,9 +981,8 @@ def _storable_fx_rate_never_raising(typed: str):
         pytest.param("1E+50", id="1E+50-truncate_fx_rate-raises"),
         pytest.param("1E+400", id="1E+400"),
         pytest.param("1E+1000000", id="derived-1E+1000000"),
-        pytest.param("1E-11", id="1E-11-0-once-truncated"),
-        pytest.param("0.000000000099", id="derived-0.000000000099-0-once-truncated"),
-        pytest.param("1E-2000000", id="derived-1E-2000000-0-once-truncated"),
+        pytest.param("1E-101", id="1E-101-closer-to-zero-than-the-api-carries"),
+        pytest.param("1E-2000000", id="derived-1E-2000000-closer-to-zero-than-the-api-carries"),
         pytest.param("0", id="0"),
         pytest.param("Infinity", id="Infinity"),
         pytest.param("-Infinity", id="-Infinity"),
@@ -968,9 +995,9 @@ def test_xr38_storable_fx_rate_answers_none_for_a_rate_no_column_can_keep(typed)
     ``truncate_fx_rate``, raises ``InvalidOperation`` from ``1E+50`` up and on ±Infinity, and gives 0 for ``1E-11``.
 
     Contract (X-R38): None, never an exception, when the rate is not finite, has more digits before the decimal point
-    than ``max_integer_digits(FxRate, "rate")`` (14: ``100000000000000`` and ``1E+14`` have 15), or is 0 once truncated to
-    the 10 decimal places of ``fx_rates.rate`` (a rate is never 0: its inverse and the conversions divide by it). The
-    ``derived-`` cases read the same rule.
+    than ``max_integer_digits(FxRate, "rate")`` (14: ``100000000000000`` and ``1E+14`` have 15), is 0, or is closer to
+    zero than the API carries (DF-8, below 1E-100: a rate is never 0, its inverse and the conversions divide by it; before DF-8, a rate
+    0 once cut to 10 decimal places, ``1E-11``, was refused too). The ``derived-`` cases read the same rule.
     """
     found = _storable_fx_rate_never_raising(typed)
 
@@ -981,11 +1008,13 @@ def test_xr38_storable_fx_rate_answers_none_for_a_rate_no_column_can_keep(typed)
     ("typed", "expected"),
     [
         pytest.param("1.0850123456", "1.0850123456", id="10-decimals"),
-        pytest.param("1.08501234567890", "1.0850123456", id="cut-at-10-decimals-round-down"),
+        pytest.param("1.085012345678909", "1.08501234567890", id="cut-at-15-significant-digits-round-down"),
         pytest.param("99999999999999", "99999999999999", id="14-integer-digits"),
         pytest.param("1E+13", "10000000000000", id="1E+13-14-integer-digits"),
-        pytest.param("1E-10", "0.0000000001", id="1E-10-the-smallest-rate-kept"),
-        pytest.param("0.00000000019", "0.0000000001", id="cut-to-1E-10"),
+        pytest.param("1E-10", "0.0000000001", id="1E-10"),
+        pytest.param("0.00000000019", "0.00000000019", id="11-decimals-kept"),
+        pytest.param("1E-11", "0.00000000001", id="1E-11-kept-since-DF-8"),
+        pytest.param("1E-100", "1E-100", id="1E-100-the-smallest-rate-kept"),
         pytest.param("1.50000000000000000000", "1.5", id="trailing-zeros"),
         pytest.param("-1.25", "-1.25", id="negative-the-callers-business"),
     ],
@@ -993,8 +1022,8 @@ def test_xr38_storable_fx_rate_answers_none_for_a_rate_no_column_can_keep(typed)
 def test_xr38_storable_fx_rate_keeps_a_rate_as_truncate_fx_rate_gives_it(typed, expected):
     """Red today: ``storable_fx_rate`` is a stub raising ``NotImplementedError``.
 
-    Contract (X-R38): a rate the column can keep comes back as ``truncate_fx_rate`` gives it, 10 decimal places
-    ``ROUND_DOWN``, its form included. 14 digits before the decimal point and ``1E-10`` are the limits, not past them. A
+    Contract (X-R38, DF-8): a rate the column can keep comes back as ``truncate_fx_rate`` gives it, 15 significant digits
+    ``ROUND_DOWN``, its form included. 14 digits before the decimal point are the limit, not past it. A
     negative rate is not refused here: that is the caller's business (``upsert_rates_bulk`` refuses a rate of 0 or less).
     X-R50 adds the double: the case ``14-integer-digits-cut-at-10-decimals`` (``99999999999999.99999999999``), whose
     double is ``1E+14``, moved to ``test_xr50_storable_fx_rate_answers_none_for_a_rate_whose_double_is_1E14``.
@@ -1025,41 +1054,38 @@ def _xr50_double(typed: str) -> float:
         pytest.param("99999999999999.9921875", id="derived-halfway-below-1E+14-rounds-to-1E+14"),
     ],
 )
-def test_xr50_storable_fx_rate_answers_none_for_a_rate_whose_double_is_1E14(typed):
-    """Red today: kept, as ``truncate_fx_rate`` gives it (``99999999999999.9950000000``): 14 digits before the decimal
-    point are the X-R38 limit, not past it. SQLite keeps the rate as a double, ``1E+14``: a manual rate is answered
-    «inserted» and a synced one stored, and every conversion then skips it as unusable (``convert_bulk`` reads only
-    ``1E-10 <= rate < 1E+14``). The case ``…-kept-by-X-R38`` is the X-R38 case ``14-integer-digits-cut-at-10-decimals``,
-    moved here from the test that keeps a rate: X-R50 reverses it.
-
-    Contract (X-R50): None, never an exception, also when the double of the truncated rate is ``1E+14`` or more. The
-    ``derived-`` case reads the same rule at its edge: halfway between the double below ``1E+14``
-    (``99999999999999.984375``) and ``1E+14``, the rate rounds to ``1E+14`` (to even).
+def test_xr50_a_rate_whose_double_was_1E14_is_cut_at_15_digits_and_kept(typed):
+    """DF-8 (15/12/2026) changes X-R50's case: ``truncate_fx_rate`` cuts at the 15th significant digit, so a rate of 14
+    digits before the decimal point keeps one decimal, ``99999999999999.9``, whose double (``99999999999999.906``) is
+    below ``1E+14``: it is kept, and every read uses it. Before DF-8 the cut was at 10 decimal places
+    (``99999999999999.9950000000``), whose double is ``1E+14``: refused (X-R50). The refusal at the double stays in
+    ``storable_fx_rate``, unreachable after the 15-digit cut.
     """
     integer_digits = Decimal(typed).adjusted() + 1
     assert integer_digits == precision.max_integer_digits(FxRate, "rate"), f"barrier: {typed} has {integer_digits} digits before the decimal point, not the 14 X-R38 lets through: the digits would refuse it, not the double"
     double = _xr50_double(typed)
-    assert double >= 1e14, f"barrier: the double of {typed}, cut to 10 decimal places, is {double!r}, below 1E+14"
+    assert double < 1e14, f"DF-8: the double of {typed}, cut at 15 significant digits, is {double!r}, not below 1E+14"
 
     found = _storable_fx_rate_never_raising(typed)
 
-    assert found is None, f"storable_fx_rate({typed}) = {found!r}: expected None, SQLite keeps it as {double!r}, a rate every conversion skips (X-R50)"
+    assert found == Decimal("99999999999999.9"), f"storable_fx_rate({typed}) = {found!r}: expected 99999999999999.9, the rate cut at its 15th digit (DF-8)"
 
 
 @pytest.mark.parametrize(
     ("typed", "expected"),
     [
-        pytest.param("99999999999999.99", "99999999999999.99", id="14-integer-digits-double-99999999999999.98"),
-        pytest.param("99999999999999.9921874999", "99999999999999.9921874999", id="derived-just-below-halfway-double-99999999999999.98"),
+        pytest.param("99999999999999.99", "99999999999999.9", id="14-integer-digits-cut-at-15-digits"),
+        pytest.param("99999999999999.9921874999", "99999999999999.9", id="derived-just-below-halfway-cut-at-15-digits"),
+        pytest.param("12345678901234.5", "12345678901234.5", id="14-integer-digits-15-significant-digits"),
     ],
 )
 def test_xr50_guard_storable_fx_rate_keeps_a_rate_whose_double_stays_below_1E14(typed, expected):
-    """Guard: green today and after. A rate of 14 digits before the decimal point whose double stays below ``1E+14``
-    (``99999999999999.99`` is the double ``99999999999999.98``) comes back as ``truncate_fx_rate`` gives it, its form
-    included: X-R50 refuses from the double ``1E+14``, never a margin below it. The function alone, no round trip. The
-    ``derived-`` case reads the same rule at its edge, just below halfway."""
+    """Guard. A rate of 14 digits before the decimal point whose double stays below ``1E+14`` comes back as
+    ``truncate_fx_rate`` gives it, its form included: X-R50 refuses from the double ``1E+14``, never a margin below it.
+    The function alone, no round trip. DF-8: the cut is at the 15th significant digit, ``99999999999999.9`` (before, at
+    10 decimal places, ``99999999999999.99``)."""
     double = _xr50_double(typed)
-    assert double < 1e14, f"barrier: the double of {typed}, cut to 10 decimal places, is {double!r}, not below 1E+14"
+    assert double < 1e14, f"barrier: the double of {typed}, cut at 15 significant digits, is {double!r}, not below 1E+14"
 
     found = _storable_fx_rate_never_raising(typed)
 
@@ -1091,12 +1117,14 @@ def test_an_amount_and_an_event_value_are_real_decimals(model, column):
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)
 def test_guard_an_amount_and_an_event_value_keep_their_declaration_and_ddl(model, column):
     """GUARD (green before and after): W-B60 changes how the value is read, not the column — still (18, 6), and the same
-    DDL, ``NUMERIC(18, 6) NOT NULL``, so no migration and every file already written stays readable."""
+    DDL as ``001_initial``, ``NUMERIC(18, 6) NOT NULL`` (``amount`` with its ``DEFAULT 0``), so no migration and every
+    file already written stays readable."""
     table_column = model.__table__.c[column]
 
     assert precision.get_model_column_precision(model, column) == (18, 6), f"{model.__name__}.{column} is declared {precision.get_model_column_precision(model, column)}: W-B60 keeps (18, 6)"
     ddl = str(CreateColumn(table_column).compile(dialect=_SQLITE))
-    assert ddl == f"{column} NUMERIC(18, 6) NOT NULL", f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {column} NUMERIC(18, 6) NOT NULL, without a migration"
+    expected = f"{column} NUMERIC(18, 6) DEFAULT 0 NOT NULL" if column == "amount" else f"{column} NUMERIC(18, 6) NOT NULL"
+    assert ddl == expected, f"{model.__name__}.{column} is created as {ddl!r}: W-B60 keeps {expected!r}, as 001_initial, without a migration"
 
 
 @pytest.mark.parametrize(("model", "column"), _AMOUNT_COLUMNS)

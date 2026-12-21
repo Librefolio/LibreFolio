@@ -17,12 +17,11 @@ login
 → filesystem measurements
 ```
 
-Run the standard tuning audit from the repository root:
+Run the standard audit, the public catalog, from the repository root:
 
 ```bash
 LIBREFOLIO_AI_EXPORT_PROBE_PASSWORD='<local probe password>' \
 pipenv run python backend/test_scripts/diagnostics/ai_export_real_prompt_probe.py \
-  --profile tuning-v2 \
   --manifest-shape slim \
   --normalize-copy-credentials
 ```
@@ -34,14 +33,13 @@ For smoke, targeted, comparison, partial-history, and Task Adequacy workflows, s
 [Probe Workflow & Review](../ai_export_probe_workflow.md) and the project `ai-export-probe-tuning` skill. Always inspect
 the current `--help`; do not copy historical flags without verification.
 
-### 🎛️ The `tuning-v2` Profile
+### 🎛️ The Default Profile, `public-catalog-v1`
 
 - **Scope.** One data-rich user, the full Dashboard scope, one deterministic Broker, one deterministic Asset, and one
   deterministic FX pair.
-- **Periods.** Every non-`all_data` dataset is measured at 3M/6M/1Y across all detail levels; temporal analyses use
-  3M/1Y across all detail levels.
-- **Cohorts.** New semantic datasets are tagged as a separate comparison cohort, so stable V1-to-V2 prompt keys remain
-  honest.
+- **Selections.** The public catalog only: its datasets and analyses, so every measured prompt is one the UI can copy.
+  The internal datasets are pieces of an analysis and are never measured on their own.
+- **Periods.** 3M and 1Y across all detail levels.
 
 ### 🗄️ Data and Output
 
@@ -102,7 +100,8 @@ Composition applies the same discipline per request. `Composer` (`composer.py`) 
   (`BulkTooManyDaysError`) is the same 422 with `reason_code` `too_many_price_days`: a shorter period brings it back
   within reach, so the panel says so.
 - **Scope mismatch.** A `BuildContext` whose bucket plan does not match its scope raises `BuildContextScopeError`
-  (`dependencies.py`).
+  (`dependencies.py`). So does a component built without a scope, or with the scope of another domain: every component
+  checks it through `require_scope`.
 
 The guards add no identity of their own: component, dataset, and analysis IDs, their versions, and the canonical
 catalog ordering stay as declared. `./dev.py test services ai-export` runs `test_ai_export_structural_invariants.py`,
@@ -161,12 +160,19 @@ The options panel decides what is requested and when the copy happens (`AiExport
 - **Asset and FX pages.** They send no `broker_ids`, so the backend scopes them to the Brokers the user owns, by the
   same rule, each at the user's share. A user who owns none gets the market-only selections, and a `422`
   `no_owned_brokers` for the others.
+- **Choices off before the click.** Each catalog entry carries `reads_brokers`, the backend's own rule
+  (`selection_reads_brokers`). At each opening the menu reads whether the user owns a Broker, by `getOwnedBrokers`.
+  For a user who owns none, a choice with `reads_brokers` stays in the list, off, with `aiExport.noOwnedBrokers` under
+  it; a starting choice that is off gives way to the first one on (`aiExportAvailability.ts`,
+  `reconcileAiExportOptions`). When every choice reads Brokers, as on the Dashboard, the same sentence stands under the
+  selection and the prepare button is off. While the fact is unknown nothing is off, and the `422` stays the safety
+  net.
 - **Defaults.** Dashboard `portfolio.pac_planning`, Broker `broker.review`, Asset `asset.market_analysis`, FX
   `fx.pair_analysis`; detail `standard` when the selection supports it (`resolveDefaultDetailLevel`); period `3m`.
 - **Response language** follows the interface locale (`aiExportResponseLanguageFromLocale`: English, Italian, French,
   or Spanish); the panel has no language control.
-- **Applicability** is not pre-checked: the panel lists every compatible selection of the domain, and a runtime
-  `422 selection_not_applicable` surfaces as an error toast.
+- **Applicability** is not pre-checked, owned Brokers aside: the panel lists every compatible selection of the domain,
+  and a runtime `422 selection_not_applicable` surfaces as an error toast.
 
 ### 📏 Size Gate
 

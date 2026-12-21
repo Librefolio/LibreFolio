@@ -49,7 +49,8 @@ in ``schemas/email.py``. The contract pinned here:
    - no answer holds the SMTP password, the host, the user, the sender nor the server's own words.
 4. Both routes read the configuration — and the file of ``LIBREFOLIO_SMTP_PASSWORD_FILE`` — off the event loop: the
    status is a plain ``def`` (FastAPI's thread pool), ``send_email`` reads it through ``asyncio.to_thread``.
-5. ``GET /system/instance`` carries ``email: {available, links}``, public — no session —: ``available`` true exactly
+5. ``GET /system/instance`` carries ``email: {links}``, public — no session — (CF-7b: ``available`` stays on the model,
+   read here through ``email_instance_config()``, off the wire): ``available`` true exactly
    when the configuration can be used (a host set and every variable usable, plain text to a public host included),
    false when email is off, invalid (a bad port, a bad host), its password file cannot be read or the instance is
    blocked (``LIBREFOLIO_BLOCKED`` blocking, or unreadable: nothing can be sent, so nothing is offered); ``links`` true
@@ -57,7 +58,7 @@ in ``schemas/email.py``. The contract pinned here:
    holds the host, the port, the user, the sender, the Reply-To, the password, the path of a password file nor
    ``LIBREFOLIO_PUBLIC_URL`` itself, resolves no name, never contacts the server, and reads the configuration — the
    password file included — off the event loop (``asyncio.to_thread``). An answer built without ``email`` serializes
-   ``{"available": false, "links": false}``, and the OpenAPI does not require it.
+   ``{"links": false}``, and the OpenAPI does not require it.
 6. ``POST /email/links`` ``{purpose, token, to?, language?}``, admin only (401, 403; nothing sent): the link of a token
    an administrator has just created, built from ``LIBREFOLIO_PUBLIC_URL`` alone — ``{base}/invite#token=…`` or
    ``{base}/reset-password#token=…`` —, never from the request: its ``Host``, ``Origin``, ``X-Forwarded-Host`` or
@@ -164,6 +165,7 @@ from backend.app.services.accounts import auth_service, token_service
 from backend.app.services.accounts.settings_service import get_user_settings, initialize_global_settings
 from backend.app.services.accounts.token_service import DEFAULT_TTL, IssuedToken, TokenStatus
 from backend.app.services.email import delivery, flows, smtp
+from backend.app.services.email.links import email_instance_config
 from backend.app.services.email.messages import EmailRecipientError, build_invite, build_password_reset, build_test_message
 from backend.app.services.platform.client_address import _untrusted_forwarding, untrusted_forwarding_seen
 from backend.app.utils.datetime_utils import utcnow
@@ -246,7 +248,8 @@ NOT_IN_A_STATUS = {
 STATUS_KEYS = {"state", "problem", "variable", "checks", "budget", "links"}
 CHECK_KEYS = {"check_id", "severity", "i18n_key", "detail"}
 LINKS_KEYS = {"ready", "base", "problem"}
-INSTANCE_EMAIL_KEYS = {"available", "links"}
+#: What a response's email part carries; the model also holds ``available`` (CF-7b: off the wire).
+INSTANCE_EMAIL_KEYS = {"links"}
 
 PUBLIC_URL_VARIABLE = "LIBREFOLIO_PUBLIC_URL"
 #: The hosting provider's block: a blocked instance sends nothing.
@@ -1304,7 +1307,7 @@ async def test_both_routes_read_the_configuration_off_the_event_loop(private: _P
     ],
 )
 async def test_anyone_reads_whether_email_is_available_and_nothing_else_of_it(private: _Private, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, network: list[str], variables: dict[str, str | None], available: bool) -> None:
-    """EMA-019 — contract 5: without a session, ``GET /system/instance`` answers 200 with ``email`` exactly ``{"available": available, "links": false}``, bools — ``available`` true for a usable configuration, plain text to a public host included, false when email is off (even with every other variable set), invalid or its password file cannot be read; ``links`` false, ``LIBREFOLIO_PUBLIC_URL`` being unset —; its raw JSON holds neither the host, the port, the user, the password, the sender, the Reply-To nor the folder of a password file, and no name was resolved."""
+    """EMA-019 — contract 5: without a session, ``GET /system/instance`` answers 200 with ``email`` exactly ``{"links": false}``, a bool, and ``email_instance_config().available`` — ``available`` true for a usable configuration, plain text to a public host included, false when email is off (even with every other variable set), invalid or its password file cannot be read; ``links`` false, ``LIBREFOLIO_PUBLIC_URL`` being unset —; its raw JSON holds neither the host, the port, the user, the password, the sender, the Reply-To nor the folder of a password file, and no name was resolved."""
     print_section(f"EMA-019: /system/instance, available={available}")
     _configure(monkeypatch, variables, tmp_path)
 
@@ -1313,7 +1316,8 @@ async def test_anyone_reads_whether_email_is_available_and_nothing_else_of_it(pr
 
     assert response.status_code == 200, f"GET /system/instance is public: {response.status_code} {response.text}"
     email = response.json().get("email")
-    assert email == {"available": available, "links": False} and type(email["available"]) is bool, f"email must be exactly {{'available': {available}, 'links': False}}: {response.text}"
+    assert email == {"links": False} and type(email["links"]) is bool, f"email must be exactly {{'links': False}}: {response.text}"
+    assert await asyncio.to_thread(lambda: email_instance_config().available) is available, f"the process's available must be {available}"
     leaked = _leaks(response.text, {**NOT_IN_A_STATUS, "the folder of the password file": str(tmp_path)})
     assert leaked == [], f"the public configuration holds {leaked}: {response.text}"
     assert network == [], f"the public configuration resolved {network}"
@@ -1322,7 +1326,7 @@ async def test_anyone_reads_whether_email_is_available_and_nothing_else_of_it(pr
 
 @pytest.mark.asyncio
 async def test_the_public_configuration_never_contacts_the_smtp_server(private: _Private, monkeypatch: pytest.MonkeyPatch, network: list[str]) -> None:
-    """EMA-020 — contract 5: email ready towards a running fake on the loopback, links ready: ``available`` and ``links`` are ``true`` and the fake accepted no connection — whether email works is read from the configuration, never by trying the server."""
+    """EMA-020 — contract 5: email ready towards a running fake on the loopback, links ready: ``links`` is ``true`` (so email is available) and the fake accepted no connection — whether email works is read from the configuration, never by trying the server."""
     print_section("EMA-020: /system/instance never contacts the server")
 
     with FakeSmtpServer() as fake:
@@ -1330,14 +1334,14 @@ async def test_the_public_configuration_never_contacts_the_smtp_server(private: 
         async with _browser(private) as client:
             response = await client.get(INSTANCE)
 
-    assert response.status_code == 200 and response.json().get("email") == {"available": True, "links": True}, f"{response.status_code} {response.text}"
+    assert response.status_code == 200 and response.json().get("email") == {"links": True}, f"{response.status_code} {response.text}"
     assert (fake.connections, network) == (0, []), f"the public configuration connected ({fake.connections}) or resolved {network}"
     print_success("available, no connection")
 
 
 @pytest.mark.asyncio
 async def test_the_public_configuration_reads_the_password_file_off_the_event_loop(private: _Private, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """EMA-021 — contract 5: the password comes from ``LIBREFOLIO_SMTP_PASSWORD_FILE``; every read of it (``delivery.smtp_password``, wrapped) during ``GET /system/instance`` happens on a thread that is not the loop's and runs no loop; the answer is ``available``.
+    """EMA-021 — contract 5: the password comes from ``LIBREFOLIO_SMTP_PASSWORD_FILE``; every read of it (``delivery.smtp_password``, wrapped) during ``GET /system/instance`` happens on a thread that is not the loop's and runs no loop; email is ``available`` (read off the loop too: CF-7b keeps it off the wire).
 
     Barrier first: the route read the password at least once through ``delivery.smtp_password`` — otherwise «none on
     the loop» would hold for a route that never read it there.
@@ -1359,15 +1363,16 @@ async def test_the_public_configuration_reads_the_password_file_off_the_event_lo
     async with _browser(private) as client:
         response = await client.get(INSTANCE)
 
-    assert response.status_code == 200 and response.json().get("email") == {"available": True, "links": False}, f"{response.status_code} {response.text}"
+    assert response.status_code == 200 and response.json().get("email") == {"links": False}, f"{response.status_code} {response.text}"
     assert reads, "barrier: GET /system/instance never read the password through delivery.smtp_password"
     on_the_loop = [(thread, running) for thread, running in reads if thread == loop_thread or running]
     assert on_the_loop == [], f"{len(on_the_loop)} of {len(reads)} configuration reads ran on the event loop: the password file must be read through asyncio.to_thread"
+    assert await asyncio.to_thread(lambda: email_instance_config().available), "the password read from the file makes email available"
     print_success(f"{len(reads)} read(s), none on the loop")
 
 
 def test_an_answer_built_without_email_says_email_is_off_and_the_openapi_does_not_require_it() -> None:
-    """EMA-022 — contract 5: ``InstanceConfigResponse(profile=..., accounts=...)`` without ``email`` serializes ``email`` as ``{"available": false, "links": false}`` — an answer that forgets it, or a client reading an older server, says nothing can be sent —; and in the OpenAPI of the route the response schema lists ``email`` without requiring it, and ``EmailInstanceConfig`` declares ``available`` and ``links``, neither required."""
+    """EMA-022 — contract 5: ``InstanceConfigResponse(profile=..., accounts=...)`` without ``email`` serializes ``email`` as ``{"links": false}`` — an answer that forgets it, or a client reading an older server, says nothing can be sent —; and in the OpenAPI of the route the response schema lists ``email`` without requiring it, and ``EmailInstanceConfig`` declares ``links`` only (``available`` off the wire, CF-7b), not required."""
     print_section("EMA-022: email defaults to off and is optional in the OpenAPI")
     answer = InstanceConfigResponse(profile="selfhosted", accounts=AccountsInstanceConfig(registration_mode="open", registration_locked=False))
     app = FastAPI()
@@ -1375,13 +1380,14 @@ def test_an_answer_built_without_email_says_email_is_off_and_the_openapi_does_no
 
     document = app.openapi()
 
-    assert answer.model_dump(mode="json")["email"] == {"available": False, "links": False}, answer.model_dump(mode="json")
+    assert answer.model_dump(mode="json")["email"] == {"links": False}, answer.model_dump(mode="json")
+    assert answer.email.available is False, "the default says email is off"
     reference = document["paths"][INSTANCE]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"]
     schema = document["components"]["schemas"][reference.rsplit("/", 1)[-1]]
     assert "email" in schema["properties"], f"the response schema must declare email: {schema}"
     assert "email" not in schema.get("required", []), f"email must stay optional in the OpenAPI: {schema.get('required')}"
     email_schema = document["components"]["schemas"]["EmailInstanceConfig"]
-    assert set(email_schema["properties"]) == INSTANCE_EMAIL_KEYS and not email_schema.get("required"), f"available and links, both optional: {email_schema}"
+    assert set(email_schema["properties"]) == INSTANCE_EMAIL_KEYS and not email_schema.get("required"), f"links only, optional: {email_schema}"
     print_success(f"email {answer.model_dump(mode='json')['email']}; required: {schema.get('required')}")
 
 
@@ -1423,7 +1429,7 @@ async def test_the_status_says_whether_emails_can_carry_links_whatever_the_state
     ],
 )
 async def test_anyone_reads_whether_emails_with_a_link_can_go_out_never_the_public_url(private: _Private, monkeypatch: pytest.MonkeyPatch, network: list[str], email_state: str, public_url: str | None, email: dict[str, bool]) -> None:
-    """EMA-024 — contract 5: without a session, ``email`` is exactly ``{available, links}``, two bools: ``links`` is true exactly when email is available and ``LIBREFOLIO_PUBLIC_URL`` is an http(s) address — links ready with email off or invalid is false —. The raw JSON never holds ``LIBREFOLIO_PUBLIC_URL``, valid or not — the base is for the administrator's status only —, nor anything of the SMTP configuration; no name was resolved."""
+    """EMA-024 — contract 5: without a session, ``email`` is exactly ``{links}``, a bool (``available`` read in the process, CF-7b): ``links`` is true exactly when email is available and ``LIBREFOLIO_PUBLIC_URL`` is an http(s) address — links ready with email off or invalid is false —. The raw JSON never holds ``LIBREFOLIO_PUBLIC_URL``, valid or not — the base is for the administrator's status only —, nor anything of the SMTP configuration; no name was resolved."""
     print_section(f"EMA-024: /system/instance, email {email_state}, {email}")
     _configure(monkeypatch, EMAIL_STATES[email_state])
     _set_public_url(monkeypatch, public_url)
@@ -1433,7 +1439,8 @@ async def test_anyone_reads_whether_emails_with_a_link_can_go_out_never_the_publ
 
     assert response.status_code == 200, f"{response.status_code} {response.text}"
     body = response.json()["email"]
-    assert set(body) == INSTANCE_EMAIL_KEYS and body == email and all(type(value) is bool for value in body.values()), response.text
+    assert set(body) == INSTANCE_EMAIL_KEYS and body == {"links": email["links"]} and type(body["links"]) is bool, response.text
+    assert await asyncio.to_thread(lambda: email_instance_config().available) is email["available"], f"the process's available must be {email['available']}"
     leaked = _leaks(response.text, {**NOT_IN_A_STATUS, "LIBREFOLIO_PUBLIC_URL": "zq-public", "an invalid LIBREFOLIO_PUBLIC_URL": "zq-not-public"})
     assert leaked == [], f"the public configuration holds {leaked}: {response.text}"
     assert network == [], f"the public configuration resolved {network}"
@@ -2040,7 +2047,7 @@ async def test_a_public_url_no_link_can_start_from_is_invalid_on_every_route(pri
     """EMA-042 — contracts 2, 5, 6 and 7: email ready towards a running fake, ``LIBREFOLIO_PUBLIC_URL`` an http(s) address no link can start from.
 
     The status's ``links`` is ``{ready: false, base: null, problem: PUBLIC_URL_INVALID}`` and ``email.links`` the
-    ``warning`` ``invalid``; ``/system/instance`` answers ``{available: true, links: false}``; emailing a live invitation
+    ``warning`` ``invalid``; ``/system/instance`` answers ``{links: false}`` while ``email_instance_config().available`` is true; emailing a live invitation
     is 409 ``EMAIL_LINKS_UNAVAILABLE`` with ``PUBLIC_URL_INVALID`` — never the 500 of a link the message builders
     refuse —, the invitation still live; «forgot password» is 409 ``EMAIL_LINKS_UNAVAILABLE`` without a problem, nothing
     counted. No answer echoes the value; no connection, nothing spent, no reset row.
@@ -2061,7 +2068,8 @@ async def test_a_public_url_no_link_can_start_from_is_invalid_on_every_route(pri
 
     assert status.status_code == 200 and status.json()["links"] == {"ready": False, "base": None, "problem": "PUBLIC_URL_INVALID"}, f"{status.status_code} {status.text}"
     assert _checks(status.json())["email.links"] == LINKS_INVALID, status.json()["checks"]
-    assert instance.status_code == 200 and instance.json()["email"] == {"available": True, "links": False}, f"{instance.status_code} {instance.text}"
+    assert instance.status_code == 200 and instance.json()["email"] == {"links": False}, f"{instance.status_code} {instance.text}"
+    assert await asyncio.to_thread(lambda: email_instance_config().available), "the process's available must stay true: only the links are refused"
     assert sent.status_code == 409, f"{sent.status_code} {sent.text}"
     assert (_detail(sent).get("error_code"), _detail(sent).get("problem")) == ("EMAIL_LINKS_UNAVAILABLE", "PUBLIC_URL_INVALID"), sent.text
     assert forgot.status_code == 409, f"{forgot.status_code} {forgot.text}"
@@ -2131,11 +2139,11 @@ async def test_on_a_blocked_instance_the_routes_send_nothing_and_say_why(private
     [
         pytest.param("1", {"available": False, "links": False}, id="blocked"),
         pytest.param("maybe", {"available": False, "links": False}, id="unreadable"),
-        pytest.param("0", {"available": True, "links": True}, id="not-blocked"),
+        pytest.param("0", {"available": True, "links": True}, id="not-blocked"),  # the wire carries links only (CF-7b); available is read in process
     ],
 )
 async def test_a_blocked_instance_offers_no_email_in_its_public_configuration(private: _Private, monkeypatch: pytest.MonkeyPatch, network: list[str], block: str, email: dict[str, bool]) -> None:
-    """EMA-045 — contract 5: email and links ready (towards a host never contacted), ``LIBREFOLIO_BLOCKED`` blocking or unreadable: ``GET /system/instance`` — which answers on a blocked instance — gives ``email`` ``{available: false, links: false}``: nothing can be sent, so nothing is offered; ``0`` does not block, and both are true. No session, nothing resolved."""
+    """EMA-045 — contract 5: email and links ready (towards a host never contacted), ``LIBREFOLIO_BLOCKED`` blocking or unreadable: ``GET /system/instance`` — which answers on a blocked instance — gives ``email`` ``{links: false}`` and ``email_instance_config().available`` is false: nothing can be sent, so nothing is offered; ``0`` does not block, and both are true. No session, nothing resolved."""
     print_section(f"EMA-045: /system/instance, LIBREFOLIO_BLOCKED={block!r}")
     _configure(monkeypatch, PUBLIC_CONFIGURATION)
     monkeypatch.setenv(PUBLIC_URL_VARIABLE, PUBLIC_URL)
@@ -2145,7 +2153,8 @@ async def test_a_blocked_instance_offers_no_email_in_its_public_configuration(pr
         response = await client.get(INSTANCE)
 
     assert response.status_code == 200, f"{response.status_code} {response.text}"
-    assert response.json()["email"] == email, response.text
+    assert response.json()["email"] == {"links": email["links"]}, response.text
+    assert await asyncio.to_thread(lambda: email_instance_config().available) is email["available"], f"the process's available must be {email['available']}"
     assert network == [], f"the public configuration resolved {network}"
     print_success(f"email {response.json()['email']}")
 

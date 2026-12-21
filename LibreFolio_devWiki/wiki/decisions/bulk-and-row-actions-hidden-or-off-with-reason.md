@@ -97,4 +97,4 @@ after it: on the Transactions page and the broker tab, `appliesTo: (row) => txSt
 | Tests | `frontend/src/lib/components/table/selectionActions.test.ts`, `frontend/src/lib/components/table/DataTable.selectionPanel.test.ts`, `frontend/src/lib/components/table/DataTable.rowMenu.test.ts` |
 | Developer manual | `mkdocs_src/docs/developer/frontend/components/core-ui/data-table/selection.md` |
 
-Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/77_selectionPanel/plan-phase02SelectionPanel.prompt.md`.
+Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/77_selectionPanel/plan-phase02SelectionPanel.prompt.md`.

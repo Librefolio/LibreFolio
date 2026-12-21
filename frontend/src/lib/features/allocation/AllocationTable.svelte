@@ -28,9 +28,9 @@
     import {assetRowActions} from '$lib/features/dashboard/assetActions';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import TweenedCell from '$lib/components/table/TweenedCell.svelte';
+    import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
     import type {CellContent, ColumnDef} from '$lib/components/table/types';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {formatCurrencyAmountNumber} from '$lib/utils/currency/currencyFormat';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {isPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
@@ -157,8 +157,9 @@
         const share = (row: AllocationRow, extra: string, value: string | null, format: (shown: number) => string = sharePercent): CellContent => (value == null ? right(row, extra, '—') : figure(row, extra, parseFloat(value), format));
         return [
             {...base, id: 'label', width: 180, minWidth: 120, header: () => $_(`allocation.dimension.${view.dimension}`), type: 'text', cell: (row) => html(`<span class="${strike(row)}">${labelHtml(row)}</span>`)},
-            // The amount, through the one formatter (masked under privacy), with the currency's markup after it.
-            {...numbers(120), id: 'amount', header: () => $_('allocation.table.amount'), cell: (row) => figure(row, COMPACT_MONEY, row.amount, (shown) => formatCurrencyAmountNumber(shown, {sensitivity: 'personal'}), view.currency)},
+            // The amount, compact, through the one formatter (masked under privacy), the currency's markup after it, its whole
+            // value to copy (DF-8h-5).
+            {...numbers(120), id: 'amount', header: () => $_('allocation.table.amount'), cell: (row) => tweenedAmountCell(row.amount, view.currency, {sensitivity: 'personal'}, rightClass(row, COMPACT_MONEY), view.currency)},
             {
                 ...numbers(140),
                 id: 'shareOfSelection',

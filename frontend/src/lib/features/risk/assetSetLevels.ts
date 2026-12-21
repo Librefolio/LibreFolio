@@ -23,10 +23,12 @@
  * nullable, never the other way round.
  */
 import {schemas} from '$lib/api';
+import type {CapitalMarketLine} from '$lib/components/charts/scatterChartHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
 import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {riskMetadata, riskOutput, singleValue} from '$lib/features/risk/riskTypes';
 import {utcMs} from '$lib/utils/dateOnly';
+import {publishedLine} from '$lib/features/risk/riskFreeRate';
 import {datePeriod, finiteOrNull as num, readMoveFigures, type MoveColumn, type MoveFigures} from '$lib/features/risk/moveFigures';
 
 /**
@@ -68,8 +70,10 @@ export interface AssetSetHurtRow {
      * The `badMonth` figure is the average of the worst 5 % of the windows; this is the one window a reader can look up.
      */
     worstMonth: {loss: number; from: string; to: string} | null;
-    /** Whether the deepest fall has been recovered, and when. */
+    /** Whether the deepest fall has been recovered. */
     recovery: string | null;
+    /** The day a recovered deepest fall got back to its peak (CF-6b), ISO; null while it is open. */
+    recoveryDate: string | null;
     /** How far below its own peak the asset sits today, as a negative fraction. */
     currentFall: number | null;
     /** The rise still needed to return to that peak, as a positive fraction. */
@@ -91,12 +95,22 @@ export interface AssetSetPaidRow {
     /** Correlation with that benchmark, over the same joint calendar. */
     correlation: number | null;
     /**
+     * CF-6b, against the same benchmark: the asset's compounded return over the period minus the benchmark's (not
+     * annualized, read in points); the tracking error and the information ratio, both annualized. Null without a
+     * benchmark, and on the benchmark's own row: measured against itself they say nothing.
+     */
+    activeReturn: number | null;
+    trackingError: number | null;
+    informationRatio: number | null;
+    /**
      * This asset is the benchmark itself (D371: a selected asset may be the reference).
      * Its beta and correlation are then not blanks but inapplicable — measured against
      * itself they would be 1 by construction — and the backend leaves it out of the
      * comparison's items.
      */
     isReference: boolean;
+    /** The line through this asset's dot, from the risk/return answer. It is drawn only when the asset is the benchmark. */
+    line?: CapitalMarketLine;
     /**
      * The table opens with this row and tints it like the benchmark's dot (the developer's
      * review, 06/10/2026: «anche nel lab il benchmark diventa una riga in cima»). Only the
@@ -119,6 +133,8 @@ export interface AssetSetBenchmarkPoint {
     /** Its own Sharpe and Sortino, charged the same rate and target as the assets' (`null` when not measurable). */
     sharpe: number | null;
     sortino: number | null;
+    /** The line through this dot, from the comparison. */
+    line?: CapitalMarketLine;
 }
 
 /**
@@ -228,6 +244,7 @@ export function buildAssetSetHurtRows(assetIds: readonly number[], names: Readon
             // Named only beside a loss: a window with no loss in it is not a «worst month».
             worstMonth: monthLoss !== null && monthLoss < 0 && monthFrom && monthTo ? {loss: Math.abs(monthLoss), ...(datePeriod(monthFrom, monthTo) ?? {from: monthFrom, to: monthTo})} : null,
             recovery: fall?.maximum_drawdown_recovery_status ?? null,
+            recoveryDate: fall?.maximum_drawdown_recovery_status === 'recovered' ? (singleValue(fall.maximum_drawdown_recovery_date) ?? null) : null,
             currentFall: num(fall?.current_drawdown),
             toPeak: num(fall?.remaining_to_peak_ratio),
         };
@@ -253,6 +270,7 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
         const point = points.get(assetId);
         const stats = kpis.get(assetId);
         const against = versus.get(assetId);
+        const line = publishedLine(point?.capital_market_line_slope, riskReturn);
         return {
             assetId,
             name: label(assetId, names),
@@ -265,7 +283,11 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
             sortino: num(stats?.sortino),
             beta: num(against?.beta),
             correlation: num(against?.correlation),
+            activeReturn: num(against?.active_return),
+            trackingError: num(against?.tracking_error),
+            informationRatio: num(against?.information_ratio),
             isReference: assetId === referenceId,
+            ...(line ? {line} : {}),
         };
     });
 }
@@ -280,11 +302,11 @@ export function buildAssetSetPaidRows(assetIds: readonly number[], names: Readon
  * it on by mistake. The only line the lab draws runs through the benchmark, when one
  * is placed (`capitalMarketLineAnchor`; the developer's review, 06/10/2026).
  */
-export function buildAssetSetScatterPoints(rowsIn: readonly AssetSetPaidRow[]): {id: string; name: string; volatility: number; annualReturn: number; role: 'asset'}[] {
-    const points: {id: string; name: string; volatility: number; annualReturn: number; role: 'asset'}[] = [];
+export function buildAssetSetScatterPoints(rowsIn: readonly AssetSetPaidRow[]): (Omit<AssetSetChartPoint, 'role'> & {role: 'asset'})[] {
+    const points: (Omit<AssetSetChartPoint, 'role'> & {role: 'asset'})[] = [];
     for (const row of rowsIn) {
         if (row.volatility === null || row.expectedReturn === null) continue;
-        points.push({id: `asset-${row.assetId}`, name: row.name, volatility: row.volatility, annualReturn: row.expectedReturn, role: 'asset'});
+        points.push({id: `asset-${row.assetId}`, name: row.name, volatility: row.volatility, annualReturn: row.expectedReturn, role: 'asset', ...(row.line ? {line: row.line} : {})});
     }
     return points;
 }
@@ -312,7 +334,8 @@ export function buildAssetSetBenchmarkPoint(comparison: RiskAnalyticResult | nul
     // chart — which is how it once shipped.
     const assetId = output.comparison_asset_id;
     const name = names.get(assetId) ?? resolveName?.(assetId) ?? label(assetId, names);
-    return {assetId, name, volatility, expectedReturn, sharpe: num(output.comparison_sharpe), sortino: num(output.comparison_sortino)};
+    const line = publishedLine(output.capital_market_line_slope, comparison);
+    return {assetId, name, volatility, expectedReturn, sharpe: num(output.comparison_sharpe), sortino: num(output.comparison_sortino), ...(line ? {line} : {})};
 }
 
 /**
@@ -347,6 +370,9 @@ export function withBenchmarkRow(rows: readonly AssetSetPaidRow[], benchmark: As
             sortino: benchmark.sortino,
             beta: null,
             correlation: null,
+            activeReturn: null,
+            trackingError: null,
+            informationRatio: null,
             isReference: true,
             role: 'benchmark',
             added: true,
@@ -361,6 +387,8 @@ export interface AssetSetChartPoint {
     volatility: number;
     annualReturn: number;
     role: 'asset' | 'benchmark';
+    /** The line through this dot, when its answer publishes one. */
+    line?: CapitalMarketLine;
 }
 
 /**
@@ -382,7 +410,7 @@ export interface AssetSetChartPoint {
 export function buildAssetSetChartPoints(rows: readonly AssetSetPaidRow[], benchmark: AssetSetBenchmarkPoint | null): AssetSetChartPoint[] {
     const points: AssetSetChartPoint[] = buildAssetSetScatterPoints(rows).map((point) => (benchmark !== null && point.id === `asset-${benchmark.assetId}` ? {...point, role: 'benchmark'} : point));
     if (benchmark !== null && !points.some((point) => point.role === 'benchmark')) {
-        points.push({id: 'benchmark', name: benchmark.name, volatility: benchmark.volatility, annualReturn: benchmark.expectedReturn, role: 'benchmark'});
+        points.push({id: 'benchmark', name: benchmark.name, volatility: benchmark.volatility, annualReturn: benchmark.expectedReturn, role: 'benchmark', ...(benchmark.line ? {line: benchmark.line} : {})});
     }
     return points;
 }

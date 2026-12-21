@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -29,6 +29,7 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import FAKE_ASSET_ID_BASE, BRIMEvidence, BRIMExtractedAssetInfo, BRIMNotice, BRIMParseOutput, BRIMValidationIssue
 from backend.app.schemas.common import Currency
 from backend.app.schemas.transactions.transactions import TXCreateItem
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
@@ -92,13 +93,7 @@ TAGS = ["import", "xtb"]
 
 def _parse_xtb_number(value: str) -> Optional[Decimal]:
     """Parse XTB decimal number."""
-    value = value.strip().replace(",", ".")
-    if not value or value in {"-", "-."}:
-        return None
-    try:
-        return Decimal(value)
-    except InvalidOperation:
-        return None
+    return io.read_decimal(value, comma="decimal")
 
 
 def _map_xtb_type(value: str) -> Optional[TransactionType]:
@@ -203,7 +198,8 @@ class XTBBrokerProvider(BRIMProvider):
         # longer exports it); unknown and unreadable rows in the two shared notices (RowSkips).
         # 2.1.0 — lot 83-B: the cash keeps the sign of Amount: a tax given back is an INTEREST «Tax refund» with an info note,
         # any other sign that does not fit its type (a negative dividend or interest, a positive fee) is a row not recognised.
-        return "2.1.0"
+        # 2.1.1 — lane K3b-L: «No valid transactions found in file» is the shared coded notice, no longer a plain string.
+        return "2.1.1"
 
     @property
     def test_file_pattern(self) -> Optional[str]:
@@ -240,26 +236,27 @@ class XTBBrokerProvider(BRIMProvider):
             )
 
         sheet = book.rows(wb.CASH_SHEET)
-        start = wb.find_header(sheet, wb.CASH_REQUIRED)
+        # exact, every row: XTB nests one label inside another (wb.HEADER_MATCH, "Time" in "Open time")
+        start = io.find_header_row(sheet, wb.CASH_REQUIRED, **wb.HEADER_MATCH)
         assert start is not None  # is_xtb_workbook found it
-        columns = wb.column_index(sheet[start])
+        columns = io.label_index(sheet[start])
         headers = [wb.cell_text(cell) for cell in sheet[start]]
         rows: List[_Row] = []
         for line, raw in enumerate(sheet[start + 1 :], start=start + 2):
-            time_value = wb.get(raw, columns, "Time")
-            amount_value = wb.get(raw, columns, "Amount")
+            time_value = io.row_get(raw, columns, "Time")
+            amount_value = io.row_get(raw, columns, "Amount")
             rows.append(
                 _Row(
                     line=line,
                     cells=[wb.cell_text(cell) for cell in raw],
-                    type_raw=wb.cell_text(wb.get(raw, columns, "Type")),
+                    type_raw=wb.cell_text(io.row_get(raw, columns, "Type")),
                     time=wb.cell_datetime(time_value),
                     time_raw=wb.cell_text(time_value),
                     amount=wb.cell_decimal(amount_value),
                     amount_raw=wb.cell_text(amount_value),
-                    symbol=wb.cell_text(wb.get(raw, columns, "Ticker")),
-                    comment=wb.cell_text(wb.get(raw, columns, "Comment")),
-                    name=wb.cell_text(wb.get(raw, columns, "Instrument")),
+                    symbol=wb.cell_text(io.row_get(raw, columns, "Ticker")),
+                    comment=wb.cell_text(io.row_get(raw, columns, "Comment")),
+                    name=wb.cell_text(io.row_get(raw, columns, "Instrument")),
                 )
             )
         return _Source(rows=rows, headers=headers, currency=currencies[0], open_positions=wb.open_positions(book))
@@ -424,7 +421,7 @@ class XTBBrokerProvider(BRIMProvider):
         if outside:
             notices.append(outside)
         if not transactions:
-            notices.append(BRIMNotice.coerce("No valid transactions found in file"))
+            notices.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
 
         logger.info("XTB file parsed", transaction_count=len(transactions), notice_count=len(notices) + skips.count(), asset_count=len(extracted))
         return BRIMParseOutput(
@@ -464,12 +461,6 @@ def _pair_transfers(rows: List[_Row]) -> Tuple[int, List[Tuple[_Row, str]]]:
     return pairs, result
 
 
-def _plain(value: Decimal) -> str:
-    """A quantity as plain text, without exponent or trailing zeros."""
-    text = format(value.normalize(), "f")
-    return "0" if text in ("-0", "") else text
-
-
 def _outside_period(positions: List[wb.OpenPosition], imported: Dict[str, Decimal]) -> Optional[BRIMNotice]:
     """An info note when the open volume of an instrument differs from the net quantity this report imports for it.
 
@@ -490,7 +481,7 @@ def _outside_period(positions: List[wb.OpenPosition], imported: Dict[str, Decima
     evidence = BRIMEvidence(
         title="",
         headers=["Ticker", "Instrument", "Open volume", "Imported quantity"],
-        rows=[[p.ticker, p.name, _plain(volume), _plain(imported.get(p.ticker, Decimal("0")))] for p, volume in differing],
+        rows=[[p.ticker, p.name, core.plain(volume), core.plain(imported.get(p.ticker, Decimal("0")))] for p, volume in differing],
         row_numbers=[p.line for p, _ in differing],
         comment=OUTSIDE_PERIOD_COMMENT,
     )

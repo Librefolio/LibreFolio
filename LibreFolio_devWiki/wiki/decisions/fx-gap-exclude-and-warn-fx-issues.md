@@ -80,8 +80,8 @@ The developer, 11/11/2026 (`analisi-CP11-buchi-di-cambio-20261111.md` §6):
 - [[problems/fx-backward-fill-unbounded-stale-rates]] — the unbounded fill this rule keeps.
 - [[problems/stale-price-banner-never-emitted]] — the same «say it» rule for prices.
 - [[domains/fx]], [[features/F-111]] (the risk message).
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/analisi-CP11-buchi-di-cambio-20261111.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/63_backendReorder/plan-phase02BackendReorder.prompt.md` (CP-11).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/analisi-CP11-buchi-di-cambio-20261111.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/63_backendReorder/plan-phase02BackendReorder.prompt.md` (CP-11).
 
 ## Source files
 

@@ -42,8 +42,10 @@ results; the frontend renders the declaration without indicator-specific code.
 7. **Version the numbers.** Bump `implementation_version` whenever the values change.
 8. **Common financial math comes from its one home.** Returns, annualization, FX conversion
    and valuation are never re-derived in a plugin: use `backend/app/services/financial_math/`
-   and the map in `.github/instructions/backend.instructions.md`. The indicator's own formula
+   and the map in `.claude/rules/backend.md`. The indicator's own formula
    stays in the plugin.
+
+Rules every plugin family shares (folder, imports, registry, labels, settings, financial math, versions): `.claude/rules/backend-plugins.md`.
 
 ## 🛠️ Rough shape of the work
 
@@ -69,8 +71,8 @@ This skill is intentionally **high-level and durable**. For the precise, current
   `mkdocs_src/docs/developer/architecture/patterns/signal_plugin_guide/` (`contract.md`: contract, status
   matrix, presentation; `building.md`: AI Export temporal rules, the full "Adding a Plugin" checklist)
 - **Registry Pattern** — `mkdocs_src/docs/developer/architecture/patterns/registry_pattern.md`
-- **Instructions** — `.github/instructions/backend-signals.instructions.md` (backend) and
-  `.github/instructions/frontend-signals.instructions.md` (frontend renderer)
+- **Instructions** — `.claude/rules/backend-signals.md` (backend) and
+  `.claude/rules/frontend-signals.md` (frontend renderer)
 - **Reference code** — `backend/app/services/signals/base.py` and simple plugins such
   as `sma/plugin.py` and `rsi/plugin.py`; the runtime in `services/signals/` (`service.py` is the façade over
   `planning.py`, `execution.py` and `validation.py`).

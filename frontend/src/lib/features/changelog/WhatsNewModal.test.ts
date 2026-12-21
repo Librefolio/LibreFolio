@@ -237,7 +237,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function subject(): {modal: Component<Record<string, never>>; store: WhatsNewStore} {
     if (loaded === undefined) throw new Error('WhatsNewModal was never loaded: its beforeAll did not run');
@@ -280,6 +280,9 @@ async function signIn(whatsNew: WhatsNewInfo | null): Promise<Account> {
 async function openModal(whatsNew: WhatsNewInfo) {
     const {modal, store} = subject();
     await signIn(whatsNew);
+    // The store loads the changelog when something is new (FS-A3): the first read starts it.
+    void store.shouldShow;
+    await vi.dynamicImportSettled();
     expect(store.shouldShow, 'premise: the store has something to show for this account').toBe(true);
     const dismiss = vi.spyOn(store, 'dismiss');
     render(modal);

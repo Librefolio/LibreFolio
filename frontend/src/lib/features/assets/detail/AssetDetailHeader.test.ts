@@ -44,7 +44,7 @@ import AssetDetailHeader from './AssetDetailHeader.svelte';
 const TX_HREF = '/transactions?asset_id=7';
 
 function info(overrides: Record<string, unknown> = {}): AssetDetail {
-    return {id: 7, display_name: 'Synthetic asset', asset_type: 'STOCK', currency: 'EUR', active: true, tx_count: 29, provider_code: null, icon_url: null, ...overrides} as unknown as AssetDetail;
+    return {id: 7, display_name: 'Synthetic asset', asset_type: 'STOCK', currency: 'EUR', active: true, tx_count: 29, tx_count_visible: 29, provider_code: null, icon_url: null, ...overrides} as unknown as AssetDetail;
 }
 
 function mount(assetInfo: AssetDetail | null, extra: Record<string, unknown> = {}) {
@@ -78,7 +78,8 @@ afterEach(() => {
 
 describe('AssetDetailHeader — transactions badge', () => {
     it('H-01 is a link to the filtered list with an icon and the count', () => {
-        mount(info({tx_count: 29}));
+        // The total of everyone is larger: the badge shows only what this user can see (Seg.2).
+        mount(info({tx_count: 40, tx_count_visible: 29}));
         const link = screen.getByTestId('asset-detail-transactions-link');
         expect(link.tagName).toBe('A');
         expect(link).toHaveAttribute('href', TX_HREF);
@@ -86,11 +87,14 @@ describe('AssetDetailHeader — transactions badge', () => {
         expect(screen.getByTestId('asset-detail-transactions-count')).toHaveTextContent('29');
     });
 
-    it('H-02 is absent with no transactions', () => {
-        mount(info({tx_count: 0}));
+    it('H-02 is absent with no transactions the user can see, whatever the total', () => {
+        mount(info({tx_count: 0, tx_count_visible: 0}));
         expect(screen.queryByTestId('asset-detail-transactions-link')).toBeNull();
         cleanup();
-        mount(info({tx_count: undefined}));
+        mount(info({tx_count: 12, tx_count_visible: 0}));
+        expect(screen.queryByTestId('asset-detail-transactions-link')).toBeNull();
+        cleanup();
+        mount(info({tx_count: undefined, tx_count_visible: undefined}));
         expect(screen.queryByTestId('asset-detail-transactions-link')).toBeNull();
     });
 });

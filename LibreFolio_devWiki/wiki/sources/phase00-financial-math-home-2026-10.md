@@ -3,7 +3,7 @@ title: "Phase 0 / 43 — one home for financial math (T-1), D-P7 on utils/, C-53
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md
 tags: [phase0, release2, workstream-t, financial-math, refactor, layering, utils, ai-export, versioning, devwiki]
 related:
   - decisions/financial-math-one-home
@@ -21,7 +21,7 @@ related:
 
 ## Summary
 
-The plan of workstream T (1 592 lines, from 2026-10-11, still active in `Phase_0/` at `4bc7be91b`). Part 1 brings
+The plan of workstream T (1 592 lines, from 2026-10-11, still active in `Phase_1.1-1.2/` at `4bc7be91b`). Part 1 brings
 every financial calculation into `backend/app/services/financial_math/`; part 2 (§P2) is the wider «Code reordering»
 of backend and frontend, executed one approved lot at a time. This ingest covers §10 — step T-1 (commit A, the
 renames; commit B, the cut; the guard; the docs; the devWiki rows) — with decisions D-1…D-11 (§8), then C-53 and the
@@ -93,9 +93,9 @@ was deleted. Pages: [[features/F-109]] (registered in step B8) and [[decisions/c
 
 | Role | Path |
 |------|------|
-| The plan (§0, §1, §3, §4, §8, §10, D-P7) | `LibreFolio_developer_journal/librefolio/Release_2/phases/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
-| Backlog section T (T-W1, T-R1, T-BU1+BU2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
-| Backlog C-53 | `LibreFolio_developer_journal/librefolio/Release_2/phases/38_postReleaseBacklog/README.md` |
+| The plan (§0, §1, §3, §4, §8, §10, D-P7) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/43_financialMathHome/plan-phase00FinancialMathHome.prompt.md` |
+| Backlog section T (T-W1, T-R1, T-BU1+BU2) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |
+| Backlog C-53 | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/38_postReleaseBacklog/README.md` |
 | The layer | `backend/app/services/financial_math/__init__.py` |
 | The guard | `backend/test_scripts/test_services/test_financial_math/test_layer_boundaries.py` |
 | Rules (D-11) and the map | `.github/instructions/financial-math.instructions.md`, `.github/instructions/backend.instructions.md` |

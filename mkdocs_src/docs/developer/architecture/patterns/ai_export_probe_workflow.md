@@ -92,11 +92,8 @@ corpus.
 
 ## 🧩 Standard and Public-Catalog Matrices
 
-The current standard profile is `tuning-v2`. It discovers the runtime catalog and
-applies the current dataset/Analysis matrices. Do not copy a historical expected
-count: inspect the catalog recorded in `run_manifest.json`.
-
-The release-validation profile is `public-catalog-v1`:
+The standard profile, and the default, is `public-catalog-v1`: the selections a
+user can copy, and nothing else.
 
 ```text
 21 public selections × {3M, 1Y} × {Compact, Standard, Full} = 126 prompts
@@ -311,4 +308,4 @@ labels and prompt filenames are anonymized.
 - [AI Export Runtime](ai_export_snapshot.md)
 - [Composition and Prompt](ai_export_composition/index.md)
 - [Technical Sampling](ai_export_sampling.md)
-- Project skill: `.github/skills/ai-export-probe-tuning/SKILL.md`
+- Project skill: `.claude/skills/ai-export-probe-tuning/SKILL.md`

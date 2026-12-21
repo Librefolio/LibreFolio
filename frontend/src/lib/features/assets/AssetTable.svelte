@@ -1,7 +1,8 @@
 <!--
   AssetTable — Table view for assets list using DataTable.
-  Columns: Icon, Name, Type (badge), Currency (flag), Last Price, Δ multi-period, Provider, Active, Actions.
-  Dynamic Δ columns based on visiblePeriods prop.
+  Columns: Icon, Name, Type (badge), Currency (flag), Last Price, Δ 1D, Δ Abs and Δ % over the range, Δ multi-period,
+  Provider, Active, Actions. Dynamic Δ columns based on visiblePeriods prop. The Δ columns read as FxTable's (FS-B9):
+  a missing value sorts last, a percent column is 100 px wide (92 at least).
   Svelte 5 runes, dark mode.
   Used by: /assets list page (table/list view)
 -->
@@ -18,16 +19,20 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {assetProviderBadgeHtml, assetProvidersVersion, ensureAssetProvidersCached} from '$lib/utils/providerHelpers';
     import {assetTypeBadgeHtml, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {formatCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import {formatCompactCurrencyAmountHtml} from '$lib/utils/currency/currencyFormat';
+    import type {RangeDelta} from '$lib/utils/rangeChange';
     import {publishAssetTableOrder, type AssetPanelId} from './assetBrowse';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {overflowScrollTextClass} from '$lib/utils/overflowScroll';
     import {attachOverflowMarqueeToDescendants} from '$lib/actions/scrollOnOverflow';
-    import {formatFixed, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {alignedMinFraction, floatDecimalText, formatFixed} from '$lib/utils/core/formatFixed';
+    import {formatCompactQuantityHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_TEXT, marketDeltaClass} from '$lib/theme/toneClasses';
     import {ASSET_LIST_RISK_COLUMNS, type AssetListRiskColumn, type AssetListRiskFigures} from '$lib/features/risk/assetListRisk';
     import {translateErrorCode} from '$lib/features/risk/levels/levelHelpers';
+    import chartColumnRaw from 'lucide-static/icons/chart-column.svg?raw';
+    import {iconSvg} from '$lib/utils/icons/iconSvg';
 
     // =========================================================================
     // Types
@@ -44,6 +49,8 @@
         quote_base_quantity?: number | null;
         lastPrice?: number | null;
         deltas?: Record<string, number | null>;
+        /** The asset's Δ over the range on screen, from the backend (X-R59), the cards' own: the Δ Abs and Δ % columns. */
+        rangeDelta?: RangeDelta | null;
         /** F15 — transactions using this asset. */
         txCount?: number;
         /** F15 — usage scope: own (tx in your brokers) / others / analysis (unused). */
@@ -141,18 +148,23 @@
         if (iconSrc) {
             return `<img src="${escapeHtml(iconSrc)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" data-hide-on-error="display" />`;
         }
-        return `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-lf-link"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg></div>`;
+        return `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-lf-link">${iconSvg(chartColumnRaw, {width: 12})}</div>`;
     }
 
-    function formatDelta(val: number | null | undefined, suffix: string = ''): string {
-        if (val === null || val === undefined) return '—';
-        const num = Number(val);
-        return suffix === '%' ? formatPercent(num) : `${formatFixed(num, 2, {signed: true})}${suffix}`;
+    /** A Δ in percent as a cell: the sign's market tone, «—» when there is none. */
+    function deltaPctHtml(val: number | null): string {
+        return `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`;
     }
 
-    function deltaColorClass(val: number | null | undefined): string {
-        if (val === null || val === undefined) return SIGN_TEXT.market.none;
-        return Number(val) >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+    /**
+     * The Δ over the range in the asset's currency as a cell: written as the Last Price column writes a quote (compact, public:
+     * a market move, the same for every user), with its sign; «—» when there is none.
+     */
+    function deltaAbsHtml(row: AssetRow): string {
+        const abs = row.rangeDelta?.abs ?? null;
+        if (abs === null) return `<span class="font-mono ${marketDeltaClass(null)}">—</span>`;
+        const inner = formatCompactCurrencyAmountHtml(floatDecimalText(abs) ?? String(abs), row.currency, {sensitivity: 'public', showSign: true});
+        return `<span class="font-mono ${marketDeltaClass(abs)}">${inner}</span>`;
     }
 
     function typeBadgeHtml(type: string | null | undefined): string {
@@ -186,6 +198,11 @@
             return `<span class="text-lf-muted" title="${escapeHtml(reason)}" data-testid="asset-risk-cell" data-column="${column}" data-state="blank" data-reason="${escapeHtml(code)}">—</span>`;
         }
         return `<span class="font-mono tabular-nums text-lf-primary" data-testid="asset-risk-cell" data-column="${column}" data-state="value" data-value="${value}">${escapeHtml(riskFigureText(column, value))}</span>`;
+    }
+
+    /** The decimal text of an asset's quote base quantity: 1 when it has none. */
+    function quoteBaseText(row: AssetRow): string {
+        return floatDecimalText(row.quote_base_quantity ?? 1) ?? '1';
     }
 
     function riskColumns(): ColumnDef<AssetRow>[] {
@@ -287,9 +304,9 @@
                     // A market quote is the same figure for every user and reveals
                     // nothing about this one's holdings. No masked amount shares the
                     // row, so nothing can be reconstructed from it here.
-                    // C-97c: a price under a cent keeps 4 significant digits instead of reading 0.00.
-                    const {min, max} = priceFractionDigits(price);
-                    const inner = formatCurrencyAmountHtml(price, row.currency, {minFraction: min, maxFraction: max, sensitivity: 'public'});
+                    // DF-8h-3: compact — 2 decimals, or the first 2 significant digits of a price under 1, never 0.00 — from the
+                    // double's decimal text; «Copy» takes the whole quote.
+                    const inner = formatCompactCurrencyAmountHtml(floatDecimalText(price) ?? String(price), row.currency, {sensitivity: 'public'});
                     return {
                         type: 'html',
                         html: `<span class="font-mono transition-colors duration-300 ${colorCls}">${inner}</span>`,
@@ -309,16 +326,37 @@
             {
                 id: 'delta_1D',
                 header: () => `Δ ${deltaPeriodLabel('1D', $t)}`,
-                cell: (row) => {
-                    const val = row.deltas?.['1D'] ?? null;
-                    return {
-                        type: 'html',
-                        html: `<span class="font-mono ${deltaColorClass(val)}">${formatDelta(val, '%')}</span>`,
-                    };
-                },
+                cell: (row) => ({type: 'html', html: deltaPctHtml(row.deltas?.['1D'] ?? null)}),
                 type: 'number',
-                getValue: (row) => row.deltas?.['1D'] ?? 0,
+                // A missing Δ sorts last (DataTable), never as a zero between gains and losses.
+                getValue: (row) => row.deltas?.['1D'] ?? null,
                 // 81 U33: «+423,30 %» (French, with its space) needs 92 px; at 80 it ran into the next column.
+                width: 100,
+                minWidth: 92,
+            },
+            {
+                id: 'deltaAbs',
+                header: () => $t('measure.table.deltaAbs'),
+                cell: (row) => {
+                    void $currencyStoreVersion;
+                    return {type: 'html', html: deltaAbsHtml(row)};
+                },
+                type: 'currency-stack',
+                getCurrencyValue: (row) => {
+                    const abs = row.rangeDelta?.abs ?? null;
+                    return abs !== null ? {code: row.currency, amount: abs} : null;
+                },
+                getValue: (row) => row.rangeDelta?.abs ?? null,
+                // As wide as Last Price: the same figure, a quote's, with its sign.
+                width: 170,
+                minWidth: 160,
+            },
+            {
+                id: 'deltaPct',
+                header: () => $t('measure.table.deltaPct'),
+                cell: (row) => ({type: 'html', html: deltaPctHtml(row.rangeDelta?.pct ?? null)}),
+                type: 'number',
+                getValue: (row) => row.rangeDelta?.pct ?? null,
                 width: 100,
                 minWidth: 92,
             },
@@ -326,15 +364,9 @@
             ...visiblePeriods.map((period) => ({
                 id: `delta_${period.key}`,
                 header: () => `Δ ${deltaPeriodLabel(period.key, $t)}`,
-                cell: (row: AssetRow) => {
-                    const val = row.deltas?.[period.key] ?? null;
-                    return {
-                        type: 'html' as const,
-                        html: `<span class="font-mono ${deltaColorClass(val)}">${formatDelta(val, '%')}</span>`,
-                    };
-                },
+                cell: (row: AssetRow) => ({type: 'html' as const, html: deltaPctHtml(row.deltas?.[period.key] ?? null)}),
                 type: 'number' as const,
-                getValue: (row: AssetRow) => row.deltas?.[period.key] ?? 0,
+                getValue: (row: AssetRow) => row.deltas?.[period.key] ?? null,
                 width: 100,
                 minWidth: 92,
             })),
@@ -356,7 +388,14 @@
                 id: 'quoteBaseQuantity',
                 header: () => $t('assets.table.quoteBaseQuantity'),
                 headerTooltip: () => $t('assets.modal.quoteBaseTooltip'),
-                cell: (row) => ({type: 'html', html: `<span class="font-mono tabular-nums">${row.quote_base_quantity ?? 1}</span>`}),
+                // DF-8h-6b: in the interface locale, compact, its whole value to copy; DF-8h-4b: the decimals of the page.
+                // A quote base describes the asset, not a holding: never masked.
+                cell: (row, ctx) => {
+                    const text = quoteBaseText(row);
+                    const minFraction = ctx === undefined ? 0 : alignedMinFraction(text, ctx.fractionDigits);
+                    return {type: 'html', html: `<span class="font-mono tabular-nums">${formatCompactQuantityHtml(text, {minFraction})}</span>`};
+                },
+                alignDecimals: (row) => quoteBaseText(row),
                 type: 'number',
                 getValue: (row) => row.quote_base_quantity ?? 1,
                 width: 100,

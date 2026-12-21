@@ -20,13 +20,10 @@
 -->
 <script lang="ts">
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
+    import type {EChartsOption} from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {scheduleFirstRenderStabilityFix, tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
+    import {tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
@@ -34,7 +31,6 @@
     import {CATEGORY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartRoles} from '$lib/theme/roleColors';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     // =========================================================================
     // Types
@@ -67,11 +63,9 @@
     // =========================================================================
 
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | null = null;
-    const resizeWatcher = createResizeWatcher(() => {
-        chartInstance?.resize();
-    });
-    let needsInitialLayoutStabilityPass = false;
+    // The colours are read when the chart draws: a theme switch, or a chart colour changed without one (a Designer Lab
+    // edit, contract C4), draws it again (backlog R-7).
+    const host = createEChartHost({name: 'semi-donut', onThemeChange: redraw, onColorsChange: redraw});
     let renderGeneration = 0;
 
     // Cache for circular avatar data URLs
@@ -81,16 +75,9 @@
     // Lifecycle
     // =========================================================================
 
-    onMount(() => {
-        // The colours are read when the chart draws: a theme switch, or a chart colour changed without one (a Designer
-        // Lab edit, contract C4), draws it again (backlog R-7).
-        const theme = onThemeClassChange(redraw);
-        const colors = onChartColorsChange(redraw);
-        return () => {
-            theme.disconnect();
-            colors.disconnect();
-            cleanup();
-        };
+    // A drawing still waiting for its avatars when the component goes away is dropped: its generation is no longer the last.
+    onMount(() => () => {
+        renderGeneration++;
     });
 
     /** Draws the current data again, as the next generation. */
@@ -115,24 +102,10 @@
             const generation = ++renderGeneration;
             tick().then(async () => {
                 if (generation !== renderGeneration || chartContainer !== container) return;
-                setupResizeObserver();
                 await renderChart(generation, slices, label);
             });
         }
     });
-
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
-    function cleanup() {
-        renderGeneration++;
-        resizeWatcher.disconnect();
-        if (chartInstance && !chartInstance.isDisposed()) {
-            chartInstance.dispose();
-        }
-        chartInstance = null;
-    }
 
     // =========================================================================
     // Avatar Helper
@@ -208,14 +181,7 @@
         if (!container) return;
         if (!(await waitForRenderableContainer(container, generation))) return;
 
-        if (!chartInstance || chartInstance.isDisposed()) {
-            chartInstance = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chartInstance, container, 'semi-donut');
-            needsInitialLayoutStabilityPass = true;
-        }
-        const currentInstance = chartInstance;
-
-        const isDark = isDarkTheme();
+        const isDark = host.dark;
         const neutrals = chartNeutrals(isDark, container);
         const avatarSize = 44;
         const borderColor = neutrals.semiDonut.avatarBorder;
@@ -238,7 +204,7 @@
         });
 
         const resolvedAvatars = await Promise.all(avatarPromises.map(async (p) => ({index: p.index, dataUrl: await p.promise})));
-        if (generation !== renderGeneration || chartInstance !== currentInstance || currentInstance.isDisposed()) return;
+        if (generation !== renderGeneration) return;
 
         const avatarMap = new Map<number, string>();
         resolvedAvatars.forEach((r) => {
@@ -325,7 +291,7 @@
             });
         }
 
-        const option: echarts.EChartsOption = {
+        const option: EChartsOption = {
             tooltip: {
                 trigger: 'item',
                 formatter: (params: unknown) => {
@@ -371,14 +337,11 @@
             ],
         };
 
-        if (generation !== renderGeneration || chartInstance !== currentInstance || currentInstance.isDisposed()) return;
+        if (generation !== renderGeneration || chartContainer !== container || !container.isConnected) return;
 
-        currentInstance.setOption(option, CHART_SET_OPTION_OPTS);
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(currentInstance, container);
-        }
+        // The chart is created at its first drawing, once the avatars are in: the host runs the stability pass after it.
+        host.draw(container, (chart) => chart.setOption(option, CHART_SET_OPTION_OPTS));
     }
 </script>
 
-<div bind:this={chartContainer} class="w-full" style="height: {height};"></div>
+<div bind:this={chartContainer} class="w-full" style="height: {height};" data-testid="semi-donut"></div>

@@ -34,9 +34,7 @@
     "upToDate": "Sei aggiornato alla versione più recente!",
     "askAdmin": "Esiste una versione più recente. Chiedi a un amministratore di aggiornare:",
     "searchResults": "Risultati:",
-    "copyEmail": "Copia email",
     "askAdminTitle": "Aggiornamento disponibile — contatta un amministratore",
-    "emailCopied": "Email copiata negli appunti",
     "detectedRemoteVersion": "Versione rilevata online: {version}",
     "checkFailed": "Impossibile completare la verifica degli aggiornamenti. Riprova.",
     "noStableRelease": "Non è stata trovata alcuna versione stabile su GitHub.",
@@ -50,7 +48,8 @@
       "introRelease": "Ecco le novità della versione {version}.",
       "close": "Ho capito",
       "fullChangelog": "Tutte le note di rilascio"
-    }
+    },
+    "loadFailed": "Impossibile caricare il changelog. Ricarica la pagina e riprova."
   },
   "support": {
     "title": "Sostieni LibreFolio",

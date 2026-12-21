@@ -57,9 +57,9 @@ const SHARES: Array<{share: string; purpose: LinkPurpose; context: LinkShareCont
 /** What `GET /system/instance` may say of email, and whether «send by email» is then offered. */
 const EMAIL_PARTS: Array<{label: string; email: unknown; shown: boolean}> = [
     {label: 'no email part (an older server)', email: undefined, shown: false},
-    {label: 'email available, links false', email: {available: true, links: false}, shown: false},
-    {label: 'email unavailable, links absent', email: {available: false}, shown: false},
-    {label: 'links true', email: {available: true, links: true}, shown: true},
+    {label: 'links false', email: {links: false}, shown: false},
+    {label: 'links absent', email: {}, shown: false},
+    {label: 'links true', email: {links: true}, shown: true},
 ];
 
 function configure(email: unknown): void {
@@ -101,11 +101,11 @@ describe('visibleLinkShareActions — «send by email» only while emails with a
     it('LSR-03: the predicate reads the configuration when asked — offered, withdrawn, offered again as it changes', () => {
         const {purpose, context} = SHARES[0];
 
-        configure({available: true, links: true});
+        configure({links: true});
         const first = ours(purpose, context).length;
-        configure({available: true, links: false});
+        configure({links: false});
         const second = ours(purpose, context).length;
-        configure({available: true, links: true});
+        configure({links: true});
         const third = ours(purpose, context).length;
 
         expect([first, second, third]).toEqual([1, 0, 1]);

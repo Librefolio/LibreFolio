@@ -1,6 +1,6 @@
 <!--
   AssetCard — Card displaying an asset with mini chart and quick actions.
-  Layout: Header (icon + name + % toggle + type badge), Live Price row, Mini chart, Footer (settings + sync + refresh | delete).
+  Layout: Header (icon + name + % toggle + type badge), Live Price row, Mini chart, Footer (`EntityCardFooter`: settings + sync + refresh | merge + delete).
   Live price flashes green/red on value changes.
   Svelte 5 runes, dark mode.
   Used by: /assets list page (grid view)
@@ -8,12 +8,14 @@
 <script lang="ts">
     import {goto} from '$app/navigation';
     import {_ as t} from '$lib/i18n';
-    import {CalendarSync, ChartLine, Merge, Percent, RefreshCw, RotateCw, Settings, Trash2} from 'lucide-svelte';
+    import {CalendarSync, ChartLine, Percent} from 'lucide-svelte';
+    import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import {compactPlotWidth, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import AssetIcon from './AssetIcon.svelte';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
+    import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
+    import {currencyFlag} from '$lib/utils/currency/currencyFlag';
     import {currentLanguage} from '$lib/stores/app/language';
     import {nextCardPrimaryView, type ChartPrimaryView, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
     import type {CalendarReturnViewState} from '$lib/features/signals/calendarReturn';
@@ -24,8 +26,10 @@
     import {scrollOnOverflow} from '$lib/actions/scrollOnOverflow';
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
     import {formatPrice} from '$lib/utils/core/formatFixed';
+    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
+    import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {Button} from '$lib/components/ui/button';
 
     // =========================================================================
@@ -54,6 +58,8 @@
         deltaPercent?: number | null;
         /** Δ over the range on screen, absolute, in the asset's currency: the backend's (X-R59) */
         deltaAbs?: number | null;
+        /** The day the change is measured from (CF-2): its tooltip names it. */
+        deltaSince?: string | null;
         /** Date range start (passed to detail page on navigation) */
         dateStart?: string;
         /** Date range end (passed to detail page on navigation) */
@@ -100,6 +106,7 @@
         livePriceDirection = 'neutral',
         deltaPercent = null,
         deltaAbs = null,
+        deltaSince = null,
         dateStart,
         dateEnd,
         primaryView = 'percentage',
@@ -173,10 +180,6 @@
     // =========================================================================
 
     ensureCurrenciesLoaded($currentLanguage);
-
-    function currencyFlag(code: string): string {
-        return getCurrencyInfo(code).flag_emoji;
-    }
 
     function handleCardClick() {
         const params = dateStart && dateEnd ? `?start=${dateStart}&end=${dateEnd}` : '';
@@ -264,17 +267,27 @@
             </span>
             <span class="text-xs text-lf-muted emoji-flag">{currencyFlag(asset.currency)}</span>
             <span class="text-xs text-lf-muted">{asset.currency}</span>
-            {#if cardViewMode === 'absolute' && deltaAbs !== null}
-                <span class="text-sm font-medium {deltaAbs >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="absolute">
-                    {deltaAbs >= 0 ? '▲' : '▼'}
-                    {formatPrice(deltaAbs, {signed: true})}
-                    {asset.currency}
-                </span>
-            {:else if deltaPercent !== null}
-                <span class="text-sm font-medium {deltaPercent >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss}" data-testid="asset-range-delta" data-mode="percentage">
-                    {deltaPercent >= 0 ? '▲' : '▼'}
-                    {formatPercent(Number(deltaPercent))}
-                </span>
+            {#snippet rangeDelta()}
+                {#if cardViewMode === 'absolute' && deltaAbs !== null}
+                    <span class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince}>
+                        {deltaAbs >= 0 ? '▲' : '▼'}
+                        {formatPrice(deltaAbs, {signed: true})}
+                        {asset.currency}
+                    </span>
+                {:else if deltaPercent !== null}
+                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince}>
+                        {deltaPercent >= 0 ? '▲' : '▼'}
+                        {formatPercent(Number(deltaPercent))}
+                    </span>
+                {/if}
+            {/snippet}
+            {#if deltaSince && ((cardViewMode === 'absolute' && deltaAbs !== null) || deltaPercent !== null)}
+                <!-- A part of the card: hover names the day, a click or a tap still opens the asset. -->
+                <Tooltip text={$t('assets.rangeChangeSince', {values: {date: formatDay(deltaSince)}})} position="bottom" insideControl>
+                    {@render rangeDelta()}
+                </Tooltip>
+            {:else}
+                {@render rangeDelta()}
             {/if}
         </div>
     </div>
@@ -318,74 +331,21 @@
         </div>
     </div>
 
-    <!-- Footer: actions -->
-    <div class="px-4 py-2.5 flex items-center justify-between border-t border-lf-subtle">
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('chartSettings.title')}
-                icon={Settings}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                data-testid="asset-card-settings"
-                onclick={(e) => {
-                    stop(e);
-                    onsettings?.(asset);
-                }}
-            />
-            <!-- Off without a provider (the reason at the first tap: the click stops there, the card does not open); busy while it syncs. -->
-            <Button
-                label={$t('assetDetail.syncPrices')}
-                icon={RotateCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                reason={asset.provider_code ? undefined : $t('assetDetail.syncDisabledManual')}
-                reasonCode="no-provider"
-                busy={syncing}
-                data-testid="asset-card-sync-btn"
-                onclick={(e) => {
-                    stop(e);
-                    if (asset.provider_code) onsync?.(asset);
-                }}
-            />
-            <Button
-                label={$t('common.refresh')}
-                icon={RefreshCw}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                onclick={(e) => {
-                    stop(e);
-                    onrefresh?.(asset);
-                }}
-            />
-        </div>
-        <div class="flex items-center gap-0.5">
-            <Button
-                label={$t('assets.merge.action')}
-                icon={Merge}
-                display="icon"
-                variant="ghost"
-                size="sm"
-                data-testid="asset-card-merge"
-                onclick={(e) => {
-                    stop(e);
-                    onmerge?.(asset);
-                }}
-            />
-            <Button
-                label={$t('common.delete')}
-                icon={Trash2}
-                display="icon"
-                variant="danger"
-                size="sm"
-                data-testid="asset-card-delete-btn"
-                onclick={(e) => {
-                    stop(e);
-                    ondelete?.(asset);
-                }}
-            />
-        </div>
-    </div>
+    <!-- Footer: actions. The sync is off without a provider and busy while it runs. -->
+    <EntityCardFooter
+        settings={{testId: 'asset-card-settings', onclick: () => onsettings?.(asset)}}
+        sync={{
+            label: $t('assetDetail.syncPrices'),
+            testId: 'asset-card-sync-btn',
+            reason: asset.provider_code ? undefined : $t('assetDetail.syncDisabledManual'),
+            reasonCode: 'no-provider',
+            busy: syncing,
+            onclick: () => {
+                if (asset.provider_code) onsync?.(asset);
+            },
+        }}
+        onrefresh={() => onrefresh?.(asset)}
+        merge={{label: $t('assets.merge.action'), testId: 'asset-card-merge', onclick: () => onmerge?.(asset)}}
+        remove={{label: $t('common.delete'), testId: 'asset-card-delete-btn', onclick: () => ondelete?.(asset)}}
+    />
 </div>

@@ -20,7 +20,7 @@ Les codes entre parenthèses sont ceux qu'attend un [import CSV](data-editor.md#
 
 ## 📈 Les événements sur le graphique
 
-En mode **Prix**, les événements apparaissent sous forme de marqueurs sur le [graphique des prix](chart.md), chaque type ayant sa propre forme : un triangle pour un dividende, un losange pour les intérêts, un carré pour un ajustement de prix, un carré arrondi pour l'échéance, une flèche pour une division. Survolez un marqueur pour voir sa date, son type, son montant et ses notes.
+En mode **Prix**, les événements apparaissent sous forme de marqueurs sur le [graphique des prix](chart.md), chaque type ayant sa propre forme : un triangle pour un dividende, un losange pour les intérêts, un carré pour un ajustement de prix, un carré arrondi pour l'échéance, une flèche pour une division. Survolez un marqueur pour voir sa date, son type, son montant et ses notes. Le montant indique pour combien d'unités le prix est coté, et quand plusieurs événements tombent le même jour, une seule infobulle les liste tous.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Graphique d'actif avec un marqueur d'événement survolé">
@@ -41,6 +41,8 @@ Une synchronisation actualise les événements du fournisseur et ne touche jamai
 ### ✨ Nouvel événement à partir d'une transaction {: #new-event }
 
 **+ Nouvel événement**, dans le champ **Événement lié** d'un dividende, d'un intérêt ou d'un ajustement, crée un événement pour l'actif de la transaction et le lie à la transaction. Il n'écrase jamais un événement : si l'actif en possède déjà un de ce type à cette date, saisi manuellement ou par un fournisseur de données, rien n'est enregistré et la fenêtre affiche ce qui existe sous *Cet événement existe déjà*. Pour chaque événement : son type, sa date, son montant et ses notes, sa provenance et le nombre de transactions qui y sont liées. Choisissez ensuite :
+
+La fenêtre ne propose que les événements que ce type de transaction peut lier : un dividende accepte un dividende, un intérêt accepte un intérêt ou une échéance, un ajustement accepte une division ou un ajustement de prix.
 
 - **Utiliser celui-ci** — lie cet événement à la transaction et ne change rien d'autre.
 - **Modifier celui-ci** — uniquement pour un événement saisi manuellement : la fenêtre devient *Modifier l'événement de …*, remplie avec les valeurs de cet événement. Modifiez ce dont vous avez besoin et cliquez sur **Enregistrer** : ce même événement est mis à jour, y compris pour les transactions qui y sont déjà liées, et cette transaction y est liée.

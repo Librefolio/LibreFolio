@@ -36,8 +36,8 @@ MIDDLEWARE_STACK: tuple[MiddlewareEntry, ...] = (
     # An id for every request (H-60): in scope state, in every log line of the request, in X-Request-Id. Right inside
     # activity and outside the security headers, so every response gets it, the 500 of an unhandled exception included.
     MiddlewareEntry("request_id", RequestIdMiddleware),
-    # nosniff and Referrer-Policy on every response, the 500s and the compressed ones included; with their switches on
-    # (the managed profile), frame protection and the report-only CSP of the web app's pages (D5)
+    # nosniff, Referrer-Policy and Permissions-Policy on every response, the 500s and the compressed ones included;
+    # with their switches on (the managed profile), frame protection and the report-only CSP of the web app's pages (D5)
     MiddlewareEntry("security_headers", SecurityHeadersMiddleware),
     # Compress responses (API JSON, SvelteKit JS/CSS, docs HTML) for clients that accept
     # gzip: a first visit drops from ~7.5 MB to ~2.8 MB. Starlette leaves images, fonts,

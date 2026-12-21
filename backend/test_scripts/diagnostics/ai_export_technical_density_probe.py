@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import calendar
 import copy
 import hashlib
 import json
@@ -57,15 +56,16 @@ from backend.app.services.ai_export.telemetry import (  # noqa: E402
     estimate_tokens_chars_div_4,
 )
 from backend.app.services.assets.manager import AssetSourceManager  # noqa: E402
+from backend.app.utils.datetime_utils import months_before  # noqa: E402
 
 SCHEMA_VERSION = "1.1.0"
 TARGET_CURRENCY = "USD"
 PERIOD_ORDER = ("3M", "6M", "1Y")
 DETAIL_ORDER = ("compact", "standard", "full")
 SELECTION_ORDER = (
-    "asset.market_technical",
-    "broker.technical",
-    "portfolio.technical",
+    "asset.market_history",
+    "broker.asset_history",
+    "portfolio.asset_history",
 )
 PRIMARY_INDICATOR_INSTANCES = frozenset(
     {
@@ -109,16 +109,9 @@ def _parse_date(value: str) -> date:
         raise argparse.ArgumentTypeError("expected YYYY-MM-DD") from exc
 
 
-def _subtract_calendar_months(value: date, months: int) -> date:
-    month_index = value.year * 12 + value.month - 1 - months
-    year, zero_based_month = divmod(month_index, 12)
-    month = zero_based_month + 1
-    return date(year, month, min(value.day, calendar.monthrange(year, month)[1]))
-
-
 def _period(label: str, snapshot_as_of: date) -> AiExportPeriod:
     months = {"3M": 3, "6M": 6, "1Y": 12}[label]
-    start = _subtract_calendar_months(snapshot_as_of, months) + timedelta(days=1)
+    start = months_before(snapshot_as_of, months) + timedelta(days=1)
     return AiExportPeriod(start=start, end=snapshot_as_of)
 
 
@@ -1003,8 +996,6 @@ async def _run_probe(
             "utf8_bytes": len(canonical.encode("utf-8")),
             "estimated_tokens": estimate_tokens_chars_div_4(chars),
             "token_estimation_method": "chars_div_4_v1",
-            "runtime_reported_chars": response.get("stats", {}).get("serialized_characters"),
-            "runtime_reported_tokens": response.get("stats", {}).get("estimated_tokens"),
         },
         "counts": counts,
         "sections": _component_measurements(response, chars),
@@ -1193,14 +1184,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", required=True, help="Output JSON path.")
     parser.add_argument("--snapshot-as-of", type=_parse_date, default=date(2026, 7, 30), help="Inclusive period end (default: 2026-07-30).")
     parser.add_argument("--username", default="e2e_test_user", help="Test DB username (default: e2e_test_user).")
-    parser.add_argument("--asset-id", type=int, default=1, help="Asset target for asset.market_technical (default: 1).")
+    parser.add_argument("--asset-id", type=int, default=1, help="Asset target for asset.market_history (default: 1).")
     parser.add_argument("--broker-id", type=int, default=5, help="Broker target/scope for Broker and Portfolio probes (default: 5).")
     parser.add_argument(
         "--only",
         action="append",
         default=[],
         metavar="SELECTION[:DETAIL[:PERIOD]]",
-        help="Run matching probe subset; repeatable. Example: --only asset.market_technical:compact:3M.",
+        help="Run matching probe subset; repeatable. Example: --only asset.market_history:compact:3M.",
     )
     return parser
 

@@ -20,7 +20,7 @@ The codes in brackets are the ones a [CSV import](data-editor.md#import-from-csv
 
 ## 📈 Events on the chart
 
-In **Prices** mode, events appear as markers on the [price chart](chart.md), each type with its own shape: a triangle for a dividend, a diamond for interest, a square for a price adjustment, a rounded square for maturity, an arrow for a split. Hover a marker for its date, type, amount and notes.
+In **Prices** mode, events appear as markers on the [price chart](chart.md), each type with its own shape: a triangle for a dividend, a diamond for interest, a square for a price adjustment, a rounded square for maturity, an arrow for a split. Hover a marker for its date, type, amount and notes. The amount says how many units the price is quoted for, and when several events fall on the same day, one tooltip lists them all.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="assets" data-name="detail-events" alt="Asset chart with an event marker hovered">
@@ -40,7 +40,9 @@ A sync refreshes the provider's events and never touches yours. A provider's eve
 
 ### ✨ New event from a transaction {: #new-event }
 
-**+ New event**, in the **Linked Event** field of a dividend, an interest or an adjustment, creates an event for the transaction's asset and links it to the transaction. It never overwrites an event: if the asset already has one of that type on that date, entered by hand or from a data provider, nothing is saved and the window shows what is there under *This event already exists*. For each event: its type, date, amount and notes, where it comes from and how many transactions are linked to it. Then choose:
+**+ New event**, in the **Linked Event** field of a dividend, an interest or an adjustment, creates an event for the transaction's asset and links it to the transaction. For a dividend or an interest the **Value** is proposed per unit, as an event holds it: the income divided by the quantity you held at the start of that day, times the quote base (12.50 collected on 2,000 of nominal quoted per 100: 12.50 ÷ 2,000 × 100 = 0.625). With nothing held that day, or in another currency than the asset's, it stays empty; inside the Bulk workspace it also stays empty when a draft changes that asset at that broker. Check it, it is only a proposal. It never overwrites an event: if the asset already has one of that type on that date, entered by hand or from a data provider, nothing is saved and the window shows what is there under *This event already exists*. For each event: its type, date, amount and notes, where it comes from and how many transactions are linked to it. Then choose:
+
+The window offers only the events that kind of transaction can link: a dividend takes a dividend, an interest takes an interest or a maturity settlement, an adjustment takes a split or a price adjustment.
 
 - **Use this** — links that event to the transaction, and changes nothing else.
 - **Edit this** — only for an event entered by hand: the window becomes *Edit event for …*, filled with that event's values. Change what you need and click **Save**: that same event is updated, for the transactions already linked to it too, and this transaction is linked to it.

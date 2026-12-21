@@ -53,7 +53,7 @@ migration may correct data.
 Every route under `/backup/restore` requires an administrator (`require_admin`), except `GET /backup/restore/outcome`,
 which takes the one-time ticket of a restart instead ([The Outcome Ticket](#backup-restore-outcome)). That route is
 also the only one in `ALLOWED_WHEN_BLOCKED` ([Instance Block](instance-block.md#instance-block)). An error answers
-`{"detail": {"code": …, "message": …}}` (`backup_error`), never with a path of the server in it.
+`{"detail": {"code": …, "message": …}}` (`coded_http_error`, `utils/runtime/http_errors.py`), never with a path of the server in it.
 
 | Route | What it does | Success |
 |-------|--------------|---------|

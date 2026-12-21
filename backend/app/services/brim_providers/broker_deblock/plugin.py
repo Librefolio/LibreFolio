@@ -32,7 +32,6 @@ from __future__ import annotations
 import csv
 import re
 from datetime import date as date_type
-from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -48,7 +47,7 @@ from backend.app.services.brim.brim_provider import BRIMParseError, BRIMProvider
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.brim_providers import _brim_io as io
 from backend.app.services.platform.provider_registry import register_provider
-from backend.app.utils.datetime_utils import server_today
+from backend.app.utils.datetime_utils import from_iso_text, server_today
 
 logger = structlog.get_logger(__name__)
 
@@ -120,7 +119,7 @@ def _operation_date(timestamp: Optional[str], zone: Optional[str]) -> Optional[d
     if not text:
         return None
     try:
-        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        moment = from_iso_text(text)
     except ValueError:
         return None
     if moment.tzinfo is None:
@@ -169,7 +168,8 @@ class DeblockBrokerProvider(BRIMProvider):
 
     @property
     def plugin_version(self) -> str:
-        return "1.0.0"
+        # 1.0.1 — «no valid transactions» carries a code (``io.coded``), its text unchanged.
+        return "1.0.1"
 
     @property
     def docs_url(self) -> Optional[str]:
@@ -318,7 +318,7 @@ class DeblockBrokerProvider(BRIMProvider):
 
         warnings.extend(skips.notices())
         if not transactions:
-            warnings.append("No valid transactions found in file")
+            warnings.append(io.coded("no_valid_transactions", "No valid transactions found in file"))
         extracted_assets = {fake_id: BRIMExtractedAssetInfo(extracted_symbol=symbol, extracted_isin=None, extracted_name=None) for symbol, fake_id in extracted.items()}
         logger.info("Deblock file parsed", transaction_count=len(transactions), warning_count=len(warnings), asset_count=len(extracted_assets))
         return BRIMParseOutput(transactions=transactions, warnings=warnings, validation_issues=validation_issues, extracted_assets=extracted_assets)

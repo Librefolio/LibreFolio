@@ -51,6 +51,7 @@ from backend.app.config.sleep_wake import WAKE_TOKEN_VARIABLE, SleepWakeConfigEr
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.client_address import client_rate_key, rate_limit_address
 from backend.app.services.platform.hosting_panel import ticket_registry, tickets
+from backend.app.utils.runtime.http_errors import coded_http_error
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
 
 logger = get_logger(__name__)
@@ -173,10 +174,6 @@ _RULES: dict[PanelScope, _ScopeRules] = {
 }
 
 
-def _refusal(status_code: int, code: str, message: str, headers: dict[str, str] | None = None) -> HTTPException:
-    return HTTPException(status_code=status_code, detail={"code": code, "message": message}, headers=headers)
-
-
 def _line(request: Request, scope: PanelScope, outcome: str, credential: str = "token", **fields: object) -> None:
     """The one line of a call: never a credential, a header, the query or the address."""
     write = logger.info if outcome == "accepted" else logger.warning
@@ -207,7 +204,7 @@ class _TicketSettings:
 def _unavailable(request: Request, scope: PanelScope, rules: _ScopeRules, credential: str = "token", **fields: object) -> HTTPException:
     """The scope's 503, with the call's line."""
     _line(request, scope, "unavailable", credential=credential, **fields)
-    return _refusal(status.HTTP_503_SERVICE_UNAVAILABLE, rules.unavailable_code, rules.unavailable_message)
+    return coded_http_error(status.HTTP_503_SERVICE_UNAVAILABLE, rules.unavailable_code, rules.unavailable_message)
 
 
 def _read_ticket_settings(request: Request, scope: PanelScope, rules: _ScopeRules) -> _TicketSettings | None:
@@ -247,7 +244,7 @@ def _ticket_caller(request: Request, scope: PanelScope, rules: _ScopeRules, pres
     headers = {"WWW-Authenticate": "Bearer"}
     if verdict.code == tickets.NOT_YET_VALID:
         headers["Retry-After"] = str(tickets.NOT_YET_VALID_RETRY_AFTER_SECONDS)
-    raise _refusal(status.HTTP_401_UNAUTHORIZED, verdict.code, _TICKET_MESSAGES[verdict.code], headers=headers)
+    raise coded_http_error(status.HTTP_401_UNAUTHORIZED, verdict.code, _TICKET_MESSAGES[verdict.code], headers=headers)
 
 
 def _make_access(scope: PanelScope) -> Callable[..., PanelCaller]:
@@ -269,7 +266,7 @@ def _make_access(scope: PanelScope) -> Callable[..., PanelCaller]:
             if not decision.allowed:
                 retry_after = max(1, math.ceil(decision.retry_after))
                 _line(request, scope, "limited", retry_after=retry_after)
-                raise _refusal(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_ATTEMPTS_CODE, "Too many refused panel credentials from this address", headers={"Retry-After": str(retry_after)})
+                raise coded_http_error(status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY_ATTEMPTS_CODE, "Too many refused panel credentials from this address", headers={"Retry-After": str(retry_after)})
         presented = credentials.credentials if credentials is not None else None
         if presented is not None and expected is not None and hmac.compare_digest(presented.encode("utf-8"), expected.encode("utf-8")):
             _line(request, scope, "accepted")
@@ -281,7 +278,7 @@ def _make_access(scope: PanelScope) -> Callable[..., PanelCaller]:
         if key is not None:
             attempts.hit(key)
         _line(request, scope, "refused", reason="missing" if presented is None else "mismatch")
-        raise _refusal(status.HTTP_401_UNAUTHORIZED, rules.unauthorized_code, rules.unauthorized_message, headers={"WWW-Authenticate": "Bearer"})
+        raise coded_http_error(status.HTTP_401_UNAUTHORIZED, rules.unauthorized_code, rules.unauthorized_message, headers={"WWW-Authenticate": "Bearer"})
 
     access.__name__ = f"panel_access_{scope.value}"
     return access

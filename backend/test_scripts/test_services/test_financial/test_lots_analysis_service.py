@@ -24,7 +24,7 @@ from backend.app.db.models import Asset, AssetEvent, AssetEventType, AssetType, 
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.portfolio.data_quality import IssueCode
 from backend.app.schemas.portfolio.lots import EconomicAllocationGroupSchema, EconomicLotAllocationSchema, LotAnalysisType, LotTimelineEventSchema
-from backend.app.services.financial_math.fifo.models import LotMatchingMethod
+from backend.app.services.financial_math.fifo.models import LotMatchingMethod, RewardAllocation
 from backend.app.services.financial_math.returns import cumulative_to_annualized
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService, get_lots_analysis
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -338,7 +338,7 @@ async def test_full_history_keeps_prior_price_seed_for_first_chart_day(session, 
         date_to=date(2025, 1, 11),
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "PRICE_HISTORY"],
+        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "MARKET_PRICE_HISTORY"],
     )
 
     assert result.lots is not None
@@ -353,12 +353,12 @@ async def test_full_history_keeps_prior_price_seed_for_first_chart_day(session, 
     # The estimated market *line*, however, shows the most-recent observation: on the BUY day the
     # trade (1000 / 10 = 100) is newer than the 01-09 seed -> 100, flagged estimate; on 01-11 the
     # real quote (105) is the newest observation -> 105, not an estimate.
-    assert result.price_history is not None
-    price_points = _points_by_lot_date(result.price_history)
-    assert price_points[(result.lots[0].lot_id, date(2025, 1, 10))].market_price == Decimal("100")
-    assert price_points[(result.lots[0].lot_id, date(2025, 1, 10))].estimated is True
-    assert price_points[(result.lots[0].lot_id, date(2025, 1, 11))].market_price == Decimal("105")
-    assert price_points[(result.lots[0].lot_id, date(2025, 1, 11))].estimated is False
+    assert result.market_price_history is not None
+    price_points = _points_by_date(result.market_price_history)
+    assert price_points[date(2025, 1, 10)].market_price == Decimal("100")
+    assert price_points[date(2025, 1, 10)].estimated is True
+    assert price_points[date(2025, 1, 11)].market_price == Decimal("105")
+    assert price_points[date(2025, 1, 11)].estimated is False
 
 
 @pytest.mark.asyncio
@@ -600,7 +600,8 @@ async def test_adjustment_return_history_keeps_reference_and_zero_cost_guard(ses
     assert result.lots is not None
     assert result.return_history is not None
     lot = result.lots[0]
-    assert lot.original_cost == Decimal("0")
+    # EX-L1 (10c): an adjustment in without a cost basis has a cost nobody knows, never a cost of 0
+    assert (lot.cost_basis, lot.original_cost) == ("UNKNOWN", None)
     assert lot.reference_unit_price == Decimal("80")
     assert lot.reference_price_source == "exact"
     assert lot.relative_return == Decimal("0.25")
@@ -690,319 +691,6 @@ async def test_short_lot_return_history_computes_total_return(session, test_user
         date(2025, 1, 11): (Decimal("50") / Decimal("600")).quantize(twelve_places),
         date(2025, 1, 12): (Decimal("100") / Decimal("600")).quantize(twelve_places),
     }
-
-
-@pytest.mark.asyncio
-async def test_performance_history_buy_only_tracks_roi_and_twrr(session, test_user, asset, broker):
-    session.add_all(
-        [
-            Transaction(
-                broker_id=broker.id,
-                asset_id=asset.id,
-                type=TransactionType.BUY,
-                date=date(2025, 1, 10),
-                quantity=Decimal("10"),
-                amount=Decimal("-1000"),
-                currency="EUR",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 10),
-                close=Decimal("100"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 11),
-                close=Decimal("110"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 12),
-                close=Decimal("120"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-        ]
-    )
-    await session.flush()
-
-    result = await get_lots_analysis(
-        session=session,
-        user_id=test_user.id,
-        asset_id=asset.id,
-        broker_ids=[broker.id],
-        date_from=None,
-        date_to=date(2025, 1, 12),
-        target_currency="EUR",
-        selected_lot_ids=[],
-        requested_analyses=["PERFORMANCE_HISTORY"],
-    )
-
-    assert result.performance_history is not None
-    points = _points_by_date(result.performance_history)
-    assert [point.date for point in daily_points(result.performance_history)] == [date(2025, 1, 10), date(2025, 1, 11), date(2025, 1, 12)]
-    assert points[date(2025, 1, 10)].roi == Decimal("0")
-    assert points[date(2025, 1, 10)].twrr is None
-    assert points[date(2025, 1, 11)].roi == Decimal("0.1")
-    assert points[date(2025, 1, 11)].twrr == Decimal("0.1")
-    assert points[date(2025, 1, 12)].roi == Decimal("0.2")
-    assert points[date(2025, 1, 12)].twrr == Decimal("0.2")
-
-
-@pytest.mark.asyncio
-async def test_performance_history_sell_partial_registers_sale_cash_flow(session, test_user, asset, broker):
-    session.add_all(
-        [
-            Transaction(
-                broker_id=broker.id,
-                asset_id=asset.id,
-                type=TransactionType.BUY,
-                date=date(2025, 1, 10),
-                quantity=Decimal("10"),
-                amount=Decimal("-1000"),
-                currency="EUR",
-            ),
-            Transaction(
-                broker_id=broker.id,
-                asset_id=asset.id,
-                type=TransactionType.SELL,
-                date=date(2025, 1, 12),
-                quantity=Decimal("-4"),
-                amount=Decimal("520"),
-                currency="EUR",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 10),
-                close=Decimal("100"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 11),
-                close=Decimal("120"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 12),
-                close=Decimal("130"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 13),
-                close=Decimal("130"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-        ]
-    )
-    await session.flush()
-
-    result = await get_lots_analysis(
-        session=session,
-        user_id=test_user.id,
-        asset_id=asset.id,
-        broker_ids=[broker.id],
-        date_from=None,
-        date_to=date(2025, 1, 13),
-        target_currency="EUR",
-        selected_lot_ids=None,
-        requested_analyses=["PERFORMANCE_HISTORY"],
-    )
-
-    assert result.performance_history is not None
-    points = _points_by_date(result.performance_history)
-    assert points[date(2025, 1, 12)].twrr == Decimal("0.3")
-    assert points[date(2025, 1, 12)].roi == Decimal("0.625")
-    assert points[date(2025, 1, 13)].twrr == Decimal("0.3")
-    assert points[date(2025, 1, 13)].roi == Decimal("0.625")
-
-
-@pytest.mark.asyncio
-async def test_performance_history_transfer_internal_vs_external_scope(session, test_user, asset, broker):
-    broker_b = Broker(name=f"LotsBrokerB_{utcnow().timestamp()}")
-    session.add(broker_b)
-    await session.flush()
-    session.add(
-        BrokerUserAccess(
-            broker_id=broker_b.id,
-            user_id=test_user.id,
-            role="OWNER",
-            share_percentage=Decimal("1"),
-        )
-    )
-    await session.flush()
-
-    buy = Transaction(
-        broker_id=broker.id,
-        asset_id=asset.id,
-        type=TransactionType.BUY,
-        date=date(2025, 1, 10),
-        quantity=Decimal("10"),
-        amount=Decimal("-1000"),
-        currency="EUR",
-    )
-    transfer_out = Transaction(
-        broker_id=broker.id,
-        asset_id=asset.id,
-        type=TransactionType.TRANSFER,
-        date=date(2025, 1, 12),
-        quantity=Decimal("-10"),
-        amount=Decimal("0"),
-        currency="EUR",
-    )
-    transfer_in = Transaction(
-        broker_id=broker_b.id,
-        asset_id=asset.id,
-        type=TransactionType.TRANSFER,
-        date=date(2025, 1, 13),
-        quantity=Decimal("10"),
-        amount=Decimal("0"),
-        currency="EUR",
-    )
-    session.add_all(
-        [
-            buy,
-            transfer_out,
-            transfer_in,
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 10),
-                close=Decimal("100"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 11),
-                close=Decimal("120"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 12),
-                close=Decimal("130"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 13),
-                close=Decimal("130"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 14),
-                close=Decimal("140"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-        ]
-    )
-    await session.flush()
-    transfer_out.related_transaction_id = transfer_in.id
-    transfer_in.related_transaction_id = transfer_out.id
-    await session.flush()
-
-    combined_scope = await get_lots_analysis(
-        session=session,
-        user_id=test_user.id,
-        asset_id=asset.id,
-        broker_ids=[broker.id, broker_b.id],
-        date_from=None,
-        date_to=date(2025, 1, 14),
-        target_currency="EUR",
-        selected_lot_ids=None,
-        requested_analyses=["PERFORMANCE_HISTORY"],
-    )
-    source_scope_only = await get_lots_analysis(
-        session=session,
-        user_id=test_user.id,
-        asset_id=asset.id,
-        broker_ids=[broker.id],
-        date_from=None,
-        date_to=date(2025, 1, 14),
-        target_currency="EUR",
-        selected_lot_ids=None,
-        requested_analyses=["PERFORMANCE_HISTORY"],
-    )
-
-    assert combined_scope.performance_history is not None
-    assert source_scope_only.performance_history is not None
-
-    combined_points = _points_by_date(combined_scope.performance_history)
-    source_points = _points_by_date(source_scope_only.performance_history)
-
-    assert combined_points[date(2025, 1, 12)].twrr == Decimal("0.3")
-    assert combined_points[date(2025, 1, 13)].twrr == Decimal("0.3")
-    assert combined_points[date(2025, 1, 14)].roi == Decimal("0.4")
-    assert combined_points[date(2025, 1, 14)].twrr == Decimal("0.4")
-
-    assert source_points[date(2025, 1, 12)].twrr == Decimal("0.3")
-    assert source_points[date(2025, 1, 12)].roi == Decimal("0")
-    assert source_points[date(2025, 1, 13)].roi == Decimal("0")
-    assert source_points[date(2025, 1, 14)].twrr == Decimal("0.3")
-
-
-@pytest.mark.asyncio
-async def test_performance_history_missing_price_yields_none_without_exception(session, test_user, asset, broker):
-    session.add_all(
-        [
-            Transaction(
-                broker_id=broker.id,
-                asset_id=asset.id,
-                type=TransactionType.BUY,
-                date=date(2025, 1, 10),
-                quantity=Decimal("10"),
-                amount=Decimal("-1000"),
-                currency="EUR",
-            ),
-            PriceHistory(
-                asset_id=asset.id,
-                date=date(2025, 1, 12),
-                close=Decimal("120"),
-                currency="EUR",
-                source_plugin_key="TEST",
-            ),
-        ]
-    )
-    await session.flush()
-
-    result = await get_lots_analysis(
-        session=session,
-        user_id=test_user.id,
-        asset_id=asset.id,
-        broker_ids=[broker.id],
-        date_from=None,
-        date_to=date(2025, 1, 12),
-        target_currency="EUR",
-        selected_lot_ids=None,
-        requested_analyses=["PERFORMANCE_HISTORY"],
-    )
-
-    assert result.performance_history is not None
-    points = _points_by_date(result.performance_history)
-    # The resolver marks the BUY day from its own trade (1000 / 10 = 100), so performance starts on
-    # 01-10 with NAV == invested -> roi 0 (was None under the legacy market-only map, which had no
-    # mark until the first real quote). The 01-12 quote (120) lifts NAV to 1200 -> roi 0.2.
-    assert points[date(2025, 1, 10)].roi == Decimal("0")
-    assert points[date(2025, 1, 10)].twrr is None
-    assert points[date(2025, 1, 11)].roi == Decimal("0")
-    assert points[date(2025, 1, 11)].twrr == Decimal("0")
-    assert points[date(2025, 1, 12)].roi == Decimal("0.2")
-    assert points[date(2025, 1, 12)].twrr == Decimal("0.2")
 
 
 @pytest.mark.asyncio
@@ -1304,7 +992,7 @@ async def test_adjustment_only_asset_is_estimated_at_cost_not_priced_by_its_adju
         date_to=date(2025, 3, 1),
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "PRICE_HISTORY"],
+        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "MARKET_PRICE_HISTORY"],
     )
 
     assert result.lots is not None and len(result.lots) == 1
@@ -1313,7 +1001,7 @@ async def test_adjustment_only_asset_is_estimated_at_cost_not_priced_by_its_adju
     assert result.value_history
     off_cost = sorted((point.date, point.open_value) for point in daily_points(result.value_history) if point.open_value != Decimal("200"))
     assert off_cost == [], f"days whose open value is not the 200 EUR cost: {off_cost}"
-    assert not result.price_history, f"an adjustment-only asset has no price line, got {result.price_history}"
+    assert not result.market_price_history, f"an adjustment-only asset has no price line, got {result.market_price_history}"
 
 
 @pytest.mark.asyncio
@@ -1336,7 +1024,7 @@ async def test_closed_lot_history_continues_flat_without_close_market_price(sess
         date_to=date(2025, 1, 16),
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "RETURN_HISTORY", "PRICE_HISTORY"],
+        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "RETURN_HISTORY", "MARKET_PRICE_HISTORY"],
     )
 
     assert result.lots is not None and len(result.lots) == 1
@@ -1355,14 +1043,14 @@ async def test_closed_lot_history_continues_flat_without_close_market_price(sess
     assert return_points[(lot.lot_id, date(2025, 1, 13))].relative_return == Decimal("0.3")
     assert return_points[(lot.lot_id, date(2025, 1, 14))].relative_return == Decimal("0.3")
     # No real quote exists during the lot's lifetime (the only price, 01-15, is after the close), so
-    # the market line is estimated from the lot's own trades: BUY unit 100 carried, stepping to the
-    # SELL unit 130 on the close date. The post-close real quote falls outside the closed lot window.
-    price_points = _points_by_lot_date(result.price_history)
-    assert price_points[(lot.lot_id, date(2025, 1, 10))].market_price == Decimal("100")
-    assert price_points[(lot.lot_id, date(2025, 1, 10))].estimated is True
-    assert price_points[(lot.lot_id, date(2025, 1, 12))].market_price == Decimal("130")
-    assert price_points[(lot.lot_id, date(2025, 1, 12))].estimated is True
-    assert (lot.lot_id, date(2025, 1, 15)) not in price_points
+    # the market line is estimated from the trades: BUY unit 100 carried, stepping to the SELL unit 130
+    # on the close date. The market line is the asset's, not the lot's: it goes on to the real quote.
+    price_points = _points_by_date(result.market_price_history)
+    assert price_points[date(2025, 1, 10)].market_price == Decimal("100")
+    assert price_points[date(2025, 1, 10)].estimated is True
+    assert price_points[date(2025, 1, 12)].market_price == Decimal("130")
+    assert price_points[date(2025, 1, 12)].estimated is True
+    assert (price_points[date(2025, 1, 15)].market_price, price_points[date(2025, 1, 15)].estimated) == (Decimal("125"), False)
 
 
 @pytest.mark.asyncio
@@ -1515,14 +1203,15 @@ async def test_multiple_fully_closed_lots_each_continue_flat_to_date_to(session,
 
 @pytest.mark.asyncio
 async def test_income_after_lot_closed_is_not_allocated(session, test_user, asset, broker):
-    """A dividend paid after the only lot is fully closed is not attributed to it (broker-level effect)."""
+    """A dividend paid more than 90 days after the only lot is fully closed is not attributed to it (broker-level
+    effect): within 90 days it would go to the lots of the last day held."""
     session.add_all(
         [
             Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 1, 10), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR"),
             Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 1, 20), quantity=Decimal("-10"), amount=Decimal("1300"), currency="EUR"),
-            Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 2, 1), quantity=Decimal("0"), amount=Decimal("50"), currency="EUR"),
+            Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 5, 1), quantity=Decimal("0"), amount=Decimal("50"), currency="EUR"),
             PriceHistory(asset_id=asset.id, date=date(2025, 1, 10), close=Decimal("100"), currency="EUR", source_plugin_key="TEST"),
-            PriceHistory(asset_id=asset.id, date=date(2025, 2, 1), close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
+            PriceHistory(asset_id=asset.id, date=date(2025, 5, 1), close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
         ]
     )
     await session.flush()
@@ -1533,7 +1222,7 @@ async def test_income_after_lot_closed_is_not_allocated(session, test_user, asse
         asset_id=asset.id,
         broker_ids=[broker.id],
         date_from=None,
-        date_to=date(2025, 2, 1),
+        date_to=date(2025, 5, 1),
         target_currency="EUR",
         selected_lot_ids=None,
         requested_analyses=["LOT_SUMMARY"],
@@ -1751,7 +1440,7 @@ async def test_bond_relative_return_scaled_when_opening_has_no_market_price(sess
 
 
 @pytest.mark.asyncio
-async def test_price_history_estimates_market_line_from_last_known_trade(session, test_user, asset, broker):
+async def test_market_price_history_estimates_the_line_from_the_last_known_trade(session, test_user, asset, broker):
     # Price-less asset (no PriceHistory rows): the chart's market-price line is estimated from the
     # last-known trade (BUY cost, then SELL proceeds) carried forward, stepping up at the sale.
     session.add_all(
@@ -1787,11 +1476,11 @@ async def test_price_history_estimates_market_line_from_last_known_trade(session
         date_to=date(2025, 2, 10),
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["PRICE_HISTORY"],
+        requested_analyses=["MARKET_PRICE_HISTORY"],
     )
 
-    assert result.price_history is not None and len(result.price_history) > 0
-    points = _points_by_date(result.price_history)
+    assert result.market_price_history is not None and len(result.market_price_history) > 0
+    points = _points_by_date(result.market_price_history)
     # Before the sale: carried BUY unit price (1000 / 10 = 100), flagged as an estimate.
     assert points[date(2025, 1, 15)].market_price == Decimal("100")
     assert points[date(2025, 1, 15)].estimated is True
@@ -1801,7 +1490,7 @@ async def test_price_history_estimates_market_line_from_last_known_trade(session
 
 
 @pytest.mark.asyncio
-async def test_price_history_real_quote_wins_but_trade_fills_later_gap(session, test_user, asset, broker):
+async def test_market_price_history_real_quote_wins_but_a_trade_fills_a_later_gap(session, test_user, asset, broker):
     # A single real quote at opening, no later quotes: the real price is carried forward (not an
     # estimate) while it is the most recent observation; once a later SELL happens, the trade price
     # becomes the most recent observation and fills the gap, flagged as an estimate.
@@ -1845,11 +1534,11 @@ async def test_price_history_real_quote_wins_but_trade_fills_later_gap(session, 
         date_to=date(2025, 2, 5),
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["PRICE_HISTORY"],
+        requested_analyses=["MARKET_PRICE_HISTORY"],
     )
 
-    assert result.price_history is not None and len(result.price_history) > 0
-    points = _points_by_date(result.price_history)
+    assert result.market_price_history is not None and len(result.market_price_history) > 0
+    points = _points_by_date(result.market_price_history)
     # Gap after the only real quote, before the sale: carried real price, NOT an estimate.
     assert points[date(2025, 1, 20)].market_price == Decimal("100")
     assert points[date(2025, 1, 20)].estimated is False
@@ -1902,16 +1591,13 @@ async def test_an_asset_without_a_rate_to_the_target_currency_is_degraded_never_
         date_to=date_to,
         target_currency="EUR",
         selected_lot_ids=None,
-        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "PRICE_HISTORY", "PERFORMANCE_HISTORY"],
+        requested_analyses=["LOT_SUMMARY", "VALUE_HISTORY", "MARKET_PRICE_HISTORY"],
     )
 
-    # Presence first: the BUY opened this asset's only lot, and the analysis covers its five days.
-    window = [buy_date + timedelta(days=offset) for offset in range((date_to - buy_date).days + 1)]
+    # Presence first: the BUY opened this asset's only lot.
     assert result.lots is not None and len(result.lots) == 1
     lot = result.lots[0]
     assert (lot.opening_date, lot.original_quantity) == (buy_date, Decimal("100"))
-    assert result.performance_history is not None
-    assert [point.date for point in daily_points(result.performance_history)] == window
 
     # Reported: the status, the pair with the BUY date, the issue.
     assert result.calculation_status == "DEGRADED"
@@ -1922,13 +1608,12 @@ async def test_an_asset_without_a_rate_to_the_target_currency_is_degraded_never_
     market_issue_pairs = [issue.affected_fx_pairs for issue in result.data_quality.issues if issue.code == IssueCode.MISSING_FX_MARKET]
     assert any("EUR-VND" in pairs for pairs in market_issue_pairs), f"issues={result.data_quality.issues}"
 
-    # Never valued in VND as if it were EUR: no figure, no point, no performance.
+    # Never valued in VND as if it were EUR: no figure, no point.
     assert (lot.open_value, lot.pnl, lot.total_pnl) == (None, None, None)
     assert result.value_history is not None
     assert [(point.date, point.open_value) for point in daily_points(result.value_history) if point.lot_id == lot.lot_id] == []
-    assert result.price_history is not None
-    assert [(point.date, point.market_price) for point in daily_points(result.price_history) if point.lot_id == lot.lot_id] == []
-    assert [(point.date, point.roi, point.twrr) for point in daily_points(result.performance_history)] == [(day, None, None) for day in window]
+    assert result.market_price_history is not None
+    assert [(point.date, point.market_price) for point in daily_points(result.market_price_history)] == []
 
 
 # --------------------------------------------------------------------------- #
@@ -2510,7 +2195,7 @@ async def test_a_pool_split_by_trades_all_in_one_rate_less_currency_keeps_its_sp
 
 @pytest.mark.asyncio
 async def test_an_orphan_income_without_a_rate_is_withheld_from_the_asset_total(session, test_user, asset, broker):
-    """B3b: a 70 VND dividend, without a rate, paid after the only lot was sold: orphan income.
+    """B3b: a 70 VND dividend, without a rate, paid over 90 days after the only lot was sold: orphan income.
 
     How much that is in EUR is unknown, so the asset's orphan income is withheld (today the native 70
     VND, as 70 EUR), and so are the target figures of its audit group, whose native ones stay. A 5 EUR
@@ -2518,8 +2203,8 @@ async def test_an_orphan_income_without_a_rate_is_withheld_from_the_asset_total(
     by neither, keeps its figures.
     """
     await _own_missing_rate(session, "VND", "EUR")
-    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 6, 2), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
-    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 6, 16), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 3, 3), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 3, 17), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
     vnd_dividend = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=date(2025, 7, 1), quantity=Decimal("0"), amount=Decimal("70"), currency="VND")
     eur_fee = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.FEE, date=date(2025, 7, 1), quantity=Decimal("0"), amount=Decimal("-5"), currency="EUR")
     session.add_all(
@@ -2578,8 +2263,8 @@ async def test_an_orphan_pool_issue_states_its_amount_in_a_currency_it_is_known_
     await _own_missing_rate(session, "VND", "EUR")
     orphan_date = date(2025, 7, 1)
     await _own_fx_rate(session, on=orphan_date, base="EUR", quote="USD", rate=Decimal("1.25"))
-    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 6, 2), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
-    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 6, 16), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 3, 3), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 3, 17), quantity=Decimal("-10"), amount=Decimal("1100"), currency="EUR")
     orphan = Transaction(broker_id=broker.id, asset_id=asset.id, type=event_type, date=orphan_date, quantity=Decimal("0"), amount=amount, currency=currency)
     prices = [PriceHistory(asset_id=asset.id, date=day, close=close, currency="EUR", source_plugin_key="TEST") for day, close in ((buy.date, Decimal("100")), (sell.date, Decimal("110")))]
     session.add_all([buy, sell, orphan, *prices])
@@ -2705,6 +2390,138 @@ async def test_a_fee_whose_parent_moved_to_another_broker_stays_on_the_ladder_an
         assert issue.code != _AFTER_RANGE, issue
         assert not {"parent_transaction_id", "parent_date"} & set(issue.message_params), issue
         assert parent_date.isoformat() not in issue.message_params.values(), issue
+
+
+# --------------------------------------------------------------------------- #
+# IP-7b — a charge linked to a REWARD goes where the reward's income goes
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_tax_linked_to_a_reward_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """On the database, in both views: a REWARD of 4 units (2.50 EUR each) on 4 Mar, nothing held the day before, and a
+    TAX of 2 EUR linked to it (written straight to the table: the link rules are another lane's). The reward opens a lot
+    of its own — at its value in the normal view, at no cost in the MERGED one — and the tax goes on it (LINKED_INCOME,
+    the operation naming the reward). Before, a REWARD was never a parent: the tax took the ladder and, with no lot held
+    the day before, stayed orphan (ASSET_COST_NO_ELIGIBLE_LOTS)."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    session.add(reward)
+    await session.flush()
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR", parent_transaction_id=reward.id)
+    session.add(tax)
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.source_transaction_ids, group.target_orphan) == ("LINKED_INCOME", [tax.id], Decimal("0"))
+    assert [(operation.operation_transaction_id, [allocation.lot_id for allocation in operation.lot_allocations]) for operation in group.operation_allocations] == [(reward.id, [reward.id])]
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("view", [pytest.param(RewardAllocation.OWN_LOT, id="own-lot"), pytest.param(RewardAllocation.MERGED, id="merged")])
+async def test_a_free_tax_on_a_reward_s_day_goes_on_the_lot_the_reward_opens(session, test_user, asset, broker, view):
+    """IP-7c, on the database, in both views: the same REWARD (nothing held the day before) and a TAX of 2 EUR on its
+    day, linked to nothing. The reward is that day's income: the tax goes where it goes, the lot the reward opens
+    (SAME_DAY_INCOME). Before, the ladder did not see the reward, and the tax stayed orphan."""
+    reward_day = date(2026, 3, 4)
+    reward = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=reward_day, quantity=Decimal("4"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("2.5"), cost_basis_currency="EUR")
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=reward_day, quantity=Decimal("0"), amount=Decimal("-2"), currency="EUR")
+    session.add_all([reward, tax])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=reward_day,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=_ECONOMIC_ANALYSES,
+        reward_allocation=view,
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    group = _group_of(result, tax.id)
+    assert (group.rule, group.target_orphan) == ("SAME_DAY_INCOME", Decimal("0"))
+    assert result.lots is not None
+    assert next(row for row in result.lots if row.lot_id == reward.id).allocated_taxes == Decimal("2")
+    assert not result.asset_orphan_taxes
+    assert result.data_quality is not None
+    assert all(issue.code != "ASSET_COST_NO_ELIGIBLE_LOTS" for issue in result.data_quality.issues), result.data_quality.issues
+
+
+@pytest.mark.asyncio
+async def test_a_dividend_paid_after_the_sale_goes_on_the_lot_held_the_last_day(session, test_user, asset, broker):
+    """On the database, every analysis, FIFO and LIFO: 10 bought on 10 Jan, all sold on 20 Jan, a 50 EUR dividend paid on
+    1 Feb with a 5 EUR TAX linked to it. The right came at an ex-date before the sale: the dividend goes to the lot held on
+    19 Jan (ASSET_INCOME_LAST_HOLDINGS), the TAX with it (LINKED_INCOME); nothing orphan, no warning. Before, both were
+    orphan and the analysis DEGRADED."""
+    paid_on = date(2025, 2, 1)
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=date(2025, 1, 10), quantity=Decimal("10"), amount=Decimal("-1000"), currency="EUR")
+    sell = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.SELL, date=date(2025, 1, 20), quantity=Decimal("-10"), amount=Decimal("1300"), currency="EUR")
+    dividend = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.DIVIDEND, date=paid_on, quantity=Decimal("0"), amount=Decimal("50"), currency="EUR")
+    session.add_all([buy, sell, dividend])
+    await session.flush()
+    tax = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.TAX, date=paid_on, quantity=Decimal("0"), amount=Decimal("-5"), currency="EUR", parent_transaction_id=dividend.id)
+    session.add_all(
+        [
+            tax,
+            PriceHistory(asset_id=asset.id, date=buy.date, close=Decimal("100"), currency="EUR", source_plugin_key="TEST"),
+            PriceHistory(asset_id=asset.id, date=paid_on, close=Decimal("130"), currency="EUR", source_plugin_key="TEST"),
+        ]
+    )
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=paid_on,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[analysis.value for analysis in LotAnalysisType],
+        matching_methods=(LotMatchingMethod.FIFO, LotMatchingMethod.LIFO),
+    )
+    for method in (LotMatchingMethod.FIFO, LotMatchingMethod.LIFO):
+        result = response.methods[method]
+        assert result.lots is not None
+        lot = next(row for row in result.lots if row.opening_transaction_id == buy.id)
+        assert (lot.asset_income, lot.allocated_taxes, lot.total_pnl, lot.net_total_pnl) == (Decimal("50"), Decimal("5"), Decimal("350"), Decimal("345")), (method, lot)
+        assert (_group_of(result, dividend.id).rule, _group_of(result, tax.id).rule) == ("ASSET_INCOME_LAST_HOLDINGS", "LINKED_INCOME"), method
+        assert not result.asset_orphan_income and not result.asset_orphan_taxes, method
+        [marker] = [event for event in result.income_events or [] if event.transaction_id == dividend.id]
+        assert marker.lot_ids == [lot.lot_id], (method, marker)
+        assert result.data_quality is not None
+        codes = {issue.code for issue in result.data_quality.issues}
+        assert not {"ASSET_INCOME_NO_ELIGIBLE_LOTS", "ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS", "ASSET_COST_NO_ELIGIBLE_LOTS"} & codes, (method, codes)
+        assert result.lot_events is not None
+        rows = [row for row in result.lot_events if row.lot_id == lot.lot_id]
+        assert rows and all(row.lot_quantity_after is not None for row in rows), (method, rows)
+        # The closed lot's value series runs to the end of the range: the day of the payment carries the income (net_pnl
+        # is the series' pnl, without income, less the charges: 300 - 5)
+        point = _points_by_lot_date(result.value_history)[(lot.lot_id, paid_on)]
+        assert (point.income, point.allocated_taxes, point.net_pnl) == (Decimal("50"), Decimal("5"), Decimal("295")), (method, point)
 
 
 # --------------------------------------------------------------------------- #
@@ -3401,3 +3218,69 @@ async def test_two_methods_read_what_one_method_reads(session, test_user, asset,
 
 async def _keep(sink: list, awaitable):
     sink.append(await awaitable)
+
+
+# --------------------------------------------------------------------------- #
+# M2-7 — the reward lots of a broker as one row of the Lots table, from the backend
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.asyncio
+async def test_the_summary_carries_the_reward_lots_group_of_a_broker(session, test_user, asset, broker):
+    """On the database: a BUY and two REWARDs at one broker. With LOT_SUMMARY the method block carries the group of the
+    two reward lots (the BUY is not in it) in the variants the toggle holds: ALL and OPEN, both lots still open; the
+    group's opening value is the sum of the lots'. The sums themselves are ``test_lots_reward_groups.py``'s."""
+    first, second = date(2026, 3, 4), date(2026, 3, 9)
+    buy = Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=first, quantity=Decimal("10"), amount=Decimal("-100"), currency="EUR")
+    rewards = [Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.REWARD, date=day, quantity=Decimal("1"), amount=Decimal("0"), currency=None, cost_basis_override=Decimal("10"), cost_basis_currency="EUR") for day in (first, second)]
+    session.add_all([buy, *rewards])
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=second,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+    )
+    result = response.methods[LotMatchingMethod.FIFO]
+
+    assert result.lots is not None and result.reward_lot_groups is not None
+    reward_ids = [reward.id for reward in rewards]
+    assert [(group.opening_broker_id, group.visibility, group.lot_ids) for group in result.reward_lot_groups] == [(broker.id, "ALL", reward_ids), (broker.id, "OPEN", reward_ids)]
+    costs = [row.original_cost for row in result.lots if row.lot_id in reward_ids]
+    assert result.reward_lot_groups[0].original_cost == sum(costs, Decimal("0"))
+
+
+@pytest.mark.asyncio
+async def test_each_lot_carries_its_value_per_unit_with_all_its_pnl(session, test_user, asset, broker):
+    """On the database: two BUYs, at 10 and at 15 a unit, and no quote: the second trade marks the price (15). Each
+    LOT_SUMMARY row carries ``total_unit_value`` = ``opening_unit_price × (1 + total_return)``, the height of its bubble
+    on the price chart (``test_lots_total_unit_value.py`` holds the figures); with no income both lots sit on the
+    current price, 15."""
+    first, second = date(2026, 3, 4), date(2026, 3, 9)
+    buys = [Transaction(broker_id=broker.id, asset_id=asset.id, type=TransactionType.BUY, date=day, quantity=Decimal("10"), amount=Decimal(amount), currency="EUR") for day, amount in ((first, "-100"), (second, "-150"))]
+    session.add_all(buys)
+    await session.flush()
+
+    response = await LotsAnalysisService(session).get_lots_analysis_methods(
+        user_id=test_user.id,
+        asset_id=asset.id,
+        broker_ids=[broker.id],
+        date_from=None,
+        date_to=second,
+        target_currency="EUR",
+        selected_lot_ids=None,
+        requested_analyses=[LotAnalysisType.LOT_SUMMARY],
+    )
+    rows = {row.lot_id: row for row in response.methods[LotMatchingMethod.FIFO].lots or []}
+
+    assert {buy.id for buy in buys} <= set(rows)
+    for buy in buys:
+        row = rows[buy.id]
+        assert row.total_return is not None and row.opening_unit_price is not None, f"precondition: lot {buy.id} has a return"
+        assert row.total_unit_value == row.opening_unit_price * (1 + row.total_return)
+        assert row.total_unit_value == Decimal("15")

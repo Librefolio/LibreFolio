@@ -12,6 +12,7 @@
  */
 import type {EnricherBinding} from './enrichers/enrichersEditState';
 import {identifierRowsToColumns, type IdentifierRow} from './assetIdentifiers';
+import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
 /** A distribution map: `{Technology: 0.4, Health: 0.6}` etc. */
 export type Distribution = Record<string, number>;
@@ -24,16 +25,6 @@ export function normalizeDistribution(values: Record<string, string | number>): 
             return [key, weight];
         }),
     );
-}
-
-/**
- * The quote-base quantity sent to the API: at least 1. A falsy value (0, NaN) or a
- * non-positive number collapses to 1; any other value passes through unchanged.
- * (The integer-truncation rule is enforced separately at the input, via
- * `quoteBaseQuantityInvalid`; this is only the non-positive floor the save applies.)
- */
-export function normalizeQuoteBaseQuantity(qbq: number): number {
-    return !qbq || qbq <= 0 ? 1 : qbq;
 }
 
 /** The form values the save requests are built from. */
@@ -55,10 +46,13 @@ export interface AssetFormFields {
      * (left empty on purpose) or `{from, seen}` (a source's value). Absent or empty: nothing to write.
      */
     profile?: Record<string, unknown>;
+    /** «Vero dal» per voice of `profile` written by hand (`profileSince`, PF-M2). Absent or empty: today. */
+    profileSince?: Record<string, string>;
 }
 
-function profileOf(form: AssetFormFields): {profile?: Record<string, unknown>} {
-    return form.profile && Object.keys(form.profile).length > 0 ? {profile: form.profile} : {};
+function profileOf(form: AssetFormFields): {profile?: Record<string, unknown>; profile_since?: Record<string, string>} {
+    if (!form.profile || Object.keys(form.profile).length === 0) return {};
+    return {profile: form.profile, ...(form.profileSince && Object.keys(form.profileSince).length > 0 ? {profile_since: form.profileSince} : {})};
 }
 
 /** Two enricher lists are the same when they hold the same bindings in the same order: the order is the priority. */
@@ -84,7 +78,8 @@ export function buildCreateItem(form: AssetFormFields) {
         currency: form.currency,
         asset_type: form.assetType,
         icon_url: form.iconUrl || undefined,
-        quote_base_quantity: normalizeQuoteBaseQuantity(form.quoteBaseQuantity),
+        // The save only applies the floor; the field's own rule, a whole number from 1, is `quoteBaseQuantityInvalid`.
+        quote_base_quantity: quoteBaseScale(form.quoteBaseQuantity),
         active: form.active,
         is_benchmark: form.isBenchmark,
         user_url: form.userUrl || undefined,
@@ -108,7 +103,7 @@ export function buildPatchItem(assetId: number, form: AssetFormFields, initialEn
         currency: form.currency,
         asset_type: form.assetType,
         icon_url: form.iconUrl,
-        quote_base_quantity: normalizeQuoteBaseQuantity(form.quoteBaseQuantity),
+        quote_base_quantity: quoteBaseScale(form.quoteBaseQuantity),
         active: form.active,
         is_benchmark: form.isBenchmark,
         user_url: form.userUrl || null,

@@ -109,7 +109,7 @@ Broker List/Detail UI v2 (Phase 9 Milestone 3) is done — see
 | BRIM abstract base | `backend/app/services/brim/brim_provider.py` |
 | BRIM plugins | `backend/app/services/brim_providers/` |
 | File upload API | `backend/app/api/v1/uploads.py` |
-| DB models (Broker, BrokerUserAccess) | `backend/app/db/models.py` |
+| DB models (Broker, BrokerUserAccess) | `backend/app/db/models/` |
 | Broker sharing/discovery UI (v2) | `frontend/src/lib/features/brokers/BrokerSharingModal.svelte`, `BrokerSharingPanel.svelte`, `BrokerDiscoveryCard.svelte` |
 | Broker page = Dashboard view for one broker | `frontend/src/lib/features/portfolio-view/PortfolioView.svelte`, `frontend/src/lib/features/portfolio-view/portfolioData.ts` |
 | Broker v2 redesign plans (archived) | `LibreFolio_developer_journal/librefolio/RoadmapV4_UI/phases/phase-09-subplan/Milestone_3/` |

@@ -24,7 +24,7 @@ flowchart LR
 | `renderLocalSignal(config, baseData, viewMode, sources)` | one saved local signal, rebuilt with `signalFromConfig()`, given its data, rendered on `baseData`; nothing if the type is unknown or the series it reads is missing |
 | `renderLocalSignals(configs, definitionsByType, baseData, viewMode, sources)` | a chart's local signals in order; backend-owned and unknown definitions are skipped |
 | `renderBackendResults(configs, results, definitionsByType, baseData, viewMode, translate?)` | a chart's backend results in order, each drawn with the current config of its id |
-| `SignalDataSources` | `fxPairData(slug)`, `comparisonTarget(assetId)` and `selfAssetId`: where an FX-pair or comparison signal gets its series; `NO_SIGNAL_SOURCES` is the empty set |
+| `SignalDataSources` | `fxPairData(slug, inverted)`, `comparisonTarget(assetId)` and `selfAssetId`: where an FX-pair or comparison signal gets its series; `NO_SIGNAL_SOURCES` is the empty set |
 
 ### 🃏 Lists and the preview
 
@@ -45,8 +45,8 @@ the FX page, the module's `fxPointToLineDataPoint` to turn store points into cha
 They build their `SignalDataSources` with a pure helper of `lib/features/signals/chartPageSignals.ts`:
 `detailPageSignalSources({configs, assets, fxPairPoints, selfAssetId?})`.
 
-- an FX pair reads the points of the FX store, straight (the signal's own `_inverted` turns them), asked lazily, one
-  pair at a time;
+- an FX pair reads the points of the FX store in the direction the signal shows (its own `_inverted`): the rate, or
+  the backend's `inverseRate`, never divided (DF-8h-7); asked lazily, one pair at a time;
 - a comparison reads the series that the comparison load wrote into its config (`params._resolvedData`), named with
   icon and type by the assets the page knows (an unknown asset gets the catalogue fallback name);
 - there is no base point, because the detail pages draw daily data;
@@ -61,7 +61,7 @@ of known copies (`KNOWN_COPIES`) is empty and can only shrink.
 
 A saved comparison names its target; it never carries the series. The settings store keeps only the config
 (`params.assetId` for an `asset-comparison`, `params.pairSlug` for an `fx-pair`), and the renderers read the series
-through `SignalDataSources` (`comparisonTarget(assetId)` and `fxPairData(slug)`, see [above](#signal-rendering)).
+through `SignalDataSources` (`comparisonTarget(assetId)` and `fxPairData(slug, inverted)`, see [above](#signal-rendering)).
 
 A chart that holds no series of its own (the cards of both lists and the settings preview) gets them from
 `lib/features/signals/comparisonSeries.ts`, the one door:
@@ -91,7 +91,7 @@ Neither the price stores nor the FX stores trigger a redraw. A page that loads s
 `SignalDataSources` and bumps it after the load:
 
 - the FX list's `comparisonSeriesVersion`, bumped by `fetchComparisonSeries()`, which runs one load at a time and asks
-  the assets of the cards plus the one the open settings window draws;
+  the assets of the cards plus the one the open settings window draws (both in `lib/features/fx/list/fxListSignals.svelte.ts`);
 - the Assets list's `fxRatesVersion`, bumped by `loadFxRateData()`, which follows a change of period.
 
 Both lists already load every pair's rates, so they do not need `ensureSignalFxPairs()`: it is for a chart that loads
@@ -100,7 +100,8 @@ only the pairs its signals name.
 ### 🔍 The detail pages
 
 Each detail page has a `loadSignalFxPairs()` that calls
-`ensureSignalFxPairs(signals, ownSlug, {start, end}, activePreset === 'MAX')`, then bumps its `overlayDataVersion`.
+`ensureSignalFxPairs(signals, ownSlug, {start, end}, activePreset === 'MAX')`, then bumps its `overlayDataVersion`. The FX page's is
+in `lib/features/fx/detail/fxDetailComparisons.svelte.ts`, which the page calls by the same name.
 
 - It runs on load, with the chart load (`trackChartAndComparison()`) and when a pair is chosen
   (`handleSignalsChange()`), so a saved `fx-pair` comparison draws on a clean load too. The asset page also runs it on

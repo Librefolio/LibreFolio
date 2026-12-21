@@ -22,6 +22,7 @@
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import type {TXReadItem} from './types';
     import {txRowRef} from './chargeLinkRules';
+    import {transactionTypeName} from './transactionTypeName';
     import TxGroupTree from './links/TxGroupTree.svelte';
     import {deleteBadges, groupTrees, linkTrees, unlinkTrees} from './links/txGroupRows';
     import {buttonsFit, type ButtonsLayout} from '$lib/actions/buttonsFit';
@@ -88,7 +89,7 @@
             : [],
     );
 
-    const typeLabel = (type: string): string => $t(`transactions.types.${type}`) || type;
+    const typeLabel = (type: string): string => transactionTypeName($t, type);
 
     let total = $derived(parents.length + charges.length);
     let chargeCount = $derived(charges.length);

@@ -4,8 +4,8 @@
  * ECharts, no canvas), and the assertions pin exact values so a regression in
  * the arithmetic or the guard order fails loudly rather than silently.
  *
- * The two money axes, formatAxisCurrency and formatAxisAmount, read the global
- * privacy flag, so their blocks reset it on both sides of each test: the store
+ * The money axis, formatAxisCurrency, reads the global privacy flag, so its
+ * block resets it on both sides of each test: the store
  * is module level, so a flag left on by one test would still be on in the
  * next, and would mask its clear-text controls.
  *
@@ -21,7 +21,7 @@
  *
  * The last block (plan 52, C3) pins tooltipBucketInfo, the bucket the lots
  * tooltip header names, alone and through bucketSpanUpTo, and reads
- * LotComparisonChart.svelte's source to pin the header's glue.
+ * the source of lotComparisonTooltips.ts to pin the header's glue.
  *
  * @vitest-environment node
  */
@@ -31,7 +31,7 @@ import {afterEach, beforeEach, describe, it, expect} from 'vitest';
 import {mapDateToBucket} from '$lib/components/charts/timeSeriesAggregation';
 import {bucketSpanUpTo} from '$lib/components/charts/priceChartHelpers';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
-import {formatAxisNumber} from './lotChartShared';
+import {formatAxisNumber} from '$lib/components/charts/valueAxisTicks';
 import {
     safeValueSource,
     parseRequiredNumber,
@@ -41,7 +41,6 @@ import {
     isLotIncomeKind,
     formatAxisPercent,
     formatAxisCurrency,
-    formatAxisAmount,
     lotIdFromSeriesId,
     isInternalSeriesId,
     seriesValue,
@@ -68,6 +67,7 @@ import {
     type BucketInfo,
     type LotValueSeriesPoint,
 } from './lotComparisonChartHelpers';
+import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
 
 describe('safeValueSource', () => {
     it('accepts the two known provenances', () => {
@@ -172,22 +172,34 @@ describe('formatAxisPercent', () => {
         expect(formatAxisPercent(-0, 'en-US')).toBe('0%');
         expect(formatAxisPercent(0, 'en-US')).toBe('0%');
     });
+
+    it('writes the percent sign the language writes (FS-B9: through formatPercent)', () => {
+        const french = new Intl.NumberFormat('fr-FR', {style: 'percent', maximumFractionDigits: 1}).format(0.125);
+        expect(formatAxisPercent(12.5, 'fr-FR')).toBe(french);
+        expect(french).not.toBe('12,5%');
+    });
 });
 
 describe('formatAxisCurrency', () => {
-    // The absolute-return axis: money with its currency marker, so the §1.8 gate sees its Intl exit — unlike the value-mode axis (formatAxisAmount), which carries none.
+    // The absolute-return axis: money with its currency marker, so the §1.8 gate sees its Intl exit — unlike the value-mode axis (formatAxisAmount, in valueAxisTicks), which carries none.
     beforeEach(() => setPrivacyEnabled(false));
     afterEach(() => setPrivacyEnabled(false));
 
     it('renders compact money with the narrow symbol while privacy is off', () => {
         // Measured with node (ICU 78.3) against Intl with the same options.
-        expect(formatAxisCurrency(1234, 'USD', 'en-US')).toBe('$1.2K');
-        expect(formatAxisCurrency(-1234, 'USD', 'en-US')).toBe('-$1.2K');
+        expect(formatAxisCurrency(1234, 'USD', 'en-US')).toBe('$1.234K');
+        expect(formatAxisCurrency(-1234, 'USD', 'en-US')).toBe('-$1.234K');
+    });
+
+    it('writes exact digits, so two ticks never share a label (D18)', () => {
+        expect(formatAxisCurrency(1250, 'USD', 'en-US')).toBe('$1.25K');
+        expect(formatAxisCurrency(12345, 'USD', 'en-US')).toBe('$12.345K');
+        expect(formatAxisCurrency(999.5, 'USD', 'en-US')).toBe('$999.5');
     });
 
     it('masks the number and keeps the symbol and the sign under privacy', () => {
         // Control: the same tick in the clear, so the lines below are a substitution.
-        expect(formatAxisCurrency(1234, 'USD', 'en-US')).toBe('$1.2K');
+        expect(formatAxisCurrency(1234, 'USD', 'en-US')).toBe('$1.234K');
 
         setPrivacyEnabled(true);
         // The compact suffix goes inside the placeholder: `$•••K` would still say "thousands".
@@ -236,49 +248,6 @@ describe('formatAxisCurrency', () => {
         expect(formatAxisCurrency(-0, 'EURO', 'en-US')).toBe(`${formatAxisNumber(0, 'en-US')} EURO`);
         setPrivacyEnabled(true);
         expect(formatAxisCurrency(-0, 'EURO', 'en-US')).toBe('••• EURO');
-    });
-});
-
-describe('formatAxisAmount', () => {
-    // The value-mode axis is money with no currency marker on the tick, which is why neither the classification rule nor the §1.8 gate could see it.
-    beforeEach(() => setPrivacyEnabled(false));
-    afterEach(() => setPrivacyEnabled(false));
-
-    it('renders the compact axis number while privacy is off', () => {
-        expect(formatAxisAmount(1234, 'en-US')).toBe(formatAxisNumber(1234, 'en-US'));
-        expect(formatAxisAmount(-1234, 'en-US')).toBe(formatAxisNumber(-1234, 'en-US'));
-    });
-
-    it('masks the number and keeps the sign under privacy', () => {
-        // Control: the same tick in the clear, so the lines below are a substitution.
-        expect(formatAxisAmount(1234, 'en-US')).toBe(formatAxisNumber(1234, 'en-US'));
-
-        setPrivacyEnabled(true);
-        expect(formatAxisAmount(1234, 'en-US')).toBe('•••');
-        expect(formatAxisAmount(-1234, 'en-US')).toBe('-•••');
-        // Zero is a value like any other: masked, with no sign to keep.
-        expect(formatAxisAmount(0, 'en-US')).toBe('•••');
-    });
-
-    it('keeps the U+2212 minus sv-SE writes, in both states', () => {
-        // Precondition, measured: sv-SE writes U+2212 MINUS SIGN, so the equality below can tell it from an ASCII hyphen.
-        expect(formatAxisNumber(-1234, 'sv-SE').startsWith('\u2212')).toBe(true);
-
-        // This is the regression the ASCII hyphen introduced — a tick rebuilt as `-` + the absolute value,
-        // where the shared formatter writes U+2212 — pinned so it cannot come back.
-        expect(formatAxisAmount(-1234, 'sv-SE')).toBe(formatAxisNumber(-1234, 'sv-SE'));
-
-        setPrivacyEnabled(true);
-        expect(formatAxisAmount(-1234, 'sv-SE')).toBe('\u2212•••');
-    });
-
-    it('renders -0 without a sign, in both states', () => {
-        // This does not depend on formatAxisAmount's own normalizeZero: formatAxisNumber collapses -0 by
-        // itself, so the check pins the output, not the layer that removes the sign.
-        expect(formatAxisAmount(-0, 'en-US')).toBe(formatAxisNumber(0, 'en-US'));
-
-        setPrivacyEnabled(true);
-        expect(formatAxisAmount(-0, 'en-US')).toBe('•••');
     });
 });
 
@@ -693,7 +662,7 @@ const LOT_3_UNKNOWN_ON_LAST = lotSeries([
     {date: '2024-01-03', openValue: 120, proceeds: 0, originalCost: 100, pnl: 20, income: null},
 ]);
 
-/** Lot 4: no positive original cost, so even when listed among the percent lots it stays out of the ratio (today's per-point guard). */
+/** Lot 4: a known cost of zero; its gain joins the ratio and adds nothing to the cost (EX-L1). */
 const LOT_4 = lotSeries([{date: '2024-01-02', openValue: 8, proceeds: 0, originalCost: 0, pnl: 8, income: 0}]);
 const LOT_4_UNKNOWN = lotSeries([{date: '2024-01-02', openValue: 8, proceeds: 0, originalCost: 0, pnl: 8, income: null}]);
 
@@ -704,12 +673,20 @@ const LOT_1_VALUE_ALONE: AggregatedValuePoint[] = [
     {date: '2024-01-04', openValue: 75, proceeds: 70, originalCost: 100, income: 5},
 ];
 
-/** Lot 1 alone, as a percent lot. */
+/** Lot 1 alone, a known cost. */
 const LOT_1_RETURN_ALONE: AggregateReturnPoint[] = [
-    {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-    {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-    {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+    {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+    {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
 ];
+
+/** What each lot's cost is; a lot not named has a known cost. */
+function bases(byLotId: Record<number, LotCostBasisKind> = {}): ReadonlyMap<number, LotCostBasisKind> {
+    return new Map(Object.entries(byLotId).map(([lotId, basis]): [number, LotCostBasisKind] => [Number(lotId), basis]));
+}
+
+/** Lot 5: its cost is not known (EX-L1): no cost, no P&L, its value only. */
+const LOT_5_COST_UNKNOWN = lotSeries([{date: '2024-01-02', openValue: 55, proceeds: 0, originalCost: null, pnl: null, income: 0}]);
 
 describe('parseValueSeriesPoint', () => {
     it('parses the four amounts and a known income from the API decimal strings', () => {
@@ -759,14 +736,25 @@ describe('parseValueSeriesPoint', () => {
         expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: '0', open_value: '280', original_cost: '300', pnl: '-20'}).income).toBeNull();
     });
 
-    it('still reads a missing or unparseable amount as 0, as before B3b', () => {
-        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: null, open_value: undefined, original_cost: '', pnl: 'n/a', income: '5'})).toEqual({
+    it('still reads a missing or unparseable proceeds or open value as 0, as before B3b', () => {
+        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: null, open_value: undefined, original_cost: '100', pnl: '-100', income: '5'})).toEqual({
             date: '2024-01-03',
             proceeds: 0,
             openValue: 0,
-            originalCost: 0,
-            pnl: 0,
+            originalCost: 100,
+            pnl: -100,
             income: 5,
+        });
+    });
+
+    it('reads the cost and the P&L of a lot whose cost is not known as unknown, never as 0 (EX-L1)', () => {
+        expect(parseValueSeriesPoint({date: '2024-01-03', proceeds: '0', open_value: '55', original_cost: null, pnl: null, income: '0'})).toEqual({
+            date: '2024-01-03',
+            proceeds: 0,
+            openValue: 55,
+            originalCost: null,
+            pnl: null,
+            income: 0,
         });
     });
 });
@@ -865,78 +853,85 @@ describe('aggregateValuePoints', () => {
 });
 
 describe('aggregateReturnPoints', () => {
-    it('sums P&L with income over every lot and the return over the percent lots, with the same totals as before B3b', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0.0625, openingValue: 400, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.125, openingValue: 400, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.375, openingValue: 400, pnlWithIncome: 150},
+    it("sums P&L with income over every lot and the return over their summed cost (EX-L1: the table's rule)", () => {
+        expect(aggregateReturnPoints([1, 2], bases(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.0625, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.125, pnlWithIncome: 50, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.375, pnlWithIncome: 150, freeRewardGain: null},
         ]);
     });
 
-    it('keeps an abs-only lot in the P&L but out of the ratio and of the opening value', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 150},
+    it('keeps a free reward in the P&L, out of the ratio, and gives its gain apart', () => {
+        expect(aggregateReturnPoints([1, 2], bases({2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 50, freeRewardGain: 25},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 150, freeRewardGain: 100},
         ]);
     });
 
-    it('has no percent return without a percent lot: opening value 0, return null', () => {
-        expect(aggregateReturnPoints([1, 2], new Set(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: null, openingValue: 0, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: null, openingValue: 0, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: null, openingValue: 0, pnlWithIncome: 150},
+    it('has no return for free rewards only, and still their gain', () => {
+        expect(aggregateReturnPoints([1, 2], bases({1: 'FREE_REWARD', 2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: 50, freeRewardGain: 50},
+            {date: '2024-01-04', totalReturn: null, pnlWithIncome: 150, freeRewardGain: 150},
         ]);
     });
 
-    it('walks only the abs lots: a percent id outside them contributes nothing', () => {
-        expect(aggregateReturnPoints([1], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual(LOT_1_RETURN_ALONE);
+    it('makes the return and the P&L unknown on a date a lot whose cost is not known has a point', () => {
+        expect(aggregateReturnPoints([1, 5], bases({5: 'UNKNOWN'}), seriesByLot({1: LOT_1, 5: LOT_5_COST_UNKNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
+        ]);
     });
 
-    it('keeps a percent lot out of the ratio on a date its original cost is not positive', () => {
-        // Lot 4's P&L counts on 2024-01-02; its cost and its return do not.
-        expect(aggregateReturnPoints([1, 4], new Set([1, 4]), seriesByLot({1: LOT_1, 4: LOT_4}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 8},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    it('walks only the lots it is given', () => {
+        expect(aggregateReturnPoints([1], bases(), seriesByLot({1: LOT_1, 2: LOT_2_KNOWN}))).toEqual(LOT_1_RETURN_ALONE);
+    });
+
+    it('counts a known zero cost: its gain joins the ratio, as in the table', () => {
+        expect(aggregateReturnPoints([1, 4], bases(), seriesByLot({1: LOT_1, 4: LOT_4}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.08, pnlWithIncome: 8, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
     it('aggregates each date over the lots that have a point on it, sorting dates across lots', () => {
-        expect(aggregateReturnPoints([1, 3], new Set([1, 3]), seriesByLot({1: LOT_1, 3: LOT_3}))).toEqual([
-            {date: '2024-01-01', totalReturn: 0.125, openingValue: 100, pnlWithIncome: 12.5},
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 200, pnlWithIncome: 50},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+        expect(aggregateReturnPoints([1, 3], bases(), seriesByLot({1: LOT_1, 3: LOT_3}))).toEqual([
+            {date: '2024-01-01', totalReturn: 0.125, pnlWithIncome: 12.5, freeRewardGain: null},
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 50, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
     it('skips a lot id that has no series, and returns no points for no lots or an empty map', () => {
-        expect(aggregateReturnPoints([1, 99], new Set([1, 99]), seriesByLot({1: LOT_1}))).toEqual(LOT_1_RETURN_ALONE);
-        expect(aggregateReturnPoints([], new Set([1]), seriesByLot({1: LOT_1}))).toEqual([]);
-        expect(aggregateReturnPoints([1], new Set([1]), seriesByLot({}))).toEqual([]);
+        expect(aggregateReturnPoints([1, 99], bases(), seriesByLot({1: LOT_1}))).toEqual(LOT_1_RETURN_ALONE);
+        expect(aggregateReturnPoints([], bases(), seriesByLot({1: LOT_1}))).toEqual([]);
+        expect(aggregateReturnPoints([1], bases(), seriesByLot({}))).toEqual([]);
     });
 
-    it('makes P&L with income and the return unknown from the date a percent lot income is, keeping the opening value', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1, 2]), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0.0625, openingValue: 400, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: null, openingValue: 400, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: null, openingValue: 400, pnlWithIncome: null},
+    it('makes P&L with income and the return unknown from the date a lot income is', () => {
+        expect(aggregateReturnPoints([1, 2], bases(), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0.0625, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
         ]);
     });
 
-    it('keeps the return known when the unknown income belongs to an abs-only lot', () => {
-        expect(aggregateReturnPoints([1, 2], new Set([1]), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: null},
+    it('keeps the return known when the unknown income belongs to a free reward, whose gain is then unknown', () => {
+        expect(aggregateReturnPoints([1, 2], bases({2: 'FREE_REWARD'}), seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND}))).toEqual([
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 25, freeRewardGain: 25},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: null, freeRewardGain: null},
         ]);
     });
 
     it('does not let a known income listed after an unknown one bring the totals back', () => {
         const series = seriesByLot({1: LOT_1, 2: LOT_2_UNKNOWN_FROM_2ND});
-        const reversed = aggregateReturnPoints([2, 1], new Set([1, 2]), series);
-        expect(reversed).toEqual(aggregateReturnPoints([1, 2], new Set([1, 2]), series));
+        const reversed = aggregateReturnPoints([2, 1], bases(), series);
+        expect(reversed).toEqual(aggregateReturnPoints([1, 2], bases(), series));
         expect(reversed.map((point) => [point.totalReturn, point.pnlWithIncome])).toEqual([
             [0.0625, 25],
             [null, null],
@@ -945,21 +940,19 @@ describe('aggregateReturnPoints', () => {
     });
 
     it('confines an unknown income to its own date', () => {
-        expect(aggregateReturnPoints([1, 3], new Set([1, 3]), seriesByLot({1: LOT_1, 3: LOT_3_UNKNOWN_ON_LAST}))).toEqual([
-            {date: '2024-01-01', totalReturn: 0.125, openingValue: 100, pnlWithIncome: 12.5},
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: 0},
-            {date: '2024-01-03', totalReturn: null, openingValue: 200, pnlWithIncome: null},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+        expect(aggregateReturnPoints([1, 3], bases(), seriesByLot({1: LOT_1, 3: LOT_3_UNKNOWN_ON_LAST}))).toEqual([
+            {date: '2024-01-01', totalReturn: 0.125, pnlWithIncome: 12.5, freeRewardGain: null},
+            {date: '2024-01-02', totalReturn: 0, pnlWithIncome: 0, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 
-    it('keeps the return known when the unknown income belongs to a percent lot that adds nothing to the ratio that day', () => {
-        // Lot 4 is listed among the percent lots but has no positive cost on 2024-01-02, so it is not part of that day's
-        // ratio and its unknown income cannot make the ratio unknown. Its P&L with income is unknown, as for any lot.
-        expect(aggregateReturnPoints([1, 4], new Set([1, 4]), seriesByLot({1: LOT_1, 4: LOT_4_UNKNOWN}))).toEqual([
-            {date: '2024-01-02', totalReturn: 0, openingValue: 100, pnlWithIncome: null},
-            {date: '2024-01-03', totalReturn: 0.25, openingValue: 100, pnlWithIncome: 25},
-            {date: '2024-01-04', totalReturn: 0.5, openingValue: 100, pnlWithIncome: 50},
+    it('makes the return unknown when a zero-cost lot that joins the ratio has an unknown income', () => {
+        expect(aggregateReturnPoints([1, 4], bases(), seriesByLot({1: LOT_1, 4: LOT_4_UNKNOWN}))).toEqual([
+            {date: '2024-01-02', totalReturn: null, pnlWithIncome: null, freeRewardGain: null},
+            {date: '2024-01-03', totalReturn: 0.25, pnlWithIncome: 25, freeRewardGain: null},
+            {date: '2024-01-04', totalReturn: 0.5, pnlWithIncome: 50, freeRewardGain: null},
         ]);
     });
 });
@@ -1193,14 +1186,14 @@ describe('tooltipBucketInfo through bucketSpanUpTo — the dates the lots header
 
 describe('LotComparisonChart tooltip header — the glue on the source', () => {
     /*
-     * The header is built inside the component, out of reach of a node test, so its glue is pinned on the
+     * The header is built by lotComparisonTooltips.ts for the chart's tooltips; its glue is pinned on that
      * source: tooltipBucketInfo comes from the helper module (no local copy left to drift), the bucket is spanned
      * with bucketSpanUpTo, and the header names the span, never `bucket.bucketEnd` or `bucket.bucketStart`.
      */
 
-    /** LotComparisonChart.svelte as it is on disk, because a node test cannot render the header it builds. */
-    function componentSource(): string {
-        return readFileSync(new URL('./LotComparisonChart.svelte', import.meta.url), 'utf8');
+    /** lotComparisonTooltips.ts as it is on disk: the header's builder. */
+    function tooltipSource(): string {
+        return readFileSync(new URL('./lotComparisonTooltips.ts', import.meta.url), 'utf8');
     }
 
     /** The body of the block that `opener` (ending in `{`) opens first after `anchor`, braces balanced. */
@@ -1217,23 +1210,23 @@ describe('LotComparisonChart tooltip header — the glue on the source', () => {
         return undefined;
     }
 
-    /** buildTooltipBucketHeader's body, so the pins cannot match code elsewhere in the component; throws when it is not found. */
+    /** buildTooltipBucketHeader's body, so the pins cannot match code elsewhere in the module; throws when it is not found. */
     function headerBody(): string {
-        const body = blockAfter(componentSource(), 'function buildTooltipBucketHeader(', '): string {');
-        if (body === undefined) throw new Error('LotComparisonChart.svelte: the body of function buildTooltipBucketHeader(…): string { … } was not found');
+        const body = blockAfter(tooltipSource(), 'function buildTooltipBucketHeader(', '): string {');
+        if (body === undefined) throw new Error('lotComparisonTooltips.ts: the body of function buildTooltipBucketHeader(…): string { … } was not found');
         return body;
     }
 
     // Why: a local copy would keep naming bucketEnd whatever the tested export does.
     it('takes tooltipBucketInfo from the helper module and keeps no local copy', () => {
-        const source = componentSource();
-        expect(source, 'LotComparisonChart.svelte still defines a local function tooltipBucketInfo').not.toMatch(/\bfunction\s+tooltipBucketInfo\s*\(/);
-        expect(source, 'LotComparisonChart.svelte does not import tooltipBucketInfo from ./lotComparisonChartHelpers').toMatch(/import\s*\{[^}]*\btooltipBucketInfo\b[^}]*\}\s*from\s*'\.\/lotComparisonChartHelpers'/);
+        const source = tooltipSource();
+        expect(source, 'lotComparisonTooltips.ts still defines a local function tooltipBucketInfo').not.toMatch(/\bfunction\s+tooltipBucketInfo\s*\(/);
+        expect(source, 'lotComparisonTooltips.ts does not import tooltipBucketInfo from ./lotComparisonChartHelpers').toMatch(/import\s*\{[^}]*\btooltipBucketInfo\b[^}]*\}\s*from\s*'\.\/lotComparisonChartHelpers'/);
     });
 
     // Why: the span is bucketSpanUpTo's, already unit-tested; the header must not derive its own.
     it('imports bucketSpanUpTo from priceChartHelpers', () => {
-        expect(componentSource(), 'LotComparisonChart.svelte does not import bucketSpanUpTo from $lib/components/charts/priceChartHelpers').toMatch(/import\s*\{[^}]*\bbucketSpanUpTo\b[^}]*\}\s*from\s*'\$lib\/components\/charts\/priceChartHelpers'/);
+        expect(tooltipSource(), 'lotComparisonTooltips.ts does not import bucketSpanUpTo from $lib/components/charts/priceChartHelpers').toMatch(/import\s*\{[^}]*\bbucketSpanUpTo\b[^}]*\}\s*from\s*'\$lib\/components\/charts\/priceChartHelpers'/);
     });
 
     // Why: «Value at», the week range and the month must read the span; one bucket.bucketEnd left would name a day without data again.

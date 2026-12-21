@@ -386,6 +386,16 @@ class BRIMProvider(PluginSettingsMixin, ABC):
         return None
 
     @property
+    def is_beta(self) -> bool:
+        """Whether the plugin is labelled 🧪 Beta in the user guide: built from sample files, with no user behind it.
+
+        A beta plugin leaves out a row it cannot import safely and invites the user to open an issue. It does so with the
+        shared notices (``RowSkips``, ``context.report_issue``); the parse adds ``beta`` to the context of each of them
+        (``services/brim/parsing.py``), so the wizard words the invitation. Default ``False``: stable and 🔬 Alpha plugins.
+        """
+        return False
+
+    @property
     def plugin_version(self) -> str:
         """Semver of the parsing logic. Default: "1.0.0".
 
@@ -495,6 +505,15 @@ class BRIMProvider(PluginSettingsMixin, ABC):
         ``credit_agricole``), which is the tag the existing plugins already write.
         """
         return self.provider_code.removeprefix("broker_")
+
+    @property
+    def no_account_tag(self) -> str:
+        """Tag a report-set plugin puts on the transactions it made from rows with no account export (default: none).
+
+        A later import reads it to tell which saved rows an account export now covers, and which new rows an
+        earlier import already holds with the account (``brim_report_sets.represented_indexes``).
+        """
+        return ""
 
     def to_plugin_info(self) -> BRIMPluginInfo:
         """Convert provider to BRIMPluginInfo DTO."""

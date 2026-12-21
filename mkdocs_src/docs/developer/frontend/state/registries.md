@@ -12,7 +12,7 @@ request and returns that same instance on every later one.
 | Store | Location | Holds |
 |:------|:---------|:------|
 | **`assetPriceStoreRegistry`** | `assetPriceStoreRegistry.ts` | One `TimeSeriesStore<AssetPricePoint>` per asset **and currency**, keyed `"{assetId}:{CURRENCY}"` (e.g. `"42:EUR"`). Prices converted to another currency (`target_currency`) are cached apart from the native ones. |
-| **`fxStoreRegistry`** | `features/fx/fxStoreRegistry.ts` (`getFxStore()`, `getFxStoreByPair()`) | One `TimeSeriesStore<FxDataPoint>` per pair, keyed by the pair slug in alphabetical order (`"EUR-USD"`, see `createPairSlug`). The FX list and the FX detail page share these stores. |
+| **`fxStoreRegistry`** | `features/fx/fxStoreRegistry.ts` (`getFxStore()`, `getFxStoreByPair()`) | One `TimeSeriesStore<FxDataPoint>` per pair, keyed by the pair slug in alphabetical order (`"EUR-USD"`, see `createPairSlug`). The FX list and the FX detail page share these stores. Each point holds both directions, `rate` and the backend's `inverseRate`; `displayFxRate(point, inverted)` picks one and never divides, and an answer read in the other direction is cached with the two swapped (`orientedFxPoint`, DF-8h-7). |
 | **`reducedPrices`** (class `ReducedPriceCache`) | `features/assets/reducedPriceCache.ts` | The series each card of the Assets grid draws, sampled by the backend: one entry per asset and range, with its step (`resolution`), the point on the fill's first day (`derived.base`) and the fill's day and week counts. The comparison targets read for a card (`sample_like`) are kept apart, by card. |
 | **`signalResultCache`** | `signalResultCache.ts` | The backend signal results of the asset and FX detail pages, under the exact request they answered: [Signal result cache](#signal-result-cache). |
 | **`imagePreviewCache`** | `stores/files/imagePreviewCache.ts` | A plain `Map` from file ID to the object URL of the largest preview fetched. `LazyImage` reuses it for the same or a smaller size; a larger size replaces the entry and revokes the old URL. Emptied, every URL revoked, when the signed-in account changes. |
@@ -194,14 +194,14 @@ use) and `handleSyncPair()` (the rates may have changed under a converted answer
 response finds the page moved on.
 
 The FX page relies on the generation for its signals, and empties `comparisonSeriesAnswers` in `handleRefresh()` and
-`runSyncAsset()`.
+`runSyncAsset()` (the latter in `lib/features/fx/detail/fxDetailSync.svelte.ts`).
 
 The comparison series come from the backend already converted, not from a store, so a peer's generation shows only the
 invalidations that go through the store (an editor save of the peer, a price catch-up, a currency change); a sync of
 the peer or of a pair is the explicit clear above.
 
 `maybeLoadComparison()` of both pages keeps its fingerprint memo (`comparisonAppliedFingerprint`: the same request twice
-in a row); past it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and
+in a row; the FX page's lives in `lib/features/fx/detail/fxDetailComparisons.svelte.ts`); past it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and
 a period seen before comes back in the same tick. A miss loads, and `comparisonAnswerIsCacheable(loaded)` refuses to keep an answer with a price
 the backend could not convert (`_conversionFailed`).
 
@@ -210,8 +210,8 @@ the backend could not convert (`_conversionFailed`).
 A load the cache answers shows no spinner and leaves the Refresh button still ([Page busy](app-state/page-busy.md#page-busy)): on
 both detail pages the `pageBusy` token is taken **only when a load asks the server**.
 
-- `loadChartData()` and `maybeLoadComparison()` set `lastChartLoadAskedServer` and `lastComparisonLoadAskedServer` as
-  soon as they know: `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
+- `loadChartData()` and `maybeLoadComparison()` set `lastChartLoadAskedServer` and `lastComparisonLoadAskedServer` (on the FX page, the flags of
+  `fxDetailChartLoad.svelte.ts` and `fxDetailComparisons.svelte.ts`) as soon as they know: `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
   store answers.
 - `trackChartLoad()`, `trackComparisonLoad()` and `trackChartAndComparison()` start the load, read the flag right
   after the call, and wrap the promise in `pageBusy.track()` only if it is `true`. `trackChartAndComparison()` holds one

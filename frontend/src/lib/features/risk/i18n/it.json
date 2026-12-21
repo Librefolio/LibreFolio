@@ -128,6 +128,7 @@
           "title": "Quanto ha fatto male ciascuno?",
           "description": "Per ogni asset selezionato, quanto ha perso nei momenti peggiori del periodo: la giornata storta, il mese storto, la discesa più profonda e quanto è ancora sotto il suo massimo.",
           "lastedDays": "durata {days} g",
+          "recoveredOn": "recuperato il {day}",
           "columns": {
             "badDay": "Giornata storta",
             "badMonth": "Mese storto",
@@ -155,6 +156,9 @@
             "sharpe": "Quanto rendimento medio annuo per ogni unità di volatilità: il compenso per il rischio preso, salite e cadute insieme.",
             "beta": "Quanto si è mosso l'asset quando si muoveva il benchmark: 1 vuol dire come lui, 2 il doppio, 0 indipendentemente da lui.",
             "correlation": "Quanto l'asset e il benchmark si sono mossi insieme, da −1 (sempre opposti) a +1 (sempre insieme).",
+            "activeReturn": "Il rendimento composto dell'asset nel periodo meno quello del benchmark, in punti percentuali: non annualizzato.",
+            "trackingError": "Quanto i rendimenti dell'asset si scostano da quelli del benchmark, giorno per giorno: la dispersione della differenza, annualizzata.",
+            "informationRatio": "La differenza media dal benchmark divisa per la sua dispersione, annualizzata: quanto è stato regolare lo scarto. Un trattino quando lo scarto non è mai variato.",
             "sharpeWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di volatilità: il compenso per il rischio preso, salite e cadute insieme.",
             "sortinoWithRate": "Quanto rendimento medio annuo sopra il tasso privo di rischio per ogni unità di oscillazione sotto quel tasso: guarda solo le cadute sotto il tasso, non le salite."
           },
@@ -432,6 +436,7 @@
         "when": "Quando",
         "since": "Dal",
         "duration": "Durata",
+        "recoveredOn": "Recuperato il",
         "daysCount": "{days, plural, one {# giorno} other {# giorni}}",
         "sameFallToday": "{amount} · la stessa caduta, sul valore di oggi"
       },
@@ -475,6 +480,10 @@
         "sharpe": "Sharpe",
         "volatility": "Volatilità",
         "beta": "Beta",
+        "activeReturn": "Differenza",
+        "trackingError": "Tracking error",
+        "informationRatio": "Information ratio",
+        "activeDocs": "Cosa misurano la differenza, il tracking error e l'information ratio",
         "benchmark": "Confrontato con",
         "perimeter": {
           "current_composition": "sulla composizione attuale",
@@ -515,6 +524,21 @@
           "notHeld": "Non è in portafoglio: il benchmark è qui per il confronto.",
           "expectedReturnShort": "Rend. annuo",
           "namedHelp": "{name}\n{help}"
+        },
+        "active": {
+          "differenceHint": "portafoglio {portfolio}, benchmark {benchmark} nel periodo",
+          "trackingHint": "di solito lo scarto annuo dal benchmark oscilla di circa {spread}",
+          "paid": "scostarsi dal benchmark è stato ripagato",
+          "notPaid": "scostarsi dal benchmark non è stato ripagato",
+          "caption": "Dal {start} al {end}, sulla composizione attuale"
+        },
+        "bars": {
+          "title": "Rendimento per anno: il portafoglio e i benchmark",
+          "legend": "Serie del grafico",
+          "portfolio": "Portafoglio",
+          "note": "Ogni gruppo è un anno solare; un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio usano la composizione attuale, come il resto del riquadro, e composte danno la differenza qui sopra. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
+          "partial": "dal {start} al {end}",
+          "unavailable": "Non misurabile su questo periodo"
         }
       },
       "l4": {

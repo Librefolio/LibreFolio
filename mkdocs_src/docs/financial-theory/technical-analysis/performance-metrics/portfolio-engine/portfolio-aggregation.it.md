@@ -42,8 +42,8 @@ Il motore riporta due valori di P&L latente:
 
 | Valore | Definizione | Dove compare |
 |--------|-----------|----------------|
-| P&L latente di portafoglio | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, titoli in transito inclusi | `unrealized_gain_loss` del riepilogo e dei punti di storico del report di portafoglio (`POST /portfolio/report`) e dei riepiloghi di portafoglio e broker dell'AI Export; [Valore contabile — P&L latente](book-value.md) |
-| P&L latente di periodo | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ a ogni confine di periodo, solo posizioni detenute | `period_unrealized_gain_loss_start`, `_end`, `_delta` e la loro suddivisione per valuta; la **Variazione non realizzata** della Dashboard; il $\Delta\mathrm{UGL}$ del [P&L periodo](period-pnl/index.md) e le righe per posizione del [§7](period-contribution.md#7-period-contribution) |
+| P&L latente di portafoglio | $\mathrm{UGL}(t) = \mathrm{NAV}(t) - \mathrm{Book}(t)$, titoli in transito inclusi | `unrealized_gain_loss` del riepilogo del report di portafoglio (`POST /portfolio/report`) e dei riepiloghi di portafoglio e broker dell'AI Export; [Valore contabile — P&L latente](book-value.md) |
+| P&L latente di periodo | $\mathrm{MV}(t) - \mathrm{OCB}(t)$ a ogni confine di periodo, solo posizioni detenute | `period_unrealized_gain_loss_delta` e la sua suddivisione per valuta; la **Variazione non realizzata** della Dashboard; il $\Delta\mathrm{UGL}$ del [P&L periodo](period-pnl/index.md) e le righe per posizione del [§7](period-contribution.md#7-period-contribution) |
 
 Differiscono solo per i titoli in transito: in un giorno in cui nessuno è in viaggio, sono uguali. Un titolo in transito a un confine di periodo è nel NAV, quindi nel P&L periodo, ma nello stato di nessuna posizione: la sua parte del risultato è nel residuo del [§7](period-contribution.md#7-period-contribution), non nel $\Delta\mathrm{UGL}$.
 

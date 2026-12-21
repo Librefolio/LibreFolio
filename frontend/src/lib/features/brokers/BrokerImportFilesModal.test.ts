@@ -72,6 +72,10 @@ vi.mock('$lib/stores/app/notify.svelte', async (importOriginal) => {
     return {...actual, notify: vi.fn(actual.notify)};
 });
 
+// The preview's transport: what it was asked is all that is read (H2-5).
+const fetchPreview = vi.hoisted(() => vi.fn());
+vi.mock('$lib/utils/files/filePreview', async (importOriginal) => ({...(await importOriginal<object>()), fetchFilePreview: fetchPreview}));
+
 /** A broker report as `GET /brokers/import/files` answers it, typed by the generated client. */
 type ListedFile = Awaited<ReturnType<typeof zodiosApi.list_files_api_v1_brokers_import_files_get>>[number];
 
@@ -318,7 +322,7 @@ describe('BrokerImportFilesModal bulk delete — the files the user may not dele
     // It reads no console line: until H-60 it read the refusal's issues off the error the modal printed,
     // `console.error('Failed to load files:', e)`, a line H-60 took out (an API error holds the request, a
     // ZodiosError's message the whole refused answer). The client's own sanitised `[API]` line is for the human who
-    // investigates, never a signal a test reads (frontend.instructions.md, «API errors in the console»). The refusal
+    // investigates, never a signal a test reads (.claude/rules/frontend.md, «API errors in the console»). The refusal
     // is proved where the client decides it: the list the harness served fails the response schema the generated
     // client applies to the modal's operation, at the missing flag, and the same item with its flag passes it.
     it('control: a listed file without can_delete is refused by the generated client, and nothing is listed', async () => {
@@ -485,5 +489,19 @@ describe('BrokerImportFilesModal — 66 TL-13b: several brokers', () => {
         expect(within(modal).getByTestId('import-files-upload-toggle')).toBeInTheDocument();
         expect(sectionIds(modal)).toEqual([]);
         expect(server.listQueries.map((ids) => JSON.stringify(ids))).toEqual([JSON.stringify([BROKER_ID])]);
+    });
+});
+
+describe('BrokerImportFilesModal preview (H2-5)', () => {
+    it('a double click on a report asks for that report and opens its preview', async () => {
+        fetchPreview.mockReset();
+        fetchPreview.mockRejectedValue(new Error(''));
+        const modal = await openModal([listed(DELETABLE_1, true)]);
+
+        const row = within(modal).getByTestId(`${ROW_CHECKBOX}${DELETABLE_1}`).closest('tr') as HTMLElement;
+        await fireEvent.dblClick(row);
+
+        await waitFor(() => expect(fetchPreview).toHaveBeenCalledWith({source: 'brim', fileId: DELETABLE_1}, undefined));
+        await waitFor(() => expect(formattedFor('importWizard.previewFailedFallback'), 'the failure is said in the interface language').not.toHaveLength(0));
     });
 });

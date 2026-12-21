@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {AI_EXPORT_ANALYSIS_IDS, AI_EXPORT_DATASET_IDS, AI_EXPORT_PUBLIC_CATALOG_CONFIG} from '../catalog/shared';
 import {findAiExportResponseContract} from '../templates/responseContracts';
 import {renderSnapshotDataText} from '../templates/snapshotDataRenderer';
+import * as sharedInstructions from '../templates/sharedInstructions';
 import {findAiExportAnalysisInstruction} from '../templates/sharedInstructions';
 import {backendCatalogFixture} from './runtimeFixtures';
 
@@ -91,14 +92,32 @@ describe('AI Export V1 prompt contract identities', () => {
     });
 });
 
+describe('AI Export V1 prompt template structure', () => {
+    it.each(AI_EXPORT_ANALYSIS_IDS)('%s: the instruction template has exactly id, version, analysisId, task and rules', (analysisId) => {
+        expect(Object.keys(findAiExportAnalysisInstruction(analysisId)).sort()).toEqual(['analysisId', 'id', 'rules', 'task', 'version']);
+    });
+
+    it.each(AI_EXPORT_ANALYSIS_IDS)('%s: the response contract has exactly id, version, analysisId and followUps', (analysisId) => {
+        expect(Object.keys(findAiExportResponseContract(analysisId)).sort()).toEqual(['analysisId', 'followUps', 'id', 'version']);
+    });
+
+    it('exports no instruction constant that no prompt renders', () => {
+        const exported = Object.keys(sharedInstructions);
+        // Presence barrier: the namespace lists the module's exports
+        expect(exported).toContain('AI_EXPORT_NO_INVENTED_SOURCES_RULE');
+        const removed = ['AI_EXPORT_SHARED_VERIFICATION_INSTRUCTIONS', 'AI_EXPORT_ANSWER_FOCUS_INSTRUCTIONS', 'AI_EXPORT_SCENARIO_THESIS_RULE'];
+        expect(exported.filter((name) => removed.includes(name))).toEqual([]);
+    });
+});
+
 describe('AI Export V1 public rendering', () => {
     it('renders FX conversion timing ratios as bounded and unbounded percentages', () => {
         const rendered = renderSnapshotDataText(
             [
                 {
-                    component_id: 'fx.conversion_timing_context',
+                    component_id: 'fx.timing_context',
                     component_version: 1,
-                    schema_id: 'fx.conversion_timing_context',
+                    schema_id: 'fx.timing_context',
                     schema_version: 1,
                     payload: {
                         observed_range: {
@@ -128,9 +147,9 @@ describe('AI Export V1 public rendering', () => {
         const rendered = renderSnapshotDataText(
             [
                 {
-                    component_id: 'broker.cost_efficiency_evidence',
+                    component_id: 'broker.cost_efficiency',
                     component_version: 1,
-                    schema_id: 'broker.cost_efficiency_evidence',
+                    schema_id: 'broker.cost_efficiency',
                     schema_version: 1,
                     payload: {
                         fees_to_turnover_ratio: {status: 'recorded', value_ratio: 0.0125, reason_code: null},

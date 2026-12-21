@@ -224,3 +224,78 @@ describe('ContributionTable — after a new answer the figures move (86 ANIM ste
         await waitFor(() => expect(read(IDS)).toEqual(after), {timeout: 3000});
     });
 });
+
+describe('ContributionTable — compact amounts, whole copies (DF-8h-5)', () => {
+    it('a P&L of 0.0034567 reads its first 2 significant digits; «Copy» takes the whole value', async () => {
+        render(ContributionTable, {positions: [{...position(11, 1), period_pnl: '0.0034567'}]});
+        const cell = rowEl(11, 1).querySelector<HTMLElement>('td[data-column-id="pnl"]')!;
+        await waitFor(() => expect(cell.textContent ?? '').toMatch(/^\s*\+0\.0035\b/));
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('+0.0034567');
+    });
+});
+
+// =============================================================================
+// Pointing: the charts below follow the row under the mouse or under the keyboard's focus
+// =============================================================================
+
+describe('ContributionTable — pointing at a row (`onPoint`)', () => {
+    async function mountPointing() {
+        const onPoint = vi.fn();
+        const view = render(ContributionTable, {positions: [position(11, 1), position(22, 2)], selectable: true, onPoint});
+        await waitFor(() => expect(rowEl(11, 1)).toBeInTheDocument());
+        return {onPoint, view};
+    }
+    const cell = (assetId: number, brokerId: number) => rowEl(assetId, brokerId).querySelector('td')!;
+    const table = () => screen.getByTestId('contribution-table');
+
+    it('the mouse on a row points at its position (the chart’s key, the asset and its name), once per row', async () => {
+        const {onPoint} = await mountPointing();
+        await fireEvent.pointerOver(cell(22, 2), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith({key: '22-2', assetId: 22, assetName: 'Asset 22'});
+        await fireEvent.pointerOver(rowEl(22, 2).querySelectorAll('td')[1], {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenCalledTimes(1);
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith({key: '11-1', assetId: 11, assetName: 'Asset 11'});
+    });
+
+    it('leaving the table points at nothing', async () => {
+        const {onPoint} = await mountPointing();
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'mouse'});
+        await fireEvent.pointerLeave(table(), {pointerType: 'mouse'});
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+
+    it('a finger points at nothing: a tap never leaves a slice lit', async () => {
+        const {onPoint} = await mountPointing();
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'touch'});
+        expect(onPoint).not.toHaveBeenCalled();
+    });
+
+    it('the keyboard’s focus on a row points at it, and leaving it points at nothing', async () => {
+        const {onPoint} = await mountPointing();
+        const box = screen.getByTestId('dt-row-checkbox-pos-2-22');
+        // jsdom cannot tell how the focus arrived: say it shows, as after a Tab.
+        const real = box.matches.bind(box);
+        box.matches = ((selector: string) => (selector === ':focus-visible' ? true : real(selector))) as typeof box.matches;
+        await fireEvent.focusIn(box);
+        expect(onPoint).toHaveBeenLastCalledWith({key: '22-2', assetId: 22, assetName: 'Asset 22'});
+        await fireEvent.focusOut(box);
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+
+    it('a focus that does not show (a click, a tap) points at nothing', async () => {
+        const {onPoint} = await mountPointing();
+        const box = screen.getByTestId('dt-row-checkbox-pos-2-22');
+        const real = box.matches.bind(box);
+        box.matches = ((selector: string) => (selector === ':focus-visible' ? false : real(selector))) as typeof box.matches;
+        await fireEvent.focusIn(box);
+        expect(onPoint).not.toHaveBeenCalled();
+    });
+
+    it('a table that goes away points at nothing', async () => {
+        const {onPoint, view} = await mountPointing();
+        await fireEvent.pointerOver(cell(11, 1), {pointerType: 'mouse'});
+        view.unmount();
+        expect(onPoint).toHaveBeenLastCalledWith(null);
+    });
+});

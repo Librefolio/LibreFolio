@@ -34,7 +34,7 @@
  * Registered in `scripts/test_runner/_frontend_transaction.py`, in the Vitest list of `front_tx_unit` (action
  * `front-transaction tx-unit`).
  *
- * Plan: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md`,
+ * Plan: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/04_importTransactions/plan-phase01ImportTransactions.prompt.md`,
  * section «B-51».
  */
 import {beforeAll, describe, expect, it} from 'vitest';
@@ -121,7 +121,7 @@ let countsComponent: Loaded<Component<Record<string, unknown>>> | undefined;
 beforeAll(async () => {
     noticesModule = await attempt(loadImportNotices);
     countsComponent = await attempt(loadNoticeCounts);
-}, 60_000);
+});
 
 beforeAll(async () => {
     // Only the agreement case renders (BrimNoticeList): the store must be up before it mounts.

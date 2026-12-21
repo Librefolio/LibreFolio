@@ -115,6 +115,55 @@ export function utcMs(year: number, monthIndex: number, day: number): number {
     return date.getTime();
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * UTC-midnight milliseconds of the day written `YYYY-MM-DD`. A part that is not a number gives `NaN`, never the epoch,
+ * so the caller can test it. Unlike {@link addDays}, nothing is validated or thrown: this is for chart arithmetic on
+ * days the backend sent.
+ */
+export function isoToUtcMs(isoDate: string): number {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN;
+    return utcMs(year, month - 1, day);
+}
+
+/** The `YYYY-MM-DD` of a UTC-midnight millisecond, the inverse of {@link isoToUtcMs}; the year is written on four digits. */
+export function utcMsToIso(ms: number): string {
+    const date = new Date(ms);
+    const year = String(date.getUTCFullYear()).padStart(4, '0');
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/** The UTC-midnight `Date` of a day written `YYYY-MM-DD`, unvalidated like {@link isoToUtcMs}: for chart and cache loops. */
+export function utcDate(isoDate: string): Date {
+    return new Date(isoToUtcMs(isoDate));
+}
+
+/** The `YYYY-MM-DD` of the UTC day of a `Date`, the inverse of {@link utcDate}. */
+export function utcDateToIso(date: Date): string {
+    return utcMsToIso(date.getTime());
+}
+
+/** A new `Date`, `days` UTC days after `date`; the `Date` form of {@link addDays}. */
+export function addUtcDays(date: Date, days: number): Date {
+    const result = new Date(date.getTime());
+    result.setUTCDate(result.getUTCDate() + days);
+    return result;
+}
+
+/** Whole days since 1970-01-01 of an ISO date; the time of a datetime is ignored. */
+export function isoDayNumber(isoDate: string): number {
+    return Math.round(isoToUtcMs(isoDate.slice(0, 10)) / DAY_MS);
+}
+
+/** The `YYYY-MM-DD` of a day number, the inverse of {@link isoDayNumber}. */
+export function isoOfDayNumber(day: number): string {
+    return utcMsToIso(day * DAY_MS);
+}
+
 /** Whole days from `start` to `end`; negative when `end` precedes `start`. */
 export function daysBetween(start: string, end: string): number {
     const ms = parseUtc(end).getTime() - parseUtc(start).getTime();

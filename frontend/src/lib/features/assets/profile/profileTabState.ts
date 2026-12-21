@@ -21,13 +21,16 @@
  *
  * @module features/assets/profile/profileTabState
  */
-import {formatCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {formatCompactCurrencyAmountPlain, formatExactCurrencyAmountPlain} from '$lib/utils/currency/currencyFormat';
+import {alignedMinFraction, formatCompactDecimal, formatExactDecimal} from '$lib/utils/core/formatFixed';
+import {decimalDigitCounts, NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
 import {compareDecimal, fractionToPercent} from '$lib/utils/core/exactDecimal';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {sectorI18nKey} from '$lib/utils/assetTypes';
 import {valueAt} from '$lib/utils/stepSeries';
 import {panelWeights} from './profileEditState';
 import type {ProfileDateRange, ProfileStep, ProfileVoice, ProfileVoices} from './profileStore';
+import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 
 // =============================================================================
 // The period
@@ -272,17 +275,49 @@ export interface ProfileFormatContext {
     translate: (key: string) => string;
     locale: string;
     countryName: (iso3: string) => string;
+    /**
+     * DF-8h-2: `table` writes a number or an amount compact (its whole value goes to the copy, `profileValueCopy`);
+     * `detail`, the default, every digit.
+     */
+    mode?: 'table' | 'detail';
+    /** DF-8h-2/4b: in a table, the decimals of the value's column on its page (`CellContext.fractionDigits`). */
+    alignTo?: number;
 }
 
-/** A calendar day (`YYYY-MM-DD`) in the locale, read at local midnight: no time-zone shift. */
+/** A calendar day (`YYYY-MM-DD`) as the profile writes it, in numbers: no time-zone shift. */
 export function formatProfileDay(iso: string, locale: string): string {
-    const day = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString(locale, {year: 'numeric', month: '2-digit', day: '2-digit'});
+    return formatNumericDay(iso, locale);
 }
 
-function formatNumber(text: string, locale: string): string {
-    const number = Number(text);
-    return Number.isFinite(number) ? new Intl.NumberFormat(locale, {maximumFractionDigits: 6}).format(number) : text;
+/** The fewest decimals of a number in a table: 0, or its column's when aligned (DF-8h-4b). */
+function tableMinFraction(text: string, context: ProfileFormatContext): number {
+    return context.alignTo === undefined ? 0 : alignedMinFraction(text, context.alignTo);
+}
+
+/** A number of the profile from its text (DF-8h-2), no double: compact in a table, every digit in a detail. */
+function formatNumber(raw: string, context: ProfileFormatContext): string {
+    const text = raw.trim();
+    if (decimalDigitCounts(text) === null) return raw;
+    if (context.mode === 'table') return formatCompactDecimal(text, {minFraction: tableMinFraction(text, context), locale: context.locale});
+    return formatExactDecimal(text, {minFrac: 0, maxFrac: NO_DECIMAL_CAP, locale: context.locale});
+}
+
+/** The decimal text a table lines up for a value (DF-8h-4b): a number's, an amount's; null for any other shape. */
+export function profileAlignText(voice: ProfileVoice, value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    const text = voice.shape === 'number' ? String(value).trim() : voice.shape === 'amount' ? String((value as {amount?: unknown}).amount ?? '').trim() : null;
+    return text !== null && decimalDigitCounts(text) !== null ? text : null;
+}
+
+/**
+ * What a table cell copies for a value (DF-8h-2): its whole form, when the compact one drops digits; null when they read
+ * the same, or the shape is not a number or an amount.
+ */
+export function profileValueCopy(voice: ProfileVoice, value: unknown, context: ProfileFormatContext): string | null {
+    if (profileAlignText(voice, value) === null) return null;
+    const whole = formatProfileValue(voice, value, {...context, mode: 'detail', alignTo: undefined});
+    const shown = formatProfileValue(voice, value, {...context, mode: 'table', alignTo: undefined});
+    return whole === shown ? null : whole;
 }
 
 /** The period a figure covers, written beside its value (BI-PROF): for a fiscal year's figure, «fiscal year 2025» from the
@@ -308,14 +343,17 @@ export function formatProfileValue(voice: ProfileVoice, value: unknown, context:
             return percent === null ? String(value) : formatPercent(Number(percent), {signed: false, digits: 4, trim: true, locale});
         }
         case 'number': {
-            const number = formatNumber(String(value), locale);
+            const number = formatNumber(String(value), context);
             return voice.unit ? `${number} ${translate(`assets.profile.units.${voice.unit}`)}` : number;
         }
         case 'amount': {
+            // DF-8h-2: every digit the amount has, from its text, no zeros added (a fund's size reads 55 200 000 000 €).
             const amount = value as {amount?: unknown; currency?: unknown};
-            const number = Number(amount.amount);
+            const text = String(amount.amount ?? '').trim();
             const currency = String(amount.currency ?? '');
-            return Number.isFinite(number) ? formatCurrencyAmountPlain(number, currency, {sensitivity: 'public', minFraction: 0, maxFraction: 0, locale}) : `${String(amount.amount ?? '')} ${currency}`.trim();
+            if (decimalDigitCounts(text) === null) return `${text} ${currency}`.trim();
+            if (context.mode === 'table') return formatCompactCurrencyAmountPlain(text, currency, {sensitivity: 'public', minFraction: tableMinFraction(text, context), locale});
+            return formatExactCurrencyAmountPlain(text, currency, {sensitivity: 'public', minFraction: 0, locale});
         }
         case 'date':
             return formatProfileDay(String(value), locale);

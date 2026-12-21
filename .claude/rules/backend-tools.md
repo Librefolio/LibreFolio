@@ -32,7 +32,7 @@ paths:
 - Execution limits and crashes are platform errors, never a fabricated infeasibility or a zero-valued result; timings
   belong to the platform envelope, not to the numerical result.
 - Financial math stays in the backend. Common calculations come from their one home, `services/financial_math/` and
-  the map in `backend.instructions.md`; a Tool engine never keeps a local copy.
+  the map in `.claude/rules/backend.md`; a Tool engine never keeps a local copy.
 
 ## Adding a Tool
 

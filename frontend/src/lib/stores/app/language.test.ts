@@ -13,7 +13,11 @@
  *     the user or by the app on their behalf): from then on `locale` no longer moves it;
  *   - `init()` with a stored preference sets the store and `locale` to it, and does not follow;
  *   - a second `init()` adds no second follower;
- *   - on the server (`browser` false) `init()` does nothing: not pinned here, this file runs as a browser.
+ *   - on the server (`browser` false) `init()` does nothing: not pinned here, this file runs as a browser;
+ *   - with no usable storage (`localStorage` undefined, as under Node 26 with jsdom; or blocked by the browser, so that
+ *     reading the property or the key throws) the module still imports, the store holds the default, and `init()` does
+ *     not throw and follows `locale` as with nothing stored. Those cases put their own `localStorage` in place for one
+ *     test and give this file's back after it.
  *
  * The harness. svelte-i18n's `locale` is a real writable, a fresh one for every test, behind the one object the module
  * imports (an earlier test's follower stays subscribed to its own writable, which nothing feeds again); its `subscribe`
@@ -26,7 +30,7 @@
  * Red today: every case that needs the store to follow `locale` — the first, the barrier of the second, the premise of
  * the third, and the last (no follower is kept at all). Green today, a guard the fix must keep: a stored preference.
  */
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, type Writable} from 'svelte/store';
 
 /** What svelte-i18n's `locale` can hold: a supported code, any other tag, or nothing yet. */
@@ -169,5 +173,37 @@ describe('currentLanguage.init() — a stored preference', () => {
         mocks.locale.set('it');
 
         expect(get(currentLanguage), 'the stored preference is the user’s: locale does not move it').toBe('fr');
+    });
+});
+
+/** A browser that refuses the storage: what it throws, on reading the property or a key. */
+function refuse(): never {
+    throw new DOMException('The operation is insecure.', 'SecurityError');
+}
+
+describe('currentLanguage — no usable storage: the default, then svelte-i18n', () => {
+    /** This file's stub, as installed above: given back after every case, for the tests that read and write it. */
+    const fileStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')!;
+
+    afterEach(() => {
+        Object.defineProperty(globalThis, 'localStorage', fileStorage);
+    });
+
+    it.each<[string, PropertyDescriptor]>([
+        ['localStorage is undefined', {configurable: true, value: undefined}],
+        ['access to localStorage throws', {configurable: true, get: refuse}],
+        ['localStorage.getItem throws', {configurable: true, value: {getItem: refuse, setItem: refuse, removeItem: refuse, clear: refuse}}],
+    ])('%s: the module imports on the default, and init() still follows locale', async (_label, unavailable) => {
+        Object.defineProperty(globalThis, 'localStorage', unavailable);
+
+        const loading = freshPageLoad();
+        await expect(loading, 'importing the store does not throw').resolves.toHaveProperty('currentLanguage');
+        const {currentLanguage} = await loading;
+        expect(get(currentLanguage), 'nothing can be read: the default').toBe('en');
+
+        expect(() => currentLanguage.init(), 'init() does not throw').not.toThrow();
+        mocks.locale.set('it');
+
+        expect(get(currentLanguage), 'no stored preference to read: the store follows svelte-i18n').toBe('it');
     });
 });

@@ -20,7 +20,7 @@
  *     `disabled` → `closed`; a failed check → `error`, whose retry asks again;
  *   - a valid invitation → `RegisterCard` with `inviteToken`, `initialEmail` (the address the invitation suggests, `''`
  *     when none) and `grantsAdmin` (`false` when the server says nothing);
- *   - the card's `gotoLogin`: with a message (an account was created) → `setAuthFlash(message)`, then `goto('/')`; with
+ *   - the card's `ongotoLogin`: with a message (an account was created) → `setAuthFlash(message)`, then `goto('/')`; with
  *     none → `goto('/')`;
  *   - the root `invite-page`, and `<meta name="referrer" content="no-referrer">`, so a link followed from the page does
  *     not carry the token in its Referer;
@@ -347,6 +347,25 @@ describe('/invite — a valid invitation opens the registration form', () => {
         expect(mocks.register.mock.calls[0][0]).toStrictEqual({username: 'eve', email: 'eve@example.com', password: GOOD_PASSWORD, invite_token: TOKEN});
     });
 
+    it('says when the link stops working: the expires_at of the check, under the card (CF-7b)', async () => {
+        openAt(`/invite#token=${TOKEN}`);
+
+        render(InvitePage);
+
+        await formShown();
+        expect(screen.getByTestId('link-expires-at')).toHaveAttribute('data-expires-at', '2026-10-22T08:00:00Z');
+    });
+
+    it('says nothing of an expiry while the link is dead', async () => {
+        mocks.inspect.mockResolvedValue({status: 'expired', purpose: 'invite'});
+        openAt(`/invite#token=${TOKEN}`);
+
+        render(InvitePage);
+
+        await expectStatus('expired');
+        expect(screen.queryByTestId('link-expires-at')).toBeNull();
+    });
+
     it('leaves the address empty and the administrator notice out when the invitation names neither', async () => {
         mocks.inspect.mockResolvedValue(validInvitation({email: null, grants_admin: null}));
         openAt(`/invite#token=${TOKEN}`);
@@ -372,7 +391,7 @@ describe('/invite — leaving for the login page', () => {
         await waitFor(() => expect(mocks.goto).toHaveBeenCalledTimes(1));
         expect(mocks.goto.mock.calls[0][0]).toBe('/');
         expect(mocks.setAuthFlash).toHaveBeenCalledTimes(1);
-        expect(mocks.setAuthFlash, 'the message RegisterCard sends with gotoLogin').toHaveBeenCalledWith('auth.accountCreated');
+        expect(mocks.setAuthFlash, 'the message RegisterCard hands to ongotoLogin').toHaveBeenCalledWith('auth.accountCreated');
         expect(mocks.setAuthFlash.mock.invocationCallOrder[0], 'the flash is left before the page goes').toBeLessThan(mocks.goto.mock.invocationCallOrder[0]);
     });
 

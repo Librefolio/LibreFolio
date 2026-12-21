@@ -16,7 +16,7 @@ related:
 
 ## Context
 
-In 1.3 the timestamp fields of `backend/app/db/models.py` declared `sa_type=DateTime`, a plain column. The code wrote
+In 1.3 the timestamp fields of `backend/app/db/models/` declared `sa_type=DateTime`, a plain column. The code wrote
 aware values (`utcnow()` = `datetime.now(UTC)`); SQLite stored them as text without an offset (the UTC clock) and read
 them back **naive**. Every reader that compared a stored timestamp with `utcnow()` had to remember `ensure_utc()`: 17
 call sites in 10 files (tokens, admin bootstrap, email, the donation popup, links), plus one `replace(tzinfo=None)` in
@@ -63,14 +63,14 @@ A, refusing naive values (developer, 10/11/2026; lane 58, lot 11, `838774000`):
 - [[problems/utc-today-vs-user-calendar]] — a different UTC trap (the calendar day), not this one.
 - Commits: `838774000` (type), `40c46d6cc` (storage, refusal and field guard tests), `176dd98af` (fixtures); merged with
   `f28f63864`.
-- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md`,
-  `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/58_backendFixes/plan-phase02BackendFixes.prompt.md` (lot 11).
+- Source: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/notes/ANALISI-D-UTC-FB-24.md`,
+  `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/58_backendFixes/plan-phase02BackendFixes.prompt.md` (lot 11).
 
 ## Source files
 
 | Role | Path |
 |------|------|
 | The column type | `backend/app/db/utc_datetime.py` |
-| The fields | `backend/app/db/models.py` |
+| The fields | `backend/app/db/models/` |
 | `ensure_utc` and the datetime helpers | `backend/app/utils/datetime_utils.py` |
 | The type's tests | `backend/test_scripts/test_utilities/test_datetime_utils.py` |

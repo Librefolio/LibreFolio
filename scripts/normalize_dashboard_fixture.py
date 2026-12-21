@@ -7,7 +7,7 @@ worth lands on TARGET_NET_WORTH (50,000). Ratios, percentages, quantities, dates
 ids and counts are scale-invariant and are left untouched.
 
 Policy (keep this logic stable; if the report schema evolves, extend the lists —
-see `.github/agents/test-author.agent.md` rule 12 and the frontend-testing rules):
+see `.claude/agents/test-author.md` rule 12 and the frontend-testing rules):
 
 - Currency objects `{"code": ..., "amount": ...}` → amount × ratio.
 - Plain numeric strings under MONEY-ish field names (see SCALE_NAME_RE) → × ratio.
@@ -20,17 +20,17 @@ see `.github/agents/test-author.agent.md` rule 12 and the frontend-testing rules
   shares (`allocation_by_<dim>[*].value`, `allocation_history.<dim>[*].components[*].value`,
   percentages of their list's total), the yield on cost (`yield_on_cost.value`) and
   the one-day price change (`holdings[*].price_change_1d`), both fractions. Scaled,
-  they stop meaning what the dashboard says they mean (plan 54, lot I-M30).
+  they stop meaning what the dashboard says they mean (plan 54, lot I-M30). The
+  report no longer sends the price change (CF-5a, 15/12/2026), but the committed
+  capture still holds it: it stays untouched there, and no invariant reads it.
 
 After the transform the script verifies its invariants and exits 1 on violation,
 writing nothing:
 - net worth equals the target, and per-holding value ≈ price × quantity;
 - every allocation list that is neither empty nor worth zero sums to 100, within
   the rounding of its 2-decimal shares;
-- every available yield on cost equals gross_income_per_unit / wac_per_unit;
-- every one-day price change at market price is, in magnitude, a hundredth of
-  gain_loss_change_1d_percent, within their two roundings.
-The last three checks print a path family and a count, never a figure: the input
+- every available yield on cost equals gross_income_per_unit / wac_per_unit.
+The last two checks print a path family and a count, never a figure: the input
 is a real user's report.
 
 Capturing a fresh snapshot (the developer does it, from a recent build whose report
@@ -98,8 +98,6 @@ LIST_INDEX_RE = re.compile(r"\[\d+\]")
 SHARE_ROUNDING_PER_ITEM = Decimal("0.005")
 # The backend writes the yield on cost unquantized: only Decimal's precision separates it from the quotient.
 YIELD_ON_COST_RELATIVE_TOLERANCE = Decimal("1e-6")
-# price_change_1d is quantized to 4 decimals and the percent to 2: times 100, two roundings of 0.005.
-PRICE_CHANGE_TOLERANCE = Decimal("0.0101")
 SCHEMA_HINT = "schema changed? Update this script (same logic)."
 
 CURRENCY_AMOUNT_RE = re.compile(r"^-?\d+(\.\d+)?([eE][+-]?\d+)?$")
@@ -184,7 +182,6 @@ def _verify(data: dict, before_relations: dict[str, Decimal]) -> list[str]:
     holdings = summary.get("holdings") or []
     errors += _share_errors(data)
     errors += _yield_on_cost_errors(holdings)
-    errors += _price_change_errors(holdings)
     return errors
 
 
@@ -270,27 +267,6 @@ def _yield_on_cost_errors(holdings: list) -> list[str]:
     if refused:
         errors.append(f"summary.holdings[*].yield_on_cost: {refused} of {checked} available yield(s) on cost differ from gross_income_per_unit / wac_per_unit — scaled as money? A yield on cost is a fraction: see NOT_MONEY_PATH_RE.")
     return errors
-
-
-def _price_change_errors(holdings: list) -> list[str]:
-    """At market price, |price_change_1d × 100| matches |gain_loss_change_1d_percent| within two roundings.
-
-    Both come from the same quantity and the same two prices (portfolio_service.py); magnitudes, because a short
-    position gains when the price falls. Value-free."""
-    checked = refused = 0
-    for holding in holdings:
-        if not isinstance(holding, dict) or holding.get("valuation_source") != "MARKET_PRICE":
-            continue
-        change = _number(holding.get("price_change_1d"))
-        percent = _number(holding.get("gain_loss_change_1d_percent"))
-        if change is None or percent is None:
-            continue
-        checked += 1
-        if abs(abs(change * 100) - abs(percent)) > PRICE_CHANGE_TOLERANCE:
-            refused += 1
-    if not refused:
-        return []
-    return [f"summary.holdings[*].price_change_1d: {refused} of {checked} market-price holding(s) have a one-day price change that is not a hundredth of gain_loss_change_1d_percent — scaled as money? A price change is a fraction: see NOT_MONEY_PATH_RE."]
 
 
 def normalize_file(path: Path, dry_run: bool = False) -> int:

@@ -9,9 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from backend.app.schemas.auth import PasswordRuleRead
 
-# One-line docstrings without backticks on purpose: the API client generator pastes a model's docstring unescaped into
-# the TypeScript client wherever the model types a field, and a text over several lines with backticks breaks it at
-# import (E2b; guard `schemas openapi-client-text`, E-5). The detail lives in the comment above each model.
+# Docstrings stay on one line; the detail lives in the comment above each model.
 
 
 # The password of a secure backup (decisions 38, 39, P12): the rules of GET /backup/instance/options; the archive is
@@ -53,7 +51,9 @@ class InstanceBackupJob(BaseModel):
     phase: Literal["preparing", "database", "files", "finalizing", "encrypting", "sealing"] | None = None
     done_bytes: int = Field(ge=0)
     total_bytes: int = Field(ge=0)
-    created_at: datetime
+    created_at: datetime = Field(
+        description="When the job was created, in UTC, before the database is copied. A hosting panel's copy is fresh only if data_changed_at (GET /panel/status) is not later than this time",
+    )
     finished_at: datetime | None = None
     file_name: str | None = None
     file_size: int | None = Field(default=None, ge=0)
@@ -284,7 +284,7 @@ class RestoreOwnerChoice(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    required: bool
+    required: bool | None = Field(default=None, exclude=True)  # CF-7b: off the wire, kept in the process
     owner_email: str
     forced_user_id: int | None
     candidates: list[RestoreOwnerCandidate]
@@ -297,16 +297,18 @@ class RestoreStageReport(BaseModel):
 
     backup_created_at: datetime
     backup_app_version: str
-    backup_origin: Literal["ui", "cli", "panel"]
-    backup_revision: str
+    # CF-7b: off the admin's wire, kept in the process for the hosting panel's view (`PanelRestoreStageReport.of`).
+    backup_origin: Literal["ui", "cli", "panel"] | None = Field(default=None, exclude=True)
+    backup_revision: str | None = Field(default=None, exclude=True)
     app_version: str
-    head_revision: str
+    head_revision: str | None = Field(default=None, exclude=True)
     action: Literal["same", "upgrade"]
     migrations: list[RestoreMigration]
     post_migration_fixes: list[str]
     tables: dict[str, RestoreTableRows]
-    foreign_key_violations_before: int = Field(ge=0)
-    foreign_key_violations_after: int = Field(ge=0)
+    # CF-7b: off the wire, the warnings `foreign_key_violations`/`_added` already say it.
+    foreign_key_violations_before: int | None = Field(default=None, ge=0, exclude=True)
+    foreign_key_violations_after: int | None = Field(default=None, ge=0, exclude=True)
     files: int = Field(ge=0)
     files_size: int = Field(ge=0)
     database_size: int = Field(ge=0)
@@ -426,7 +428,7 @@ class RestoreStatus(BaseModel):
     stage_id: str | None = None
     confirmed_at: datetime | None = None
     confirmed_by: str | None = None
-    confirmed_via: Literal["admin", "cli", "panel"] | None = None
+    confirmed_via: Literal["admin", "cli", "panel"] | None = Field(default=None, exclude=True)  # CF-7b: the panel's own status carries it
     backup_created_at: datetime | None = None
     backup_app_version: str | None = None
     action: Literal["same", "upgrade"] | None = None

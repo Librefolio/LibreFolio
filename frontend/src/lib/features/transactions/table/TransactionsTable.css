@@ -1,0 +1,168 @@
+/*
+ * The rows and cells of TransactionsTable.svelte. All selectors target HTML injected by DataTable's HtmlCell / row APIs,
+ * which a component's scoped <style> cannot see, so they live here, unscoped, under `.tx-table-wrap`.
+ */
+/* Whole-row tint: broker color recognition.
+   ── TUNE THESE VALUES to adjust row saturation ──
+   Light: --broker-vivid-light (hsl hue, 60%, 80%), dark: --broker-vivid (hsl hue, 75%, 50%), each mixed
+   with the card surface (--lf-surface-card): the broker colours are categorical, the base is a role. */
+.tx-table-wrap tr.tx-row-tinted > td {
+    background: color-mix(in srgb, var(--broker-vivid-light, transparent) 30%, var(--lf-surface-card));
+}
+.dark .tx-table-wrap tr.tx-row-tinted > td {
+    background: color-mix(in srgb, var(--broker-vivid, transparent) 15%, var(--lf-surface-card));
+}
+.tx-table-wrap tr.tx-row-tinted:hover > td {
+    background: color-mix(in srgb, var(--broker-vivid-light, transparent) 75%, var(--lf-surface-card));
+}
+.dark .tx-table-wrap tr.tx-row-tinted:hover > td {
+    background: color-mix(in srgb, var(--broker-vivid, transparent) 22%, var(--lf-surface-card));
+}
+/* Type-icon column: clickable button (opens mkdocs doc page). */
+.tx-table-wrap .tx-type-icon-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    line-height: 1;
+    text-decoration: none;
+    transition:
+        transform 0.12s ease,
+        background-color 0.12s ease;
+}
+.tx-table-wrap .tx-type-icon-link:hover {
+    background: color-mix(in oklab, var(--lf-text-primary) 7%, transparent);
+    transform: translateY(-1px);
+}
+.tx-table-wrap .tx-type-icon {
+    width: 1.75rem;
+    height: 1.75rem;
+    object-fit: contain;
+    pointer-events: none;
+}
+/* Cash cell: amount + symbol + flag emoji + ISO3 code. */
+.tx-table-wrap .tx-cash-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8125rem;
+}
+.tx-table-wrap .currency-amount {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--lf-text-primary);
+}
+.tx-table-wrap .currency-symbol {
+    font-size: 0.75rem;
+    color: var(--lf-text-secondary);
+}
+.tx-table-wrap .tx-cash-cell .emoji-flag {
+    line-height: 1;
+}
+.tx-table-wrap .currency-code {
+    font-weight: 500;
+    color: var(--lf-text-secondary);
+}
+/* Links column: event dot + chain icon side by side. */
+.tx-table-wrap .tx-links-cell {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.375rem;
+    width: 100%;
+}
+.tx-table-wrap .tx-event-dot {
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 9999px;
+    background: var(--lf-info);
+    border: 0;
+    cursor: pointer;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--lf-info) 20%, transparent);
+    transition: transform 0.12s ease;
+}
+.tx-table-wrap .tx-event-dot:hover {
+    transform: scale(1.25);
+}
+/* Link chain icon: clickable button for linked pair navigation. */
+.tx-table-wrap .tx-link-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    line-height: 1;
+    transition: transform 0.12s ease;
+}
+.tx-table-wrap .tx-link-icon:hover {
+    transform: scale(1.2);
+}
+/* Tag badges: colored chips, one per tag, deterministic palette. */
+.tx-table-wrap .tx-tag-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: center;
+}
+.tx-table-wrap .tx-tag-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.05rem 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    background: var(--badge-bg, var(--lf-surface-neutral));
+    color: var(--badge-text, var(--lf-text-secondary));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--badge-text, var(--lf-text-secondary)) 18%, transparent);
+}
+.dark .tx-table-wrap .tx-tag-badge {
+    background: var(--badge-dark-bg, var(--lf-surface-neutral));
+    color: var(--badge-dark-text, var(--lf-text-secondary));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--badge-dark-text, var(--lf-text-secondary)) 22%, transparent);
+}
+/* Pair direction arrows: ⬇ (giver) / ⬆ (receiver) in Links column. */
+.tx-table-wrap .tx-pair-arrow {
+    font-size: 0.75rem;
+    line-height: 1;
+    opacity: 0.55;
+    pointer-events: none;
+}
+/* Ghost rows: subtle opacity to distinguish context-only partner rows
+   while keeping the broker tint uniform with other rows. */
+.tx-table-wrap tr.tx-row-ghost > td {
+    opacity: 0.7;
+}
+/* Pulse highlight: applied via direct DOM classList.add('tx-row-highlight').
+   Targets <td> because <tr> box-shadow is unreliable across browsers. */
+.tx-table-wrap tr.tx-row-highlight > td {
+    animation: txPulse 1.4s ease-in-out 1;
+}
+/* The row opened by a highlight keeps a bar on its first cell after the pulse (W-B76): the colour is the design system's role, as the pulse's. */
+.tx-table-wrap tr[data-highlighted='true'] > td:first-child {
+    box-shadow: inset 3px 0 0 0 var(--lf-checked);
+}
+@keyframes txPulse {
+    0% {
+        box-shadow: inset 0 0 0 0 transparent;
+    }
+    40% {
+        box-shadow: inset 0 0 0 9999px color-mix(in oklab, var(--lf-checked) 20%, transparent);
+    }
+    100% {
+        box-shadow: inset 0 0 0 0 transparent;
+    }
+}

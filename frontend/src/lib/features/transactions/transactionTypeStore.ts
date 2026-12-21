@@ -13,6 +13,7 @@
  * @module stores/transactionTypeStore
  */
 
+import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
 import {zodiosApi} from '$lib/api';
 import {schemas} from '$lib/api/generated';
 import {writable} from 'svelte/store';
@@ -227,6 +228,17 @@ export function getEventTypeEmoji(type: string | null | undefined): string {
     return '📌';
 }
 
+/**
+ * The event types a transaction of this type can link, in the server's order: `EventTypeMetadata.compatible_tx_types` of
+ * `GET /transactions/types` read the other way, the one table that says it. Empty for a type that links no event, and
+ * before the types are loaded (read `typesVersion` where the answer must follow the load).
+ */
+export function getEventTypesForTx(txType: string | null | undefined): string[] {
+    const code = (txType ?? '').toUpperCase();
+    if (!_cache) return [];
+    return _cache.event_types.filter((event) => event.compatible_tx_types.includes(code)).map((event) => event.code);
+}
+
 /** Types NOT requiring the pair-wizard — selectable in bulk modal / form. */
 export function getStandaloneTypes(): TransactionTypeCode[] {
     return TX_TYPES.filter((t) => !getTypeRule(t).requiresPair);
@@ -298,7 +310,7 @@ export function buildTransactionTypeOptions(t: (key: string) => string): Array<{
 }> {
     return TX_TYPES.map((tt) => ({
         value: tt,
-        label: t(`transactions.types.${tt}`) || tt,
+        label: transactionTypeName(t, tt),
         icon: getTransactionTypeIconUrl(tt),
     }));
 }
@@ -406,7 +418,7 @@ export function findPromoteMatch(typeA: string, typeB: string, t: (key: string) 
 
             return {
                 targetType: st.code,
-                targetLabel: t(`transactions.types.${st.code}`) || st.code,
+                targetLabel: transactionTypeName(t, st.code),
             };
         }
     }

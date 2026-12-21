@@ -160,4 +160,4 @@ must import `expect` through `$test/component`. In Playwright, clicking a button
 | Developer manual | `mkdocs_src/docs/developer/frontend/components/core-ui/buttons/index.md` |
 | Rules for agents | `.github/instructions/frontend.instructions.md` («Buttons»), `.claude/skills/design-system/SKILL.md` (rule 13) |
 
-Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/85_buttonStandard/plan-phase02ButtonStandard.prompt.md`.
+Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/85_buttonStandard/plan-phase02ButtonStandard.prompt.md`.

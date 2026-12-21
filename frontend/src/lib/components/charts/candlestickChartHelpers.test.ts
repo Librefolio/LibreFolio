@@ -24,7 +24,7 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import type {LineDataPoint} from './LineChart.svelte';
-import {buildCandleSeriesData, buildOhlcQuad, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue, toPercent} from './candlestickChartHelpers';
+import {buildCandleSeriesData, buildOhlcQuad, computePercentageBase, formatCandlePrice, formatVolume, hasRenderableVolume, isBullishBar, parseCandleTooltipValue, toPercent, ECHARTS_EMPTY_VALUE} from './candlestickChartHelpers';
 
 function pt(overrides: Partial<LineDataPoint> & {date?: string; value?: number} = {}): LineDataPoint {
     return {date: '2024-01-01', value: 0, ...overrides};
@@ -59,8 +59,9 @@ describe('toPercent', () => {
         expect(toPercent(110, false, 100)).toBe(110);
     });
 
-    it('passes the value through when the base is zero (no divide-by-zero)', () => {
-        expect(toPercent(110, true, 0)).toBe(110);
+    it('is null when the base is zero: the % of a move from 0 is unknown (N65), not the raw value on a % axis', () => {
+        expect(toPercent(110, true, 0)).toBeNull();
+        expect(toPercent(0, true, 0)).toBeNull();
     });
 });
 
@@ -85,8 +86,12 @@ describe('buildOhlcQuad', () => {
         expect(buildOhlcQuad(100, 110, 95, 115, false, 999)).toEqual([100, 110, 95, 115]);
     });
 
-    it('passes all four legs through unchanged when the base is zero, even in percentage mode (no divide-by-zero)', () => {
-        expect(buildOhlcQuad(100, 110, 95, 115, true, 0)).toEqual([100, 110, 95, 115]);
+    it('is null when the base is zero in percentage mode: no candle is drawn, never the raw legs on a % axis (N65)', () => {
+        expect(buildOhlcQuad(100, 110, 95, 115, true, 0)).toBeNull();
+    });
+
+    it('with percentage mode off, a base of 0 changes nothing', () => {
+        expect(buildOhlcQuad(100, 110, 95, 115, false, 0)).toEqual([100, 110, 95, 115]);
     });
 });
 
@@ -128,10 +133,15 @@ describe('buildCandleSeriesData', () => {
         expect(explicit[0]).toEqual(buildOhlcQuad(105, 111, 103, 120, true, 100));
     });
 
-    it('yields a null slot (a gap) when a point has no usable close', () => {
+    it('yields a gap slot for every point when the series opens at 0 in percentage mode (N65)', () => {
+        const out = buildCandleSeriesData([pt({value: 0}), pt({value: 110})], true, 0);
+        expect(out).toEqual([ECHARTS_EMPTY_VALUE, ECHARTS_EMPTY_VALUE]);
+    });
+
+    it('yields a gap slot (ECharts empty value, never null: a null item crashes a category-axis candlestick series) when a point has no usable close', () => {
         // Both close and value null: exercises the defensive `c == null` gap.
         const out = buildCandleSeriesData([{date: 'd0', value: null as unknown as number, close: null}], false, 1);
-        expect(out[0]).toBeNull();
+        expect(out[0]).toBe(ECHARTS_EMPTY_VALUE);
     });
 });
 
@@ -199,26 +209,11 @@ describe('formatCandlePrice', () => {
 });
 
 describe('formatVolume', () => {
-    it('formats millions with an M suffix (2 dp)', () => {
-        expect(formatVolume(2_500_000)).toBe('2.50M');
-        expect(formatVolume(1_000_000)).toBe('1.00M');
-        expect(formatVolume(1_234_567)).toBe('1.23M');
-    });
-
-    it('formats thousands with a K suffix (1 dp)', () => {
-        expect(formatVolume(1500)).toBe('1.5K');
-        expect(formatVolume(1000)).toBe('1.0K');
-    });
-
-    it('formats sub-thousand volumes as a bare integer', () => {
-        expect(formatVolume(999)).toBe('999');
-        expect(formatVolume(0)).toBe('0');
-    });
-
-    it('groups a volume of a thousand millions or more, as the interface locale writes it (M-18)', () => {
-        // New contract (M-18 CP2): the digits are written in the interface locale, en-US here, which
-        // groups from 1,000 — `2500.00M` becomes `2,500.00M`.
-        expect(formatVolume(2_500_000_000)).toBe('2,500.00M');
+    // The compact form of the interface language, as the axes (the language's own suffix, never a K or an M written by
+    // hand), but the tooltip keeps at most two decimals (developer's decision, 16/12/2026). The axes keep every digit.
+    it('writes a volume in the compact form of the language, with at most two decimals', () => {
+        const written = [2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 999, 0].map((volume) => formatVolume(volume));
+        expect(written).toEqual(['2.5B', '2.5M', '1.23M', '12.35K', '1.5K', '999', '0']);
     });
 });
 
@@ -232,9 +227,9 @@ describe('formatVolume', () => {
  *   - percentage mode is `formatPercent(v)`: `+` on a gain, no sign on a zero;
  *   - absolute mode keeps its precision by magnitude — 2 decimals from 100, 4 from 1, below 1 up to 6
  *     with the trailing zeros trimmed but at least one kept (`0` reads `0.0` in English, `0,0` in French);
- *   - a volume keeps its M with two decimals, its K with one, and is whole below a thousand.
+ *   - a volume is in the compact form of the language, as the axes write it.
  *
- * Expectations come from `formatPercent`/`formatFixed` given an explicit locale, never typed; each case
+ * Expectations come from `formatPercent`/`formatFixed`/`formatAxisNumber` given an explicit locale, never typed; each case
  * also checks that French differs from English, so a runtime without French data proves nothing.
  */
 describe('formatCandlePrice and formatVolume in the interface language (M-18)', () => {
@@ -286,20 +281,15 @@ describe('formatCandlePrice and formatVolume in the interface language (M-18)', 
         expect(written, spelled(expected)).toEqual(expected);
     });
 
-    it('French UI: volumes in M with two decimals, in K with one, whole below a thousand — in French notation', async () => {
+    it('French UI: volumes in the French compact form, not a K or an M written by hand', async () => {
         await uiLanguage('fr');
-        const expected = {
-            '2500000000': `${formatFixed(2500, 2, FR)}M`,
-            '2500000': `${formatFixed(2.5, 2, FR)}M`,
-            '1234567': `${formatFixed(1.234567, 2, FR)}M`,
-            '12345': `${formatFixed(12.345, 1, FR)}K`,
-            '1500': `${formatFixed(1.5, 1, FR)}K`,
-            '999': formatFixed(999, 0, FR),
-            '0': formatFixed(0, 0, FR),
-        };
+        const volumes = [2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 999, 0];
+        const inFrench = new Intl.NumberFormat('fr', {notation: 'compact', maximumFractionDigits: 2});
+        const expected = Object.fromEntries(volumes.map((volume) => [String(volume), inFrench.format(volume)]));
         expect(expected['1500'], 'French differs from English').not.toBe('1.5K');
+        expect(expected['1234567'], 'two decimals, not every digit').toMatch(/^1,23\D/);
 
-        const written = Object.fromEntries([2_500_000_000, 2_500_000, 1_234_567, 12_345, 1500, 999, 0].map((volume) => [String(volume), formatVolume(volume)]));
+        const written = Object.fromEntries(volumes.map((volume) => [String(volume), formatVolume(volume)]));
         expect(written, spelled(expected)).toEqual(expected);
     });
 });

@@ -50,8 +50,7 @@
     let imageEditorFile: File | null = $state(null);
 
     // Handle asset picker selection (URL or existing file)
-    function handlePickerSelect(event: CustomEvent<{url: string}>) {
-        const url = event.detail.url;
+    function handlePickerSelect({url}: {url: string}) {
         if (url === '__upload__') return;
         open = false;
         // Empty string means "remove image" — pass it through to parent
@@ -59,8 +58,8 @@
     }
 
     // Handle asset picker upload request
-    function handlePickerUpload(event: CustomEvent<{file: File}>) {
-        imageEditorFile = event.detail.file;
+    function handlePickerUpload({file}: {file: File}) {
+        imageEditorFile = file;
         // Hide picker temporarily, show image editor
         open = false;
         showImageEditor = true;
@@ -73,11 +72,11 @@
     }
 
     // Handle image editor complete (upload done, got URL)
-    function handleEditorComplete(event: CustomEvent<{url: string | null; file: File}>) {
+    function handleEditorComplete({url}: {url: string | null; file: File}) {
         showImageEditor = false;
         imageEditorFile = null;
-        if (event.detail.url) {
-            onchange?.(event.detail.url);
+        if (url) {
+            onchange?.(url);
         }
     }
 
@@ -90,13 +89,13 @@
     }
 
     // Handle image editor error
-    function handleEditorError(event: CustomEvent<{message: string}>) {
-        console.error('ImagePickerWrapper: upload error:', event.detail.message);
+    function handleEditorError({message}: {message: string}) {
+        console.error('ImagePickerWrapper: upload error:', message);
     }
 </script>
 
 <!-- Asset Picker Modal -->
-<AssetPickerModal {circularPreview} {filterImages} {initialUrl} on:cancel={handlePickerCancel} on:select={handlePickerSelect} on:upload={handlePickerUpload} {open} {title} {zIndex} />
+<AssetPickerModal {circularPreview} {filterImages} {initialUrl} oncancel={handlePickerCancel} onselect={handlePickerSelect} onupload={handlePickerUpload} {open} {title} {zIndex} />
 
 <!-- Image Edit Modal (shown when user uploads from picker) -->
-<ImageEditModal file={imageEditorFile} on:cancel={handleEditorCancel} on:complete={handleEditorComplete} on:error={handleEditorError} open={showImageEditor} {preset} {zIndex} />
+<ImageEditModal file={imageEditorFile} oncancel={handleEditorCancel} oncomplete={handleEditorComplete} onerror={handleEditorError} open={showImageEditor} {preset} {zIndex} />

@@ -28,6 +28,7 @@
  * Registered in `scripts/test_runner/_frontend_utility.py` (Vitest list of `front_component_unit`, action `component-unit`).
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {SERVER_TYPES_ANSWER} from '$test/serverEventTypes';
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {get} from 'svelte/store';
 import {_ as translate} from '$lib/i18n';
@@ -38,6 +39,7 @@ const mocks = vi.hoisted(() => ({
         event_reconciliation_api_v1_transactions_event_reconciliation_get: vi.fn(),
         commit_transactions_api_v1_transactions_commit_post: vi.fn(),
         upsert_events_bulk_api_v1_assets_events_post: vi.fn(),
+        get_transaction_types_api_v1_transactions_types_get: vi.fn(async () => structuredClone(SERVER_TYPES_ANSWER)),
     },
 }));
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api}));
@@ -60,7 +62,7 @@ function candidate(id: number) {
 /** One item as the server lists it: the candidates follow the status unless a case gives them. */
 function item(transactionId: number, status: 'unique' | 'none' | 'several', candidateIds?: number[]) {
     const ids = candidateIds ?? (status === 'unique' ? [transactionId + 1000] : status === 'several' ? [transactionId + 1000, transactionId + 2000] : []);
-    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates: ids.map(candidate), amount: '5.00', currency: 'USD' as string | null, quantity: '0'};
+    return {transaction_id: transactionId, broker_id: 3, asset_id: 7, date: '2025-03-04', type: 'DIVIDEND', status, candidates: ids.map(candidate), amount: '5.00', currency: 'USD' as string | null, quantity: '0', held_quantity: '20', quote_base_quantity: 1};
 }
 
 /** The rows the fake server still lists. */
@@ -116,6 +118,18 @@ describe('EventReconciliationModal — opening and states', () => {
         mount({open: false});
 
         expect(screen.queryByTestId('event-reconciliation-modal')).toBeNull();
+        expect(listCall).not.toHaveBeenCalled();
+    });
+
+    // First among the opening cases on purpose: the type store keeps the table it has read, so only before any read can one fail.
+    it('event types that cannot be read are a failed list: the error state, no rows, and the list is not asked', async () => {
+        mocks.api.get_transaction_types_api_v1_transactions_types_get.mockRejectedValueOnce(new Error('boom'));
+        serve([item(11, 'unique')]);
+        mount();
+        await listed();
+
+        expect(screen.getByTestId('event-reconciliation-error')).toBeInTheDocument();
+        expect(row(11), 'no row is drawn without the table that names its events').toBeNull();
         expect(listCall).not.toHaveBeenCalled();
     });
 
@@ -374,6 +388,17 @@ describe('EventReconciliationModal — the event and the creation of the missing
         });
     });
 
+    it('an interest with no event yet names the two events it may become, as an adjustment names its two', async () => {
+        serve([{...item(12, 'none'), type: 'INTEREST'}]);
+        mount();
+        await listed();
+
+        const cell = row(12)!.closest('tr')!.querySelector('[data-event-type]') as HTMLElement;
+        await waitFor(() => expect(cell.textContent).toContain(get(translate)('assetDetail.eventType.MATURITY_SETTLEMENT')));
+        expect(cell.textContent).toContain(get(translate)('assetDetail.eventType.INTEREST'));
+        expect(cell.textContent).toContain(get(translate)('transactions.reconcile.or'));
+    });
+
     it('names the event with its emoji and its name in the interface language, never the code alone', async () => {
         serve([item(11, 'unique'), {...item(12, 'none'), type: 'INTEREST'}]);
         mount();
@@ -409,11 +434,11 @@ describe('EventReconciliationModal — the event and the creation of the missing
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-12'));
 
         const amount = (await screen.findByTestId('event-reconciliation-create-amount-12')) as HTMLInputElement;
-        expect(amount.value, 'the transaction’s cash, in the asset’s currency').toBe('5.00');
+        expect(amount.value, 'the cash per unit held (PF-E1): 5.00 on 20 shares, in the asset’s currency').toBe('0.25');
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-confirm'));
 
         await waitFor(() => expect(createEventsCall).toHaveBeenCalledTimes(1));
-        expect(createEventsCall).toHaveBeenCalledWith([{asset_id: 7, mode: 'create', events: [{date: '2025-03-04', type: 'DIVIDEND', value: {code: 'USD', amount: '5.00'}}]}]);
+        expect(createEventsCall).toHaveBeenCalledWith([{asset_id: 7, mode: 'create', events: [{date: '2025-03-04', type: 'DIVIDEND', value: {code: 'USD', amount: '0.25'}}]}]);
         await waitFor(() => expect(screen.queryByTestId('event-reconciliation-create-modal')).toBeNull());
         await waitFor(() => expect(commitCall).toHaveBeenCalledTimes(1));
         expect(commitCall).toHaveBeenCalledWith({updates: [{id: 12, asset_event_id: 1012}]});
@@ -491,6 +516,9 @@ describe('EventReconciliationModal — the event and the creation of the missing
         expect(screen.queryByTestId('toolbar-action-create')).toBeNull();
     });
 
+    // DF-8 (15/12/2026, «decimals to the maximum»): an event value has no cap on its decimal places any more, only
+    // 15 significant digits and 12 integer digits. A seventh decimal, refused before, is a valid value now; the
+    // sixteenth significant digit and the thirteenth integer digit are what is refused, never cut.
     it('the value can be typed over; one that is no plain amount keeps Create disabled', async () => {
         serve([item(12, 'none', [])]);
         mount();
@@ -500,7 +528,11 @@ describe('EventReconciliationModal — the event and the creation of the missing
         const confirm = screen.getByTestId('event-reconciliation-create-confirm') as HTMLButtonElement;
 
         await fireEvent.input(amount, {target: {value: '0.1234567'}});
-        expect(confirm.disabled, 'a seventh decimal is refused, never cut').toBe(true);
+        expect(confirm.disabled, 'DF-8: a seventh decimal is a valid event value now').toBe(false);
+        await fireEvent.input(amount, {target: {value: '0.1234567890123456'}});
+        expect(confirm.disabled, 'a sixteenth significant digit is refused, never cut').toBe(true);
+        await fireEvent.input(amount, {target: {value: '1234567890123'}});
+        expect(confirm.disabled, 'a thirteenth integer digit is refused').toBe(true);
         await fireEvent.input(amount, {target: {value: ''}});
         expect(confirm.disabled).toBe(true);
         await fireEvent.input(amount, {target: {value: '2,5'}});
@@ -553,6 +585,19 @@ describe('EventReconciliationModal — the event and the creation of the missing
         expect((createEventsCall.mock.calls[0][0] as Array<{events: unknown[]}>)[0].events).toHaveLength(1);
     });
 
+    // DF-8e2: the movement column is a table column, compact like the amount beside it (the developer, 15/12/2026);
+    // «Copy cell» and «Copy row» copy the whole quantity, carried in `data-copy-text`.
+    it('a quantity movement shows compact, the whole quantity in data-copy-text', async () => {
+        serve([{...item(12, 'none'), type: 'ADJUSTMENT', currency: null, amount: '0', quantity: '0.123456789012'}]);
+        mount();
+        await listed();
+
+        const line = row(12)!.closest('tr')!;
+        expect(line.textContent).toContain('+0.12');
+        expect(line.textContent, 'the table cell is compact, not 8 decimals').not.toContain('0.12345679');
+        expect(line.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('+0.123456789012');
+    });
+
     it('an adjustment asks its event’s type: a split or a price adjustment, a split first', async () => {
         serve([{...item(12, 'none'), type: 'ADJUSTMENT', currency: null, amount: '0', quantity: '5'}]);
         mount();
@@ -571,7 +616,7 @@ describe('EventReconciliationModal — the event and the creation of the missing
     it('a refused creation keeps the dialog open with the reason and creates nothing', async () => {
         serve([item(12, 'none')]);
         createEventsCall.mockReset();
-        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_decimal_places: 6, max_significant_digits: 15, max_integer_digits: 12}}}}});
+        createEventsCall.mockRejectedValue({response: {status: 400, data: {detail: {error_code: 'EVENT_TOO_MANY_DIGITS', message: 'too many', params: {events: [{date: '2025-03-04', type: 'DIVIDEND'}], max_significant_digits: 15, max_integer_digits: 12}}}}});
         mount();
         await listed();
         await fireEvent.click(screen.getByTestId('event-reconciliation-create-12'));

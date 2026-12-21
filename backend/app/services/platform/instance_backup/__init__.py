@@ -1,6 +1,6 @@
 """Backup of the whole instance (F01): a zip of the data directory, with a manifest.
 
-Owner: workstream B (plan ``Release_2/Phase_1/07_backupDocker``). The modules, each a step of the work:
+Owner: workstream B (plan ``Release_2/phases/Phase_1.3/07_backupDocker``). The modules, each a step of the work:
 
 - ``paths``: what an archive carries, and where backups are written in the data directory;
 - ``snapshot``: the consistent copy of the database (``VACUUM INTO``), never the live file;

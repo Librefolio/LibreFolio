@@ -67,7 +67,7 @@ A `DatasetSpec` declares:
 
 ### 🌐 The Public Catalog
 
-The runtime registry contains 42 datasets. The public catalog exposes only:
+The runtime registry contains 12 datasets. The public catalog exposes these 8:
 
 | Domain    | General                          | Detailed                  |
 | --------- | -------------------------------- | ------------------------- |
@@ -76,31 +76,14 @@ The runtime registry contains 42 datasets. The public catalog exposes only:
 | Asset     | `asset.position_and_history`     | `asset.market_history`    |
 | FX        | `fx.market_and_exposure`         | `fx.market_history`       |
 
-Granular datasets, including `*.all_data`, are internal composition blocks. The catalog filters them out, and a direct
-request using their IDs fails closed as an unsupported selection.
+The other 4 are internal: `portfolio.fifo`, `broker.fifo`, `portfolio.risk_evidence` and
+`portfolio.volatility_evidence`. Each is a piece that an analysis adds (the fiscal lots, the protection strategies, the
+market regime), because it carries components no public dataset has: the lot rows, the risk evidence, the recent
+volatility. The catalog filters them out, and a direct request using their IDs fails closed as an unsupported
+selection.
 
-### 🧩 The `*.all_data` Unions
-
-The four `*.all_data` datasets are computed internal unions, not special builders. The union:
-
-- deduplicates by component ID;
-- keeps a component required if any source dataset requires it;
-- keeps it optional only when every source treats it as optional;
-- uses canonical component-registry order.
-
-Each union is composed only from its domain's canonical complete datasets:
-
-| all_data             | Source datasets                                        | Derived contexts excluded                                                                                         |
-| -------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `portfolio.all_data` | `overview`, `performance_flows`, `technical`, `fifo`   | `technical_summary`, `asset_snapshot`, `asset_comparison`, `drawdown_context`, `income_evidence`                  |
-| `broker.all_data`    | `overview`, `performance_flows`, `technical`, `fifo`   | `technical_summary`, `asset_comparison`, `drawdown_context`, `concentration_evidence`, `cost_efficiency_evidence` |
-| `asset.all_data`     | `overview`, `position_performance`, `market_technical` | `position_context`, `drawdown_context`                                                                            |
-| `fx.all_data`        | `overview`, `market_technical`, `direct_exposure`      | `market_context`, `conversion_timing_context`                                                                     |
-
-Focused semantic datasets such as `portfolio.asset_comparison` and `fx.market_context` are internal projections
-([Focused Technical Projections](technical_projections.md)). Derived context and task-specific evidence datasets stay
-opt-in and out of `*.all_data`: they are projections or targeted evidence for one analysis, and bundling them would
-duplicate facts the complete series already carries.
+Every registered component reaches a user through a public dataset or one of these 4: a component that only an
+internal dataset of its own would read has no place in the registry.
 
 ### 🏦 Broker Provenance and the Amounts Basis
 
@@ -113,7 +96,7 @@ Two fields state which amounts a number is, so the AI does not apply a share twi
 | Field | Value | Meaning |
 | --- | --- | --- |
 | `ownership.amounts_basis` of `broker.provenance` | always `whole_broker` | the broker's full amounts, as on the broker page, whatever the role; an owner's part is one multiplication away (`owner_stake_ratio`); an editor or a viewer has no stake to apply |
-| `amounts_basis` of `broker.concentration_comparison` (inside `broker.concentration_evidence`, version 3) | always `owned_brokers_whole` | the portfolio side is the brokers the user owns, each counted whole on both sides; not the Dashboard's portfolio, where an owner's share reduces each broker |
+| `amounts_basis` of `broker.concentration_comparison` (optional in `broker.overview_and_history`, version 3) | always `owned_brokers_whole` | the portfolio side is the brokers the user owns, each counted whole on both sides; not the Dashboard's portfolio, where an owner's share reduces each broker |
 
 On a broker the user does not own, the comparison is unavailable with `reason_code` `broker_not_owned`: that broker is
 no part of the user's portfolio.
@@ -141,55 +124,9 @@ the internal full-FIFO dataset.
 
 The risk and volatility evidence are described in [Drawdown and Risk Evidence](risk_evidence.md).
 
-Three shared rules shape the tasks (`templates/sharedInstructions.ts`, `templates/responseContracts.ts`):
-
-- **Scenario Thesis.** Forward-looking tasks give every material scenario its horizon, supplied evidence, assumptions,
-  expected mechanism, trade-offs, trigger and invalidation conditions, and missing user decisions, and keep it
-  conditional.
-- **Market drivers.** Market-driver analyses require dated per-Asset research and causal confidence labels, exactly
-  `supported`, `plausible`, `inferred`, `speculative`, or `unexplained`.
-- **Fiscal.** Fiscal analyses separate economic FIFO evidence from jurisdiction-dependent legal tax treatment.
-
-The Scenario Thesis response-contract section is mandatory for PAC Planning, Rebalancing, and both Capital-Loss Offset
-analyses; the other analyses apply the shared rule only when they introduce conditional future paths.
-
-When the receiving AI has no web access, it must state that the research could not be completed and never fabricate
-sources.
-
-### 📅 PAC Planning Contract
-
-PAC Planning uses supplied facts first and asks only for missing user inputs that materially change the scenarios.
-Questions are grouped into capital/cadence, goals/horizon, risk preferences, and operational constraints, with
-indispensable answers separated from optional refinements.
-
-- The prompt may provide conditional scenarios before optional answers exist.
-- It never invents budget, targets, risk tolerance, liquidity needs, exclusions, or operating constraints.
-- Portfolio/Asset Drawdown, trend, momentum, volatility, and events are historical subordinate evidence, not forecasts
-  or standalone purchase signals.
-
-Its timing gate compares immediate and staged deployment:
-
-- Conditional waiting is allowed only when the supplied evidence shows a broad, persistent decline across the
-  Portfolio, never isolated Asset weakness or a single indicator.
-- Waiting must state the evidence, horizon, trigger, and invalidation conditions.
-- The AI asks for the user's timing preference before choosing a concrete path and presents two or three conditional
-  scenarios when feasible.
-
-### 🧾 Capital-Loss Offset Contract
-
-Portfolio and Broker fiscal-lot analyses explore how available or expiring tax losses might offset legally eligible
-gains. Before proposing paths, the prompt asks for:
-
-- country of tax residence or jurisdiction, tax regime, and account/wrapper;
-- official tax-loss inventory, such as the Italian `cassetto fiscale`;
-- original, remaining, used/reserved, and expiring amounts by legal category;
-- origin and expiry dates, offset order, limits, and eligible gain categories;
-- whether balances span Brokers/accounts and can legally be pooled or transferred;
-- expected gains, intended disposals, exposure constraints, liquidity, and costs.
-
-LibreFolio FIFO rows remain economic evidence, not legal tax lots. The response compares no-action, eligible-gain
-realization, staged realization/rebalancing, and loss-harvesting paths only when relevant. Every path stays
-conditional, shows expiry windows and portfolio trade-offs, and never recommends a transaction solely for tax reasons.
+Each analysis also has two templates in the frontend, its task and rules and its usual follow-up questions; where they
+go in the prompt is in [Exact Prompt Order](prompt_order.md#request-analysis). Their wording lives only in
+`templates/sharedInstructions.ts` and `templates/responseContracts.ts`.
 
 ## 🧠 AnalysisSpec
 
@@ -201,7 +138,9 @@ identities:
 - user-note support;
 - structured recommendations for additional public datasets;
 - the tools and analyses it points to (`suggested_tools`, `suggested_analyses`) and `requires_acceptance`, described in
-  [Exact Prompt Order](prompt_order.md).
+  [Exact Prompt Order](prompt_order.md);
+- not declared but computed by the catalog, on every dataset and analysis: `reads_brokers`, whether an export that
+  names no Broker needs Brokers the user owns ([Validation](validation.md)).
 
 Each additional-export recommendation declares a dataset ID, localized reason key, recommended period/detail, and
 required/optional necessity. The backend owns the selection contract; the frontend resolves the public label and
@@ -238,12 +177,12 @@ such as an Asset analysis requiring a position or an FX analysis requiring direc
 
 ```yaml
 dataset_manifest:
-  - dataset_id: portfolio.overview
+  - dataset_id: portfolio.overview_and_history
+    dataset_version: 1
+    role: required
+  - dataset_id: portfolio.fifo
     dataset_version: 2
     role: required
-  - dataset_id: portfolio.asset_comparison
-    dataset_version: 2
-    role: optional
 ```
 
 Direct data exports use role `selected`. Analysis exports use `required` or `optional`; an omitted optional dataset

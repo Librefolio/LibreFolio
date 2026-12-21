@@ -26,7 +26,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -39,6 +39,7 @@ from backend.app.services.platform.instance_key_check import instance_key_state
 from backend.app.services.platform.restore_guard import restore_interrupted
 from backend.app.services.platform.scheduler.scheduler import RunReport, run_due_jobs
 from backend.app.services.platform.sleep_wake import idle_monitor
+from backend.app.utils.runtime.http_errors import coded_http_error
 
 logger = get_logger(__name__)
 
@@ -59,10 +60,6 @@ _RESPONSES: dict[int | str, dict] = {
 }
 
 _running: asyncio.Task[WakeSyncResponse] | None = None
-
-
-def _refusal(status_code: int, code: str, message: str, headers: dict[str, str] | None = None) -> HTTPException:
-    return HTTPException(status_code=status_code, detail={"code": code, "message": message}, headers=headers)
 
 
 def _utc_now() -> datetime:
@@ -141,7 +138,7 @@ async def wake_sync(_caller: Annotated[PanelCaller, Depends(panel_access(PanelSc
     """Run the scheduler's due jobs now, and stream how each one ended: whitespace while they run, then the JSON."""
     global _running
     if _in_progress():
-        raise _refusal(status.HTTP_409_CONFLICT, "wake_in_progress", "A wake-up is already running")
+        raise coded_http_error(status.HTTP_409_CONFLICT, "wake_in_progress", "A wake-up is already running")
     logger.info("Wake-up run started")
     _running = asyncio.create_task(_wake_run(), name="wake-sync")
     return StreamingResponse(_stream(_running), media_type="application/json", headers={"Cache-Control": "no-store"})

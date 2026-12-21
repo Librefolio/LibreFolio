@@ -3,7 +3,7 @@ title: "Project 67 — Portfolio Rebalancer and PAC allocator, full ingest (rele
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/
 tags: [pac-allocator, rebalancer, planner, scip, tools, brokers, release-1.4, project-67]
 related:
   - sources/project67-rebalancer-2026-11
@@ -24,7 +24,7 @@ related:
 
 ## Summary
 The filing of 04/12/2026 ([[sources/project67-rebalancer-2026-11]]) recorded the single score and the same-plan question.
-This ingest reads the rest of the folder `Release_2/Phase_2/67_rebalancer/` — `decisioni-REB.md` (§1, §7, §13, §14),
+This ingest reads the rest of the folder `Release_2/Phase_1.4/67_rebalancer/` — `decisioni-REB.md` (§1, §7, §13, §14),
 `specifica-REB.md` §16 (the cash rule, the cents outside the solver, the two models, the three runs, the margin, the
 turns), the block plans for the broker profile, the search time and SLIP with their «Andamento» — and the consultant's
 lane notes (`REB-*`: cash rule, cash with no road, the reserve, the margin, the size table, the turns window, the
@@ -101,12 +101,12 @@ three-Broker round and two other absurd plans removed only by the tie-break «fe
 
 | Role | Path |
 |------|------|
-| Decisions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/decisioni-REB.md` |
-| Specification §16 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/specifica-REB.md` |
-| Cash rule note | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/notes/regola-cassa-eseguibilita.md` |
-| Broker profile | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step4BrokerProfile.prompt.md` |
-| Search time | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |
-| SLIP | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
+| Decisions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/decisioni-REB.md` |
+| Specification §16 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/specifica-REB.md` |
+| Cash rule note | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/notes/regola-cassa-eseguibilita.md` |
+| Broker profile | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step4BrokerProfile.prompt.md` |
+| Search time | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |
+| SLIP | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step8Slip.prompt.md` |
 | Engine | `backend/app/services/pac_allocator/planner.py`, `backend/app/services/pac_allocator/proof.py`, `backend/app/services/pac_allocator/seed_runs.py` |
 | Exposures and shared rows | `backend/app/services/pac_allocator/rebalancer_report.py` |
 | Preview | `backend/app/services/pac_allocator/preview.py` |

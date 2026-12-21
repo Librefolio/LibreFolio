@@ -13,7 +13,7 @@ it only aggregates quantities the solve already decided (see
 ``build_exposure_rows``).
 
 Scope: most rows of the common solution both Tools publish since SLIP of
-project 67 (``planner._solution_parts``): steps, ledger, top-ups, accounting,
+project 67 (``planner_composition._solution_parts``): steps, ledger, top-ups, accounting,
 costs, plan accounts, objectives, and the PAC's own cash and exposure rows.
 The Asset rows and the uninvested row on ``F``, the transfers and the score,
 which came with the Rebalancer and are now the PAC's too, are projected by
@@ -56,6 +56,7 @@ from backend.app.schemas.pac_allocator.rows import (
     TieBreakResult,
     WholeQuantityInstruction,
 )
+from backend.app.services.financial_math.weights import share_of
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
@@ -208,7 +209,7 @@ def _money(value: ExactRatio, currency: str) -> ExactMoney:
 def _declared_weight(asset: ExactAsset, dimension: str) -> ExactRatio:
     """Total exposure weight this asset declares in one dimension.
 
-    ``normalize.py`` validates each exposure's range, the uniqueness of
+    ``normalize/assets.py`` validates each exposure's range, the uniqueness of
     ``(dimension, category)`` and that a dimension never totals more than one
     (``allocation.exposure_total_exceeds_one``), but never requires it to
     close, so this legitimately returns less than one — an asset declaring 60%
@@ -308,7 +309,11 @@ def _exposure_rows_for_dimension(
     for asset in scenario.assets:
         target_weight = target_weight_by_asset.get(asset.asset_id, _EXACT_ZERO)
         final_value = final_value_by_asset.get(asset.asset_id, _EXACT_ZERO)
-        final_share = _EXACT_ZERO if zero_denominator else final_value / final_invested
+        # No share on a zero final invested value: every final weight of the dimension is then unavailable
+        # (zero_final_invested), and the 0 only keeps the sums below defined.
+        final_share = share_of(final_value, final_invested)
+        if final_share is None:
+            final_share = _EXACT_ZERO
 
         for exposure in asset.exposures:
             if exposure.dimension != dimension:
@@ -501,7 +506,7 @@ def build_conversions(scenario: ExactPlannerScenario, evaluation: ExactEvaluatio
     the ledger identity reconciles on posted amounts (an exact 9.504 USD credit posts as 10). ``spread_loss`` by contrast is an
     economic cost and stays exact, matching ``_evaluate_costs``. ``evaluation.fx`` is already in canonical (Broker, source,
     destination) order and holds each pair once (``ExactEvaluation`` refuses duplicates). Manual conversions take the next
-    sequences of the shared counter, provisionally: ``planner._executable_steps`` renumbers every step in an order the
+    sequences of the shared counter, provisionally: ``planner_composition._executable_steps`` renumbers every step in an order the
     balances can follow (``plan_sequence``). Automatic ones happen when a step spends their currency and carry none. The
     provenance is the Broker's: a conversion has no route of its own (D12).
     """
@@ -741,7 +746,7 @@ def build_objective_results(scenario: ExactPlannerScenario, view: ExactPolicyVie
 
     Stage order comes from the view's own ascending ``ordinal``, never a
     hardcoded list, matching ``objectives.py`` and the order in which
-    ``planner.py`` hands the objectives to ``proof.conclude_with_solver``.
+    ``planner_composition.py`` hands the objectives to ``proof.conclude_with_solver``.
     """
     value_by_ref = {item.ref_id: item.value for item in evaluation.objectives}
     stages = [

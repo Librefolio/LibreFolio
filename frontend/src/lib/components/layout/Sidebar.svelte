@@ -12,19 +12,22 @@
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import ChangelogModal from './ChangelogModal.svelte';
     import {changelogModal} from '$lib/features/changelog/changelogModalStore.svelte';
+    import {notify} from '$lib/stores/app/notify.svelte';
     import ConnectionSecurityIndicator from './ConnectionSecurityIndicator.svelte';
     import LegalLinks from '$lib/features/legal/LegalLinks.svelte';
 
-    // Mobile sidebar state (exported so parent can control it)
-    export let isOpen = false;
+    interface Props {
+        /** Mobile sidebar state (bindable so the parent can control it). */
+        isOpen?: boolean;
+        /** Collapsed state (icons only), bindable and persisted in localStorage. */
+        collapsed?: boolean;
+    }
 
-    // Collapsed state (icons only) - exported and persisted in localStorage
-    export let collapsed = false;
+    let {isOpen = $bindable(false), collapsed = $bindable(false)}: Props = $props();
 
-    // Current path for active state - reactive
-    $: currentPath = $page.url.pathname;
+    // Current path for active state
+    const currentPath = $derived($page.url.pathname);
 
     // Load collapsed state from user-scoped localStorage on mount
     onMount(() => {
@@ -36,6 +39,20 @@
 
     // The app's one changelog window lives as long as the sidebar that mounts it (A-CL1)
     onDestroy(() => changelogModal.close());
+
+    /** The window brings the changelog with it: loaded when first asked for, then kept (FS-A3). */
+    let ChangelogModal = $state.raw<typeof import('./ChangelogModal.svelte').default | null>(null);
+    $effect(() => {
+        if (!changelogModal.open || ChangelogModal) return;
+        import('./ChangelogModal.svelte').then(
+            (module) => (ChangelogModal = module.default),
+            () => {
+                // Closed again, so that the next click asks once more.
+                changelogModal.close();
+                notify({name: 'app.changelog.load-failed', toast: {variant: 'error', message: $_('changelog.loadFailed')}});
+            },
+        );
+    });
 
     // Navigation groups
     // Group 1: My Portfolio (user-specific data)
@@ -61,11 +78,11 @@
     // All items flat for active check
     const allNavItems = [...portfolioItems, ...marketDataItems, ...utilityItems];
 
-    // Reactive: compute active item based on current path
-    $: activeHref = allNavItems.find((item) => currentPath === item.href || currentPath.startsWith(item.href + '/'))?.href ?? '';
+    // Active item of the current path
+    const activeHref = $derived(allNavItems.find((item) => currentPath === item.href || currentPath.startsWith(item.href + '/'))?.href ?? '');
 
     // Get avatar URL safely from user settings
-    $: avatarUrl = $userSettings?.avatar_url as string | null | undefined;
+    const avatarUrl = $derived($userSettings?.avatar_url as string | null | undefined);
 
     async function handleLogout() {
         await auth.logout();
@@ -90,16 +107,11 @@
 
     // The collapse toggle is a Button, and a component takes no action: it registers its own element as the guide's
     // anchor of the navigation step (the target is the button itself, `sidebar-collapse-toggle`).
-    let collapseToggle: HTMLElement | undefined;
-    let releaseToggleAnchor: (() => void) | null = null;
+    let collapseToggle = $state<HTMLElement>();
 
-    function anchorCollapseToggle(element: HTMLElement | undefined) {
-        releaseToggleAnchor?.();
-        releaseToggleAnchor = element ? guideAnchors.register('nav.toggle.desktop', element) : null;
-    }
-
-    $: anchorCollapseToggle(collapseToggle);
-    onDestroy(() => releaseToggleAnchor?.());
+    $effect(() => {
+        if (collapseToggle) return guideAnchors.register('nav.toggle.desktop', collapseToggle);
+    });
 
     function navigationAnchorId(href: string): string {
         return `nav.${href.slice(1).replaceAll('/', '.')}`;
@@ -112,7 +124,7 @@
 
 <!-- Mobile Overlay -->
 {#if isOpen}
-    <div class="fixed inset-0 bg-lf-overlay z-40 lg:hidden" on:click={closeSidebar} on:keydown={(e) => e.key === 'Escape' && closeSidebar()} role="button" tabindex="-1" aria-label={$_('nav.closeSidebar')}></div>
+    <div class="fixed inset-0 bg-lf-overlay z-40 lg:hidden" onclick={closeSidebar} onkeydown={(e) => e.key === 'Escape' && closeSidebar()} role="button" tabindex="-1" aria-label={$_('nav.closeSidebar')}></div>
 {/if}
 
 <!-- Sidebar -->
@@ -159,12 +171,13 @@
         <!-- Portfolio Group -->
         <ul>
             {#each portfolioItems as item (item.href)}
+                {@const Icon = item.icon}
                 <li>
                     <a
                         href={item.href}
                         data-testid={navigationTestId(item.href)}
                         use:guideAnchor={navigationAnchorId(item.href)}
-                        on:click={() => {
+                        onclick={() => {
                             closeSidebar();
                             resetNavDepth();
                         }}
@@ -173,7 +186,7 @@
 						{activeHref === item.href ? 'bg-lf-bar-active text-lf-on-bar-active border-l-4 border-lf-bar-indicator' : 'text-lf-bar-text hover:bg-lf-bar-hover'}"
                         title={collapsed ? $_(item.labelKey) : ''}
                     >
-                        <svelte:component this={item.icon} size={20} class="flex-shrink-0" />
+                        <Icon size={20} class="flex-shrink-0" />
                         {#if !collapsed}
                             <span class="whitespace-nowrap">{$_(item.labelKey)}</span>
                         {/if}
@@ -193,12 +206,13 @@
         <!-- Market Data Group -->
         <ul>
             {#each marketDataItems as item (item.href)}
+                {@const Icon = item.icon}
                 <li>
                     <a
                         href={item.href}
                         data-testid={navigationTestId(item.href)}
                         use:guideAnchor={navigationAnchorId(item.href)}
-                        on:click={() => {
+                        onclick={() => {
                             closeSidebar();
                             resetNavDepth();
                         }}
@@ -207,7 +221,7 @@
 						{activeHref === item.href ? 'bg-lf-bar-active text-lf-on-bar-active border-l-4 border-lf-bar-indicator' : 'text-lf-bar-text hover:bg-lf-bar-hover'}"
                         title={collapsed ? $_(item.labelKey) : ''}
                     >
-                        <svelte:component this={item.icon} size={20} class="flex-shrink-0" />
+                        <Icon size={20} class="flex-shrink-0" />
                         {#if !collapsed}
                             <span class="whitespace-nowrap">{$_(item.labelKey)}</span>
                         {/if}
@@ -227,12 +241,13 @@
         <!-- Files & Settings Group -->
         <ul>
             {#each utilityItems as item (item.href)}
+                {@const Icon = item.icon}
                 <li>
                     <a
                         href={item.href}
                         data-testid={navigationTestId(item.href)}
                         use:guideAnchor={navigationAnchorId(item.href)}
-                        on:click={() => {
+                        onclick={() => {
                             closeSidebar();
                             resetNavDepth();
                         }}
@@ -241,7 +256,7 @@
 						{activeHref === item.href ? 'bg-lf-bar-active text-lf-on-bar-active border-l-4 border-lf-bar-indicator' : 'text-lf-bar-text hover:bg-lf-bar-hover'}"
                         title={collapsed ? $_(item.labelKey) : ''}
                     >
-                        <svelte:component this={item.icon} size={20} class="flex-shrink-0" />
+                        <Icon size={20} class="flex-shrink-0" />
                         {#if !collapsed}
                             <span class="whitespace-nowrap">{$_(item.labelKey)}</span>
                         {/if}
@@ -264,7 +279,7 @@
                 {collapsed ? 'justify-center' : ''}"
             data-testid="sidebar-user-avatar"
             href="/settings"
-            on:click={closeSidebar}
+            onclick={closeSidebar}
             title={collapsed ? $auth.user?.username || $_('settings.userPreferences') : ''}
         >
             {#if avatarUrl}
@@ -294,7 +309,7 @@
 
         <!-- Version — click opens the bundled changelog (F12) -->
         {#if !collapsed}
-            <Button variant="bar-link" size="sm" label="LibreFolio {APP_VERSION} — {$_('changelog.title')}" shortLabel={APP_VERSION} class="w-full mt-2" onclick={() => changelogModal.show()} data-testid="sidebar-version" />
+            <Button variant="bar-link" size="sm" label="LibreFolio {APP_VERSION} — {$_('changelog.title')}" shortLabel={APP_VERSION} class="w-full mt-2" busy={changelogModal.open && !ChangelogModal} onclick={() => changelogModal.show()} data-testid="sidebar-version" />
             <!-- The compact legal notice of the instance (F09, workstream A) -->
             <div class="px-2 text-center" data-testid="sidebar-legal-links">
                 <LegalLinks tone="bar" />
@@ -306,4 +321,6 @@
 <!-- The app's one changelog window (A-CL1): every entry point opens it through changelogModal.show().
      Rendered OUTSIDE <nav>: the sidebar's transform/overflow-hidden would trap
      the modal's fixed positioning inside the narrow drawer (F12 round-2). -->
-<ChangelogModal open={changelogModal.open} onClose={changelogModal.close} currentVersion={APP_VERSION} />
+{#if ChangelogModal}
+    <ChangelogModal open={changelogModal.open} onClose={changelogModal.close} currentVersion={APP_VERSION} />
+{/if}

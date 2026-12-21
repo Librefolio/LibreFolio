@@ -215,6 +215,10 @@ vi.mock('$lib/features/files/pdfViewerAssets', async (importOriginal) => ({
  * A fake cheetah-grid: every `ListGrid` the preview builds, with the `theme` it was given, its `makeVisibleCell` calls
  * and whether it was disposed. The light theme is `MATERIAL_DESIGN.extends(...)` and the dark one the preview's own
  * object (`buildDarkSpreadsheetTheme`), so the mock marks the light one (`__light`) to tell the two apart.
+ *
+ * `builds` counts the attempts, and a test can make the next `failures` of them throw: a bounded number, so that a
+ * preview which keeps retrying ends on a grid that starts instead of hanging the test. A build that throws is not in
+ * `grids`.
  */
 const cheetah = vi.hoisted(() => {
     interface FakeGrid {
@@ -223,6 +227,7 @@ const cheetah = vi.hoisted(() => {
         makeVisibleCell: ReturnType<typeof vi.fn>;
     }
     const grids: FakeGrid[] = [];
+    const builds = {attempts: 0, failures: 0};
     class ListGrid implements FakeGrid {
         options: FakeGrid['options'];
         dispose = vi.fn();
@@ -237,12 +242,18 @@ const cheetah = vi.hoisted(() => {
         getElement = () => document.createElement('div');
         getCellRect = vi.fn((col: number, _row: number) => ({left: col * 140, width: 140}));
         constructor(options: FakeGrid['options']) {
+            builds.attempts += 1;
+            if (builds.failures > 0) {
+                builds.failures -= 1;
+                throw new Error('The grid cannot start');
+            }
             this.options = options;
             grids.push(this);
         }
     }
     return {
         grids,
+        builds,
         ListGrid,
         themes: {MATERIAL_DESIGN: {extends: (over: object) => ({__light: true, ...over})}},
         /** The grids built and not disposed yet. */
@@ -545,6 +556,26 @@ describe('FilePreviewModal — interactions', () => {
         await fireEvent.click(zoomButtons[1]);
         expect(img()).toHaveAttribute('src', '/files/photo-thumb.png');
         expect(img()).toHaveAttribute('width', '100');
+    });
+
+    it('arrow keys move a zoomed image, and are left alone at zoom 1', async () => {
+        await setupI18n();
+        mount({preview: imagePreview()});
+        const stage = screen.getByTestId('file-preview-image');
+        // jsdom has no layout: the two offsets are plain values here, so the steps can be read back.
+        Object.defineProperty(stage, 'scrollLeft', {value: 0, writable: true});
+        Object.defineProperty(stage, 'scrollTop', {value: 0, writable: true});
+
+        expect(await fireEvent.keyDown(window, {key: 'ArrowRight'}), 'unzoomed: the key is not taken').toBe(true);
+        expect(stage.scrollLeft).toBe(0);
+
+        await fireEvent.click(screen.getByTestId('file-preview-zoom-in'));
+        expect(await fireEvent.keyDown(window, {key: 'ArrowRight'}), 'zoomed: the key is taken').toBe(false);
+        await fireEvent.keyDown(window, {key: 'ArrowDown'});
+        expect([stage.scrollLeft, stage.scrollTop]).toEqual([40, 40]);
+        await fireEvent.keyDown(window, {key: 'ArrowLeft'});
+        await fireEvent.keyDown(window, {key: 'ArrowUp'});
+        expect([stage.scrollLeft, stage.scrollTop]).toEqual([0, 0]);
     });
 
     it('markdown toggle swaps the rendered mount node for the raw text body and back', async () => {
@@ -1096,6 +1127,54 @@ describe('FilePreviewModal — table preview follows the live theme', () => {
 
         expect(cheetah.grids).toHaveLength(0);
         expect(screen.queryByTestId('file-preview-grid')).toBeNull();
+    });
+});
+
+describe('FilePreviewModal — table preview whose grid cannot start', () => {
+    const WAIT = {timeout: 3_000};
+    let scrollTo: ReturnType<typeof vi.spyOn>;
+
+    beforeAll(async () => {
+        await import('cheetah-grid');
+    });
+
+    beforeEach(async () => {
+        await setupI18n();
+        cheetah.grids.length = 0;
+        cheetah.builds.attempts = 0;
+        environment.browser = true;
+        scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        cleanup();
+        // Failures left unused must not reach the next test's grid.
+        cheetah.builds.attempts = 0;
+        cheetah.builds.failures = 0;
+        environment.browser = false;
+        scrollTo.mockRestore();
+    });
+
+    it('tries to build the grid once, then stays on the plain table that shows the rows', async () => {
+        const rows = [
+            ['north', '11', '12'],
+            ['south', '21', '22'],
+        ];
+        cheetah.builds.failures = 5;
+        mount({preview: tablePreview({table_rows: rows, total_rows: rows.length, total_cols: rows[0].length})});
+
+        await waitFor(() => expect(cheetah.builds.attempts).toBeGreaterThanOrEqual(1), WAIT);
+        // Settled: a retry is a chain of microtasks and imports, all run before the next task.
+        await tick();
+        await vi.dynamicImportSettled();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        expect.soft(cheetah.builds.attempts, 'grid build attempts').toBe(1);
+        const table = within(shell()).queryByRole('table');
+        expect.soft(table, 'the fallback table').not.toBeNull();
+        const shown = Array.from(table?.querySelectorAll('tr') ?? [], (row) => Array.from(row.querySelectorAll('td'), (cell) => cell.textContent));
+        expect.soft(shown, 'the rows in the fallback table').toEqual(rows);
+        expect.soft(screen.queryByTestId('file-preview-grid'), 'the grid host is gone').toBeNull();
     });
 });
 

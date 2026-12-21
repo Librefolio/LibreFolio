@@ -58,7 +58,7 @@ from backend.app.services.risk.data_quality import data_quality_warnings
 from backend.app.services.risk.eligibility import PriceWindowFacts
 from backend.app.services.risk.metrics import annualized_sharpe, annualized_sortino, beta, pearson_correlation
 from backend.app.services.risk.registry import RiskAnalyticRegistry
-from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, portfolio_twrr_returns, with_warning_asset_names
+from backend.app.services.risk.results import assets_excluded_warnings, build_execution_context, dedupe_warnings, portfolio_twrr_returns, with_warning_asset_names
 from backend.app.services.risk.scope import (
     RiskScopeAccessError,
     RiskScopeNotFoundError,
@@ -2197,8 +2197,9 @@ async def test_contribution_and_risk_return_name_the_excluded_weight_inside_cash
     # The versions that publish `excluded_weight`: a zero must be told apart from a server that predates the field.
     # `asset_risk_return` is at 1.2.0 since k6 (06/10/2026), which adds each point's own Sharpe and Sortino.
     # `risk_contribution` is at 1.3.0 since RN-15 (16/11/2026): N_eff weighs the priced positions on themselves.
-    assert results["contribution"].metadata.algorithm_version == "1.3.0"
-    assert results["risk_return"].metadata.algorithm_version == "1.2.0"
+    # F-6 of 1.5: both add what the page derived — `risk_contribution` 1.5.0, `asset_risk_return` 1.5.0.
+    assert results["contribution"].metadata.algorithm_version == "1.5.0"
+    assert results["risk_return"].metadata.algorithm_version == "1.5.0"
 
 
 # Captured on `8e8e282c9`, before `excluded_weight` existed, from exactly the current-composition
@@ -2234,9 +2235,9 @@ async def test_publishing_the_excluded_weight_moves_no_other_number(monkeypatch)
     contribution = results["contribution"].output
     risk_return = results["risk_return"].output
 
-    # One field more, none less.
-    assert set(contribution.model_dump()) - {"excluded_weight"} == {"kind", "portfolio_volatility", "cash_weight", "items", "effective_number_of_assets", "diversification_ratio"}
-    assert set(risk_return.model_dump()) - {"excluded_weight"} == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "items"}
+    # One field more, none less (and the cash it leaves, held_cash_weight, F-6 of 1.5).
+    assert set(contribution.model_dump()) - {"excluded_weight", "held_cash_weight", "volatility_reduction", "diversification_ceiling"} == {"kind", "portfolio_volatility", "cash_weight", "items", "effective_number_of_assets", "diversification_ratio"}
+    assert set(risk_return.model_dump()) - {"excluded_weight", "held_cash_weight", "capital_market_line_slope"} == {"kind", "portfolio_volatility", "portfolio_expected_annual_return", "cash_weight", "items"}
 
     assert [item.asset_id for item in contribution.items] == [1, 2]
     for field in ("portfolio_volatility", "cash_weight", "effective_number_of_assets", "diversification_ratio"):
@@ -2263,7 +2264,10 @@ async def test_publishing_the_excluded_weight_moves_no_other_number(monkeypatch)
     )
     for instance_id in ("contribution", "risk_return"):
         assert as_cash[instance_id].status == RiskResultStatus.OK, (instance_id, warning_codes(as_cash[instance_id]))
-        assert results[instance_id].output.model_dump(exclude={"excluded_weight"}) == as_cash[instance_id].output.model_dump(exclude={"excluded_weight"}), instance_id
+        assert results[instance_id].output.model_dump(exclude={"excluded_weight", "held_cash_weight"}) == as_cash[instance_id].output.model_dump(exclude={"excluded_weight", "held_cash_weight"}), instance_id
+        # Only the split of the residual tells them apart (F-6 of 1.5): the unpriced holding is not cash.
+        unpriced, cash = results[instance_id].output, as_cash[instance_id].output
+        assert unpriced.held_cash_weight == pytest.approx(cash.held_cash_weight - unpriced.excluded_weight, abs=1e-12), instance_id
 
 
 # ---------------------------------------------------------------------------
@@ -3479,3 +3483,14 @@ async def test_the_service_hands_the_chosen_period_to_the_simulation(monkeypatch
     assert seen["requested_range"] == window
     assert seen["history"].chosen is True
     assert (seen["history"].available.start, seen["history"].available.end) == (date(2023, 6, 15), latest_range_end())
+
+
+def test_dedupe_warnings_keeps_two_warnings_apart_when_only_degrades_result_differs():
+    # CF-6a: `degrades_result` left the wire (`exclude=True`), so it left `model_dump` too; the de-duplication key must
+    # still tell the two apart, since the result's OK or PARTIAL status reads the flag.
+    informative = RiskWarning(code="sample_warning", message="Sample warning.", degrades_result=False)
+    degrading = RiskWarning(code="sample_warning", message="Sample warning.", degrades_result=True)
+
+    kept = dedupe_warnings((informative, degrading, degrading))
+
+    assert [warning.degrades_result for warning in kept] == [False, True]

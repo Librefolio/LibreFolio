@@ -77,6 +77,7 @@ truth points.
 | Rule M | `RoleMerge`, `coverage`, `by_day`, `same_rows`, `contained_rows` | several files of one role, day by day (below) |
 | Pairing | `assign`, `best_assignment`, `pair_by_key`, `assignments` | one to one, never a guess |
 | Timeline | `Segment`, `build_timeline`, `zone` | segments, checkpoint on the eve, windows; used by Danske |
+| Combined table | `LF_COLUMNS`, `lf_cells`, `SourcedRow`, `CombinedTableBuilder`, `paired_ids`, `outcome_counts`, `empty_member_notices`, `overlap_mismatch_notices` | the mechanical half every set writes the same way: the `lf_*` cells, a row's `lf_source` from its class's `ROLE`, the lines sorted by key, the summary's counts, two notices of the set's shape. How a bank finds its truth points stays in the plugin |
 
 **Rule M: `RoleMerge(files, day_of, owner=…, contradiction=…)`.** Two policies, both defaulting to Danske's:
 
@@ -140,8 +141,8 @@ identical to the owner; `mismatch_days` feeds the `overlap_mismatch` notice.
 ## 🎭 Roles and the contract
 
 A report-set plugin overrides `report_roles` with one `BRIMReportRole` per export. The examples are Danske's;
-Crédit Agricole declares `securities` and `account`, both required and multiple, `.csv` and `.xlsx`, with `account`
-at `max_history` `P2Y` and `must_cover` `securities`.
+Crédit Agricole declares `securities` (required) and `account` (optional: a securities export alone is a complete set), both
+multiple, `.csv` and `.xlsx`, with `account` at `max_history` `P2Y` and `must_cover` `securities`.
 
 | Field | Meaning | Danske `custody` | Danske `cash` |
 |---|---|---|---|
@@ -152,6 +153,7 @@ at `max_history` `P2Y` and `must_cover` `securities`.
 | `description` | English description of the export; the UI falls back to it when `importWizard.reportSet.roleName.<code>` has no translation | `"Custody transactions (Sijoitukset → Tapahtumat), …"` | `"Cash account statement of the equity savings account, …"` |
 | `max_history` | How far back the bank exports this role, as an ISO 8601 duration | `P1Y` | `P5Y` |
 | `must_cover` | The role whose period this role must cover: it gives the period of a missing export and drives the `coverage_starts_late` / `coverage_ends_early` warnings | — | `custody` |
+| `may_start_late` | The role may start after the period it must cover without a warning: `coverage_starts_late` is not raised, `coverage_ends_early` still is (default `False`) | `False` | `False` |
 
 The rest of the contract lives on `BRIMProvider`. `members` is always `Dict[str, List[Path]]`, role code → the files of
 that role:
@@ -270,8 +272,8 @@ answers 422 `set_incomplete`, with `missing_roles`.
   the plugin becomes a 422 `combine_failed`; the members stay as they are.
 
 **`POST /files/{file_id}/parse`** on a member alone answers 422 (`code: "set_required"`, with `missing_roles`) and does
-**not** move the file to `failed`. On the combined file it adds `checkpoints`, `verifications` and `history_start` to
-`BRIMParseResponse`.
+**not** move the file to `failed`. On the combined file it adds `checkpoints`, `verifications`, `history_start`, `represented_indexes` and
+`neutral_leg_of` to `BRIMParseResponse` (the last two: [report-set history](report_set_zones.md#report-set-history)).
 
 ### 🚦 `complete` and the warning codes {: #complete-and-the-warning-codes }
 
@@ -281,7 +283,7 @@ blocks. The wizard localises `importWizard.reportSet.warning.<code>` and falls b
 
 | Source | Codes |
 |---|---|
-| Core | `unknown_role`, `excess_files`, `coverage_starts_late`, `coverage_ends_early`, `mixed_accounts`, `before_history_segment`, `covers_gap_fix` |
+| Core | `unknown_role`, `excess_files`, `coverage_starts_late`, `coverage_ends_early`, `mixed_accounts`, `before_history_segment`, `covers_gap_fix`, `covers_no_account_rows` |
 | Danske (`describe_set`) | `empty_member`, `mixed_accounts_in_file`, `overlap_mismatch`, `gap`, `balance_chain_broken` |
 | Crédit Agricole (`describe_set`) | `empty_member`, `overlap_mismatch`, `account_gap`, `balance_chain_broken`, `ambiguous`, `no_counterpart`, `no_balance` |
 
@@ -316,7 +318,7 @@ Danske's combined file has one line per source row (a pair is one line) plus the
 |---|---|
 | `lf_row_kind` | `pair`, `standalone`, `excluded`, `summarized`, `deferred`, `truth_cash`, `truth_position` or `verification` |
 | `lf_zone` | `before`, `window`, `gap` or `after` |
-| `lf_reason` | Why a row is excluded: `no_counterpart`, `ambiguous`, `not_yet_settled`, `outside_cash_coverage`, `status`, `reservation`, `unknown_type`, `invalid` or `superseded` |
+| `lf_reason` | Why a row is excluded: `no_counterpart`, `ambiguous`, `not_yet_settled`, `outside_cash_coverage`, `status`, `reservation`, `unknown_type`, `invalid` or `superseded`; a `standalone` row may carry `in_gap` or `no_account` (Crédit Agricole) |
 | `lf_checkpoint` | The checkpoint that absorbs the row, or the date of a truth row |
 | `lf_source` | Role and line of the source row: `custody:12`, `custody#2:12` when the role has several files, `custody:12 + cash:40` for a pair |
 | `lf_match_key` | The pairing key: value date, amount, currency |

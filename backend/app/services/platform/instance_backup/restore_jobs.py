@@ -55,6 +55,7 @@ from backend.app.services.platform.instance_backup.paths import (
 )
 from backend.app.services.platform.instance_backup.sealed import FILE_SUFFIX as SEALED_SUFFIX
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, StagePhase, StagingBusyError, StagingError, drop_copy, new_stage_id, read_report, remove_stage, stage_archive
+from backend.app.utils.runtime.durable_files import write_private_atomic
 
 logger = get_logger(__name__)
 
@@ -619,18 +620,15 @@ def _remove_upload(data_dir: Path, upload_id: str) -> None:
 
 
 def _write_state(data_dir: Path, check: RestoreCheck) -> None:
-    """Write the state of a check atomically: a reader sees the old state or the new one, never half of one.
+    """Write the state of a check atomically and durably: a reader, or the next start after a power cut, sees the old
+    state or the new one, never half of one (H-5: the file synced before its rename, the folder after).
 
     ``BackupPathError`` while ``.restore`` or ``checks/`` is not a plain folder: nothing is written through a link."""
     if not _plain_folders(data_dir, checks_dir(data_dir)):
         raise BackupPathError(checks_dir(data_dir))
     target = check_state_path(data_dir, check.stage_id)
-    partial = target.with_name(target.name + _PARTIAL_SUFFIX)
     record = {key: value.isoformat() if isinstance(value, datetime) else value for key, value in asdict(check).items()}
-    fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        json.dump(record, handle)
-    os.replace(partial, target)
+    write_private_atomic(target, json.dumps(record))
 
 
 def _read_state(data_dir: Path, stage_id: str) -> RestoreCheck | None:

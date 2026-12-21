@@ -51,6 +51,7 @@ import TreeSelect from './TreeSelect.svelte';
 import {get} from 'svelte/store';
 import {_} from 'svelte-i18n';
 import type {TreeSelectGroup, TreeSelectItem} from './treeSelect';
+import {keepSvelteEventTimerOffTheFakeClock} from '$test/svelteTimers';
 
 const TEST_ID = 'probe-picker';
 const PREFIX = 'probe-tree';
@@ -540,6 +541,7 @@ describe('TreeSelect — no deferred work survives destroy (K step 16, round 1)'
     // `vi.getTimerCount()` cannot see them and where they can fire after the file's jsdom is gone.
     beforeEach(() => {
         vi.useFakeTimers();
+        keepSvelteEventTimerOffTheFakeClock();
     });
 
     // A case that failed before its `unmount()` leaves a picker mounted: unmount it while the clock that issued its

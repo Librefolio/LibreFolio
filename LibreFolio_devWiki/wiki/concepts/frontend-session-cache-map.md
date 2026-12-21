@@ -124,4 +124,4 @@ Paths are under `frontend/src/lib/`.
 | World map | `frontend/src/lib/components/charts/worldMap.ts` |
 | Bus and live-price filter | `frontend/src/lib/stores/portfolio/portfolioMutation.ts`, `frontend/src/lib/stores/portfolio/currentPriceChange.ts` |
 | Developer manual | `mkdocs_src/docs/developer/frontend/state/domain-state.md`, `mkdocs_src/docs/developer/frontend/state/reference-state.md` |
-| Inventory | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/00_coordination/PERF-richieste-ripetute-20261204.md` |
+| Inventory | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/00_coordination/PERF-richieste-ripetute-20261204.md` |

@@ -75,7 +75,7 @@ etichette» and «Sì, procedi; e sistema anche il percorso non compatto nello s
 | Growth chart | `frontend/src/lib/features/dashboard/GrowthChart.svelte` |
 | Line and price charts | `frontend/src/lib/components/charts/LineChart.svelte` |
 | Zoomed category axes (47-1), with `LineChart` | `frontend/src/lib/components/charts/CandlestickChart.svelte`, `frontend/src/lib/components/charts/PriceChartFull.svelte` |
-| Lot Y8 (47-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
+| Lot Y8 (47-1) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/09_dashboardCharts/plan-phase01DashboardCharts.prompt.md` |
 | Allocation history | `frontend/src/lib/features/dashboard/AllocationHistoryChart.svelte` |
 | Lots charts (formatter replaced) | `frontend/src/lib/features/brokers/lots/LotWacPriceChart.svelte` |
-| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |
+| Journal | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/47_chartAxisDayLabels/plan-phase00ChartAxisDayLabels.prompt.md` |

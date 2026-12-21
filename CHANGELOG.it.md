@@ -7,6 +7,279 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 ---
 
+## [Unreleased]
+
+**LibreFolio 1.5**, finora, mette ordine e divide gran parte del codice, e porta lo storico titoli di Crédit Agricole, i calendari delle cedole nei profili delle obbligazioni e nella Dashboard, i numeri del rischio messi a confronto con un benchmark, i numeri compatti nelle tabelle e un contratto più leggero, senza i campi delle risposte che nessuna schermata legge. Gli importatori ora lasciano fuori una riga che non sanno leggere con sicurezza e te lo dicono, con un link per segnalarla.
+
+### ✨ Aggiunto
+
+#### 📥 Importazioni dai broker
+
+- **CSV generico**: le spese e le tasse si possono importare già collegate alla loro operazione, da colonne `fee` e `tax` o da righe legate da `ref` e `parent_ref`. Se il tuo file ha già una colonna chiamata `fee` o `tax`, ora viene letta: controlla che `amount` non la includa.
+- **CSV generico**: ora si importano un cambio di valuta su due righe, i tag, il costo di carico e l'asset per ISIN, simbolo o nome.
+- Trade Republic: i premi di staking in cripto dell'export delle transazioni si importano come premi, valutati al prezzo del file.
+- **Crédit Agricole**: ora si importa lo storico dei titoli precedente al tuo export del conto (acquisti, cedole, rimborsi), con depositi e prelievi corrispondenti perché la liquidità non scenda mai sotto zero; si accetta anche un export dei soli titoli. Il saldo iniziale si calcola anche sui giorni che nessun export del conto copre. Un'importazione successiva non ripropone le righe già importate con il conto, e le gambe di una riga senza conto si selezionano insieme a essa.
+- Procedura guidata di importazione: quando tutte le righe sono precedenti all'apertura del broker, o all'inizio della sua storia, il motivo compare accanto al pulsante «Importa».
+
+#### 🪙 Premi in natura (staking, airdrop)
+
+- La commissione o la tassa di un premio si collega al premio quando si importa: Trade Republic (tassa «Staking Reward for…» al premio di quel giorno), Coinbase (commissione al premio della sua riga) e CSV generico (colonne fee/tax o `parent_ref` verso un premio), e in ogni importazione in cui la commissione sta sulla riga del premio stesso.
+
+#### 📊 Dashboard e Allocazione
+
+- **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo.
+
+#### 📦 Asset: elenco, ricerca e modifica
+
+- La tabella degli asset mostra la variazione sull'intervallo di date scelto, assoluta e in percentuale, come quella dei cambi; la variazione assoluta è scritta come il prezzo, con la sua valuta.
+
+#### 🧬 Profilo dell'asset e arricchitori
+
+- **Cedole nel profilo di un'obbligazione**: la card «Cedole» mostra la prossima cedola (il giorno e quanti giorni mancano), la regola del titolo, un grafico del tasso e delle cedole e la tabella dei giorni di pagamento per 100 di nominale, dall'inizio del periodo della pagina alla scadenza. Un clic su una cedola nel grafico sceglie la sua riga, e un clic su una riga sceglie la sua cedola; senza abbastanza dati la card dice che cosa manca e apre «Modifica i dati».
+- **Classificazione nel tempo**: la card Classificazione ha un pannello «Versioni nel tempo», e uno scambiatore «‹ dati al … ›» sostituisce la tendina per passare da una versione all'altra.
+- **«Vero dal» e «Correggi» nel profilo dell'asset**: un valore scritto a mano in «Modifica i dati» può dire da quale giorno è vero (non oltre oggi), così la storia e il portafoglio lo leggono da quel giorno. Nella storia di un dato, il menu di una riga ha «Correggi», che ne cambia il valore o il giorno; una riga letta da una fonte resta com'è, e la correzione è scritta accanto, quel giorno. Una fonte che ripete un valore scritto a mano è annotata «Confermato da …».
+- **La storia di un dato sull’asse del tempo**: la finestra che si apre dall’orologio comincia ora con una corsia, una fascia per ogni periodo in cui un valore è stato vero, col valore scritto dentro, e un segno nel giorno da cui è vero, nel colore di chi l’ha scritto. Il periodo della pagina è ombreggiato. Il clic su una riga della tabella porta la linea a quel giorno, il clic su un segno sceglie la sua riga.
+
+#### 📉 Analisi del rischio
+
+- Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
+- **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
+
+#### ⚙️ Impostazioni, plugin e account
+
+- Il pannello di condivisione del broker mostra l'email di chi ha accesso, con un link per scrivergli e un pulsante per copiarla.
+- Impostazioni: lo stato del lavoro dei prezzi dice quanti giri di fila sono falliti, e nel log dello scheduler ogni voce rinviata dice a che ora sarà ritentata («Nuovo tentativo alle …»).
+- Le pagine di invito, di reimpostazione della password e di primo accesso dicono quando scade il loro link.
+
+#### 🐳 Docker, backup e documentazione
+
+- Un file `SECURITY.md` spiega come segnalare una vulnerabilità; le segnalazioni vengono analizzate il prima possibile.
+- La guida ha una pagina Privacy: nessuna analisi di utilizzo, nessun cookie, e l'elenco di ciò che la guida conserva nel tuo browser.
+- Per i fornitori di hosting: il pannello di hosting ora segnala lo spazio occupato dai backup, lo spazio contato nel limite di archiviazione, quando i dati sono cambiati l'ultima volta e se il link di recupero del proprietario è stato inviato per email.
+- Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
+
+### 🔄 Modifiche
+
+#### 📥 Importazioni dai broker
+
+- **Importatori beta**: una riga che non sanno importare con sicurezza viene lasciata fuori con un avviso che ti invita ad aprire una segnalazione e ad aiutare a rendere stabile l'importatore.
+- eToro: una commissione overnight e l'imposta di bollo britannica (SDRT) si collegano all'acquisto della loro posizione, e la commissione overnight ora appartiene a quello strumento; una commissione di prelievo si collega al suo prelievo. Gli importi non cambiano; le righe già importate non vengono collegate.
+- **Danske Bank**: le note dell'importatore su ciò che è stato importato, lasciato fuori o ancora da compilare sono scritte in inglese invece che in finlandese, e queste note e i loro commenti (righe escluse, abbinamenti, liquidità differita, scissioni) sono mostrati nella lingua dell'interfaccia; nelle nuove importazioni la commissione di uno split è descritta in inglese (Fee: …).
+- Avanza: una commissione restituita dal file si importa come interesse («Fee refund»), come fanno XTB e Trade Republic con una tassa restituita.
+- Revolut: le righe che l'importazione lascia fuori (per esempio Send e Receive di cripto) sono elencate in un solo avviso con un link per aprire una segnalazione su GitHub, invece di una riga per ognuna.
+- Crypto.com: i trasferimenti fra il portafoglio App e l'Exchange, e i lockup, sono lasciati fuori senza avviso. Swap, scambi, depositi, ricariche della carta e righe sconosciute sono elencati in un solo avviso con un link per aprire una segnalazione.
+- CoinTracking: le righe lasciate fuori sono elencate in un solo avviso con un link per aprire una segnalazione, invece di una riga per ognuna e un riepilogo.
+- Investimental: gli ordini annullati, rifiutati, scaduti e mai eseguiti sono lasciati fuori senza avviso. Un ordine che non si riesce a leggere è elencato in un solo avviso con un link per aprire una segnalazione. Le note sugli ordini importati sono nella tua lingua.
+- Intesa Sanpaolo: ogni messaggio dell'importazione è nella tua lingua, non più in italiano.
+- Avanza, BUX, Freetrade e Coinbase: una riga con un importo e senza valuta viene lasciata fuori con un avviso, invece di essere letta in una valuta indovinata.
+- CSV generico: le righe che lascia fuori (data o tipo vuoti, un tipo che non conosce, una riga che non riesce a leggere) e l'avviso «nessuna transazione valida» sono ora nella tua lingua; lo stesso vale per l'avviso «nessuna transazione valida» di XTB.
+- Importazione: il rapporto di split suggerito è ora quello esatto che il file implica; cambialo con il rapporto annunciato dalla società, se serve.
+- Procedura guidata di importazione: gli avvisi di più broker (Schwab, Cointracking, Delta, Crypto.com, Investimental, Intesa, Credit Agricole, Avanza) e i costi del CSV generico sono tradotti; gli importi al loro interno sono nascosti con la privacy. Un gruppo di report con un export facoltativo (per esempio il conto di Credit Agricole) offre un pulsante «Aggiungi questo export».
+- Procedura guidata di importazione: gli avvisi e le righe da correggere dei file di Crédit Agricole nominano il titolo, e questi, con i titoli, le colonne e i commenti delle tabelle di evidenza costruite dagli importatori, sono mostrati nella tua lingua; gli importi al loro interno sono nascosti con la privacy. Un avviso salvato a cui manca un dettaglio mostra la frase dell'importatore invece di un modello incompleto.
+- Procedura guidata di importazione: per i file di Crédit Agricole importati senza l'export del conto, una riga e la sua gamba di liquidità si spuntano insieme, e le operazioni nei giorni già importati con il conto sono elencate come già presenti in LibreFolio e non vengono riproposte.
+- Procedura guidata di importazione: le tabelle di revisione e dei doppioni mostrano quantità e importi in forma compatta (si copia il valore intero); la finestra di confronto e i dettagli della correzione dei buchi mostrano ogni cifra.
+- **Anteprima dell'importazione**: il tasso implicito di un cambio di valuta ha lo stesso tooltip del modulo della transazione e dell'editor bulk: il tasso di mercato del giorno, chiesto quando il tooltip si apre, e lo scarto rispetto a esso.
+- Revolut: le criptovalute mostrano ora il loro nome nel passo **Risolvi Asset** («BTC (Crypto)»), come in Bitvavo e Crypto.com; un asset nuovo creato dall'importazione parte da quel nome.
+
+#### 🧾 Transazioni e spese collegate
+
+- **Quantità, importi, prezzi ed eventi conservano ogni decimale**, fino a 15 cifre significative (prima: da 6 a 12 decimali, il resto tagliato o rifiutato). Una commissione di 0,02600996 si salva intera. Nel modulo della transazione e negli editor di eventi e dati si accettano fino a 15 cifre significative; un valore incollato con più cifre viene arrotondato alla 15ª e contato nella barra di stato. Nelle importazioni, un valore del file con più di 15 cifre significative viene arrotondato alla 15ª cifra, e un avviso elenca le righe interessate.
+- **Le tabelle mostrano i numeri compatti**: 2 decimali, o le prime 2 cifre significative di un numero più piccolo (0,026 per 0,02600996), con il valore intero in «Copia cella» e «Copia righe»; i decimali di una colonna si allineano sulla pagina visibile. Dettagli, tooltip, avvisi dell'importazione (anche le commissioni in cripto) e campi di modifica mostrano ogni cifra, mai un esponente, e il valore di un evento programmato si salva esattamente come scritto. Nei grafici dei lotti il prezzo unitario è compatto, il rapporto di split esatto.
+- Anteprima del costo medio: i giorni senza tasso di cambio sono scritti come intervalli (3 – 5 mar 2026) invece di una data ciascuno.
+- Editor in blocco: gli eventi di interesse e scadenza mostrano le stesse icone del resto dell'app.
+
+#### 🪙 Premi in natura (staking, airdrop)
+
+- Un premio (staking, airdrop) ora può avere tasse e commissioni collegate, come un dividendo: vanno dove va il reddito del premio — i lotti posseduti il giorno prima, o il lotto del premio stesso se non ce ne sono; con i premi uniti ai lotti, i lotti che ne hanno preso le unità.
+
+#### 📊 Dashboard e Allocazione
+
+- Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
+
+#### 📦 Asset: elenco, ricerca e modifica
+
+- Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
+- La scelta dell'asset in **Unisci asset** e nella revisione dell'import usa lo stesso selettore del resto dell'app, con i filtri per tipo e valuta.
+- Nelle tabelle degli asset e dei cambi, ordinando per variazione i valori mancanti vanno in fondo, in entrambe le direzioni, invece di contare come zero.
+
+#### 💱 Tassi di cambio
+
+- Si può salvare un tasso di cambio manuale molto piccolo (fino a 1E-100); prima, tutto ciò che stava sotto 1E-10 veniva rifiutato. Dopo l'aggiornamento, la prima sincronizzazione riscrive una volta i tassi salvati che avevano più di 10 decimali; ripristinando un backup più vecchio i totali di controllo potrebbero risultare cambiati.
+- L'elenco dei tassi di cambio vuoto ora usa gli stessi colori salvia dell'elenco degli asset vuoto.
+- Pagina della coppia di valute: i marcatori degli eventi di un asset confrontato mostrano la bandierina accanto alla valuta, come nella pagina dell'asset.
+- Pagina della coppia di valute: il pannello «Misure» ha il link alla sua pagina della guida e dice perché «Aggiungi misura» è spento, come nella pagina dell'asset.
+
+#### 🧮 Analisi dei lotti
+
+- Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
+- La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
+
+#### 🤖 AI Export
+
+- AI Export: le analisi di broker, asset e valute rispondono subito e propongono domande di seguito, come quelle di portafoglio.
+- AI Export: le tabelle dei lotti mostrano FIFO e LIFO affiancati; l'IA chiede quale dei due usano le tue regole fiscali.
+
+#### 🖥️ Interfaccia e accessibilità
+
+- Il riquadro degli eventi sul grafico elenca tutti gli eventi del giorno, con l'importo per N unità.
+- I grafici e il selettore degli eventi usano le stesse emoji degli eventi del resto dell'app.
+- Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
+- Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
+- Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
+- L'app si apre più in fretta: il primo download è circa un sesto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
+
+#### 📈 Grafici
+
+- Gli assi dei grafici scrivono gli importi con le cifre esatte, nella forma breve della tua lingua, e il valore irregolare al bordo di un asse non ha più etichetta. Gli assi dei prezzi e dei tassi di cambio scrivono le migliaia e oltre con tutte le cifre e il suffisso breve della tua lingua; il volume nel tooltip delle candele ha la stessa forma breve, con al massimo due decimali.
+- I filtri a intervallo scrivono i valori sotto il cursore nella forma corta della tua lingua da mille in su (12,345K), con tutte le cifre; l'asse percentuale del confronto dei lotti scrive il segno di percentuale come lo scrive la tua lingua (12,5 % in francese).
+- Aggiornata la libreria dei grafici (ECharts 6.1): l'asse delle date di alcuni grafici, tra cui quelli dei lotti, ora mostra date leggermente diverse.
+- I testi che un grafico scrive da sé — i nomi dei mesi sugli assi delle date, la barra dello zoom — seguono la lingua dell'app invece di quella del browser.
+
+#### 🗂️ File e spazio di archiviazione
+
+- Il filtro Broker della pagina File mostra ogni broker con lo stesso colore del resto dell'app.
+- La tabella dei prezzi perde la colonna del prezzo di chiusura rettificato: nessuna fonte la riempiva e nessuno la leggeva. Il database si aggiorna da solo al primo avvio.
+
+#### 🐳 Docker, backup e documentazione
+
+- La guida non carica più Google Fonts, e il pulsante del caffè è servito dalla guida stessa.
+- Aggiornate le librerie del front-end (Axios, DOMPurify, KaTeX, Svelte e altre) per risolvere la maggior parte degli avvisi di sicurezza noti.
+
+### 🐛 Corretto
+
+#### 📥 Importazioni dai broker
+
+- **Importazioni di Trade Republic e Revolut**: un numero scritto con virgola e punto (`1,234.56` o `1.234,56`) viene letto come è scritto. Prima alcuni file davano 1,23456 invece di 1234,56.
+- **Importazioni dai broker (🧪 Beta)**: gli interessi addebitati da Swissquote o Avanza sono una commissione, non interessi ricevuti; un dividendo di BUX o Freetrade trattenuto per intero si importa con la sua tassa; una vendita che è costata più di quanto ha reso mantiene il totale del file (Avanza, Swissquote, Bitvavo); un dividendo di Schwab senza ticker non porta più un asset vuoto.
+- Avanza, Swissquote, BUX e Bitvavo: una riga il cui importo ha il segno sbagliato, non spiegato dalle sue commissioni, non viene più importata; è elencata in un avviso con un link per aprire una segnalazione.
+- Coinbase: una riga Convert (una moneta scambiata con un'altra) non viene più importata come acquisto; è elencata in un avviso con un link per aprire una segnalazione.
+- Saxo: una compravendita il cui prezzo è in una valuta diversa da quella dello strumento ora viene lasciata fuori con un avviso, invece di essere registrata nella valuta dello strumento. Le righe lasciate fuori sono elencate in un solo avviso con un link per aprire una segnalazione.
+- Delta: lo scambio di una moneta con un'altra non viene più importato a metà come rettifica della moneta comprata o venduta. Viene lasciato fuori con la sua commissione ed elencato in un avviso con un link per aprire una segnalazione. Le righe importate da una versione precedente restano come sono.
+- **Crédit Agricole**: i movimenti del conto precedenti al primo saldo dichiarato non fanno più fallire l'importazione; il saldo iniziale viene calcolato, con un avviso per controllarlo.
+- Crédit Agricole: un acquisto fatto poco prima dell'inizio del tuo export del conto, o dentro un buco fra due export del conto, e pagato poco dopo, non lascia più la liquidità negativa per qualche giorno: la correzione ora cade nel giorno dell'acquisto.
+- Procedura guidata di importazione: annullare una correzione dopo essere tornati indietro e aver unito di nuovo i file non ripristina più una riga dell'unione precedente.
+- Procedura guidata di importazione: le intestazioni delle tabelle e i messaggi «caricamento non riuscito» e «anteprima non riuscita» sono ora tradotti.
+- La procedura guidata di importazione non conserva più l'avviso del limite di spazio di un caricamento rifiutato dopo che la chiudi e la riapri.
+- Procedura guidata di importazione: l'avviso su un titolo scaduto, nel modulo dell'asset, è ora nella tua lingua.
+- Procedura guidata di importazione: la revisione mostra i tag di una riga esattamente come sono scritti nel file.
+
+#### 🧾 Transazioni e spese collegate
+
+- Editor in blocco: il pulsante di sincronizzazione dei cambi funziona di nuovo per le righe datate nell'ultima settimana.
+- Editor in blocco: le date degli eventi non mostrano più il giorno prima a ovest di Greenwich, e un tag che contiene testo come `&amp;` viene mostrato esattamente come scritto.
+- Modulo della transazione: un costo di carico scritto come totale si può salvare; una transazione aperta dall'editor in blocco mostra il proprio costo medio; il badge delle spese si allinea con l'icona del tipo.
+- La colonna del costo dell'editor in blocco ora mostra lo stesso totale dell'anteprima del costo del modulo, anche quando la quantità è scritta con la virgola decimale.
+- La sincronizzazione dei tassi di cambio mancanti da un modulo di transazione ora chiede ogni coppia di valute una sola volta, comunque il server la scriva.
+- Nuovo broker: la data di apertura proposta è il tuo giorno locale, anche subito dopo la mezzanotte; la pagina di un broker non mostra più la data di apertura un giorno prima a ovest di Greenwich.
+- Selettore degli eventi programmati: una finestra di date a cavallo del cambio d'ora non perde più un giorno a un'estremità.
+- Editor bulk: un importo pagato lungo o molto piccolo conserva tutte le cifre.
+- Premendo Esc con l'elenco degli asset aperto si chiude solo l'elenco, non più anche la finestra che lo contiene (per esempio il modulo della transazione).
+- Premendo Esc con l'elenco degli eventi collegati aperto si chiude solo l'elenco, non più anche il modulo della transazione o l'editor in blocco che lo contiene.
+
+#### 🪙 Premi in natura (staking, airdrop)
+
+- Una tassa non collegata a nulla, nel giorno in cui arriva un premio (staking, airdrop) o nel giorno dopo, è una tassa su quel premio: va sui lotti che guadagnano il premio, invece che su un'operazione di quel giorno o senza lotto.
+
+#### 📊 Dashboard e Allocazione
+
+- Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
+- Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
+
+#### 📦 Asset: elenco, ricerca e modifica
+
+- Piani di investimento programmati: un tasso con più di due decimali non viene più arrotondato a ogni salvataggio.
+- Asset: a est di Greenwich, i prezzi nelle finestre degli asset arrivano ora fino al tuo giorno.
+- L'elenco Asset mantiene la ricerca e i filtri quando torni da una pagina di dettaglio e dopo un ricaricamento, anche se apri un asset subito dopo aver scritto o mentre la pagina sta ancora caricando.
+- **Pagina dell'asset**: aprire un altro asset ora chiude l'editor dei dati. Prima, le righe modificate o segnate per la cancellazione e non ancora salvate restavano lì, e salvare le applicava all'asset appena aperto; passare a un altro asset mentre un salvataggio è in corso non scrive più gli eventi di quel salvataggio sul nuovo asset.
+- Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
+- **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
+- **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
+
+#### 💱 Tassi di cambio
+
+- **Pagina della coppia di cambio**: aprire un'altra coppia mostra i suoi provider, lo storico «Tutto» e la vista salvata, e chiude l'editor dei dati, o l'editor dei tassi aperto della coppia precedente.
+- Eliminazione di più coppie di cambio insieme: quando una falliva, l'elenco poteva togliere la coppia sbagliata fino al ricaricamento successivo; ora toglie esattamente quelle eliminate.
+- Il tooltip della conversione FX mostra «—» invece di uno spread dello 0 % quando non c'è un tasso di mercato disponibile.
+- **Il tasso implicito di un cambio di valuta conserva tutte le cifre.** Nel modulo della transazione e nell'editor bulk è calcolato in modo esatto dai due importi (un tasso di 0.0000412 non si legge più 0.0000), e l'anteprima dell'importazione mostra il tasso calcolato dall'importazione stessa, o quello dei nuovi importi quando ne modifichi uno.
+- Pagina della coppia di valute: se apri una coppia appena aggiunta prima che arrivino i tassi, ora i confronti compaiono alla fine della prima sincronizzazione, senza «Ricarica».
+
+#### 🧮 Analisi dei lotti
+
+- L'analisi dei lotti non fallisce più quando un asset viene comprato e trasferito fuori lo stesso giorno.
+- Analisi dei lotti: per gli asset quotati per più di un'unità (come le obbligazioni quotate per 100 di nominale), i prezzi di acquisto, vendita e split nei tooltip del grafico dei prezzi, il prezzo di apertura nel tooltip del grafico di custodia, il prezzo di apertura della tabella dei lotti e i prezzi di apertura e chiusura del dettaglio del lotto ora si leggono sulla stessa scala del prezzo di mercato. In modalità privacy il grafico di custodia mostra il prezzo di apertura di un lotto, come le altre viste dei lotti; valore e costo restano nascosti.
+- Lotti: un dividendo o un interesse pagato dopo aver venduto l'intera posizione va ai lotti che avevi nell'ultimo giorno, invece di restare non assegnato con un avviso, quando è pagato entro 90 giorni da quel giorno; le tasse e le commissioni che gli appartengono lo seguono.
+- Analisi dei lotti: i tooltip del grafico del WAC mostrano le stesse quantità e lo stesso costo unitario della tabella dei lotti, anche dopo trasferimenti e split fra più broker.
+- Analisi dei lotti: il rendimento dei lotti selezionati è lo stesso nella tabella e nel grafico di confronto; un airdrop mostra il suo guadagno in denaro, non in percentuale, e una selezione lo mostra a parte dal suo rendimento; un lotto con un costo sconosciuto non mostra alcun guadagno, e dice perché.
+
+#### 📉 Analisi del rischio
+
+- Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
+- Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
+
+#### 🤖 AI Export
+
+- AI Export: la quota di un totale pari a zero è indicata come non disponibile, un rendimento aggregato viene omesso se manca un broker, e i saldi in valuta estera sono esatti.
+- AI Export: chi non possiede alcun broker vede, prima del clic, quali scelte richiedono un broker proprio e perché; quelle scelte restano nell'elenco, spente.
+- AI Export dà il prezzo di un'obbligazione come quotato (per 100 di nominale), come il suo storico dei prezzi.
+- Il totale dei proventi di AI Export conta i proventi che riesce a convertire, come fa la Dashboard, e nomina i tassi di cambio mancanti.
+- I riepiloghi dei lotti di AI Export mostrano le spese, le tasse e i proventi registrati su un asset quando nessun lotto era aperto.
+- Un lotto chiuso non mostra più nel prompt un minuscolo risultato non realizzato.
+
+#### 🖥️ Interfaccia e accessibilità
+
+- I link alla guida ora si aprono nella lingua dell'interfaccia, anche quando non è mai stata scelta a mano e segue quella del browser.
+
+#### 📈 Grafici
+
+- Vista in percentuale: un grafico il cui primo valore è 0 non mostra più i valori grezzi sull'asse %; candele e segnali lasciano un buco, come già faceva la linea dei prezzi.
+
+#### 🗂️ File e spazio di archiviazione
+
+- Un file di prezzi, eventi o cambi scaricato subito dopo la mezzanotte non porta più nel nome la data del giorno prima.
+- Pagina File e file importati di un broker: un'anteprima che non riesce ora lo dice nella tua lingua.
+- Nell'anteprima dei file, un'immagine ingrandita si può ora spostare anche con le frecce della tastiera, non solo trascinandola.
+- Se l'anteprima di un foglio di calcolo non riesce a disegnare la griglia, ora mostra la tabella semplice invece di ritentare senza fine e bloccare la pagina.
+
+#### ⚙️ Impostazioni, plugin e account
+
+- La pagina di benvenuto e il tour introduttivo non seguono più un link di ritorno costruito ad arte verso un altro sito.
+
+#### 🐳 Docker, backup e documentazione
+
+- Un'interruzione di corrente durante un backup o una verifica di ripristino non lascia più il suo stato di avanzamento vuoto o scritto a metà.
+- Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
+- Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
+
+### ⚠️ Modifiche incompatibili
+
+#### 📥 Importazioni dai broker
+
+- **Importazioni di Bitvavo, Coinbase e Charles Schwab (🧪 Beta)**: l'importo di un'operazione non include più la sua commissione, che veniva importata anche come riga Fee a parte e contata due volte; la commissione ora è collegata alla sua operazione. Se hai già importato uno di questi file, cancella quelle transazioni e importa di nuovo il file.
+- **Importazioni di Avanza, Swissquote, BUX e Freetrade (🧪 Beta)**: un courtage, un costo o una tassa sul dividendo mostrati dal file ora sono una riga Fee o Tax a sé, collegata alla sua operazione, e l'importo dell'operazione non la include più (righe di Avanza in SEK; acquisti, vendite, depositi e prelievi di Swissquote; dividendi di BUX e Freetrade). La tua liquidità era giusta. Per avere le nuove righe dei file già importati, cancella quelle transazioni e importa di nuovo i file: importarli di nuovo senza cancellare aggiunge quelle operazioni una seconda volta.
+- **Swissquote e Avanza (🧪 Beta)**: gli interessi addebitati salvati come interessi ricevuti, e una vendita che è costata più di quanto ha reso, restano come sono; importare di nuovo il file aggiunge le righe giuste accanto a quelle. Cancella prima quelle transazioni, poi importa di nuovo.
+- **Freetrade**: nelle nuove importazioni, lo Stamp Duty e la FX Fee di un acquisto o di una vendita diventano una TAX e una FEE collegate all'operazione, e l'importo dell'operazione non le include più. Le transazioni importate prima non cambiano.
+- **Crédit Agricole 2.2.0**: per avere lo storico precedente al tuo export del conto, cancella le transazioni di Crédit Agricole del broker e importa di nuovo.
+
+#### 🛠️ Server, API e riga di comando
+
+- Ogni impostazione acceso/spento ora legge gli stessi valori come acceso: `1`, `true`, `on` o `yes`, in maiuscolo o minuscolo, con gli spazi attorno ignorati. `LIBREFOLIO_TEST_MODE`, `LIBREFOLIO_DISABLE_DONATION_POPUP` e `LIBREFOLIO_DISABLE_WHATS_NEW` impostate su `on`, o con spazi attorno, ora sono accese; un interruttore dello scheduler salvato come `1`, `yes` o `on` ora accende lo scheduler.
+- API delle transazioni: il codice di validazione `decimalPlacesExceeded` non c'è più (nessun valore viene più rifiutato per i suoi decimali), e i dettagli del rifiuto di un evento perdono `max_decimal_places`.
+- `GET /api/v1/transactions/types` non porta più `validation_codes`, né `split_into` e `pair_field_constraints` di ogni tipo.
+- Le risposte dell'anteprima del costo (`wac_results` e l'anteprima) non portano più `asset_price`, `asset_price_stale`, `asset_price_missing`.
+- `POST /api/v1/risk/query` non restituisce più campi che nessuna schermata legge: in `RiskContributionItem`, `marginal_contribution` e `component_contribution`; in `RiskStressOutput`, `replay_range`; in `RiskStressImpact`, `return_source_asset_id` e `metadata_fallback`; in `RiskStressBucketAudit`, `candidate_bucket_ids`, `bucket_shock` e `shock_contribution`; in `RiskStressConfiguredBucketImpact`, `applied_asset_count` e `asset_exposure_total`; in `RiskComparisonOutput`, `series`; `horizon_days` in `RiskVarCvarOutput`, `RiskAssetSetVarCvarOutput` (e `horizon_observations`) e `RiskSimulationOutput` (e `terminal_volatility`); in `RiskAssetSetDrawdownOutput`, `available_start`, `available_end` e `calculation_basis`; in `RiskWarning`, `degrades_result`; in `metadata.historical_replay_audit`, `proxy_count`, `excluded_count`, `missing_history_policy` e `proxy_series_usage`. Il calcolo non cambia.
+- `GET /api/v1/risk/scenario-catalog` non restituisce più `status`; le voci e gli avvisi perdono `source_file`; gli scenari perdono `schema_version`, `tags`, `editable` e `limits` (uno shock anche `allowed_dimensions`) e il valore predefinito del replay `missing_history_policy`; i gruppi geografici perdono `members` e `schema_version`.
+- `GET /api/v1/risk/catalog` non restituisce più `name_i18n_key`, `description_i18n_key`, `output_kind`, `parameters_schema`, `min_observations` e `algorithm_version`.
+- `DataQualityReport` (report del portafoglio): `missing_price_assets`, `missing_fx_pairs`, `stale_prices`, `incomplete_nav_ranges`, `incomplete_book_value_ranges`, `incomplete_allocation_ranges`, `incomplete_valuation_ranges`, `carried_forward_price_asset_ids`, `carried_forward_fx_pairs`, `unresolved_fx_pairs`, `unusable_assets`, `in_transit_cost_basis_warnings`, `share_mismatch_warnings` e `warnings` non ci sono più; i problemi restano in `issues`, e lo stato in `data_quality_status`.
+- `PortfolioSummary` (report del portafoglio): `broker_nav_value`, `in_transit_market_value`, `in_transit_book_value`, `book_value`, `period_unrealized_gain_loss_start`, `period_unrealized_gain_loss_end`, `mwrr_period_days`, `missing_fx_pairs` e `missing_price_assets` non ci sono più.
+- `PortfolioHolding` (report del portafoglio): `valuation_reference_date`, `valuation_reference_unit_price`, `valuation_split_adjusted`, `missing_fx_pair` e `price_change_1d` non ci sono più.
+- `PortfolioReportMetadata` (report del portafoglio): `requested_date_from`, `requested_date_to`, `allocation_dimensions`, `group_by` e `included_features` non ci sono più.
+- Provenienza del Yield on Cost (report del portafoglio): `YieldOnCostProvenance.gross_income_transaction_count`, `YieldOnCostProvenance.net_zero` e `YieldOnCostFxProvenance.requested_date` non ci sono più.
+- `GET /api/v1/ai-export/catalog` non restituisce più `applicability_code` nelle voci dei dataset e delle analisi.
+- `POST /api/v1/ai-export/snapshot` non restituisce più `stats` (`dataset_count`, `section_count`, `serialized_characters`, `serialized_bytes`, `estimated_tokens`, `token_estimation_method`), né `meta.warmup_policy` e `meta.earliest_calculation_date`.
+- `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
+- API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
+- Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
+
 ## [1.4.0] - 2026-12-14
 
 **LibreFolio 1.4 «Navigator»** è la versione di quello che possiedi: cosa c'è dentro ogni asset, come è distribuito il tuo portafoglio e come riportarlo dove vuoi.

@@ -646,8 +646,9 @@ async def _lots_analysis_to(client: httpx.AsyncClient, broker_id: int, asset_id:
     return resp.json()
 
 
-def _groups_of(block: dict, transaction_id: int) -> list[dict]:
-    return [group for group in block["economic_allocation_groups"] or [] if transaction_id in group["source_transaction_ids"]]
+def _audit_off_the_wire(block: dict) -> bool:
+    """The economic audit (groups and orphan totals) stays in the backend (CF-5b): the lots and the issues say the outcome."""
+    return not {"economic_allocation_groups", "asset_orphan_income", "asset_orphan_fees", "asset_orphan_taxes"} & set(block)
 
 
 def _after_range_issues(block: dict) -> list[dict]:
@@ -660,7 +661,7 @@ class TestLinkedChargeAfterTheEnd:
 
     Lot A (BUY of 15 Jan 2026) is open; BUY B of 12 Mar 2026 has a FEE of 5 EUR dated 10 Mar, linked to it in the same
     commit (``parent_ref``). Analysis to 11 Mar: the trades loader stops there, the parents' read finds BUY B after the
-    end, and the FEE waits — orphan in its own LINKED_TRADE group, nothing on lot A, one ASSET_COST_LINKED_PARENT_AFTER_RANGE
+    end, and the FEE waits — orphan, nothing on lot A, one ASSET_COST_LINKED_PARENT_AFTER_RANGE
     warning. Analysis to 12 Mar: the FEE is on lot B, as in M1, and nothing waits.
     """
 
@@ -695,13 +696,7 @@ class TestLinkedChargeAfterTheEnd:
                     block = response["methods"][method]
                     lots = {lot["lot_id"]: _decimal(lot["allocated_fees"]) for lot in block["lots"] or []}
                     assert lots == {lot_a: Decimal("0")}, (method, lots)
-
-                    groups = _groups_of(block, fee)
-                    assert len(groups) == 1, (method, block["economic_allocation_groups"])
-                    group = groups[0]
-                    assert (group["rule"], group["source_transaction_ids"], group["operation_allocations"], group["date"]) == ("LINKED_TRADE", [fee], [], "2026-03-10"), (method, group)
-                    assert (_decimal(group["native_orphan"]), _decimal(group["target_orphan"])) == (Decimal("5"), Decimal("5")), (method, group)
-                    assert _decimal(block["asset_orphan_fees"]) == Decimal("5"), method
+                    assert _audit_off_the_wire(block), method
 
                     issues = [issue for issue in _after_range_issues(block) if issue["message_params"].get("transaction_id") == fee]
                     assert len(issues) == 1, (method, block["data_quality"])
@@ -725,12 +720,7 @@ class TestLinkedChargeAfterTheEnd:
                     block = response["methods"][method]
                     lots = {lot["lot_id"]: _decimal(lot["allocated_fees"]) for lot in block["lots"] or []}
                     assert lots == {lot_a: Decimal("0"), lot_b: Decimal("5")}, (method, lots)
-                    groups = _groups_of(block, fee)
-                    assert len(groups) == 1, (method, block["economic_allocation_groups"])
-                    group = groups[0]
-                    assert (group["rule"], group["source_transaction_ids"]) == ("LINKED_TRADE", [fee]), (method, group)
-                    assert [(op["context"], op["operation_transaction_id"]) for op in group["operation_allocations"]] == [("OPENING", lot_b)], (method, group)
-                    assert _decimal(group["target_orphan"]) == Decimal("0"), (method, group)
+                    assert _audit_off_the_wire(block), method
                     assert _after_range_issues(block) == [], (method, block["data_quality"])
                 print_success("OK the FEE is on lot B, no new issue")
             finally:
@@ -738,13 +728,7 @@ class TestLinkedChargeAfterTheEnd:
         assert not problems, problems
 
 
-LINKED_INCOME = "LINKED_INCOME"
 INCOME_ORPHAN = "ASSET_COST_LINKED_INCOME_NO_ELIGIBLE_LOTS"
-
-
-def _lot_weights(group: dict) -> list[tuple[int, Decimal | None]]:
-    """(lot id, weight) of every lot allocation of a response group, in its order."""
-    return [(allocation["lot_id"], _decimal(allocation["weight"])) for operation in group["operation_allocations"] for allocation in operation["lot_allocations"]]
 
 
 @pytest.mark.asyncio
@@ -754,7 +738,7 @@ class TestLinkedChargeOnItsIncome:
 
     Lot A (10 units, 15 Jan 2026) and lot B (30, 3 Feb) are held on 9 Mar; the dividend of 50 EUR is of 10 Mar; BUY C
     opens lot C on 10 Mar; the FEE of 1 EUR of 10 Mar is linked to the dividend. Before M2 it went all on lot C
-    (SAME_DAY_TRADES); now 0.25 / 0.75 / 0, in a LINKED_INCOME group with one INCOME operation naming the dividend.
+    (SAME_DAY_TRADES); now 0.25 / 0.75 / 0, as the dividend (rule LINKED_INCOME, an audit the answer leaves out).
     """
 
     @pytest.fixture(autouse=True)
@@ -785,16 +769,9 @@ class TestLinkedChargeOnItsIncome:
                 for method in ("FIFO", "LIFO"):
                     block = response["methods"][method]
                     lots = {lot["lot_id"]: _decimal(lot["allocated_fees"]) for lot in block["lots"] or []}
+                    # The dividend's own split (10 / 30 held on 9 Mar), never the ladder of its day (all on lot C)
                     assert lots == {lot_a: Decimal("0.25"), lot_b: Decimal("0.75"), lot_c: Decimal("0")}, (method, lots)
-
-                    [income] = _groups_of(block, dividend)
-                    [linked] = _groups_of(block, fee)
-                    assert income["rule"] == "ASSET_INCOME_HOLDINGS", (method, income)
-                    assert (linked["rule"], linked["source_transaction_ids"], linked["date"]) == (LINKED_INCOME, [fee], "2026-03-10"), (method, linked)
-                    assert [(op["context"], op["operation_transaction_id"]) for op in linked["operation_allocations"]] == [("INCOME", dividend)], (method, linked)
-                    assert _lot_weights(linked) == _lot_weights(income), (method, linked, income)
-                    assert [lot for lot, _weight in _lot_weights(linked)] == [lot_a, lot_b], (method, linked)
-                    assert (_decimal(linked["target_orphan"]), _decimal(block["asset_orphan_fees"])) == (Decimal("0"), Decimal("0")), (method, linked)
+                    assert _audit_off_the_wire(block), method
                     codes = {issue["code"] for issue in (block["data_quality"] or {}).get("issues", [])}
                     assert not {"ASSET_COST_NO_ELIGIBLE_LOTS", INCOME_ORPHAN, AFTER_RANGE} & codes, (method, codes)
                 print_success("OK the FEE is on lots A and B, 0.25 / 0.75, like the dividend")
@@ -827,9 +804,7 @@ class TestLinkedChargeOnItsIncome:
                     block = response["methods"][method]
                     lots = {lot["lot_id"]: _decimal(lot["allocated_fees"]) for lot in block["lots"] or []}
                     assert lots == {lot_c: Decimal("0")}, (method, lots)
-                    [linked] = _groups_of(block, fee)
-                    assert (linked["rule"], linked["source_transaction_ids"], linked["operation_allocations"], linked["date"]) == (LINKED_INCOME, [fee], [], "2026-03-13"), (method, linked)
-                    assert (_decimal(linked["native_orphan"]), _decimal(linked["target_orphan"]), _decimal(block["asset_orphan_fees"])) == (Decimal("1"), Decimal("1"), Decimal("1")), (method, linked)
+                    assert _audit_off_the_wire(block), method
 
                     issues = [issue for issue in (block["data_quality"] or {}).get("issues", []) if issue["code"] == INCOME_ORPHAN and issue["message_params"].get("transaction_id") == fee]
                     assert len(issues) == 1, (method, block["data_quality"])
@@ -855,7 +830,7 @@ class TestLinkedChargeOnAZeroIncome:
 
     Lot A (10 units, 15 Jan 2026) and lot B (30, 3 Feb) are held on 9 Mar; the zero dividend is of 10 Mar; BUY C opens lot
     C on 10 Mar; the FEE of 1 EUR of 10 Mar is linked to the dividend. Before M2b it went all on lot C (SAME_DAY_TRADES);
-    now 0.25 / 0.75 / 0, in a LINKED_INCOME group with one INCOME operation naming the dividend.
+    now 0.25 / 0.75 / 0 (rule LINKED_INCOME, an audit the answer leaves out).
     """
 
     @pytest.fixture(autouse=True)
@@ -888,15 +863,10 @@ class TestLinkedChargeOnAZeroIncome:
                 response = await _lots_analysis_to(client, broker_id, asset_id, "2026-03-31")
                 for method in ("FIFO", "LIFO"):
                     block = response["methods"][method]
-                    assert _groups_of(block, dividend) == [], f"precondition: the zero dividend has no income group ({method})"
                     lots = {lot["lot_id"]: _decimal(lot["allocated_fees"]) for lot in block["lots"] or []}
+                    # The lots held the day before the zero dividend, by quantity, never the ladder of its day (all on lot C)
                     assert lots == {lot_a: Decimal("0.25"), lot_b: Decimal("0.75"), lot_c: Decimal("0")}, (method, lots)
-
-                    [linked] = _groups_of(block, fee)
-                    assert (linked["rule"], linked["source_transaction_ids"], linked["date"]) == (LINKED_INCOME, [fee], "2026-03-10"), (method, linked)
-                    assert [(op["context"], op["operation_transaction_id"]) for op in linked["operation_allocations"]] == [("INCOME", dividend)], (method, linked)
-                    assert [lot for lot, _weight in _lot_weights(linked)] == [lot_a, lot_b], (method, linked)
-                    assert (_decimal(linked["target_orphan"]), _decimal(block["asset_orphan_fees"])) == (Decimal("0"), Decimal("0")), (method, linked)
+                    assert _audit_off_the_wire(block), method
                     codes = {issue["code"] for issue in (block["data_quality"] or {}).get("issues", [])}
                     assert not {"ASSET_COST_NO_ELIGIBLE_LOTS", INCOME_ORPHAN, AFTER_RANGE} & codes, (method, codes)
                 print_success("OK the FEE is on lots A and B, 0.25 / 0.75, the day before the zero dividend")

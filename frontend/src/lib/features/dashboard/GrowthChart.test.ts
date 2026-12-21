@@ -415,17 +415,14 @@ const BROKER_PNL_HISTORY: PortfolioBrokerPnlHistory[] = BROKER_NAMES.map((broker
 
 const INCOME_HISTORY: PortfolioIncomeHistorySeries = {
     points: DATES.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)})),
-    missing_fx_pairs: [],
 };
 
 const COST_HISTORY: PortfolioCostHistorySeries = {
     points: DATES.map((date, index) => ({date, cost: eur(-(4 + index))})),
-    missing_fx_pairs: [],
 };
 
 const DEPOSIT_HISTORY: PortfolioDepositHistorySeries = {
     points: DATES.map((date, index) => ({date, deposit: eur(150 + index)})),
-    missing_fx_pairs: [],
 };
 
 const ACQUISITION_FUNDING: PortfolioAcquisitionFundingSeries = {
@@ -448,7 +445,7 @@ function withMwrr<P extends object>(props: P): P {
     let line = MWRR_LINES.get(history);
     if (!line) {
         const hasReturns = history.some((point) => point.twrr != null || point.roi != null);
-        line = hasReturns ? history.map((point, index) => ({date: point.date, annualized: null, cumulative: (index * 0.0012).toFixed(6)})) : [];
+        line = hasReturns ? history.map((point, index) => ({date: point.date, cumulative: (index * 0.0012).toFixed(6)})) : [];
         MWRR_LINES.set(history, line);
     }
     return {...props, mwrrLine: line};
@@ -493,9 +490,9 @@ function buildLadderFixture(dates: string[]): LadderFixture {
             hypothetical: true,
             points: dates.map((date, index) => ({date, through: date, open: eur(500 + index * 100), high: eur(560 + index * 100), low: eur(480 + index * 100), close: eur(540 + index * 100)})),
         },
-        incomeHistory: {points: dates.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)})), missing_fx_pairs: []},
-        costHistory: {points: dates.map((date, index) => ({date, cost: eur(-(4 + index))})), missing_fx_pairs: []},
-        depositHistory: {points: dates.map((date, index) => ({date, deposit: eur(150 + index)})), missing_fx_pairs: []},
+        incomeHistory: {points: dates.map((date, index) => ({date, dividend: eur(12 + index), interest: eur(3 + index)}))},
+        costHistory: {points: dates.map((date, index) => ({date, cost: eur(-(4 + index))}))},
+        depositHistory: {points: dates.map((date, index) => ({date, deposit: eur(150 + index)}))},
         acquisitionFunding: {points: dates.map((date, index) => ({date, from_new_capital: eur(90 + index), from_reinvested: eur(45 + index)}))},
     };
 }
@@ -587,10 +584,9 @@ const MONEY_INCOME: PortfolioIncomeHistorySeries = {
         {date: DATES[1], dividend: eur(0), interest: eur(0.2)},
         {date: DATES[2], dividend: eur(5), interest: eur(-0.3)},
     ],
-    missing_fx_pairs: [],
 };
-const MONEY_COSTS: PortfolioCostHistorySeries = {points: [{date: DATES[1], cost: eur(-4.56)}], missing_fx_pairs: []};
-const MONEY_DEPOSITS: PortfolioDepositHistorySeries = {points: [{date: DATES[2], deposit: eur(150)}], missing_fx_pairs: []};
+const MONEY_COSTS: PortfolioCostHistorySeries = {points: [{date: DATES[1], cost: eur(-4.56)}]};
+const MONEY_DEPOSITS: PortfolioDepositHistorySeries = {points: [{date: DATES[2], deposit: eur(150)}]};
 const MONEY_ACQUISITION: PortfolioAcquisitionFundingSeries = {points: [{date: DATES[0], from_new_capital: eur(90), from_reinvested: eur(0)}]};
 
 // =============================================================================
@@ -799,12 +795,12 @@ function forceInterfaceLocale(locale: string | undefined): void {
 }
 
 /**
- * The number a money axis label prints before its k/M suffix, from the same call the axis
- * formatter makes on the SCALED value: -5000 prints as `-5`, then `k` (S7b). A negative zero
- * prints as zero, which is the contract, not a detail of the call. The expected sign of an axis
- * label comes from here, never from a literal (D23). `locale` defaults to the interface locale.
+ * What a money axis label prints, from the same call the axis formatter makes: the compact form of the locale with exact
+ * digits (D18), on the SIGNED value. A negative zero prints as zero, which is the contract, not a detail of the call.
+ * The expected sign of an axis label comes from here, never from a literal (D23). `locale` defaults to the interface
+ * locale.
  */
-const axisNumber = (scaled: number, locale = uiLocale()) => (scaled === 0 ? 0 : scaled).toLocaleString(locale, {maximumSignificantDigits: 15});
+const axisNumber = (value: number, locale = uiLocale()) => new Intl.NumberFormat(locale, {notation: 'compact', maximumSignificantDigits: 15}).format(value === 0 ? 0 : value);
 
 interface TooltipRow {
     label: string;
@@ -1093,9 +1089,9 @@ describe('GrowthChart privacy masking (S2a)', () => {
         const values = [20_000, -5_000, 0];
         const labels = values.map((value) => format(value));
         expect(labels).toEqual([PRIVACY_PLACEHOLDER, `${minus}${PRIVACY_PLACEHOLDER}`, PRIVACY_PLACEHOLDER]);
-        // The property itself, whatever the placeholder looks like: no digit and no k/M
+        // The property itself, whatever the placeholder looks like: no digit and no compact
         // suffix, because `•••k` would still reveal the order of magnitude (D8).
-        for (const label of labels) expect(label).not.toMatch(/[0-9kM]/);
+        for (const label of labels) expect(label).not.toMatch(/[0-9kKM]/);
     }
 
     /** The interface locales a masked axis is read in: the real one, and sv-SE forced, whose minus is U+2212. Titles stay under Vitest's 40-character cut. */
@@ -1104,7 +1100,7 @@ describe('GrowthChart privacy masking (S2a)', () => {
         {title: 'sv-SE forced, U+2212', forced: SWEDISH, minus: '\u2212'},
     ];
 
-    it.each(AXIS_LOCALES)("masks the money axis labels in Abs and P&L line: no digit, no k/M suffix, the locale's minus kept outside — $title", async ({forced, minus}) => {
+    it.each(AXIS_LOCALES)("masks the money axis labels in Abs and P&L line: no digit, no compact suffix, the locale's minus kept outside — $title", async ({forced, minus}) => {
         // WHY: with privacy on, the axis ticks are the one place a masked chart would still
         // print the scale of the portfolio (20k, 1.3M). Catches the mask dropped from the
         // compact label, or the suffix moving outside it (`mask(n) + 'k'`). Catches too a minus
@@ -1215,11 +1211,11 @@ describe('GrowthChart privacy masking (S2a)', () => {
         // The axis labels format their number through the locale (S7b), so their literals are
         // pinned in en-US, the interface locale here (M-18), which the precondition checks — never
         // against this machine's locale. These four print as they always did; the labels S7b
-        // changed (`1.5k`, `1M`) are pinned in its own describe. Why (re-pin, M-18 CP2): the read
+        // changed (`1.5K`, `1M`) are pinned in its own describe. Why (re-pin, M-18 CP2): the read
         // used to run under a patched browser locale, which no figure reads any more.
         expect(uiLocale(), 'the interface locale the literals are written in').toBe('en-US');
         const axis = absOption.yAxis.axisLabel.formatter;
-        expect([-5_000, 1_300_000, 0, -0].map((value) => axis(value))).toEqual(['-5k', '1.3M', '0', '0']);
+        expect([-5_000, 1_300_000, 0, -0].map((value) => axis(value))).toEqual(['-5K', '1.3M', '0', '0']);
 
         const absRows = tooltipRows(absOption.tooltip.formatter([{dataIndex: 0}]));
         expect(rowValue(absRows, 'dashboard.navValue')).toBe(`${BASE_CURRENCY} ${formatAmount(1_234.56)}`);
@@ -1253,7 +1249,7 @@ describe('GrowthChart privacy masking (S2a)', () => {
         // that case the redraw would be a partial update, which carries no formatter at all.
         render(GrowthChart, {props: withMwrr({history: HISTORY})});
         const clear = await waitForFrame(FRAME.abs);
-        expect(clear.yAxis.axisLabel.formatter(20_000)).toBe('20k');
+        expect(clear.yAxis.axisLabel.formatter(20_000)).toBe('20K');
 
         const beforeOn = setOptionCount();
         setPrivacyEnabled(true);
@@ -1263,7 +1259,7 @@ describe('GrowthChart privacy masking (S2a)', () => {
         const beforeOff = setOptionCount();
         setPrivacyEnabled(false);
         const unmasked = await fullOptionAfter(beforeOff);
-        expect(unmasked.yAxis.axisLabel.formatter(20_000)).toBe('20k');
+        expect(unmasked.yAxis.axisLabel.formatter(20_000)).toBe('20K');
     });
 });
 
@@ -1839,6 +1835,24 @@ describe('GrowthChart synthetic-candle caption (S9)', () => {
         await fireEvent.click(getByTestId('growth-pnl-submode-income'));
         expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-income']);
         expect(queryAllByTestId(CAPTION)).toHaveLength(0);
+    });
+
+    it('reads the series: no caption on candles whose highs and lows are not synthetic, nor before the candles arrive', async () => {
+        // WHY: the caption discloses what the series says (`hypothetical`), not what the chart assumes. Catches the
+        // caption written on every candle series again, or on the empty chart while the candles are being asked.
+        const {getByTestId, queryAllByTestId, rerender} = render(GrowthChart, {props: withMwrr({history: HISTORY, pnlCandles: {...PNL_CANDLES, hypothetical: false}})});
+        await waitForFrame(FRAME.abs);
+        await fireEvent.click(getByTestId('growth-toggle-pnl'));
+        await fireEvent.click(getByTestId('growth-pnl-submode-candles'));
+        expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-candles']);
+        expect(queryAllByTestId(CAPTION), 'candles that are not synthetic carry no disclosure').toHaveLength(0);
+
+        await rerender(withMwrr({history: HISTORY, pnlCandles: null}));
+        expect(pressedAmong(SUBMODE_TOGGLES)).toEqual(['growth-pnl-submode-candles']);
+        expect(queryAllByTestId(CAPTION), 'no candles yet: nothing to disclose').toHaveLength(0);
+
+        await rerender(withMwrr({history: HISTORY, pnlCandles: PNL_CANDLES}));
+        expect(getByTestId(CAPTION).textContent).toBe(get(_)('dashboard.pnlCandlesHypotheticalShort'));
     });
 });
 
@@ -3288,12 +3302,12 @@ describe('GrowthChart ladder axis catalogue keys (S7a: the ICU apostrophe trap)'
  * chosen when the full option is built. Three decisions shape it, and each has its cases.
  *
  * D18, distinct ticks. ECharts can space ticks half a thousand apart, and a formatter that
- * rounded the scaled value to whole thousands printed `5k 6k 6k 7k 7k 8k 8k`. Two ticks shared
- * each label, so the scale seemed to jump. A label prints the scaled value exactly (`5.5k`,
- * `1.25M`), and a whole value with no decimals (`2k`, `1M`).
+ * rounded the scaled value to whole thousands printed `5K 6K 6K 7K 7K 8K 8K`. Two ticks shared
+ * each label, so the scale seemed to jump. A label prints the scaled value exactly (`5.5K`,
+ * `1.25M`), and a whole value with no decimals (`2K`, `1M`).
  *
  * D23, the locale's glyphs. The number and its minus come from one Intl call in the interface
- * locale (M-18), so a Swedish axis writes `−1,5k`, with U+2212 and a decimal comma. A minus
+ * locale (M-18), so a Swedish axis writes `−1,5 tn`, with U+2212 and a decimal comma. A minus
  * written by hand is a hyphen in every locale, and the four interface languages write a hyphen
  * too. So the Swedish case forces sv-SE as the interface locale, before the mount, and pins that
  * glyph as a literal: the glyph is the subject. Every other literal here is pinned in en-US, the
@@ -3301,7 +3315,7 @@ describe('GrowthChart ladder axis catalogue keys (S7a: the ICU apostrophe trap)'
  *
  * D25, the edge the chart fixes. The axis `min` is a callback that leaves 8% of the range below
  * the data, and ECharts labels that edge with its raw value: exact formatting would print it as
- * `-4.152k`. Decision B hides that one label and keeps the edge where it is. Income draws bars,
+ * `-4.152K`. Decision B hides that one label and keeps the edge where it is. Income draws bars,
  * so it keeps ECharts' default instead: an axis that includes zero, like any bar chart, and no
  * hidden label. Its two keys are present and `undefined`, never omitted. The full rebuild
  * replaces `series` and `xAxis` but MERGES `yAxis` into the previous one, so an omitted key would
@@ -3309,7 +3323,7 @@ describe('GrowthChart ladder axis catalogue keys (S7a: the ICU apostrophe trap)'
  *
  * k4 G1 (developer review, 05/10/2026), the edge measured anyway. Hidden is not enough:
  * `grid.containLabel` still measures the hidden edge label, and D18 prints the raw edge in full
- * (`55,588k` where a tick reads `55k`), so the Abs and P&L plots started further right than their
+ * (`55,588K` where a tick reads `55K`), so the Abs and P&L plots started further right than their
  * labels needed — 82 px instead of 55 on real ECharts 6 at 800×300. ECharts calls the formatter as
  * `formatter(value, index)`, the lowest tick at index 0, so in every view with the computed edge
  * that label is blank, masked or not, while every other tick, and a call with the value alone (as
@@ -3325,11 +3339,11 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
 
     /** Tick sequences ECharts lays out on a money axis, with what each must print in en-US. WHY literals: the exact labels are the subject, in the interface locale the reads check. */
     const TICKS_EN = [
-        {values: [5_000, 5_500, 6_000, 6_500, 7_000, 7_500, 8_000], labels: ['5k', '5.5k', '6k', '6.5k', '7k', '7.5k', '8k']},
-        {values: [1_000, 1_500, 2_000, 2_500], labels: ['1k', '1.5k', '2k', '2.5k']},
-        {values: [900, 950, 1_000, 1_050], labels: ['900', '950', '1k', '1.05k']},
+        {values: [5_000, 5_500, 6_000, 6_500, 7_000, 7_500, 8_000], labels: ['5K', '5.5K', '6K', '6.5K', '7K', '7.5K', '8K']},
+        {values: [1_000, 1_500, 2_000, 2_500], labels: ['1K', '1.5K', '2K', '2.5K']},
+        {values: [900, 950, 1_000, 1_050], labels: ['900', '950', '1K', '1.05K']},
         {values: [1_000_000, 1_250_000, 1_500_000, 1_750_000, 2_000_000], labels: ['1M', '1.25M', '1.5M', '1.75M', '2M']},
-        {values: [-3_000, -1_500, 0, 1_500, 3_000], labels: ['-3k', '-1.5k', '0', '1.5k', '3k']},
+        {values: [-3_000, -1_500, 0, 1_500, 3_000], labels: ['-3K', '-1.5K', '0', '1.5K', '3K']},
     ];
 
     /**
@@ -3380,7 +3394,7 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
     const FIXED_EDGE = {minIsCallback: true, edge: -4_152, showMinLabel: false};
 
     it('D18: prints every tick of a money axis exactly, so no two ticks share a label, in Abs and in the P&L line', async () => {
-        // WHY: D18. `toFixed(0)` on thousands printed `5k 6k 6k 7k 7k 8k 8k` for ticks half a
+        // WHY: D18. `toFixed(0)` on thousands printed `5K 6K 6K 7K 7K 8K 8K` for ticks half a
         // thousand apart, and `toFixed(1)` on millions printed `1.3M` for 1.25M: the axis
         // repeated labels, and the ones it kept sat at the wrong values. Catches any rounding of
         // the scaled value to a fixed number of decimals. The P&L line is a separate full
@@ -3402,7 +3416,7 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
         expect({abs, pnlLine}).toEqual({abs: expected, pnlLine: expected.slice(0, 1)});
     });
 
-    it('D18: prints a whole scaled value with no decimals (2k, 20k, 1M, 900), and a zero or a negative zero as 0', async () => {
+    it('D18: prints a whole scaled value with no decimals (2K, 20K, 1M, 900), and a zero or a negative zero as 0', async () => {
         // WHY: exact formatting must not swing to the other extreme. `1.0M` pads a label that
         // reads no differently without it, and a negative zero printed `-0` invents a loss on the
         // zero line. Catches `toFixed(1)` kept on the millions, a fixed minimum of decimals, and
@@ -3412,7 +3426,7 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
         const axis = (await waitForFrame(FRAME.abs)).yAxis.axisLabel.formatter;
 
         const singles = readInEnUs(() => [2_000, 20_000, 1_000_000, 1_300_000, 900, -5_000, 0, -0].map((value) => `${show(value)} → ${axis(value)}`));
-        expect(singles).toEqual(['2000 → 2k', '20000 → 20k', '1000000 → 1M', '1300000 → 1.3M', '900 → 900', '-5000 → -5k', '0 → 0', '-0 → 0']);
+        expect(singles).toEqual(['2000 → 2K', '20000 → 20K', '1000000 → 1M', '1300000 → 1.3M', '900 → 900', '-5000 → -5K', '0 → 0', '-0 → 0']);
     });
 
     it("D23: writes the interface locale's minus and decimal comma on the money axis, in the clear and masked: U+2212 in sv-SE", async () => {
@@ -3439,14 +3453,14 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
         const masked = [-5_000, 1_500, 0].map((value) => maskedAxis(value));
 
         expect({clear, masked}).toEqual({
-            clear: ['\u22125k', '\u22121,5k', '1,5k', '0'],
+            clear: ['\u22125\u00a0tn', '\u22121,5\u00a0tn', '1,5\u00a0tn', '0'],
             masked: [`\u2212${PRIVACY_PLACEHOLDER}`, PRIVACY_PLACEHOLDER, PRIVACY_PLACEHOLDER],
         });
     });
 
     it('D25: keeps the lower edge where it was and hides its label, in Abs, P&L line, Candles and %', async () => {
         // WHY: D25, decision B. ECharts labels the edge a `min` callback fixes with its raw
-        // value, which the exact labels of D18 would print as `-4.152k` under a round scale.
+        // value, which the exact labels of D18 would print as `-4.152K` under a round scale.
         // Catches that label left shown in any of the four views. Catches too the opposite fix,
         // the callback dropped or changed, which would move the edge: the axis would start from
         // a nice number, or hug the data. One builder serves all four views, so walking them all
@@ -3588,7 +3602,7 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
         const views = await edgeFormatters();
         const VALUES = [-4_152, 55_588_000, 0];
         const read = Object.fromEntries(views.map(({view, format}) => [view, readInEnUs(() => VALUES.map((value) => format(value)))]));
-        const money = masked ? VALUES.map(maskedMoney) : ['-4.152k', '55.588M', '0'];
+        const money = masked ? VALUES.map(maskedMoney) : ['-4.152K', '55.588M', '0'];
         expect(read).toEqual({Abs: money, 'P&L line': money, Candles: money, '%': ['-4,152.0%', '55,588,000.0%', '0.0%']});
     });
 
@@ -3609,7 +3623,7 @@ describe('GrowthChart money axis ticks (S7b: D18, D23, D25)', {timeout: 30_000},
         expect((income.yAxis.min as AxisMin)(EXTENT)).toBe(-4_000);
         const VALUES = [0, -30, -5_000, 1_500];
         const labels = readInEnUs(() => VALUES.map((value) => income.yAxis.axisLabel.formatter(value, 0)));
-        expect(labels).toEqual(masked ? VALUES.map(maskedMoney) : ['0', '-30', '-5k', '1.5k']);
+        expect(labels).toEqual(masked ? VALUES.map(maskedMoney) : ['0', '-30', '-5K', '1.5K']);
     });
 });
 
@@ -4128,7 +4142,7 @@ describe('GrowthChart figures in the interface language (M-18)', {timeout: 30_00
     /** What the Abs view must write in `locale`. */
     function expectedAbs(locale: string) {
         return {
-            moneyTicks: [`${axisNumber(-1.5, locale)}k`, `${axisNumber(12.5, locale)}k`, `${axisNumber(1.3, locale)}M`, axisNumber(0, locale)],
+            moneyTicks: MONEY_TICKS.map((value) => axisNumber(value, locale)),
             nav: expectedAmount(NAV_DAY_0, {locale}),
             totalPnl: expectedAmount(PNL_DAY_1, {signed: true, locale}),
         };
@@ -4272,7 +4286,7 @@ describe('GrowthChart — the tooltip header writes its dates in the interface l
     /** An ISO day. WHY: what no header line may hold once C2 is in, the negative oracle. */
     const ISO_DAY = /\d{4}-\d{2}-\d{2}/;
 
-    /** A month as the month label writes it in `localeTag`: long month and year, read in UTC as `formatTooltipMonth` reads it. WHY test-side: the oracle never comes from the product. */
+    /** A month as the month label writes it in `localeTag`: long month and year, read in UTC as `formatMonthLabel` reads it. WHY test-side: the oracle never comes from the product. */
     function monthIn(iso: string, localeTag: string): string {
         const [year, month, date] = iso.split('-').map(Number);
         return new Intl.DateTimeFormat(localeTag, {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(Date.UTC(year, month - 1, date)));

@@ -34,9 +34,7 @@
     "upToDate": "You're up to date with the latest version!",
     "askAdmin": "A newer version exists. Ask an administrator to update:",
     "searchResults": "Matches:",
-    "copyEmail": "Copy email",
     "askAdminTitle": "Update available — contact an administrator",
-    "emailCopied": "Email copied to clipboard",
     "detectedRemoteVersion": "Version detected online: {version}",
     "checkFailed": "Unable to complete the update check. Try again.",
     "noStableRelease": "No stable release was found on GitHub.",
@@ -50,7 +48,8 @@
       "introRelease": "Here is what's new in version {version}.",
       "close": "Got it",
       "fullChangelog": "Full changelog"
-    }
+    },
+    "loadFailed": "The changelog could not be loaded. Reload the page and try again."
   },
   "support": {
     "title": "Support LibreFolio",

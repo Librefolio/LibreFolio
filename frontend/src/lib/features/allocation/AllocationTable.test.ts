@@ -355,3 +355,16 @@ describe('reveal: the chart asks for a bucket’s row', () => {
         await expectShown('excluded:bucket:Unknown');
     });
 });
+
+describe('the amount is compact, its whole value to copy (DF-8h-5)', () => {
+    it('an amount of 0.0034567 reads its first 2 significant digits; «Copy» takes the whole value', async () => {
+        render(AllocationTable, {view: view({slices: [{key: 'USA', asset_id: null, amount: '0.0034567', share_of_selection: '100.00', share_of_portfolio: '10.00', assets: []}]}), testId: 't'});
+        const cell = await waitFor(() => {
+            const td = row('slice:USA')?.querySelector<HTMLElement>('td[data-column-id="amount"]');
+            if (!td) throw new Error('no amount cell');
+            return td;
+        });
+        await waitFor(() => expect(cell.textContent ?? '').toMatch(/^\s*0\.0035\b/));
+        expect(cell.querySelector('[data-copy-text]')?.getAttribute('data-copy-text')).toBe('0.0034567');
+    });
+});

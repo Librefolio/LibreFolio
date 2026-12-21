@@ -3,7 +3,7 @@ title: "Phase 0 / 02 — Risk Analysis replanned and rebuilt (the riskfolio inte
 category: source
 source_type: plan
 date_ingested: 2026-10-12
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/02_riskfolioIntegration/
 tags: [phase0, release2, risk, riskfolio, quantlib, levels, lab, dashboard, paused, release-1.2]
 related:
   - features/F-110
@@ -36,7 +36,7 @@ the other parts are ingested in steps R1–R6.
 - **1.2 maturity**: «Risk Analysis leaves beta, except the simulation» (CHANGELOG); Asset Detail keeps its notice.
 - **Paused** (D382, 2026-10-09), the developer: «risk facciamo bene ad aggiornarlo, ma non lo archivamo perchè ancora
   non va bene, lo so già guardandolo, solo mi sono fermato dal lavorarlo per concludere questa release». The folder stays
-  in `Phase_0/`; on 2026-10-10 the open items of Risk, A and F were gathered in its README, with a guide to restart —
+  in `Phase_1.1-1.2/`; on 2026-10-10 the open items of Risk, A and F were gathered in its README, with a guide to restart —
   planned work not done (A1–A6), real gaps, known defects, test gaps, undecided questions, backlog-38 items. They are
   recorded in the wiki as «paused, after 1.2» (step R1).
 
@@ -58,7 +58,7 @@ the other parts are ingested in steps R1–R6.
 
 | Role | Path |
 |------|------|
-| Folder README (open items, restart guide, code map) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/README.md` |
-| Decisions and open questions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
+| Folder README (open items, restart guide, code map) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/02_riskfolioIntegration/README.md` |
+| Decisions and open questions | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/02_riskfolioIntegration/04-decisioni-e-questioni-aperte.md` |
 | Engine | `backend/app/services/risk/service.py` |
 | Levels panel | `frontend/src/lib/features/risk/levels/RiskLevelsPanel.svelte` |

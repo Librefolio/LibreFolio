@@ -9,7 +9,14 @@ body:
         Thank you for proposing a new plugin!
         
         * **If you are a developer**: You can proceed directly on your own to implement it. Check out our [Registry & Plugin System documentation](https://librefolio.github.io/LibreFolio/developer/architecture/patterns/registry_pattern.md) to get started.
-        * **If you are not a developer**: Please fill out this request template. Note that for broker reports (BRIM), **you must provide anonymized examples of the report file** (CSV, Excel, or PDF text) in the fields below. Make sure to remove any personal information such as names, account numbers, or balances.
+        * **If you are not a developer**: Please fill out this request template. Note that for broker reports (BRIM) we need an example of the report file, but **never attach or paste it here: this page is public. Send it by email to alfanoing@gmail.com**, masked so that it stays usable:
+
+        * **personal identifiers** (names, account numbers, IBANs, wallet addresses, order and position IDs): replace them freely;
+        * **dates**: if you want, shift them, but all by the same number of days;
+        * **amounts**: if you want, multiply them, but all by the same factor, so the numbers stay consistent with each other;
+        * **everything else exactly as the broker writes it**: file type, sheets, headers, column order, separators, date and number formats, and above all the words of the labels and descriptions (the importer reads them).
+
+        We use the file only internally to build and test the importer; the repository gets a further, invented example.
   - type: dropdown
     id: plugin-type
     attributes:
@@ -41,8 +48,8 @@ body:
   - type: textarea
     id: file-format
     attributes:
-      label: "File Format & Anonymized Samples (For BRIM only)"
-      description: "Describe the format and paste or drag-and-drop anonymized sample files here. Remove any personal info like account numbers, names, or balances!"
-      placeholder: "Paste CSV header and a few rows of sample data..."
+      label: "File Format (For BRIM only)"
+      description: "Describe the format (CSV, Excel, PDF; the language of the labels) and, if you like, paste the header row only. Send the masked file by email, never here."
+      placeholder: "Paste the CSV header row only..."
     validations:
       required: false

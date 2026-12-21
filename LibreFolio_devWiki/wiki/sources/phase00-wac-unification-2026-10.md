@@ -3,7 +3,7 @@ title: "Phase 0 / 30 — one average cost (issue #32) and validated global setti
 category: source
 source_type: plan
 date_ingested: 2026-10-09
-original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/30_wacUnification/
 tags: [phase0, release2, wac, average-cost, financial-math, issue-32, settings, validation, workstream-p]
 related:
   - decisions/financial-math-single-average-cost
@@ -47,7 +47,7 @@ landed; this page indexes it and adds what was not filed then.
 
 P-1 an Auto cost with no position saves 0 without a warning — **closed without code on 2026-10-09**: 0 is the correct
 fallback for Auto when the data is missing, and the user corrects that transaction
-([[decisions/auto-cost-basis-zero-without-position]], plan `phases/39_autoCostNoPosition/`; the first direction,
+([[decisions/auto-cost-basis-zero-without-position]], plan `phases/Phase_1.1-1.2/39_autoCostNoPosition/`; the first direction,
 "entering and leaving the field accepts the 0", was superseded) · P-2 WAC preview mislabels split rows, dead `add_at_wac` branch ·
 P-3 per-position contribution drops unconverted dividends/costs without a signal · P-4 IANA timezone database in the
 Docker image · P-5 migrate `roi_utils`/`valuation_utils` into `financial_math` (decision D1: "later we factor the
@@ -65,8 +65,8 @@ API test files.
 
 | Role | Path |
 |------|------|
-| Plan (P0–P12, §9 residuals) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00WacUnification.prompt.md` |
-| Plan (settings bulk validation) | `LibreFolio_developer_journal/librefolio/Release_2/phases/30_wacUnification/plan-phase00SettingsBulkValidation.prompt.md` |
+| Plan (P0–P12, §9 residuals) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/30_wacUnification/plan-phase00WacUnification.prompt.md` |
+| Plan (settings bulk validation) | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/30_wacUnification/plan-phase00SettingsBulkValidation.prompt.md` |
 | `compute_average_costs()` | `backend/app/services/financial_math/average_cost.py` |
 | Layer rule (D1) | `backend/app/services/financial_math/__init__.py` |
 | `MISSING_COST_BASIS` issue with `navigate_asset` | `backend/app/services/financial_math/portfolio/data_quality.py` |

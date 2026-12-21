@@ -12,7 +12,7 @@
  * what a fresh worker honours. The rest assert values that are true everywhere.
  */
 import {describe, expect, it} from 'vitest';
-import {addDays, addMonths, daysBetween, midpointDate, todayIso, utcMs} from '../dateOnly';
+import {addDays, addMonths, addUtcDays, daysBetween, isoDayNumber, isoOfDayNumber, isoToUtcMs, midpointDate, todayIso, utcDate, utcDateToIso, utcMs, utcMsToIso} from '../dateOnly';
 
 describe('addDays', () => {
     it('crosses a year boundary forwards', () => {
@@ -172,5 +172,68 @@ describe('utcMs', () => {
     it('rolls over months and days the way Date.UTC does (month 12 is January, day 0 is the day before)', () => {
         expect(utcMs(2026, 12, 1)).toBe(Date.UTC(2027, 0, 1));
         expect(new Date(utcMs(24, 2, 0)).toISOString()).toBe('0024-02-29T00:00:00.000Z');
+    });
+});
+
+describe('isoToUtcMs and utcMsToIso', () => {
+    it('round-trip a calendar day at UTC midnight', () => {
+        expect(isoToUtcMs('2024-03-15')).toBe(Date.UTC(2024, 2, 15));
+        expect(utcMsToIso(Date.UTC(2024, 2, 15))).toBe('2024-03-15');
+    });
+
+    it('take a year before 100 as it is, written on four digits', () => {
+        for (const day of ['0024-03-01', '0001-01-01', '0099-12-31']) {
+            expect(new Date(isoToUtcMs(day)).toISOString().slice(0, 10)).toBe(day);
+            expect(utcMsToIso(isoToUtcMs(day))).toBe(day);
+        }
+    });
+
+    it('answer NaN, never the epoch, when a part is not a number', () => {
+        expect(isoToUtcMs('2024-xx-15')).toBeNaN();
+        expect(isoToUtcMs('not-a-date')).toBeNaN();
+        expect(isoToUtcMs('')).toBeNaN();
+        expect(isoToUtcMs('2024-03')).toBeNaN();
+    });
+
+    it('read the day of the calendar in any time zone', () => {
+        expect(utcMsToIso(isoToUtcMs('2024-03-31'))).toBe('2024-03-31');
+        expect(utcMsToIso(isoToUtcMs('2024-10-27'))).toBe('2024-10-27');
+    });
+});
+
+describe('isoDayNumber and isoOfDayNumber', () => {
+    it('count whole days since 1970-01-01', () => {
+        expect(isoDayNumber('1970-01-01')).toBe(0);
+        expect(isoDayNumber('1970-01-02')).toBe(1);
+        expect(isoDayNumber('1969-12-31')).toBe(-1);
+        expect(isoOfDayNumber(isoDayNumber('2024-03-01') - 1)).toBe('2024-02-29');
+    });
+
+    it('ignore the time of a datetime', () => {
+        expect(isoDayNumber('2024-03-15T23:59:59Z')).toBe(isoDayNumber('2024-03-15'));
+    });
+});
+
+describe('utcDate, utcDateToIso and addUtcDays', () => {
+    it('reads a day as its UTC midnight and writes it back', () => {
+        expect(utcDate('2026-01-01').toISOString()).toBe('2026-01-01T00:00:00.000Z');
+        expect(utcDateToIso(utcDate('2026-01-01'))).toBe('2026-01-01');
+    });
+
+    it('writes the UTC day of an instant, whatever the local day is', () => {
+        expect(utcDateToIso(new Date('2025-12-31T23:59:59.999Z'))).toBe('2025-12-31');
+        expect(utcDateToIso(new Date('2026-01-01T00:00:00.000Z'))).toBe('2026-01-01');
+    });
+
+    it('shifts by whole days across month, year and daylight-saving boundaries', () => {
+        expect(utcDateToIso(addUtcDays(utcDate('2024-02-28'), 1))).toBe('2024-02-29');
+        expect(utcDateToIso(addUtcDays(utcDate('2026-01-01'), -1))).toBe('2025-12-31');
+        expect(utcDateToIso(addUtcDays(utcDate('2026-03-28'), 2))).toBe('2026-03-30');
+    });
+
+    it('returns a new date and leaves the given one alone', () => {
+        const day = utcDate('2026-01-01');
+        addUtcDays(day, 5);
+        expect(utcDateToIso(day)).toBe('2026-01-01');
     });
 });

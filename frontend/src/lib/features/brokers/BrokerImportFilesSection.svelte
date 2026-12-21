@@ -31,9 +31,8 @@
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import type {BulkAction} from '$lib/components/table/types';
-    import type {BrimFile, FileData, FilePreviewResponse} from '$lib/types';
-    import {fetchFilePreview} from '$lib/utils/files/filePreview';
-    import {resolveParseFailureMessage} from '$lib/features/transactions/import/parseFailure';
+    import type {BrimFile, FileData} from '$lib/types';
+    import {createFilePreview} from '$lib/features/files/filePreview.svelte';
 
     interface Props {
         /** Whether the window that holds the section is open: it loads on opening and resets. */
@@ -69,13 +68,7 @@
     // FilesTable ref + selection tracking
     let filesTableRef: FilesTable | undefined = $state(undefined);
 
-    // BRIM preview modal state
-    let showPreviewModal = $state(false);
-    let previewLoading = $state(false);
-    let previewError: string | null = $state(null);
-    let previewData: FilePreviewResponse | null = $state(null);
-    let previewFileId: string | null = $state(null);
-    let previewRequestToken = 0;
+    const preview = createFilePreview({t: (key, options) => $_(key, options)});
 
     // Load files when the window opens or brokerId changes
     $effect(() => {
@@ -86,7 +79,7 @@
             pendingFiles = [];
             error = null;
         } else if (!active) {
-            closePreviewModal();
+            preview.closePreviewModal();
         }
     });
 
@@ -115,12 +108,11 @@
         }
     }
 
-    function handleFileChange(event: CustomEvent<{files: globalThis.File[]}>) {
-        pendingFiles = event.detail.files;
+    function handleFileChange({files}: {files: globalThis.File[]}) {
+        pendingFiles = files;
     }
 
-    async function handleUpload(event: CustomEvent<{files: globalThis.File[]}>) {
-        const uploadFiles = event.detail.files;
+    async function handleUpload({files: uploadFiles}: {files: globalThis.File[]}) {
         if (!uploadFiles.length) return;
 
         uploading = true;
@@ -225,14 +217,13 @@
     }
 
     // File rename handlers
-    function handleEditFile(event: CustomEvent<{file: File; index: number}>) {
-        editingFile = event.detail.file;
-        editingFileIndex = event.detail.index;
+    function handleEditFile({file, index}: {file: File; index: number}) {
+        editingFile = file;
+        editingFileIndex = index;
         showFileEdit = true;
     }
 
-    function handleFileEditComplete(event: CustomEvent<{url: string | null; file: File}>) {
-        const {file: renamedFile} = event.detail;
+    function handleFileEditComplete({file: renamedFile}: {url: string | null; file: File}) {
         // Replace file in pending list with renamed version
         if (editingFileIndex >= 0 && editingFileIndex < pendingFiles.length) {
             pendingFiles[editingFileIndex] = renamedFile;
@@ -276,52 +267,6 @@
         confirmBulkDeleteOpen = false;
         pendingBulkDeleteIds = [];
     }
-
-    async function openPreview(file: BrimFile) {
-        previewFileId = file.file_id;
-        showPreviewModal = true;
-        previewData = null;
-        previewError = null;
-        await loadPreview();
-    }
-
-    async function loadPreview(sheetName?: string) {
-        if (!previewFileId) return;
-
-        const token = ++previewRequestToken;
-        previewLoading = true;
-        previewError = null;
-
-        try {
-            const response = await fetchFilePreview({source: 'brim', fileId: previewFileId}, sheetName);
-            if (token === previewRequestToken) {
-                previewData = response;
-            }
-        } catch (error) {
-            if (token === previewRequestToken) {
-                previewData = null;
-                previewError = resolveParseFailureMessage(error, $_, 'Preview failed');
-            }
-        } finally {
-            if (token === previewRequestToken) {
-                previewLoading = false;
-            }
-        }
-    }
-
-    async function handlePreviewSheetChange(sheetName: string) {
-        if (!sheetName) return;
-        await loadPreview(sheetName);
-    }
-
-    function closePreviewModal() {
-        previewRequestToken += 1;
-        showPreviewModal = false;
-        previewLoading = false;
-        previewError = null;
-        previewData = null;
-        previewFileId = null;
-    }
 </script>
 
 <section class={embedded ? 'contents' : 'section'} data-testid={embedded ? undefined : `import-files-section-${brokerId}`} data-broker-id={brokerId} data-busy={loading ? 'true' : 'false'} aria-busy={loading}>
@@ -344,7 +289,7 @@
     <!-- Upload Area (collapsible) -->
     {#if showUploader && !uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
-            <FileUploader on:upload={handleUpload} on:change={handleFileChange} on:editFile={handleEditFile} on:error={(e) => (error = e.detail.message)} multiple={true} accept=".csv,.xlsx,.xls" />
+            <FileUploader onupload={handleUpload} onchange={handleFileChange} oneditFile={handleEditFile} onerror={(e) => (error = e.message)} multiple={true} accept=".csv,.xlsx,.xls" />
         </div>
     {:else if uploading}
         <div class="upload-area" transition:fade={{duration: 150}}>
@@ -375,12 +320,12 @@
                 <p class="text-lf-muted text-sm mt-1">{$_('brokers.uploadHint')}</p>
             </div>
         {:else}
-            <FilesTable bind:this={filesTableRef} {files} type="brim" onDelete={handleDelete} onDeleteMultiple={requestBulkDelete} onPreview={(file) => openPreview(file as BrimFile)} showBrokerColumn={false} selectionActions={fileSelectionActions} />
+            <FilesTable bind:this={filesTableRef} {files} type="brim" onDelete={handleDelete} onDeleteMultiple={requestBulkDelete} onPreview={(file) => preview.openPreview((file as BrimFile).file_id)} showBrokerColumn={false} selectionActions={fileSelectionActions} />
         {/if}
     </div>
 </section>
 
-<FilePreviewModal open={showPreviewModal} preview={previewData} loading={previewLoading} error={previewError} onRequestClose={closePreviewModal} onSheetChange={handlePreviewSheetChange} zIndex={60} />
+<FilePreviewModal open={preview.show} preview={preview.data} loading={preview.loading} error={preview.error} onRequestClose={preview.closePreviewModal} onSheetChange={preview.changeSheet} zIndex={60} />
 
 <!-- File Rename Modal (for BRIM files) -->
 {#if editingFile}
@@ -388,8 +333,8 @@
         file={editingFile}
         open={showFileEdit}
         uploadOnComplete={false}
-        on:complete={handleFileEditComplete}
-        on:cancel={() => {
+        oncomplete={handleFileEditComplete}
+        oncancel={() => {
             showFileEdit = false;
             editingFile = null;
         }}

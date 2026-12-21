@@ -241,12 +241,35 @@ def diversification_ratio(
     return weighted / volatility
 
 
+def diversification_volatility_reduction(ratio: float | None) -> float | None:
+    """How far the portfolio's volatility stands below the weighted mean of its holdings', ``1 − 1 / ratio``.
+
+    The diversification ratio read as a reduction: a ratio of 1.25 puts the portfolio's volatility 20 % below the
+    weighted mean of the standalone ones. ``0`` at a ratio of 1 or below (no benefit; below 1 is a fault, read as
+    none); ``None`` without a ratio.
+    """
+    if ratio is None:
+        return None
+    return 1.0 - 1.0 / ratio if ratio > 1.0 else 0.0
+
+
+def diversification_ratio_ceiling(positions: int) -> float | None:
+    """The most the diversification ratio can reach with ``positions`` holdings, about ``√N``.
+
+    Reached by equally weighted, uncorrelated holdings of equal volatility. ``None`` below two positions, where the
+    ratio has nowhere to go.
+    """
+    return math.sqrt(positions) if positions >= 2 else None
+
+
 __all__ = [
     "average_drawdown",
     "best_realization",
     "best_realization_index",
     "conditional_drawdown_at_risk",
     "diversification_ratio",
+    "diversification_ratio_ceiling",
+    "diversification_volatility_reduction",
     "drawdown_at_risk",
     "maximum_drawdown",
     "ulcer_index",

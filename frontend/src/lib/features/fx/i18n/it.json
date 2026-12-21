@@ -88,8 +88,10 @@
     "loadFailed": "Impossibile caricare le coppie FX",
     "docsHelp": {
       "list": "Le coppie di valute con cui LibreFolio converte: l'ultimo tasso, la banca centrale che lo pubblica e il percorso usato quando manca una coppia diretta.",
-      "detail": "Una coppia nel tempo: il suo grafico, i segnali che aggiungi, le misure e i tassi che puoi correggere a mano."
-    }
+      "detail": "Una coppia nel tempo: il suo grafico, i segnali che aggiungi, le misure e i tassi che puoi correggere a mano.",
+      "measures": "Scegli due giorni sul grafico e leggi di quanto sono cambiati, tra l'uno e l'altro, il tasso e le linee disegnate con lui."
+    },
+    "rateDirection": "Direzione"
   },
   "fxDetail": {
     "editRates": "Modifica tassi",
@@ -108,7 +110,6 @@
     "invalidRates": "{n, plural, one {# riga ha un tasso non valido} other {# righe hanno un tasso non valido}}: il tasso deve essere strettamente maggiore di zero (0 non è ammesso).",
     "savedSummary": "Tassi FX: {details}",
     "savedCount": "{n, plural, one {# salvato} other {# salvati}}",
-    "deletedCount": "{n, plural, one {# eliminato} other {# eliminati}}",
     "skippedCount": "{n, plural, one {# ignorato (non valido)} other {# ignorati (non validi)}}",
     "saveFailed": "Salvataggio dei tassi FX non riuscito: {error}",
     "refusedCount": "{n, plural, one {# rifiutato} other {# rifiutati}}"

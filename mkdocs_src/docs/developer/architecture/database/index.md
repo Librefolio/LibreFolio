@@ -1,6 +1,6 @@
 # 🗄️ Database Schema
 
-The LibreFolio database is built with SQLAlchemy and SQLModel (`backend/app/db/models.py`). The schema lives in a single
+The LibreFolio database is built with SQLAlchemy and SQLModel (`backend/app/db/models/`, one module per domain). The schema lives in a single
 SQLite file, `app.db`.
 
 !!! tip "Explore the live schema"

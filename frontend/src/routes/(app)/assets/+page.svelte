@@ -4,7 +4,7 @@
      *
      * Features:
      * - Search filter (debounced)
-     * - Type filter (SimpleSelect)
+     * - Type filter (CheckMenu)
      * - Currency filter (CurrencySearchSelect)
      * - Active toggle
      * - DateRangePicker for Δ columns (default 3M)
@@ -13,131 +13,67 @@
      *
      * Svelte 5 runes throughout.
      */
-    import {onDestroy, onMount, tick, untrack} from 'svelte';
+    import {onDestroy, onMount, untrack} from 'svelte';
     import {onPricesCaughtUp} from '$lib/features/price-refresh/onPricesCaughtUp';
-    import {goto} from '$app/navigation';
+    import {afterNavigate, goto} from '$app/navigation';
     import {page} from '$app/stores';
     import {_ as t} from '$lib/i18n';
-    import {zodiosApi, axiosInstance} from '$lib/api';
-    import {BarChart3, CalendarSync, ChartLine, Check, Network, Pencil, Plus, RefreshCw, RotateCw, Search, Settings, Trash2} from 'lucide-svelte';
+    import {BarChart3, CalendarSync, ChartLine, Network, Plus, RefreshCw, RotateCw, Settings} from 'lucide-svelte';
     import PageBackButton from '$lib/components/layout/PageBackButton.svelte';
     import AssetCard from '$lib/features/assets/AssetCard.svelte';
     import type {AssetRow} from '$lib/features/assets/AssetTable.svelte';
     import AssetTable from '$lib/features/assets/AssetTable.svelte';
     import type DataTable from '$lib/components/table/DataTable.svelte';
     import AssetBrowseOrder from '$lib/features/assets/AssetBrowseOrder.svelte';
-    import {fetchCurrentPrices, computeDirection, livePollFailure, livePollOutcome, type LivePriceResult} from '$lib/services/livePriceService';
-    import type {LivePriceDirection} from '$lib/services/livePriceService';
-    import {startActivePolling, type ActivePolling, type ActivePollingState} from '$lib/features/live-updates/activePolling';
-    import {ASSET_LIST_LIVE_INTERVAL_MS} from '$lib/features/live-updates/cadence';
     import LiveUpdatesStatus from '$lib/features/live-updates/LiveUpdatesStatus.svelte';
-    import AssetSyncModal from '$lib/features/assets/AssetSyncModal.svelte';
-    import {profileRealign} from '$lib/features/assets/profile/profileRealign.svelte';
-    import {refreshIfEnriched} from '$lib/features/assets/profile/profileEnrichers';
-    import AssetModal from '$lib/features/assets/AssetModal.svelte';
-    import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
-    import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {loadAssetEditData, type AssetEditData} from '$lib/features/assets/assetEditData';
-    import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
-    import {extractErrorMessage} from '$lib/utils/trySave';
-    import AssetMergeModal from '$lib/features/assets/AssetMergeModal.svelte';
-    import {invalidateAfterMutation, loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
+    import {getClientSessionGeneration} from '$lib/stores/app/clientSession';
+    import {loadAssetCatalogue, markAssetCatalogueStale} from '$lib/stores/reference/assetStore';
     import ViewModeToggle from '$lib/components/ui/ViewModeToggle.svelte';
     import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
     import DataTableToolbar from '$lib/components/table/DataTableToolbar.svelte';
-    import {selectionToolbarActions} from '$lib/components/table/selectionActions';
-    import type {BulkAction} from '$lib/components/table/types';
-    import AssetBulkEditModal from '$lib/features/assets/bulk/AssetBulkEditModal.svelte';
-    import type {BulkAsset} from '$lib/features/assets/bulk/assetBulkEdit';
     import DateRangePicker from '$lib/components/ui/date/DateRangePicker.svelte';
     import ChartSettingsModal from '$lib/features/signals/components/ChartSettingsModal.svelte';
-    import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
-    import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
-    import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
-    import {historyStartsNote} from '$lib/utils/sync/syncToastHelpers';
     import type {ChartPrimaryView, ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
-    import {effectiveCalendarReturnWindow, getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setItemPrimaryView, setPairSettings, setScopePrimaryView} from '$lib/stores/chartSettingsStore.svelte';
-    import {CALENDAR_RETURN_INSTANCE_ID, CALENDAR_RETURN_SIGNAL_CODE, emptyCalendarReturnView, extractCalendarReturnView, type CalendarReturnView} from '$lib/features/signals/calendarReturn';
-    import {calendarReturnRangeDays, calendarReturnWindowDays} from '$lib/components/charts/calendarReturnWindow';
-    import {formatSignalProblem} from '$lib/features/signals/components/chartSignalsHelpers';
-    import {CurrencySearchSelect} from '$lib/components/ui/select';
+    import {getGlobalSettings, getSettingsForPair, getSettingsVersion, setGlobalSettings, setPairSettings} from '$lib/stores/chartSettingsStore.svelte';
+    import {type CalendarReturnView} from '$lib/features/signals/calendarReturn';
+    import {calendarReturnRangeDays} from '$lib/components/charts/calendarReturnWindow';
     import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
     import {Button, ButtonGroup, CloseButton} from '$lib/components/ui/button';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import PageToolbar from '$lib/components/ui/toolbar/PageToolbar.svelte';
     import AssetSetRiskPanel from '$lib/features/risk/AssetSetRiskPanel.svelte';
-    import {assetListRiskKey, loadAssetListRisk, type AssetListRiskFigures, type AssetListRiskQuery} from '$lib/features/risk/assetListRisk';
     import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
-    import {fetchRiskCatalog, markRiskStale} from '$lib/features/risk/riskStore.svelte';
-    import {getFixedDropdownPosition} from '$lib/utils/layout/dropdownPosition';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {buildBackendSignalRequestPlan, getLocalSignalDefinitions, mapSignalInstanceResults, readsRiskFreeRate, SignalResultState, type RenderedSignal, type SignalConfig, type SignalDefinition, type SignalInstanceResult} from '$lib/features/signals';
-    import {fxPointToLineDataPoint, renderBackendResults, renderCalendarComparisons, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
-    import {getStart, getEnd, setDateRange, resolveDateSentinel, isMaxSentinel} from '$lib/stores/dateRangeStore.svelte';
-    import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
-    import {createPairSlug, ensureFxRangeLoaded, getFxStore} from '$lib/features/fx/fxStoreRegistry';
+    import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
-    import type {DerivedBase} from '$lib/features/assets/assetPriceDerived';
-    import {buildReducedQuery, cardsOfAnotherStep, comparisonTargetFrom, comparisonTargetIds, estimateEntryDays, signalBaseData, type CardQueryInput} from '$lib/utils/reducedPriceQuery';
-    import {DEFAULT_COMPACT_PLOT_WIDTH_PX, compactMaxPoints, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
-    import {fetchAssetPeriodChanges, PeriodChangesLedger, visiblePeriodColumns, type PeriodDeltas, type PeriodSpec} from '$lib/utils/periodChanges';
-    import {assetRangeDelta, rangeStartFor, type RangeDelta} from '$lib/utils/rangeChange';
-    import {processPriceItemsInParallel} from '$lib/workers/priceProcessingPool';
-    import {TargetSampleLoader, type TargetSampleRequest} from '$lib/features/assets/targetSampleLoader';
-    import {MIN_START, sendBulkBatches} from '$lib/api/bulkBatches';
-    import {buildFxPairComparisonQuery, buildListFxPairComparisonQuery, estimateListFxPairDays, fxPairComparisonViews, listFxPairComparisonViews} from '$lib/features/signals/crossTypeCalendar';
-    import {askMissing, forgetCalendarConversions, splitHeldComparedPairs} from '$lib/features/signals/calendarReturnAnswers';
-    import {fxPairTargetsOf} from '$lib/features/assets/detail/assetDetailChartRequest';
-    import {firstDateOf, forgetFirstDate, isFirstDateKnown, rememberFirstDate, rememberNoSeries} from '$lib/stores/firstSeriesDates';
-    import {bulkRefusalMessage} from '$lib/api/bulkRefusal';
-    import type {ProcessedAssetResult} from '$lib/workers/priceProcessing.worker';
-    import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
-    import {signalCatalogStore} from '$lib/features/signals/signalCatalogStore.svelte';
+    import {cardsOfAnotherStep, comparisonTargetIds} from '$lib/utils/reducedPriceQuery';
+    import {backendRequestFingerprint} from '$lib/features/signals/pageSignalHelpers';
+    import {forgetCalendarConversions} from '$lib/features/signals/calendarReturnAnswers';
+    import {settleOnListedDays} from '$lib/stores/allPeriod';
+    import {createDateRangeController} from '$lib/features/dashboard/dateRangeController.svelte';
+    import {invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
+    import {createSignalCatalogueLoader} from '$lib/features/signals/signalCatalogueLoader.svelte';
+    import {createCardViews} from '$lib/features/signals/cardViews';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
     import {matchesAssetLifecycle, orderAssetsByLifecycle} from '$lib/features/assets/assetLifecycle';
-    import {buildTabUrl, getResolvedTabParam} from '$lib/utils/url/tabUrl';
-    import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
-    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import {buildTabUrlFromLocation, getResolvedTabParam} from '$lib/utils/url/tabUrl';
+    import {readAssetListFilters, withAssetListFilters} from '$lib/features/assets/list/assetListFilters';
+    import {createAssetListSignals, type AssetListSignalsInput} from '$lib/features/assets/list/assetListSignals';
+    import {createAssetListPrices, type AssetListPricesInput, type AssetState} from '$lib/features/assets/list/assetListPrices';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import AssetListFilters from '$lib/features/assets/list/AssetListFilters.svelte';
+    import AssetListDialogs from '$lib/features/assets/list/AssetListDialogs.svelte';
+    import {createAssetListPeriod} from '$lib/features/assets/list/assetListPeriod.svelte';
+    import {createAssetListLive} from '$lib/features/assets/list/assetListLive.svelte';
+    import {createAssetListActions} from '$lib/features/assets/list/assetListActions.svelte';
 
     // =========================================================================
     // Types
     // =========================================================================
-
-    interface AssetInfo {
-        id: number;
-        display_name: string;
-        currency: string;
-        icon_url?: string | null;
-        asset_type?: string | null;
-        provider_code?: string | null;
-        active: boolean;
-        /** Eligible as a comparison benchmark: the comparison picker lists these first (Y5-F4). */
-        is_benchmark?: boolean;
-        quote_base_quantity?: number | null;
-        /** The user's own link for the asset (notes, a dashboard): read by the bulk edit. */
-        user_url?: string | null;
-        tx_count?: number;
-        /** A positive quantity is held **now** in a broker the user owns (Risk, `FAinfoResponse`). */
-        held_by_me?: boolean;
-        /** A positive quantity is held **now** in a broker the user does not own. */
-        held_by_others?: boolean;
-    }
-
-    interface AssetState extends AssetInfo {
-        lastPrice: number | null;
-        /** The card's series, as the backend sampled it for the card's plot (Z-29b): one point a day, a week or a month. */
-        chartData: Array<{date: string; value: number; staleDays?: number}>;
-        /** The step of `chartData`: `daily`, or `weekly` or `monthly` when the card's plot is narrower than its days. */
-        resolution?: ChartResolution;
-        /** The point on the fill's first day (`sample_bounds.first`, else the first price): the base of the percentage view and of the line's colour. */
-        base?: DerivedBase | null;
-        loadingPrices: boolean;
-    }
 
     // =========================================================================
     // State
@@ -188,56 +124,16 @@
         clearSelectionToken++;
         panelSelections = {};
     }
-    /** Set of asset IDs currently syncing (for per-card/row rotating icon) */
-    let syncingAssetIds = $state<Set<number>>(new Set());
 
-    /** Live prices from bulk current-price endpoint (asset_id → {value, direction}) */
-    let livePriceMap = $state<Map<number, {value: number; direction: LivePriceDirection}>>(new Map());
-    /** The live poll of the list, while the range ends today and the list is not empty (F26). */
-    let livePoller: ActivePolling | null = null;
-    /** Its state, for the page root (`data-live-updates`) and the «Updates paused» pill. */
-    let liveUpdatesState = $state<ActivePollingState>('stopped');
-
-    // Delete dialog (single)
-    let deleteDialogOpen = $state(false);
-    let deletingAsset: AssetRow | null = $state(null);
-    let mergeModalOpen = $state(false);
-    let mergingAsset: AssetRow | null = $state(null);
-    let deleteLoading = $state(false);
-    let singleDeleteResults = $state<{label: string; success: boolean; detail?: string; action?: {href: string; label: string; testId?: string}}[]>([]);
-
-    // Bulk delete confirmation dialog
-    let bulkDeleteDialogOpen = $state(false);
-    // Bulk edit of the selected assets (lane 65): a snapshot of the selection taken when the pencil is pressed.
-    let bulkEditOpen = $state(false);
-    let bulkEditAssets = $state<BulkAsset[]>([]);
-    let deletingAssets = $state<AssetRow[]>([]);
-    let bulkDeleteResults = $state<{label: string; success: boolean; detail?: string; action?: {href: string; label: string; testId?: string}}[]>([]);
-
-    // Sync modal
-    let syncModalOpen = $state(false);
-    /** The card or row Sync waiting for the user's yes: the prices already stored in its range, and the manual ones (X-R61). */
-    let syncConfirm = $state<{asset: any; stored: number; manual: number} | null>(null);
-    let syncModalAssets = $state<AssetInfo[]>([]);
-    /** The assets of the «Profilo» section: an asset without a price provider may have enrichers (87, A5). */
-    let syncModalProfileAssets = $state<AssetInfo[]>([]);
-
-    // Asset modal (create/edit)
-    let assetModalOpen = $state(false);
-    let assetTourPreview = $state(false);
-    let assetModalEditMode = $state(false);
-    let assetModalEditData = $state<AssetEditData | null>(null);
-    let assetEditLoading = $state(false);
-    let assetEditRequest = 0;
-    onDestroy(() => {
-        assetEditRequest += 1;
-        clearTimeout(widthReloadTimer);
-    });
-
-    // Filters
-    let searchText = $state('');
-    let filterTypes = $state<Set<string>>(new Set());
-    let filterCurrencies = $state<Set<string>>(new Set());
+    // Filters. The address holds them too (K-19): the page is mounted anew on the way back from a detail page, and reads
+    // them there.
+    const restoredFilters = readAssetListFilters($page.url.searchParams);
+    let searchText = $state(restoredFilters.search);
+    /** What is typed in the search box. The address takes it at once, so an asset opened right after typing finds it on
+     * the way back; the list filters on `searchText`, after a pause in typing. */
+    let searchDraft = $state(restoredFilters.search);
+    let filterTypes = $state<Set<string>>(new Set(restoredFilters.types));
+    let filterCurrencies = $state<Set<string>>(new Set(restoredFilters.currencies));
     // Tri-state active filter: two independent toggles for Active / Inactive.
     // Intuitive semantics (both selected OR both deselected = no filter):
     //   - [✓Active ✗Inactive] → only active
@@ -245,24 +141,37 @@
     //   - [✓Active ✓Inactive] → show all (both)
     //   - [✗Active ✗Inactive] → show all (both)
     // Default: only active (legacy behaviour).
-    let filterShowActive = $state(true);
-    let filterShowInactive = $state(false);
+    let filterShowActive = $state(restoredFilters.showActive);
+    let filterShowInactive = $state(restoredFilters.showInactive);
 
-    // Date range — global store is source of truth; URL seeds only on fresh page load.
-    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved immediately)
-    // — used everywhere internally (queries, cache, URLs). displayDateStart is the ONLY
-    // thing bound to the picker; it shows the literal "min" sentinel (pending label) until
-    // the real earliest date is extracted from a backend response (see fetchAllPriceData).
-    let dateStart = $state(resolveDateSentinel(getStart()));
-    let dateEnd = $state(resolveDateSentinel(getEnd()));
-    const initialIsMaxPending = isMaxSentinel(getStart());
-    let isMaxPending = $state(initialIsMaxPending);
-    // Seeded from the plain `initialIsMaxPending`/`dateStart`'s initial value above (not from
-    // the isMaxPending/dateStart $state bindings) to avoid a state_referenced_locally warning —
-    // displayDateStart is manually resynced elsewhere and bound bidirectionally to
-    // DateRangePicker, so it's intentionally NOT a pure $derived of dateStart/isMaxPending.
-    let displayDateStart = $state(initialIsMaxPending ? 'min' : resolveDateSentinel(getStart()));
-    let activePreset: any = $state(initialIsMaxPending ? 'MAX' : null);
+    /** Writes the filters into the address bar, without a new history entry and without a navigation. */
+    function writeFiltersInAddress(): void {
+        const filters = {search: searchDraft, types: [...filterTypes], currencies: [...filterCurrencies], showActive: filterShowActive, showInactive: filterShowInactive};
+        const url = withAssetListFilters(window.location.href, filters);
+        if (url.href !== window.location.href) history.replaceState(history.state, '', url);
+    }
+
+    $effect(writeFiltersInAddress);
+    // A navigation that stays on this page (the sidebar, a change of period) keeps the filters: the address gets them back.
+    afterNavigate(writeFiltersInAddress);
+
+    // Date range — the shared controller holds it over the global store (the URL seeds it only on a fresh page load).
+    // dateStart/dateEnd are ALWAYS a concrete, resolved date (sentinels resolved at once): used everywhere inside
+    // (queries, cache, URLs). Only the picker is bound to the controller's `displayStart`, which shows "min" until the
+    // real earliest date of «All» is read from a backend answer.
+    const dateRange = createDateRangeController((rawStart, rawEnd) => {
+        // Sync the URL for shareability + navigationStore tracking, with the generic "min"/"max" sentinel when «All» is
+        // picked, not the resolved date: the address stays meaningful across reloads and shares.
+        gotoDateRange(rawStart, rawEnd);
+        void pageBusy.track('assets-period', () => fetchAllPriceData());
+        // The compared pairs' rates over the new period (the stores gap-detect: a period already seen asks nothing).
+        if (fxPairSlugs.length > 0) void loadFxRateData();
+    });
+    let dateStart = $derived(dateRange.start);
+    let dateEnd = $derived(dateRange.end);
+    let isMaxPending = $derived(dateRange.isMaxPending);
+    let activePreset = $derived(dateRange.activePreset);
+
     /** Mirrors the DateRangePicker's own effective 2-row max-width, so the Center filters block
      *  below it can be capped to the SAME pixel value when filtersStacked (matches the
      *  established dashboard/brokerDetail/fxList "giustificata" pattern). MUST start
@@ -309,7 +218,8 @@
     function handleAssetTabChange(tabId: string): void {
         if (!ASSET_TAB_IDS.includes(tabId as AssetTabId)) return;
         activeTab = tabId as AssetTabId;
-        void goto(buildTabUrl($page.url, tabId), {replaceState: true, noScroll: true});
+        // From the address bar, which has the filters and the period: `$page.url` does not (K-20).
+        void goto(buildTabUrlFromLocation(window.location.href, tabId), {replaceState: true, noScroll: true});
     }
 
     // The view of the grid's cards (Y-40): the list's, saved with the chart settings, which the top bar sets for every card;
@@ -320,8 +230,6 @@
     });
     /** The rolling return of the FX pairs each card in the rolling-return view compares (FB-11), by card and `fx-pair` signal id. */
     let calendarPairsByCard: Map<number, Map<string, CalendarReturnView>> = $state(new Map());
-    const calendarPairRequestOfCard = new Map<number, number>();
-    let calendarPairSeq = 0;
     /** The rolling return of each card in the rolling-return view, and its comparisons' (Y-40), by card. */
     let calendarByCard = $state(new Map<number, {own: CalendarReturnView; targets: Map<number, CalendarReturnView>}>());
 
@@ -351,16 +259,6 @@
     // — see the {#snippet filters}/{#snippet actions} below for layoutMode/filtersStacked/
     // showActionLabels usage. Tune live via window.__lfLayouts.assetsList.thresholds.<field>.
 
-    // Type filter dropdown. Round 14 bugfix: the panel is `position:fixed` (computed via
-    // getFixedDropdownPosition) instead of `absolute` — PageToolbar's own card wrapper has
-    // `overflow-hidden`, which was clipping this panel whenever it would visually overflow the
-    // card's rounded-corner bounds. Same technique dashboard's broker-filter/AI-export
-    // dropdowns already use.
-    let typeFilterOpen = $state(false);
-    let typeFilterTriggerEl = $state<HTMLElement>();
-    let typeFilterPanelEl = $state<HTMLDivElement | null>(null);
-    let typeFilterDropdownPosition = $state({left: 8, top: 8});
-
     // The guide's anchors on standard buttons (`Button` takes no action: its element is bound and registered here).
     let addButtonEl = $state<HTMLElement>();
     let emptyAddButtonEl = $state<HTMLElement>();
@@ -383,9 +281,9 @@
     let settingsModalOpen = $state(false);
     let settingsTargetId = $state<string | null>(null);
     let settingsForModal = $derived(settingsTargetId ? getSettingsForPair(`asset-${settingsTargetId}`, 'assets') : getGlobalSettings('assets'));
-    let signalDefinitions = $state<SignalDefinition[]>([]);
+    const catalogue = createSignalCatalogueLoader('asset');
+    let signalDefinitions = $derived(catalogue.definitions);
     let signalResultsByAsset = $state(new Map<number, SignalInstanceResult[]>());
-    let signalCatalogFailed = $state(false);
     let signalRequestFailed = $state(false);
     const signalResultStates = new Map<number, SignalResultState>();
     /**
@@ -395,7 +293,7 @@
     let targetSamples = $state(new Map<string, ReducedEntry>());
     /** The plot width each card reported (`AssetCard`'s `onplotwidth`), in pixels; what its `max_points` is sized by. */
     const plotWidths = new Map<number, number>();
-    let signalBackendError = $derived(signalCatalogFailed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
+    let signalBackendError = $derived(catalogue.failed ? $t('chartSettings.signalCatalogUnavailable') : signalRequestFailed ? $t('chartSettings.signalResultsUnavailable') : null);
 
     // FX pair slugs for cross-domain signal selection (loaded lazily)
     let fxPairSlugs = $state<string[]>([]);
@@ -406,7 +304,7 @@
     // Derived
     // =========================================================================
 
-    let signalDefinitionsByType = $derived(new Map(signalDefinitions.map((definition) => [definition.type, definition])));
+    let signalDefinitionsByType = $derived(catalogue.definitionsByType);
 
     // Extract unique currencies from all assets
     let configuredCurrencies = $derived([...new Set(assets.map((a) => a.currency))].sort());
@@ -426,25 +324,14 @@
         ),
     );
 
-    // The Δ columns (1D … 5Y): the backend computes them up to the end of the range and lists the periods (X-R53).
-    // Kept apart from the price flow, so a price refresh never wipes them. Which answer is kept while several are in
-    // flight, the ledger says (X-R60); `periodChangesLoading` copies its `busy`.
-    let periodSpecs = $state<PeriodSpec[]>([]);
-    let periodDeltas = $state<Map<number, PeriodDeltas>>(new Map());
-    let periodChangesLoading = $state(false);
-    const periodChangesLedger = new PeriodChangesLedger<number>();
-    // The cards' Δ over the whole range comes in the same answer (X-R59), kept by a ledger of its own: it belongs to the
-    // range's first day too, so a failed request keeps only the values of the same range (`rangeKey`).
-    let rangeDeltas = $state<Map<number, RangeDelta>>(new Map());
-    const rangeDeltaLedger = new PeriodChangesLedger<number>();
-
-    /** The identity of a range for the range-Δ ledger: both its days. */
-    function rangeKey(start: string, end: string): string {
-        return `${start}…${end}`;
-    }
-
-    // Which delta periods are visible for the selected date range
-    let visiblePeriods = $derived(visiblePeriodColumns(periodSpecs, dateStart, dateEnd));
+    // The figures of the period: the Δ columns, the cards' Δ over the range and the table's risk columns.
+    const period = createAssetListPeriod({
+        assets: () => assets,
+        period: () => ({start: dateStart, end: dateEnd}),
+        isMaxPending: () => isMaxPending,
+        viewMode: () => viewMode,
+        currency: () => $defaultDisplayCurrency,
+    });
 
     // Map to AssetRow for table
     let tableRows = $derived<AssetRow[]>(
@@ -458,8 +345,10 @@
             active: a.active,
             quote_base_quantity: a.quote_base_quantity,
             lastPrice: a.lastPrice,
-            deltas: periodDeltas.get(a.id) ?? {},
-            txCount: a.tx_count ?? 0,
+            deltas: period.deltasOf(a.id) ?? {},
+            // The Δ over the range the cards show: the backend's (X-R59), for the Δ Abs and Δ % columns (FS-B9).
+            rangeDelta: period.rangeDeltaOf(a.id) ?? null,
+            txCount: a.tx_count_visible ?? 0,
             txScope: assetScope(a),
         })),
     );
@@ -495,17 +384,6 @@
     // Lifecycle
     // =========================================================================
 
-    async function loadAssetSignalDefinitions(force = false) {
-        try {
-            signalDefinitions = await signalCatalogStore.load('asset', force);
-            signalCatalogFailed = false;
-        } catch (catalogError) {
-            console.error('Failed to load Asset signal catalog:', catalogError);
-            signalDefinitions = getLocalSignalDefinitions();
-            signalCatalogFailed = true;
-        }
-    }
-
     function resultStateForAsset(assetId: number): SignalResultState {
         let state = signalResultStates.get(assetId);
         if (!state) {
@@ -515,26 +393,15 @@
         return state;
     }
 
-    function backendRequestFingerprint(configs: SignalConfig[]): string {
-        return JSON.stringify(
-            buildBackendSignalRequestPlan(configs, signalDefinitions)
-                .requests.map((request) => `${request.signal_code}:${JSON.stringify(request.params ?? {})}`)
-                .sort(),
-        );
-    }
-
     async function retryBackendSignals() {
-        await pageBusy.track('assets-signals-retry', async () => {
-            await loadAssetSignalDefinitions(true);
-            // The prices and the signals only: the Δ columns do not depend on the signals (X-R60).
-            await fetchPriceSeries();
-        });
+        // The prices and the signals only: the Δ columns do not depend on the signals (X-R60).
+        await catalogue.retry('assets-signals-retry', () => fetchPriceSeries());
     }
 
     onMount(async () => {
         // The first load holds the page's Refresh button (Y11); the live poll never does (P3).
         await pageBusy.track('assets-first-load', async () => {
-            await loadAssetSignalDefinitions();
+            await catalogue.load();
             await loadAssets();
         });
         // Load FX pair slugs for cross-domain signal selection in settings modal
@@ -542,110 +409,22 @@
         onboardingGuide.maybeStartContextual('asset_page_guide');
     });
 
-    /**
-     * The set of assets the live poll asks about, as a stable key.
-     *
-     * The poll's effect used to read `assets` itself — directly, and through the
-     * synchronous head of `fetchLivePrices` — so it re-ran on every reassignment of
-     * the list. `fetchAllPriceData` reassigns it up to four times per refresh, and
-     * every re-run fired an immediate `POST /assets/prices/current`: a write of
-     * today's prices, and a portfolio mutation that drops every report and risk
-     * answer in flight (`portfolioMutation.ts`). A string compares by value, so this
-     * stays put while the ids do, and the effect re-runs only when the set of assets
-     * really changes.
-     */
-    let liveAssetIdsKey = $derived(
-        assets
-            .map((asset) => asset.id)
-            .sort((left, right) => left - right)
-            .join(','),
-    );
-
-    /**
-     * One live poll, now — for the refreshes a user asks for. The poll used to
-     * re-fire on those as a side effect of the reassignments above; keeping that
-     * immediacy is deliberate, and it costs one write per click instead of four.
-     * The cadence restarts from it, so a refresh is never followed by a tick a
-     * few seconds later. No poller, no poll: the range does not end today, or
-     * the list is empty.
-     */
-    function refreshLivePricesNow(): void {
-        livePoller?.pollNow();
-    }
-
-    // Live price polling — while the date range ends today, every minute, and only
-    // while someone uses the page: hidden tab or two minutes without input pause it,
-    // and it resumes by itself (F26, decision 31).
-    $effect(() => {
-        if (!isHeadToday || liveAssetIdsKey === '') {
-            livePriceMap = new Map();
-            liveUpdatesState = 'stopped';
-            return;
-        }
-        // The poller calls `fetchLivePrices` from a timer, never inside this effect: its
-        // synchronous head reads `assets`, which would subscribe the effect to the whole
-        // list again (see `liveAssetIdsKey`).
-        const poller = startActivePolling({
-            run: fetchLivePrices,
-            intervalMs: ASSET_LIST_LIVE_INTERVAL_MS,
-            onstatechange: (state) => (liveUpdatesState = state),
-        });
-        livePoller = poller;
-        return () => {
-            poller.stop();
-            if (livePoller === poller) livePoller = null;
-        };
-    });
-
-    // Close type filter dropdown on outside click
-    $effect(() => {
-        if (!typeFilterOpen) return;
-
-        function handleClick(e: MouseEvent) {
-            const target = e.target as HTMLElement;
-            if (typeFilterTriggerEl?.contains(target)) return;
-            if (target.closest?.('[data-type-filter-panel]')) return;
-            typeFilterOpen = false;
-        }
-
-        window.addEventListener('click', handleClick, true);
-        return () => window.removeEventListener('click', handleClick, true);
-    });
-
-    async function positionTypeFilterDropdown() {
-        await tick();
-        if (!typeFilterOpen) return;
-        typeFilterDropdownPosition = getFixedDropdownPosition(typeFilterTriggerEl ?? null, typeFilterPanelEl, 'start');
-    }
-
-    function toggleTypeFilterDropdown() {
-        typeFilterOpen = !typeFilterOpen;
-        if (typeFilterOpen) void positionTypeFilterDropdown();
-    }
-
-    // Recompute the fixed position while open (initial open + any resize/scroll) — same
-    // pattern as dashboard's broker-filter/AI-export dropdowns.
-    $effect(() => {
-        if (!typeFilterOpen) return;
-        void positionTypeFilterDropdown();
-    });
-
-    $effect(() => {
-        if (!typeFilterOpen) return;
-
-        const handleViewportChange = () => void positionTypeFilterDropdown();
-        window.addEventListener('resize', handleViewportChange);
-        window.addEventListener('scroll', handleViewportChange, true);
-
-        return () => {
-            window.removeEventListener('resize', handleViewportChange);
-            window.removeEventListener('scroll', handleViewportChange, true);
-        };
+    // The live quotes, while the range ends today: their poll and the cards' heads.
+    const live = createAssetListLive({
+        assets: () => assets,
+        setAssets: (next) => (assets = next),
+        period: () => ({start: dateStart, end: dateEnd}),
+        isMaxPending: () => isMaxPending,
+        isHeadToday: () => isHeadToday,
+        plotWidthOf: (assetId) => plotWidths.get(assetId),
+        assetWithEntry: (asset, entry) => assetWithEntry(asset, entry),
+        applyRangeDeltas: period.applyLiveRangeDeltas,
     });
 
     // Debounced search
     function handleSearchInput(e: Event) {
         const val = (e.target as HTMLInputElement).value;
+        searchDraft = val;
         clearTimeout(searchTimer);
         searchTimer = setTimeout(() => {
             searchText = val;
@@ -674,6 +453,7 @@
             provider_code: item.provider_code ?? null,
             active: item.active ?? true,
             tx_count: item.tx_count ?? 0,
+            tx_count_visible: item.tx_count_visible ?? 0,
             held_by_me: item.held_by_me ?? false,
             held_by_others: item.held_by_others ?? false,
         };
@@ -739,7 +519,7 @@
      * When "All" (MAX) is pending resolution, extract the real earliest date
      * across ALL loaded assets (global minimum) and update dateStart/
      * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set in handleDateRangeChange) so the
+     * generic "min"/"max" sentinel (set by the date range controller) so the
      * "All" selection survives reloads/shares instead of freezing to a
      * specific historical date. No-op once already resolved or if no asset
      * has any price data yet. The earliest date of an asset is the first day of its fill (`base`):
@@ -755,7 +535,7 @@
         // A refresh or a sync asks the rolling returns of the compared pairs again too.
         forgetCalendarConversions();
         targetSampleLoader.reset();
-        refreshRiskColumns();
+        period.refreshRiskColumns();
     }
 
     /** The first day of a card's series on screen: its fill's first day, else its first point. */
@@ -764,18 +544,9 @@
     }
 
     function resolveMaxStartFromAssets() {
-        if (!isMaxPending) return;
-        const firstDates = assets.map((a) => firstDayOf(a)).filter((d): d is string => !!d);
-        if (firstDates.length === 0) return;
-        // FB-7b: each asset's first day is kept for the session, so the next «All» starts from a real day, from the cache
-        for (const asset of assets) {
-            const first = firstDayOf(asset);
-            if (first) rememberFirstDate('asset', asset.id, first);
-            else if (!asset.loadingPrices) rememberNoSeries('asset', asset.id);
-        }
-        dateStart = firstDates.reduce((min, d) => (d < min ? d : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        // No store is marked here, unlike the FX list: the prices read from `min` are already filed under the range «All» settles
+        // on (`filedStart`, `assetListPrices.ts`), so an asset that starts later is not asked again
+        settleOnListedDays(dateRange.allPeriod, 'asset', () => assets.map((asset) => ({id: asset.id, firstDay: firstDayOf(asset), loading: asset.loadingPrices})));
     }
 
     /**
@@ -783,13 +554,7 @@
      * them, as a real day, and the cards are asked (and cached) from it, never from the `min` sentinel again.
      */
     function adoptKnownFirstDays() {
-        if (!isMaxPending || assets.length === 0) return;
-        if (assets.some((asset) => !isFirstDateKnown('asset', asset.id))) return;
-        const days = assets.map((asset) => firstDateOf('asset', asset.id)).filter((day): day is string => day !== undefined);
-        if (days.length === 0) return;
-        dateStart = days.reduce((min, day) => (day < min ? day : min));
-        displayDateStart = dateStart;
-        isMaxPending = false;
+        dateRange.adoptKnown('asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -803,12 +568,8 @@
      * earliest date once the fresh (wide) query returns.
      */
     function rearmMaxPendingBeforeReload() {
-        if (activePreset !== 'MAX') return;
         // FB-7b: a sync, a refresh or a merge may have moved an asset's first day: the listed ones are asked again
-        for (const asset of assets) forgetFirstDate('asset', asset.id);
-        isMaxPending = true;
-        dateStart = resolveDateSentinel('min');
-        displayDateStart = 'min';
+        dateRange.rearm('asset', () => assets.map((asset) => asset.id));
     }
 
     /**
@@ -823,10 +584,10 @@
         // it would be valued from a day nobody knows
         if (isMaxPending) {
             await fetchPriceSeries(undefined, silent);
-            await loadPeriodChanges(silent);
+            await period.loadPeriodChanges(silent);
             return;
         }
-        await Promise.all([fetchPriceSeries(undefined, silent), loadPeriodChanges(silent)]);
+        await Promise.all([fetchPriceSeries(undefined, silent), period.loadPeriodChanges(silent)]);
     }
 
     // A price catch-up (the bus's `{kind: 'prices'}`, Y5-1, Z-14b): the cards' prices, signals and Δ, and the compared pairs' rates, are asked again
@@ -835,86 +596,9 @@
         onPricesCaughtUp(async () => {
             if (fxPairSlugs.length > 0) void loadFxRateData();
             await fetchAllPriceData(true);
-            refreshRiskColumns();
+            period.refreshRiskColumns();
         }),
     );
-
-    // =========================================================================
-    // RN-23 — the risk columns of the table: each asset measured alone, over the page's period, in its currency, at the reader's
-    // risk-free rate (`assetListRisk.ts`): the same figure as that asset's Risk tab with the same settings.
-    // =========================================================================
-    let riskFigures = $state<Map<number, AssetListRiskFigures>>(new Map());
-    /** `idle` outside the table, `loading` while the current question is asked, `ready` once it is answered: `data-risk-columns`. */
-    let riskColumnsState = $state<'idle' | 'loading' | 'ready'>('idle');
-    /** Bumped after a sync or a price catch-up: the same question is asked again (its answers were marked stale). */
-    let riskRefresh = $state(0);
-    /** The question in flight; a row of an older one never lands. Not reactive: only the loader reads it. */
-    let riskQuestion = '';
-    /** The period, currency and rate the figures on screen answer (`assetListRiskKey`). */
-    let shownRiskQuestion = '';
-    let riskQuery = $derived<AssetListRiskQuery | null>(isMaxPending || !$defaultDisplayCurrency ? null : {start: dateStart, end: dateEnd, currency: $defaultDisplayCurrency, riskFreePercent: riskFreeRate.percent});
-    // A text, not the array: `assets` changes identity at every price load, and the list of ids only when the list does.
-    let riskAssetKey = $derived(
-        assets
-            .map((asset) => asset.id)
-            .sort((left, right) => left - right)
-            .join(','),
-    );
-
-    function refreshRiskColumns(): void {
-        markRiskStale();
-        riskRefresh += 1;
-    }
-
-    async function loadRiskColumns(query: AssetListRiskQuery, assetIds: number[], refresh: number): Promise<void> {
-        const question = `${assetListRiskKey(query)} [${assetIds.join(',')}] #${refresh}`;
-        const sameFigures = shownRiskQuestion === assetListRiskKey(query);
-        riskQuestion = question;
-        shownRiskQuestion = assetListRiskKey(query);
-        // Another period, currency or rate: the old figures are another question's, gone at once. A new list or a refresh keeps them
-        // on screen until each row's new answer lands.
-        if (!sameFigures) riskFigures = new Map();
-        riskColumnsState = 'loading';
-        try {
-            const catalog = await fetchRiskCatalog();
-            if (riskQuestion !== question) return;
-            await loadAssetListRisk(assetIds, query, catalog, {
-                stillWanted: () => riskQuestion === question,
-                onRow: (assetId, figures) => {
-                    riskFigures = new Map(riskFigures).set(assetId, figures);
-                },
-            });
-        } catch {
-            // The catalogue could not be read: the cells stay «…» until the next question; the API client logged the failure (H-60).
-        } finally {
-            if (riskQuestion === question) riskColumnsState = 'ready';
-        }
-    }
-
-    // Only the table shows them: the card grid asks nothing, and a question in flight stops when the table goes.
-    $effect(() => {
-        const query = riskQuery;
-        const assetKey = riskAssetKey;
-        const refresh = riskRefresh;
-        if (viewMode !== 'list') {
-            untrack(() => {
-                riskQuestion = '';
-                riskColumnsState = 'idle';
-            });
-            return;
-        }
-        if (!query || assetKey === '') {
-            // «All» still resolving its first day, or no asset: no question, and no figures of an older one left on screen.
-            untrack(() => {
-                riskQuestion = '';
-                shownRiskQuestion = '';
-                riskFigures = new Map();
-                riskColumnsState = 'idle';
-            });
-            return;
-        }
-        untrack(() => void loadRiskColumns(query, assetKey.split(',').map(Number), refresh));
-    });
 
     /**
      * RN-21 «A2»: a card's signal bound to the reader's risk-free rate (`x-control: "risk_free_rate"`) is asked with the rate
@@ -941,405 +625,78 @@
         });
     });
 
-    /** The Δ columns of every listed asset up to the end of the range, and each card's Δ over the range, from the backend (X-R53, X-R59). */
-    async function loadPeriodChanges(silent = false) {
-        const ticket = periodChangesLedger.begin(dateEnd, true);
-        const rangeStart = dateStart;
-        const rangeTicket = rangeDeltaLedger.begin(rangeKey(rangeStart, ticket.asOf), true);
-        if (!silent) periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        try {
-            const result = await fetchAssetPeriodChanges(
-                assets.map((asset) => asset.id),
-                ticket.asOf,
-                rangeStart,
-            );
-            const nextRange = rangeDeltaLedger.settle(rangeTicket, rangeDeltas, result.rangeDeltaByAssetId);
-            if (nextRange !== null) rangeDeltas = nextRange;
-            const next = periodChangesLedger.settle(ticket, periodDeltas, result.deltasByAssetId);
-            if (next === null) return;
-            if (result.periods.length > 0) periodSpecs = result.periods;
-            periodDeltas = next;
-        } catch (e: any) {
-            // The Δ computed up to the same day stay: only those of another range go (X-R60); the cards' Δ, only for the same range.
-            const nextRange = rangeDeltaLedger.fail(rangeTicket, rangeDeltas);
-            if (nextRange !== null) rangeDeltas = nextRange;
-            const next = periodChangesLedger.fail(ticket, periodDeltas);
-            if (next === null) return;
-            console.error('Failed to fetch period changes:', e);
-            periodDeltas = next;
-        } finally {
-            periodChangesLedger.end(ticket);
-            rangeDeltaLedger.end(rangeTicket);
-            periodChangesLoading = periodChangesLedger.busy || rangeDeltaLedger.busy;
-        }
-    }
+    const listPricesInput: AssetListPricesInput = {
+        get assets() {
+            return assets;
+        },
+        set assets(next) {
+            assets = next;
+        },
+        get refreshing() {
+            return refreshing;
+        },
+        set refreshing(next) {
+            refreshing = next;
+        },
+        get calendarByCard() {
+            return calendarByCard;
+        },
+        set calendarByCard(next) {
+            calendarByCard = next;
+        },
+        get calendarPairsByCard() {
+            return calendarPairsByCard;
+        },
+        set calendarPairsByCard(next) {
+            calendarPairsByCard = next;
+        },
+        get signalRequestFailed() {
+            return signalRequestFailed;
+        },
+        set signalRequestFailed(next) {
+            signalRequestFailed = next;
+        },
+        get signalResultsByAsset() {
+            return signalResultsByAsset;
+        },
+        set signalResultsByAsset(next) {
+            signalResultsByAsset = next;
+        },
+        get targetSamples() {
+            return targetSamples;
+        },
+        set targetSamples(next) {
+            targetSamples = next;
+        },
+        get dateStart() {
+            return dateStart;
+        },
+        get dateEnd() {
+            return dateEnd;
+        },
+        get isMaxPending() {
+            return isMaxPending;
+        },
+        get plotWidths() {
+            return plotWidths;
+        },
+        get signalDefinitions() {
+            return signalDefinitions;
+        },
+        adoptKnownFirstDays,
+        firstDayOf,
+        resolveMaxStartFromAssets,
+        resultStateForAsset,
+        scheduleWidthReload,
+    };
+    const {assetWithEntry, cardCalendarReturn, cardCalendarOverlays, fetchPriceSeries} = createAssetListPrices(listPricesInput);
 
-    /**
-     * The point of an asset's card on screen from a series the backend sampled for it (or none: what the card already drew
-     * stays, a stale-but-valid previous read included, and only its loading flag clears).
-     */
-    function assetWithEntry(asset: AssetState, entry: ReducedEntry | null): AssetState {
-        if (!entry || entry.derived.chartData.length === 0) return {...asset, loadingPrices: false};
-        return {...asset, ...entry.derived, resolution: entry.resolution, loadingPrices: false};
-    }
-
-    /**
-     * The rolling return a card in that view asks (Y-40): over the window in force for the range on screen — the one chosen,
-     * else the largest preset that fits it.
-     */
-    function calendarReturnRequest(settings: ChartSettings, start: string, end: string) {
-        const windowDays = calendarReturnWindowDays(effectiveCalendarReturnWindow(settings, calendarReturnRangeDays(start, end))) ?? 30;
-        return {instance_id: CALENDAR_RETURN_INSTANCE_ID, signal_code: CALENDAR_RETURN_SIGNAL_CODE, params: {window_days: windowDays}};
-    }
-
-    /** The view a card shows: its own saved one, else the list's (Y-40). */
-    function cardPrimaryView(assetId: number): ChartPrimaryView {
-        void getSettingsVersion();
-        return getSettingsForPair(`asset-${assetId}`, 'assets').primaryView;
-    }
-
-    /** The top bar (V-3 a): every card takes the view; the cards that enter or leave the rolling return ask their data again. */
-    function handleListPrimaryView(view: ChartPrimaryView) {
-        const toCalendar = view === 'calendar-return';
-        const changed = assets.filter((asset) => (cardPrimaryView(asset.id) === 'calendar-return') !== toCalendar).map((asset) => asset.id);
-        setScopePrimaryView(view, 'assets');
-        if (changed.length > 0) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set(changed)));
-    }
-
-    /** A card's button (V-1 a): that card keeps the view; entering or leaving the rolling return, it asks its data again. */
-    function handleCardPrimaryView(assetId: number, view: ChartPrimaryView) {
-        const wasCalendar = cardPrimaryView(assetId) === 'calendar-return';
-        setItemPrimaryView(`asset-${assetId}`, view, 'assets');
-        if (wasCalendar !== (view === 'calendar-return')) void pageBusy.track('assets-view', () => fetchPriceSeries(new Set([assetId])));
-    }
-
-    function translateCalendarProblem(key: string, values?: Record<string, string | number>): string {
-        return values ? $t(key, {values}) : $t(key);
-    }
-
-    /** A card's rolling return, with the detail's message when the backend has none (V-7 a). */
-    function cardCalendarReturn(assetId: number) {
-        const view = calendarByCard.get(assetId)?.own ?? emptyCalendarReturnView('loading');
-        const problemMessage = view.problem ? formatSignalProblem(view.problem, translateCalendarProblem, (field) => $t(`signals.dataFields.${field}`)) : view.state === 'error' ? $t('chartSettings.signalResultsUnavailable') : null;
-        return {state: view.state, points: view.points, problemCode: view.problem?.code ?? null, problemMessage};
-    }
-
-    /** A card's comparisons in the rolling-return view: their targets' returns (V-5 a), drawn as the detail draws them, the compared FX pairs' too (FB-11). */
-    function cardCalendarOverlays(assetId: number): RenderedSignal[] {
-        const settings = getSettingsForPair(`asset-${assetId}`, 'assets');
-        const views = calendarByCard.get(assetId)?.targets;
-        const target = (id: number) => {
-            const asset = assets.find((item) => item.id === id);
-            return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url, assetType: asset.asset_type} : null;
-        };
-        const assetLines = views ? renderCalendarComparisons(settings.signals, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), assetId) : [];
-        const pairViews = calendarPairsByCard.get(assetId);
-        return pairViews ? [...assetLines, ...renderCalendarPairComparisons(settings.signals, pairViews)] : assetLines;
-    }
-
-    /**
-     * FB-11 follow-up: the rolling return of the FX pairs the cards in that view compare, asked of `POST /fx/currencies/convert` in one
-     * request for the whole list (the batches the caps need), apart from the cards' own request. Never throws: a failure marks each
-     * compared pair of the cards `error`; an answer the page has moved past, or a session that ended, is dropped.
-     */
-    async function fetchCalendarPairs(only?: ReadonlySet<number>) {
-        void getSettingsVersion();
-        const sessionGeneration = getClientSessionGeneration();
-        const requestId = ++calendarPairSeq;
-        const rangeStart = isMaxPending ? MIN_START : dateStart;
-        const cards: Array<{cardKey: string; start: string; end: string; windowDays: number; pairTargets: ReturnType<typeof fxPairTargetsOf>}> = [];
-        const next = new Map(calendarPairsByCard);
-        for (const asset of assets) {
-            if (only && !only.has(asset.id)) continue;
-            const settings = getSettingsForPair(`asset-${asset.id}`, 'assets');
-            if (settings.primaryView !== 'calendar-return') {
-                next.delete(asset.id);
-                continue;
-            }
-            const pairTargets = fxPairTargetsOf(settings.signals);
-            if (pairTargets.length === 0) {
-                next.delete(asset.id);
-                continue;
-            }
-            calendarPairRequestOfCard.set(asset.id, requestId);
-            cards.push({cardKey: String(asset.id), start: rangeStart, end: dateEnd, windowDays: calendarReturnRequest(settings, dateStart, dateEnd).params.window_days, pairTargets});
-        }
-        calendarPairsByCard = next;
-        if (cards.length === 0) return;
-
-        // What the session already holds is drawn at once; only the rest is asked.
-        const split = splitHeldComparedPairs(buildListFxPairComparisonQuery(cards), (entry) => entry.request);
-        const settle = (byCard: Map<string, Map<string, CalendarReturnView>>) => {
-            if (sessionGeneration !== getClientSessionGeneration() || !isClientSessionCurrent(sessionGeneration)) return;
-            const settled = new Map(calendarPairsByCard);
-            for (const card of cards) {
-                const id = Number(card.cardKey);
-                if (calendarPairRequestOfCard.get(id) !== requestId) continue;
-                settled.set(id, byCard.get(card.cardKey) ?? new Map());
-            }
-            calendarPairsByCard = settled;
-        };
-        if (split.missing.length === 0) {
-            settle(listFxPairComparisonViews(split.held));
-            return;
-        }
-        try {
-            const outcome = await sendBulkBatches(
-                split.missing,
-                (entry) => estimateListFxPairDays(entry, todayIso()),
-                (batch) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(batch.map((entry) => entry.request)),
-            );
-            if (outcome.failed) console.error('Failed to fetch the compared FX pairs of the cards:', outcome.error);
-            const answers = outcome.answers.map(({batch, answer}) => ({entries: batch.items, answer}));
-            if (isClientSessionCurrent(sessionGeneration)) split.keep(answers);
-            settle(listFxPairComparisonViews([...split.held, ...answers]));
-        } catch (requestError) {
-            console.error('Failed to fetch the compared FX pairs of the cards:', requestError);
-            const byCard = listFxPairComparisonViews(split.held);
-            for (const {cardKey, configId} of split.missing.flatMap((entry) => entry.owners)) byCard.set(cardKey, (byCard.get(cardKey) ?? new Map()).set(configId, emptyCalendarReturnView('error')));
-            settle(byCard);
-        }
-    }
-
-    /**
-     * The prices and backend signals of the cards (Z-29b). Each card asks for the series its plot takes, one point a day, a
-     * week or a month (`max_points` from its measured width; `utils/reducedPriceQuery.ts`), and each comparison target for
-     * the same buckets (`sample_like`). Only what the reduced cache (`features/assets/reducedPriceCache.ts`) does not hold, or holds
-     * for another step or stale, is asked; the answers go to the cache and the cards draw them as they are. `only` limits it
-     * to some cards: a settings change reloads its own card, a width that changes the step its own.
-     */
-    async function fetchPriceSeries(only?: ReadonlySet<number>, silent = false) {
-        await Promise.all([fetchOwnPriceSeries(only, silent), fetchCalendarPairs(only)]);
-    }
-
-    async function fetchOwnPriceSeries(only?: ReadonlySet<number>, silent = false) {
-        if (assets.length === 0) return;
-        void getSettingsVersion();
-
-        adoptKnownFirstDays();
-        const wanted = only ? assets.filter((asset) => only.has(asset.id)) : assets;
-        if (wanted.length === 0) return;
-        const wantedIds = new Set(wanted.map((asset) => asset.id));
-        const listedIds = new Set(assets.map((asset) => asset.id));
-        // The range the answers belong to: the page may move on while the request is in flight.
-        const rangeStart = dateStart;
-        const rangeEnd = dateEnd;
-        // FB-7b: «All» pending, the first days unknown: each card is asked from the sentinel `min` (the server answers each asset's
-        // first stored day, whatever its year), never from a made-up start; the answers are filed under the range «All» settles on
-        const askedFromMin = isMaxPending;
-
-        const cards: CardQueryInput[] = [];
-        const cached = new Map<number, ReducedEntry>();
-        const needFetchIds = new Set<number>();
-        const requestContexts = new Map<
-            number,
-            {
-                configs: SignalConfig[];
-                plan: ReturnType<typeof buildBackendSignalRequestPlan>;
-                requestVersion: number;
-            }
-        >();
-        const nextSignalResults = new Map(signalResultsByAsset);
-        const nextTargetSamples = new Map(targetSamples);
-        /** The cards in the rolling-return view (Y-40): each asks its return, and its comparisons' on its buckets. */
-        const calendarCards = new Set<number>();
-
-        for (const asset of wanted) {
-            const settings = getSettingsForPair(`asset-${asset.id}`, 'assets');
-            const calendarRequest = settings.primaryView === 'calendar-return' ? calendarReturnRequest(settings, rangeStart, rangeEnd) : null;
-            if (calendarRequest) calendarCards.add(asset.id);
-            // V-5 a: in the rolling-return view the comparisons are the only signals; the others stay saved and are not asked.
-            const configs = calendarRequest ? [] : settings.signals;
-            const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-            const state = resultStateForAsset(asset.id);
-            const requestVersion = state.beginRequest();
-            requestContexts.set(asset.id, {configs, plan, requestVersion});
-
-            const plotWidthPx = plotWidths.get(asset.id) ?? DEFAULT_COMPACT_PLOT_WIDTH_PX;
-            const own = reducedPrices.getCard(asset.id, rangeStart, rangeEnd, compactMaxPoints(plotWidthPx));
-            const needsPrice = own === null || own.stale;
-            if (own) cached.set(asset.id, own);
-            if (needsPrice) needFetchIds.add(asset.id);
-
-            const targetIds = comparisonTargetIds(settings.signals, asset.id).filter((id) => listedIds.has(id));
-            const prefix = `${asset.id}|`;
-            for (const key of [...nextTargetSamples.keys()]) {
-                if (key.startsWith(prefix) && !targetIds.includes(Number(key.slice(prefix.length)))) nextTargetSamples.delete(key);
-            }
-            const targets = targetIds.map((assetId) => {
-                const sample = own ? reducedPrices.getTarget(assetId, asset.id, rangeStart, rangeEnd, own.resolution) : null;
-                if (sample) nextTargetSamples.set(`${asset.id}|${assetId}`, sample);
-                return {assetId, needsRead: needsPrice || sample === null || sample.stale};
-            });
-            cards.push({
-                assetId: asset.id,
-                plotWidthPx,
-                start: askedFromMin ? MIN_START : rangeStart,
-                end: rangeEnd,
-                needsPrice,
-                signals: calendarRequest ? [calendarRequest] : plan.requests,
-                targets,
-                // The comparisons' returns in the card's currency, as the detail page asks them.
-                ...(calendarRequest ? {calendar: {signals: [calendarRequest], targetCurrency: asset.currency}} : {}),
-            });
-        }
-
-        // The cards leaving the rolling-return view drop their returns; those in it keep theirs on screen while the new ones load.
-        const nextCalendar = new Map(calendarByCard);
-        for (const asset of wanted) {
-            const previous = nextCalendar.get(asset.id);
-            if (!calendarCards.has(asset.id)) nextCalendar.delete(asset.id);
-            else nextCalendar.set(asset.id, {own: {...(previous?.own ?? emptyCalendarReturnView()), state: silent && previous ? previous.own.state : 'loading'}, targets: previous?.targets ?? new Map()});
-        }
-        calendarByCard = nextCalendar;
-
-        const entries = buildReducedQuery(cards);
-        const sentCardIds = new Set(entries.map((entry) => entry.cardId));
-        // A card with nothing to ask has no backend signals either: its signal results are emptied, as for a card without any.
-        for (const [assetId, context] of requestContexts) {
-            if (sentCardIds.has(assetId)) continue;
-            const state = resultStateForAsset(assetId);
-            const mapped = mapSignalInstanceResults(context.configs, context.plan, []);
-            if (state.apply(context.requestVersion, mapped)) {
-                nextSignalResults.set(assetId, [...state.values()]);
-            }
-        }
-
-        // If everything is cached and no backend signals are selected, update instantly.
-        if (entries.length === 0) {
-            assets = assets.map((asset) => (wantedIds.has(asset.id) ? assetWithEntry(asset, cached.get(asset.id) ?? null) : asset));
-            signalResultsByAsset = nextSignalResults;
-            targetSamples = nextTargetSamples;
-            signalRequestFailed = false;
-            resolveMaxStartFromAssets();
-            return;
-        }
-
-        refreshing = true;
-        signalRequestFailed = false;
-        // A silent reload (a catch-up) leaves the cards as they are: the page does not say it is busy. Otherwise a card whose cached series a
-        // catch-up marked stale shows it at once, and the read goes on in background with no skeleton (Y5-1, D3); the others load as before.
-        if (!silent) assets = assets.map((a) => (wantedIds.has(a.id) ? (needFetchIds.has(a.id) && (cached.get(a.id)?.derived.chartData.length ?? 0) > 0 ? assetWithEntry(a, cached.get(a.id)!) : {...a, loadingPrices: needFetchIds.has(a.id)}) : a));
-
-        try {
-            // One request for the cards with something to ask while it stays under the backend's caps: the backend then runs
-            // one SQL query for all of them. A larger list is split into batches (lot Z-27, `lib/api/bulkBatches.ts`) cut
-            // between cards, never between a card and its targets (they name its `key`), sent one after the other and applied
-            // together at the end. Each batch uses axiosInstance directly (bypassing Zodios' automatic response validation)
-            // so its raw, not-yet-validated body can be handed to the shared worker pool: validating + computing derived
-            // state for every asset in one synchronous main-thread block was what monopolized the thread long enough to
-            // delay click/navigation handling on large "ALL date range" loads.
-            const today = todayIso();
-            const outcome = await sendBulkBatches(
-                entries,
-                (entry) => estimateEntryDays(entry, today),
-                async (batch) => {
-                    const rawResponse = await axiosInstance.post(
-                        '/api/v1/assets/prices/query',
-                        batch.map((entry) => entry.item),
-                    );
-                    const rawItems: unknown[] = rawResponse.data?.items ?? [];
-                    return processPriceItemsInParallel(rawItems);
-                },
-                {groupOf: (entry) => entry.group},
-            );
-            const invalidItemErrors = outcome.answers.flatMap(({answer}) => answer.invalidItemErrors);
-            if (invalidItemErrors.length > 0) {
-                console.error('Some price-query items failed validation:', invalidItemErrors);
-            }
-            // The cards of a batch that got no answer are left as the catch below leaves them:
-            // their cache kept, their signals untouched and reported as failed.
-            const answeredCardIds = new Set(outcome.answers.flatMap(({batch}) => batch.items.map((entry) => entry.cardId)));
-            const unansweredCardIds = new Set([...sentCardIds].filter((assetId) => !answeredCardIds.has(assetId)));
-            if (outcome.failed) {
-                console.error('Failed to fetch prices bulk:', outcome.error);
-                // X-R58: a request the backend refused as too large is said, not left as cards without prices.
-                const refusal = bulkRefusalMessage(outcome.error, $t);
-                if (refusal !== null) toasts.error(refusal);
-            }
-            const sentContexts = [...requestContexts].filter(([assetId]) => sentCardIds.has(assetId));
-            const anySignals = sentContexts.some(([, context]) => context.plan.requests.length > 0);
-            const unansweredSignals = sentContexts.some(([assetId, context]) => unansweredCardIds.has(assetId) && context.plan.requests.length > 0);
-            signalRequestFailed = (invalidItemErrors.length > 0 && anySignals) || unansweredSignals;
-
-            // Put what was read into the cache (cheap: Map.set calls); a result is tied to its entry by its position in the batch.
-            // Asked from `min`, the answers belong to the range «All» is about to settle on: the oldest first day of the listed assets.
-            let filedStart = rangeStart;
-            if (askedFromMin) {
-                const readFirstDays = new Map<number, string>();
-                for (const {batch, answer} of outcome.answers) {
-                    for (const result of answer.results) {
-                        const entry = batch.items[result.requestIndex];
-                        if (entry?.role !== 'card' || !entry.item.include_price) continue;
-                        const first = result.derived.base?.date ?? result.derived.chartData[0]?.date;
-                        if (first) readFirstDays.set(entry.cardId, first);
-                    }
-                }
-                const firstDays = assets.map((asset) => readFirstDays.get(asset.id) ?? firstDayOf(asset)).filter((day): day is string => !!day);
-                if (firstDays.length > 0) filedStart = firstDays.reduce((min, day) => (day < min ? day : min));
-            }
-            const read = new Map<number, ReducedEntry>();
-            const signalsByCard = new Map<number, ProcessedAssetResult['signals']>();
-            const calendarTargets = new Map<number, Map<number, CalendarReturnView>>();
-            for (const {batch, answer} of outcome.answers) {
-                for (const result of answer.results) {
-                    const entry = batch.items[result.requestIndex];
-                    if (!entry) continue;
-                    if (entry.role === 'target' && calendarCards.has(entry.cardId)) {
-                        // A comparison's return, asked without prices: its sample in the cache is not touched.
-                        if (!calendarTargets.has(entry.cardId)) calendarTargets.set(entry.cardId, new Map());
-                        calendarTargets.get(entry.cardId)!.set(entry.targetId!, extractCalendarReturnView(result.signals, CALENDAR_RETURN_INSTANCE_ID));
-                        continue;
-                    }
-                    if (entry.role === 'target') {
-                        nextTargetSamples.set(`${entry.cardId}|${entry.targetId}`, reducedPrices.putTarget(entry.targetId!, entry.cardId, filedStart, rangeEnd, {resolution: result.resolution, derived: result.derived}));
-                        continue;
-                    }
-                    signalsByCard.set(entry.cardId, result.signals);
-                    // An item without prices (its signals only, or a step for its targets) has no series to keep.
-                    if (entry.item.include_price) read.set(entry.cardId, reducedPrices.putCard(entry.cardId, filedStart, rangeEnd, {resolution: result.resolution, derived: result.derived}));
-                }
-            }
-
-            for (const [assetId, context] of sentContexts) {
-                if (unansweredCardIds.has(assetId)) continue;
-                const state = resultStateForAsset(assetId);
-                const mapped = mapSignalInstanceResults(context.configs, context.plan, signalsByCard.get(assetId) ?? []);
-                if (state.apply(context.requestVersion, mapped)) {
-                    nextSignalResults.set(assetId, [...state.values()]);
-                }
-            }
-            signalResultsByAsset = nextSignalResults;
-            targetSamples = nextTargetSamples;
-            const answeredCalendar = new Map(calendarByCard);
-            for (const assetId of calendarCards) {
-                const previous = answeredCalendar.get(assetId);
-                if (!previous) continue;
-                answeredCalendar.set(assetId, unansweredCardIds.has(assetId) ? {own: {...previous.own, state: 'error'}, targets: previous.targets} : {own: extractCalendarReturnView(signalsByCard.get(assetId) ?? [], CALENDAR_RETURN_INSTANCE_ID), targets: calendarTargets.get(assetId) ?? new Map()});
-            }
-            calendarByCard = answeredCalendar;
-
-            // The series read now, else the cached one (a card that asked only for its targets or signals).
-            assets = assets.map((asset) => (wantedIds.has(asset.id) ? assetWithEntry(asset, read.get(asset.id) ?? cached.get(asset.id) ?? null) : asset));
-            // As before a failure: «All» resolves only from a complete load, never from part of it.
-            if (!outcome.failed) resolveMaxStartFromAssets();
-        } catch (e: any) {
-            console.error('Failed to fetch prices bulk:', e);
-            signalRequestFailed = [...requestContexts.values()].some((context) => context.plan.requests.length > 0);
-            const failedCalendar = new Map(calendarByCard);
-            for (const assetId of calendarCards) {
-                const previous = failedCalendar.get(assetId);
-                if (previous) failedCalendar.set(assetId, {own: {...previous.own, state: 'error'}, targets: previous.targets});
-            }
-            calendarByCard = failedCalendar;
-            // For cached assets, still use cached data; for others, clear loading
-            assets = assets.map((a) => (wantedIds.has(a.id) ? assetWithEntry(a, cached.get(a.id) ?? null) : a));
-        } finally {
-            refreshing = false;
-            // A card measured while this was in flight asked for its width then: look again.
-            scheduleWidthReload([...plotWidths.keys()]);
-        }
-    }
+    const {cardPrimaryView, handleListPrimaryView, handleCardPrimaryView} = createCardViews<number>({
+        scope: 'assets',
+        settingsKey: (assetId) => `asset-${assetId}`,
+        ids: () => assets.map((asset) => asset.id),
+        reload: (assetIds) => void pageBusy.track('assets-view', () => fetchPriceSeries(assetIds)),
+    });
 
     // =========================================================================
     // The cards' widths (Z-29b)
@@ -1390,436 +747,31 @@
         if (changed.length > 0) void fetchPriceSeries(new Set(changed));
     }
 
-    function handleDateRangeChange(newStart: string, newEnd: string) {
-        isMaxPending = isMaxSentinel(newStart);
-        dateStart = resolveDateSentinel(newStart);
-        dateEnd = resolveDateSentinel(newEnd);
-        displayDateStart = isMaxPending ? 'min' : dateStart;
-        setDateRange(newStart, newEnd);
-        // Sync URL for shareability + navigationStore tracking. Keep the generic
-        // "min"/"max" sentinel when "All" is selected (instead of a concrete
-        // resolved date) so the URL stays meaningful across reloads/shares and
-        // the "All" badge doesn't look stuck on a specific historical date.
-        gotoDateRange(newStart, newEnd);
-        void pageBusy.track('assets-period', () => fetchAllPriceData());
-        // The compared pairs' rates over the new period (the stores gap-detect: a period already seen asks nothing).
-        if (fxPairSlugs.length > 0) void loadFxRateData();
-    }
-
-    /**
-     * The live quotes bring the head of the cards up to date, on the spot (Y6-1): the last point of each series, in the reduced cache and
-     * on the card, takes the quote's price at the quote's day, with no cache dropped and nothing asked again.
-     */
-    function applyLiveHeads(results: LivePriceResult[]) {
-        const touched = new Set<number>();
-        for (const result of results) {
-            if (result.value == null || result.asOfDate == null || result.error) continue;
-            if (reducedPrices.applyLiveHead(result.assetId, result.asOfDate, result.value) > 0) touched.add(result.assetId);
-        }
-        if (touched.size === 0) return;
-        assets = assets.map((asset) => {
-            if (!touched.has(asset.id)) return asset;
-            const entry = reducedPrices.getCard(asset.id, dateStart, dateEnd, compactMaxPoints(plotWidths.get(asset.id) ?? DEFAULT_COMPACT_PLOT_WIDTH_PX));
-            return entry ? assetWithEntry(asset, entry) : asset;
-        });
-    }
-
-    /**
-     * Each card's Δ over the range comes with its quote (`range_start`), so price, chart and Δ agree on the latest information.
-     * The quote's Δ is a one-key answer of the range ledger, begun when it is applied: a full answer asked before it and
-     * landing later keeps it, a full request asked after it replaces it (T8-FIX).
-     */
-    function applyLiveRangeDeltas(results: LivePriceResult[], rangeStart: string, rangeEnd: string) {
-        const answer = new Map<number, RangeDelta>();
-        for (const result of results) {
-            if (result.rangeChange == null) continue;
-            const delta = assetRangeDelta(result.rangeChange);
-            if (delta.abs === null && delta.pct === null) continue;
-            answer.set(result.assetId, delta);
-        }
-        if (answer.size === 0) return;
-        const ticket = rangeDeltaLedger.begin(rangeKey(rangeStart, rangeEnd), false);
-        try {
-            const next = rangeDeltaLedger.settle(ticket, rangeDeltas, answer);
-            if (next !== null) rangeDeltas = next;
-        } finally {
-            rangeDeltaLedger.end(ticket);
-        }
-    }
-
-    /** Fetch live current prices for all assets (fire-and-forget, non-blocking); the outcome spaces the next poll (Z7). */
-    async function fetchLivePrices() {
-        if (assets.length === 0) return;
-        try {
-            const ids = assets.map((a) => a.id);
-            // The Δ over the range comes with the quote while the range has a real first day (not while «All» is still to resolve).
-            const askedStart = dateStart;
-            const askedEnd = dateEnd;
-            const rangeStart = isMaxPending ? null : rangeStartFor(askedStart, todayIso());
-            const results = await fetchCurrentPrices(ids, {rangeStart});
-            const newMap = new Map<number, {value: number; direction: LivePriceDirection}>();
-            for (const r of results) {
-                if (r.value != null) {
-                    const prev = livePriceMap.get(r.assetId)?.value ?? null;
-                    newMap.set(r.assetId, {
-                        value: r.value,
-                        direction: computeDirection(r.value, prev),
-                    });
-                }
-            }
-            livePriceMap = newMap;
-            // An answer for another range (the user moved while it was in flight) is not applied to this one.
-            if (askedStart === dateStart && askedEnd === dateEnd) {
-                applyLiveHeads(results);
-                if (rangeStart !== null) applyLiveRangeDeltas(results, askedStart, askedEnd);
-            }
-            return livePollOutcome(results);
-        } catch (e: any) {
-            console.warn('[Assets] fetchLivePrices error (non-critical):', e?.message);
-            return livePollFailure(e);
-        }
-    }
-
     // =========================================================================
     // Actions
     // =========================================================================
 
-    function openAssetCreate() {
-        assetEditRequest += 1;
-        assetEditLoading = false;
-        assetModalEditMode = false;
-        assetModalEditData = null;
-        assetModalOpen = true;
-    }
-
-    function handleAddAsset() {
-        if (onboardingGuide.active?.flow === 'asset_page_guide') {
-            onboardingGuide.dismissHost();
-        }
-        assetTourPreview = false;
-        openAssetCreate();
-        onboardingGuide.maybeStartContextual('asset_guide');
-    }
-
-    async function handleEditAsset(asset: {id: number}) {
-        const request = ++assetEditRequest;
-        const session = getClientSessionGeneration();
-        assetEditLoading = true;
-        try {
-            const data = await loadAssetEditData(asset.id);
-            if (request !== assetEditRequest || !isClientSessionCurrent(session)) return;
-            assetModalEditMode = true;
-            assetModalEditData = data;
-            assetModalOpen = true;
-        } catch (error: unknown) {
-            if (request === assetEditRequest && isClientSessionCurrent(session)) toasts.error(extractErrorMessage(error, $t('common.errorOccurred')));
-        } finally {
-            if (request === assetEditRequest) assetEditLoading = false;
-        }
-    }
-
-    /** The toast of one asset's sync: the points fetched and changed, or the failure with its first error. */
-    function reportSyncResult(asset: any, r: AssetCreateSyncResult | null | undefined, linkCreatedAsset = false) {
-        if (r && (!r.errors || r.errors.length === 0)) {
-            const fetched = r.points_fetched ?? 0;
-            const changed = (r.inserted_count ?? 0) + (r.updated_count ?? 0);
-            const note = historyStartsNote(r, $t);
-            toasts.success(
-                $t('assets.sync.toastOk', {
-                    values: {name: linkCreatedAsset ? entityDetailLinkHtml({kind: 'asset', id: asset.id}, asset.display_name) : escapeHtml(asset.display_name), fetched, changed},
-                }) + (note ? `\n${note}` : ''),
-            );
-        } else {
-            const note = historyStartsNote(r, $t);
-            toasts.error(
-                $t('assets.sync.toastFailed', {
-                    values: {name: asset.display_name},
-                }) +
-                    (r?.errors?.[0] ? ': ' + r.errors[0] : '') +
-                    (note ? `\n${note}` : ''),
-            );
-        }
-    }
-
-    /** A new asset is listed at once; with a provider, its card shows the one sync AssetModal runs for it (O-20). */
-    async function handleAssetCreated(assetId: number, detail?: {syncing: boolean; enrichersSaved: boolean}) {
-        if (detail?.syncing) syncingAssetIds = new Set([...syncingAssetIds, assetId]);
-        realignAfterSave(assetId, detail?.enrichersSaved);
-        // A reload after the user's own write: it holds the page's Refresh button (Y11). The sync that follows has
-        // the card's indicator, and the reload after it (`handleCreatedAssetSynced`) does not hold the button (P3).
-        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
-    }
-
-    /**
-     * A save of the asset window that wrote enrichers (creation or edit) starts their read on the server: «Riallinea»
-     * runs now, as on the asset page (87 B5, B7), with its notice; it joins that read, and the asset page hears its end.
-     */
-    function realignAfterSave(assetId: number, enrichersSaved: boolean | undefined) {
-        if (enrichersSaved) void profileRealign.run(assetId, (key, values) => $t(key, {values}), {afterSave: true});
-    }
-
-    /** The one sync of a new asset ended (AssetModal, O-20): its toast, then the price data again. */
-    async function handleCreatedAssetSynced(assetId: number, result: AssetCreateSyncResult | null) {
-        try {
-            if (!assets.some((a) => a.id === assetId)) await loadAssets();
-            const created = assets.find((a) => a.id === assetId);
-            if (created) reportSyncResult(created, result, true);
-            invalidateAssetPrices(assetId);
-            rearmMaxPendingBeforeReload();
-            await fetchAllPriceData();
-        } finally {
-            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== assetId));
-        }
-    }
-
-    /**
-     * The card's or row's Sync (X-R61): it asks first when the range already holds stored prices, which the sync
-     * replaces; the count comes from the backend (X-R29), manual ones apart. A count that cannot be read does not
-     * stop the sync.
-     */
-    async function handleSyncAsset(asset: any) {
-        let counted: {stored_count?: number; manual_count?: number} | undefined;
-        try {
-            const response = await zodiosApi.count_stored_prices_api_v1_assets_prices_stored_count_post([{asset_id: asset.id, date_range: {start: syncDateStart, end: dateEnd}}]);
-            counted = (response as any)?.items?.[0];
-        } catch (e) {
-            console.warn('Stored prices not counted before the sync', {assetId: asset.id}, e);
-        }
-        if ((counted?.stored_count ?? 0) > 0) {
-            syncConfirm = {asset, stored: counted!.stored_count!, manual: counted!.manual_count ?? 0};
-            return;
-        }
-        await runSyncAsset(asset);
-    }
-
-    async function confirmSyncAsset() {
-        const pending = syncConfirm;
-        syncConfirm = null;
-        if (pending) await runSyncAsset(pending.asset);
-    }
-
-    /** The card's or row's Sync: the prices and, when the asset has some, its enrichers, together (87 B7); the card
-     * spins until both have ended, and each tells how it went with its own notice. */
-    async function runSyncAsset(asset: any) {
-        syncingAssetIds = new Set([...syncingAssetIds, asset.id]);
-        try {
-            await Promise.all([runSyncAssetPrices(asset), refreshIfEnriched(asset.id, (key, values) => $t(key, {values}))]);
-        } finally {
-            syncingAssetIds = new Set([...syncingAssetIds].filter((id) => id !== asset.id));
-        }
-    }
-
-    async function runSyncAssetPrices(asset: any) {
-        try {
-            const response = await zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post([
-                {
-                    asset_id: asset.id,
-                    date_range: {start: syncDateStart, end: dateEnd},
-                },
-            ]);
-            reportSyncResult(asset, (response as any)?.results?.[0]);
-            invalidateAssetPrices(asset.id);
-            rearmMaxPendingBeforeReload();
-            await fetchAllPriceData();
-        } catch (e: any) {
-            toasts.error(
-                $t('assets.sync.toastFailed', {
-                    values: {name: asset.display_name},
-                }) +
-                    ': ' +
-                    (e?.message || 'unknown'),
-            );
-        }
-    }
-
-    /** Open sync modal for all assets that have a provider */
-    function handleSyncAllAssets() {
-        syncModalAssets = assets.filter((a) => !!a.provider_code);
-        syncModalProfileAssets = assets;
-        syncModalOpen = true;
-    }
-
-    async function handleRefreshAsset(asset: any) {
-        invalidateAssetPrices(asset.id);
-        rearmMaxPendingBeforeReload();
-        await fetchAllPriceData();
-    }
-
-    /** The confirmation's row for an asset its transactions keep, with the link to them (X-R18). */
-    function blockedDeleteResult(asset: {id: number; display_name: string}, count: number, label?: string) {
-        return {
-            label: label || asset.display_name,
-            success: false,
-            detail: `${$t('assets.delete.resultHasTransactions')} (${count})`,
-            action: {
-                href: buildTransactionsFiltersUrl({asset_id: asset.id}),
-                label: $t('transactions.title'),
-                testId: 'asset-delete-transactions-link',
-            },
-        };
-    }
-
-    function handleDeleteAsset(asset: any) {
-        deletingAsset = asset;
-        // X-R18: the list row already counts the asset's transactions (every broker), and any refuses the delete:
-        // the confirmation opens already blocked, with the link, instead of asking for what cannot happen. A card
-        // hands over a slimmer object, so the row is found by id. At 0 it asks, and the backend still decides.
-        const txCount = assets.find((row) => row.id === asset.id)?.tx_count ?? 0;
-        singleDeleteResults = txCount > 0 ? [blockedDeleteResult(asset, txCount)] : [];
-        deleteDialogOpen = true;
-    }
-
-    function handleMergeAsset(asset: any) {
-        mergingAsset = asset;
-        mergeModalOpen = true;
-    }
-
-    async function confirmDeleteAsset() {
-        if (!deletingAsset) return;
-        deleteLoading = true;
-        try {
-            const response = await zodiosApi.delete_assets_bulk_api_v1_assets_delete(undefined, {
-                queries: {asset_ids: [deletingAsset.id]},
-            });
-            const r = (response as any)?.results?.[0];
-            if (r?.success) {
-                // Evict from the shared cache so other pages (transactions
-                // cell, dashboard) drop the deleted asset without a reload.
-                invalidateAfterMutation(deletingAsset.id);
-                assets = assets.filter((a) => a.id !== deletingAsset!.id);
-                toasts.success($t('assets.delete.toastOk', {values: {name: deletingAsset!.display_name}}));
-                deleteDialogOpen = false;
-                deletingAsset = null;
-            } else if (r?.error_code === 'HAS_TRANSACTIONS') {
-                singleDeleteResults = [blockedDeleteResult(deletingAsset, Number(r.transaction_count ?? 0), r.display_name)];
-                toasts.error($t('assets.delete.hasTransactions', {values: {name: deletingAsset!.display_name}}));
-            } else {
-                toasts.error(r?.message || $t('assets.delete.toastFailed', {values: {name: deletingAsset!.display_name}}));
-                deleteDialogOpen = false;
-                deletingAsset = null;
-            }
-        } catch (e: any) {
-            toasts.error($t('assets.delete.toastFailed', {values: {name: deletingAsset!.display_name}}));
-            deleteDialogOpen = false;
-            deletingAsset = null;
-        } finally {
-            deleteLoading = false;
-        }
-    }
-
-    // =========================================================================
-    // Bulk Actions (table selection)
-    // =========================================================================
-
-    function handleBulkSyncAssets(rows: AssetRow[] = selectedAssetRows) {
-        syncModalAssets = rows.filter((r) => !!r.provider_code);
-        syncModalProfileAssets = rows;
-        syncModalOpen = true;
-    }
-
-    /** «Reload» on the selected assets only (Q-SEL-10): their cached prices go, the others are kept, as a row's own Reload does. */
-    async function handleBulkRefreshAssets(rows: AssetRow[] = selectedAssetRows) {
-        for (const row of rows) invalidateAssetPrices(row.id);
-        rearmMaxPendingBeforeReload();
-        await pageBusy.track('assets-bulk-refresh', () => fetchAllPriceData());
-        clearAllTableSelections();
-    }
-
-    /**
-     * 77 SEL-B: the page's fixed panel (Q-SEL-7: the selection spans the three tables, so it stays a page panel, with no
-     * bar at their top), through the rule of every table: each action with the number of assets it acts on. «Sync» takes
-     * the assets with a provider only, and is not there when none has one (Q-SEL-17).
-     */
-    let assetSelectionActions = $derived<BulkAction<AssetRow>[]>([
-        {id: 'edit', icon: Pencil, label: () => $t('assets.bulkEdit.action', {values: {count: selectedAssetRows.length}}), shortLabel: () => $t('common.edit'), primary: true, onClick: () => handleBulkEditAssets()},
-        {id: 'sync', icon: RotateCw, label: () => $t('common.sync'), appliesTo: (row) => !!row.provider_code, onClick: (rows) => handleBulkSyncAssets(rows)},
-        {id: 'refresh', icon: RefreshCw, label: () => $t('common.refresh'), onClick: (rows) => handleBulkRefreshAssets(rows)},
-        {id: 'delete', icon: Trash2, label: () => $t('common.delete'), variant: 'danger', onClick: () => handleBulkDeleteAssets()},
-    ]);
-    let assetToolbarActions = $derived(selectionToolbarActions(assetSelectionActions, selectedAssetRows));
-
-    /** The selected assets, in the order of the selection, as the list holds them now. */
-    function selectedBulkAssets() {
-        const byId = new Map(assets.map((a) => [a.id, a]));
-        return selectedAssetRows
-            .map((row) => byId.get(row.id))
-            .filter((a): a is AssetState => a !== undefined)
-            .map((a) => ({id: a.id, display_name: a.display_name, asset_type: a.asset_type, active: a.active, is_benchmark: a.is_benchmark, quote_base_quantity: a.quote_base_quantity, icon_url: a.icon_url, user_url: a.user_url}));
-    }
-
-    /** The pencil: the selected assets, in the order of the selection, as the list holds them now. */
-    function handleBulkEditAssets() {
-        bulkEditAssets = selectedBulkAssets();
-        bulkEditOpen = true;
-    }
-
-    /**
-     * The bulk edit saved (all or nothing): drop the cached rows and reload the list. The modal stays open on its summary
-     * and the rows stay selected, so the same assets can be edited again: the modal gets the reloaded values.
-     */
-    async function handleBulkEditSaved(saved: {ids: number[]}) {
-        invalidateAfterMutation(saved.ids);
-        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
-        if (bulkEditOpen) bulkEditAssets = selectedBulkAssets();
-    }
-
-    function handleBulkDeleteAssets() {
-        deletingAssets = [...selectedAssetRows];
-        bulkDeleteDialogOpen = true;
-    }
-
-    async function confirmBulkDeleteAssets() {
-        const ids = deletingAssets.map((r) => r.id);
-        if (ids.length === 0) return;
-        try {
-            const response = await zodiosApi.delete_assets_bulk_api_v1_assets_delete(undefined, {
-                queries: {asset_ids: ids},
-            });
-            const res = response as any;
-            const succeeded = res.results?.filter((r: any) => r.success).map((r: any) => r.asset_id) ?? [];
-            // Evict each successfully-deleted asset from the shared cache.
-            if (succeeded.length > 0) invalidateAfterMutation(succeeded);
-            assets = assets.filter((a) => !succeeded.includes(a.id));
-
-            // Populate results for the ConfirmModal
-            bulkDeleteResults = (res.results ?? []).map((r: any) => {
-                const blocked = r.error_code === 'HAS_TRANSACTIONS';
-                return {
-                    label: r.display_name || `Asset #${r.asset_id}`,
-                    success: r.success,
-                    detail: r.success ? $t('assets.delete.resultDeleted') : blocked ? `${$t('assets.delete.resultHasTransactions')} (${Number(r.transaction_count ?? 0)})` : r.message || 'Error',
-                    action: blocked
-                        ? {
-                              href: buildTransactionsFiltersUrl({asset_id: r.asset_id}),
-                              label: $t('transactions.title'),
-                              testId: `asset-bulk-delete-transactions-${r.asset_id}`,
-                          }
-                        : undefined,
-                };
-            });
-        } catch (e: any) {
-            toasts.error($t('assets.delete.bulkFailed', {values: {error: e?.message || $t('common.unknownError')}}));
-            bulkDeleteDialogOpen = false;
-            deletingAssets = [];
-            clearAllTableSelections();
-        }
-    }
-
-    function closeBulkDeleteDialog() {
-        // Show summary toast on close
-        const successes = bulkDeleteResults.filter((r) => r.success).length;
-        const failures = bulkDeleteResults.filter((r) => !r.success).length;
-        if (successes > 0) {
-            toasts.success($t('assets.delete.bulkOk', {values: {n: successes}}));
-        }
-        if (failures > 0) {
-            toasts.warning($t('assets.delete.bulkPartial', {values: {failed: failures}}));
-        }
-        bulkDeleteDialogOpen = false;
-        bulkDeleteResults = [];
-        deletingAssets = [];
-        clearAllTableSelections();
-    }
+    // What the page does to its assets (add, edit, sync, reload, merge, delete, bulk edit), and the windows these open.
+    // Not `actions`: inside the toolbar's `{#snippet actions}` that name is the snippet itself.
+    const listActions = createAssetListActions({
+        assets: () => assets,
+        removeAssets: (ids) => {
+            assets = assets.filter((a) => !ids.includes(a.id));
+        },
+        selectedRows: () => selectedAssetRows,
+        clearSelection: clearAllTableSelections,
+        syncRange: () => ({start: syncDateStart, end: dateEnd}),
+        loadAssets,
+        fetchAllPriceData: () => fetchAllPriceData(),
+        invalidateAssetPrices,
+        rearmFirstDays: rearmMaxPendingBeforeReload,
+        refreshLivePrices: () => live.pollNow(),
+        t: () => $t,
+    });
+    onDestroy(() => {
+        listActions.dispose();
+        clearTimeout(widthReloadTimer);
+    });
 
     function handleGlobalSettings() {
         settingsTargetId = null;
@@ -1833,7 +785,7 @@
 
     function handleSettingsSave(s: ChartSettings) {
         const targetCardId = settingsTargetId ? Number(settingsTargetId) : null;
-        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals) !== backendRequestFingerprint(s.signals);
+        const shouldReloadBackend = backendRequestFingerprint(settingsForModal.signals, signalDefinitions) !== backendRequestFingerprint(s.signals, signalDefinitions);
         // A saved comparison with another asset asks for that asset's sample on the card's buckets.
         const shouldReloadTargets =
             targetCardId !== null
@@ -1854,206 +806,64 @@
         }
     }
 
-    /** The plot width the settings preview asks its rolling return for (Y-40): about the preview chart's. */
-    const CALENDAR_PREVIEW_PLOT_WIDTH_PX = 600;
-
-    /**
-     * The rolling return of the settings preview (Y-40). A card's: its own return over the range on screen, and its
-     * comparisons', as the card asks them. The global settings': the synthetic curve the modal hands, through
-     * `/signals/preview`, as the other backend signals of that preview.
-     */
-    async function resolveCalendarPreview(windowDays: number, configs: SignalConfig[], points: LineDataPoint[]): Promise<{points: LineDataPoint[]; overlays: RenderedSignal[]} | null> {
-        const request = {instance_id: CALENDAR_RETURN_INSTANCE_ID, signal_code: CALENDAR_RETURN_SIGNAL_CODE, params: {window_days: windowDays}};
-        const cardId = settingsTargetId ? Number(settingsTargetId) : null;
-        if (cardId === null) {
-            if (points.length === 0) return null;
-            const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({domain: 'asset', points: points.map((point) => ({date: point.date, value: point.value})), signals: [request]});
-            const view = extractCalendarReturnView(response.signals ?? [], CALENDAR_RETURN_INSTANCE_ID);
-            return view.state === 'ready' || view.state === 'partial' ? {points: view.points, overlays: []} : null;
-        }
-        const card = assets.find((asset) => asset.id === cardId);
-        if (!card) return null;
-        const targets = comparisonTargetIds(configs, cardId).filter((assetId) => assets.some((asset) => asset.id === assetId));
-        const entries = buildReducedQuery([
-            {
-                assetId: cardId,
-                plotWidthPx: CALENDAR_PREVIEW_PLOT_WIDTH_PX,
-                start: dateStart,
-                end: dateEnd,
-                needsPrice: false,
-                signals: [request],
-                targets: targets.map((assetId) => ({assetId, needsRead: false})),
-                calendar: {signals: [request], targetCurrency: card.currency},
-            },
-        ]);
-        const response = await axiosInstance.post(
-            '/api/v1/assets/prices/query',
-            entries.map((entry) => entry.item),
-        );
-        // The answer's items come in the request's order.
-        const items: unknown[] = Array.isArray(response.data?.items) ? response.data.items : [];
-        const signalsOf = (index: number): unknown => {
-            const item = items[index];
-            return typeof item === 'object' && item !== null ? (item as {signals?: unknown}).signals : undefined;
-        };
-        const own = extractCalendarReturnView(signalsOf(0), CALENDAR_RETURN_INSTANCE_ID);
-        if (own.state !== 'ready' && own.state !== 'partial') return null;
-        const views = new Map(entries.slice(1).map((entry, index) => [entry.targetId!, extractCalendarReturnView(signalsOf(index + 1), CALENDAR_RETURN_INSTANCE_ID)]));
-        const target = (id: number) => {
-            const asset = assets.find((item) => item.id === id);
-            return asset ? {displayName: asset.display_name, iconUrl: asset.icon_url, assetType: asset.asset_type} : null;
-        };
-        // FB-11: the compared FX pairs, asked as the cards ask them (one conversion each); a failure leaves them out of the preview.
-        const pairEntries = buildFxPairComparisonQuery({start: dateStart, end: dateEnd, windowDays, pairTargets: fxPairTargetsOf(configs)});
-        let pairLines: RenderedSignal[] = [];
-        if (pairEntries.length > 0) {
-            try {
-                const sessionGeneration = getClientSessionGeneration();
-                const answers = await askMissing(
-                    splitHeldComparedPairs(pairEntries, (entry) => entry.request),
-                    (missing) => zodiosApi.convert_currency_bulk_api_v1_fx_currencies_convert_post(missing.map((entry) => entry.request)),
-                    () => isClientSessionCurrent(sessionGeneration),
-                );
-                pairLines = renderCalendarPairComparisons(configs, new Map(answers.flatMap((part) => [...fxPairComparisonViews(part.answer, part.entries)])));
-            } catch (pairError) {
-                console.error('Failed to fetch the compared FX pairs of the preview:', pairError);
-            }
-        }
-        return {points: own.points, overlays: [...renderCalendarComparisons(configs, views, target, (id) => $t('chartSettings.signals.assetFallback', {values: {id: String(id)}}), cardId), ...pairLines]};
-    }
+    const listSignalsInput: AssetListSignalsInput = {
+        get assets() {
+            return assets;
+        },
+        get dateStart() {
+            return dateStart;
+        },
+        get dateEnd() {
+            return dateEnd;
+        },
+        get settingsTargetId() {
+            return settingsTargetId;
+        },
+        get signalDefinitions() {
+            return signalDefinitions;
+        },
+        get signalDefinitionsByType() {
+            return signalDefinitionsByType;
+        },
+        get signalResultsByAsset() {
+            return signalResultsByAsset;
+        },
+        get plotWidths() {
+            return plotWidths;
+        },
+        get targetSamples() {
+            return targetSamples;
+        },
+        set targetSamples(next) {
+            targetSamples = next;
+        },
+        get fxRatesVersion() {
+            return fxRatesVersion;
+        },
+        set fxRatesVersion(next) {
+            fxRatesVersion = next;
+        },
+        get fxPairSlugs() {
+            return fxPairSlugs;
+        },
+        set fxPairSlugs(next) {
+            fxPairSlugs = next;
+        },
+    };
+    const {resolveCalendarPreview, loadFxPairSlugs, loadFxRateData, targetSampleLoader, signalSourcesFor, resolveGlobalBackendPreview, resolveSettingsBackendPreview, getRenderedSignals} = createAssetListSignals(listSignalsInput);
 
     function handleCardSettings(asset: {id: number}) {
         settingsTargetId = String(asset.id);
         settingsModalOpen = true;
     }
 
-    /** Load FX pair slugs and their rate data for cross-domain signal resolution */
-    async function loadFxPairSlugs() {
-        try {
-            const response = await fetchFxRoutes();
-            const items = (response as any)?.items || [];
-            const slugSet = new Set<string>();
-            for (const item of items) {
-                slugSet.add(createPairSlug(item.base, item.quote));
-            }
-            fxPairSlugs = [...slugSet].sort();
-            // Load FX rate data into stores for signal rendering on cards + preview
-            await loadFxRateData();
-        } catch {
-            // Non-critical — FX pair dropdown will just be empty
-        }
-    }
-
-    /** Fetch FX rate data for all configured pairs (populates FxStores) */
-    async function loadFxRateData() {
-        const promises = fxPairSlugs.map(async (slug) => {
-            await ensureFxRangeLoaded(slug, dateStart, dateEnd);
-        });
-        await Promise.allSettled(promises);
-        // The FX stores are not reactive: the cards that draw a compared pair read this, and draw again (Y-41).
-        fxRatesVersion++;
-    }
-
-    /**
-     * A comparison target the settings preview of a sampled card asks for before it is saved (Z-29d, reduced): read once,
-     * sampled like the card, into the reduced cache and `targetSamples`, where the preview reads it and redraws. The card's
-     * item gives only its step (`include_price: false`, no signals: Z-29a-f).
-     */
-    async function readTargetSample(request: TargetSampleRequest): Promise<void> {
-        const width = plotWidths.get(request.cardId) ?? DEFAULT_COMPACT_PLOT_WIDTH_PX;
-        const entries = buildReducedQuery([{assetId: request.cardId, plotWidthPx: width, start: request.start, end: request.end, needsPrice: false, signals: [], targets: [{assetId: request.targetId, needsRead: true}]}]);
-        const response = await axiosInstance.post(
-            '/api/v1/assets/prices/query',
-            entries.map((entry) => entry.item),
-        );
-        const {results} = await processPriceItemsInParallel(response.data?.items ?? []);
-        const next = new Map(targetSamples);
-        for (const result of results) {
-            const entry = entries[result.requestIndex];
-            if (entry?.role !== 'target' || entry.targetId === null) continue;
-            next.set(`${entry.cardId}|${entry.targetId}`, reducedPrices.putTarget(entry.targetId, entry.cardId, request.start, request.end, {resolution: result.resolution, derived: result.derived}));
-        }
-        targetSamples = next;
-    }
-
-    const targetSampleLoader = new TargetSampleLoader(readTargetSample, (request, error) => console.error('Failed to read a comparison target for the settings preview:', request, error));
-
-    /**
-     * Where the cards — and their settings preview — get the series their FX pair and comparison signals read (Y-39a):
-     * the pairs from the FX stores, straight; the comparison targets sampled like the card (Z-29b), or, before they are
-     * read, from the cards of the list when both are daily. A card never draws a comparison with its own asset. With
-     * `readMissing` (the settings preview), a target a sampled card has not read yet is asked for (Z-29d, reduced).
-     */
-    function signalSourcesFor(selfAssetId: number | null, readMissing = false): SignalDataSources {
-        return {
-            fxPairData: (pairSlug) => {
-                void fxRatesVersion;
-                return getFxStore(pairSlug)
-                    .getAllSorted()
-                    .map((point) => fxPointToLineDataPoint(point, false));
-            },
-            comparisonTarget: (assetId) => {
-                const target = assets.find((asset) => asset.id === assetId);
-                if (!target) return null;
-                const names = {displayName: target.display_name, iconUrl: target.icon_url, assetType: target.asset_type};
-                // The target sampled like the card (Z-29b): its dates are the card's, and its percentage base the day it starts.
-                const sample = selfAssetId === null ? undefined : targetSamples.get(`${selfAssetId}|${assetId}`);
-                if (sample) return comparisonTargetFrom(sample, names);
-                // Not read yet: its own series, only where it has the card's dates, both daily (the preview of the global settings has none).
-                const self = selfAssetId === null ? undefined : assets.find((asset) => asset.id === selfAssetId);
-                if (readMissing && self && (self.resolution ?? 'daily') !== 'daily') {
-                    targetSampleLoader.want({cardId: self.id, targetId: assetId, start: dateStart, end: dateEnd, maxPoints: compactMaxPoints(plotWidths.get(self.id) ?? DEFAULT_COMPACT_PLOT_WIDTH_PX)});
-                }
-                if ((self?.resolution ?? 'daily') !== 'daily' || (target.resolution ?? 'daily') !== 'daily' || !target.chartData.length) return null;
-                return {data: target.chartData, ...names};
-            },
-            selfAssetId,
-        };
-    }
-
     /** The settings preview reads the series as the cards do: in a card's settings, with that card's own sources. */
     let settingsSignalSources = $derived(signalSourcesFor(settingsTargetId ? Number(settingsTargetId) : null, true));
 
-    /**
-     * Global (filter-bar) mode: compute backend overlay signals live on the
-     * modal's synthetic preview curve, so indicators like SMA render in the
-     * preview without a real asset. Backend indicators can't run in the browser.
-     */
-    async function resolveGlobalBackendPreview(configs: SignalConfig[], points: LineDataPoint[], viewMode: 'absolute' | 'percentage'): Promise<RenderedSignal[]> {
-        const plan = buildBackendSignalRequestPlan(configs, signalDefinitions);
-        if (plan.requests.length === 0 || points.length === 0) return [];
-        const response = await zodiosApi.compute_signal_preview_api_v1_signals_preview_post({
-            domain: 'asset',
-            points: points.map((point) => ({date: point.date, value: point.value})),
-            signals: plan.requests,
-        });
-        const mapped = mapSignalInstanceResults(configs, plan, response.signals ?? []);
-        return renderBackendResults(configs, mapped, signalDefinitionsByType, points, viewMode, (key) => $t(key));
-    }
-
-    function resolveSettingsBackendPreview(viewMode: 'absolute' | 'percentage'): RenderedSignal[] {
-        if (!settingsTargetId) return [];
-        const asset = assets.find((item) => item.id === Number(settingsTargetId));
-        if (!asset?.chartData.length) return [];
-        return getRenderedSignals(asset.id, asset.chartData, viewMode);
-    }
-
-    /**
-     * Render overlay signals for an asset card. Called by AssetCard reactively
-     * whenever cardViewMode changes. Receives absolute chart data.
-     */
-    function getRenderedSignals(assetId: number, absoluteData: LineDataPoint[], vm: 'absolute' | 'percentage'): RenderedSignal[] {
-        void getSettingsVersion();
-        const settings = getSettingsForPair(`asset-${assetId}`, 'assets');
-        if (!settings.signals.length) return [];
-        const asset = assets.find((item) => item.id === assetId);
-        // The backend signals measure a percentage from the first point they are given: a sampled card gives the point on the first day (MF n3).
-        const backendBase = signalBaseData(absoluteData, asset?.base, asset?.resolution);
-        return [...renderLocalSignals(settings.signals, signalDefinitionsByType, absoluteData, vm, signalSourcesFor(assetId)), ...renderBackendResults(settings.signals, signalResultsByAsset.get(assetId) ?? [], signalDefinitionsByType, backendBase, vm, (key) => $t(key))];
-    }
-
     function clearFilters() {
+        clearTimeout(searchTimer);
         searchText = '';
+        searchDraft = '';
         filterTypes = new Set();
         filterCurrencies = new Set();
     }
@@ -2068,10 +878,10 @@
      * whether what it is looking at is final.
      */
     // The cards' rolling returns are a load wave too (Y-40): `data-busy` holds until they are in.
-    let busy = $derived(loading || assetEditLoading || periodChangesLoading || riskColumnsState === 'loading' || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
+    let busy = $derived(loading || listActions.assetEditLoading || period.loading || period.riskColumnsState === 'loading' || assets.some((a) => a.loadingPrices) || [...calendarByCard.values()].some((entry) => entry.own.state === 'loading'));
 </script>
 
-<div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-live-updates={liveUpdatesState} data-risk-columns={riskColumnsState} data-testid="assets-page">
+<div class="space-y-6 text-lf-primary" aria-busy={busy} data-busy={busy ? 'true' : 'false'} data-live-updates={live.state} data-risk-columns={period.riskColumnsState} data-testid="assets-page">
     <!-- Header: Title left, ViewModeToggle + Add Asset right. Round 14.1 bugfix: `lg:` is a
          VIEWPORT breakpoint (1024px) — wraps unconditionally below that width regardless of
          whether the actual header row has room. Plain `flex-wrap` reacts to the row's OWN
@@ -2088,7 +898,7 @@
                             <span data-testid="assets-count-badge" class="text-xs font-mono px-1.5 py-0.5 rounded-full bg-lf-selected text-lf-link">{assets.length}</span>
                         {/if}
                     </h2>
-                    <LiveUpdatesStatus state={liveUpdatesState} />
+                    <LiveUpdatesStatus state={live.state} />
                 </div>
                 <p class="text-lf-muted text-sm">{$t('assets.subtitle')}</p>
             </div>
@@ -2098,7 +908,7 @@
                 <DataTableToolbar
                     variant="floating"
                     selectedCount={selectedAssetRows.length}
-                    bulkActions={assetToolbarActions}
+                    bulkActions={listActions.toolbarActions}
                     onClearSelection={() => {
                         clearAllTableSelections();
                     }}
@@ -2129,7 +939,7 @@
                 </div>
             {/if}
             <ViewModeToggle bind:mode={viewMode} storageKey="assetsViewMode" />
-            <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={addButtonEl} data-testid="assets-add-button" onclick={handleAddAsset} />
+            <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={addButtonEl} data-testid="assets-add-button" onclick={listActions.handleAddAsset} />
             <DocsLink path="user/assets/" label={$t('assets.docsHelp.list')} icon="book" size={16} testId="assets-docs" />
         </div>
     </div>
@@ -2145,13 +955,6 @@
          oneColumn:    [ datepicker ] [ search active × ] [ currency type ] [ 2×2 btns, now BELOW ] -->
     <PageToolbar thresholds={{oneRow: 1340, denseRow: 1020, stackFilters: 520, oneColumn: 400, labelHideActions: 250, labelHideTabs: 370}} tabs={assetTabs} {activeTab} ontabchange={handleAssetTabChange} testId="assets-controls" filterRowTestId="assets-filter-bar" layoutDebugName="assetsList">
         {#snippet filters({layoutMode, filtersStacked})}
-            <!-- In oneColumn (phones) the four filters share each row instead of keeping their
-                 176/160 px: two of them no longer fit side by side below a ~314 px bar. -->
-            {@const filterWidthClass = layoutMode === 'oneColumn' ? 'flex-1 min-w-0' : 'w-44 min-w-[160px]'}
-            <!-- The Active/Inactive pill never goes below its two labels: where half the row is
-                 too narrow for them (Spanish below ~370 px, English and French at 320–330 px), it
-                 takes its own width and Search gives up the rest. -->
-            {@const pillWidthClass = layoutMode === 'oneColumn' ? 'flex-1 min-w-max' : 'w-44 min-w-[160px]'}
             <!-- DateRangePicker. Round 14 bugfix: this wrapper is `contents` (exits the box
                  model — data-testid stays queryable, it's just a DOM attribute) rather than
                  `flex flex-1 ...` — DateRangePicker's own root ALREADY self-applies
@@ -2162,7 +965,18 @@
                  (denseRow bug report — most visible there since the picker's own 2-row content
                  doesn't grow to fill space the way oneRow's jolly-badge-fill does). -->
             <div class="contents" data-testid="assets-date-range">
-                <DateRangePicker bind:activePreset bind:end={dateEnd} bind:start={displayDateStart} compact={true} align="start" maxWidthTwoRow={410} {layoutMode} debugName="assetsList" onchange={handleDateRangeChange} bind:effectiveMaxWidth={pickerMaxWidth} />
+                <DateRangePicker
+                    bind:activePreset={dateRange.activePreset}
+                    bind:end={dateRange.end}
+                    bind:start={dateRange.displayStart}
+                    compact={true}
+                    align="start"
+                    maxWidthTwoRow={410}
+                    {layoutMode}
+                    debugName="assetsList"
+                    onchange={dateRange.onDateRangeChange}
+                    bind:effectiveMaxWidth={pickerMaxWidth}
+                />
             </div>
 
             <!-- Filters 2×2 block, BESIDE the picker (denseRow only) / inline (oneRow) /
@@ -2175,167 +989,22 @@
                  `filteredAssets`, which only the grid reads — the lab gets the whole list
                  and keeps its own filters inside its "+". Shown there, they did nothing. -->
             {#if activeTab !== 'correlation'}
-                <div
-                    class="flex gap-2 {layoutMode === 'oneRow' ? 'flex-row items-center flex-wrap' : filtersStacked ? 'flex-col items-start w-full' : 'flex-col'}"
-                    style={filtersStacked && pickerMaxWidth ? `max-width: ${pickerMaxWidth}px` : ''}
-                    use:guideAnchor={'asset.page.filters'}
-                    data-testid="asset-page-filters"
-                >
-                    <!-- Row 1: Search + Active -->
-                    <div class="flex items-center gap-2 {filtersStacked ? 'w-full justify-around' : ''}">
-                        <!-- Search — Round 14: min-w bumped (was a flat w-44/176px that felt too
-                             cramped) so it stays comfortably readable even under pressure. -->
-                        <div class="relative {filterWidthClass}">
-                            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 text-lf-muted" size={14} />
-                            <input
-                                class="w-full pl-8 pr-3 py-1.5 text-sm border border-lf-input rounded-lg bg-lf-field text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:ring-1 focus:ring-lf-focus focus:border-lf-focus"
-                                data-testid="assets-search-input"
-                                oninput={handleSearchInput}
-                                placeholder={$t('assets.searchPlaceholder')}
-                                type="text"
-                                value={searchText}
-                            />
-                        </div>
-
-                        <!-- Tri-state Active/Inactive segmented toggle (I-bis #20).
-                             Both pressed OR both unpressed → show all (None filter server-side,
-                             no filter client-side). Only-one pressed → filter to that state.
-                             Round 15: fixed w-44 (matches Search above and the Currency filter
-                             below, once swapped) + flex-1 buttons so the pill splits evenly and
-                             lines up as a column with Row 2 in every language. On phones
-                             (oneColumn) it shares the row with Search and keeps that column only
-                             while its labels fit half the row (lot 51, R-1). -->
-                        <ButtonGroup label={$t('common.status')} class={pillWidthClass} data-testid="assets-active-filter">
-                            <Button label={$t('assets.showActive')} size="sm" class="flex-1" pressed={filterShowActive} data-testid="assets-active-toggle" onclick={() => (filterShowActive = !filterShowActive)} />
-                            <Button label={$t('assets.showInactive')} size="sm" class="flex-1" pressed={filterShowInactive} tone="warning" data-testid="assets-inactive-toggle" onclick={() => (filterShowInactive = !filterShowInactive)} />
-                        </ButtonGroup>
-                    </div>
-
-                    <!-- Row 2: Currency dropdown + Type multi-select + Reset. Round 15: swapped
-                         order (Currency first, Type second) and both given the SAME explicit
-                         widths as their Row 1 counterparts (w-44, matching Search then Toggle
-                         above) so the two rows line up as a clean 2-column grid instead of
-                         drifting out of alignment. -->
-                    <div class="flex items-center gap-2 {filtersStacked ? 'w-full justify-around' : ''}">
-                        <!-- Currency Filter (D10 — CurrencySearchSelect, adds to Set). w-44
-                             matches Search above (was w-36) so column 1 lines up across rows. -->
-                        <div class={filterWidthClass}>
-                            <CurrencySearchSelect
-                                allowedCurrencies={configuredCurrencies}
-                                includeAll={true}
-                                maxVisibleItems={6}
-                                onchange={(v) => {
-                                    if (v && !filterCurrencies.has(v)) {
-                                        filterCurrencies = new Set([...filterCurrencies, v]);
-                                    }
-                                }}
-                                placeholder={$t('common.allCurrencies')}
-                                value=""
-                            />
-                        </div>
-
-                        <!-- Type multi-checkbox dropdown (D9). w-44 on the wrapper matches the
-                             Active/Inactive toggle above (was content-sized min-w-0) — but a
-                             <button>'s own width:auto does NOT fill a plain block parent the way a
-                             <div> does (unlike e.g. the Search <input> above, which already needs
-                             its own explicit w-full for the same reason) — w-full here makes the
-                             VISIBLE button (border/background) actually reach the wrapper's 176px,
-                             not just the invisible wrapper box. `spread` (85) then puts the word at
-                             the left and the chevron at the right edge instead of leaving them bunched. -->
-                        <div class="relative {filterWidthClass}">
-                            <Button
-                                label={filterTypes.size > 0 ? `${$t('common.type')} (${filterTypes.size})` : $t('assets.allTypes')}
-                                size="sm"
-                                truncate
-                                expanded={typeFilterOpen}
-                                spread
-                                class="w-full"
-                                bind:element={typeFilterTriggerEl}
-                                data-testid="assets-type-filter"
-                                onclick={toggleTypeFilterDropdown}
-                            />
-
-                            {#if typeFilterOpen}
-                                <!-- svelte-ignore a11y_interactive_supports_focus -->
-                                <div
-                                    bind:this={typeFilterPanelEl}
-                                    class="fixed z-50 w-56 bg-lf-card border border-lf-raised rounded-lg shadow-lg shadow-lf-shadow overflow-hidden"
-                                    style:left={`${typeFilterDropdownPosition.left}px`}
-                                    style:top={`${typeFilterDropdownPosition.top}px`}
-                                    onclick={(e) => e.stopPropagation()}
-                                    onkeydown={(e) => {
-                                        if (e.key === 'Escape') typeFilterOpen = false;
-                                    }}
-                                    role="listbox"
-                                    aria-multiselectable="true"
-                                    aria-label={$t('common.type')}
-                                    tabindex="0"
-                                    data-type-filter-panel
-                                >
-                                    <!-- Select All / Clear All buttons -->
-                                    <div class="flex gap-2 px-2.5 py-2 border-b border-lf-subtle">
-                                        <Button
-                                            label={$t('common.selectAll')}
-                                            size="xs"
-                                            class="flex-1"
-                                            onclick={() => {
-                                                filterTypes = new Set(availableTypes);
-                                            }}
-                                        />
-                                        <Button
-                                            label={$t('common.clearAll')}
-                                            size="xs"
-                                            class="flex-1"
-                                            onclick={() => {
-                                                filterTypes = new Set();
-                                            }}
-                                        />
-                                    </div>
-                                    <!-- Option list -->
-                                    <div class="max-h-52 overflow-y-auto border border-lf-subtle mx-2.5 my-2 rounded-md">
-                                        {#each availableTypes as typeVal}
-                                            <!-- The per-type testid is the only handle a test has on these rows: the
-                                                 row carries a shared icon (the six ETF subtypes all draw etf.png by
-                                                 design) and a translated label, so neither identifies a type. Same
-                                                 convention as column-visibility-item-{id} and provider-option-{code}.
-                                                 A pick in the listbox, not an action: an option with its selected state. -->
-                                            <button
-                                                type="button"
-                                                role="option"
-                                                aria-selected={filterTypes.has(typeVal)}
-                                                data-testid="assets-type-filter-option-{typeVal}"
-                                                class="flex items-center gap-2 w-full px-2 py-1.5 text-left text-[13px] text-lf-secondary hover:bg-lf-hover transition-colors cursor-pointer"
-                                                onclick={() => {
-                                                    const next = new Set(filterTypes);
-                                                    if (next.has(typeVal)) next.delete(typeVal);
-                                                    else next.add(typeVal);
-                                                    filterTypes = next;
-                                                }}
-                                            >
-                                                <span
-                                                    class="flex items-center justify-center w-4 h-4 rounded-sm border transition-colors shrink-0
-                                                             {filterTypes.has(typeVal) ? 'bg-lf-checked border-lf-checked text-lf-on-checked' : 'bg-lf-field border-lf-input'}"
-                                                >
-                                                    {#if filterTypes.has(typeVal)}
-                                                        <Check size={12} />
-                                                    {/if}
-                                                </span>
-                                                <img src={getAssetTypeIconUrl(typeVal)} alt="" class="w-4 h-4 object-contain shrink-0" />
-                                                <span class="flex-1">{$t(`assets.types.${typeVal}`) || typeVal}</span>
-                                                <span class="text-[10px] font-mono text-lf-muted tabular-nums">{typeCounts[typeVal] ?? 0}</span>
-                                            </button>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-                        </div>
-
-                        <!-- Reset filters -->
-                        {#if hasActiveFilters}
-                            <CloseButton label={$t('fx.filter.resetFilters')} size="sm" onclick={clearFilters} />
-                        {/if}
-                    </div>
-                </div>
+                <AssetListFilters
+                    {layoutMode}
+                    {filtersStacked}
+                    maxWidth={pickerMaxWidth}
+                    search={searchDraft}
+                    onsearchinput={handleSearchInput}
+                    bind:showActive={filterShowActive}
+                    bind:showInactive={filterShowInactive}
+                    {configuredCurrencies}
+                    bind:currencies={filterCurrencies}
+                    {availableTypes}
+                    {typeCounts}
+                    bind:types={filterTypes}
+                    canReset={hasActiveFilters}
+                    onreset={clearFilters}
+                />
             {/if}
         {/snippet}
 
@@ -2461,7 +1130,7 @@
                     data-testid="assets-sync-all-button"
                     onclick={(event) => {
                         event.stopPropagation();
-                        handleSyncAllAssets();
+                        listActions.handleSyncAllAssets();
                     }}
                 />
                 <Button
@@ -2486,7 +1155,7 @@
                         });
                         invalidateFxRoutes();
                         void loadFxPairSlugs();
-                        refreshLivePricesNow();
+                        live.pollNow();
                     }}
                 />
             {/if}
@@ -2510,8 +1179,8 @@
                 onfitperiod={(range) => {
                     // A period set by code must switch the preset of the picker off by hand:
                     // activePreset is bound to it, and would keep the old badge lit.
-                    activePreset = null;
-                    handleDateRangeChange(range.start, range.end);
+                    dateRange.activePreset = null;
+                    dateRange.onDateRangeChange(range.start, range.end);
                 }}
                 {assets}
                 {dateStart}
@@ -2545,7 +1214,7 @@
             {#if assets.length === 0}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('assets.empty.noAssets')}</h3>
                 <p class="text-lf-muted mb-4">{$t('assets.empty.noAssetsDesc')}</p>
-                <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={emptyAddButtonEl} onclick={handleAddAsset} />
+                <Button label={$t('assets.modal.title')} icon={Plus} variant="primary" bind:element={emptyAddButtonEl} onclick={listActions.handleAddAsset} />
             {:else}
                 <h3 class="text-lg font-semibold text-lf-secondary mb-2">{$t('common.noMatchesTitle')}</h3>
                 <p class="text-lf-muted">{$t('assets.empty.noMatchesDesc')}</p>
@@ -2575,11 +1244,12 @@
                                         provider_code: asset.provider_code,
                                         active: asset.active,
                                     }}
-                                    txCount={asset.tx_count ?? 0}
-                                    livePrice={livePriceMap.get(asset.id)?.value ?? asset.lastPrice ?? null}
-                                    livePriceDirection={livePriceMap.get(asset.id)?.direction ?? 'neutral'}
-                                    deltaPercent={rangeDeltas.get(asset.id)?.pct ?? null}
-                                    deltaAbs={rangeDeltas.get(asset.id)?.abs ?? null}
+                                    txCount={asset.tx_count_visible ?? 0}
+                                    livePrice={live.prices.get(asset.id)?.value ?? asset.lastPrice ?? null}
+                                    livePriceDirection={live.prices.get(asset.id)?.direction ?? 'neutral'}
+                                    deltaPercent={period.rangeDeltaOf(asset.id)?.pct ?? null}
+                                    deltaAbs={period.rangeDeltaOf(asset.id)?.abs ?? null}
+                                    deltaSince={period.rangeDeltaOf(asset.id)?.referenceDate ?? null}
                                     dateStart={urlDateStart}
                                     dateEnd={urlDateEnd}
                                     primaryView={cardPrimaryView(asset.id)}
@@ -2593,11 +1263,11 @@
                                     resolution={asset.resolution}
                                     onplotwidth={handlePlotWidth}
                                     loading={asset.loadingPrices}
-                                    syncing={syncingAssetIds.has(asset.id)}
-                                    onsync={handleSyncAsset}
-                                    onrefresh={handleRefreshAsset}
-                                    ondelete={handleDeleteAsset}
-                                    onmerge={handleMergeAsset}
+                                    syncing={listActions.syncingAssetIds.has(asset.id)}
+                                    onsync={listActions.handleSyncAsset}
+                                    onrefresh={listActions.handleRefreshAsset}
+                                    ondelete={listActions.handleDeleteAsset}
+                                    onmerge={listActions.handleMergeAsset}
                                     onsettings={handleCardSettings}
                                 />
                             {/each}
@@ -2626,18 +1296,18 @@
                             registerTable={registerPanelTable}
                             data={tableRows.filter((r) => r.txScope === panel.id)}
                             loading={false}
-                            {visiblePeriods}
-                            {livePriceMap}
-                            {riskFigures}
+                            visiblePeriods={period.visiblePeriods}
+                            livePriceMap={live.prices}
+                            riskFigures={period.riskFigures}
                             dateStart={urlDateStart}
                             dateEnd={urlDateEnd}
                             storageKey="assetsTable-{panel.id}"
                             browseSegment={panel.id}
-                            onedit={handleEditAsset}
-                            onsync={handleSyncAsset}
-                            onrefresh={handleRefreshAsset}
-                            ondelete={handleDeleteAsset}
-                            onmerge={handleMergeAsset}
+                            onedit={listActions.handleEditAsset}
+                            onsync={listActions.handleSyncAsset}
+                            onrefresh={listActions.handleRefreshAsset}
+                            ondelete={listActions.handleDeleteAsset}
+                            onmerge={listActions.handleMergeAsset}
                             onColumnResize={(colId, w) => mirrorColumnResize(panel.id, colId, w)}
                             {clearSelectionToken}
                             onselectionchange={(rows) => {
@@ -2652,7 +1322,6 @@
 </div>
 
 <AssetBrowseOrder view={viewMode} panels={assetPanels} />
-<AssetBulkEditModal open={bulkEditOpen} assets={bulkEditAssets} onclose={() => (bulkEditOpen = false)} onsaved={handleBulkEditSaved} />
 <!-- Chart Settings Modal (D4) -->
 <ChartSettingsModal
     axisContext={settingsTargetId ? (assets.find((asset) => asset.id === Number(settingsTargetId))?.currency ?? '—') : $t('common.preview')}
@@ -2678,104 +1347,5 @@
     calendarPreviewResolver={resolveCalendarPreview}
 />
 
-<!-- Delete Asset Confirm Dialog (single) -->
-<ConfirmModal
-    confirmText={$t('common.delete')}
-    danger={true}
-    description={$t('assets.delete.confirmWarning')}
-    message={$t('assets.delete.confirmQuestion', {values: {name: deletingAsset?.display_name ?? ''}})}
-    onCancel={() => {
-        deleteDialogOpen = false;
-        deletingAsset = null;
-        singleDeleteResults = [];
-    }}
-    onConfirm={confirmDeleteAsset}
-    open={deleteDialogOpen}
-    results={singleDeleteResults}
-    testId="asset-delete-confirm"
-    title={$t('common.confirmDelete')}
-/>
-
-<!-- Bulk Delete Confirm Dialog -->
-<ConfirmModal
-    confirmText={$t('common.delete')}
-    danger={true}
-    items={deletingAssets.map((a) => a.display_name)}
-    itemsLabel={$t('assets.delete.itemsLabel', {values: {count: deletingAssets.length}})}
-    message={$t('assets.delete.bulkConfirmMessage', {values: {n: deletingAssets.length}})}
-    onCancel={closeBulkDeleteDialog}
-    onConfirm={confirmBulkDeleteAssets}
-    open={bulkDeleteDialogOpen}
-    results={bulkDeleteResults}
-    testId="asset-bulk-delete-confirm"
-    title={$t('common.confirmDelete')}
-/>
-
-<!-- Card / row Sync: asks first when the range holds stored prices (X-R61) -->
-<ConfirmModal
-    confirmText={$t('assets.sync.confirmAction')}
-    description={syncConfirm && syncConfirm.manual > 0 ? $t('assets.sync.confirmManual', {values: {manual: syncConfirm.manual}}) : undefined}
-    message={syncConfirm ? $t('assets.sync.confirmMessage', {values: {stored: syncConfirm.stored}}) : ''}
-    onCancel={() => {
-        syncConfirm = null;
-    }}
-    onConfirm={confirmSyncAsset}
-    open={syncConfirm !== null}
-    testId="asset-sync-confirm"
-    title={$t('assets.sync.confirmTitle', {values: {name: syncConfirm?.asset?.display_name ?? ''}})}
-    warning={true}
-/>
-
-<!-- Asset Sync Modal -->
-<AssetSyncModal
-    assets={syncModalAssets}
-    profileAssets={syncModalProfileAssets}
-    bind:open={syncModalOpen}
-    {dateEnd}
-    dateStart={syncDateStart}
-    onclose={() => {
-        syncModalOpen = false;
-    }}
-    onsynced={() => {
-        for (const a of assets) invalidateAssetPrices(a.id);
-        rearmMaxPendingBeforeReload();
-        fetchAllPriceData();
-        refreshLivePricesNow();
-    }}
-/>
-
-<!-- Asset Create/Edit Modal -->
-<AssetModal
-    bind:open={assetModalOpen}
-    tourPreview={assetTourPreview}
-    editMode={assetModalEditMode}
-    editData={assetModalEditData}
-    linkCreatedAsset
-    oncreated={handleAssetCreated}
-    onsynced={handleCreatedAssetSynced}
-    onupdated={(detail) => {
-        realignAfterSave(detail.assetId, detail.enrichersSaved);
-        void pageBusy.track('assets-reload', () => loadAssets({soft: true}));
-    }}
-    onclose={() => {
-        assetModalOpen = false;
-        assetTourPreview = false;
-        if (onboardingGuide.active?.flow === 'asset_guide') {
-            onboardingGuide.dismissHost({restartAtFirst: true});
-        }
-    }}
-/>
-
-<!-- Asset Merge Modal (P3 · WS-E) -->
-<AssetMergeModal
-    bind:open={mergeModalOpen}
-    sourceAsset={mergingAsset ? {id: mergingAsset.id, display_name: mergingAsset.display_name} : null}
-    onmerged={async () => {
-        if (mergingAsset) invalidateAfterMutation(mergingAsset.id);
-        await pageBusy.track('assets-reload', () => loadAssets({soft: true}));
-    }}
-    onclose={() => {
-        mergeModalOpen = false;
-        mergingAsset = null;
-    }}
-/>
+<!-- The windows of the actions: delete, sync, create and edit, merge, bulk edit -->
+<AssetListDialogs actions={listActions} dateStart={syncDateStart} {dateEnd} />

@@ -105,7 +105,7 @@ email with a link to choose a new password*.
 | 429 | `error_code` `EMAIL_RATE_LIMITED`, `retry_after`; the `Retry-After` header | Past the limit per address or per identifier, or the hourly budget spent |
 
 None of them depends on the accounts. `EMAIL_UNAVAILABLE` and `EMAIL_LINKS_UNAVAILABLE` say nothing that
-`GET /system/instance` does not publish already (`email.available` and `email.links`).
+`GET /system/instance` does not publish already (`email.links`, false whenever email is unavailable).
 
 ---
 
@@ -202,11 +202,13 @@ and `password`, 1 to 1024. The route calls [`resend_verification()`](verificatio
 
 The public configuration of the instance, which answers without a session
 ([Public instance configuration](../../architecture/settings/public_instance.md#public-instance-configuration)), has an `email` field:
-an `EmailInstanceConfig` (`backend/app/schemas/email.py`) with two booleans. `get_instance_config()`
+an `EmailInstanceConfig` (`backend/app/schemas/email.py`) with two booleans, of which the answer carries `links` only.
+`get_instance_config()`
 (`backend/app/api/v1/system/instance.py`) fills it with [`email_instance_config()`](flows.md#links), through
 `asyncio.to_thread`: the read may open the password file.
 
-- **`available`**: a server is set, every variable can be used, and the hosting provider does not block the instance
+- **`available`**, kept in the process, off the answer (`Field(exclude=True)`: no page reads it, `links` already says
+  what a page needs): a server is set, every variable can be used, and the hosting provider does not block the instance
   ([`sending_blocked()`](delivery.md#send-email)); with the instance not blocked, that is the state `ready` of
   [`GET /api/v1/email/status`](#api-status). Usable, not delivered: nothing is sent and no server is contacted to
   tell, so a server that refuses the login still counts as available.

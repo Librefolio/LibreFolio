@@ -87,7 +87,7 @@ class SignalOutputSpec(SignalOutputBase):
     kind: SignalSeriesKind
     aggregation_profile: SignalAggregationProfile = SignalAggregationProfile.LAST_WITH_RANGE
     supports_reference_levels: bool = False
-    supports_value_regions: bool = False
+    supports_value_regions: bool = Field(False, exclude=True)  # CF-7a: checked by the validator below, off the wire
     default_reference_levels: List[SignalReferenceLevel] = Field(default_factory=list)
     default_value_regions: List[SignalValueRegion] = Field(default_factory=list)
 

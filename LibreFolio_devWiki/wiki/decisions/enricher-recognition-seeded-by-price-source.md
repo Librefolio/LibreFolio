@@ -102,5 +102,5 @@ its type by hand, although the asset already had them. Project 82 turned those w
 | The draft rules (`adoptProposal`, `recognitionLine`) | `frontend/src/lib/features/assets/enrichers/enrichersEditState.ts` |
 | «Search online» | `frontend/src/lib/features/assets/enrichers/EnricherOnlineSearch.svelte` |
 | The window | `frontend/src/lib/features/assets/enrichers/AssetEnrichersModal.svelte` |
-| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/82_enricherAttach/analisi-ENR.md` |
-| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/82_enricherAttach/plan-phase02EnricherAttach.prompt.md` |
+| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/82_enricherAttach/analisi-ENR.md` |
+| Plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/82_enricherAttach/plan-phase02EnricherAttach.prompt.md` |

@@ -78,7 +78,9 @@ class Outcome:
 
 
 @dataclass(eq=False)
-class SecuritiesRow:
+class SecuritiesRow(core.SourcedRow):
+    ROLE = ROLE_SECURITIES
+
     file_index: int
     file_count: int
     row: int
@@ -99,10 +101,6 @@ class SecuritiesRow:
         return self.op
 
     @property
-    def source(self) -> str:
-        return core.source(ROLE_SECURITIES, self.file_index, self.file_count, self.row)
-
-    @property
     def signature(self) -> Tuple[Any, ...]:
         """Two downloads of the same bank row have the same signature (the CSV and the XLSX of one export included)."""
         return (self.op, self.value, core.norm(self.name), self.causale, self.price, self.qty, self.ctv, self.currency)
@@ -114,7 +112,9 @@ class SecuritiesRow:
 
 
 @dataclass(eq=False)
-class AccountRow:
+class AccountRow(core.SourcedRow):
+    ROLE = ROLE_ACCOUNT
+
     file_index: int
     file_count: int
     row: int
@@ -132,10 +132,6 @@ class AccountRow:
     @property
     def day(self) -> date:
         return self.op
-
-    @property
-    def source(self) -> str:
-        return core.source(ROLE_ACCOUNT, self.file_index, self.file_count, self.row)
 
     @property
     def signature(self) -> Tuple[Any, ...]:

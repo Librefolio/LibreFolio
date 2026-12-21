@@ -62,3 +62,13 @@ function getExtension(filename: string): string {
 function normalizeMimeType(mimeType?: string | null): string {
     return (mimeType ?? '').split(';')[0].trim().toLowerCase();
 }
+
+/** True for an image MIME type (`image/…`); false for any other, or for none. */
+export function isImageMime(mimeType: string | null | undefined): boolean {
+    return mimeType?.startsWith('image/') ?? false;
+}
+
+/** The backend's resized preview of an uploaded image; `size` is `WIDTHxHEIGHT`. */
+export function imagePreviewUrl(file: {url: string}, size: string): string {
+    return `${file.url}?img_preview=${size}`;
+}

@@ -12,6 +12,8 @@
  *   - SC1 «create the SPLIT event and link it» (`possible-split-create`): the mini modal opens on SPLIT, whose amount is a
  *     RATIO (new shares per old share); a ratio typed and created writes a real SPLIT event on the asset and links it to
  *     the row: the row leaves the banner and the event column of its grid row shows the event;
+ *   - SC1b the same, with an exact ratio of more than six decimals: the modal says the ratio holds for everyone who holds the
+ *     asset (`event-create-ratio-shared`), keeps every digit typed, and the request carries the ratio as typed;
  *   - SC2 «link an existing event» (`possible-split-link`): an inline picker lists the asset's events around the row's date;
  *     the SPLIT created before through the API is picked, and the row leaves the banner the same way.
  *
@@ -31,7 +33,7 @@
  * import-wizard-import · import-review-possible-split-note (new) · tx-bulk-modal-root · tx-bulk-body ·
  * tx-bulk-possible-split / possible-split-row / possible-split-create / possible-split-link / possible-split-goto (new) ·
  * tx-bulk-todo-warnings · tx-form-event-picker-trigger / -dropdown · event-create-mini-modal / event-create-type-button /
- * event-create-ratio-hint (new) / event-create-amount / event-create-submit · tx-bulk-close · confirm-modal-confirm.
+ * event-create-ratio-hint (new) / event-create-ratio-shared (new) / event-create-amount / event-create-submit · tx-bulk-close · confirm-modal-confirm.
  */
 
 import {expect, test, type Locator, type Page} from '../fixtures/playwright';
@@ -52,6 +54,8 @@ const TICKER_PLACEHOLDER = '__TICKER__';
 /** The day of the split row in the file, and the ratio its 1.5 held shares + 3 added make: (1.5 + 3) / 1.5. */
 const SPLIT_DATE = '2024-06-03';
 const SPLIT_RATIO = '3';
+/** An exact ratio the announced one would round (0.1643 shares added to 0.0822 held): fifteen significant digits, more than six decimals. */
+const EXACT_RATIO = '2.99878345498783';
 const UI_TIMEOUT = 10_000;
 
 test.setTimeout(120_000);
@@ -342,6 +346,60 @@ test.describe('Bulk editor — a possible stock split of an import (W-B87)', () 
         expect(event).toMatchObject({type: 'SPLIT', date: SPLIT_DATE});
         expect(Number(event!.value.amount), 'the ratio typed').toBe(Number(SPLIT_RATIO));
         expect(items.find((item) => item.events.some((candidate) => candidate.id === eventId))?.asset_id, 'on the asset the row was resolved to').toBe(owned.id);
+
+        await closeEditorWithoutSaving(page, root);
+    });
+
+    test('SC1b: an exact ratio of more than six decimals is sent as typed, the modal says it holds for every holder, and the row is linked', async ({page}) => {
+        owned = await createOwnedAsset(page);
+        const {root} = await importIntoEditor(page, owned);
+
+        const {bannerRow, gridRow} = await splitBannerRow(root);
+        await bannerRow.getByTestId('possible-split-create').click();
+        const modal = page.getByTestId('event-create-mini-modal');
+        await expect(modal).toBeVisible({timeout: 5_000});
+        await expect(modal.getByTestId('event-create-type-button'), 'the modal starts on SPLIT').toContainText(await catalogueWording(page, 'assetDetail.eventType.SPLIT'));
+        await expect(modal.getByTestId('event-create-ratio-shared'), 'the ratio holds for everyone who holds the asset, and the modal says so').toBeVisible();
+
+        const ratio = modal.getByTestId('event-create-amount');
+        await ratio.fill(EXACT_RATIO);
+        await expect(ratio).toHaveValue(EXACT_RATIO);
+        await ratio.blur();
+        await expect(ratio, 'the blur keeps every digit typed').toHaveValue(EXACT_RATIO);
+        await expect(modal.getByTestId('event-create-amount-digits-error'), '15 significant digits are within what an event keeps').toHaveCount(0);
+        await expect(modal.getByTestId('event-create-submit')).toBeEnabled();
+
+        const upsert = page.waitForResponse((response) => response.request().method() === 'POST' && new URL(response.url()).pathname === `${API}/assets/events`, {timeout: 15_000});
+        await modal.getByTestId('event-create-submit').click();
+        const response = await upsert;
+        expect(response.ok(), `the create answered HTTP ${response.status()} ${await response.text()}`).toBe(true);
+
+        // The request on the wire: one SPLIT for the owned asset, its amount exactly the ratio typed.
+        const sent = response.request().postDataJSON() as Array<{asset_id: number; mode: string; events: Array<{type: string; date: string; value: {code: string; amount: string | number}}>}>;
+        const item = sent.find((candidate) => candidate.asset_id === owned!.id);
+        expect(item, 'the request is for the asset of the row').toBeDefined();
+        expect(item!.mode).toBe('create');
+        expect(item!.events, 'one event').toHaveLength(1);
+        expect(item!.events[0]).toMatchObject({type: 'SPLIT', date: SPLIT_DATE});
+        expect(String(item!.events[0].value.amount), 'the ratio as typed, not rounded to six decimals').toBe(EXACT_RATIO);
+
+        const saved = (await response.json()) as {results: Array<{event_ids?: number[]}>};
+        const eventId = saved.results[0]?.event_ids?.[0];
+        expect(eventId, 'the create answered the id of the event it wrote').toBeGreaterThan(0);
+
+        // The row is linked: it leaves the banner and its grid row shows the event.
+        await expect(modal).toHaveCount(0, {timeout: 10_000});
+        await expect(root.getByTestId('tx-bulk-possible-split'), 'the row left the banner').toHaveCount(0, {timeout: UI_TIMEOUT});
+        await expectLinkedEvent(gridRow, eventId!);
+
+        // And the stored event keeps the ratio whole (15 significant digits survive a double).
+        const read = await page.request.get(`${API}/assets/events?ids=${eventId}`);
+        expect(read.ok(), `read the event back: HTTP ${read.status()}`).toBe(true);
+        const items = ((await read.json()) as {items: Array<{events: Array<{id: number; type: string; value: {amount: string}}>}>}).items;
+        const event = items.flatMap((entry) => entry.events).find((candidate) => candidate.id === eventId);
+        expect(event, 'the event exists').toBeDefined();
+        expect(event).toMatchObject({type: 'SPLIT'});
+        expect(Number(event!.value.amount), 'the ratio typed, every digit').toBe(Number(EXACT_RATIO));
 
         await closeEditorWithoutSaving(page, root);
     });

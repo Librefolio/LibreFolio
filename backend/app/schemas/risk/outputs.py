@@ -129,9 +129,13 @@ class RiskCorrelationOutput(StrictModel):
 class RiskContributionItem(StrictModel):
     asset_id: PositiveInt
     weight: FiniteFloat
-    marginal_contribution: FiniteFloat
-    component_contribution: FiniteFloat
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    marginal_contribution: FiniteFloat | None = Field(default=None, exclude=True)
+    component_contribution: FiniteFloat | None = Field(default=None, exclude=True)
     percentage_contribution: Optional[FiniteFloat] = None
+    # How much more of the risk the holding produces than its share of the money: percentage_contribution − weight,
+    # both fractions; None when the contribution is. The L2 bars sort and diverge on it.
+    divergence: Optional[FiniteFloat] = None
 
 
 class RiskContributionOutput(StrictModel):
@@ -142,6 +146,9 @@ class RiskContributionOutput(StrictModel):
     # would. Inside it while true cash is not negative; with negative true cash (weights above 1)
     # the two are not nested, so no rule ties them.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # What cash_weight holds besides the excluded holdings, cash and value in transit: cash_weight − excluded_weight,
+    # 0 below 1e-9 (float noise, or a negative true cash). The page names it «cash»; the residual is not all cash.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
     items: List[RiskContributionItem] = Field(default_factory=list)
     # Concentration, acquired. These two are published together on purpose: the
     # effective count is blind to correlation, so ten equally weighted holdings score
@@ -152,6 +159,11 @@ class RiskContributionOutput(StrictModel):
     # >= 1 for long-only weights by Cauchy-Schwarz, but constrained only to gt=0 so a
     # portfolio sitting exactly at the bound cannot fail validation on a rounding.
     diversification_ratio: Optional[FiniteFloat] = Field(None, gt=0)
+    # The two numbers the ratio is illustrated with: how far the portfolio's volatility stands below the weighted mean
+    # of its holdings' (1 − 1 / diversification_ratio; 0 at a ratio of 1 or below; None without a ratio), and the most
+    # the ratio can reach with the positions measured (√N over the items with a known contribution; None below two).
+    volatility_reduction: Optional[FiniteFloat] = Field(None, ge=0, lt=1)
+    diversification_ceiling: Optional[FiniteFloat] = Field(None, gt=0)
 
 
 class RiskReturnItem(StrictModel):
@@ -175,6 +187,10 @@ class RiskReturnItem(StrictModel):
     # deviation. Either is None when undefined, never 0, and a warning names the holding.
     sharpe: Optional[FiniteFloat] = None
     sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through this point, from (0, rf) at the rate this result was charged
+    # (metadata.risk_free): (expected_annual_return − rf) / volatility. A held benchmark's dot in L3 is one of these
+    # points. Not the Sharpe ratio above; None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
 
 
 class RiskReturnOutput(StrictModel):
@@ -189,6 +205,12 @@ class RiskReturnOutput(StrictModel):
     cash_weight: FiniteFloat = Field(0, ge=0)
     # Weight of the scope assets left without a series: see RiskContributionOutput.excluded_weight.
     excluded_weight: FiniteFloat = Field(0, ge=0)
+    # Cash and value in transit inside cash_weight: see RiskContributionOutput.held_cash_weight.
+    held_cash_weight: FiniteFloat = Field(0, ge=0)
+    # The slope of the Capital Market Line through the portfolio's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (portfolio_expected_annual_return − rf) / portfolio_volatility. Not a Sharpe ratio;
+    # None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskReturnItem] = Field(default_factory=list)
 
 
@@ -197,23 +219,28 @@ class RiskStressBucketAudit(StrictModel):
 
     exposure_bucket_id: str = Field(..., min_length=1, max_length=80)
     exposure: FiniteFloat = Field(..., ge=0, le=1)
-    candidate_bucket_ids: List[str] = Field(default_factory=list, max_length=100)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    # CF-7a-bis: None, not an empty list, when read back from the wire, so the check below tells absent from empty.
+    candidate_bucket_ids: List[str] | None = Field(default=None, max_length=100, exclude=True)
     applied_bucket_id: Optional[str] = Field(None, min_length=1, max_length=80)
-    bucket_shock: FiniteFloat
-    shock_contribution: FiniteFloat
+    bucket_shock: FiniteFloat | None = Field(default=None, exclude=True)
+    shock_contribution: FiniteFloat | None = Field(default=None, exclude=True)
     rule: RiskStressApplicationRule
 
     @model_validator(mode="after")
     def validate_resolution(self) -> RiskStressBucketAudit:
-        if len(self.candidate_bucket_ids) != len(set(self.candidate_bucket_ids)):
-            raise ValueError("candidate_bucket_ids must be unique")
-        if self.applied_bucket_id is not None and self.applied_bucket_id not in self.candidate_bucket_ids:
-            raise ValueError("applied_bucket_id must be one of candidate_bucket_ids")
+        if self.candidate_bucket_ids is not None:  # CF-7a-bis: absent on the wire; the plugin always sets it
+            if len(self.candidate_bucket_ids) != len(set(self.candidate_bucket_ids)):
+                raise ValueError("candidate_bucket_ids must be unique")
+            if self.applied_bucket_id is not None and self.applied_bucket_id not in self.candidate_bucket_ids:
+                raise ValueError("applied_bucket_id must be one of candidate_bucket_ids")
         if self.rule == RiskStressApplicationRule.UNCONFIGURED_ZERO:
-            if self.applied_bucket_id is not None or self.bucket_shock != 0:
+            if self.applied_bucket_id is not None or self.bucket_shock not in (0, None):
                 raise ValueError("unconfigured-zero audit cannot apply a configured bucket")
         elif self.applied_bucket_id is None:
             raise ValueError("configured stress rules require applied_bucket_id")
+        if self.bucket_shock is None or self.shock_contribution is None:
+            return self  # CF-7a-bis: read back from the wire, where both are absent; the plugin always sets them
         expected = self.exposure * self.bucket_shock
         if not math.isclose(
             self.shock_contribution,
@@ -230,24 +257,30 @@ class RiskStressConfiguredBucketImpact(StrictModel):
 
     bucket_id: str = Field(..., min_length=1, max_length=80)
     shock: FiniteFloat
-    applied_asset_count: int = Field(..., ge=0)
-    asset_exposure_total: FiniteFloat = Field(
-        ...,
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    applied_asset_count: int | None = Field(default=None, ge=0, exclude=True)
+    asset_exposure_total: FiniteFloat | None = Field(
+        default=None,
         ge=0,
         description="Unweighted sum of this bucket's applied exposures across scope assets; may exceed 1 for multi-asset scopes.",
+        exclude=True,
     )
     contribution_return: Optional[FiniteFloat] = None
+    # The bucket's share of the scope, Σ wᵢ·eᵢ_b: each holding's weight times the part of it this bucket's shock applied
+    # to, summed (the Weight column of the tornado). None on a scope without weights; 0 for a bucket nobody holds.
+    weight: Optional[FiniteFloat] = Field(None, ge=0)
 
 
 class RiskStressImpact(StrictModel):
     asset_id: PositiveInt
-    return_source_asset_id: Optional[PositiveInt] = None
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    return_source_asset_id: Optional[PositiveInt] = Field(None, exclude=True)
     weight: Optional[FiniteFloat] = None
     shock_return: FiniteFloat
     contribution_return: Optional[FiniteFloat] = None
     impact_amount: Optional[SafeDecimal] = None
     dimension: Optional[RiskScenarioDimension] = None
-    metadata_fallback: bool = False
+    metadata_fallback: bool = Field(False, exclude=True)
     bucket_audit: List[RiskStressBucketAudit] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -261,8 +294,12 @@ class RiskStressImpact(StrictModel):
         exposure_total = math.fsum(item.exposure for item in self.bucket_audit)
         if not math.isclose(exposure_total, 1.0, rel_tol=0.0, abs_tol=1e-9):
             raise ValueError("stress bucket exposures must sum to 1")
-        expected_shock = math.fsum(item.shock_contribution for item in self.bucket_audit)
-        if not math.isclose(
+        if any(item.shock_contribution is None for item in self.bucket_audit):
+            # CF-7a-bis: read back from the wire, where the contributions are absent; the plugin always sets them.
+            expected_shock = None
+        else:
+            expected_shock = math.fsum(item.shock_contribution for item in self.bucket_audit)
+        if expected_shock is not None and not math.isclose(
             self.shock_return,
             expected_shock,
             rel_tol=0.0,
@@ -280,7 +317,8 @@ class RiskStressOutput(StrictModel):
     dimension: Optional[RiskScenarioDimension] = None
     portfolio_return: Optional[FiniteFloat] = None
     impact_amount: Optional[SafeDecimal] = None
-    replay_range: Optional[DateRangeModel] = None
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    replay_range: Optional[DateRangeModel] = Field(None, exclude=True)
     classification_coverage: Optional[FiniteFloat] = Field(None, ge=0, le=1)
     impacts: List[RiskStressImpact] = Field(default_factory=list)
     configured_buckets: List[RiskStressConfiguredBucketImpact] = Field(default_factory=list)
@@ -320,6 +358,24 @@ class RiskComparisonHoldingItem(StrictModel):
     correlation: Optional[FiniteFloat] = Field(None, ge=-1, le=1)
 
 
+class RiskComparisonYear(StrictModel):
+    """One calendar year of the comparison, both sides compounded on the pairs of that year (CF-6c)."""
+
+    year: int = Field(..., ge=1)
+    start_date: date
+    end_date: date
+    primary_return: FiniteFloat = Field(..., ge=-1)
+    comparison_return: FiniteFloat = Field(..., ge=-1)
+    # Measured from 1 January to 31 December: false for a year entered late or not yet over.
+    complete: bool
+
+    @model_validator(mode="after")
+    def validate_span(self) -> RiskComparisonYear:
+        if not self.start_date < self.end_date or self.end_date.year != self.year:
+            raise ValueError("a calendar year ends in its own year, after the date it runs from")
+        return self
+
+
 class RiskComparisonOutput(StrictModel):
     kind: Literal[RiskOutputKind.COMPARISON] = Field(default=RiskOutputKind.COMPARISON, json_schema_extra={"enum": ["comparison"]})
     comparison_asset_id: PositiveInt
@@ -344,7 +400,20 @@ class RiskComparisonOutput(StrictModel):
     # risk-free rate and target return, as the portfolio's KPI is.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
-    series: List[RiskComparisonPoint] = Field(default_factory=list)
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
+    # CF-6c: the window of the pairs every figure above is read on, from the first pair's span start to the last
+    # pair, and each side's return over it: their gap is `active_return`. Then the same pairs year by year:
+    # compounded, a side's bars give its return over the window.
+    period_start: Optional[date] = None
+    period_end: Optional[date] = None
+    primary_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
+    comparison_cumulative_return: Optional[FiniteFloat] = Field(None, ge=-1)
+    calendar_years: List[RiskComparisonYear] = Field(default_factory=list)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    series: List[RiskComparisonPoint] = Field(default_factory=list, exclude=True)
     # On a portfolio scope, each holding against the same reference, measured in this request on
     # its joint calendar — in current composition the calendar the portfolio's own beta is read on.
     # The reference is never one of them, even when it is held (D371): it is the yardstick. Empty on
@@ -425,7 +494,8 @@ class RiskVarCvarOutput(StrictModel):
 
     kind: Literal[RiskOutputKind.VAR_CVAR] = Field(default=RiskOutputKind.VAR_CVAR, json_schema_extra={"enum": ["var_cvar"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
-    horizon_days: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
     horizon_observations: PositiveInt
     observations: PositiveInt
     value_at_risk: FiniteFloat = Field(..., ge=0)
@@ -490,7 +560,8 @@ class RiskSimulationOutput(StrictModel):
     process: RiskSimulationProcess
     regime: RiskSimulationRegime = RiskSimulationRegime.NONE
     sampling_method: RiskSamplingStrategy
-    horizon_days: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
     path_count: PositiveInt
     block_length_days: PositiveInt | None = None
     regime_declared_days: PositiveInt | None = None
@@ -504,7 +575,7 @@ class RiskSimulationOutput(StrictModel):
     rebalanced: bool = False
     percentile_bands: List[RiskSimulationBandPoint] = Field(..., min_length=2)
     terminal_mean_return: FiniteFloat = Field(..., gt=-1)
-    terminal_volatility: FiniteFloat = Field(..., ge=0)
+    terminal_volatility: FiniteFloat | None = Field(default=None, ge=0, exclude=True)
     probability_of_loss: FiniteFloat = Field(..., ge=0, le=1)
     drift_uncertainty_factor: Optional[FiniteFloat] = Field(
         None,
@@ -515,6 +586,12 @@ class RiskSimulationOutput(StrictModel):
         None,
         description="Sample size the drift was estimated from, so the factor can be read as a consequence rather than a verdict.",
     )
+    # The factor applied to the terminal median, (1 + p50) / factor − 1 and (1 + p50) × factor − 1, and whether it alone
+    # spans more than the band, factor > (1 + p95) / (1 + p05). None without a factor.
+    # `ge`, not `gt`: with a large factor the low end rounds to exactly −1 (−100 %), which the page shows as such.
+    drift_uncertainty_low: Optional[FiniteFloat] = Field(None, ge=-1)
+    drift_uncertainty_high: Optional[FiniteFloat] = Field(None, gt=-1)
+    drift_uncertainty_exceeds_band: Optional[bool] = None
     # RN-16 (developer's Q5 a): `path_count` is the count the simulation ran, the largest power of two that fits when
     # the request did not; this is the one asked for.
     requested_path_count: Optional[PositiveInt] = Field(None, description="The path count asked for; `path_count` is the one run, lower when the request did not fit the budget.")
@@ -549,6 +626,9 @@ class RiskSimulationOutput(StrictModel):
         """A factor without its sample size is a number nobody can argue with."""
         if (self.drift_uncertainty_factor is None) != (self.drift_uncertainty_observations is None):
             raise ValueError("drift uncertainty must disclose both the factor and the observation count")
+        applied = (self.drift_uncertainty_low, self.drift_uncertainty_high, self.drift_uncertainty_exceeds_band)
+        if self.drift_uncertainty_factor is None and any(value is not None for value in applied):
+            raise ValueError("drift uncertainty cannot be applied without its factor")
         return self
 
     @model_validator(mode="after")
@@ -573,7 +653,8 @@ class RiskSimulationOutput(StrictModel):
 
     @model_validator(mode="after")
     def validate_band_horizon(self) -> RiskSimulationOutput:
-        expected_days = list(range(self.horizon_days + 1))
+        # CF-7a-bis: `horizon_days` is absent when the answer is read back from the wire; the bands then start at day 0.
+        expected_days = list(range(self.horizon_days + 1)) if self.horizon_days is not None else list(range(len(self.percentile_bands)))
         if [point.day for point in self.percentile_bands] != expected_days:
             raise ValueError("simulation percentile bands must cover every day from zero through horizon_days")
         initial = self.percentile_bands[0]
@@ -896,8 +977,9 @@ class RiskAssetSetVarCvarOutput(StrictModel):
 
     kind: Literal[RiskOutputKind.VAR_CVAR_SET] = Field(default=RiskOutputKind.VAR_CVAR_SET, json_schema_extra={"enum": ["var_cvar_set"]})
     confidence_level: FiniteFloat = Field(..., gt=0, lt=1)
-    horizon_days: PositiveInt
-    horizon_observations: PositiveInt
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    horizon_days: PositiveInt | None = Field(default=None, exclude=True)
+    horizon_observations: PositiveInt | None = Field(default=None, exclude=True)
     observations: PositiveInt
     items: List[RiskAssetSetVarCvarItem]
 
@@ -982,15 +1064,16 @@ class RiskAssetSetDrawdownOutput(StrictModel):
     """
 
     kind: Literal[RiskOutputKind.DRAWDOWN_SET] = Field(default=RiskOutputKind.DRAWDOWN_SET, json_schema_extra={"enum": ["drawdown_set"]})
-    available_start: date
-    available_end: date
-    calculation_basis: str = Field(..., min_length=1)
+    # CF-6a: no client reads the `exclude=True` fields below, so they stay in memory for the backend and off the wire.
+    available_start: date | None = Field(default=None, exclude=True)
+    available_end: date | None = Field(default=None, exclude=True)
+    calculation_basis: str | None = Field(default=None, min_length=1, exclude=True)
     return_basis: RiskReturnBasis
     items: List[RiskAssetSetDrawdownItem]
 
     @model_validator(mode="after")
     def validate_window(self) -> RiskAssetSetDrawdownOutput:
-        if self.available_end < self.available_start:
+        if self.available_start is not None and self.available_end is not None and self.available_end < self.available_start:
             raise ValueError("available_end must not precede available_start")
         return self
 
@@ -1005,6 +1088,10 @@ class RiskAssetSetReturnItem(StrictModel):
     # annualized volatility it makes the slope from a risk-free intercept
     # identically the Sharpe ratio. It is NOT what a holder earned.
     expected_annual_return: FiniteFloat
+    # The slope of the Capital Market Line through this point, from (0, rf) at the rate this result was charged
+    # (metadata.risk_free; 0 when the request names none): (expected_annual_return − rf) / volatility. A selected
+    # benchmark's dot is one of these points. Not a Sharpe ratio; None at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
 
 
 class RiskAssetSetReturnOutput(StrictModel):
@@ -1066,6 +1153,10 @@ class RiskAssetSetComparisonOutput(StrictModel):
     # The reference's own Sharpe and Sortino, on the same returns and factor as the two above.
     comparison_sharpe: Optional[FiniteFloat] = None
     comparison_sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the reference's point, from (0, rf) at the rate this result was
+    # charged (metadata.risk_free): (comparison_expected_annual_return − rf) / comparison_volatility. Not a Sharpe ratio;
+    # None without both coordinates or at a volatility of 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
     items: List[RiskAssetSetComparisonItem]
 
     @model_validator(mode="after")

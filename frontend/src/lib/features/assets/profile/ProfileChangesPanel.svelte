@@ -21,6 +21,7 @@
     import {loadProfileSources, type ProfileSource} from './profileSources';
     import {forgetChanges} from './profileForget';
     import {readAssetProfile, type ProfileStep, type ProfileVoice} from './profileStore';
+    import {todayIso} from '$lib/utils/dateOnly';
 
     interface Props {
         assetId: number;
@@ -40,6 +41,7 @@
     let page = $state(0);
     let rows = $state<ProfileChange[]>([]);
     let total = $state(0);
+    let pageSize = $state(0);
     /** The `as_of` of the read the table shows: «Dimentica» sends it back. */
     let asOf = $state('');
     let sources = $state<Record<string, ProfileSource>>({});
@@ -47,11 +49,6 @@
     let again = $state(0);
     /** The read whose answer the panel still waits for: an older one that arrives later is dropped. */
     let latest = 0;
-
-    function today(): string {
-        const now = new Date();
-        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    }
 
     $effect(() => {
         if (!open) return;
@@ -66,7 +63,7 @@
         void again;
         const mine = ++latest;
         status = 'loading';
-        readAssetProfile(id, {start: today()}, {keys: [], changes: {page: asked}}).then(
+        readAssetProfile(id, {start: todayIso()}, {keys: [], changes: {page: asked}}).then(
             (read) => {
                 if (mine !== latest) return;
                 if (read.kind !== 'found') {
@@ -84,6 +81,7 @@
                 }
                 rows = changes?.items ?? [];
                 total = changes?.total ?? 0;
+                pageSize = changes?.page_size ?? 0;
                 asOf = read.asOf;
                 status = 'ready';
             },
@@ -95,7 +93,7 @@
 
     /** The steps of a distribution from its first day: the «Area» of a chart under a row (87 B3). */
     function mapSteps(key: string): Promise<ProfileStep[]> {
-        return readAssetProfile(assetId, {start: 'min', end: today()}, {keys: [key]}).then((read) => (read.kind === 'found' ? (read.voices[key] ?? []) : []));
+        return readAssetProfile(assetId, {start: 'min', end: todayIso()}, {keys: [key]}).then((read) => (read.kind === 'found' ? (read.voices[key] ?? []) : []));
     }
 
     async function forget(ids: number[]): Promise<void> {
@@ -113,7 +111,7 @@
             {#if status === 'failed'}
                 <p class="text-sm text-lf-warning-on-soft" role="status" data-testid="profile-changes-failed">{$t('assets.profile.changes.loadFailed')}</p>
             {:else}
-                <ProfileChangesTable {rows} {voices} {total} {page} {sources} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} {mapSteps} />
+                <ProfileChangesTable {rows} {voices} {total} {page} {pageSize} {sources} showVoice busy={status === 'loading'} storageKey="profileChangesPanel" onforget={forget} onpage={(next) => (page = next)} {mapSteps} />
             {/if}
         </div>
     {/if}

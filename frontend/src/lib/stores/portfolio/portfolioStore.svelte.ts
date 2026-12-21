@@ -36,7 +36,7 @@ export type PortfolioSummary = NonNullable<RawSummary> extends infer S ? (S exte
 export type PortfolioRange = {start: string; end: string};
 
 /** A point of the history's MWRR line (the report's `mwrr_line`): a true value on its day, not a step. */
-export type PortfolioMwrrLinePoint = {date: string; annualized?: string | null; cumulative?: string | null};
+export type PortfolioMwrrLinePoint = {date: string; cumulative?: string | null};
 
 // History point type — define inline (generated type is not exported). One point per stretch without news (D-P4): it
 // holds from `date` to `through`, both included; the history's MWRR is the report's `mwrr_line`, not a field of the point.
@@ -45,21 +45,14 @@ export type PortfolioHistoryPoint = {
     through: string;
     cash_value: {code: string; amount: string};
     market_value: {code: string; amount: string};
-    broker_nav_value?: {code: string; amount: string} | null;
     in_transit_cash_value?: {code: string; amount: string} | null;
-    in_transit_asset_market_value?: {code: string; amount: string} | null;
-    in_transit_market_value?: {code: string; amount: string} | null;
     nav_value: {code: string; amount: string};
     open_cost_basis?: {code: string; amount: string} | null;
-    in_transit_asset_cost_basis?: {code: string; amount: string} | null;
-    in_transit_book_value?: {code: string; amount: string} | null;
-    book_value?: {code: string; amount: string} | null;
     capital_baseline: {code: string; amount: string};
     book_asset_like: {code: string; amount: string};
     cash_from_contributed_capital: {code: string; amount: string};
     cash_from_generated_returns: {code: string; amount: string};
     total_pnl: {code: string; amount: string};
-    unrealized_gain_loss?: {code: string; amount: string} | null;
     twrr?: string | null;
     roi?: string | null;
 };
@@ -107,7 +100,6 @@ export type PortfolioIncomeHistoryPoint = {
 
 export type PortfolioIncomeHistorySeries = {
     points: PortfolioIncomeHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // Signed FEE+TAX cost history types — define inline, mirroring the pattern above.
@@ -119,7 +111,6 @@ export type PortfolioCostHistoryPoint = {
 
 export type PortfolioCostHistorySeries = {
     points: PortfolioCostHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // DEPOSIT history types — define inline, mirroring the pattern above. Batch 2:
@@ -131,7 +122,6 @@ export type PortfolioDepositHistoryPoint = {
 
 export type PortfolioDepositHistorySeries = {
     points: PortfolioDepositHistoryPoint[];
-    missing_fx_pairs: string[];
 };
 
 // New-vs-reinvested BUY funding split types — define inline, mirroring the pattern
@@ -151,10 +141,6 @@ export type PortfolioAcquisitionFundingSeries = {
 type RawAlloc = PortfolioReport['allocation_history'];
 export type AllocationHistoryDimensions = Extract<NonNullable<RawAlloc>, {type?: unknown}>;
 
-// Data quality also from report
-type RawDQ = PortfolioReport['data_quality'];
-export type DataQualityReport = Extract<NonNullable<RawDQ>, {issues?: unknown}>;
-
 // Positions contribution also from report
 type RawContrib = PortfolioReport['positions_contribution'];
 export type PositionsContribution = Extract<NonNullable<RawContrib>, {positions?: unknown}>;
@@ -166,7 +152,17 @@ export type PositionsContribution = Extract<NonNullable<RawContrib>, {positions?
 type CacheKey = string;
 
 /** Trailing feature selection of `fetchReport` / `peekReport` (plan §4.1: no more positional booleans). */
-export type ReportOptions = {includeBrokerPnlHistory?: boolean; includePnlCandles?: boolean; includeIncomeHistory?: boolean; includeCostHistory?: boolean; includeDepositHistory?: boolean; includeAcquisitionFunding?: boolean; fullShare?: boolean; groupByAsset?: boolean};
+export type ReportOptions = {
+    includeBrokerPnlHistory?: boolean;
+    includePnlCandles?: boolean;
+    includeIncomeHistory?: boolean;
+    includeCostHistory?: boolean;
+    includeDepositHistory?: boolean;
+    includeAcquisitionFunding?: boolean;
+    includeCouponCalendar?: boolean;
+    fullShare?: boolean;
+    groupByAsset?: boolean;
+};
 
 /** A cached report and the mark it was asked under: asked before the last `invalidate()` = stale. */
 interface ReportEntry {
@@ -191,7 +187,6 @@ let cacheGeneration = 0;
 /** Bumped by `invalidate()`: entries and requests from before it are stale, and kept. */
 let markSeq = 0;
 
-let _isLoading = $state(false);
 let _error = $state<string | null>(null);
 
 // ============================================================================
@@ -226,6 +221,7 @@ function reportKey(
         (options?.includeCostHistory ? '|costhist' : '') +
         (options?.includeDepositHistory ? '|deposithist' : '') +
         (options?.includeAcquisitionFunding ? '|acqfunding' : '') +
+        (options?.includeCouponCalendar ? '|coupons' : '') +
         (options?.fullShare ? '|fullshare' : '') +
         (options?.groupByAsset ? '|byasset' : '')
     );
@@ -234,11 +230,6 @@ function reportKey(
 // ============================================================================
 // PUBLIC API
 // ============================================================================
-
-/** Reactive loading indicator — true while a fetch is in-flight. */
-export function portfolioIsLoading(): boolean {
-    return _isLoading;
-}
 
 /** Last error message, or null if no error. */
 export function portfolioError(): string | null {
@@ -284,6 +275,8 @@ export function portfolioError(): string | null {
  * @param options.includeAcquisitionFunding — Request acquisition_funding (batch 2
  *   new-vs-reinvested BUY funding split). Same eager/sparse caller policy as
  *   includeIncomeHistory.
+ * @param options.includeCouponCalendar — Request coupon_calendar (PF-C6: the bonds' coupons for the «Panoramica»
+ *   card). Part of the cache key: a cached answer without the section never answers a question that asks for it.
  * @param options.fullShare — MF6-3 (D4): count every broker whole instead of the owner's share (the broker
  *   page). Part of the cache key: the dashboard's scaled answer and the broker's whole one never share an entry.
  * @param options.groupByAsset — Project 74 («Globale»): the holdings and the contribution as one row per asset, summed
@@ -322,6 +315,7 @@ export async function fetchReport(
         include_cost_history: options?.includeCostHistory ?? false,
         include_deposit_history: options?.includeDepositHistory ?? false,
         include_acquisition_funding: options?.includeAcquisitionFunding ?? false,
+        include_coupon_calendar: options?.includeCouponCalendar ?? false,
     };
     // MF6-3 (D4): the brokers counted whole, as an editor sees them. Absent = the owner's share, as every other page.
     if (options?.fullShare) body.apply_ownership_share = false;
@@ -354,7 +348,6 @@ async function requestReport(key: CacheKey, body: Record<string, unknown>, slot:
     const requestSessionGeneration = getClientSessionGeneration();
     const requestCacheGeneration = cacheGeneration;
     const discarded = () => !isClientSessionCurrent(requestSessionGeneration) || requestCacheGeneration !== cacheGeneration;
-    _isLoading = true;
     _error = null;
     try {
         const data = await zodiosApi.get_portfolio_report_api_v1_portfolio_report_post(body);
@@ -367,7 +360,6 @@ async function requestReport(key: CacheKey, body: Record<string, unknown>, slot:
         return null;
     } finally {
         if (reportInflight.get(key) === slot) reportInflight.delete(key);
-        if (reportInflight.size === 0) _isLoading = false;
     }
 }
 
@@ -380,11 +372,6 @@ export function peekReport(brokerIds?: number[], dateFrom?: string, dateTo?: str
     const entry = reportCache.get(reportKey(brokerIds, dateFrom, dateTo, targetCurrency, includeContribution, includeBreakdown, includeHistory, includeAllocationHistory, options));
     return entry ? {report: entry.report, stale: entry.seq < markSeq} : null;
 }
-
-// Keep legacy exports for backward compatibility with any direct consumers of summary/history
-export const fetchSummary = (brokerIds?: number[], _includeBreakdown = false, targetCurrency?: string, force = false) => fetchReport(brokerIds, undefined, undefined, targetCurrency, force).then((r) => r?.summary ?? null);
-
-export const fetchHistory = (brokerIds?: number[], dateFrom?: string, dateTo?: string, targetCurrency?: string, force = false) => fetchReport(brokerIds, dateFrom, dateTo, targetCurrency, force).then((r) => r?.history ?? []);
 
 /**
  * Mark every cached report stale, and keep it: the next `fetchReport` of each key asks again,
@@ -402,7 +389,6 @@ export function resetPortfolioCache(): void {
     cacheGeneration += 1;
     reportCache = new Map();
     reportInflight.clear();
-    _isLoading = false;
     _error = null;
 }
 

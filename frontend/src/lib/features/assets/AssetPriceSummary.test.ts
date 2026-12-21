@@ -27,7 +27,8 @@
  */
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, writable} from 'svelte/store';
-import {render, setupI18n, within} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 
 // CurrencySearchSelect (embedded) talks to the currency and FX-route stores, which hit the API — jsdom has no server.
 // Stub the loaders to resolve and serve a fixed currency list; nothing about the price depends on them.
@@ -138,5 +139,25 @@ describe('AssetPriceSummary — the failed conversion sign (85 BTN-9)', () => {
     it('without a failure there is no such trigger', () => {
         const {container} = render(AssetPriceSummary, {lastPrice: 100, deltaPercent: null, deltaAbs: null, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false});
         expect(within(container).queryByRole('button', {name: get(_)('common.warning')})).toBeNull();
+    });
+});
+
+describe('AssetPriceSummary — the day the change is measured from (CF-2)', () => {
+    function mountSince(rangeReferenceDate: string | null): HTMLElement {
+        return render(AssetPriceSummary, {lastPrice: 100, deltaPercent: 5, deltaAbs: 4.76, rangeReferenceDate, displayCurrency: 'USD', assetCurrency: 'USD', layoutMode: 'oneRow', filtersStacked: false}).container;
+    }
+
+    it('publishes the day on the change and names it in its tooltip', async () => {
+        const summary = mountSince('2024-06-28');
+        const delta = within(summary).getByTestId('asset-price-summary-range-delta');
+        expect(delta).toHaveAttribute('data-reference-date', '2024-06-28');
+        await fireEvent.mouseEnter(delta.closest('.tooltip-wrapper') as HTMLElement);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(get(_)('assets.rangeChangeSince', {values: {date: formatDay('2024-06-28')}}));
+    });
+
+    it('draws no tooltip without a day', () => {
+        const delta = within(mountSince(null)).getByTestId('asset-price-summary-range-delta');
+        expect(delta).not.toHaveAttribute('data-reference-date');
+        expect(delta.closest('.tooltip-wrapper')).toBeNull();
     });
 });

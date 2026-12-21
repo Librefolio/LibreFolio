@@ -23,13 +23,13 @@
     import {clearTimer} from '$lib/utils/core/clearTimer';
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {itemRetryAt} from './schedulerRetry';
 
     // =========================================================================
     // Types matching backend JSONL format
     // =========================================================================
 
     interface LogItemCurrentPrice {
-        asset_id: number;
         name: string;
         /** current_price items carry ok/deferred; profile_read items carry status instead. */
         ok?: boolean;
@@ -42,7 +42,6 @@
     }
 
     interface LogItemHistory {
-        asset_id?: number;
         name?: string;
         pair?: string;
         base?: string;
@@ -327,6 +326,14 @@
     }
 </script>
 
+<!-- CF-7b: when a deferred item is retried, from the pause its provider gave (`retry_after`). -->
+{#snippet retryNote(entryTs: string, retryAfter: number | null | undefined)}
+    {@const at = itemRetryAt(entryTs, retryAfter)}
+    {#if at}
+        <span class="ml-1 text-lf-warning" data-testid="scheduler-log-item-retry-at" data-retry-at={at.toISOString()}>· {$_('settings.global.scheduler.log.retryAt', {values: {time: formatTimestamp(at.toISOString())}})}</span>
+    {/if}
+{/snippet}
+
 <ModalBase {open} maxWidth="2xl" testId="scheduler-log-modal" onRequestClose={() => (open = false)}>
     <!-- Header -->
     <div class="flex items-center justify-between px-6 py-4 border-b border-lf-subtle">
@@ -452,6 +459,7 @@
                                                         <td class="py-1">
                                                             {#if itemState === 'deferred'}
                                                                 <span class="text-lf-warning" title={item.error ?? undefined}>{$_('settings.global.scheduler.log.deferred')}</span>
+                                                                {@render retryNote(entry.ts, item.retry_after)}
                                                             {:else if itemState === 'ok'}
                                                                 <span class="text-lf-success">✓</span>
                                                                 {#if entry.job === 'profile_read'}
@@ -538,6 +546,7 @@
                                                         <td class="py-1">
                                                             {#if item.deferred}
                                                                 <span class="text-lf-warning" title={item.errors?.join('\n') || undefined}>{$_('settings.global.scheduler.log.deferred')}</span>
+                                                                {@render retryNote(entry.ts, item.retry_after)}
                                                             {:else if item.errors && item.errors.length > 0}
                                                                 <Tooltip text={item.errors.join('\n')} position="top" maxWidth="500px">
                                                                     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -622,6 +631,7 @@
                                                         <td class="py-1">
                                                             {#if item.deferred}
                                                                 <span class="text-lf-warning" title={item.errors?.join('\n') || undefined}>{$_('settings.global.scheduler.log.deferred')}</span>
+                                                                {@render retryNote(entry.ts, item.retry_after)}
                                                             {:else if item.errors && item.errors.length > 0}
                                                                 <Tooltip text={item.errors.join('\n')} position="top" maxWidth="500px">
                                                                     <!-- svelte-ignore a11y_no_static_element_interactions -->

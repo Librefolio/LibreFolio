@@ -122,7 +122,6 @@
         "new": "nouveau",
         "notePlaceholder": "Note (ex. taxe Tobin)",
         "unlink": "Délier",
-        "remove": "Supprimer",
         "totalOut": "Total débité",
         "totalIn": "Net encaissé",
         "loadError": "Les frais liés n'ont pas pu être chargés",
@@ -133,7 +132,6 @@
       },
       "parent": {
         "title": "Liée à",
-        "unlink": "Délier",
         "unlinked": "Déliée : à l'enregistrement, ce sera une transaction à part",
         "loadError": "La transaction liée n'a pas pu être chargée",
         "loading": "Chargement de la transaction liée…",
@@ -160,7 +158,6 @@
         "chargeMessage": "Seuls des frais ou un impôt peuvent être les frais d'une autre transaction : en tant que {type}, {row} ne peut pas rester liée.",
         "parentMessage": "Une transaction de type {type} ne peut pas avoir de frais liés : ceux de {named, select, yes {la {ref}} other {cette ligne}} ne peuvent pas rester liés.",
         "noAssetMessage": "Une transaction de type {type} n'a pas d'actif : avec un actif, {row} ne peut pas rester liée.",
-        "unlink": "Délier",
         "deleteOne": "{type, select, BUY {Supprimer l'achat} SELL {Supprimer la vente} DIVIDEND {Supprimer le dividende} INTEREST {Supprimer les intérêts} DEPOSIT {Supprimer le dépôt} WITHDRAWAL {Supprimer le retrait} FEE {Supprimer les frais} TAX {Supprimer l'impôt} other {Supprimer la transaction}}",
         "deleteOneRow": "{type, select, BUY {Supprimer l'achat ({ref})} SELL {Supprimer la vente ({ref})} DIVIDEND {Supprimer le dividende ({ref})} INTEREST {Supprimer les intérêts ({ref})} DEPOSIT {Supprimer le dépôt ({ref})} WITHDRAWAL {Supprimer le retrait ({ref})} FEE {Supprimer les frais ({ref})} TAX {Supprimer l'impôt ({ref})} other {Supprimer la transaction ({ref})}}",
         "deleteMany": "Supprimer les frais ({n})",
@@ -179,7 +176,8 @@
           "chargePicked": "Un frais est une ligne de l'éditeur liée à l'instant : d'ici, on peut seulement délier."
         }
       },
-      "newPair": "(nouvelle paire)"
+      "newPair": "(nouvelle paire)",
+      "eventCreateValueHelp": "La valeur d'un événement est par unité, sur l'axe du prix. Issue d'un encaissement, elle est proposée comme l'encaissement ÷ la quantité détenue en début de journée × la base de cotation (les unités auxquelles se rapporte une cotation). Exemple : 12,50 encaissés sur 2 000 de nominal coté pour 100 → 12,50 ÷ 2 000 × 100 = 0,625. Vérifiez-la et corrigez-la si la quantité a changé entre-temps."
     },
     "bulk": {
       "resetRow": "Réinitialiser la ligne",
@@ -204,7 +202,6 @@
       "stateDel": "suppr.",
       "suggestLightbulb": "Afficher suggestion",
       "partnerInaccessible": "Partenaire sur courtier inaccessible",
-      "eventTooltipAmount": "Montant",
       "splitHint": "Pour supprimer un seul côté, utilisez d'abord Scinder pour dissocier la paire.",
       "workspaceRows": "Lignes de l’espace de travail : {rows}",
       "dateSortHint": "La date est le critère principal. Les paires restent groupées : date de l’opération la plus ancienne, puis la plus récente et identifiant stable de la ligne.",
@@ -225,7 +222,7 @@
         "ratioLabel": "Ratio du split (actions nouvelles par action ancienne)",
         "ratioHint": "Saisissez 3 pour un split 3 pour 1, 0.25 pour un split inversé 1 pour 4. Les actions détenues sont multipliées par ce nombre.",
         "ratio": "Ratio {ratio} (d'après vos {held} actions détenues)",
-        "rounding": "Le courtier a arrondi la quantité : avec le ratio {ratio}, cette ligne diffère de {delta} actions de votre détention multipliée par le ratio. Les Lots et le Tableau de bord peuvent montrer un petit écart."
+        "ratioShared": "Ce ratio vaut pour tous ceux qui détiennent l'actif : si la société a annoncé un ratio rond (par ex. 3:1), saisissez celui-là."
       },
       "preFloorDate": {
         "message": "{n} lignes ont une date antérieure au 1er janvier 1900. Vérifiez l'année : c'est souvent une faute de frappe.",
@@ -380,7 +377,6 @@
       "wacFxUnavailableSplit": "Les unités qui sortent sont évaluées à leur coût moyen, qui demande le taux {pairs} : synchronisez les taux FX, puis séparez de nouveau la paire.",
       "pairBrokerMismatch": "Les deux côtés d'un change de devises doivent être sur le même courtier",
       "cashNonzero": "{type} nécessite un montant non nul",
-      "decimalPlacesExceeded": "Au maximum {max} décimales",
       "significantDigitsExceeded": "Au maximum {max} chiffres significatifs",
       "integerDigitsExceeded": "Au maximum {max} chiffres avant la virgule",
       "dateOutOfRange": "Pas après le {max}",
@@ -400,7 +396,7 @@
       "chargeNotACharge": "Seuls des Frais ou un Impôt peuvent être liés à une transaction (ceci est {type}).",
       "chargeRowIsPaired": "Un côté d'une paire liée ne peut pas avoir de frais liés ni en être un : séparez d'abord la paire.",
       "chargeParentNotFound": "La transaction à laquelle ce frais est lié n'existe pas.",
-      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt ou un Retrait (pas à {type}).",
+      "chargeParentTypeNotAllowed": "Un frais ne peut être lié qu'à un Achat, une Vente, un Dividende, un Intérêt, un Dépôt, un Retrait ou une Récompense (pas à {type}).",
       "chargeBrokerMismatch": "Un frais lié doit être chez le même courtier que sa transaction.",
       "chargeAssetMissing": "Ce frais n'a pas d'actif et sa transaction en a un : clonez le frais avec cet actif, puis liez la copie.",
       "chargeAssetMismatch": "Un frais lié doit avoir le même actif que sa transaction (ou aucun, si la transaction n'en a pas).",
@@ -481,7 +477,8 @@
       "marketRate": "Taux de marché",
       "spread": "Spread",
       "stale": "obsolète {days}j",
-      "marketNotAvailable": "Taux de marché non disponible"
+      "marketNotAvailable": "Taux de marché non disponible",
+      "loading": "Chargement du taux de marché…"
     },
     "reconcile": {
       "button": "Relier les événements",
@@ -498,7 +495,7 @@
       "createIntro": "Vérifiez le type et saisissez la valeur de chaque événement, dans la devise de l’actif. Les événements sont créés le jour de la transaction et les transactions leur sont reliées aussitôt.",
       "createValue": "Valeur",
       "createServes": "{n} transactions",
-      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 6 décimales au plus.",
+      "createHint": "Saisissez pour chaque événement une valeur supérieure à 0, avec 15 chiffres significatifs au plus.",
       "createConfirm": "{n, plural, one {Créer # événement} many {Créer # événements} other {Créer # événements}}",
       "introShort": "Transactions sans leur événement de l'actif. Seul un événement du même actif, du même jour et du bon type est proposé ; les autres, vous les choisissez.",
       "group": {

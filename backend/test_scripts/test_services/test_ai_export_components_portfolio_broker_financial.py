@@ -33,6 +33,7 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from backend.app.schemas.common import Currency
+from backend.app.schemas.portfolio.data_quality import DataQualityIssue, DataQualityReport, IssueCode, IssueDomain, IssueSeverity
 from backend.app.schemas.portfolio.history import PortfolioHistoryPoint
 from backend.app.schemas.portfolio.lots import LotAnalysisType, LotCustodySummarySchema, LotsAnalysisMetadata, LotsAnalysisResponse, LotSummarySchema
 from backend.app.schemas.portfolio.report import PortfolioReportMetadata, PortfolioReportResponse
@@ -40,6 +41,7 @@ from backend.app.schemas.portfolio.summary import AllocationItem, AssetPeriodCon
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostProvenance, YieldOnCostResult, YieldOnCostStatus
 from backend.app.services.ai_export.components import asset_resources, broker_financial, fx_core, portfolio_financial
 from backend.app.services.ai_export.components.envelope import ComponentPayloadValidationError, SectionEnvelope
+from backend.app.services.ai_export.components.payloads import lot_methods
 from backend.app.services.ai_export.components.payloads import portfolio_broker as shared_payloads
 from backend.app.services.ai_export.components.payloads.portfolio_broker import FifoLotRow
 from backend.app.services.ai_export.components.registry import ComponentRegistry
@@ -48,6 +50,7 @@ from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BrokerScopeSource, BuildScope, DetailLevel, Domain
 from backend.app.services.ai_export.dependencies import (
     BuildContext,
+    BuildContextScopeError,
     RequiredComponentBuildError,
     build_bucket_plan_for_scope,
 )
@@ -55,6 +58,7 @@ from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.portfolio import period as period_math
 from backend.app.services.portfolio.lots_analysis_service import LotsAnalysisService
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.test_scripts.test_services._lot_methods_fakes import both_methods
 
 _OWNED_BROKERS: tuple[int, ...] = (1, 2)
 """78 L10b: the brokers a whole-scope test reads, named (an empty scope means no broker)."""
@@ -70,6 +74,18 @@ CURRENCY = "USD"
 
 def _money(amount: object) -> Currency:
     return Currency(code=CURRENCY, amount=Decimal(str(amount)))
+
+
+def _same(pair: dict) -> object:
+    """The value of an exported FIFO/LIFO pair (EX-B1) when the fake reads the same lots in both methods
+    (`both_methods(response)`): asserts the two sides are equal and returns that value. An amount pair
+    (`{"code", "fifo", "lifo"}`) must be in CURRENCY and gives a Decimal, or None when unknown."""
+    assert set(pair) - {"code"} == {"fifo", "lifo"}, pair
+    assert pair["fifo"] == pair["lifo"], pair
+    if "code" in pair:
+        assert pair["code"] == CURRENCY, pair
+        return None if pair["fifo"] is None else Decimal(str(pair["fifo"]))
+    return pair["fifo"]
 
 
 def _scope(**overrides) -> BuildScope:
@@ -152,7 +168,14 @@ def _required_yoc() -> YieldOnCostResult:
     )
 
 
-def _holding(asset_id: int, broker_id: int, *, quantity: object = 10, current_value: object = 1000, valuation_source: str | None = None) -> PortfolioHolding:
+_PRICE_PER_UNIT = object()
+
+
+def _holding(asset_id: int, broker_id: int, *, quantity: object = 10, current_value: object = 1000, valuation_source: str | None = None, current_price: object = _PRICE_PER_UNIT) -> PortfolioHolding:
+    """A holding; its price mark (`current_price`) is by default an asset quoted per one unit, value ÷ quantity, and none
+    for a holding valued at cost (J-17). A bond passes its quoted price (EX-B2)."""
+    if current_price is _PRICE_PER_UNIT:
+        current_price = None if valuation_source == "ESTIMATED_AT_COST" else Decimal(str(current_value)) / Decimal(str(quantity))
     return PortfolioHolding(
         asset_id=asset_id,
         asset_name=f"Asset {asset_id}",
@@ -160,6 +183,7 @@ def _holding(asset_id: int, broker_id: int, *, quantity: object = 10, current_va
         broker_id=broker_id,
         broker_name=f"Broker {broker_id}",
         quantity=Decimal(str(quantity)),
+        current_price=None if current_price is None else Decimal(str(current_price)),
         current_value=Decimal(str(current_value)),
         valuation_source=valuation_source,
         nav_weight_percent=Decimal("10"),
@@ -264,7 +288,7 @@ def _lots_response(asset_id: int, lots: list[LotSummarySchema]) -> LotsAnalysisR
         asset_id=asset_id,
         target_currency=CURRENCY,
         calculation_status="COMPLETE",
-        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY], generated_at=date(2026, 1, 10)),
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
         lots=list(lots),
     )
 
@@ -279,6 +303,16 @@ _SUMMED_MONEY_FIELDS = ("original_cost", "residual_cost_basis", "cumulative_proc
 _NULLABLE_ROW_FIELDS = ("opening_unit_price", *_SUMMED_MONEY_FIELDS)
 # The market-dependent amounts, optional before B3b: None for a lot without a market price, which is no B3b unknown.
 _MARKET_FIGURES = {"open_value": _money(700), "unrealized_pnl": _money(200), "total_pnl": _money(300), "net_total_pnl": _money(285)}
+
+
+# EX-B1: the amounts a lot is born with appear once in a lot or summary row (`{"code", "amount"}`, None when unknown); every
+# other amount is a FIFO/LIFO pair, whose sides are None when unknown -- the pair itself never is.
+_COMMON_AMOUNT_FIELDS = frozenset({"opening_unit_price", "original_cost"})
+
+
+def _unknown_amount(name: str) -> dict | None:
+    """An unvalued amount of an exported lot or summary row, when the fake reads the same lots in both methods."""
+    return None if name in _COMMON_AMOUNT_FIELDS else {"code": CURRENCY, "fifo": None, "lifo": None}
 
 
 def _unvalued_lot(asset_id: int, lot_id: int, **kwargs) -> LotSummarySchema:
@@ -356,13 +390,22 @@ def _patch_report(monkeypatch: pytest.MonkeyPatch, report: PortfolioReportRespon
     return calls
 
 
-def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, LotsAnalysisResponse], *, asset_ids: set[int] | None = None) -> list[int]:
-    """Monkeypatches asset discovery + `LotsAnalysisService.get_lots_analysis`; returns a call counter for the latter."""
+def _patch_lots(
+    monkeypatch: pytest.MonkeyPatch,
+    responses_by_asset: dict[int, LotsAnalysisResponse],
+    *,
+    asset_ids: set[int] | None = None,
+    lifo_by_asset: dict[int, LotsAnalysisResponse] | None = None,
+) -> list[int]:
+    """Monkeypatches asset discovery + `LotsAnalysisService.get_lots_analysis_methods`; returns a call counter for the
+    latter. Each asset reads `responses_by_asset` in FIFO, and in LIFO its `lifo_by_asset` response when given, else
+    the same one (`both_methods`)."""
     calls: list[int] = []
+    lifo_by_asset = lifo_by_asset or {}
 
     async def _fake_get_lots_analysis(self, **kwargs):  # noqa: ARG001
         calls.append(1)
-        return responses_by_asset[kwargs["asset_id"]]
+        return both_methods(responses_by_asset[kwargs["asset_id"]], lifo_by_asset.get(kwargs["asset_id"]))
 
     async def _fake_discover(session, scope):  # noqa: ARG001
         return set(asset_ids if asset_ids is not None else responses_by_asset)
@@ -370,7 +413,7 @@ def _patch_lots(monkeypatch: pytest.MonkeyPatch, responses_by_asset: dict[int, L
     async def _fake_resolve_accessible_broker_ids(session, user_id):  # noqa: ARG001
         return []
 
-    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis", _fake_get_lots_analysis)
+    monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _fake_get_lots_analysis)
     # `discover_transacted_asset_ids`/`resolve_accessible_broker_ids` are called
     # as module-globals from within `load_lots_results`'s closure, which is
     # defined in `shared_payloads` itself - patching them there (not on
@@ -515,7 +558,9 @@ class TestEntityIdentityAcrossDetailLevels:
         assert performance.payload["period_contributor_broker_count"] == expected_period_contributor
 
     @pytest.mark.asyncio
-    async def test_position_unit_price_reconciles_quantity_and_current_value(self, monkeypatch):
+    async def test_position_unit_price_is_the_quoted_price(self, monkeypatch):
+        """EX-B2 (DEC-3): 15 000 of nominal quoted 97.74 per 100, worth 14 661, export unit_price 97.74, the price as
+        quoted. Before EX-B2 the row gave its value per single unit, 0.9774."""
         scope = _scope()
         report = _report(
             scope,
@@ -526,6 +571,7 @@ class TestEntityIdentityAcrossDetailLevels:
                         1,
                         quantity=15000,
                         current_value=14661,
+                        current_price="97.74",
                     )
                 ]
             ),
@@ -540,7 +586,7 @@ class TestEntityIdentityAcrossDetailLevels:
 
         assert positions.payload["positions"][0]["unit_price"] == {
             "code": CURRENCY,
-            "amount": "0.9774",
+            "amount": "97.74",
         }
 
     def test_hhi_contract_uses_points_without_percent_label(self):
@@ -759,19 +805,20 @@ class TestAutonomousGeneralEvidence:
 
         assert envelope.payload["asset_count"] == 1
         assert envelope.payload["cost_allocation_semantics"].startswith("Fees and taxes are amounts deterministically allocated")
-        assert row["open_lot_count"] == 1
-        assert row["closed_lot_count"] == 1
-        assert Decimal(row["open_value"]["amount"]) == Decimal("1300")
-        assert Decimal(row["unrealized_pnl"]["amount"]) == Decimal("300")
-        assert Decimal(row["potential_gain"]["amount"]) == Decimal("300")
-        assert Decimal(row["potential_loss"]["amount"]) == Decimal("0")
-        assert Decimal(row["realized_pnl"]["amount"]) == Decimal("100")
-        assert Decimal(row["income"]["amount"]) == Decimal("30")
-        assert Decimal(row["fees"]["amount"]) == Decimal("15")
-        assert Decimal(row["taxes"]["amount"]) == Decimal("10")
-        assert row["value_coverage_status"] == "complete"
-        assert row["broker_ids"] == [1, 2]
-        assert row["has_in_transit_custody"] is True
+        # The same reading in FIFO and LIFO (`both_methods`): `_same` checks both sides of each pair.
+        assert _same(row["open_lot_count"]) == 1
+        assert _same(row["closed_lot_count"]) == 1
+        assert _same(row["open_value"]) == Decimal("1300")
+        assert _same(row["unrealized_pnl"]) == Decimal("300")
+        assert _same(row["potential_gain"]) == Decimal("300")
+        assert _same(row["potential_loss"]) == Decimal("0")
+        assert _same(row["realized_pnl"]) == Decimal("100")
+        assert _same(row["income"]) == Decimal("30")
+        assert _same(row["fees"]) == Decimal("15")
+        assert _same(row["taxes"]) == Decimal("10")
+        assert _same(row["value_coverage_status"]) == "complete"
+        assert _same(row["broker_ids"]) == [1, 2]
+        assert _same(row["has_in_transit_custody"]) is True
 
 
 class TestAllContributorsRetained:
@@ -1454,7 +1501,7 @@ class TestFifoLots:
         lots = envelope.payload["lots"]
 
         assert len(lots) == 1
-        assert lots[0]["closing_date"] == "2026-01-01"
+        assert _same(lots[0]["closing_date"]) == "2026-01-01"
 
     @pytest.mark.asyncio
     async def test_open_and_partial_lots_always_included_regardless_of_opening_date(self, monkeypatch):
@@ -1471,7 +1518,7 @@ class TestFifoLots:
         lots = envelope.payload["lots"]
 
         assert len(lots) == 2
-        statuses = {lot["status"] for lot in lots}
+        statuses = {_same(lot["status"]) for lot in lots}
         assert statuses == {"OPEN", "PARTIAL"}
 
     @pytest.mark.asyncio
@@ -1518,7 +1565,7 @@ class TestFifoLots:
         lots = envelope.payload["lots"]
 
         assert [lot["lot_ref"] for lot in lots] == ["L1", "L2"]
-        assert lots[0]["current_custody"] == [
+        assert _same(lots[0]["current_custody"]) == [
             {"broker_id": 1, "custody_type": "BROKER", "quantity": "8"},
             {"broker_id": None, "custody_type": "IN_TRANSIT", "quantity": "2"},
         ]
@@ -1784,7 +1831,8 @@ class TestUnvaluedFifoFigures:
     @pytest.mark.parametrize("domain", ["portfolio", "broker"])
     async def test_fifo_summary_leaves_unknown_what_an_unvalued_lot_leaves_unknown(self, monkeypatch, domain):
         """Builder level: an asset whose only lot is unvalued has its summed figures null, and so has the payload's
-        total residual cost basis, which includes it. The valued asset keeps its figures."""
+        total residual cost basis, which includes it. The valued asset keeps its figures. EX-B1: a paired amount is
+        null on both its sides (the fake reads the same lots in FIFO and LIFO); the pair itself is still there."""
         scope_overrides, components = _FIFO_SCOPES[domain]
         scope = _scope(**scope_overrides)
         _patch_report(monkeypatch, _report(scope))
@@ -1796,9 +1844,9 @@ class TestUnvaluedFifoFigures:
 
         assets = {row["asset_id"]: row for row in envelope.payload["assets"]}
         assert set(assets) == {1, 2}
-        assert {name: Decimal(assets[1][name]["amount"]) for name in ("original_cost", "residual_cost_basis")} == {"original_cost": Decimal("1000"), "residual_cost_basis": Decimal("1000")}
-        assert {name: assets[2][name] for name in _SUMMED_MONEY_FIELDS} == dict.fromkeys(_SUMMED_MONEY_FIELDS)
-        assert envelope.payload["total_residual_cost_basis"] is None
+        assert (Decimal(assets[1]["original_cost"]["amount"]), _same(assets[1]["residual_cost_basis"])) == (Decimal("1000"), Decimal("1000"))
+        assert {name: assets[2][name] for name in _SUMMED_MONEY_FIELDS} == {name: _unknown_amount(name) for name in _SUMMED_MONEY_FIELDS}
+        assert envelope.payload["total_residual_cost_basis"] == _unknown_amount("total_residual_cost_basis")
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("domain", ["portfolio", "broker"])
@@ -1815,9 +1863,160 @@ class TestUnvaluedFifoFigures:
         envelope = await context.resolve(f"{domain}.fifo_lots", required=True)
 
         (row,) = envelope.payload["lots"]
-        assert (row["lot_ref"], row["status"], row["open_quantity"], row["net_metrics_status"]) == ("L1", "OPEN", "10", "UNAVAILABLE")
+        assert (row["lot_ref"], _same(row["status"]), _same(row["open_quantity"]), _same(row["net_metrics_status"])) == ("L1", "OPEN", "10", "UNAVAILABLE")
         null_fields = ("residual_cost_basis", *_UNVALUED_ROW_FIELDS)
-        assert {name: row[name] for name in null_fields} == dict.fromkeys(null_fields)
+        assert {name: row[name] for name in null_fields} == {name: _unknown_amount(name) for name in null_fields}
+
+
+def _failed_lots_response(asset_id: int, *codes: str, lots: list[LotSummarySchema] | None = None) -> LotsAnalysisResponse:
+    """A FAILED lots analysis whose blocking issues carry `codes` (`fails_analysis`, J-12). `lots` defaults to None, as
+    the service withholds them on FAILED."""
+    issues = [
+        DataQualityIssue(
+            domain=IssueDomain.ASSET,
+            code=IssueCode(code),
+            severity=IssueSeverity.ERROR,
+            message_i18n_key=f"dataQuality.{code}",
+            message_params={"fails_analysis": True},
+        )
+        for code in codes
+    ]
+    return LotsAnalysisResponse(
+        asset_id=asset_id,
+        target_currency=CURRENCY,
+        calculation_status="FAILED",
+        calculation_metadata=LotsAnalysisMetadata(requested_analyses=[LotAnalysisType.LOT_SUMMARY]),
+        data_quality=DataQualityReport(issues=issues),
+        lots=lots,
+    )
+
+
+class TestLotMethodsThatDiffer:
+    """EX-B1: the lot tables read each asset in FIFO and LIFO, and the two readings can differ (`both_methods` with a
+    LIFO response of its own). An asset fails when either method fails, with the codes of both; a lot stays in the lot
+    table when it is eligible in either method."""
+
+    @pytest.mark.parametrize(
+        ("lifo", "expected"),
+        [
+            # Both reconstructed, different lots: a broken engine rule (the lots are the openings, the same in every method).
+            pytest.param(lambda: _lots_response(2, [_lot(2, 902), _lot(2, 903)]), ("FAILED", ["LOT_SET_MISMATCH"]), id="both-complete-different-lots"),
+            # LIFO FAILED, its lots withheld (J-12): its own codes, never a mismatch.
+            pytest.param(lambda: _failed_lots_response(2, "TRANSFER_PAIR_MISSING"), ("FAILED", ["TRANSFER_PAIR_MISSING"]), id="lifo-failed-lots-withheld"),
+            # The same lots: no failure.
+            pytest.param(lambda: _lots_response(2, [_lot(2, 902)]), ("COMPLETE", []), id="same-lots"),
+        ],
+    )
+    def test_lot_set_mismatch_names_only_two_reconstructed_methods_that_differ(self, lifo, expected):
+        readings = lot_methods.method_readings(both_methods(_lots_response(2, [_lot(2, 902)]), lifo()))
+
+        assert (lot_methods.reconstruction_status(readings), lot_methods.reconstruction_failure_codes(readings)) == expected
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("domain", ["portfolio", "broker"])
+    @pytest.mark.parametrize(
+        ("case", "expected_codes"),
+        [
+            pytest.param("lifo-failed", ["TRANSFER_PAIR_MISSING"], id="lifo-failed-fifo-complete"),
+            pytest.param("both-failed", ["FIFO_SOURCE_QUANTITY_MISSING", "TRANSFER_PAIR_MISSING"], id="both-failed-other-codes"),
+        ],
+    )
+    async def test_an_asset_failed_in_one_method_is_declared_with_the_codes_of_both(self, monkeypatch, domain, case, expected_codes):
+        """Asset 2 FAILED in LIFO (TRANSFER_PAIR_MISSING): it is in `failed_lot_reconstructions`, has no summary row and
+        no lot row, and the scope totals are null; asset 1, COMPLETE in both, keeps its row. In the first case FIFO is
+        COMPLETE and LIFO withholds its lots, as the service does for a FAILED method (J-12): its codes are its own, never
+        `LOT_SET_MISMATCH`, which names only two methods that both reconstructed different lots. In the second FIFO fails
+        too, with FIFO_SOURCE_QUANTITY_MISSING, both withholding their lots: the codes are the union of the two.
+
+        Before the fix (subagent report, EX-B1): the withheld lots read as an empty lot set, and the first case also
+        carried LOT_SET_MISMATCH."""
+        scope_overrides, components = _FIFO_SCOPES[domain]
+        scope = _scope(**scope_overrides)
+        valued = _lots_response(1, [_lot(1, 901, opening_broker_id=5)])
+        lot_of_2 = _lot(2, 902, opening_broker_id=5)
+        if case == "lifo-failed":
+            fifo_2 = _lots_response(2, [lot_of_2])
+            lifo_2 = _failed_lots_response(2, "TRANSFER_PAIR_MISSING")
+        else:
+            fifo_2 = _failed_lots_response(2, "FIFO_SOURCE_QUANTITY_MISSING")
+            lifo_2 = _failed_lots_response(2, "TRANSFER_PAIR_MISSING")
+        _patch_report(monkeypatch, _report(scope))
+        _patch_lots(monkeypatch, {1: valued, 2: fifo_2}, lifo_by_asset={2: lifo_2})
+        _patch_metadata(monkeypatch, asset_ids=[1, 2], broker_ids=[5])
+        context = _make_context(scope, _registry(components), _make_async_session())
+
+        summary = (await context.resolve(f"{domain}.fifo_summary", required=True)).payload
+        lots = (await context.resolve(f"{domain}.fifo_lots", required=True)).payload
+
+        failed_row = {"asset_id": 2, "asset_name": "Asset 2", "asset_ticker": "A2", "failure_codes": expected_codes}
+        assert {
+            "summary failed": (summary["failed_reconstruction_asset_count"], summary["failed_lot_reconstructions"]),
+            "summary asset rows": [row["asset_id"] for row in summary["assets"]],
+            "scope totals": {name: summary[name] for name in ("total_open_lots", "total_partial_lots", "total_closed_lots", "total_residual_cost_basis")},
+            "lots failed": (lots["failed_reconstruction_asset_count"], lots["failed_lot_reconstructions"]),
+            "assets of the lot rows": [row["asset_id"] for row in lots["lots"]],
+        } == {
+            "summary failed": (1, [failed_row]),
+            "summary asset rows": [1],
+            "scope totals": dict.fromkeys(("total_open_lots", "total_partial_lots", "total_closed_lots", "total_residual_cost_basis")),
+            "lots failed": (1, [failed_row]),
+            "assets of the lot rows": [1],
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("domain", ["portfolio", "broker"])
+    async def test_a_lot_closed_before_the_period_in_one_method_only_stays_in(self, monkeypatch, domain):
+        """Two buys of 10 (lots of 1 Jan and 1 Feb 2025), a sale of 10 on 15 Dec 2025, the period January 2026: FIFO
+        closes the January lot before the period, LIFO the February one. Each lot is closed before the period in one
+        method only, so both stay in the lot table, each status a pair; a third lot, closed before the period in both
+        methods, stays out."""
+        scope_overrides, components = _FIFO_SCOPES[domain]
+        scope = _scope(period_start=date(2026, 1, 1), period_end=date(2026, 1, 31), **scope_overrides)
+        sold = {"closing_date": date(2025, 12, 15), "open_quantity": 0, "realized_quantity": 10}
+        january, february, old = (date(2025, 1, 1), date(2025, 2, 1), date(2024, 6, 1))
+        fifo = [
+            _lot(1, 911, opening_broker_id=5, opening_date=january, realized_pnl=300, **sold),
+            _lot(1, 912, opening_broker_id=5, opening_date=february),
+            _lot(1, 913, opening_broker_id=5, opening_date=old, **sold),
+        ]
+        lifo = [
+            _lot(1, 911, opening_broker_id=5, opening_date=january),
+            _lot(1, 912, opening_broker_id=5, opening_date=february, realized_pnl=100, **sold),
+            _lot(1, 913, opening_broker_id=5, opening_date=old, **sold),
+        ]
+        _patch_report(monkeypatch, _report(scope))
+        _patch_lots(monkeypatch, {1: _lots_response(1, fifo)}, lifo_by_asset={1: _lots_response(1, lifo)})
+        _patch_metadata(monkeypatch, asset_ids=[1], broker_ids=[5])
+        context = _make_context(scope, _registry(components), _make_async_session())
+
+        payload = (await context.resolve(f"{domain}.fifo_lots", required=True)).payload
+
+        rows = {row["opening_date"]: row for row in payload["lots"]}
+        assert set(rows) == {"2025-01-01", "2025-02-01"}  # the lot of June 2024 closed before the period in both: out
+        assert payload["matching_methods"] == ["FIFO", "LIFO"]
+        view = {
+            day: {
+                "status": row["status"],
+                "closing_date": row["closing_date"],
+                "open_quantity": row["open_quantity"],
+                "realized_pnl": row["realized_pnl"],
+            }
+            for day, row in rows.items()
+        }
+        assert view == {
+            "2025-01-01": {
+                "status": {"fifo": "CLOSED", "lifo": "OPEN"},
+                "closing_date": {"fifo": "2025-12-15", "lifo": None},
+                "open_quantity": {"fifo": "0", "lifo": "10"},
+                "realized_pnl": {"code": CURRENCY, "fifo": "300", "lifo": "0"},
+            },
+            "2025-02-01": {
+                "status": {"fifo": "OPEN", "lifo": "CLOSED"},
+                "closing_date": {"fifo": None, "lifo": "2025-12-15"},
+                "open_quantity": {"fifo": "10", "lifo": "0"},
+                "realized_pnl": {"code": CURRENCY, "fifo": "0", "lifo": "100"},
+            },
+        }
 
 
 class TestUnavailableAmountLotCount:
@@ -1862,6 +2061,15 @@ class TestUnavailableAmountLotCount:
         row = _fifo_row("L1", **{**_MARKET_FIGURES, **dict.fromkeys(unknown_fields)})
 
         assert count_unavailable_amount_lots([row]) == 0
+
+    def test_a_lot_whose_cost_is_not_known_counts_once(self):
+        # EX-L1: a lot opened by an acquisition recorded without a cost basis has no cost, unit cost, residual cost,
+        # realized or total P&L; it is counted through the amounts B3b made nullable, not through its total P&L.
+        count_unavailable_amount_lots = _count_unavailable_amount_lots()
+        unknown_cost = dict.fromkeys(("opening_unit_price", "original_cost", "residual_cost_basis", "realized_pnl"))
+        row = _fifo_row("L1", **{**_MARKET_FIGURES, "total_pnl": None, "net_total_pnl": None, "unrealized_pnl": None, **unknown_cost})
+
+        assert count_unavailable_amount_lots([row, _fifo_row("L2", **_MARKET_FIGURES)]) == 1
 
     def test_no_lots_count_zero(self):
         count_unavailable_amount_lots = _count_unavailable_amount_lots()
@@ -1927,20 +2135,21 @@ class TestFifoComponentVersion:
     summaries on to 3 -- an asset's open value and unrealized P&L sum the same lots, those valued in full -- with the
     same payload shape. J-12 (N81) declares an asset whose lot reconstruction FAILED (`failed_reconstruction_asset_count`,
     `failed_lot_reconstructions`) instead of exporting its wrong lots: the FIFO lots move 2 -> 3, the summaries stay at 3
-    (already moved in this cycle; at most +1 over the released v1.2.1). The catalog is imported in the test rather than
-    at module level, so a parity failure on import reds these tests only."""
+    (already moved in this cycle; at most +1 over the released v1.2.1). 78 Q moves the portfolio's two on by one (the
+    lots at the owner's share). EX-B1 moves all four on by one: every lot table gives FIFO and LIFO side by side. The
+    catalog is imported in the test rather than at module level, so a parity failure on import reds these tests only."""
 
     @pytest.mark.parametrize(
         ("component_id", "components", "version"),
         [
-            # Before MF-E1: 2; before 78 Q (the lots at the owner's share): 3.
-            pytest.param("portfolio.fifo_summary", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 4, id="portfolio-fifo-summary"),
-            # Before J-12: 2; before 78 Q: 3.
-            pytest.param("portfolio.fifo_lots", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 4, id="portfolio-fifo-lots"),
-            # Before MF-E1: 2.
-            pytest.param("broker.fifo_summary", broker_financial.BROKER_FINANCIAL_COMPONENTS, 3, id="broker-fifo-summary"),
-            # Before J-12: 2.
-            pytest.param("broker.fifo_lots", broker_financial.BROKER_FINANCIAL_COMPONENTS, 3, id="broker-fifo-lots"),
+            # Before MF-E1: 2; before 78 Q (the lots at the owner's share): 3; before EX-B1 (FIFO and LIFO): 4.
+            pytest.param("portfolio.fifo_summary", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 5, id="portfolio-fifo-summary"),
+            # Before J-12: 2; before 78 Q: 3; before EX-B1: 4.
+            pytest.param("portfolio.fifo_lots", portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS, 5, id="portfolio-fifo-lots"),
+            # Before MF-E1: 2; before EX-B1: 3.
+            pytest.param("broker.fifo_summary", broker_financial.BROKER_FINANCIAL_COMPONENTS, 4, id="broker-fifo-summary"),
+            # Before J-12: 2; before EX-B1: 3.
+            pytest.param("broker.fifo_lots", broker_financial.BROKER_FINANCIAL_COMPONENTS, 4, id="broker-fifo-lots"),
         ],
     )
     def test_fifo_component_version_in_registry_and_placeholder(self, component_id, components, version):
@@ -2012,11 +2221,12 @@ class TestBrokerScope:
         assert envelope.payload["asset_count"] == 1
         assert envelope.payload["cost_allocation_semantics"].startswith("Fees and taxes are amounts deterministically allocated")
         assert "lots" not in envelope.payload
-        assert row["open_lot_count"] == 1
-        assert row["closed_lot_count"] == 1
-        assert Decimal(row["unrealized_pnl"]["amount"]) == Decimal("250")
-        assert Decimal(row["realized_pnl"]["amount"]) == Decimal("75")
-        assert Decimal(row["fees"]["amount"]) == Decimal("15")
+        # The same reading in FIFO and LIFO (`both_methods`): `_same` checks both sides of each pair.
+        assert _same(row["open_lot_count"]) == 1
+        assert _same(row["closed_lot_count"]) == 1
+        assert _same(row["unrealized_pnl"]) == Decimal("250")
+        assert _same(row["realized_pnl"]) == Decimal("75")
+        assert _same(row["fees"]) == Decimal("15")
 
 
 # =============================================================================
@@ -2026,11 +2236,12 @@ class TestBrokerScope:
 
 class TestProvenanceComponentVersion:
     """What the Snapshot Data renderer reads off each section: the provenance envelopes say
-    component_version 4, schema_version 1 (the payload shape is unchanged). Version 2 (D12(a)): the
+    component_version 5, schema_version 1 (the payload shape is unchanged). Version 2 (D12(a)): the
     WAC semantics moved to the single average cost; version 3 (J-17): the valuation hierarchy names
     ESTIMATED_AT_COST and an ADJUSTMENT is never a price; version 4 (79 STK-5): a REWARD is an
-    acquisition at its value on receipt, also counted as income, moving no cash. No prompt wording is
-    asserted beyond the type's name."""
+    acquisition at its value on receipt, also counted as income, moving no cash; version 5 (EX-B1): the
+    lot methodology names FIFO and LIFO side by side. No prompt wording is asserted beyond the type's
+    and the methods' names."""
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -2040,9 +2251,9 @@ class TestProvenanceComponentVersion:
             pytest.param("broker.provenance", {"domain": Domain.BROKER, "broker_id": 5, "broker_scope": (5,)}, broker_financial.BROKER_FINANCIAL_COMPONENTS, id="broker"),
         ],
     )
-    async def test_provenance_envelope_is_component_version_4_schema_version_1(self, monkeypatch, component_id, scope_overrides, components):
-        """Before J-17: component_version 2; before 79 STK-5: 3. The semantics name the REWARD (the type's
-        code only: the sentence around it is free to change)."""
+    async def test_provenance_envelope_is_component_version_5_schema_version_1(self, monkeypatch, component_id, scope_overrides, components):
+        """Before J-17: component_version 2; before 79 STK-5: 3; before EX-B1: 4. The semantics name the REWARD
+        (the type's code only: the sentence around it is free to change), and the lot methodology both methods."""
         scope = _scope(**scope_overrides)
         _patch_report(monkeypatch, _report(scope))
         _patch_lots(monkeypatch, {})
@@ -2053,9 +2264,10 @@ class TestProvenanceComponentVersion:
 
         envelope = await context.resolve(component_id, required=True)
 
-        assert (envelope.component_id, envelope.component_version, envelope.schema_version) == (component_id, 4, 1)
+        assert (envelope.component_id, envelope.component_version, envelope.schema_version) == (component_id, 5, 1)
         assert envelope.payload["domain"] == component_id.split(".")[0]
         assert "REWARD" in envelope.payload["valuation_semantics"]
+        assert ("FIFO" in envelope.payload["fifo_methodology"], "LIFO" in envelope.payload["fifo_methodology"]) == (True, True)
 
 
 # =============================================================================
@@ -2106,8 +2318,8 @@ class TestValuedAtCostPositions:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(("component_id", "scope_overrides", "components"), _POSITIONS_COMPONENTS)
-    async def test_positions_envelope_is_component_version_2_schema_version_1(self, monkeypatch, component_id, scope_overrides, components):
-        """Before J-17: component_version 1."""
+    async def test_positions_envelope_is_component_version_3_schema_version_1(self, monkeypatch, component_id, scope_overrides, components):
+        """Before J-17: component_version 1; before EX-B2 (the quoted unit_price): 2."""
         scope = _scope(**scope_overrides)
         _patch_report(monkeypatch, _report(scope))
         _patch_lots(monkeypatch, {})
@@ -2116,7 +2328,7 @@ class TestValuedAtCostPositions:
 
         envelope = await context.resolve(component_id, required=True)
 
-        assert (envelope.component_id, envelope.component_version, envelope.schema_version) == (component_id, 2, 1)
+        assert (envelope.component_id, envelope.component_version, envelope.schema_version) == (component_id, 3, 1)
 
 
 # =============================================================================
@@ -2148,7 +2360,7 @@ class TestSourceFailurePropagation:
         async def _boom(self, **kwargs):  # noqa: ARG001
             raise RuntimeError("lots engine unavailable")
 
-        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis", _boom)
+        monkeypatch.setattr(LotsAnalysisService, "get_lots_analysis_methods", _boom)
 
         async def _fake_discover(session, scope):  # noqa: ARG001
             return {1}
@@ -2169,7 +2381,7 @@ class TestSourceFailurePropagation:
 
         with pytest.raises(RequiredComponentBuildError) as exc_info:
             await context.resolve("portfolio.summary", required=True)
-        assert isinstance(exc_info.value.cause, portfolio_financial.PortfolioComponentScopeError)
+        assert isinstance(exc_info.value.cause, BuildContextScopeError)
 
 
 # =============================================================================
@@ -2402,3 +2614,99 @@ class TestBrokerOwnershipNote:
 
         with pytest.raises(RequiredComponentBuildError):
             await context.resolve("broker.provenance", required=True)
+
+
+# =============================================================================
+# R7 (EX-B3): one Liquidity sentence, in every component that names the allocation dimensions
+# =============================================================================
+
+
+class TestLiquiditySliceSemantics:
+    """R7: the sentence on the allocation dimensions was written three times, vague on the Liquidity slice («may include
+    cash»). It is one constant now, saying what BC-03 pins: the Liquidity slice is the brokers' cash plus the cash in
+    transit between brokers. The check reads the idea (cash, transit), not the sentence.
+
+    Before R7: «an explicit Liquidity slice may include cash», with no word on the cash in transit."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("with_summary", [True, False], ids=["summary", "no-summary"])
+    async def test_portfolio_allocations_cash_gives_the_shared_liquidity_sentence(self, monkeypatch, with_summary):
+        scope = _scope()
+        _patch_report(monkeypatch, _report(scope, summary=_summary(holdings=[_holding(1, 1)]) if with_summary else None))
+        _patch_metadata(monkeypatch)
+        context = _make_context(scope, _registry(portfolio_financial.PORTFOLIO_FINANCIAL_COMPONENTS), _make_async_session())
+
+        semantics = (await context.resolve("portfolio.allocations_cash", required=True)).payload["allocation_dimension_semantics"]
+
+        assert semantics == shared_payloads.ALLOCATION_DIMENSION_SEMANTICS
+        assert "cash" in semantics and "transit" in semantics, semantics
+
+
+# =============================================================================
+# 66 M3 (EX-B3): the orphan amounts of an asset in the lot summary
+# =============================================================================
+
+
+class TestOrphanLotAmounts:
+    """66 M3: a fee, tax or income recorded on an asset when no lot was open to carry it is in no lot row
+    (`LotsMethodAnalysis.asset_orphan_*`). Before M3 the export never gave it, so the lot sums and the period's fees
+    differed with no reason given. It is now in the asset's lot summary row, a FIFO/LIFO pair like every
+    method-dependent amount, null (never 0) when its pool has no rate."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("domain", ["portfolio", "broker"])
+    async def test_an_orphan_fee_is_in_the_asset_summary_row(self, monkeypatch, domain):
+        """The asset was sold whole on 3 Jan 2026 (its lot closed in the period), then charged a fee of 4 on 5 Jan: no
+        lot was open to carry it. Its summary row gives orphan_fees 4 in both methods; an orphan tax whose rate is
+        missing in LIFO is null on that side; no orphan income is 0. The lot row's own fees stay those of the lot."""
+        scope_overrides, components = _FIFO_SCOPES[domain]
+        scope = _scope(**scope_overrides)
+        lot = _lot(1, 921, opening_broker_id=5, closing_date=date(2026, 1, 3), open_quantity=0, realized_quantity=10, allocated_fees=2)
+        fifo = _lots_response(1, [lot]).model_copy(update={"asset_orphan_fees": Decimal("4"), "asset_orphan_taxes": Decimal("1")})
+        lifo = _lots_response(1, [lot]).model_copy(update={"asset_orphan_fees": Decimal("4"), "asset_orphan_taxes": None})
+        # model_copy leaves `model_fields_set` as it was: `both_methods` copies only the fields set, so set them.
+        fifo.model_fields_set.update({"asset_orphan_fees", "asset_orphan_taxes"})
+        lifo.model_fields_set.update({"asset_orphan_fees", "asset_orphan_taxes"})
+        # The engine's period: the fee is already in the asset's period row, and no broker-level row carries it.
+        period_row = _contribution_row(1, 5).model_copy(update={"period_fees_taxes": Decimal("4")})
+        _patch_report(monkeypatch, _report(scope, summary=_summary(), contribution=PositionsContribution(positions=[period_row])))
+        _patch_lots(monkeypatch, {1: fifo}, lifo_by_asset={1: lifo})
+        _patch_metadata(monkeypatch, asset_ids=[1], broker_ids=[5])
+        context = _make_context(scope, _registry(components), _make_async_session())
+
+        summary = (await context.resolve(f"{domain}.fifo_summary", required=True)).payload
+        costs_component = "portfolio.fees_taxes" if domain == "portfolio" else "broker.flows_income_costs"
+        broker_rows = (await context.resolve(costs_component, required=True)).payload["unallocated"]
+        contributors = (await context.resolve(f"{domain}.performance", required=True)).payload["contributors"]
+
+        row = next(row for row in summary["assets"] if row["asset_id"] == 1)
+        as_decimal = {side: None if row["orphan_taxes"][side] is None else Decimal(str(row["orphan_taxes"][side])) for side in ("fifo", "lifo")}
+        assert {
+            "orphan_fees": _same(row["orphan_fees"]),
+            "orphan_taxes": as_decimal,
+            "orphan_income": _same(row["orphan_income"]),
+            "lot fees": _same(row["fees"]),
+            "broker rows": broker_rows,
+            "asset period fees": [Decimal(str(c["period_fees_taxes"]["amount"])) for c in contributors if c["asset_id"] == 1],
+        } == {
+            "orphan_fees": Decimal("4"),
+            "orphan_taxes": {"fifo": Decimal("1"), "lifo": None},
+            "orphan_income": Decimal("0"),
+            "lot fees": Decimal("2"),
+            "broker rows": [],
+            "asset period fees": [Decimal("4")],
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("domain", ["portfolio", "broker"])
+    async def test_the_lot_summary_says_what_the_orphan_amounts_are(self, monkeypatch, domain):
+        scope_overrides, components = _FIFO_SCOPES[domain]
+        scope = _scope(**scope_overrides)
+        _patch_report(monkeypatch, _report(scope))
+        _patch_lots(monkeypatch, {1: _lots_response(1, [_lot(1, 931, opening_broker_id=5)])})
+        _patch_metadata(monkeypatch, asset_ids=[1], broker_ids=[5])
+        context = _make_context(scope, _registry(components), _make_async_session())
+
+        semantics = (await context.resolve(f"{domain}.fifo_summary", required=True)).payload["cost_allocation_semantics"]
+
+        assert semantics.endswith(lot_methods.ORPHAN_AMOUNTS_SEMANTICS), semantics

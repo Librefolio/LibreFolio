@@ -39,7 +39,7 @@ les lots de cet actif que vous détenez chez ce courtier.
 | | |
 |---|---|
 | **Frais liés** | **Frais** et **Impôt** |
-| **Transactions pouvant porter des frais** | **Achat**, **Vente**, **Dividende**, **Intérêt**, **Dépôt**, **Retrait** |
+| **Transactions pouvant porter des frais** | **Achat**, **Vente**, **Dividende**, **Intérêt**, **Dépôt**, **Retrait**, **Récompense** |
 | **Doivent correspondre** | Le courtier, et l’actif (ou l’absence d’actif, quand la transaction n’en a pas) |
 | **Libres** | La date, la devise, le montant et la note |
 

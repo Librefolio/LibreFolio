@@ -79,4 +79,4 @@ The format is now read before the resize, and Pillow writes the file's own forma
 | Preview format | `backend/app/api/v1/uploads.py` |
 | Tests | `backend/test_scripts/test_utilities/test_png_to_webp.py`, `backend/test_scripts/test_services/test_static_uploads.py`, `backend/test_scripts/test_utilities/test_release_image_contract.py` |
 | Developer page | `mkdocs_src/docs/developer/architecture/overview/docker.md` |
-| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/84_dockerWebp/analisi-WEBP.md` |
+| Analysis | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/84_dockerWebp/analisi-WEBP.md` |

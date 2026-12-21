@@ -59,7 +59,7 @@
     import UnifiedLotsTable from './UnifiedLotsTable.svelte';
     import LotCustodyModal from './LotCustodyModal.svelte';
     import LotComparisonChart from './LotComparisonChart.svelte';
-    import type {LotIncomeEvent} from './LotComparisonChart.svelte';
+    import type {LotIncomeEvent} from './lotIncomeMarkers';
     import type {LotIncomeKind} from './lotComparisonChartHelpers';
     import {type DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
     import {type StaleFxPairLike, staleFxIssue} from '$lib/features/dashboard/staleFxIssue';
@@ -69,11 +69,13 @@
     import {PortfolioBannerActions} from '$lib/features/portfolio-view/portfolioBannerActions.svelte';
     import LotAnalysisFailedNotice from './LotAnalysisFailedNotice.svelte';
     import {partitionLotIssues} from './lotDataQualityHelpers';
-    import {asArray, asObject, collectInvolvedLotIds, filterVisibleLots, keepSelection, lotIsOpenish, normalizeQuoteBaseQuantity} from './lotsAnalysisHelpers';
+    import {asArray, asObject, collectInvolvedLotIds, filterVisibleLots, keepSelection, lotIsOpenish, lotVisibility} from './lotsAnalysisHelpers';
     import {waitForStableRect} from './waitForStableRect';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
+    import {quoteBaseScale} from '$lib/utils/core/quoteBaseScale';
 
     type LotSummarySchema = z.infer<typeof schemas.LotSummarySchema>;
+    type RewardLotGroupSchema = z.infer<typeof schemas.RewardLotGroupSchema>;
     type GanttSegmentSchema = z.infer<typeof schemas.GanttSegmentSchema>;
     type LotTimelineEventSchema = z.infer<typeof schemas.LotTimelineEventSchema>;
     type LotValueHistoryPoint = z.infer<typeof schemas.LotValueHistoryPoint>;
@@ -162,6 +164,9 @@
     /** Vita e custodia view (plan v3 §8): the compact hierarchical Gantt (Timeline). */
 
     let visibleLots = $derived.by((): LotSummarySchema[] => filterVisibleLots(lots, lotStateFilter));
+    /** The reward lots groups of the block on screen, and those of the «Open | Closed» choice. */
+    let rewardLotGroups = $state<RewardLotGroupSchema[]>([]);
+    let visibleRewardGroups = $derived(rewardLotGroups.filter((group) => group.visibility === lotVisibility(lotStateFilter)));
 
     /** J-12: on a FAILED analysis the issues that broke the replay go to the failure notice, the rest to the banner. */
     let analysisFailed = $derived(calculationStatus === 'FAILED');
@@ -226,7 +231,7 @@
         brokerWacHistory = asArray<BrokerWACHistoryPoint>(response.broker_wac_history);
         cumulativeWacHistory = asArray<CumulativeWACHistoryPoint>(response.cumulative_wac_history);
         mainRange = asObject<{start: string; end: string}>(response.range);
-        quoteBaseQuantity = normalizeQuoteBaseQuantity(response.quote_base_quantity);
+        quoteBaseQuantity = quoteBaseScale(response.quote_base_quantity);
         const metadata = response.calculation_metadata;
         const computedFrom = asObject<string>(metadata?.computed_date_from);
         const computedTo = asObject<string>(response.calculation_metadata?.computed_date_to);
@@ -251,6 +256,7 @@
             return failed ? [] : asArray<T>(value);
         }
         lots = lotSection<LotSummarySchema>(block?.lots);
+        rewardLotGroups = lotSection<RewardLotGroupSchema>(block?.reward_lot_groups);
         ganttSegments = lotSection<GanttSegmentSchema>(block?.gantt_segments);
         // EVENT_HISTORY is a superset of the old CUSTODY_HISTORY filter (backend computes the
         // full per-lot event list unconditionally either way — see lots_analysis_service.py
@@ -284,6 +290,7 @@
     function clearMain() {
         shownMain = null;
         lots = [];
+        rewardLotGroups = [];
         ganttSegments = [];
         lotEvents = [];
         marketPriceHistory = [];
@@ -666,6 +673,7 @@
                         events={lotEvents}
                         {brokers}
                         {currency}
+                        {quoteBaseQuantity}
                         {selectedLotIds}
                         onSelectionChange={handleSelectionChange}
                         {xAxisRange}
@@ -683,6 +691,7 @@
                         bind:this={tableRef}
                         lots={visibleLots}
                         {currency}
+                        {quoteBaseQuantity}
                         {brokers}
                         {selectedLotIds}
                         onSelectionChange={handleSelectionChange}
@@ -692,6 +701,7 @@
                         onRowDoubleClick={handleTableRowDoubleClick}
                         matchingMethod={activeMethod}
                         {lotEvents}
+                        rewardLotGroups={visibleRewardGroups}
                     />
 
                     <LotComparisonChart selectedLots={effectiveSelectedLots} {valueHistory} {returnHistory} range={selectionRange} {incomeEvents} {brokers} {currency} {xAxisRange} matchingMethod={activeMethod} />
@@ -700,7 +710,7 @@
         </div>
     </div>
 
-    <LotCustodyModal open={modalOpen} lot={modalLot} history={lotEvents.filter((event) => event.lot_id === modalLot?.lot_id)} {brokers} {currency} onClose={() => (modalOpen = false)} onGotoTransaction={handleGotoTransaction} matchingMethod={activeMethod} />
+    <LotCustodyModal open={modalOpen} lot={modalLot} history={lotEvents.filter((event) => event.lot_id === modalLot?.lot_id)} {brokers} {currency} {quoteBaseQuantity} onClose={() => (modalOpen = false)} onGotoTransaction={handleGotoTransaction} matchingMethod={activeMethod} />
 
     <!-- The dialog the banner's «add pair» chip opens (L4). -->
     <BannerFxPairDialog actions={bannerActions} />

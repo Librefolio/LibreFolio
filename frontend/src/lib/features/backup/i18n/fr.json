@@ -325,7 +325,8 @@
       "kind": {
         "clear": "Simple",
         "password": "Avec mot de passe",
-        "sealed": "Scellée"
+        "sealed": "Scellée",
+        "sealedFor": "Scellée · ouvrable par {count, plural, one {# personne} other {# personnes}}"
       },
       "actions": {
         "download": "Télécharger",

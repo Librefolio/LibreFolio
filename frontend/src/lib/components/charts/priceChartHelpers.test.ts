@@ -36,7 +36,29 @@ import type {LineDataPoint} from './LineChart.svelte';
 import type {EventMarker} from './PriceChartFull.svelte';
 import {CALENDAR_RETURN_PRESETS, DEFAULT_CALENDAR_RETURN_WINDOW, calendarReturnRangeDays, calendarReturnWindowDays, sanitizeCalendarReturnWindow, type CalendarReturnWindowSelection, type CalendarReturnWindowUnit} from './calendarReturnWindow';
 import * as calendarReturnWindowModule from './calendarReturnWindow';
-import {buildDeltaHtml, buildEventScatterGroups, buildStaleTooltipHtml, computeGhostSeries, computeZoomWindow, countBuckets, formatMonthLabel, formatTruncatedGhostLabel, getBucketInfo, bucketSpanUpTo, getVisibleDailyPoints, resolveActivePointIndex, resolveZoomBounds, resolveZoomIndex, splitGhostLabel, synthesizeDailyOHLC, toAbsoluteValue, toDisplaySeries, extendToOverlayDays, type BucketInfo, type EventScatterContext} from './priceChartHelpers';
+import {
+    buildDeltaHtml,
+    buildEventScatterGroups,
+    buildStaleTooltipHtml,
+    computeGhostSeries,
+    computeZoomWindow,
+    countBuckets,
+    formatMonthLabel,
+    formatTruncatedGhostLabel,
+    getBucketInfo,
+    bucketSpanUpTo,
+    getVisibleDailyPoints,
+    resolveActivePointIndex,
+    resolveZoomBounds,
+    resolveZoomIndex,
+    splitGhostLabel,
+    synthesizeDailyOHLC,
+    toAbsoluteValue,
+    toDisplaySeries,
+    extendToOverlayDays,
+    type BucketInfo,
+    type EventScatterContext,
+} from './priceChartHelpers';
 import {emptyCalendarReturnView, extractCalendarReturnView, extractCalendarReturnViewsByAsset} from '$lib/features/signals/calendarReturn';
 import {aggregateLineSeries, downsampleRenderedSignal, type ChartResolution} from './timeSeriesAggregation';
 
@@ -87,12 +109,8 @@ function calendarInputCoverage(overrides: Record<string, unknown> = {}): Record<
     return {
         requested_points: 4,
         available_points: 0,
-        contiguous_points: 0,
-        observed_points: 0,
-        backfilled_points: 0,
         missing_points: 4,
         max_consecutive_missing_points: 4,
-        internal_gap_count: 0,
         coverage_ratio: 0,
         field_coverage: {close: 0},
         ...overrides,
@@ -104,21 +122,15 @@ function typedUnavailableCalendarResult(message: string): Record<string, unknown
         status: 'unavailable',
         series: [],
         availability: {
-            domain_compatible: true,
-            can_compute: false,
             input_coverage: calendarInputCoverage(),
             required_points: 7,
-            warmup_complete: true,
-            partial_coverage_used: false,
             reason_code: 'undefined_metric',
         },
         warmup: {
             requirement: {
                 minimum_points: 1,
-                stabilization_points: 6,
                 total_points: 7,
             },
-            loaded_points: 11,
             used_points: 7,
             complete: true,
         },
@@ -141,25 +153,19 @@ function typedFailedCalendarResult(message: string): Record<string, unknown> {
         status: 'failed',
         series: [],
         availability: {
-            domain_compatible: true,
-            can_compute: false,
             input_coverage: calendarInputCoverage({
                 requested_points: 3,
                 missing_points: 3,
                 max_consecutive_missing_points: 3,
             }),
             required_points: 7,
-            warmup_complete: false,
-            partial_coverage_used: false,
             reason_code: null,
         },
         warmup: {
             requirement: {
                 minimum_points: 1,
-                stabilization_points: 6,
                 total_points: 7,
             },
-            loaded_points: 3,
             used_points: 0,
             complete: false,
         },
@@ -1065,10 +1071,25 @@ describe('toDisplaySeries', () => {
         expect(toDisplaySeries(empty, 'percentage')).toBe(empty);
     });
 
-    it('leaves the series untouched when the first value is exactly 0 (no defined % change)', () => {
-        const data = [pt('2024-01-01', 0), pt('2024-01-02', 5)];
-        // Rebasing would divide by 0; the guard returns the series as-is.
-        expect(toDisplaySeries(data, 'percentage')).toBe(data);
+    // K7a L5, the N65 rule of `changePct`: a first value of 0 has no defined % change, so the move is unknown («—»), not the
+    // absolute values drawn on a % axis. The series keeps its days and draws no point.
+    it('draws no point in percentage view when the first value is exactly 0: the change is unknown, not the absolute values (N65)', () => {
+        const data = [pt('2024-01-01', 0), pt('2024-01-02', 5), pt('2024-01-03', 7)];
+        const out = toDisplaySeries(data, 'percentage');
+        expect(
+            out.map((d) => d.date),
+            'the days stay',
+        ).toEqual(['2024-01-01', '2024-01-02', '2024-01-03']);
+        expect(
+            out.every((d) => d.missing === true),
+            'every day is empty',
+        ).toBe(true);
+        expect(toDisplaySeries(data, 'absolute'), 'barrier: the absolute view still draws the values').toBe(data);
+    });
+
+    it('rebases from the first priced day, not from a zero on a later one', () => {
+        const data = [pt('2024-01-01', 100), pt('2024-01-02', 0), pt('2024-01-03', 50)];
+        expect(toDisplaySeries(data, 'percentage').map((d) => d.value)).toEqual([0, -100, -50]);
     });
 
     it('rebases every point to its percentage change from the first in percentage view', () => {
@@ -1112,7 +1133,7 @@ describe('extendToOverlayDays: the axis of a chart whose comparison is older tha
     });
     const main = [pt('2024-01-03', 10), pt('2024-01-04', 11), pt('2024-01-05', 12)];
 
-    it('adds the comparison\'s days before the main series as days with no price, oldest first', () => {
+    it("adds the comparison's days before the main series as days with no price, oldest first", () => {
         const out = extendToOverlayDays(main, [comparison(['2023-12-28', '2023-12-29', '2024-01-03', '2024-01-04'])]);
         expect(out.map((d) => d.date)).toEqual(['2023-12-28', '2023-12-29', '2024-01-03', '2024-01-04', '2024-01-05']);
         expect(out.map((d) => d.missing === true)).toEqual([true, true, false, false, false]);
@@ -1268,12 +1289,14 @@ describe('computeGhostSeries', () => {
         expect(ghost!.lookup.get('2024-01-02')).toBeCloseTo(30, 10);
     });
 
-    it('keeps the ghost flat when its first original value is 0 (no divide-by-zero)', () => {
+    it('draws no point of the ghost in percentage view when its first original value is 0: the change is unknown, not a flat 0 % (N65)', () => {
         const data = [pt('2024-01-01', 5, {originalValue: 0, originalCurrency: 'USD'}), pt('2024-01-02', 6, {originalValue: 50, originalCurrency: 'USD'})];
         const ghost = computeGhostSeries(data, true, 'daily', 'X');
-        // firstOriginalValue === 0 → every normalized value is 0.
-        expect(ghost!.lookup.get('2024-01-01')).toBe(0);
-        expect(ghost!.lookup.get('2024-01-02')).toBe(0);
+        expect(ghost!.lookup.size).toBe(0);
+        // The label stays: the main row's currency badge reads from it that the data was converted.
+        expect(ghost!.label).toBe('💱 X ( USD)');
+        // Barrier: in absolute view the same data keeps its ghost, zero included.
+        expect(computeGhostSeries(data, false, 'daily', 'X')!.lookup.get('2024-01-02')).toBe(50);
     });
 
     it('only maps points that actually carry an original value', () => {
@@ -1371,6 +1394,44 @@ describe('buildEventScatterGroups', () => {
             ['2024-01-01', 10],
             ['2024-01-02', 20],
         ]);
+    });
+
+    it('gives every point all the markers of its day, whatever their type: the item tooltip reads them there (L10)', () => {
+        // One series per type, and the markers of one day sit on the same spot of the line: the tooltip that opens there
+        // is of whichever series is on top, so each point has to carry the whole day or the others are never read.
+        const ctx = scatterCtx(['2024-01-01', '2024-01-02'], [10, 20]);
+        const markers = [evm('2024-01-01', 'DIVIDEND'), evm('2024-01-01', 'INTEREST'), evm('2024-01-01', 'SPLIT'), evm('2024-01-02', 'DIVIDEND')];
+        const groups = buildEventScatterGroups(markers, 'daily', ctx);
+        const point = (type: string, index: number) => groups.find((g) => g.eventType === type)!.points[index];
+        expect(point('DIVIDEND', 0).markers?.map((m) => m.type)).toEqual(['DIVIDEND', 'INTEREST', 'SPLIT']);
+        expect(point('INTEREST', 0).markers?.map((m) => m.type)).toEqual(['DIVIDEND', 'INTEREST', 'SPLIT']);
+        expect(point('SPLIT', 0).markers?.map((m) => m.type)).toEqual(['DIVIDEND', 'INTEREST', 'SPLIT']);
+        expect(
+            point('DIVIDEND', 1).markers?.map((m) => m.type),
+            'a day with one event lists that event',
+        ).toEqual(['DIVIDEND']);
+        expect(point('INTEREST', 0).marker?.type, 'the point still names its own marker').toBe('INTEREST');
+    });
+
+    it("does not mix the markers of a compared asset into the own asset's day: they sit on another line (L10)", () => {
+        const ctx = scatterCtx(['2024-01-01'], [10], {overlayDataByLabel: new Map([['Beta', new Map([['2024-01-01', 99]])]])});
+        const groups = buildEventScatterGroups([evm('2024-01-01', 'DIVIDEND'), evm('2024-01-01', 'INTEREST', {assetLabel: 'Beta'})], 'daily', ctx);
+        const own = groups.find((g) => g.eventType === 'DIVIDEND')!;
+        const beta = groups.find((g) => g.label === 'Beta INTEREST')!;
+        expect(own.points[0].markers?.map((m) => m.type)).toEqual(['DIVIDEND']);
+        expect(beta.points[0].markers?.map((m) => m.type)).toEqual(['INTEREST']);
+    });
+
+    it('carries every type of the week on each point of a coarser resolution, in date order (L10)', () => {
+        const days = ['2024-03-04', '2024-03-05', '2024-03-06', '2024-03-07', '2024-03-08'];
+        const ctx = aggregatedScatterCtx(
+            days.map((date, i) => ({date, value: 10 + i})),
+            'weekly',
+        );
+        const groups = buildEventScatterGroups([evm('2024-03-06', 'INTEREST'), evm('2024-03-04', 'DIVIDEND')], 'weekly', ctx);
+        for (const group of groups) {
+            expect(group.points[0].markers?.map((m) => `${m.date} ${m.type}`)).toEqual(['2024-03-04 DIVIDEND', '2024-03-06 INTEREST']);
+        }
     });
 
     it('splits comparison markers per asset and colours them by their signal', () => {
@@ -1503,38 +1564,21 @@ describe('buildEventScatterGroups', () => {
 // ===========================================================================
 
 describe('buildDeltaHtml', () => {
-    it('uses green for a non-negative percentage delta and red for a negative one', () => {
-        // The contract: colour is derived from the sign, not a fixed value.
-        expect(buildDeltaHtml(2.5, 0, true)).toContain('#18794e');
-        expect(buildDeltaHtml(2.5, 0, true)).toContain('(Δ +2.50%)');
-        expect(buildDeltaHtml(-2.5, 0, true)).toContain('#c82838');
-        expect(buildDeltaHtml(-2.5, 0, true)).toContain('(Δ -2.50%)');
-    });
-
-    it('exactly 0 counts as non-negative: green, and no sign (M-18)', () => {
-        const html = buildDeltaHtml(0, 0, true);
-        expect(html).toContain('#18794e');
-        // Why (re-pin, M-18 CP2): the delta goes through `formatPercent`, whose rule (CP1) is that a zero
-        // is not a gain: `(Δ +0.00%)` becomes `(Δ 0.00%)`. The colour is unchanged.
-        expect(html).toContain('(Δ 0.00%)');
-        expect(html).not.toContain('+');
-    });
-
     it('shows both the absolute and percentage delta in absolute view', () => {
         // value 110 vs first 100 → +10.0000 absolute, +10.00% relative, green.
-        const html = buildDeltaHtml(110, 100, false);
+        const html = buildDeltaHtml(110, 100);
         expect(html).toContain('#18794e');
         expect(html).toContain('(Δ +10.0000 / +10.00%)');
     });
 
     it('colours by the absolute delta sign in absolute view', () => {
-        const html = buildDeltaHtml(90, 100, false);
+        const html = buildDeltaHtml(90, 100);
         expect(html).toContain('#c82838');
         expect(html).toContain('(Δ -10.0000 / -10.00%)');
     });
 
     it('reports no relative delta when the first value is 0: the move is unknown, not 0% (J-44, N65)', () => {
-        const html = buildDeltaHtml(10, 0, false);
+        const html = buildDeltaHtml(10, 0);
         // Red (J-44, N65): a change measured from a start of 0 has no percentage, so the relative delta
         // reads «—» (U+2014), as the chart ruler's Δ% does since CP-14b (`changePct` in MeasureSignal.ts,
         // the one copy of the rule). This test pinned `(Δ +10.0000 / 0.00%)` before — re-pinned by M-18
@@ -1545,7 +1589,7 @@ describe('buildDeltaHtml', () => {
     });
 
     it('colours a fall from a first value of 0 by the absolute delta: red, with no relative delta (J-44, N65)', () => {
-        const html = buildDeltaHtml(-10, 0, false);
+        const html = buildDeltaHtml(-10, 0);
         // Red (J-44, N65): `(Δ -10.0000 / —)`. Before: `(Δ -10.0000 / 0.00%)`, the same 0 % as above. The red
         // is already right today and must survive the change: with no percentage left, the sign of the
         // absolute delta alone decides the colour.
@@ -1582,7 +1626,13 @@ describe('buildStaleTooltipHtml', () => {
     });
 
     it('takes a function of the days as the label, so the language can inflect the plural (T-ST)', () => {
-        const html = buildStaleTooltipHtml(1, 2, WARNING, (days) => `price ${days === 1 ? 'one day' : `${days} days`}`, (days) => `fx ${days === 1 ? 'one day' : `${days} days`}`);
+        const html = buildStaleTooltipHtml(
+            1,
+            2,
+            WARNING,
+            (days) => `price ${days === 1 ? 'one day' : `${days} days`}`,
+            (days) => `fx ${days === 1 ? 'one day' : `${days} days`}`,
+        );
         expect(html).toContain('price one day');
         expect(html).toContain('fx 2 days');
         expect(html.match(/⚠/g)).toHaveLength(2);
@@ -1685,7 +1735,6 @@ describe('splitGhostLabel — the name and the currency apart, nothing cut (K st
  * PriceChartFull's tooltip header calls it — writes the month in the machine's language instead of the
  * interface's. Every figure follows the interface language (the developer's decision M-18, 2026-10-12):
  *
- *   - percentage view: `(Δ ${formatPercent(value)})`;
  *   - absolute view: `(Δ ${formatFixed(deltaAbs, 4, {signed: true})} / ${formatPercent(deltaPct)})`, with «—» for
  *     the relative part when the first value is 0 (N65, J-44: the move is unknown, not 0 %);
  *   - the colours stay derived from the sign, a zero green;
@@ -1727,24 +1776,6 @@ describe('buildDeltaHtml and formatMonthLabel in the interface language (M-18)',
         return new Intl.DateTimeFormat(locale, {month: 'long', year: 'numeric', timeZone: 'UTC'}).format(new Date(`${date}T00:00:00Z`));
     }
 
-    it('French UI, percentage view: the delta is a French percentage — `+` on a gain, none on a zero — in the colour of its sign', async () => {
-        await uiLanguage('fr');
-        const cases = [
-            {value: 2.5, color: GREEN},
-            {value: -2.5, color: RED},
-            {value: 0, color: GREEN},
-            {value: 1234.5, color: GREEN},
-        ];
-        const expected = cases.map(({value, color}) => ({color, text: `(Δ ${formatPercent(value, FR)})`}));
-        // Control: this runtime carries French data, so the French text is not today's English one.
-        expect(expected[0].text, 'French differs from English').not.toBe('(Δ +2.50%)');
-
-        expect(
-            cases.map(({value}) => deltaOf(buildDeltaHtml(value, 0, true))),
-            spelled(expected),
-        ).toEqual(expected);
-    });
-
     it('French UI, absolute view: the absolute delta with four decimals and its sign, the relative one as a French percentage', async () => {
         await uiLanguage('fr');
         const cases = [
@@ -1765,7 +1796,7 @@ describe('buildDeltaHtml and formatMonthLabel in the interface language (M-18)',
         expect(expected[0].text, 'French differs from English').not.toBe('(Δ +10.0000 / +10.00%)');
 
         expect(
-            cases.map(({value, first}) => deltaOf(buildDeltaHtml(value, first, false))),
+            cases.map(({value, first}) => deltaOf(buildDeltaHtml(value, first))),
             spelled(expected),
         ).toEqual(expected);
     });
@@ -1826,23 +1857,23 @@ describe('buildDeltaHtml — the absolute Δ keeps its significant digits (C-97c
     });
 
     it('a rise of 1.2e-7 on a price in millionths reads +0.00000012, not +0.0000', () => {
-        expect(partsOf(buildDeltaHtml(HIGH, LOW, false)).abs, 'the absolute Δ of a 3.47 % rise (today +0.0000)').toBe('+0.00000012');
+        expect(partsOf(buildDeltaHtml(HIGH, LOW)).abs, 'the absolute Δ of a 3.47 % rise (today +0.0000)').toBe('+0.00000012');
     });
 
     it('a fall of 1.2e-7 on a price in millionths reads -0.00000012, not -0.0000', () => {
-        expect(partsOf(buildDeltaHtml(LOW, HIGH, false)).abs, 'the absolute Δ of a 3.35 % fall (today -0.0000)').toBe('-0.00000012');
+        expect(partsOf(buildDeltaHtml(LOW, HIGH)).abs, 'the absolute Δ of a 3.35 % fall (today -0.0000)').toBe('-0.00000012');
     });
 
     it('guard: a Δ of 1.5 reads +1.5000 and a flat move 0.0000, with no sign — both with their relative part', () => {
-        expect({rise: partsOf(buildDeltaHtml(101.5, 100, false)), flat: partsOf(buildDeltaHtml(100, 100, false))}).toEqual({
+        expect({rise: partsOf(buildDeltaHtml(101.5, 100)), flat: partsOf(buildDeltaHtml(100, 100))}).toEqual({
             rise: {color: GREEN, abs: '+1.5000', pct: formatPercent(1.5)},
             flat: {color: GREEN, abs: '0.0000', pct: formatPercent(0)},
         });
     });
 
     it('guard: the tiny moves keep their colours and their relative part — green and the percentage on the rise, red on the fall', () => {
-        const rise = partsOf(buildDeltaHtml(HIGH, LOW, false));
-        const fall = partsOf(buildDeltaHtml(LOW, HIGH, false));
+        const rise = partsOf(buildDeltaHtml(HIGH, LOW));
+        const fall = partsOf(buildDeltaHtml(LOW, HIGH));
 
         expect({rise: [rise.color, rise.pct], fall: [fall.color, fall.pct]}).toEqual({
             rise: [GREEN, formatPercent(((HIGH - LOW) / LOW) * 100)],

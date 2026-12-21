@@ -12,6 +12,9 @@
     import {Check, ChevronDown, SlidersHorizontal} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import {portal} from '$lib/actions/portal';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
+    import {followViewport} from '$lib/utils/layout/anchoredPanel';
 
     interface Props {
         /** Currently selected value */
@@ -81,8 +84,10 @@
     let computedPosition: 'top' | 'bottom' = $state('bottom');
     let dropdownMaxHeight: string = $state('15rem');
 
-    // Fixed positioning state (viewport-relative coordinates)
+    // Fixed positioning state (viewport-relative coordinates): `fixedTop` when the list opens below, `fixedBottom` (from
+    // the viewport's bottom edge) when it opens above, so a list of any height keeps its bottom edge over the trigger.
     let fixedTop = $state(0);
+    let fixedBottom = $state(0);
     let fixedLeft = $state(0);
     let fixedWidth = $state(0);
 
@@ -125,48 +130,16 @@
             return;
         }
 
+        // The placement engine, with this select's parameters: 20 px from every edge; `auto` opens above when below is
+        // under 200 px and above is larger. The height follows the room, between 120 and 240 px.
         const rect = containerRef.getBoundingClientRect();
-        const padding = 20;
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-
-        // Fixed positioning: always use viewport bounds
-        const spaceBelow = vh - rect.bottom - padding;
-        const spaceAbove = rect.top - padding;
-
-        if (dropdownPosition === 'top') {
-            computedPosition = 'top';
-        } else if (dropdownPosition === 'bottom') {
-            computedPosition = 'bottom';
-        } else {
-            // auto
-            computedPosition = spaceBelow < 200 && spaceAbove > spaceBelow ? 'top' : 'bottom';
-        }
-
-        const available = computedPosition === 'top' ? spaceAbove : spaceBelow;
-        dropdownMaxHeight = `${Math.max(120, Math.min(240, available))}px`;
-
-        // Calculate fixed coordinates
         fixedWidth = Math.max(rect.width, 0);
-        fixedLeft = Math.max(padding, Math.min(rect.left, vw - fixedWidth - padding));
-        if (computedPosition === 'top') {
-            // Will be positioned above the trigger — defer to after render for actual dropdown height
-            fixedTop = rect.top;
-        } else {
-            fixedTop = rect.bottom + 4;
-        }
-    }
-
-    /**
-     * Svelte action: after the dropdown is mounted, re-measure and adjust for 'top' positioning.
-     */
-    function adjustFixedPositionAction(dropdownEl: HTMLDivElement) {
-        if (!containerRef) return;
-        const rect = containerRef.getBoundingClientRect();
-        const dropdownRect = dropdownEl.getBoundingClientRect();
-        if (computedPosition === 'top') {
-            fixedTop = rect.top - dropdownRect.height - 4;
-        }
+        const placed = anchoredPlacement(rect, {width: fixedWidth, height: 0}, {width: window.innerWidth, height: window.innerHeight}, {side: dropdownPosition === 'top' ? 'top' : 'bottom', flip: dropdownPosition === 'auto' ? 'room' : 'none', enoughRoom: 200, gap: 4, margin: 20});
+        computedPosition = placed.side === 'top' ? 'top' : 'bottom';
+        dropdownMaxHeight = `${Math.max(120, Math.min(240, placed.room))}px`;
+        fixedLeft = placed.left;
+        fixedTop = placed.top;
+        fixedBottom = placed.bottom;
     }
 
     // Keep active descendant valid when selection/options change.
@@ -178,13 +151,9 @@
     $effect(() => {
         if (!isOpen) return;
 
+        // Inside: the select itself, or its list, which the portal moved to <body>
         const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef && !containerRef.contains(event.target as Node)) {
-                // Also check if click is inside the fixed dropdown portal
-                const dropdown = document.getElementById(listboxId);
-                if (dropdown && dropdown.contains(event.target as Node)) return;
-                closeDropdown();
-            }
+            if (isOutsideClick(event.target, (el) => !containerRef || containerRef.contains(el) || !!document.getElementById(listboxId)?.contains(el))) closeDropdown();
         };
 
         document.addEventListener('mousedown', handleClickOutside, true);
@@ -194,15 +163,7 @@
     // Re-position dropdown on scroll/resize while open
     $effect(() => {
         if (!isOpen) return;
-        const handleReposition = () => {
-            updateDropdownPosition();
-        };
-        window.addEventListener('scroll', handleReposition, true);
-        window.addEventListener('resize', handleReposition);
-        return () => {
-            window.removeEventListener('scroll', handleReposition, true);
-            window.removeEventListener('resize', handleReposition);
-        };
+        return followViewport(updateDropdownPosition);
     });
 
     function openDropdown() {
@@ -327,20 +288,20 @@
 
     <!-- Dropdown Menu — fixed position, moved to <body> so no ancestor's stacking context (a table's sticky header) can paint over it (H6-1) -->
     {#if isOpen}
-        <!-- svelte-ignore a11y_no_static_element_interactions -->
+        <!-- Focusable by script only: the keyboard stays on the trigger, which names the active option. -->
         <div
             id={listboxId}
             role="listbox"
+            tabindex="-1"
             aria-label={listboxAccessibleLabel}
             data-simpleselect-dropdown={listboxId}
             data-testid={testId ? `${testId}-dropdown` : undefined}
             class="fixed z-[9999] bg-lf-card border border-lf-raised
                    rounded-lg shadow-lg shadow-lf-shadow overflow-y-auto"
-            style="top: {fixedTop}px; left: {fixedLeft}px; min-width: {fixedWidth}px; width: {dropdownWidth}; max-width: calc(100vw - 40px); max-height: {dropdownMaxHeight};"
+            style="{computedPosition === 'top' ? `bottom: ${fixedBottom}px` : `top: ${fixedTop}px`}; left: {fixedLeft}px; min-width: {fixedWidth}px; width: {dropdownWidth}; max-width: calc(100vw - 40px); max-height: {dropdownMaxHeight};"
             onwheel={(e) => e.stopPropagation()}
             ontouchmove={(e) => e.stopPropagation()}
             use:portal
-            use:adjustFixedPositionAction
         >
             {#if loading}
                 <div class="px-4 py-8 text-center text-lf-muted" data-testid={testId ? `${testId}-loading` : undefined}>

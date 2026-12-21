@@ -163,8 +163,6 @@ const FIGURES: RiskAnalyticResult[] = [
     ok(ASSET_SET_DAILY_VAR_INSTANCE, {
         kind: 'var_cvar_set',
         confidence_level: 0.95,
-        horizon_days: 1,
-        horizon_observations: 1,
         observations: 740,
         items: [
             {asset_id: HOLDING_A, value_at_risk: 0.024, conditional_value_at_risk: 0.037},
@@ -174,8 +172,6 @@ const FIGURES: RiskAnalyticResult[] = [
     ok(ASSET_SET_MONTHLY_VAR_INSTANCE, {
         kind: 'var_cvar_set',
         confidence_level: 0.95,
-        horizon_days: 30,
-        horizon_observations: 21,
         observations: 720,
         items: [
             {asset_id: HOLDING_A, value_at_risk: 0.094, conditional_value_at_risk: 0.133},
@@ -1092,9 +1088,9 @@ const CORRELATION_INSTANCE = 'base-historical-correlation';
 type ResultWarning = NonNullable<RiskAnalyticResult['warnings']>[number];
 
 /** Invented: a warning that degrades the result it rides on, as an excluded asset or a carried price does. */
-const PARTIAL_WARNING: ResultWarning = {code: 'invented_carried_price', message: 'Invented: one price was carried forward over a gap.', degrades_result: true};
+const PARTIAL_WARNING: ResultWarning = {code: 'invented_carried_price', message: 'Invented: one price was carried forward over a gap.'};
 /** Invented: a note on a result that is whole (`degrades_result: false`) — the case `resultReasons` refuses to hide. */
-const NOTE_WARNING: ResultWarning = {code: 'invented_note', message: 'Invented: a note on a figure that is whole.', degrades_result: false};
+const NOTE_WARNING: ResultWarning = {code: 'invented_note', message: 'Invented: a note on a figure that is whole.'};
 
 /** What stops a measurement from coming back at all, by the status it then carries: the codes a frame words under itself. */
 const STOPPED_BY = {unavailable: 'insufficient_history', failed: 'execution_failed'} as const;

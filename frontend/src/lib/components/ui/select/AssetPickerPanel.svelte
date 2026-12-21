@@ -9,11 +9,15 @@
   - `mode="multi"`, the Asset Global lab's «+»: rows are checked, and one press adds them all
     (`onadd`). The assets already `selected` are left out; `room` caps how many can be added. The
     caller hands in its own `trigger`.
-  - `mode="single"`, a drop-in for `SearchSelect` (and for what `AssetSelect` adds to it): the same
-    test ids (`{testId}`, `{testId}-trigger`, `{testId}-search`, `search-select-option-{id}`,
-    `search-select-header-__section:{key}`), the same search (`filterOptions`), the same
-    keyboard (`stepSelectable`). One click chooses and closes (the developer's decision of
-    05/10/2026).
+  - `mode="single"`, a drop-in for `SearchSelect`: the same test ids (`{testId}`, `{testId}-trigger`,
+    `{testId}-search`, `search-select-option-{id}`, `search-select-header-__section:{key}`), the same
+    search (`filterOptions`), the same keyboard (`stepSelectable`). One click chooses and closes (the
+    developer's decision of 05/10/2026). An open list consumes its Escape, so a modal around the picker
+    stays open.
+
+  The caller may propose assets (`suggestedIds`: the import review's candidates): they lead the list, above
+  every section and in the catalogue's order, each with its badge and, if given, the badge's explanation
+  (also the row's own, for a long press, the keyboard and a screen reader).
 
   Risk's verdicts (`verdicts`) are read, never computed: an ineligible asset is listed read-only, with
   its reasons, under `blockedLabel`; one with a warning can be chosen and shows ⚠. In single mode the
@@ -21,11 +25,12 @@
   list marks it current, in the blocked section if it is ineligible.
 
   Single mode may carry one action of the caller's at the foot of the list (`createLabel` with
-  `onCreateNew`, `AssetSelect`'s pair): the transaction form's «New asset» (RN-12). Without both,
-  nothing is drawn.
+  `onCreateNew`): the transaction form's «New asset» (RN-12), the import review's. Without both,
+  nothing is drawn. Its test id is `{testId}-create-new`, unless `createTestId` names another.
 
-  The panel keeps the caller's order (`assetSelectOrder` is `AssetSelect`'s, for a caller that wants
-  it). Its own test ids all start with `testId`, so two pickers on a page never share one.
+  The panel keeps the caller's order (`assetSelectOrder` puts active assets first, then names, for a
+  caller that wants it). Its own test ids all start with `testId` (`createTestId` aside), so two pickers
+  on a page never share one.
 
   The action buttons are the standard `Button` (85 BTN-2c): the filters' clear, select/deselect visible, cancel
   (`{testId}-cancel`), confirm, and the «create new» footer (`spread` + `truncate`: its word sits left and cuts).
@@ -78,6 +83,8 @@
         onchange?: (assetId: number) => void;
         /** Single: titled groups, ahead of the panel's own (who holds the asset). */
         sections?: readonly PickerSection[];
+        /** Single: assets proposed by the caller, led above every section, each with its badge and, optionally, the badge's explanation. */
+        suggestedIds?: ReadonlyArray<{id: number; badge: string; badgeClass?: string; badgeTooltip?: string}>;
         /** Single: title of the assets no section claimed, shown only under a titled section. */
         restLabel?: string;
         placeholder?: string;
@@ -86,10 +93,12 @@
         /** Single: the dropdown's side and minimum width, as `SearchSelect`'s. */
         dropdownPosition?: 'top' | 'bottom' | 'auto';
         dropdownMinWidth?: number;
-        /** Single: the label of an action at the foot of the list, as `AssetSelect`'s «New asset». Drawn only with `onCreateNew`. */
+        /** Single: the label of an action at the foot of the list, «New asset». Drawn only with `onCreateNew`. */
         createLabel?: string;
         /** Single: the foot action, pressed. The list closes first; nothing is chosen. */
         onCreateNew?: () => void;
+        /** Single: the foot action's test id, for a caller whose tests already know another one. */
+        createTestId?: string;
     }
 
     let {
@@ -107,6 +116,7 @@
         value = $bindable(null),
         onchange,
         sections,
+        suggestedIds,
         restLabel,
         placeholder = '',
         loading = false,
@@ -115,6 +125,7 @@
         dropdownMinWidth = 280,
         createLabel = '',
         onCreateNew,
+        createTestId,
     }: Props = $props();
 
     let open = $state(false);
@@ -182,7 +193,7 @@
         return $t(`assets.types.${key}`) || key;
     }
 
-    /** `AssetSelect`'s rule: the asset's own icon, else its type's, else none. */
+    /** The asset's own icon, else its type's, else none. */
     function iconOf(asset: PickerAsset): string | undefined {
         return asset.icon_url || (asset.asset_type ? getAssetTypeIconUrl(asset.asset_type) : undefined);
     }
@@ -285,7 +296,7 @@
         })),
     );
 
-    /** The sections, as `AssetSelect` had them: each asset joins the first section that takes it; empty sections print no title; the rest is titled only under a titled section. */
+    /** The sections: each asset joins the first section that takes it; empty sections print no title; the rest is titled only under a titled section. */
     function sectioned(options: SelectOption[]): SelectOption[] {
         const all = [...(sections ?? []), ...scopeSections];
         if (!options.some((option) => !option.header && all.some((section) => section.match(assetOf(option))))) return options;
@@ -310,9 +321,18 @@
         return out;
     }
 
+    let suggestionOf = $derived(new Map((suggestedIds ?? []).map((suggestion) => [suggestion.id, suggestion])));
+
+    /** The proposed assets first, then the sections (without a section, proposals and rest are one ranked run of a search). */
+    function withSuggestionsFirst(options: SelectOption[]): SelectOption[] {
+        const proposed = options.filter((option) => suggestionOf.has(assetOf(option).id));
+        if (proposed.length === 0) return sectioned(options);
+        return [...proposed, ...sectioned(options.filter((option) => !suggestionOf.has(assetOf(option).id)))];
+    }
+
     let filtered = $derived(mode === 'single' ? applyFilters(assets, filters) : []);
-    /** The options the keyboard walks: every asset that can be chosen, by section. */
-    let listed = $derived(filterOptions(sectioned(filtered.filter((asset) => !blocked(asset)).map((asset) => toOption(asset, false))), query));
+    /** The options the keyboard walks: every asset that can be chosen, proposals first, then by section. */
+    let listed = $derived(filterOptions(withSuggestionsFirst(filtered.filter((asset) => !blocked(asset)).map((asset) => toOption(asset, false))), query));
     /** The ruled-out assets, searched like the others, listed apart and disabled. */
     let listedBlocked = $derived(
         filterOptions(
@@ -410,11 +430,15 @@
                 if (index !== -1) choose(listed[index], true);
                 break;
             }
-            case 'Escape':
-                event.preventDefault();
-                closeSingle();
-                break;
         }
+    }
+
+    /** An open list consumes its Escape, from any control in it: a modal around the picker (`ModalBase` closes on the same key bubbling up) stays open. */
+    function handleRootKeydown(event: KeyboardEvent): void {
+        if (event.key !== 'Escape' || !open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeSingle();
     }
 
     // ─── both ─────────────────────────────────────────────────────────────────────────────────
@@ -443,11 +467,12 @@
     });
 
     /**
-     * The ⚠ of a row speaks to the mouse (`Tooltip insideControl`: its click is the row's); the row itself gives the same
-     * texts to the finger (long press), the keyboard and a screen reader (85 BTN-0c, D16).
+     * The ⚠ of a row and the badge of a proposed asset speak to the mouse (`Tooltip insideControl`: its click is the row's);
+     * the row itself gives the same texts to the finger (long press), the keyboard and a screen reader (85 BTN-0c, D16).
      */
     function rowTip(asset: PickerAsset, verdict: PickerVerdict | undefined): PressableOptions {
-        return {label: asset.display_name, help: verdict?.level === 'warning' ? verdict.texts.join('\n') : undefined, partTips: true, wordVisible: () => true};
+        const help = [...(verdict?.level === 'warning' ? verdict.texts : []), suggestionOf.get(asset.id)?.badgeTooltip].filter(Boolean).join('\n');
+        return {label: asset.display_name, help: help || undefined, partTips: true, wordVisible: () => true};
     }
 
     /** Single mode: the option the arrows stand on. The focus stays in the search, so a screen reader reads it — its
@@ -524,6 +549,20 @@
     <span class="min-w-[3.25rem] shrink-0 whitespace-nowrap text-right font-mono text-[10px] text-lf-muted" data-testid="{testId}-currency-{asset.id}">
         {#if code}<span class="emoji-flag" aria-hidden="true">{flagOf(code)}</span> {code}{/if}
     </span>
+{/snippet}
+
+{#snippet suggestionBadge(asset: PickerAsset)}
+    {@const suggestion = suggestionOf.get(asset.id)}
+    {#if suggestion}
+        {@const look = suggestion.badgeClass || 'bg-lf-neutral text-lf-secondary'}
+        {#if suggestion.badgeTooltip}
+            <Tooltip text={suggestion.badgeTooltip} position="left" maxWidth="220px" insideControl>
+                <span class="shrink-0 cursor-help rounded px-1.5 py-0.5 text-[10px] font-medium {look}">{suggestion.badge}</span>
+            </Tooltip>
+        {:else}
+            <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium {look}">{suggestion.badge}</span>
+        {/if}
+    {/if}
 {/snippet}
 
 {#snippet warningMark(asset: PickerAsset, verdict: PickerVerdict | undefined)}
@@ -628,7 +667,8 @@
         {/snippet}
     </SelectPopover>
 {:else}
-    <div bind:this={singleRoot} class="relative w-full text-lf-primary" data-testid={testId}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div bind:this={singleRoot} class="relative w-full text-lf-primary" data-testid={testId} onkeydown={handleRootKeydown}>
         <SelectPopover bind:open rootClass="relative block w-full" testId="{testId}-panel" placement={{position: dropdownPosition, minWidth: dropdownMinWidth, readableWidth: READABLE_PANEL_WIDTH}}>
             {#snippet trigger(popover)}
                 {#if customTrigger}
@@ -714,6 +754,7 @@
                                     {#if asset.active === false}
                                         <span data-testid="asset-select-inactive-badge" class="shrink-0 rounded bg-lf-neutral px-1.5 py-0.5 text-[10px] font-medium text-lf-secondary">{$t('assets.edit.status.inactive')}</span>
                                     {/if}
+                                    {@render suggestionBadge(asset)}
                                     {@render warningMark(asset, verdict)}
                                     {@render typeBadge(asset)}
                                     {@render currencyCell(asset)}
@@ -763,7 +804,7 @@
                 {#if createLabel && onCreateNew}
                     <!-- `spread` + `truncate` (85 BTN): the word sits left and cuts; the row's padding is on the wrapper. -->
                     <div class="shrink-0 border-t border-lf-subtle px-4 py-2.5">
-                        <Button label={createLabel} icon={Plus} variant="link" truncate spread class="w-full" onclick={createNew} data-testid="{testId}-create-new" />
+                        <Button label={createLabel} icon={Plus} variant="link" truncate spread class="w-full" onclick={createNew} data-testid={createTestId ?? `${testId}-create-new`} />
                     </div>
                 {/if}
             {/snippet}

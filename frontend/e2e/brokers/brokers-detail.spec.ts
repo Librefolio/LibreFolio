@@ -418,6 +418,17 @@ test.describe('Broker Detail Page', () => {
                     if (typeof node === 'object' && node !== null) for (const child of Object.values(node)) visit(child);
                 };
                 visit(answer);
+                // The groups are the backend's (`reward_lot_groups`): sent here for the lots made reward lots above, one per
+                // broker with two at least. Their figures are not what this test reads.
+                type Lot = {lot_id: number; opening_broker_id: number; opening_date: string};
+                for (const block of Object.values((answer as {methods: Record<string, {lots?: Lot[]; reward_lot_groups?: unknown[]}>}).methods)) {
+                    const lots = [...(block.lots ?? [])].sort((a, b) => a.opening_date.localeCompare(b.opening_date) || a.lot_id - b.lot_id);
+                    block.reward_lot_groups = [...new Set(lots.map((lot) => lot.opening_broker_id))].flatMap((brokerId) => {
+                        const members = lots.filter((lot) => lot.opening_broker_id === brokerId);
+                        if (members.length < 2) return [];
+                        return [{opening_broker_id: brokerId, visibility: 'ALL', lot_ids: members.map((lot) => lot.lot_id), first_date: members[0].opening_date, last_date: members[members.length - 1].opening_date, original_quantity: '3', open_quantity: '3'}];
+                    });
+                }
                 await route.fulfill({response, json: answer});
             });
             await goToBrokerWithHoldings(page);
@@ -2659,5 +2670,49 @@ test.describe('Broker detail — the lots panel switches between FIFO and LIFO (
         // Every lot shown again: both still picked.
         await panel.getByTestId('lot-gantt-filter-closed').click();
         for (const lotId of lotIds) await expect(row(lotId), `lot ${lotId} is still picked with every lot shown`).toHaveAttribute('data-selected', 'true');
+    });
+});
+
+/**
+ * The opening date is a calendar day, with no time. Read as an instant (`new Date('YYYY-MM-DD')` is
+ * UTC midnight) it showed the day before to anyone west of Greenwich, so this block runs there.
+ */
+test.describe('Broker detail — the opening date west of Greenwich', () => {
+    test.use({timezoneId: 'America/New_York'});
+
+    let ownedBrokerId: number | undefined;
+    let account: DisposableUser | null = null;
+
+    test.beforeEach(async ({page, request}) => {
+        ownedBrokerId = undefined;
+        account = await registerDisposableUser(request, 'bdo');
+        await prepareOnboardingAccount(page, account, []);
+    });
+
+    // afterEach, not `finally`: a cleanup throwing from `finally` would replace the assertion error it follows.
+    test.afterEach(async ({page, request}) => {
+        try {
+            if (ownedBrokerId !== undefined) await deleteOwnedBrokerAndFiles(page, ownedBrokerId);
+        } finally {
+            if (account) await deleteDisposableUser(request, account);
+            account = null;
+        }
+    });
+
+    test('the day shown is the day stored', async ({page}) => {
+        test.setTimeout(45_000);
+        // Never sorts first, so a neighbour's "first card" stays a mock broker.
+        const brokerName = `Opening day ${uniqueSuffix()}`;
+        ownedBrokerId = await createOwnedBroker(page, brokerName);
+        const saved = await page.request.patch(`${API}/brokers/${ownedBrokerId}`, {data: {opened_at: '2024-03-15'}});
+        expect(saved.ok(), `set the opening date: HTTP ${saved.status()} ${await saved.text()}`).toBe(true);
+
+        await navigateTo(page, `/brokers/${ownedBrokerId}?tab=info`);
+        await expect(page.getByTestId('broker-name')).toHaveText(brokerName, {timeout: 10_000});
+        expect(await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone), 'control: this browser is west of Greenwich').toBe('America/New_York');
+
+        const shown = page.getByTestId('broker-opened-at');
+        await expect(shown).toContainText('15');
+        await expect(shown).not.toContainText('14');
     });
 });

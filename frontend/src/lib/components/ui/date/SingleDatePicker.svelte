@@ -20,6 +20,7 @@
     import CalendarMonth from './CalendarMonth.svelte';
     import {parseTypedDate} from '$lib/utils/core/parseTypedDate';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
+    import {placeAgainst, followViewport} from '$lib/utils/layout/anchoredPanel';
     import {dateArrowStep, resetDateArrowHold} from '$lib/utils/core/dateArrowStep';
 
     // =========================================================================
@@ -55,6 +56,8 @@
         value: string;
         /** Label displayed next to the icon: «Date» in the user's language when absent, none when empty (`""`). */
         label?: string;
+        /** The field's accessible name, for a caller whose visible label is outside the picker. */
+        ariaLabel?: string;
         /** Compact mode (smaller text) */
         compact?: boolean;
         /** Render the trigger as a full-width input-style control matching
@@ -83,7 +86,7 @@
         onvaliditychange?: (state: {valid: boolean}) => void;
     }
 
-    let {value = $bindable(''), label, compact = false, inputStyle = false, onchange, disabledDates, allowFuture = false, disabled = false, clearable = false, testid, onvaliditychange}: Props = $props();
+    let {value = $bindable(''), label, ariaLabel, compact = false, inputStyle = false, onchange, disabledDates, allowFuture = false, disabled = false, clearable = false, testid, onvaliditychange}: Props = $props();
 
     /**
      * Prefix for the structural test ids. `testid` names the *input*, which is what a
@@ -205,17 +208,17 @@
         onchange('');
     }
 
+    /** The calendar's size for its placement: 280 px wide (`w-[280px]`), about 330 high (estimated, not measured). */
+    const CALENDAR = {width: 280, height: 330};
+
+    /**
+     * The placement engine (FS-P3): 4 px under the field, or over it when the room below (less 8 px) is under the
+     * calendar's height and the room above is larger; its left edge on the field's, 4 px from both side edges.
+     */
     function updatePopoverPosition() {
         if (!triggerEl) return;
-        const rect = triggerEl.getBoundingClientRect();
-        const popoverHeight = 330; // estimated height of calendar popover
-        const spaceBelow = window.innerHeight - rect.bottom - 8;
-        const spaceAbove = rect.top - 8;
-        // Open above if not enough space below and more space above
-        const openAbove = spaceBelow < popoverHeight && spaceAbove > spaceBelow;
-        const top = openAbove ? rect.top - popoverHeight - 4 : rect.bottom + 4;
-        const left = Math.max(4, Math.min(rect.left, window.innerWidth - 280));
-        popoverStyle = `position: fixed; top: ${top}px; left: ${left}px; z-index: 9999;`;
+        const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: CALENDAR.height, gap: 4, margin: 8, crossMargin: 4}, CALENDAR);
+        popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; z-index: 9999;`;
     }
 
     function openCalendar() {
@@ -242,20 +245,18 @@
         calendarOpen = false;
     }
 
-    // Reposition on scroll (needed when embedded inside another fixed popover).
-    // Close if trigger exits viewport.
+    // Follow the field on scroll (needed when embedded inside another fixed popover) and resize.
+    // Close once a scroll takes the field out of the viewport.
     $effect(() => {
         if (!calendarOpen || !triggerEl) return;
-        const handleScroll = () => {
+        return followViewport((event) => {
             const rect = triggerEl!.getBoundingClientRect();
-            if (rect.bottom < 0 || rect.top > window.innerHeight) {
+            if (event?.type === 'scroll' && (rect.bottom < 0 || rect.top > window.innerHeight)) {
                 closeCalendar();
             } else {
                 updatePopoverPosition();
             }
-        };
-        window.addEventListener('scroll', handleScroll, true);
-        return () => window.removeEventListener('scroll', handleScroll, true);
+        });
     });
 
     function handleDayClick(iso: string) {
@@ -407,6 +408,7 @@
             inputmode="numeric"
             autocomplete="off"
             spellcheck="false"
+            aria-label={ariaLabel}
             {disabled}
             class="min-w-0 flex-1 border-none bg-transparent font-mono outline-none placeholder:text-lf-placeholder {inputStyle ? 'text-sm' : compact ? 'text-[11px]' : 'text-xs'} {typedInvalid ? 'text-lf-danger' : 'text-lf-primary'}"
             style={inputStyle ? undefined : 'width: 6.5rem'}

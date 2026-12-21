@@ -138,3 +138,132 @@ export function paginateRows(rows: DisplayRow[], pageSize: number, grouped: bool
     if (result.length === 0) result.push([]);
     return result;
 }
+
+/** Determine which row of a pair is the giver (rendered above receiver). */
+function isGiver(tx: TXReadItem): boolean {
+    // TRANSFER: qty<0 = giver. FX_CONVERSION / DEPOSIT-WITHDRAWAL: cash<0 = giver.
+    const q = Number(tx.quantity);
+    if (Number.isFinite(q) && q !== 0) return q < 0;
+    const c = tx.cash ? Number(tx.cash.amount) : 0;
+    return c < 0;
+}
+
+/** Partner lookup: id → tx, from the main rows and the partner rows fetched for context. */
+export function partnerLookupOf(mainRows: TXReadItem[], partnerRows: TXReadItem[]): Map<number, TXReadItem> {
+    const m = new Map<number, TXReadItem>();
+    for (const r of mainRows) m.set(r.id, r);
+    for (const r of partnerRows) m.set(r.id, r);
+    return m;
+}
+
+/**
+ * Build display rows.
+ *
+ * **Grouped mode** (no filter + no sort, `grouped`): always
+ * pair-adjacent semantics — for each main row with a partner, emit
+ * giver+receiver in order; missing partners surface as ghost rows. This
+ * is the "browse" experience: linked TX stay glued together.
+ *
+ * **Flat mode** (any filter or sort active, `!grouped`): each
+ * `mainRows` entry becomes an independent row. Ghost partners are not
+ * synthesized — if the partner doesn't match the active filters the
+ * server didn't return it, so it stays out (consistent with the rest of
+ * the table). The ⬆/⬇ arrow is still rendered when the row has a
+ * partner, so direction is recognizable even out of context — the
+ * tooltip resolves any ambiguity at distance.
+ */
+export function buildDisplayRows(mainRows: TXReadItem[], partnerLookup: ReadonlyMap<number, TXReadItem>, grouped: boolean): DisplayRow[] {
+    if (!grouped) {
+        // Bug7-fix: build flat rows with sortIndex that keeps paired rows
+        // adjacent (giver then receiver) while maintaining date-desc order.
+        const mainIdSet = new Set(mainRows.map((r) => r.id));
+        const processed = new Set<number>();
+        const out: DisplayRow[] = [];
+        let idx = 0;
+
+        for (const r of mainRows) {
+            if (processed.has(r.id)) continue;
+            const hasPartner = r.related_transaction_id != null;
+            const partnerId = r.related_transaction_id;
+            const partnerInMain = partnerId != null && mainIdSet.has(partnerId) && !processed.has(partnerId);
+
+            if (hasPartner && partnerInMain) {
+                // Paired: emit giver then receiver with consecutive sortIndex
+                const partner = mainRows.find((p) => p.id === partnerId)!;
+                const rIsGiverFlag = isGiver(r);
+                const giver = rIsGiverFlag ? r : partner;
+                const receiver = rIsGiverFlag ? partner : r;
+                out.push({
+                    tx: giver,
+                    isGhost: false,
+                    isReceiver: false,
+                    pairAnchorId: giver.related_transaction_id ?? null,
+                    sortIndex: idx,
+                });
+                out.push({
+                    tx: receiver,
+                    isGhost: false,
+                    isReceiver: true,
+                    pairAnchorId: receiver.related_transaction_id ?? null,
+                    sortIndex: idx + 0.5,
+                });
+                processed.add(giver.id);
+                processed.add(receiver.id);
+                idx += 1;
+            } else {
+                out.push({
+                    tx: r,
+                    isGhost: false,
+                    isReceiver: hasPartner ? !isGiver(r) : false,
+                    pairAnchorId: hasPartner ? (partnerId ?? null) : null,
+                    sortIndex: idx,
+                });
+                processed.add(r.id);
+                idx += 1;
+            }
+        }
+        // Sort by sortIndex to ensure paired adjacency
+        out.sort((a, b) => a.sortIndex - b.sortIndex);
+        return out;
+    }
+
+    // Grouped mode — original always-pair-adjacent algorithm.
+    const mainIds = new Set(mainRows.map((r) => r.id));
+    const rendered = new Set<number>();
+    const out: DisplayRow[] = [];
+    let gIdx = 0;
+
+    for (const r of mainRows) {
+        if (rendered.has(r.id)) continue;
+        const partnerId = r.related_transaction_id ?? null;
+        if (partnerId == null || !partnerLookup.has(partnerId)) {
+            // Stand-alone row.
+            out.push({tx: r, isGhost: false, isReceiver: false, pairAnchorId: null, sortIndex: gIdx++});
+            rendered.add(r.id);
+            continue;
+        }
+        const partner = partnerLookup.get(partnerId)!;
+        const partnerIsGhost = !mainIds.has(partner.id);
+
+        // Determine giver / receiver order.
+        const rIsGiver = isGiver(r);
+        const partnerIsGiverFlag = isGiver(partner);
+        // If both report the same role (data quirk) prefer the one with neg qty
+        // as giver; fallback: keep `r` as giver.
+        const giver: TXReadItem = rIsGiver || !partnerIsGiverFlag ? r : partner;
+        const receiver: TXReadItem = giver.id === r.id ? partner : r;
+        const giverIsGhost = !mainIds.has(giver.id);
+        const receiverIsGhost = !mainIds.has(receiver.id);
+
+        out.push({tx: giver, isGhost: giverIsGhost, isReceiver: false, pairAnchorId: giver.id, sortIndex: gIdx});
+        out.push({tx: receiver, isGhost: receiverIsGhost, isReceiver: true, pairAnchorId: giver.id, sortIndex: gIdx + 0.5});
+        gIdx += 1;
+        rendered.add(giver.id);
+        rendered.add(receiver.id);
+
+        // Mark partner ghost-id as rendered too (defensive — ghost rows are
+        // never in mainRows so they wouldn't be revisited anyway).
+        if (partnerIsGhost) rendered.add(partner.id);
+    }
+    return out;
+}

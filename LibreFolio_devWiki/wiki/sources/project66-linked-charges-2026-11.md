@@ -3,7 +3,7 @@ title: "Project 66 — linked charges, a FEE or TAX tied to its transaction (rel
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/
 tags: [transactions, fee, tax, linked-charges, lots, brim, bulk-editor, release-1.4, project-66, issue-25]
 related:
   - decisions/linked-charges-child-to-parent
@@ -24,7 +24,7 @@ related:
 
 ## Summary
 
-The folder `Release_2/Phase_2/66_feeLinking/` holds project 66 of release 1.4, the answer to issue #25: a FEE or a
+The folder `Release_2/Phase_1.4/66_feeLinking/` holds project 66 of release 1.4, the answer to issue #25: a FEE or a
 TAX can say which transaction it was paid for. Questions with the developer ran from 12/11/2026 (`domande-FEE.md`,
 D1–D12); the plan was approved on 16/11; the lane delivered backend (R0–R6), lots (M1–M3), form, table and bulk
 editor (F1–F7, C21–C22e), imports (P0–P4a, INV-1/2), testlist lots (TL-1…TL-19), the confirmation windows (DLG-1…6,
@@ -95,12 +95,12 @@ plan of 04/12) and two closing lots (PARENT-PICK, IMP-AMT, 09–10/12). The cons
 
 | Role | Path |
 |------|------|
-| General plan, with «Progresso» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/plan-phase02FeeLinking.prompt.md` |
-| Windows plan (DLG) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/plan-phase02FeeLinkingDialogs.prompt.md` |
-| Questions and decisions D1–D12 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/domande-FEE.md` |
-| The six principles (01/12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/proposta-cambi-e-legami-20261201-FEE.md` |
-| Windows mock note and decisions (04/12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/mock/NOTA-finestre-legami-20261203.md` |
-| What remains | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/66_feeLinking/RESIDUO-FEE.md` |
+| General plan, with «Progresso» | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/plan-phase02FeeLinking.prompt.md` |
+| Windows plan (DLG) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/plan-phase02FeeLinkingDialogs.prompt.md` |
+| Questions and decisions D1–D12 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/domande-FEE.md` |
+| The six principles (01/12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/proposta-cambi-e-legami-20261201-FEE.md` |
+| Windows mock note and decisions (04/12) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/mock/NOTA-finestre-legami-20261203.md` |
+| What remains | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/66_feeLinking/RESIDUO-FEE.md` |
 | Link rules and batch stage | `backend/app/services/transactions/charges.py` |
 | List route and filters | `backend/app/api/v1/transactions.py` |
 | `pairTypeNotLinkable` | `backend/app/services/transactions/validation.py` |

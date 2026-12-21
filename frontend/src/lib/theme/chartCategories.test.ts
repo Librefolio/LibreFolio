@@ -7,7 +7,7 @@
  * 1. **The designer's values.** Every key of both tables and the two buckets, both themes, read through
  *    `categoryColor`, against her tables as transcribed below from §1.2 and §1.3 of `decisioni.md` — the values to write
  *    in the code, her choices on the options sheet included; `palette-finale.json` beside it holds the same — in
- *    `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/`. The
+ *    `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/10_colorSystem/designer-feedback/2026-10-17-round3-grafici/`. The
  *    lookup ignores case, spaces and underscores — `lookupKey`, exported so the Designer Lab keys its edits the same
  *    way; a key outside the tables — an unresolved subtype included — reads as unclassified.
  * 2. **C1, one read point.** The module exports exactly what its header documents, and no colour at any depth: the
@@ -298,7 +298,7 @@ const REPO_DIR = path.resolve(FRONTEND_DIR, '..');
 
 const CHART_CATEGORIES_TS = path.join(HERE, 'chartCategories.ts');
 const SECTOR_PY = path.join(REPO_DIR, 'backend', 'app', 'utils', 'asset', 'sector.py');
-const MODELS_PY = path.join(REPO_DIR, 'backend', 'app', 'db', 'models.py');
+const MODELS_PY = path.join(REPO_DIR, 'backend', 'app', 'db', 'models', 'enums.py');
 const ASSET_TYPES_TS = path.join(FRONTEND_DIR, 'src', 'lib', 'utils', 'assetTypes.ts');
 
 function read(file: string): string {
@@ -749,16 +749,16 @@ function readAllocationBuckets(): string[] {
     return values;
 }
 
-/** `AssetType`'s values, from `backend/app/db/models.py` (the scrape of `allocationTypeEmoji.test.ts`, copied). */
+/** `AssetType`'s values, from `backend/app/db/models/enums.py` (the scrape of `allocationTypeEmoji.test.ts`, copied). */
 function readAssetTypes(): string[] {
     const source = read(MODELS_PY);
     const start = source.indexOf('class AssetType(StrEnum):');
-    expect(start, 'backend/app/db/models.py no longer declares "class AssetType(StrEnum)": this test cannot find the enum it is built on.').toBeGreaterThan(-1);
+    expect(start, 'backend/app/db/models/enums.py no longer declares "class AssetType(StrEnum)": this test cannot find the enum it is built on.').toBeGreaterThan(-1);
     const rest = source.slice(start);
     const nextClass = rest.search(/\nclass\s+\w+/);
     const body = nextClass === -1 ? rest : rest.slice(0, nextClass);
     const values = [...body.matchAll(/^ {4}[A-Z][A-Z0-9_]*\s*=\s*["']([A-Z0-9_]+)["']/gm)].map((match) => match[1]);
-    assertScraped('AssetType (backend/app/db/models.py)', values, ['STOCK', 'ETF', 'OTHER', 'ETF_STOCK', 'ETF_MONETARY', 'CROWDFUND_REAL_ESTATE']);
+    assertScraped('AssetType (backend/app/db/models/enums.py)', values, ['STOCK', 'ETF', 'OTHER', 'ETF_STOCK', 'ETF_MONETARY', 'CROWDFUND_REAL_ESTATE']);
     return values;
 }
 

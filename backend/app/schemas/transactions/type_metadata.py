@@ -115,7 +115,8 @@ class TXTypeMetadata(StrictModel):
     # Split/Promote server-driven metadata (only for paired types, None for standalone)
     split_into: SplitMeta | None = Field(
         None,
-        description="How this paired type splits into 2 standalone types. None for standalone types.",
+        exclude=True,
+        description="How this paired type splits into 2 standalone types. None for standalone types. Kept in memory, not on the wire: no view reads it.",
     )
     promote_from: list[PromoteRule] | None = Field(
         None,
@@ -123,7 +124,8 @@ class TXTypeMetadata(StrictModel):
     )
     pair_field_constraints: list[PairFieldConstraint] | None = Field(
         None,
-        description="Field equivalence constraints between the two halves of a pair. None for standalone types.",
+        exclude=True,
+        description="Field equivalence constraints between the two halves of a pair. None for standalone types. Kept in memory, not on the wire: the server validates a pair with it.",
     )
 
     # Swap group — types this type can be "flipped" to (including itself).
@@ -395,6 +397,7 @@ def _build_tx_type_metadata() -> dict[TransactionType, TXTypeMetadata]:
             "event_compatible": False,
             "cost_basis_mode": "required_qty_pos",
             "cost_basis_auto": False,
+            "charge_role": "parent",
         },
         TransactionType.CASH_TRANSFER: {
             "code": "CASH_TRANSFER",
@@ -519,6 +522,7 @@ class TXTypesResponse(StrictModel):
     event_types: list[EventTypeMetadata]
     validation_codes: list[TXValidationCodeInfo] = Field(
         default_factory=lambda: VALIDATION_CODE_METADATA,
+        exclude=True,
         description="All known validation error codes with descriptions",
     )
 
@@ -556,3 +560,12 @@ EVENT_TYPE_METADATA: list[EventTypeMetadata] = [
         compatible_tx_types=["INTEREST"],
     ),
 ]
+
+
+def event_type_codes_for_tx(tx_type: TransactionType) -> list[str]:
+    """The event types a transaction of ``tx_type`` can link, in the event table's order: ``EVENT_TYPE_METADATA`` read the other way.
+
+    The one place that says which events a transaction type links: the suggestions and the reconciliation read it here, and
+    the interface reads the same table from ``GET /transactions/types``.
+    """
+    return [event.code for event in EVENT_TYPE_METADATA if tx_type.value in event.compatible_tx_types]

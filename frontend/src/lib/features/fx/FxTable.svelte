@@ -1,6 +1,8 @@
 <!--
   FxTable — Table view for FX pairs list using DataTable.
-  Columns: Swap ⇄, Pair (flag+code), Rate, Δ Abs, Δ %, Provider(s), Manual-Only badge, Actions.
+  Columns: Swap ⇄, Pair (flag+code), Rate, Δ 1D, Δ Abs, Δ %, Δ multi-period, Provider(s), Manual-Only badge, Actions.
+  The Δ columns read as AssetTable's (FS-B9): headed from the catalogues, a missing value last, a percent column 100 px
+  wide (92 at least).
   Swap button uses fxCardInversionStore.
   Svelte 5 runes, dark mode.
   Used by: /fx list page (table/list view)
@@ -20,9 +22,10 @@
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
     import type {RangeDelta} from '$lib/utils/rangeChange';
     import {fxProvidersVersion} from '$lib/stores/currencyGraphStore';
-    import {formatPrice} from '$lib/utils/core/formatFixed';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
+    import {formatCompactNumberHtml} from '$lib/utils/core/quantityHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
-    import {SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {marketDeltaClass} from '$lib/theme/toneClasses';
 
     // =========================================================================
     // Types
@@ -110,7 +113,7 @@
         void inversionVersion;
         if (row.data.length === 0) return null;
         const last = row.data[row.data.length - 1];
-        return displayFxRate(last.rate, isCardInverted(row.slug));
+        return displayFxRate(last, isCardInverted(row.slug));
     }
 
     /** The backend's Δ over the range (X-R59), the way the row shows the pair. */
@@ -121,19 +124,10 @@
         return isCardInverted(row.slug) ? deltas.inverse : deltas.direct;
     }
 
-    function formatDelta(val: number | null, suffix: string = ''): string {
-        if (val === null) return '—';
-        return `${formatPrice(val, {minDecimals: 4, signed: true})}${suffix}`;
-    }
-
-    function formatDeltaPct(val: number | null): string {
-        if (val === null) return '—';
-        return formatPercent(val);
-    }
-
-    function deltaColorClass(val: number | null): string {
-        if (val === null) return SIGN_TEXT.market.none;
-        return val >= 0 ? SIGN_TEXT.market.gain : SIGN_TEXT.market.loss;
+    /** DF-8h-3: a table's number, compact (2 decimals, or 2 significant digits under 1), its whole value to copy; «—» for none. */
+    function compactNumberHtml(value: number | null, showSign = false): string {
+        const text = value === null ? null : floatDecimalText(value);
+        return text === null ? '—' : formatCompactNumberHtml(text, {showSign});
     }
 
     // Provider chain rendering — constants & helpers from $lib/utils/fxSync
@@ -194,7 +188,7 @@
                 header: $t('fx.rate'),
                 cell: (row) => {
                     const r = getRate(row);
-                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${formatPrice(r, {minDecimals: 4})}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
+                    return r !== null ? {type: 'html', html: `<span class="font-mono font-bold">${compactNumberHtml(r)}</span>`} : {type: 'html', html: `<span data-fx-rate-state="missing" class="text-lf-muted">${$t('fx.rateNotAvailable')}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getRate(row),
@@ -206,19 +200,20 @@
                 header: () => `Δ ${deltaPeriodLabel('1D', $t)}`,
                 cell: (row) => {
                     const val = row.deltas?.['1D'] ?? null;
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => row.deltas?.['1D'] ?? null,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             },
             {
                 id: 'deltaAbs',
-                header: 'Δ Abs',
+                header: () => $t('measure.table.deltaAbs'),
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(d.abs)}">${formatDelta(d.abs)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.abs)}">${compactNumberHtml(d.abs, true)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).abs,
@@ -227,15 +222,16 @@
             },
             {
                 id: 'deltaPct',
-                header: 'Δ %',
+                header: () => $t('measure.table.deltaPct'),
                 cell: (row) => {
                     const d = getDelta(row);
-                    return {type: 'html', html: `<span class="font-mono ${deltaColorClass(d.pct)}">${formatDeltaPct(d.pct)}</span>`};
+                    return {type: 'html', html: `<span class="font-mono ${marketDeltaClass(d.pct)}">${formatPercent(d.pct)}</span>`};
                 },
                 type: 'number',
                 getValue: (row) => getDelta(row).pct,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             },
             // Dynamic delta period columns
             ...visiblePeriods.map((p) => ({
@@ -243,12 +239,13 @@
                 header: () => `Δ ${deltaPeriodLabel(p.key, $t)}`,
                 cell: (row: FxRow) => {
                     const val = row.deltas?.[p.key] ?? null;
-                    return {type: 'html' as const, html: `<span class="font-mono ${deltaColorClass(val)}">${formatDeltaPct(val)}</span>`};
+                    return {type: 'html' as const, html: `<span class="font-mono ${marketDeltaClass(val)}">${formatPercent(val)}</span>`};
                 },
                 type: 'number' as const,
                 getValue: (row: FxRow) => row.deltas?.[p.key] ?? null,
-                width: 90,
-                minWidth: 70,
+                // 81 U33: «+423,30 %» (French, with its space) needs 92 px, as in the asset table.
+                width: 100,
+                minWidth: 92,
             })),
             {
                 id: 'providers',

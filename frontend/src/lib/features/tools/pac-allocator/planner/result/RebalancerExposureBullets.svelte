@@ -10,20 +10,16 @@
 <script lang="ts">
     import {onMount, tick} from 'svelte';
     import {MediaQuery} from 'svelte/reactivity';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
-    import {attachChartReady} from '$lib/utils/chartReady';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {buildGridColors, buildTooltipTheme, scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
+    import {buildGridColors, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
     import {categoryColor, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
     import {shadePoles} from '$lib/theme/chartShades';
     import {chartNeutrals} from '$lib/theme/chartTheme';
     import {chartRoles} from '$lib/theme/roleColors';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     import {actualColours, idealColour} from './exposureBarColours';
     import {chartPercent, compareExact, UNCATEGORISED_CATEGORY_ID, type WeightRow} from './model';
@@ -48,12 +44,15 @@
     const TICK = {width: 2, height: 24};
     const HALO = {width: TICK.width + 2, height: TICK.height + 2};
 
-    let dark = $state(false);
-    let colorsVersion = $state(0);
     let showAll = $state(false);
     let container = $state<HTMLDivElement>();
-    let chart: echarts.ECharts | null = null;
-    const resizeWatcher = createResizeWatcher(() => chart?.resize());
+    /**
+     * The chart's life (FS-C6): creation, size, theme and colours, the end. A theme switch or a Designer Lab edit of a
+     * category colour (C4) changes `host.dark` or `host.colorsRevision`, which the option reads: it is rebuilt whole.
+     */
+    const host = createEChartHost({name: () => testId(`exposure-bullets-${dimension}`, profile)});
+    const dark = $derived(host.dark);
+    /** Bumped on unmount too: a drawing queued by the effect never lands after the component is gone. */
     let renderGeneration = 0;
     /** On a phone the name goes above the bars, on the full width. */
     const phone = new MediaQuery('max-width: 640px');
@@ -77,23 +76,8 @@
     const rowHeight = $derived(phone.current ? 52 : 36);
     const height = $derived(Math.max(96, shown.length * rowHeight + 16));
 
-    onMount(() => {
-        const readTheme = () => {
-            dark = isDarkTheme();
-        };
-        readTheme();
-        const observer = onThemeClassChange(readTheme);
-        const colours = onChartColorsChange(() => {
-            colorsVersion += 1;
-        });
-        return () => {
-            renderGeneration += 1;
-            observer.disconnect();
-            colours.disconnect();
-            resizeWatcher.disconnect();
-            chart?.dispose();
-            chart = null;
-        };
+    onMount(() => () => {
+        renderGeneration += 1;
     });
 
     $effect(() => {
@@ -104,16 +88,11 @@
         const generation = ++renderGeneration;
         tick().then(() => {
             if (generation !== renderGeneration) return;
-            const fresh = chart === null;
-            if (!chart) {
-                chart = echarts.init(element, CHART_INIT_THEME, chartInitOptions(element));
-                attachChartReady(chart, element, testId(`exposure-bullets-${dimension}`, profile));
-            }
-            // Whole options: a row hidden by «Show all» must not linger.
-            chart.setOption(next, {...CHART_SET_OPTION_OPTS, notMerge: true});
-            chart.resize();
-            if (fresh) scheduleFirstRenderStabilityFix(chart, element);
-            resizeWatcher.observe(element);
+            host.draw(element, (chart) => {
+                // Whole options: a row hidden by «Show all» must not linger.
+                chart.setOption(next, {...CHART_SET_OPTION_OPTS, notMerge: true});
+                chart.resize();
+            });
         });
     });
 
@@ -130,7 +109,7 @@
     }
 
     function option(): echarts.EChartsOption {
-        void colorsVersion;
+        void host.colorsRevision;
         const grid = buildGridColors(dark, container ?? null);
         const theme = buildTooltipTheme(dark, container ?? null);
         const neutrals = chartNeutrals(dark, container ?? null);

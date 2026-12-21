@@ -12,7 +12,7 @@
     import {getBrokerInfo} from '$lib/stores/reference/brokerStore';
     import {_} from '$lib/i18n';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
+    import {tweenedAmountCell} from '$lib/components/table/tweenedCells';
     import type {ColumnDef} from '$lib/components/table/types';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
     import type {PositionsContribution} from '$lib/stores/portfolio/portfolioStore.svelte';
@@ -20,7 +20,8 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {translateOr} from '$lib/utils/core/translateOr';
     import {safeDecimal, safeNumber, safeString} from '$lib/types';
-    import {SIGN_BADGE, SIGN_TEXT} from '$lib/theme/toneClasses';
+    import {SIGN_BADGE, SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
+    import {categoryLabel, otherEffectDescriptionLabel} from './performanceChartLabels';
 
     type OtherPeriodEffect = NonNullable<PositionsContribution['other_effects']>[number];
 
@@ -70,37 +71,17 @@
         }
     }
 
-    function categoryLabel(category: string): string {
-        if (category === 'Income') return translateOr($_, 'dashboard.categoryIncome', category);
-        if (category === 'Cost') return translateOr($_, 'dashboard.categoryCost', category);
-        if (category === 'Other') return translateOr($_, 'dashboard.categoryOther', category);
-        return category;
-    }
-
-    /** Backend sends fixed English description strings (never localized) — translate
-     *  the known ones instead of leaking raw English into other languages. */
-    function descriptionLabel(description: string, code: string | null): string {
-        // The exchange result on foreign cash is told by its code, never by its text (F-AI b).
-        if (code === 'fx_on_cash') return translateOr($_, 'dashboard.fxOnCash', description);
-        if (description === 'Unallocated income') return translateOr($_, 'dashboard.unallocatedIncome', description);
-        if (description === 'Unallocated costs') return translateOr($_, 'dashboard.unallocatedCosts', description);
-        if (description === 'Transfers at market value') return translateOr($_, 'dashboard.transfersAtMarketValue', description);
-        if (description === 'Other / reconciliation residual') return translateOr($_, 'dashboard.otherReconciliationResidual', description);
-        return description;
-    }
-
     /** Broker shown inline in the description right away (not only in the separate
      *  Broker column) — per-broker rows should read e.g. "Unallocated income — Directa"
      *  at a glance. Global rows (no broker, e.g. the reconciliation residual) are
      *  unaffected. */
     function descriptionWithBroker(row: DisplayRow): string {
-        const base = descriptionLabel(row.description, row.code);
+        const base = otherEffectDescriptionLabel($_, row.description, row.code);
         return row.brokerName ? `${base} — ${row.brokerName}` : base;
     }
 
     function amountColorClass(value: number | null): string {
-        if (value == null || value === 0) return SIGN_TEXT.portfolio.zero;
-        return value > 0 ? SIGN_TEXT.portfolio.gain : SIGN_TEXT.portfolio.loss;
+        return value == null ? SIGN_TEXT.portfolio.zero : signTone(value, 'portfolio');
     }
 
     function formatAmount(value: number | null): string {
@@ -135,10 +116,10 @@
             sortable: true,
             filterable: false,
             resizable: true,
-            getValue: (row) => categoryLabel(row.category),
+            getValue: (row) => categoryLabel($_, row.category),
             cell: (row) => ({
                 type: 'html' as const,
-                html: `<span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${categoryBadgeClass(row.category)}" data-testid="other-period-effects-category-${escapeHtml(row.key)}">${escapeHtml(categoryLabel(row.category))}</span>`,
+                html: `<span class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${categoryBadgeClass(row.category)}" data-testid="other-period-effects-category-${escapeHtml(row.key)}">${escapeHtml(categoryLabel($_, row.category))}</span>`,
             }),
         },
         {
@@ -158,7 +139,8 @@
                 const value = row.periodPnl;
                 if (value == null) return {type: 'html' as const, html: `<span class="font-medium tabular-nums ${amountColorClass(value)}">${escapeHtml(formatAmount(value))}</span>`};
                 const showSign = value !== 0;
-                return {type: 'custom' as const, component: TweenedCell, props: {value, format: (shown: number) => formatCurrencyAmountPlain(shown, displayCurrency, {showSign}), jumpKey: displayCurrency, class: `font-medium tabular-nums ${amountColorClass(value)}`}};
+                // DF-8h-5: compact frames, the currency apart, the whole value to copy.
+                return tweenedAmountCell(value, displayCurrency, {showSign}, `font-medium ${amountColorClass(value)}`);
             },
         },
         {

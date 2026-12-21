@@ -25,6 +25,8 @@ import {canonicalDecimal, decimalEqualsRatio, decimalScale, roundDecimal, roundR
 import {defaultAsOf} from './defaults';
 import type {PlannerExactMoney, PlannerExactNumber, PlannerExactPrice, PlannerObjectiveUnit} from './types';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
+import {formatNumericDay} from '$lib/utils/core/formatAxisDate';
 
 export type CurrencyDigits = (currencyCode: string) => number;
 
@@ -34,13 +36,7 @@ const MAX_DISPLAY_FRACTION = 20;
 const SOLVER_COUNT_DIGITS = 2;
 
 /** CLDR fraction digits, used for draft values before the backend catalog exists. */
-export function cldrCurrencyDigits(currencyCode: string): number {
-    try {
-        return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;
-    } catch {
-        return 2;
-    }
-}
+export {cldrCurrencyDigits};
 
 /** The smallest CLDR amount of a currency (`0.01`), used as the arrow step of money inputs. */
 export function cldrCurrencyStep(currencyCode: string): string {
@@ -136,6 +132,24 @@ export function formatExactMoneyPlain(money: PlannerExactMoney, options: MoneyOp
     return formatPlannerMoneyPlain(shown.text, money.currency, {...options, minorUnit: false, approx: shown.approx});
 }
 
+/**
+ * DF-8h-0 (the coordinator's decision): the whole value of an amount a cell rounds, for the cell's `data-copy-text` —
+ * «Copy cell» and «Copy row» then copy it, not the rounding. Null when the cell dropped no digit (`rounded` false), and
+ * while privacy masks the amount (the copy would give it away). A ratio's whole value is the backend's projection, `≈`
+ * kept when that is one too.
+ */
+function wholeMoneyCopy(money: PlannerExactMoney, rounded: boolean, options: MoneyOptions): string | null {
+    if (!rounded || shouldMaskAmount(options.sensitivity ?? 'personal')) return null;
+    const whole = exactDisplay(money.value);
+    return formatPlannerMoneyPlain(whole.text, money.currency, {...options, minorUnit: false, approx: whole.approx});
+}
+
+/** `wholeMoneyCopy` for `formatExactMoneyPlain`/`Html`: a computed amount at the minor unit of its currency. */
+export function exactMoneyCopyText(money: PlannerExactMoney, options: MoneyOptions = {}): string | null {
+    const shown = exactMoneyDisplay(money.value, (options.digits ?? cldrCurrencyDigits)(money.currency));
+    return wholeMoneyCopy(money, shown.approx, options);
+}
+
 /** Display only: a decimal text rounded to `significant` digits, half away from zero, exactly (`1208.97` → `1200`). */
 function roundSignificant(text: string, significant: number): string | null {
     const canonical = canonicalDecimal(text);
@@ -167,6 +181,13 @@ export function formatExactMoneyCompact(money: PlannerExactMoney, significant = 
     const symbol = getCurrencyInfo(money.currency).symbol;
     const unit = symbol && symbol !== money.currency ? symbol : money.currency;
     return `${approx ? '≈' : ''}${value < 0 ? '-' : ''}${maskable(abs, 'personal')} ${unit}`;
+}
+
+/** `wholeMoneyCopy` for `formatExactMoneyCompact`: its two significant digits dropped some of the amount's. */
+export function exactMoneyCompactCopyText(money: PlannerExactMoney, significant = 2): string | null {
+    const fine = exactRoundedDisplay(money.value, MAX_DISPLAY_FRACTION);
+    const rounded = roundSignificant(fine.text, significant) ?? fine.text;
+    return wholeMoneyCopy(money, canonicalDecimal(rounded) !== canonicalDecimal(exactDisplay(money.value).text), {});
 }
 
 export function formatExactMoneyHtml(money: PlannerExactMoney, options: MoneyOptions = {}): string {
@@ -341,12 +362,28 @@ export function formatSolverNumber(value: string | null | undefined, unit: Plann
     return formatPlannerFxRate(rounded, {approx: rounded !== canonical});
 }
 
+/**
+ * DF-8h-0: the whole value of a solver number `formatSolverNumber` rounds (money at its minor unit, a count to two
+ * decimals), for the cell's `data-copy-text`. Null when the rounding dropped no digit, and for money while privacy masks
+ * it (a count is public, as `formatSolverNumber` shows it); squared money keeps its own form.
+ */
+export function solverNumberCopyText(value: string | null | undefined, unit: PlannerObjectiveUnit, digits?: CurrencyDigits): string | null {
+    if (value === null || value === undefined) return null;
+    const canonical = canonicalDecimal(value);
+    if (canonical === null) return null;
+    if (unit.kind === 'valuation_money') {
+        if (shouldMaskAmount('personal')) return null;
+        const places = (digits ?? cldrCurrencyDigits)(unit.currency_code);
+        return roundDecimal(canonical, places) === canonical ? null : formatPlannerMoneyPlain(canonical, unit.currency_code, {digits});
+    }
+    if (unit.kind === 'valuation_money_squared') return null;
+    return roundDecimal(canonical, SOLVER_COUNT_DIGITS) === canonical ? null : formatPlannerFxRate(canonical);
+}
+
 /** A calendar date (`YYYY-MM-DD`) in the interface locale (`uiLocale()`, M-18), with no timezone shift. Public. */
 export function formatPlannerDate(value: string | null | undefined, locale?: string | null): string {
     if (!value) return EMPTY;
-    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (!match) return value;
-    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).toLocaleDateString(locale ?? uiLocale(), {year: 'numeric', month: '2-digit', day: '2-digit'});
+    return formatNumericDay(value, locale ?? uiLocale());
 }
 
 /** When a fact was copied or entered. Public. */

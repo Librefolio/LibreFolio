@@ -98,5 +98,5 @@ reverse proxy risks a silent connection that the proxy closes.
 | Operation policy, `progress_phases` | `backend/app/schemas/tools.py` |
 | Executor tests | `backend/test_scripts/test_services/test_tools_executor.py`, `backend/test_scripts/test_services/test_pac_planner_seeds.py` |
 | Tool platform developer page | `mkdocs_src/docs/developer/backend/pac_allocator/tool_envelope.md` |
-| Decisions T1–T7 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/decisioni-REB.md` (§14) |
-| Search time plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |
+| Decisions T1–T7 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/decisioni-REB.md` (§14) |
+| Search time plan | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/67_rebalancer/plan-phase02Step7SearchTime.prompt.md` |

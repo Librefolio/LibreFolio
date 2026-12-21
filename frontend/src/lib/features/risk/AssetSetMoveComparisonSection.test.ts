@@ -24,6 +24,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import {get} from 'svelte/store';
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {currentLanguage} from '$lib/stores/app/language';
 import {mouseRest} from '$test/longPress';
 import {_, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
 import en from '$lib/i18n/en.json';
@@ -96,14 +97,12 @@ function result(analyticCode: string, instanceId: string, output: Payload, warni
 }
 
 const KPI = result('asset_set_kpi', ASSET_SET_MOVE_KPI_INSTANCE, {kind: 'kpi_set', drawdown_confidence_level: 0.95, items: [RISER_KPI, FALLER_KPI]}, [
-    {code: 'best_realization_undefined', message: 'x', degrades_result: false, message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [FALLER]}},
+    {code: 'best_realization_undefined', message: 'x', message_i18n_key: 'risk.warnings.best_realization_undefined_assets', details: {asset_ids: [FALLER]}},
 ]);
 
 const MONTHLY_VAR = result('asset_set_var', ASSET_SET_MONTHLY_VAR_INSTANCE, {
     kind: 'var_cvar_set',
     confidence_level: 0.95,
-    horizon_days: 30,
-    horizon_observations: 21,
     observations: 482,
     items: [
         {asset_id: RISER, value_at_risk: 0.04, conditional_value_at_risk: 0.05, best_horizon: {compounded_return: 0.183, start_date: '2024-04-21', end_date: '2024-05-20'}},
@@ -114,9 +113,6 @@ const MONTHLY_VAR = result('asset_set_var', ASSET_SET_MONTHLY_VAR_INSTANCE, {
 
 const DRAWDOWN = result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {
     kind: 'drawdown_set',
-    available_start: '2023-01-02',
-    available_end: '2025-01-31',
-    calculation_basis: 'price_only_close',
     return_basis: 'price_only',
     items: [
         {
@@ -326,7 +322,7 @@ describe('AssetSetMoveComparisonSection — the four hidden columns, once the re
             largest_rally_duration_days: 0,
             average_drawdown: 0,
         };
-        mount({drawdown: result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {kind: 'drawdown_set', available_start: '2023-01-02', available_end: '2025-01-31', calculation_basis: 'price_only_close', return_basis: 'price_only', items: [neverMoved]})});
+        mount({drawdown: result('asset_set_drawdown', 'base-historical-asset_set_drawdown', {kind: 'drawdown_set', return_basis: 'price_only', items: [neverMoved]})});
 
         for (const column of ['rally', 'averageDrawdown'] as const) {
             const cell = cellOf(RISER, column);
@@ -472,5 +468,23 @@ describe.each([...SUPPORTED_LOCALES])('AssetSetMoveComparisonSection — in %s',
         expect(times).toContain('1.22');
         const complaints = consoleWarn.mock.calls.map((args) => args.map(String).join(' ')).filter((line) => line.includes('[svelte-i18n]'));
         expect(complaints).toEqual([]);
+    });
+});
+
+describe('AssetSetMoveComparisonSection — the two ratios in the reader’s language', () => {
+    dataTableHarness('it');
+
+    it('writes the Omega ratio and the extreme days with the decimal comma of the interface', () => {
+        storage.set('lf_anon_dataTable_risk-asset-set-move_columnVisibilityOverrides', JSON.stringify({extremeDays: true}));
+        currentLanguage.set('it');
+        try {
+            mount();
+
+            const times = (value: string) => normalize(get(_)('risk.assetSet.levels.move.times', {values: {value}}));
+            expect(figureText(cellOf(RISER, 'omega'))).toBe(times('1,22'));
+            expect(figureText(cellOf(RISER, 'extremeDays'))).toBe(times('2,4'));
+        } finally {
+            currentLanguage.set('en');
+        }
     });
 });

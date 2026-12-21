@@ -20,8 +20,8 @@
  * enumerable getters over a `$state` box (`reactiveBox`) — so a test lands the server's answer by writing the box, as
  * `load()` does; `load` is a spy answering nothing of its own. `$lib/i18n`: `_` marks each key (`⟦key⟧`).
  *
- * The component is loaded once, in a guarded `beforeAll` with its own budget: its first transform pulls the
- * `lucide-svelte` barrel, which is cold and slow under load (the pattern of `GapFixStep.test.ts`).
+ * The component is loaded once, in a guarded `beforeAll`: its first transform is cold, and no case should pay it
+ * (the pattern of `GapFixStep.test.ts`).
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {flushSync, tick} from 'svelte';
@@ -29,6 +29,7 @@ import type HelpMenuComponent from './HelpMenu.svelte';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 import {cleanup, fireEvent, render, screen, within} from '$test/component';
 import {BUY_ME_A_COFFEE_URL} from '$lib/features/support/supportLinks';
+import {currentLanguage} from '$lib/stores/app/language';
 
 const mocks = await vi.hoisted(async () => {
     const {reactiveBox} = await import('$test/runes.svelte');
@@ -88,7 +89,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 120_000);
+});
 
 function component(): typeof HelpMenuComponent {
     if (loaded === undefined) throw new Error('the component under test was never loaded: its beforeAll did not run');
@@ -224,5 +225,36 @@ describe('HelpMenu — open before the answer, the panel follows it in place', (
 
         expectIssuesItem();
         expectNoDonationItem();
+    });
+});
+
+describe('HelpMenu — the guide links, in the interface language', () => {
+    afterEach(() => currentLanguage.set('en'));
+
+    it.each([
+        ['en', ['/mkdocs/community/faq/', '/mkdocs/']],
+        ['it', ['/mkdocs/it/community/faq/', '/mkdocs/it/']],
+    ] as const)('%s: the FAQ and the guide’s home', async (language, hrefs) => {
+        // Both halves of the choice, as picking a language leaves them: the stored word and the store.
+        vi.stubGlobal('localStorage', {getItem: (key: string) => (key === 'librefolio-locale' ? language : null), setItem: () => {}, removeItem: () => {}});
+        currentLanguage.set(language);
+
+        await mountOpen();
+
+        const links = [...panel().querySelectorAll<HTMLAnchorElement>('a[href^="/mkdocs/"]')];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(hrefs);
+        for (const link of links) expect(link).toHaveAttribute('target', '_blank');
+    });
+
+    it('nothing stored, the interface in Italian: the links follow the interface', async () => {
+        // The interface follows the browser's language: the store says it, no word is stored. The suite's storage keeps
+        // nothing, so the write `set` makes is dropped.
+        currentLanguage.set('it');
+        expect(localStorage.getItem('librefolio-locale'), 'premise: nothing stored').toBeNull();
+
+        await mountOpen();
+
+        const links = [...panel().querySelectorAll<HTMLAnchorElement>('a[href^="/mkdocs/"]')];
+        expect(links.map((link) => link.getAttribute('href'))).toEqual(['/mkdocs/it/community/faq/', '/mkdocs/it/']);
     });
 });

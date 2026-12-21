@@ -63,10 +63,46 @@ const CATALOGUES: Record<SupportedLocale, unknown> = {en, it: itCatalogue, fr, e
 
 type Page = 'asset' | 'fx';
 
-const SOURCES: Record<Page, string> = {
-    asset: readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'),
-    fx: readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8'),
-};
+// A page is read with the modules split out of it, as one text; the page comes first, so its line numbers stay.
+
+/** The chart card both detail pages draw. */
+const SHARED_CARD_SOURCE = readFileSync(new URL('../../detail-chart/DetailChartSection.svelte', import.meta.url), 'utf8');
+
+/** The comparison loads both detail pages share, and their one-sync-per-asset guard. */
+const SHARED_COMPARISON_SOURCE = [readFileSync(new URL('../comparisonLoader.svelte.ts', import.meta.url), 'utf8'), readFileSync(new URL('../oneSyncPerAsset.svelte.ts', import.meta.url), 'utf8')].join('\n');
+
+/** What both detail pages derive from their signals. */
+const SHARED_VIEWS_SOURCE = readFileSync(new URL('../detailSignalViews.ts', import.meta.url), 'utf8');
+
+/** The asset detail page and its modules. */
+const ASSET_SOURCE = [
+    readFileSync(new URL('../../../../routes/(app)/assets/[id]/+page.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailOverlays.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailChartLoad.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailRollingReturn.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/assetDetailSignalViews.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../assets/detail/AssetDetailChartSection.svelte', import.meta.url), 'utf8'),
+    SHARED_COMPARISON_SOURCE,
+    SHARED_CARD_SOURCE,
+    SHARED_VIEWS_SOURCE,
+].join('\n');
+
+/** The FX pair page and its modules. */
+const FX_SOURCE = [
+    readFileSync(new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/FxDetailChartSection.svelte', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailSignalViews.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailCalendarStates.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailRollingReturn.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), 'utf8'),
+    readFileSync(new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url), 'utf8'),
+    SHARED_COMPARISON_SOURCE,
+    SHARED_CARD_SOURCE,
+    SHARED_VIEWS_SOURCE,
+].join('\n');
+
+const SOURCES: Record<Page, string> = {asset: ASSET_SOURCE, fx: FX_SOURCE};
 
 /** A name written by hand: a quote or a backtick directly followed by `Asset #`. */
 const HAND_WRITTEN_NAME = /[`'"]Asset #/;
@@ -121,7 +157,7 @@ interface AllowedSite {
 const ALLOWED: readonly AllowedSite[] = [
     {
         page: 'asset',
-        snippet: 'const assetLabel = assetInfo?.display_name ?? `Asset #${data.assetId}`;',
+        snippet: 'const assetLabel = page.assetInfo()?.display_name ?? `Asset #${page.assetId()}`;',
         why: 'the console label of the signal diagnostics, built only inside isDebugEnabled(): a developer log, never shown to the user; out of the lot by the coordinator’s T-FB analysis (13/10)',
     },
 ];

@@ -7,24 +7,26 @@ its market price (``valuation_source == "MARKET_PRICE"``) that has a usable pric
   decimals. At HEAD ``ba1f1e421`` it was ``((current_price - prev_price_base) / prev_price_base).quantize(
   Decimal("0.0001"))``, in line;
 * ``gain_loss_change_1d_percent`` is ``returns.change_ratio(gain_loss_change_1d, previous_position_value) × 100`` rounded
-  to 2 decimals, under the caller's own materiality guard ``|previous_position_value| > 0.01``. At HEAD it was
+  to 2 decimals, under the materiality guard ``|previous_position_value| > 0.01``. At HEAD it was
   ``(gain_loss_change_1d / abs(previous_position_value) * 100).quantize(Decimal("0.01"))``, in line, under the same
-  guard.
+  guard. Since lane K8 of 1.5 (D0 §K8.4) the percent and its guard are one house function,
+  ``returns.holding_day_change_percent``, which a group of holdings (``asset_groups.group_holdings``) calls too.
 
 On a positive price both columns are HEAD's to the bit, rounding ties included; a negative price's change now keeps the
 move's sign, as the percent column always did. The values are proved in
 ``test_financial_math/test_returns_rebase_and_ratios.py`` (``TestDayChangeColumnsFromTheHouse``,
 ``TestADayChangeOfANegativePrice``). This file locks the call site:
 
-- ``test_the_columns_ask_the_house`` — a structural guard, not a value test (J-14's idea): a recorder that delegates to
-  the house's ``change_ratio`` replaces it in ``portfolio_service``'s own namespace. One summary asks it exactly twice
-  for the book's one holding, in this order: the price column with (today's price − the day before's, the day before's
-  price), both converted into EUR; the percent with (the position's change, its value the day before). The columns are
-  what HEAD's expressions give on those very figures, digit for digit and exponent included. An inline copy, whatever
-  it computed, would never call it;
-- ``test_below_the_materiality_guard_the_percent_is_not_asked`` — the guard stays in the caller: a position worth 0.004
-  the day before still has a price change (asked once), but no percent, and the house is not asked for one. A guard
-  moved into the house would show up as a second call here; a guard dropped, as a percent;
+- ``test_the_columns_ask_the_house`` — a structural guard, not a value test (J-14's idea): recorders that delegate to
+  the house's ``change_ratio`` and ``holding_day_change_percent`` replace them in the summary's own namespace. One
+  summary asks the house exactly twice for the book's one holding, in this order: ``change_ratio`` for the price column
+  with (today's price − the day before's, the day before's price), both converted into EUR;
+  ``holding_day_change_percent`` for the percent with (the position's change, its value the day before). The columns
+  are what HEAD's expressions give on those very figures, digit for digit and exponent included. An inline copy,
+  whatever it computed, would never call them;
+- ``test_below_the_materiality_guard_the_house_gives_no_percent`` — the guard is the house's: a position worth 0.004
+  the day before still has a price change, and the house, asked for the percent, answers None. A guard dropped would
+  show up as a percent;
 - ``test_the_tie_row_keeps_today_s_column`` — 200.00 → 202.47 USD (+1.235 %, exactly half-way between 0.0123 and
   0.0124) under EUR/USD 1.08 on both days: the column is HEAD's 0.0123 (``price_return``'s ``c / p − 1`` would say
   0.0124, the reason for N92), and on this long row of 10 units the two columns agree, 1.23 and 1.23;
@@ -35,7 +37,7 @@ move's sign, as the percent column always did. The values are proved in
 Red on HEAD ``ba1f1e421`` (the module loaded from ``git show``):
 
 - ``test_the_columns_ask_the_house``: «change_ratio was not asked twice for the holding: []», nothing being recorded;
-- ``test_below_the_materiality_guard_the_percent_is_not_asked``: «… asked once for the price column: []»;
+- ``test_below_the_materiality_guard_the_house_gives_no_percent``: «… asked once for the price column: []»;
 - ``test_a_negative_price_keeps_the_move_s_sign``: «price_change_1d 0.2500 … HEAD's expression gives 0.2500».
 
 ``test_the_tie_row_keeps_today_s_column`` is a guard, green on HEAD too: it fails if the column moves to ``price_return``.
@@ -54,7 +56,7 @@ Runs in ``./dev.py test services roi-fifo-utils`` (the runner collects the whole
 
 Reference: backend/app/services/portfolio/portfolio_service.py (get_summary, the MARKET_PRICE branch),
 backend/app/services/financial_math/returns.py (change_ratio, price_return),
-LibreFolio_developer_journal/librefolio/Release_2/Phase_1/11_financialMath/plan-phase01FinancialMath.prompt.md («MF-A12», N92).
+LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/11_financialMath/plan-phase01FinancialMath.prompt.md («MF-A12», N92).
 """
 
 from __future__ import annotations
@@ -217,25 +219,30 @@ def no_cached_portfolio(request):
 
 
 # =============================================================================
-# THE RECORDER — the house's change_ratio, as portfolio_service reads it
+# THE RECORDER — the house's day-change functions, as the summary reads them
 # =============================================================================
 
-_Calls = list[tuple[dict[str, object], Decimal | None]]
+_Calls = list[tuple[str, dict[str, object], Decimal | None]]
 
 
-def _record_change_ratio(monkeypatch: pytest.MonkeyPatch) -> _Calls:
-    """Replace ``change_ratio`` in ``portfolio_service``'s namespace by a recorder that delegates to the house: every call,
-    its arguments by name and what it returned. ``raising=False``: a service that never imported it (HEAD) gets the
-    attribute and records nothing."""
+def _record_the_house(monkeypatch: pytest.MonkeyPatch) -> _Calls:
+    """Replace ``change_ratio`` and ``holding_day_change_percent`` in the summary's namespace by recorders that delegate to
+    the house: every call, in order, with the function's name, its arguments by name and what it returned.
+    ``raising=False``: a service that never imported one (HEAD) gets the attribute and records nothing."""
     calls: _Calls = []
-    real: Callable[..., Decimal | None] = returns.change_ratio
 
-    def record(*args, **kwargs):
-        result = real(*args, **kwargs)
-        calls.append((dict(inspect.signature(real).bind(*args, **kwargs).arguments), result))
-        return result
+    def recorder(name: str) -> Callable[..., Decimal | None]:
+        real: Callable[..., Decimal | None] = getattr(returns, name)
 
-    monkeypatch.setattr(summary_module, "change_ratio", record, raising=False)
+        def record(*args, **kwargs):
+            result = real(*args, **kwargs)
+            calls.append((name, dict(inspect.signature(real).bind(*args, **kwargs).arguments), result))
+            return result
+
+        return record
+
+    for name in ("change_ratio", "holding_day_change_percent"):
+        monkeypatch.setattr(summary_module, name, recorder(name), raising=False)
     return calls
 
 
@@ -253,10 +260,10 @@ class TestTheDayColumnsAskTheHouse:
     @pytest.mark.asyncio
     async def test_the_columns_ask_the_house(self, tmp_path, monkeypatch):
         """One holding, both prices converted from USD into EUR (28 significant digits each): the service asks
-        ``change_ratio`` twice, the price column first and the percent second, with the converted figures, and states
-        what HEAD's expressions give on the same figures."""
+        the house twice, ``change_ratio`` for the price column first and ``holding_day_change_percent`` for the percent
+        second, with the converted figures, and states what HEAD's expressions give on the same figures."""
         scenario = CONVERTED
-        calls = _record_change_ratio(monkeypatch)
+        calls = _record_the_house(monkeypatch)
         prev_price_base, current_price, gain_loss_change_1d, previous_position_value = scenario.figures()
         assert len(prev_price_base.as_tuple().digits) == len(current_price.as_tuple().digits) == 28, "precondition: long-digit converted prices"
 
@@ -264,30 +271,31 @@ class TestTheDayColumnsAskTheHouse:
             holding = await _holding(book)
 
         assert str(holding.current_price) == str(current_price), "precondition: today's price converted as the test converts it"
-        assert len(calls) == 2, f"change_ratio was not asked twice for the holding: {calls}"
-        (price_arguments, price_ratio), (percent_arguments, percent_ratio) = calls
+        assert [name for name, _arguments, _result in calls] == ["change_ratio", "holding_day_change_percent"], f"the house was not asked twice for the holding: {calls}"
+        (_, price_arguments, price_ratio), (_, percent_arguments, percent) = calls
         assert _texts(price_arguments) == {"change": str(current_price - prev_price_base), "base": str(prev_price_base)}, "first, the price column"
-        assert _texts(percent_arguments) == {"change": str(gain_loss_change_1d), "base": str(previous_position_value)}, "second, the percent"
+        assert _texts(percent_arguments) == {"change": str(gain_loss_change_1d), "previous_value": str(previous_position_value)}, "second, the percent"
 
         today_price_change = _price_change_1d_today(prev_price_base, current_price)
         today_percent = _change_1d_percent_today(gain_loss_change_1d, previous_position_value)
         assert str(holding.price_change_1d) == str(price_ratio.quantize(Decimal("0.0001"))) == str(today_price_change) == "0.0158", f"price_change_1d {holding.price_change_1d}: the house's {price_ratio}, HEAD's expression {today_price_change}"
         assert str(holding.gain_loss_change_1d) == str(gain_loss_change_1d)
-        assert str(holding.gain_loss_change_1d_percent) == str((percent_ratio * 100).quantize(Decimal("0.01"))) == str(today_percent) == "1.58", f"gain_loss_change_1d_percent {holding.gain_loss_change_1d_percent}: the house's {percent_ratio}, HEAD's expression {today_percent}"
+        assert str(holding.gain_loss_change_1d_percent) == str(percent) == str(today_percent) == "1.58", f"gain_loss_change_1d_percent {holding.gain_loss_change_1d_percent}: the house's {percent}, HEAD's expression {today_percent}"
 
     @pytest.mark.asyncio
-    async def test_below_the_materiality_guard_the_percent_is_not_asked(self, tmp_path, monkeypatch):
-        """0.001 units at 4.00 EUR: worth 0.004 the day before, at or under the caller's guard |value| > 0.01. The price
-        change is still the house's (+10 %, asked once); the percent is None, and the house is not asked for one — the
-        guard is the caller's, not the house's."""
+    async def test_below_the_materiality_guard_the_house_gives_no_percent(self, tmp_path, monkeypatch):
+        """0.001 units at 4.00 EUR: worth 0.004 the day before, at or under the guard |value| > 0.01. The price change is
+        still the house's (+10 %); asked for the percent, the house answers None — the guard is the house's, one rule for
+        a row and a group (D0 §K8.4)."""
         scenario = UNDER_THE_GUARD
-        calls = _record_change_ratio(monkeypatch)
+        calls = _record_the_house(monkeypatch)
 
         async with _private_book(tmp_path, scenario) as book:
             holding = await _holding(book)
 
-        assert len(calls) == 1, f"change_ratio was not asked once for the price column: {calls}"
-        assert calls[0][0] == {"change": D("0.40"), "base": D("4.00")}, f"the price column's change over the day before's price, as stored: {calls[0][0]}"
+        assert [(name, result) for name, _arguments, result in calls][1:] == [("holding_day_change_percent", None)], f"the house was not asked for the percent, or gave one: {calls}"
+        assert calls[0][:2] == ("change_ratio", {"change": D("0.40"), "base": D("4.00")}), f"the price column's change over the day before's price, as stored: {calls[0]}"
+        assert calls[1][1] == {"change": D("0.0004"), "previous_value": D("0.004")}, f"the percent asked on the position's figures: {calls[1]}"
         assert str(holding.price_change_1d) == "0.1000", f"price_change_1d {holding.price_change_1d}"
         assert holding.gain_loss_change_1d == D("0.0004")
         assert holding.gain_loss_change_1d_percent is None, f"no percent of a previous value of 0.004, got {holding.gain_loss_change_1d_percent}"

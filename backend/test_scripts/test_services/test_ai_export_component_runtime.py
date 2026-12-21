@@ -14,14 +14,16 @@ the typed raw resource cache (`resource`/`db_resource`).
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import date, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from backend.app.schemas.portfolio.lots import LotsAnalysisResponse
+from backend.app.schemas.portfolio.lots import LotsAnalysisMethodsResponse
 from backend.app.schemas.prices import FAPriceQueryResult
 from backend.app.services.ai_export.components.envelope import (
     ComponentPayloadValidationError,
@@ -59,6 +61,7 @@ from backend.app.services.ai_export.dependencies import (
     ResourceRecursionError,
     build_bucket_plan_for_scope,
     map_detail_level_to_bucket_detail_level,
+    require_scope,
 )
 from backend.app.services.ai_export.temporal.plan import BucketPlan
 from backend.app.services.ai_export.temporal.policy import BucketDetailLevel, BucketingPolicy
@@ -394,12 +397,12 @@ class TestBuildContext:
         def _empty_builder(context, deps):
             return _ListPayload(items=[])
 
-        registry = ComponentRegistry([ComponentSpec(component_id="fx.direct_exposure", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_empty_builder)])
+        registry = ComponentRegistry([ComponentSpec(component_id="fx.exposure_base_quote", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_empty_builder)])
         context = BuildContext(registry, request_id="req-1")
-        envelope = await context.resolve("fx.direct_exposure", required=True)
+        envelope = await context.resolve("fx.exposure_base_quote", required=True)
         assert envelope is not None
         assert envelope.payload == {"items": []}
-        assert context.build_count("fx.direct_exposure") == 1
+        assert context.build_count("fx.exposure_base_quote") == 1
         assert context.diagnostics == []
 
     @pytest.mark.asyncio
@@ -409,10 +412,10 @@ class TestBuildContext:
         def _raising_builder(context, deps):
             raise RuntimeError("provider unavailable")
 
-        registry = ComponentRegistry([ComponentSpec(component_id="fx.direct_exposure", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_raising_builder)])
+        registry = ComponentRegistry([ComponentSpec(component_id="fx.exposure_base_quote", version=1, domains=frozenset({Domain.FX}), output_model=_ListPayload, builder=_raising_builder)])
         context = BuildContext(registry, request_id="req-1")
         with pytest.raises(RequiredComponentBuildError) as exc_info:
-            await context.resolve("fx.direct_exposure", required=True)
+            await context.resolve("fx.exposure_base_quote", required=True)
         assert isinstance(exc_info.value.cause, RuntimeError)
 
     @pytest.mark.asyncio
@@ -1232,7 +1235,7 @@ class TestDomainResourceContracts:
             PriceResultsResource.from_results((first, first.model_copy()))
 
     def test_lots_results_validate_mapping_identity(self):
-        response = LotsAnalysisResponse.model_construct(asset_id=7)
+        response = LotsAnalysisMethodsResponse.model_construct(asset_id=7)
 
         resource = LotsResultsResource.from_mapping({7: response})
 
@@ -1260,3 +1263,18 @@ class TestDomainResourceContracts:
         assert resource.observations[0].rate == Decimal("1.123456")
         with pytest.raises(ValueError, match="strictly increasing"):
             FxRateSeriesResource.from_observations((second, first))
+
+
+@pytest.mark.parametrize(
+    ("scope", "message"),
+    [(None, "component X requires a BuildContext constructed with a BuildScope"), (SimpleNamespace(domain=Domain.ASSET), "component X requires BuildScope.domain == FX")],
+)
+def test_require_scope_refuses_a_missing_or_foreign_scope_with_one_error(scope, message):
+    with pytest.raises(BuildContextScopeError, match=re.escape(message)):
+        require_scope(SimpleNamespace(scope=scope), Domain.FX, owner="component X")
+
+
+def test_require_scope_returns_the_scope_of_its_domain():
+    scope = SimpleNamespace(domain=Domain.FX)
+
+    assert require_scope(SimpleNamespace(scope=scope), Domain.FX, owner="component X") is scope

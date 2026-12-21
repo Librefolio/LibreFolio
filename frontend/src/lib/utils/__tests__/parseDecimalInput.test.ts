@@ -597,3 +597,76 @@ describe('decimalDigitCounts — significant digits, as the backend counts them 
         expect(counts?.significantDigits, `B-48: decimalDigitCounts(${JSON.stringify(text)}) publishes no significantDigits, or the wrong count`).toBe(significantDigits);
     });
 });
+
+/**
+ * DF-8 (the developer's decision of 15/12/2026): no column limits the decimal places, only the 15 significant digits a
+ * double keeps. A value read from a file past them is rounded half-even at its 15th (the backend's `round_to_significant`),
+ * an inverted rate is computed on its text at 15 digits, and the arrow keys step a long decimal without a float.
+ */
+describe('DF-8 — 15 significant digits, half-even, on the decimal text', () => {
+    it.each([
+        ['0.02600996', '0.02600996', false],
+        ['0.000000000123456789012345', '0.000000000123456789012345', false],
+        ['1.000000000000000001', '1', true],
+        ['123456789012345.67', '123456789012346', true],
+        ['-0.12345678901234565', '-0.123456789012346', true],
+        ['0.1234567890123445', '0.123456789012344', true],
+        ['0.1234567890123455', '0.123456789012346', true],
+        ['99999999999999999', '100000000000000000', true],
+    ])('roundToSignificantDigits(%s) → %s (rounded: %s)', (value, expected, rounded) => {
+        expect(decimalInput.roundToSignificantDigits(value)).toEqual({value: expected, rounded});
+    });
+
+    it('roundToSignificantDigits: null for a text that is no canonical decimal', () => {
+        expect(decimalInput.roundToSignificantDigits('1e5')).toBeNull();
+        expect(decimalInput.roundToSignificantDigits('abc')).toBeNull();
+    });
+
+    it('has no inverse of a rate: an FX rate read the other way is the backend’s `inverse_rate` (DF-8h-7)', () => {
+        expect('inverseToSignificantDigits' in decimalInput).toBe(false);
+    });
+
+    it('ratioToSignificantDigits: exact within 15 digits, half-even past them, a carry ends on a round value', () => {
+        expect(decimalInput.ratioToSignificantDigits(2n, 3n)).toBe('0.666666666666667');
+        expect(decimalInput.ratioToSignificantDigits(1n, 8n)).toBe('0.125');
+        expect(decimalInput.ratioToSignificantDigits(99999999999999999n, 10000000000000000n)).toBe('10');
+        expect(decimalInput.ratioToSignificantDigits(0n, 7n)).toBe('0');
+    });
+
+    it('stepDecimalValue keeps every decimal of a long value: no float past 2^53', () => {
+        expect(stepDecimalValue('0.0000000001234567', 1)).toBe('1.0000000001234567');
+        expect(stepDecimalValue('123456789.123456789', -1)).toBe('123456788.123456789');
+        expect(stepDecimalValue('0.0000001', 1, 0.0000001)).toBe('0.0000002');
+    });
+});
+
+describe('roundToDecimalPlaces — on the text, the tie as asked (DF-8, Q2)', () => {
+    it.each([
+        ['12.345', 2, '12.34', '12.35'],
+        ['12.355', 2, '12.36', '12.36'],
+        ['12.3449', 2, '12.34', '12.34'],
+        ['0.995', 2, '1.00', '1.00'],
+        ['-0.0996', 3, '-0.100', '-0.100'],
+        ['-12.345', 2, '-12.34', '-12.35'],
+        ['1.5', 4, '1.5000', '1.5000'],
+        ['-0.4', 0, '0', '0'],
+        ['2.5', 0, '2', '3'],
+        ['3.5', 0, '4', '4'],
+    ])('roundToDecimalPlaces(%s, %i): half-even %s, half-expand %s', (value, places, halfEven, halfExpand) => {
+        expect(decimalInput.roundToDecimalPlaces(value, places, 'halfEven')).toBe(halfEven);
+        expect(decimalInput.roundToDecimalPlaces(value, places, 'halfExpand')).toBe(halfExpand);
+    });
+
+    it('half-expand is what Intl shows for an amount the double holds exactly', () => {
+        for (const value of ['0.125', '2.5', '1234.5', '0.375']) {
+            const places = value.split('.')[1].length - 1;
+            const intl = new Intl.NumberFormat('en-US', {minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false}).format(Number(value));
+            expect(decimalInput.roundToDecimalPlaces(value, places, 'halfExpand'), value).toBe(intl);
+        }
+    });
+
+    it('null for a text that is no canonical decimal or a bad count of places', () => {
+        expect(decimalInput.roundToDecimalPlaces('1e5', 2, 'halfEven')).toBeNull();
+        expect(decimalInput.roundToDecimalPlaces('1.5', -1, 'halfExpand')).toBeNull();
+    });
+});

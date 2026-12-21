@@ -33,6 +33,7 @@ from backend.app.schemas.signals.inputs import (
     SignalValueSource,
     SignalWarmupMetadata,
     SignalWarmupRequirement,
+    SignalWarmupRequirementSummary,
 )
 from backend.app.schemas.signals.outputs import (
     SignalAreaSeries,
@@ -73,6 +74,8 @@ from backend.app.schemas.signals.vocabulary import (
     SignalVolumeKind,
     SignalWarningCode,
 )
+from backend.app.services.signals.registry import SignalPluginRegistry
+from backend.app.services.signals.validation import rebuilt
 
 DAY_1 = date(2026, 1, 1)
 DAY_2 = date(2026, 1, 2)
@@ -793,7 +796,8 @@ class TestCoverageAndAvailability:
     def test_event_counts_are_representable(self):
         coverage = make_coverage()
         coverage.event_type_counts = {"DIVIDEND": 2, "SPLIT": 1}
-        assert coverage.model_dump(mode="json")["event_type_counts"] == {"DIVIDEND": 2, "SPLIT": 1}
+        assert coverage.event_type_counts == {"DIVIDEND": 2, "SPLIT": 1}
+        assert "event_type_counts" not in coverage.model_dump(mode="json")  # CF-7a: the service's, off the wire
 
     def test_unavailable_input_requires_reason(self):
         with pytest.raises(ValidationError, match="reason_code"):
@@ -1505,7 +1509,7 @@ def _raw_availability(
 def _raw_warmup(complete: bool = True) -> _RawPayload:
     # complete=False need NOT imply used_points < total_points in the baseline.
     return {
-        "requirement": {"minimum_points": 2, "stabilization_points": 1, "total_points": 3},
+        "requirement": {"minimum_points": 2, "total_points": 3},
         "loaded_points": 3,
         "used_points": 3,
         "complete": complete,
@@ -1948,7 +1952,7 @@ class TestResultRawBoundaries:
         assert result is not None
         dumped = result.model_dump(mode="json")
         assert dumped["warmup"]["complete"] is True
-        assert dumped["availability"]["partial_coverage_used"] is False
+        assert result.availability.partial_coverage_used is False  # CF-7a: in the process, off the wire
         assert dumped["warnings"][0]["code"] == warning_code.value
         assert dumped["annotations"][0]["date"] == "2026-01-03"
 
@@ -1976,8 +1980,10 @@ class TestResultRawBoundaries:
         result, _ = _assert_equivalent(payload)
         assert result is not None
         dumped = result.model_dump(mode="json")
-        assert dumped["risk_metadata"]["n_observations"] == (5 if populated else 0)
-        assert dumped["risk_metadata"]["computed_at"] == _FIXED_TIMESTAMP
+        # CF-7a: the risk metadata stays in the process, paired with the quality report, and leaves the wire.
+        assert "risk_metadata" not in dumped
+        assert result.risk_metadata.n_observations == (5 if populated else 0)
+        assert result.risk_metadata.model_dump(mode="json")["computed_at"] == _FIXED_TIMESTAMP
         assert dumped["data_quality"]["data_quality_status"] == ("carried_forward" if populated else "ok")
         for absent_field in ("risk_metadata", "data_quality"):
             unpaired = deepcopy(payload)
@@ -1999,7 +2005,7 @@ class TestResultRawBoundaries:
         payload = _raw_result()
         payload["availability"]["required_points"] = 0
         payload["warmup"].update(
-            requirement={"minimum_points": 0, "stabilization_points": 0, "total_points": 0},
+            requirement={"minimum_points": 0, "total_points": 0},
             loaded_points=0,
             used_points=0,
         )
@@ -2019,8 +2025,10 @@ def _without_schema_titles(value: Any) -> Any:
     return value
 
 
-def _pinned_result_properties() -> _RawPayload:
+def _pinned_result_properties(mode: Literal["validation", "serialization"] = "validation") -> _RawPayload:
     """Public root field shape at a6c1a80b, independent of inherited fields.
+
+    CF-7a: `risk_metadata` stays an input of the model and leaves the serialized shape (the wire).
 
     Nested contracts are intentionally not reimplemented: the refactor owns
     only SignalResult. Both modes also compare the complete public/reference
@@ -2059,6 +2067,7 @@ def _pinned_result_properties() -> _RawPayload:
                 ("risk_metadata", "RiskResultMetadata"),
                 ("data_quality", "DataQualityReport"),
             )
+            if mode == "validation" or field != "risk_metadata"
         },
     }
 
@@ -2071,7 +2080,7 @@ class TestResultPublicShape:
         assert schema == reference
         # Unlike comparing only an inheriting subclass, these pinned properties
         # detect a new/removed field, constraint, default, union or discriminator.
-        assert schema["properties"] == _pinned_result_properties()
+        assert schema["properties"] == _pinned_result_properties(mode)
         assert schema["type"] == "object"
         assert schema["additionalProperties"] is False
         assert schema["required"] == ["instance_id", "signal_code", "status"]
@@ -2095,10 +2104,10 @@ class TestResultPublicShape:
         assert result is not None
         python_dump = result.model_dump(mode="python")
         json_dump = result.model_dump(mode="json")
-        assert set(python_dump) == set(json_dump) == set(_pinned_result_properties())
-        assert python_dump["risk_metadata"]["computed_at"] == datetime(2026, 1, 3, 12, tzinfo=UTC)
-        assert json_dump["risk_metadata"]["computed_at"] == _FIXED_TIMESTAMP
-        assert json_dump["risk_metadata"]["currency"] == "EUR"
+        assert set(python_dump) == set(json_dump) == set(_pinned_result_properties("serialization"))
+        assert result.risk_metadata.computed_at == datetime(2026, 1, 3, 12, tzinfo=UTC)
+        assert result.risk_metadata.model_dump(mode="json")["computed_at"] == _FIXED_TIMESTAMP
+        assert result.risk_metadata.currency == "EUR"
         assert json_dump["signal_code"] == "EMA"
         assert json_dump["implementation_version"] is None
         assert json_dump["normalized_params"] == {"length": 2, "nested": [None, False, 0]}
@@ -2118,12 +2127,13 @@ class TestResultPublicShape:
         result, _ = _assert_equivalent(payload)
         assert result is not None
         dumped = result.model_dump(mode="json")
-        assert set(dumped) == set(_pinned_result_properties())
+        assert set(dumped) == set(_pinned_result_properties("serialization"))
         assert dumped["normalized_params"] == {}
         for field in ("series", "annotations", "warnings"):
             assert dumped[field] == []
-        for field in ("availability", "warmup", "implementation_version", "risk_metadata", "data_quality"):
+        for field in ("availability", "warmup", "implementation_version", "data_quality"):
             assert dumped[field] is None
+        assert result.risk_metadata is None
 
     def test_nested_errors_precede_result_guards_in_declared_field_order(self) -> None:
         payload = _raw_result(SignalStatus.FAILED)
@@ -2299,7 +2309,10 @@ class TestCalendarReturnProvenance:
         assert first_calendar_point["provenance"]["status"] == "missing_reference"
         assert first_calendar_point["provenance"]["reference_target_date"] == "2025-12-02"
 
-        reparsed = SignalResult.model_validate(dumped)
+        # CF-7a: the series are re-validated from their public dump; the rest of the result is taken from the object,
+        # as the service does (`rebuilt`), since the dump no longer holds what stays in the process.
+
+        reparsed = rebuilt(result, series=dumped["series"])
         reparsed_calendar = next(item for item in reparsed.series if item.key == "calendar_return")
         reparsed_legacy = next(item for item in reparsed.series if item.key == "ema")
 
@@ -2311,3 +2324,124 @@ class TestCalendarReturnProvenance:
         }
         assert all(not isinstance(point, SignalCalendarReturnValuePoint) for point in reparsed_legacy.points)
         assert json.loads(result.model_dump_json()) == dumped
+
+
+# ---------------------------------------------------------------------------
+# CF-7a (K14): catalog fields nobody reads leave the wire, never the plugin. The AI Export reads the plugin class
+# (`describe_for_ai()`, `resolve_ai_export_temporal_class()`); the service reads `input_requirements` in the process.
+# `model_dump(mode="json")` is what `GET /assets/prices/signals` and `GET /fx/currencies/signals` send.
+# ---------------------------------------------------------------------------
+
+CF7A_CATALOG_REMOVED = {"annotation_capabilities", "ai_description", "ai_events", "ai_export_temporal_rules"}
+CF7A_REQUIREMENTS_REMOVED = {"requires_events", "data_policy", "minimum_coverage", "uses_prepared_asset_series", "comparison_asset_param", "requires_meaningful_volume"}
+
+
+def _catalog_definitions() -> list[SignalCatalogDefinition]:
+
+    return SignalPluginRegistry.list_definitions()
+
+
+def test_catalog_entries_leave_their_ai_and_requirement_rules_off_the_wire():
+    definitions = _catalog_definitions()
+    assert definitions, "premise: the registry publishes signals"
+    for definition in definitions:
+        wire = definition.model_dump(mode="json")
+        assert not CF7A_CATALOG_REMOVED & set(wire), definition.signal_code
+        assert not CF7A_REQUIREMENTS_REMOVED & set(wire["input_requirements"]), definition.signal_code
+        assert "price_fields" in wire["input_requirements"], "what the chart reads stays"
+        assert all("supports_value_regions" not in spec for spec in wire["output_specs"]), definition.signal_code
+        # The plugin's own description is still there for the AI Export.
+        assert definition.ai_description is not None
+
+
+def test_catalog_value_regions_flag_stays_in_the_process():
+    rsi = next(definition for definition in _catalog_definitions() if definition.signal_code == "RSI")
+    spec = next(spec for spec in rsi.output_specs if spec.default_value_regions)
+    assert spec.supports_value_regions is True
+    wire = spec.model_dump(mode="json")
+    assert wire["default_value_regions"] and "supports_value_regions" not in wire
+
+
+@pytest.mark.parametrize(
+    ("model", "removed"),
+    [
+        (SignalCatalogDefinition, CF7A_CATALOG_REMOVED),
+        (SignalInputRequirements, CF7A_REQUIREMENTS_REMOVED),
+        (SignalOutputSpec, {"supports_value_regions"}),
+    ],
+)
+def test_removed_catalog_fields_are_absent_from_the_published_schema(model, removed):
+    assert not removed & set(model.model_json_schema(mode="serialization")["properties"])
+
+
+# CF-7a: a result's warm-up rule details and its risk metadata leave the wire; the service's rebuild keeps them.
+CF7A_RESULT_REMOVED = {"risk_metadata"}
+CF7A_WARMUP_REMOVED = {"loaded_points"}
+CF7A_REQUIREMENT_REMOVED = {"stabilization_points", "normalized_tolerance", "full_history"}
+
+
+def _cf7a_risk_result() -> SignalResult:
+    metadata = RiskResultMetadata(
+        analyzed_range=DateRangeModel(start=DAY_1, end=DAY_2),
+        n_observations=0,
+        calendar_days=0,
+        annualization_factor=None,
+        coverage=0,
+        currency="EUR",
+        return_basis=RiskReturnBasis.PRICE_ONLY,
+        algorithm_version="1.0.0",
+        computed_at=datetime.now(UTC),
+    )
+    return make_result(SignalStatus.OK, series=[make_line_series()], risk_metadata=metadata, data_quality=DataQualityReport())
+
+
+def test_result_risk_metadata_and_warmup_details_leave_the_wire():
+    wire = _cf7a_risk_result().model_dump(mode="json")
+    assert not CF7A_RESULT_REMOVED & set(wire)
+    assert "data_quality" in wire, "the data-quality report stays: the chart reads it"
+    assert not CF7A_WARMUP_REMOVED & set(wire["warmup"])
+    assert not CF7A_REQUIREMENT_REMOVED & set(wire["warmup"]["requirement"])
+    # What `signalProblem.ts` reads stays.
+    assert {"used_points"} <= set(wire["warmup"]) and {"minimum_points", "total_points"} <= set(wire["warmup"]["requirement"])
+
+
+def test_a_result_answers_the_plugin_requirement_by_its_two_counts_and_reads_back():
+    """CF-7a-bis, B1: the planner's fields are the plugin's model only; the answer's warm-up has no such field, and its
+    wire form reads back into the same model."""
+    warmup = make_warmup()
+
+    assert type(warmup.requirement) is SignalWarmupRequirementSummary
+    assert set(SignalWarmupRequirementSummary.model_fields) == {"minimum_points", "total_points"}
+    assert (warmup.requirement.minimum_points, warmup.requirement.total_points) == (2, 3)
+    assert SignalWarmupMetadata.model_validate(warmup.model_dump(mode="json")).requirement == warmup.requirement
+    # The plugin's model keeps every field required, on the object.
+    with pytest.raises(ValidationError):
+        SignalWarmupRequirement(minimum_points=2, total_points=3)
+
+
+def test_service_rebuild_keeps_what_left_the_wire():
+
+    result = _cf7a_risk_result()
+    warning = SignalWarning(code=SignalWarningCode.ANNOTATION_UNAVAILABLE, message="Annotation could not be attached")
+    changed = rebuilt(result, warnings=[*result.warnings, warning])
+
+    assert changed.risk_metadata == result.risk_metadata
+    assert changed.warmup is not None and changed.warmup.loaded_points == result.warmup.loaded_points
+    assert changed.warmup.requirement == result.warmup.requirement
+    assert changed.warnings[-1] == warning
+    with pytest.raises(ValidationError, match="must be provided together"):
+        rebuilt(result, data_quality=None)
+
+
+@pytest.mark.parametrize(
+    ("model", "removed"),
+    [
+        (SignalResult, CF7A_RESULT_REMOVED),
+        (SignalWarmupMetadata, CF7A_WARMUP_REMOVED),
+        (SignalWarmupRequirementSummary, CF7A_REQUIREMENT_REMOVED),
+        (SignalAvailability, {"domain_compatible", "can_compute", "warmup_complete", "partial_coverage_used"}),
+        (SignalInputCoverage, {"contiguous_points", "observed_points", "backfilled_points", "internal_gap_count", "event_type_counts", "last_available_date"}),
+    ],
+)
+def test_removed_result_fields_are_absent_from_the_published_schema(model, removed):
+    assert not removed & set(model.model_json_schema(mode="serialization")["properties"])

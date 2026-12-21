@@ -33,12 +33,15 @@ After any change of a route or a Pydantic model, run from the repository root:
    contracts to `frontend/src/lib/api/tool-contracts.openapi.json`. It starts no server, so it works whatever the
    instance serves.
 2. **Client generation**: `./dev.py api client` runs `npm run generate-api` in `frontend/`, which writes
-   `frontend/src/lib/api/generated.ts` in four steps:
+   `frontend/src/lib/api/generated.ts` in six steps:
     - `scripts/sanitize-openapi-descriptions.mjs` neutralizes the descriptions (rule 4 below);
     - `openapi-zod-client` generates the client;
+    - `scripts/strip-client-descriptions.mjs` removes the endpoint descriptions, so the browser does not download
+      texts it never reads; they stay in `openapi.json`;
     - `scripts/fix-openapi-discriminators.mjs` and `scripts/tools-fix-main-discriminators.mjs` fix the discriminated
       unions (rule 2 below);
-    - `npm run generate-tools` generates the Tool codecs.
+    - `npm run generate-tools` generates the Tool codecs;
+    - `scripts/price-query-schema.mjs --write` copies the price worker's schema out of the client.
 
 `--tools-only` on any of the three commands handles only the Tool contracts, without importing the API application
 ([Tool plugins](../architecture/patterns/tool_plugins/index.md)). `openapi.json` and `generated.ts` are generated files,
@@ -122,44 +125,37 @@ is used across `schemas/signals/`, `schemas/ai_export_runtime.py`, `schemas/risk
 
 ### 4. Descriptions must survive the client generator
 
-`openapi-zod-client` (1.18.3, with `--export-types --with-docs --with-description`) pastes the descriptions of the
-OpenAPI document (model docstrings, `Field(description=…)`, endpoint docstrings) into `generated.ts` **without
-escaping them** for JavaScript:
+The client ships without descriptions: the browser never reads them. `openapi.json` keeps them.
+
+- `openapi-zod-client` (1.18.3) runs with `--export-types --with-docs`, without `--with-description`: no schema carries
+  `.describe()`.
+- `scripts/strip-client-descriptions.mjs` then removes the `description` of every endpoint, error and body entry.
+
+The generator still pastes some texts into `generated.ts` **without escaping them** for JavaScript:
 
 | Where the text lands in `generated.ts` | Written as | Must not contain |
 |---|---|---|
-| `.describe()` of a property, of list items or dictionary values, of a parameter (trimmed): text with a line break | raw template literal | a backtick, `${` (becomes a substitution), a backslash |
-| the same: one-line text | raw double-quoted string | a double quote, a backslash (a backtick is fine) |
-| endpoint description, non-2xx response descriptions, request-body description | template literal written by Handlebars, which HTML-escapes backticks and quotes | `${`, a backslash |
-| JSDoc inside an exported type (inline fields, list items, union members) | `/** … */` comment | `*/` in the description, `pattern`, `enum`, `default` or examples |
+| Endpoint description, non-2xx response descriptions, request-body description (removed by the strip step) | template literal; backticks and quotes are HTML-escaped | `${`, a backslash |
+| JSDoc inside an exported type (inline fields, list items, union members) | `/** … */` comment, which stays | `*/` in the description, `pattern`, `enum`, `default` or examples |
 
 Before the generator runs, `frontend/scripts/sanitize-openapi-descriptions.mjs` rewrites every `description` of
-`openapi.json`: a backtick becomes an apostrophe and `${` becomes `$ {`. A backslash, a double quote in a one-line
-text and `*/` are not neutralized.
+`openapi.json`: a backtick becomes an apostrophe and `${` becomes `$ {`. A backslash and `*/` are not neutralized.
 
 !!! warning "What a broken text does"
 
-    In a multi-line `.describe()` a pair of backticks is a syntax error, and a doubled backtick pair parses as a tagged
-    template that throws `TypeError: "…" is not a function` when the client loads: every page of the app goes blank.
-    A backslash is a syntax error (`\x`, `\u`, a trailing one) or a silently changed text.
-
-**Which text a field carries:**
-
-- A property that is a `$ref` carries the docstring of the model or enum it references; a description set on the
-  field itself is **ignored**.
-- List items and dictionary values work the other way round: a description beside the reference is written, the
-  model's docstring is not.
-- A model whose docstring spans lines is harmless only while no schema uses it directly as a field.
+    `api sync` stops: `generated.ts` is not valid TypeScript.
 
 **The guard**: `backend/test_scripts/test_schemas/test_openapi_client_text.py`, run with
-`./dev.py test schemas openapi-client-text`. It reads `app.openapi()`, the same source as `api sync`, before any
-sanitizing, and fails naming the field, the form and the character. It is conservative: it may flag a text the
-current client would not carry, but never misses one. It also fails when the generator version in
-`frontend/package-lock.json` (1.18.3) or the `generate-api` flags change: re-verify these rules before moving it.
+`./dev.py test schemas openapi-client-text`.
 
-> When the guard is red: keep a model docstring or field description on one line without `"` or `\`, or rephrase it
-> without backticks, `${` and `\`; move a long explanation into a code comment. Never put `*/` in the description,
-> `pattern`, `enum`, `default` or examples of any schema.
+- It reads `app.openapi()`, the same source as `api sync`, before any sanitizing, and fails naming the place, the form
+  and the text.
+- It is conservative: it may flag a text the client would accept, but never misses one.
+- It also fails when the generator version, the `generate-api` options or the strip step change: verify these rules
+  again before moving it.
+
+> When the guard is red: rephrase the text without `${` and `\`, and never put `*/` in the description, `pattern`,
+> `enum`, `default` or examples of any schema.
 
 ---
 
@@ -256,11 +252,11 @@ flowchart TD
 ??? info "The quote as the price columns keep it"
 
     A quote is answered as `storable_current_value()` keeps it: in its own form when the history's truncation
-    (12 decimal places, then 15 significant digits, rounded down) leaves it unchanged (`101.5` stays `101.5`),
-    truncated otherwise (`65432.1234567890999` → `65432.123456789`).
+    (15 significant digits, rounded down, every decimal place within them) leaves it unchanged (`101.5` stays
+    `101.5`), truncated otherwise (`65432.1234567890999` → `65432.1234567890`).
 
     A quote no column can keep is never answered, cached or written: not finite, more than 12 digits before the
-    decimal point, non-zero but 0 once truncated (such as `1E-13`), or not above 0.
+    decimal point, closer to zero than `1E-100`, or not above 0.
 
 ??? info "Cache and what \"current\" means for a provider"
 

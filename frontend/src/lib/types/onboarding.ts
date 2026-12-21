@@ -29,8 +29,6 @@ export interface OnboardingStepProgressItem {
     update_available: boolean;
     created_at: string;
     updated_at: string;
-    completed_at: string | null;
-    skipped_at: string | null;
 }
 
 export interface OnboardingProgressItem {
@@ -41,8 +39,6 @@ export interface OnboardingProgressItem {
     update_available: boolean;
     created_at: string;
     updated_at: string;
-    completed_at: string | null;
-    skipped_at: string | null;
     steps?: OnboardingStepProgressItem[];
 }
 

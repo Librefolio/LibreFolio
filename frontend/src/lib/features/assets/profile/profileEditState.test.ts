@@ -245,3 +245,56 @@ describe('the comparison after «Chiedi»', () => {
         });
     });
 });
+
+describe('«Vero dal»: the day a value written by hand is true from (PF-M2)', () => {
+    const TODAY = '2026-12-16';
+    const TER = BY_KEY.get('ter')!;
+
+    function typed(input: string, since = '', id = 'r1') {
+        return {...state.newRow(id, 'ter', input), since};
+    }
+
+    it('left empty, a change carries no day and no profile_since is sent: it takes today', () => {
+        const pending = {ter: state.pendingFromRow(typed('0,19'), TER)!};
+        expect(pending.ter.since).toBeUndefined();
+        expect(state.profileSince(pending)).toEqual({});
+    });
+
+    it('a day chosen goes with the change, and is sent for its voice alone', () => {
+        const pending = {ter: state.pendingFromRow(typed('0,19', '2026-10-01'), TER)!, fund_provider: state.pendingFromRow(state.newRow('r2', 'fund_provider', 'Esempio'), BY_KEY.get('fund_provider')!)!};
+        expect(pending.ter.since).toBe('2026-10-01');
+        expect(state.profileSince(pending)).toEqual({ter: '2026-10-01'});
+    });
+
+    it('an emptied voice takes its day too', () => {
+        const row = {...typed('', '2026-10-01'), emptied: true};
+        const pending = {ter: state.pendingFromRow(row, TER)!};
+        expect(state.profileSince(pending)).toEqual({ter: '2026-10-01'});
+    });
+
+    it('a row shows the day of its pending change, and a file row given a day keeps its value and its origin', () => {
+        const fromFile = {key: 'ter', kind: 'value' as const, value: '0.002', origin: 'file' as const};
+        const row = state.rowFromPending({...fromFile, since: '2026-09-30'}, TER);
+        expect(row.since).toBe('2026-09-30');
+        expect(state.pendingFromRow(row, TER)).toEqual({...fromFile, since: '2026-09-30'});
+        expect(state.pendingFromRow({...row, since: ''}, TER)).toEqual(fromFile);
+    });
+
+    it('a source value has no day of its own: none is sent, whatever the change holds', () => {
+        const fromSource = {key: 'ter', kind: 'source' as const, value: '0.002', source: 'justetf', seen: '0.002', origin: 'source' as const, since: '2026-09-30'};
+        expect(state.profileSince({ter: fromSource})).toEqual({});
+    });
+
+    it('a distribution keeps its day when its weights are edited again, and when it is emptied', () => {
+        const first = state.withPanel({}, 'geography', {ITA: 1}, {});
+        const dated = {geography: {...first.geography, since: '2026-09-30'}};
+        expect(state.withPanel(dated, 'geography', {ITA: 0.5, USA: 0.5}, {}).geography.since).toBe('2026-09-30');
+        expect(state.withPanel(dated, 'geography', {}, {geography: {value: {ITA: '1'}, source: 'user'}}).geography).toEqual({key: 'geography', kind: 'emptied', origin: 'new', since: '2026-09-30'});
+    });
+
+    it('a day after today is a problem of the row: it cannot be saved', () => {
+        const rows = [typed('0,19', '2026-12-17')];
+        expect(state.rowIssues(rows, BY_KEY, TODAY)).toEqual({r1: 'future'});
+        expect(state.rowIssues([typed('0,19', TODAY)], BY_KEY, TODAY)).toEqual({});
+    });
+});

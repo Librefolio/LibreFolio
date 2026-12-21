@@ -37,8 +37,9 @@
  * Lot N64b adds the same cache for the comparison series the two pages load for their asset-comparison signals
  * (`comparisonSeriesAnswers`, keyed by `comparisonAnswerKey(` and filed under `comparisonAnswerGenerations(`, never
  * when `comparisonAnswerIsCacheable(` says a conversion failed): the last part of the file («N64b wiring») reads from the
- * two sources that `maybeLoadComparison` asks it unless the load is forced and fills it, that the asset page's sync and
- * refresh points call `clearAssetPageAnswers(` instead of emptying only the chart answers, and that the FX page's
+ * the loader the two pages share (`features/signals/comparisonLoader.svelte.ts`) that `maybeLoadComparison` asks it unless
+ * the load is forced and fills it, from each page that its `maybeLoadComparison` is that loader's, that the asset page's sync
+ * and refresh points call `clearAssetPageAnswers(` instead of emptying only the chart answers, and that the FX page's
  * `runSyncAsset` empties the comparison cache.
  *
  * A comparison's fallback name is a catalogue message (`ChartSignal.text`), which throws before svelte-i18n is
@@ -233,11 +234,11 @@ const CHART: LineDataPoint[] = [
 
 /** EUR-GBP as the FX store holds it, straight: a day before the chart, a backward-filled rate, and a point with no rate on 03-05. */
 const EUR_GBP_STORE: readonly FxRatePoint[] = [
-    {date: '2026-02-27', rate: 0.4, backwardFillInfo: null},
-    {date: '2026-03-02', rate: 0.5, backwardFillInfo: null},
-    {date: '2026-03-03', rate: 0.8, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
-    {date: '2026-03-04', rate: 0.625, backwardFillInfo: null},
-    {date: '2026-03-05', rate: null, backwardFillInfo: null},
+    {date: '2026-02-27', rate: 0.4, inverseRate: 2.5, backwardFillInfo: null},
+    {date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null},
+    {date: '2026-03-03', rate: 0.8, inverseRate: 1.25, backwardFillInfo: {actualRateDate: '2026-03-02', daysBack: 1}},
+    {date: '2026-03-04', rate: 0.625, inverseRate: 1.6, backwardFillInfo: null},
+    {date: '2026-03-05', rate: null, inverseRate: null, backwardFillInfo: null},
 ];
 /** The days of the chart the pair draws on: the store has a usable rate for them, and none on 03-05. */
 const FX_DAYS = ['2026-03-02', '2026-03-03', '2026-03-04'];
@@ -323,14 +324,15 @@ function frozen<T>(value: T): T {
 }
 
 /**
- * What the FX detail page drew for the pair: each store rate shown as `displayFxRate(rate, false)`, on the days of the
- * chart that have one, then turned by the signal's own `_inverted`. Built from the store points alone, not from the module.
+ * What the FX detail page drew for the pair: each store point read in the direction the signal's own `_inverted` asks,
+ * `displayFxRate(point, inverted)` (its rate, or the backend's inverse: DF-8h-7), on the days of the chart that have one.
+ * Built from the store points alone, not from the module.
  */
 function fxPageValues(inverted: boolean): number[] {
-    const rates = new Map(EUR_GBP_STORE.map((point) => [point.date, displayFxRate(point.rate, false)]));
+    const rates = new Map(EUR_GBP_STORE.map((point) => [point.date, displayFxRate(point, inverted)]));
     return CHART.flatMap(({date}) => {
         const rate = rates.get(date);
-        return rate ? [round(inverted ? 1 / rate : rate)] : [];
+        return rate ? [round(rate)] : [];
     });
 }
 
@@ -341,14 +343,14 @@ function fxPageValues(inverted: boolean): number[] {
 describe('detailPageSignalSources.fxPairData: the store’s points of a pair, straight, as chart points (Y-42)', () => {
     it('converts each store point as the chart shows a pair straight: the rate, a gap where no rate is usable, the days a backward-filled rate is stale', () => {
         const points: FxRatePoint[] = [
-            {date: '2026-03-02', rate: 0.5, backwardFillInfo: null},
-            {date: '2026-03-03', rate: 0.8, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}},
-            {date: '2026-03-04', rate: null, backwardFillInfo: null},
-            {date: '2026-03-05', rate: 0},
+            {date: '2026-03-02', rate: 0.5, inverseRate: 2, backwardFillInfo: null},
+            {date: '2026-03-03', rate: 0.8, inverseRate: 1.25, backwardFillInfo: {actualRateDate: '2026-02-27', daysBack: 3}},
+            {date: '2026-03-04', rate: null, inverseRate: null, backwardFillInfo: null},
+            {date: '2026-03-05', rate: 0, inverseRate: 0},
         ];
         const sources = detailPageSignalSources(pageInput([], {fxPairPoints: () => points}));
 
-        const data = sources.fxPairData('EUR-GBP');
+        const data = sources.fxPairData('EUR-GBP', false);
 
         expect(data, 'not the straight rates, in the module’s own point shape').toEqual([
             {date: '2026-03-02', value: 0.5, missing: false, staleDays: 0},
@@ -359,16 +361,17 @@ describe('detailPageSignalSources.fxPairData: the store’s points of a pair, st
         expect(data, 'not fxPointToLineDataPoint(point, false) of each point').toEqual(points.map((point) => fxPointToLineDataPoint(point, false)));
     });
 
-    it('hands the rates over straight, whatever the pair is shown as: turning them is the signal’s own _inverted, nowhere else', () => {
+    it('hands the pair in the direction asked: its rates straight, the backend’s inverses the other way — nothing divided (DF-8h-7)', () => {
         const sources = detailPageSignalSources(pageInput([fxPairConfig({_inverted: true})]));
 
-        expect(sources.fxPairData('EUR-GBP')?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.rate ?? 0)));
+        expect(sources.fxPairData('EUR-GBP', false)?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.rate ?? 0)));
+        expect(sources.fxPairData('EUR-GBP', true)?.map((point) => round(point.value))).toEqual(EUR_GBP_STORE.map((point) => round(point.inverseRate ?? 0)));
     });
 
     it('gives an empty array, not null, for a pair the store holds no points of', () => {
         const sources = detailPageSignalSources(pageInput([]));
 
-        expect(sources.fxPairData('USD-JPY')).toEqual([]);
+        expect(sources.fxPairData('USD-JPY', false)).toEqual([]);
     });
 
     it('asks the store only when asked, and only for the slug asked', () => {
@@ -377,10 +380,10 @@ describe('detailPageSignalSources.fxPairData: the store’s points of a pair, st
         const sources = detailPageSignalSources(pageInput([fxPairConfig(), loadedComparison()], {fxPairPoints}));
         expect(fxPairPoints, 'building the sources already reads the store').not.toHaveBeenCalled();
 
-        expect(sources.fxPairData('EUR-GBP')).toHaveLength(EUR_GBP_STORE.length);
+        expect(sources.fxPairData('EUR-GBP', false)).toHaveLength(EUR_GBP_STORE.length);
         expect(fxPairPoints.mock.calls.map(([pairSlug]) => pairSlug)).toEqual(['EUR-GBP']);
 
-        expect(sources.fxPairData('USD-JPY')).toEqual([]);
+        expect(sources.fxPairData('USD-JPY', false)).toEqual([]);
         expect(fxPairPoints.mock.calls.map(([pairSlug]) => pairSlug)).toEqual(['EUR-GBP', 'USD-JPY']);
     });
 });
@@ -488,7 +491,7 @@ describe('detailPageSignalSources: pure — it reads the configs, the assets and
 
         const sources = detailPageSignalSources({configs, assets, fxPairPoints: () => points, selfAssetId: OWN_ID});
         expect(() => {
-            sources.fxPairData('EUR-GBP');
+            sources.fxPairData('EUR-GBP', false);
             sources.comparisonTarget(PEER_ID);
             sources.comparisonTarget(OWN_ID);
             sources.comparisonTarget(999);
@@ -657,6 +660,15 @@ const DETAIL_PAGES = [
     ['FX detail', new URL('../../../../routes/(app)/fx/[pair]/+page.svelte', import.meta.url)],
 ] as const;
 
+/** The modules the FX detail page's chart load, comparison loads and syncs live in: read with the page, as one text. */
+const FX_PAGE_MODULES = [new URL('../../fx/detail/fxDetailChartLoad.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url), new URL('../../fx/detail/fxDetailSync.svelte.ts', import.meta.url)];
+
+/** The module the asset detail page's chart load lives in: read with the page, as one text. */
+const ASSET_PAGE_MODULES = [new URL('../../assets/detail/assetDetailChartLoad.svelte.ts', import.meta.url)];
+
+/** A detail page's text for the loads and syncs: each page is read with the modules that hold them. */
+const detailPageSource = (path: URL): string => [readFileSync(path, 'utf8'), ...(path === DETAIL_PAGES[1][1] ? FX_PAGE_MODULES : ASSET_PAGE_MODULES).map((module) => readFileSync(module, 'utf8'))].join('\n');
+
 /** Where the pages get the one renderer, as an import names it. */
 const MODULE_IMPORT = /import\s+(type\s+)?([^;'"]*?)\s*\bfrom\s*['"]\$lib\/features\/signals\/chartSignalRendering['"]/g;
 
@@ -779,7 +791,7 @@ describe('the detail pages draw their saved signals through lib/features/signals
  *
  * The three helpers wrap `pageBusy.track(` for the triggers a cache hit can answer without a request: a busy token that
  * opened for a load that then asked nothing is a spinner on an idle page. A refresh, a first load and a retry always ask:
- * they keep `pageBusy.track(` as it is.
+ * they keep `pageBusy.track(` as it is (the retry through the signal catalogue's `retry(`, which holds it).
  */
 const TRACK_HELPERS = ['trackChartLoad', 'trackComparisonLoad', 'trackChartAndComparison'] as const;
 
@@ -843,10 +855,13 @@ function triggerProblems(source: string, labels: readonly string[]): string[] {
     return labels.flatMap((label) => [...(trackedDirectly(code, label) ? [`'${label}' is still the first argument of pageBusy.track(`] : []), ...(trackedByHelper(code, label) ? [] : [`'${label}' is not the first argument of ${TRACK_HELPERS.join('( nor ')}(`])]);
 }
 
-/** What takes a forced or first load off `pageBusy.track(`. */
+/** Whether `label` is the first argument of the signal catalogue's `retry(`: it reads the catalogue again and reloads under `pageBusy.track(` (`signalCatalogueLoader.svelte.ts`). */
+const trackedByCatalogueRetry = (code: string, label: string): boolean => new RegExp(`(?<![\\w$.])catalogue\\s*\\.\\s*retry\\s*\\(\\s*['"]${label}['"]`).test(code);
+
+/** What takes a forced or first load off `pageBusy.track(`, directly or through the catalogue's `retry(`. */
 function forcedLoadProblems(source: string, labels: readonly string[]): string[] {
     const code = withoutComments(source);
-    return labels.filter((label) => !trackedDirectly(code, label)).map((label) => `'${label}' is no longer the first argument of pageBusy.track(`);
+    return labels.filter((label) => !trackedDirectly(code, label) && !trackedByCatalogueRetry(code, label)).map((label) => `'${label}' is no longer the first argument of pageBusy.track( nor of catalogue.retry(`);
 }
 
 /** The finding list as the failure message gives it: the rule, how many, then each one. */
@@ -854,7 +869,7 @@ const listedN64 = (page: string, what: string, problems: readonly string[]): str
 
 describe('N64 wiring, read from the two detail pages’ sources', () => {
     it.each(N64_PAGES)('the $page page asks its cache of signal answers, fills it, and reads a store generation', ({page, path, cache, functions}) => {
-        const problems = cacheWiringProblems(readFileSync(path, 'utf8'), cache, functions);
+        const problems = cacheWiringProblems(detailPageSource(path), cache, functions);
 
         expect(problems, listedN64(page, `does not use the cache of signal answers: ask ${cache}.get( before the request, fill it with ${cache}.set( after, and file the answer under the generations of the price stores it was drawn over`, problems)).toEqual([]);
     });
@@ -938,10 +953,16 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
         });
 
         it('fail a forced load moved to a helper, one in a comment, and one that is nowhere', () => {
-            expect(forcedLoadProblems("trackChartLoad('asset-refresh', () => handleRefresh());", ['asset-refresh'])).toEqual(["'asset-refresh' is no longer the first argument of pageBusy.track("]);
+            expect(forcedLoadProblems("trackChartLoad('asset-refresh', () => handleRefresh());", ['asset-refresh'])).toEqual(["'asset-refresh' is no longer the first argument of pageBusy.track( nor of catalogue.retry("]);
             expect(forcedLoadProblems("// pageBusy.track('asset-refresh', () => handleRefresh());", ['asset-refresh']), 'a comment is no call').toHaveLength(1);
             expect(forcedLoadProblems("other.pageBusy.track('asset-refresh', () => handleRefresh());", ['asset-refresh']), 'another object’s pageBusy is not the page’s').toHaveLength(1);
             expect(forcedLoadProblems('', ['asset-refresh', 'asset-first-load'])).toHaveLength(2);
+        });
+
+        it('pass a retry through the signal catalogue, and fail one through another object’s', () => {
+            expect(forcedLoadProblems("await catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry'])).toEqual([]);
+            expect(forcedLoadProblems("await other.catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry'])).toHaveLength(1);
+            expect(forcedLoadProblems("// catalogue.retry('asset-signals-retry', () => loadChartData(false));", ['asset-signals-retry']), 'a comment is no call').toHaveLength(1);
         });
     });
 });
@@ -954,11 +975,14 @@ describe('N64 wiring, read from the two detail pages’ sources', () => {
  * A saved `fx-pair` signal draws from the FX store, which a detail page filled only in its Sync and Refresh handlers: on a
  * clean load, or on a pair just chosen, the store was empty and the signal card said «no data» (Y-41). The pages now load
  * the pairs of their signals (`ensureSignalFxPairs(`, `lib/features/signals/comparisonSeries.ts`) when they open, when the period
- * changes and when the signals change, through a page function `loadSignalFxPairs(`. Read from the sources like the
- * wiring above: what the line shows is pinned by the pages' E2E (`Y-41`).
+ * changes and when the signals change, through `loadSignalFxPairs(`. That function and `maybeLoadComparison(` are the
+ * loader's the two pages share (`lib/features/signals/comparisonLoader.svelte.ts`): the triggers are read from each page,
+ * the function from the loader, and the link between them from the page (the FX page through its adapter,
+ * `fxDetailComparisons.svelte.ts`). Read from the sources like the wiring above: what the line shows is pinned by the
+ * pages' E2E (`Y-41`).
  */
 const Y41_PAGES = [
-    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'setPrimaryMode']},
+    {page: 'asset detail', path: DETAIL_PAGES[0][1], opens: 'reloadPage', triggers: ['reloadPage', 'trackChartAndComparison', 'handleSignalsChange', 'loadForPrimaryMode']},
     {page: 'FX detail', path: DETAIL_PAGES[1][1], opens: 'initializePage', triggers: ['initializePage', 'trackChartAndComparison', 'handleSignalsChange']},
 ] as const;
 
@@ -997,11 +1021,64 @@ function signalFxPairProblems(source: string, triggers: readonly string[]): stri
     return problems;
 }
 
+/** The comparison loader the two detail pages share, and the FX page's adapter over it. */
+const COMPARISON_LOADER = new URL('../comparisonLoader.svelte.ts', import.meta.url);
+const FX_COMPARISONS = new URL('../../fx/detail/fxDetailComparisons.svelte.ts', import.meta.url);
+
+/** How each page gets its loader, and the adapter between the two when there is one. */
+const LOADER_LINKS = {
+    'asset detail': {factory: 'createComparisonLoader', from: '$lib/features/signals/comparisonLoader.svelte', adapter: null},
+    'FX detail': {factory: 'createFxDetailComparisons', from: '$lib/features/fx/detail/fxDetailComparisons.svelte', adapter: FX_COMPARISONS},
+} as const;
+
+const SHARED_LOADS = ['maybeLoadComparison', 'loadSignalFxPairs'] as const;
+
+/** What keeps a source from having loads of its own beside the shared loader's: a function or a helper import. */
+function ownLoadProblems(code: string): string[] {
+    const problems: string[] = SHARED_LOADS.filter((name) => new RegExp(`\\bfunction\\s+${name}\\s*\\(`).test(code)).map((name) => `declares its own function ${name}(`);
+    if (importsValue(code, 'ensureSignalFxPairs', '$lib/features/signals/comparisonSeries')) problems.push('imports ensureSignalFxPairs itself');
+    return problems;
+}
+
+/** What keeps a page's `maybeLoadComparison` and `loadSignalFxPairs` from being the ones `factory` hands it. */
+function pageLinkProblems(source: string, factory: string, from: string): string[] {
+    const code = withoutComments(source);
+    const problems = ownLoadProblems(code);
+    if (!importsValue(code, factory, from)) problems.push(`${factory} is not imported as a value from ${from}`);
+    const held = new RegExp(`\\bconst\\s+([\\w$]+)\\s*=\\s*${factory}\\s*\\(`).exec(code)?.[1];
+    if (!held) return [...problems, `${factory}( is never called`];
+    const taken = (new RegExp(`\\bconst\\s*\\{([^}]*)\\}\\s*=\\s*${held}(?![\\w$])`).exec(code)?.[1] ?? '').split(',').map((name) => name.trim());
+    return [...problems, ...SHARED_LOADS.filter((name) => !taken.includes(name)).map((name) => `${name} is not taken from ${held}`)];
+}
+
+/** What keeps the FX adapter from handing its page the shared loader's own two loads. */
+function adapterLinkProblems(source: string): string[] {
+    const code = withoutComments(source);
+    const problems = ownLoadProblems(code);
+    if (!importsValue(code, 'createComparisonLoader', '$lib/features/signals/comparisonLoader.svelte')) problems.push('createComparisonLoader is not imported as a value from $lib/features/signals/comparisonLoader.svelte');
+    const held = /\bconst\s+([\w$]+)\s*=\s*createComparisonLoader\s*\(/.exec(code)?.[1];
+    if (!held) return [...problems, 'createComparisonLoader( is never called'];
+    return [...problems, ...SHARED_LOADS.filter((name) => !new RegExp(`(?<![\\w$.])${name}\\s*:\\s*${held}\\s*\\.\\s*${name}(?![\\w$])`).test(code)).map((name) => `${name} handed to the page is not ${held}.${name}`)];
+}
+
+/** What keeps a detail page off the shared loader: the page's link, and its adapter's when it has one. */
+function loaderLinkProblems(page: keyof typeof LOADER_LINKS, path: URL): string[] {
+    const {factory, from, adapter} = LOADER_LINKS[page];
+    return [...pageLinkProblems(readFileSync(path, 'utf8'), factory, from), ...(adapter ? adapterLinkProblems(readFileSync(adapter, 'utf8')) : [])];
+}
+
 const listedY41 = (page: string, problems: readonly string[]): string => ['', `The ${page} page does not load the pairs of its fx-pair signals (Y-41). ${problems.length} finding(s):`, '', ...problems, ''].join('\n  ');
 
 describe('Y-41 wiring, read from the two detail pages’ sources', () => {
     it.each(Y41_PAGES)('the $page page loads the pairs of its fx-pair signals when it opens, when the period changes and when the signals change', ({page, path, triggers}) => {
-        const problems = signalFxPairProblems(readFileSync(path, 'utf8'), triggers);
+        // The page first: its triggers are the functions read. `loadSignalFxPairs` itself is the loader's.
+        const problems = signalFxPairProblems([detailPageSource(path), readFileSync(COMPARISON_LOADER, 'utf8')].join('\n'), triggers);
+
+        expect(problems, listedY41(page, problems)).toEqual([]);
+    });
+
+    it.each(Y41_PAGES)('the $page page takes loadSignalFxPairs and maybeLoadComparison from the shared comparison loader, and keeps none of its own', ({page, path}) => {
+        const problems = loaderLinkProblems(page, path);
 
         expect(problems, listedY41(page, problems)).toEqual([]);
     });
@@ -1021,6 +1098,29 @@ describe('Y-41 wiring, read from the two detail pages’ sources', () => {
             expect(signalFxPairProblems('', [])).toEqual(['ensureSignalFxPairs is not imported as a value from $lib/features/signals/comparisonSeries', 'function loadSignalFxPairs( is not declared']);
         });
 
+        const PAGE_LINKED = ["import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';", 'const comparisons = createComparisonLoader({signals: () => signals});', 'const {maybeLoadComparison, loadSignalFxPairs} = comparisons;'].join('\n');
+        const pageLink = (source: string) => pageLinkProblems(source, 'createComparisonLoader', '$lib/features/signals/comparisonLoader.svelte');
+
+        it('passes a page that creates the loader and takes both loads from it, and fails one that does not', () => {
+            expect(pageLink(PAGE_LINKED)).toEqual([]);
+            expect(pageLink(PAGE_LINKED.replace('import {', 'import type {'))).toEqual(['createComparisonLoader is not imported as a value from $lib/features/signals/comparisonLoader.svelte']);
+            expect(pageLink(PAGE_LINKED.replace('const comparisons', '// const comparisons'))).toEqual(['createComparisonLoader( is never called']);
+            expect(pageLink(PAGE_LINKED.replace('maybeLoadComparison, loadSignalFxPairs', 'maybeLoadComparison'))).toEqual(['loadSignalFxPairs is not taken from comparisons']);
+            expect(pageLink(PAGE_LINKED.replace('} = comparisons;', '} = comparisonsOfAnother;'))).toEqual(['maybeLoadComparison is not taken from comparisons', 'loadSignalFxPairs is not taken from comparisons']);
+            expect(pageLink(`${PAGE_LINKED}\nasync function loadSignalFxPairs() {}`)).toEqual(['declares its own function loadSignalFxPairs(']);
+            expect(pageLink(`${PAGE_LINKED}\nimport {ensureSignalFxPairs} from '$lib/features/signals/comparisonSeries';`)).toEqual(['imports ensureSignalFxPairs itself']);
+        });
+
+        const ADAPTER = ["import {createComparisonLoader} from '$lib/features/signals/comparisonLoader.svelte';", 'const loader = createComparisonLoader({signals});', 'return {maybeLoadComparison: loader.maybeLoadComparison, loadSignalFxPairs: loader.loadSignalFxPairs};'].join('\n');
+
+        it('passes an adapter that hands on the loader’s own loads, and fails one that does not', () => {
+            expect(adapterLinkProblems(ADAPTER)).toEqual([]);
+            expect(adapterLinkProblems(ADAPTER.replace('const loader = createComparisonLoader({signals});', ''))).toEqual(['createComparisonLoader( is never called']);
+            expect(adapterLinkProblems(ADAPTER.replace('loadSignalFxPairs: loader.loadSignalFxPairs', 'loadSignalFxPairs: async () => {}'))).toEqual(['loadSignalFxPairs handed to the page is not loader.loadSignalFxPairs']);
+            expect(adapterLinkProblems(ADAPTER.replace('maybeLoadComparison: loader.maybeLoadComparison', 'maybeLoadComparison: loader.invalidate'))).toEqual(['maybeLoadComparison handed to the page is not loader.maybeLoadComparison']);
+            expect(adapterLinkProblems(`${ADAPTER}\nfunction maybeLoadComparison() {}`)).toEqual(['declares its own function maybeLoadComparison(']);
+        });
+
         it('reads a function body with nested braces up to its own closing brace', () => {
             const code = 'function a() { if (x) { y(); } }\nfunction b() { loadSignalFxPairs(); }';
 
@@ -1032,9 +1132,10 @@ describe('Y-41 wiring, read from the two detail pages’ sources', () => {
 });
 
 /**
- * Lot N64b: the comparison series, cached like the chart answers. Read from the two sources, as the blocks above:
- * - in `maybeLoadComparison(`: the key of the request, the generations of the stores it reads, a `get` that a forced
- *   load does not make (`!force` before it), a `set` and the check that the answer may be kept;
+ * Lot N64b: the comparison series, cached like the chart answers. Read from the sources, as the blocks above:
+ * - in `maybeLoadComparison(`, the shared loader's: the key of the request, the generations of the stores it reads, a `get`
+ *   that a forced load does not make (`!force` before it), a `set` and the check that the answer may be kept; each page's
+ *   `maybeLoadComparison` is that one (the link read above, `loaderLinkProblems`);
  * - the asset page's sync and refresh points empty both of its caches (`clearAssetPageAnswers(`), not only the chart
  *   answers; the FX page's `runSyncAsset(` empties the comparison cache, as the sync may have changed the prices.
  * A form here is a floor, not a proof: that a hit answers and a miss asks is the cache's own tests and the pages' E2E.
@@ -1087,19 +1188,20 @@ const listedN64b = (page: string, what: string, problems: readonly string[]): st
 
 describe('N64b wiring, the comparison series cache read from the two detail pages’ sources', () => {
     it.each(N64B_PAGES)('the $page page asks the comparison cache unless the load is forced, and fills it with answers that may be kept', ({page, path}) => {
-        const problems = comparisonCacheProblems(readFileSync(path, 'utf8'));
+        const problems = [...loaderLinkProblems(page, path), ...comparisonCacheProblems(readFileSync(COMPARISON_LOADER, 'utf8'))];
 
         expect(problems, listedN64b(page, 'does not cache its comparison series: in maybeLoadComparison key the request, read the store generations, ask comparisonSeriesAnswers.get( only when not forced, and file with .set( what comparisonAnswerIsCacheable( accepts', problems)).toEqual([]);
     });
 
     it('the asset detail page empties both of its caches at its sync and refresh points', () => {
-        const problems = assetPageClearProblems(readFileSync(DETAIL_PAGES[0][1], 'utf8'));
+        // The asset page's sync points live in its sync module: the page and the module are one source here.
+        const problems = assetPageClearProblems([readFileSync(DETAIL_PAGES[0][1], 'utf8'), readFileSync(new URL('../../assets/detail/assetDetailSync.svelte.ts', import.meta.url), 'utf8')].join('\n'));
 
         expect(problems, listedN64b('asset detail', 'leaves a cached comparison series after a sync or a refresh: replace each assetChartAnswers.clear( by clearAssetPageAnswers(', problems)).toEqual([]);
     });
 
     it('the FX detail page empties the comparison cache when it syncs an asset', () => {
-        const problems = fxSyncClearProblems(readFileSync(DETAIL_PAGES[1][1], 'utf8'));
+        const problems = fxSyncClearProblems(detailPageSource(DETAIL_PAGES[1][1]));
 
         expect(problems, listedN64b('FX detail', 'keeps a cached comparison series after a sync: runSyncAsset must call comparisonSeriesAnswers.clear(', problems)).toEqual([]);
     });

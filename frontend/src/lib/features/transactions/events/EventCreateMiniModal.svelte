@@ -9,8 +9,10 @@
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {getEventTypeOptions, eventTypesForTx, defaultEventTypeForTx} from './eventTypes';
+    import {typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {getCurrencyInfo} from '$lib/stores/reference/currencyStore';
-    import {decimalArrowStep, normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
+    import {decimalArrowStep, decimalDigitCounts, NO_DECIMAL_CAP, normalizeDecimalInput, REAL_SIGNIFICANT_DIGITS} from '$lib/utils/core/parseDecimalInput';
+    import {EVENT_VALUE_INTEGER_DIGITS, fitsEventValue} from '../eventReconciliation';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -19,10 +21,12 @@
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
+    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
+    import {Info} from 'lucide-svelte';
     import EventExistsPanel from './EventExistsPanel.svelte';
     import {eventSaveErrorMessage, existingAmountText, existingEvents, type ExistingEvent} from './eventSaveError';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
-    import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
 
     interface Props {
         open: boolean;
@@ -75,10 +79,6 @@
         return diff;
     });
 
-    /** The decimals an event value keeps (``AssetEvent.value``, ``Numeric(18, 6)``): past them the backend refuses
-     *  (EVENT_TOO_MANY_DIGITS), never rounds (C-97a). */
-    const EVENT_VALUE_DECIMALS = 6;
-
     /** ``text`` as a plain unsigned decimal (``normalizeDecimalInput``: the locale's punctuation read), or null. */
     function plainAmount(text: string): string | null {
         const raw = normalizeDecimalInput(text.trim());
@@ -91,19 +91,20 @@
         return `${integer || '0'}.${fraction.padEnd(2, '0')}`;
     }
 
-    /** The decimals of a plain amount, trailing zeros not counted: what the backend counts. */
-    function amountDecimals(plain: string): number {
-        return (plain.split('.')[1] ?? '').replace(/0+$/, '').length;
-    }
-
-    // C-97b: past six decimals the field says why, and the event is not sent; the value stays as typed.
-    let amountOverBudget = $derived.by(() => {
+    // C-97b: past the digits an event value keeps the field says why, and the event is not sent; the value stays as
+    // typed. DF-8 (15/12/2026): 15 significant digits and 12 before the decimal point, every decimal place within them
+    // (six decimals before); the backend refuses past them (EVENT_TOO_MANY_DIGITS), never rounds.
+    let amountDigitsError = $derived.by((): {max: number; text: string} | null => {
         const plain = plainAmount(eventAmount);
-        return plain !== null && amountDecimals(plain) > EVENT_VALUE_DECIMALS;
+        const counts = plain === null ? null : decimalDigitCounts(plain);
+        if (counts === null) return null;
+        if (counts.integerDigits > EVENT_VALUE_INTEGER_DIGITS) return {max: EVENT_VALUE_INTEGER_DIGITS, text: $t('transactions.errors.integerDigitsExceeded', {values: {max: EVENT_VALUE_INTEGER_DIGITS}})};
+        if (counts.significantDigits > REAL_SIGNIFICANT_DIGITS) return {max: REAL_SIGNIFICANT_DIGITS, text: $t('transactions.errors.significantDigitsExceeded', {values: {max: REAL_SIGNIFICANT_DIGITS}})};
+        return null;
     });
 
     // Format amount on blur: two decimals at least, the typed ones kept — never rounded nor cut (C-97b), so an event
-    // edited here keeps a per-share amount with more (decision 20, «Edit this»), and one past six is said, not changed.
+    // edited here keeps a per-share amount with more (decision 20, «Edit this»), and one past its digits is said, not changed.
     function formatAmount() {
         if (isRatio) return;
         const plain = plainAmount(eventAmount);
@@ -129,13 +130,15 @@
         }
     });
 
-    const typeOptions = $derived(
-        getEventTypeOptions($t, eventTypesForTx(defaultEventType)).map((o) => ({
+    // The events a transaction type can link are the server's table: the options follow its load (`typesVersion`).
+    const typeOptions = $derived.by(() => {
+        void $typesVersion;
+        return getEventTypeOptions($t, eventTypesForTx(defaultEventType)).map((o) => ({
             value: o.value,
             label: o.label,
             icon: o.emoji,
-        })),
-    );
+        }));
+    });
     const currencyInfo = $derived(getCurrencyInfo(assetCurrency));
 
     function requestClose() {
@@ -160,7 +163,7 @@
             error = $t('transactions.form.eventCreateAmountRequired') || 'Amount required';
             return;
         }
-        if (amountDecimals(amount) > EVENT_VALUE_DECIMALS) return;
+        if (!fitsEventValue(amount)) return;
         if (!eventDate) {
             error = $t('transactions.form.eventCreateDateRequired') || 'Date required';
             return;
@@ -191,10 +194,10 @@
             // Build descriptive toast
             const typeLabel = $t(`assetDetail.eventType.${eventType}`) || eventType;
             const emoji = typeOptions.find((o) => o.value === eventType)?.icon || '📋';
-            const fmtDate = new Date(eventDate + 'T00:00:00').toLocaleDateString(uiLocale(), {day: 'numeric', month: 'short', year: 'numeric'});
-            // C-97c: the value as saved, exact, 2 to 6 decimals (an event value keeps 6), never through a float at 2.
+            const fmtDate = formatDay(eventDate);
+            // C-97c: the value as saved, exact, every decimal (DF-8), at least 2, never through a float.
             const amountText = normalizeDecimalInput(eventAmount);
-            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: 6})} ${assetCurrency}` : '';
+            const fmtAmt = !isNaN(parseFloat(amountText)) ? `${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}` : '';
             const toastMsg = `${emoji} ${typeLabel} · ${fmtDate}${fmtAmt ? ` · ${fmtAmt}` : ''}${eventNotes ? ` · 📝 ${eventNotes}` : ''}`;
             toasts.success(toastMsg);
             if (savedId) {
@@ -296,16 +299,24 @@
 
                 <!-- Amount -->
                 <div class="space-y-1.5">
-                    <label for="event-amount" class="block text-xs font-medium text-lf-muted">
-                        {isRatio ? $t('transactions.bulk.possibleSplit.ratioLabel') : $t('transactions.fields.amount')}
-                    </label>
+                    <div class="flex items-center gap-1">
+                        <label for="event-amount" class="block text-xs font-medium text-lf-muted">
+                            {isRatio ? $t('transactions.bulk.possibleSplit.ratioLabel') : $t('transactions.fields.amount')}
+                        </label>
+                        {#if !isRatio}
+                            <!-- PF-E1, R3: the label still leads into the field; the icon is named after it. The formula is told in words, never as a line under the field. -->
+                            <Tooltip text={$t('transactions.form.eventCreateValueHelp')} label={$t('common.aboutLabel', {values: {label: $t('transactions.fields.amount')}})} position="bottom" maxWidth="320px" testId="event-create-value-help">
+                                <Info size={14} class="text-lf-muted cursor-help" aria-hidden="true" />
+                            </Tooltip>
+                        {/if}
+                    </div>
                     <div class="flex items-center gap-2">
                         <input
                             id="event-amount"
                             type="text"
                             inputmode="decimal"
                             class="flex-1 rounded-lg border border-lf-input hover:border-lf-input-hover bg-lf-field text-lf-primary placeholder:text-lf-placeholder px-3 py-2 text-sm font-mono text-right focus:ring-2 focus:ring-lf-focus/30 focus:border-lf-focus aria-invalid:border-lf-danger [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none [-moz-appearance:textfield]"
-                            aria-invalid={amountOverBudget}
+                            aria-invalid={amountDigitsError !== null}
                             bind:value={eventAmount}
                             oninput={() => (userTouched = true)}
                             onkeydown={(e) => {
@@ -328,10 +339,11 @@
                     </div>
                     {#if isRatio}
                         <p class="text-xs text-lf-muted" data-testid="event-create-ratio-hint">{$t('transactions.bulk.possibleSplit.ratioHint')}</p>
+                        <p class="text-xs text-lf-muted" data-testid="event-create-ratio-shared">{$t('transactions.bulk.possibleSplit.ratioShared')}</p>
                     {/if}
-                    {#if amountOverBudget}
-                        <p class="text-xs text-lf-danger" data-testid="event-create-amount-digits-error" data-max={EVENT_VALUE_DECIMALS}>
-                            {$t('common.decimalPlacesExceeded', {values: {max: EVENT_VALUE_DECIMALS}})}
+                    {#if amountDigitsError}
+                        <p class="text-xs text-lf-danger" data-testid="event-create-amount-digits-error" data-max={amountDigitsError.max}>
+                            {amountDigitsError.text}
                         </p>
                     {/if}
                 </div>
@@ -357,8 +369,8 @@
         <!-- Footer -->
         <div class="flex justify-end gap-2 px-5 py-3 border-t border-lf-subtle shrink-0">
             <Button label={$t('common.cancel')} variant="secondary" compact disabled={saving} onclick={requestClose} />
-            <!-- Off without a reason: a value past six decimals is said under the field (`event-create-amount-digits-error`). -->
-            <Button label={editingId === null ? $t('common.create') : $t('common.save')} variant="primary" compact disabled={!eventAmount || existing !== null || amountOverBudget} busy={saving} busyLabel={$t('common.saving')} onclick={handleSubmit} data-testid="event-create-submit" />
+            <!-- Off without a reason: a value past its digits is said under the field (`event-create-amount-digits-error`). -->
+            <Button label={editingId === null ? $t('common.create') : $t('common.save')} variant="primary" compact disabled={!eventAmount || existing !== null || amountDigitsError !== null} busy={saving} busyLabel={$t('common.saving')} onclick={handleSubmit} data-testid="event-create-submit" />
         </div>
     </div>
 </ModalBase>

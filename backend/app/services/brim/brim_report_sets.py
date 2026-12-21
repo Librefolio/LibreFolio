@@ -6,7 +6,7 @@ previews the set (roles, coverage, gaps and the broker history already in
 LibreFolio), combines it into the derived combined file, and applies the broker
 history to the parse of a combined file.
 
-Design: ``LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/design-phase00BrimReportSets.md``.
+Design: ``LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/design-phase00BrimReportSets.md``.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import structlog
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.db.models import Transaction
+from backend.app.db.models import Transaction, TransactionType
 from backend.app.schemas.brim import (
     BRIMAbsorbed,
     BRIMCheckpoint,
@@ -172,11 +172,33 @@ def _has_tag(tags: Optional[str], tag: str) -> bool:
     return tag in {part.strip() for part in (tags or "").split(",")}
 
 
+async def _tagged_rows(session: AsyncSession, *, broker_id: int, history_tag: str) -> List[Tuple[date, Optional[str], Decimal]]:
+    """(date, tags, cash amount) of every broker transaction carrying ``history_tag`` as an exact tag."""
+    stmt = select(Transaction.date, Transaction.tags, Transaction.amount).where(Transaction.broker_id == broker_id, Transaction.tags.contains(history_tag))
+    rows = (await session.execute(stmt)).all()
+    return [(tx_date, tags, amount) for tx_date, tags, amount in rows if _has_tag(tags, history_tag)]
+
+
 async def _tagged_dates(session: AsyncSession, *, broker_id: int, history_tag: str) -> List[Tuple[date, bool]]:
     """(date, is gap-fix) of every broker transaction carrying ``history_tag`` as an exact tag."""
-    stmt = select(Transaction.date, Transaction.tags).where(Transaction.broker_id == broker_id, Transaction.tags.contains(history_tag))
-    rows = (await session.execute(stmt)).all()
-    return [(tx_date, _has_tag(tags, GAP_FIX_TAG)) for tx_date, tags in rows if _has_tag(tags, history_tag)]
+    return [(tx_date, _has_tag(tags, GAP_FIX_TAG)) for tx_date, tags, _amount in await _tagged_rows(session, broker_id=broker_id, history_tag=history_tag)]
+
+
+async def no_account_dates(session: AsyncSession, *, broker_id: int, plugin: BRIMProvider) -> List[date]:
+    """Days of the saved operations the plugin made from rows with no account export (its ``no_account_tag``); none without a tag.
+
+    One day per operation: a neutral cash leg (a DEPOSIT or WITHDRAWAL with no asset) belongs to its row and is not counted.
+    """
+    tag = plugin.no_account_tag
+    if not tag:
+        return []
+    stmt = select(Transaction.date, Transaction.tags, Transaction.type, Transaction.asset_id).where(Transaction.broker_id == broker_id, Transaction.tags.contains(plugin.history_tag))
+    days = []
+    for tx_date, tags, tx_type, asset_id in (await session.execute(stmt)).all():
+        is_leg = asset_id is None and tx_type in (TransactionType.DEPOSIT, TransactionType.WITHDRAWAL)
+        if _has_tag(tags, plugin.history_tag) and _has_tag(tags, tag) and not is_leg:
+            days.append(tx_date)
+    return days
 
 
 async def history_start(session: AsyncSession, *, broker_id: int, history_tag: str) -> Optional[date]:
@@ -219,6 +241,14 @@ def _notice(code: str, message: str, **context: object) -> BRIMNotice:
     return BRIMNotice(severity="warning", code=code, message=message, context=dict(context) or None)
 
 
+def _cash_periods(plugin: BRIMProvider, coverage_by_role: Dict[str, List[BRIMCoverage]]) -> List[Tuple[date, date]]:
+    """The periods the set's cash side covers, one per coverage item: the trade axis of the roles that must cover another role (Crédit Agricole: the account).
+
+    Each file keeps its own period: a day between two files is not covered, so a row saved there is rebuilt without the account on every import.
+    """
+    return [(item.start, item.end) for role in plugin.report_roles if role.must_cover for item in coverage_by_role.get(role.code, []) if item.axis == "trade"]
+
+
 def build_preview(  # noqa: C901 — one pass per concern (members, roles, coverage, shape), no nesting
     plugin: BRIMProvider,
     members: Sequence[BRIMFileInfo],
@@ -230,6 +260,7 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
     gap_fix_dates: Sequence[date],
     history_end: Optional[date] = None,
     history_count: int = 0,
+    no_account_dates: Sequence[date] = (),
 ) -> BRIMSetPreview:
     """Describe a set without combining it. Reads the member files through the plugin."""
     warnings: List[BRIMNotice] = []
@@ -280,7 +311,7 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
             continue
         own_start = min(item.start for item in own)
         own_end = max(item.end for item in own)
-        if own_start > shift_date(covered[0], -1):
+        if own_start > shift_date(covered[0], -1) and not role.may_start_late:
             warnings.append(_notice("coverage_starts_late", f"The {role.code} export starts after the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_start.isoformat()))
         if own_end < covered[1]:
             warnings.append(_notice("coverage_ends_early", f"The {role.code} export ends before the {role.must_cover} period", role=role.code, covered_role=role.must_cover, date=own_end.isoformat()))
@@ -307,6 +338,22 @@ def build_preview(  # noqa: C901 — one pass per concern (members, roles, cover
                     flagged_gap_fix.add(fix_date)
                     warnings.append(_notice("covers_gap_fix", "A gap-fix correction already imported falls inside this period: remove it after the import", date=fix_date.isoformat()))
 
+    if no_account_dates:
+        holding = [(start, end) for start, end in _cash_periods(plugin, coverage_by_role) if any(start <= day <= end for day in no_account_dates)]
+        if holding:
+            count = sum(1 for day in no_account_dates if any(start <= day <= end for start, end in holding))
+            period_start = min(start for start, _ in holding).isoformat()
+            period_end = max(end for _, end in holding).isoformat()
+            warnings.append(
+                _notice(
+                    "covers_no_account_rows",
+                    f"{count} {'row imported' if count == 1 else 'rows imported'} without an account export {'falls' if count == 1 else 'fall'} in the period {period_start} – {period_end}. Delete this broker's transactions and import all its files again together.",
+                    count=count,
+                    start=period_start,
+                    end=period_end,
+                )
+            )
+
     return BRIMSetPreview(
         broker_id=broker_id,
         plugin_code=plugin_code,
@@ -328,7 +375,8 @@ async def preview_set(session: AsyncSession, *, broker_id: int, plugin_code: str
     """Preview one report set; reads the member files, writes nothing.
 
     The broker history comes from one read of the tagged transactions: H0, its last day and its
-    size (gap-fix corrections included), shown by the set's timeline, and the gap-fix dates.
+    size (gap-fix corrections included), shown by the set's timeline, and the gap-fix dates;
+    the days of the rows made without an account export come from a second one.
     """
     plugin = get_set_plugin(plugin_code)
     members = await asyncio.to_thread(collect_members, broker_id=broker_id, plugin_code=plugin_code, batch_id=batch_id, exclude_file_ids=exclude_file_ids)
@@ -344,6 +392,7 @@ async def preview_set(session: AsyncSession, *, broker_id: int, plugin_code: str
         gap_fix_dates=_gap_fix_days(dated),
         history_end=max((tx_date for tx_date, _is_gap_fix in dated), default=None),
         history_count=len(dated),
+        no_account_dates=await no_account_dates(session, broker_id=broker_id, plugin=plugin),
     )
 
 
@@ -477,10 +526,37 @@ async def apply_history(
         return list(output.checkpoints), list(output.verifications), None
     floor = shift_date(start, -1)
     kept = [checkpoint for checkpoint in output.checkpoints if checkpoint.as_of >= floor]
+    verifications = list(output.verifications)
+    if len(kept) < len(output.checkpoints):
+        # The opening fell before the history. A balance the plugin flagged as its replacement corrects the cash from its own day on.
+        promoted = [item for item in verifications if item.corrects_if_opening_dropped and item.as_of >= floor]
+        kept.extend(BRIMCheckpoint(as_of=item.as_of, kind="gap", cash=item.cash, positions=[], absorbed=BRIMAbsorbed(), evidence=item.evidence) for item in promoted)
+        kept.sort(key=lambda checkpoint: checkpoint.as_of)
+        promoted_ids = {id(item) for item in promoted}
+        verifications = [item for item in verifications if id(item) not in promoted_ids]
     if later_import:
         kept = [_without_represented_rows(checkpoint, start) for checkpoint in kept]
         kept = [checkpoint.model_copy(update={"kind": "gap"}) if checkpoint.as_of >= start else checkpoint for checkpoint in kept]
-    return kept, list(output.verifications), start
+    return kept, verifications, start
+
+
+async def represented_indexes(session: AsyncSession, *, broker_id: int, plugin: BRIMProvider, output: BRIMParseOutput) -> List[int]:
+    """Indexes of the parsed transactions made without an account export on days an earlier import already holds with it.
+
+    L is the last day of the saved history that the account backed: the most recent saved transaction of the plugin that
+    moves cash and does not carry its ``no_account_tag`` (a gap-fix correction counts; a succession, an ``ADJUSTMENT`` with no
+    cash, does not: it says nothing about the account). Rows of the new parse made from rows with no account
+    export and dated up to L are already represented: the wizard shows them and never selects them. Without a saved history,
+    with a history that no account ever backed (rows after L fall to the duplicate search), or for a plugin with no such tag,
+    nothing is listed. The rows stay in ``output`` so the indexes of todos and links do not move.
+    """
+    tag = plugin.no_account_tag
+    if not tag:
+        return []
+    last_backed = max((tx_date for tx_date, tags, amount in await _tagged_rows(session, broker_id=broker_id, history_tag=plugin.history_tag) if amount and not _has_tag(tags, tag)), default=None)
+    if last_backed is None:
+        return []
+    return [index for index, tx in enumerate(output.transactions) if tx.date <= last_backed and tag in (tx.tags or [])]
 
 
 def _without_represented_rows(checkpoint: BRIMCheckpoint, start: date) -> BRIMCheckpoint:

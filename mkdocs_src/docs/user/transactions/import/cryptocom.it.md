@@ -14,8 +14,9 @@ Esporta lo storico delle transazioni in formato **CSV** da Crypto.com e caricalo
 - Le **ricompense pagate in un asset cripto** (staking, interessi Crypto Earn, cashback della carta) vengono importate come transazioni **Premio**:
   le unità che hai ricevuto, senza liquidità, al valore nella colonna `Native Amount`, nella `Native Currency`.
   Quel valore è sia il loro costo di acquisto sia il tuo reddito. Una ricompensa pagata in valuta fiat viene importata come interesse.
-- Vengono importati solo acquisti, vendite e ricompense. Ogni altra riga (swap, trasferimenti, lockup, ricariche della carta…) viene saltata,
-  e un avviso la nomina.
+- Vengono importati solo acquisti, vendite e ricompense. Un trasferimento tra il tuo App wallet e l'Exchange, e un lockup, spostano
+  le tue monete all'interno di Crypto.com: vengono tralasciati senza avviso. Ogni altra riga (swap, scambi, depositi,
+  ricariche della carta…) non viene importata ed è elencata in un avviso con un link per aprire una issue su GitHub.
 - Una ricompensa che indica un valore ma nessuna quantità di cripto da accreditare **non viene importata**: un avviso nomina la sua riga, la data e il valore,
   così puoi aggiungerla a mano se l'hai ricevuta.
 - Hai trovato un problema o vuoi documentare i passaggi di export? [Apri una segnalazione](../../../community/contribute.md) — ogni contributo è benvenuto!

@@ -37,7 +37,10 @@
  * no `vitest -u` shortcut: this test uses no snapshot mechanism at all.
  */
 import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import process from 'node:process';
+import {fileURLToPath} from 'node:url';
 
 import {describe, expect, it} from 'vitest';
 
@@ -45,7 +48,7 @@ import {GOLDEN_CASES, GOLDEN_FORMAT_VERSION, GOLDEN_FUNCTIONS, GOLDEN_RESOLUTION
 
 /**
  * Digest of the recorded entries, as captured from commit 7aadef765 — i.e. from
- * the pre-refactor implementation — plus exactly one behaviour change accepted
+ * the pre-refactor implementation — plus exactly two behaviour changes accepted
  * since, and nothing else:
  *
  *   I-01 — `aggregateSumSeries` and missing points. Introduced on purpose by
@@ -59,15 +62,22 @@ import {GOLDEN_CASES, GOLDEN_FORMAT_VERSION, GOLDEN_FUNCTIONS, GOLDEN_RESOLUTION
  *     aggregateSumSeries|partial-missing-bucket|weekly
  *     aggregateSumSeries|partial-missing-bucket|monthly
  *   Only `sourcePointCount` and `missing` moved in them: every missing point in
- *   this corpus carries value 0, so no recorded sum changed. Every other entry
- *   is still the 7aadef765 record.
+ *   this corpus carries value 0, so no recorded sum changed.
+ *
+ *   DEC-6 — accepted on 2026-12-16, after the printed drift was read entry by
+ *   entry. A bucket with no present point is 0, not a gap: it no longer carries
+ *   `missing: true`. Changed keys:
+ *     aggregateSumSeries|all-missing-values|weekly
+ *     aggregateSumSeries|all-missing-values|monthly
+ *
+ *   Every other entry is still the 7aadef765 record.
  *
  * DO NOT update this because the test went red. A mismatch means the recorded
  * behaviour and the current behaviour disagree, which is the single thing this
  * file exists to detect. Only change it together with a reviewed regeneration,
  * and record that change here the same way.
  */
-const GOLDEN_DIGEST = 'sha256:007e69d21f1b2a42f3529f434ffc970566e86eda0ebfff9d2061fba1a22f4fe0';
+const GOLDEN_DIGEST = 'sha256:1cbfc18e828f3e1e60a1cbd7ee25d1726ca3107f4f4b67bf4b6f7fef8c5e774d';
 
 /** Literals, not derived: a regeneration that quietly drops cases has to fail here. */
 const EXPECTED_CASE_COUNT = 23;
@@ -96,6 +106,16 @@ describe('timeSeriesAggregation golden corpus (pre-refactor capture)', () => {
         expect(goldenDigest(golden.entries), 'fixtures/timeSeriesAggregation.golden.v1.json no longer matches GOLDEN_DIGEST. Either the fixture was regenerated (accept it deliberately, after reading the drift the regenerate script prints) or it was hand-edited (do not).').toBe(GOLDEN_DIGEST);
 
         expect(golden.formatVersion).toBe(GOLDEN_FORMAT_VERSION);
+    });
+
+    // The script is run by hand, with plain `node`, when a behaviour change is accepted: an import `node` cannot
+    // resolve in the module under record breaks it without any test noticing. A dry run writes nothing.
+    it('is what the regenerate script, run with plain node, reports', () => {
+        const script = fileURLToPath(new URL('./fixtures/regenerateTimeSeriesAggregationGolden.ts', import.meta.url));
+
+        const report = execFileSync(process.execPath, [script], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']});
+
+        expect(report).toContain(`Digest: ${GOLDEN_DIGEST}`);
     });
 
     it('covers exactly the declared matrix of functions, cases and resolutions', () => {

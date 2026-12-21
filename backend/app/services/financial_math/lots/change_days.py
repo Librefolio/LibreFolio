@@ -1,6 +1,6 @@
 """The days a lots analysis computes its daily series on, and the steps they make (L1a «formule veloci», D-P4 cure B).
 
-The value, return and price of each lot, the market price line, the average-cost lines and the performance change only
+The value and return of each lot, the market price line and the average-cost lines change only
 on the days one of their inputs changes: a converted market price (a new observation, or a new exchange rate), a
 transaction, a fragment that starts or ends, a closure, an income, fee or tax, a pool whose amount becomes unknown, a
 step of an average-cost line, the end of the days valued at cost. The analysis reads the market price on the days it can
@@ -11,9 +11,9 @@ change days every input of a day is the very value of the day before, down to it
 is, field for field, the row a day-by-day computation gives on each of them. No list of every day of the window is ever
 built: a date typed in the year 1 costs what its changes cost.
 
-A series may also change on the day after one of its inputs, with no input of its own changing: the TWRR starts on the
-day after the first value of the performance, and the price line of a closed lot stops on the day after its last
-closure. Every change day therefore brings the day after it.
+A series may also change on the day after one of its inputs, with no input of its own changing: a TWRR starts on the
+day after its first value (``histories.build_performance_history``, which no analysis calls today). Every change day
+therefore brings the day after it; a day after on which nothing changes merges into the step before it.
 
 The rule is the portfolio engine's (decision 28, «recompute whenever a term of the formula changes»), not its function:
 ``financial_math.change_days.change_days`` finds the day a rate changes, comparing rates; here the converted mark itself is compared, in

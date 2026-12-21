@@ -19,14 +19,14 @@ at_cost_until = last_day_without_observation(price_series, calendar)
 
 - **`actual_to`** is the requested `date_to` (today when not given), never later than `latest_range_end()` (tomorrow,
   `utils/datetime_utils.py`). The histories walk to that end, so a far-future end would hold the instance. The
-  response's `requested_date_to` and `computed_date_to` carry the bounded end.
+  response's `computed_date_to` carries the bounded end.
 - **`computed_from`** is the first transaction's date, whatever its year. The histories are steps, and prices and
   rates are read on the days that change something: a transaction of 1850 or of year 1 costs its changes, not its
   days. The year-1 test holds the price series to 2,000 reads and the peak under 150 MB.
 - From `computed_from` start `calendar`, the window `_load_prices()` reads, and the rates of the market series
   (`collect_fx_needs()`). The response's `computed_date_from` carries it.
 - **`display_from`**, the first day the histories are cut from (see [Change Days](change-days.md)), is the requested
-  `date_from` or `computed_from`. `requested_date_from` stays as requested; the response's `range` starts on the later
+  `date_from` or `computed_from`. The response's `range` starts on the later
   of `display_from` and `computed_from`.
 
 **`last_day_without_observation()`** (`financial_math/lots/prices.py`) returns the last day whose
@@ -48,13 +48,13 @@ priced later.
 | Reader | What it does with `at_cost_until` |
 |--------|-----------------------------------|
 | `build_value_history()`, `build_return_history()` | Pass `at_cost = current_date <= at_cost_until` to `_lot_snapshot_on_date()` (below) |
-| `build_performance_history()` | On such a day without a mark, values the open fragments in the scope at cost; a transfer that day moves the cost of its units (below) |
+| `build_performance_history()` (no analysis calls it) | On such a day without a mark, values the open fragments in the scope at cost; a transfer that day moves the cost of its units (below) |
 | `_build_lot_summaries()` | `estimated_mode = at_cost_until == actual_to`: the summary reads the end date only, so it is at cost only when the asset has no observation at all |
 | Data quality | One `CURRENT_PRICE_ASSUMED_AT_COST` warning (`dataQuality.currentPriceAssumedAtCostRange`), `date_from = computed_from`, `date_to = at_cost_until`, when the method shows an analysis that reads prices (see below) |
-| FX needs | When an analysis reads income (`needs_income_alloc`), every lot's currency at its opening date; for `PERFORMANCE_HISTORY`, `collect_performance_fx_needs(at_cost_until=…)` registers the same for every LONG lot of its replay |
+| FX needs | When an analysis reads income (`needs_income_alloc`), every lot's currency at its opening date; `collect_performance_fx_needs(at_cost_until=…)` registers the same for every LONG lot of the performance history's replay |
 
-The warning comes with an analysis of `needs_market_series()`: `LOT_SUMMARY` and the value, return, price and
-performance histories. There is none when `at_cost_until` is `None`, nor for `MARKET_PRICE_HISTORY`, even alone: it
+The warning comes with an analysis of `needs_market_series()`: `LOT_SUMMARY` and the value and return
+histories. There is none when `at_cost_until` is `None`, nor for `MARKET_PRICE_HISTORY`, even alone: it
 values nothing at cost, and a day at cost has no point in it.
 
 ---
@@ -112,7 +112,8 @@ transfer. An `ADJUSTMENT` never gives one (see [Price Resolver](../price_resolve
 
 ## 📊 In the performance history
 
-`build_performance_history()` reads the same days at cost. On a day `<= at_cost_until` without a mark, `_nav_at_cost()`
+`build_performance_history()` reads the same days at cost (no analysis serves it; see
+[Performance history](histories.md#performance-history)). On a day `<= at_cost_until` without a mark, `_nav_at_cost()`
 values the open fragments in the scope at their lot's cost at the opening date (`_cost_at_opening()`, the value
 history's own rule). A day where one of them belongs to a SHORT lot, or its cost has no rate, has no NAV point.
 
@@ -120,7 +121,8 @@ A transfer that day moves the cost of its units, never an unknown market value:
 
 - a leg read at the scope's edge brings its own cost basis when it arrives; when it leaves, handed over at its own cost,
   it moves the cost of the pieces it closes (`_boundary_leg_cost()`);
-- a transfer the re-run holds moves the cost of the pieces of its pair (`_moved_cost()`, from the pair's fragments).
+- a pair the replay holds whole, when it covers more brokers than the scope, moves the cost of the pieces of its pair
+  (`_moved_cost()`, from the pair's fragments).
 
 So the series starts on the first day held, ROI and TWRR are 0 while the position sits at cost, and the TWRR chain
 holds the move from cost to the first price, as the ROI does. An asset with no observation has ROI and TWRR 0 every

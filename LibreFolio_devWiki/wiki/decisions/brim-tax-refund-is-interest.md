@@ -67,4 +67,4 @@ known meaning.
 | Scalable shared module | `backend/app/services/brim_providers/_scalable.py` |
 | XTB (`CASH_SIGN`, refund branch) | `backend/app/services/brim_providers/broker_xtb/plugin.py` |
 | Tests | `backend/test_scripts/test_external/test_brim_traderepublic.py`, `backend/test_scripts/test_external/test_brim_scalable.py`, `backend/test_scripts/test_external/test_brim_xtb.py` |
-| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/73_tradeRepublic/plan-phase02TradeRepublic.prompt.md` (lot 4) |
+| Journal (not checked) | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/73_tradeRepublic/plan-phase02TradeRepublic.prompt.md` (lot 4) |

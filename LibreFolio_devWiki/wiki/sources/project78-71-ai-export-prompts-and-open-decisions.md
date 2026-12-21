@@ -3,7 +3,7 @@ title: "Projects 78 and 71 — AI Export prompts for 1.4, and the open decisions
 category: source
 source_type: plan
 date_ingested: 2026-12-10
-original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/ and .../71_openDecisions/
+original_path: LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/ and .../71_openDecisions/
 tags: [ai-export, prompts, risk, broker-scope, lots, email, e2e, release-1.4, project-78, project-71]
 related:
   - decisions/ai-export-prompts-answer-first
@@ -52,7 +52,7 @@ lane 58's and already merged. Closed 20/11; «never two backups made while block
   [[decisions/ai-export-protection-and-market-regime]].
 - **Compact keeps only the main indicators** (L7, D5 of 23/11: only Compact reduces; Standard and Full publish all):
   10 of 20 asset signals, 7 of 12 FX; the reduction is a publication rule, every instance is still computed, so the
-  summaries read the same results at every detail (`*_COMPACT_HISTORY_INSTANCE_IDS` in `technical_shared.py`,
+  summaries read the same results at every detail (`*_COMPACT_HISTORY_INSTANCE_IDS` in `technical_shared/bundles.py`,
   `e9f56bc86`). The asset set keeps MACD (its events sit there), the FX set PPO.
 - **Lots at the owner's share**, each piece at its broker's share after a whole replay —
   [[decisions/lots-at-the-owners-share]].
@@ -96,11 +96,11 @@ lane 58's and already merged. Closed 20/11; «never two backups made while block
 |------|------|
 | AI Export prompt templates and renderer | `frontend/src/lib/features/ai-export/templates/sharedInstructions.ts`, `frontend/src/lib/features/ai-export/templates/promptRenderer.ts` |
 | Copy refused, kept ready; acceptance notice | `frontend/src/lib/features/ai-export/AiExportMenu.svelte`, `frontend/src/lib/features/ai-export/__tests__/AiExportMenu.clipboard.test.ts` |
-| Compact signal set | `backend/app/services/ai_export/components/technical_shared.py` |
-| Component versions on the renderer side | `frontend/src/lib/features/ai-export/templates/snapshotDataRenderer.ts` (`COMPACT_COMPONENT_VERSIONS`) |
+| Compact signal set | `backend/app/services/ai_export/components/technical_shared/bundles.py` |
+| Component versions on the renderer side | `frontend/src/lib/features/ai-export/templates/snapshot/componentVersions.ts` (`COMPACT_COMPONENT_VERSIONS`) |
 | Asset identity v2 and profile | `backend/app/services/ai_export/components/asset_core.py` |
 | Catalogue counts (13 analyses, 42 datasets, 72 components) | `backend/test_scripts/test_services/test_ai_export_dataset_analysis_catalogs.py` |
 | Email change | `backend/app/services/accounts/email_change.py` |
 | E2E login | `frontend/e2e/fixtures/auth-helpers.ts` |
-| Plan 78 with both closures | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` |
-| Plan 71 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/71_openDecisions/plan-phase02OpenDecisions.prompt.md` |
+| Plan 78 with both closures | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/plan-phase02AiExportPrompts.prompt.md` |
+| Plan 71 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/71_openDecisions/plan-phase02OpenDecisions.prompt.md` |

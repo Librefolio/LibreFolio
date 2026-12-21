@@ -6,6 +6,8 @@
   then the notes (B-51), each kind under its own heading, as in the step-3 confirmation.
 -->
 <script lang="ts">
+    import {translateOr} from '$lib/utils/core/translateOr';
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {_ as t} from '$lib/i18n';
     import {CheckCircle, HelpCircle, CircleAlert, FileText, Wrench, Info, Eye, Download, AlertTriangle} from 'lucide-svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
@@ -16,7 +18,7 @@
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {getIndexColor} from '$lib/utils/colors';
     import {resolveIssueMessage, translateFieldName} from '$lib/features/transactions/resolveValidationMessage';
-    import {formatBrimMoney, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
+    import {formatBrimMoney, resolveBrimSplitSuggestions, resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
     import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
     import BrimNoticeList from '$lib/features/transactions/import/BrimNoticeList.svelte';
     import {splitNotices} from '$lib/features/transactions/import/importNotices';
@@ -56,8 +58,7 @@
 
     function reasonLabel(reason: string): string {
         const key = `importWizard.reportSet.reason.${reason}`;
-        const translated = $t(key);
-        return translated === key ? reason : translated;
+        return translateOr($t, key, reason);
     }
 
     interface Props {
@@ -149,6 +150,12 @@
         if (isAggregate) return activeResults.flatMap((r) => r.response!.warnings ?? []);
         return [];
     });
+    /** The plugin that read the file each notice came from (a notice is one object, so it can be the key). */
+    let pluginOfNotice = $derived.by((): Map<BrimNotice, string> => {
+        const map = new Map<BrimNotice, string>();
+        for (const r of parseResult ? [parseResult] : activeResults) for (const n of r.response?.warnings ?? []) map.set(n, r.pluginUsed);
+        return map;
+    });
     let noticesBySeverity = $derived(splitNotices(notices));
     /** One subsection per kind present, the warnings first: a note is not a warning (B-51). */
     let noticeSections = $derived(
@@ -214,8 +221,8 @@
             facts.push({key: 'nominale', label: $t('importWizard.fixStep.splitNominalLabel'), value: todoMoney(ctx.nominale, ctx.currency) ?? maskable(String(ctx.nominale))});
             used.add('nominale').add('nominale_row');
         }
-        const suggestions = Array.isArray(ctx.split_suggestions) ? ctx.split_suggestions.filter((s): s is string => typeof s === 'string' && s !== '') : [];
-        if (Array.isArray(ctx.split_suggestions)) used.add('split_suggestions');
+        const suggestions = resolveBrimSplitSuggestions(ctx, $t);
+        if (Array.isArray(ctx.split_suggestions)) used.add('split_suggestions').add('split_suggestion_codes');
 
         const rest = Object.fromEntries(Object.entries(ctx).filter(([name]) => !used.has(name)));
         return {message, facts, suggestions, technical: Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : null};
@@ -312,7 +319,7 @@
                         {#each txByType as [type, count]}
                             <div class="flex items-center gap-2 px-3 py-1.5 rounded bg-lf-panel">
                                 <img src={getTransactionTypeIconUrl(type)} alt={type} class="w-4 h-4" />
-                                <span class="text-xs font-medium text-lf-secondary flex-1">{$t('transactions.types.' + type)}</span>
+                                <span class="text-xs font-medium text-lf-secondary flex-1">{transactionTypeName($t, type)}</span>
                                 <span class="text-sm font-semibold text-lf-primary">{count}</span>
                             </div>
                         {/each}
@@ -443,7 +450,7 @@
                                             </ul>
                                         </div>
                                     {/if}
-                                    {#each todo.evidence ?? [] as evidence}
+                                    {#each resolveBrimTodoEvidence({reasonCode: todo.reason_code, context: todo.context, evidence: todo.evidence}, $t) as evidence}
                                         <BrimEvidenceTable {evidence} tone={isBlocker ? 'blocker' : 'warning'} collapsible />
                                     {/each}
                                     {#if view.technical}
@@ -498,7 +505,7 @@
                                     {section.severity === 'info' ? $t('importWizard.noticeSectionInfo') : $t('importWizard.noticeSectionWarning')}
                                     ({section.notices.length})
                                 </h4>
-                                <BrimNoticeList notices={section.notices} />
+                                <BrimNoticeList notices={section.notices} pluginCodeOf={(n) => pluginOfNotice.get(n)} />
                             </div>
                         {/each}
                     </div>

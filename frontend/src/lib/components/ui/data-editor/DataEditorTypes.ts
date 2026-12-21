@@ -65,15 +65,6 @@ export interface DataRow {
     staleDays?: number;
 }
 
-/** A folded gap placeholder in the table view */
-export interface GapRow {
-    type: 'gap';
-    startDate: string;
-    endDate: string;
-    dayCount: number;
-    expanded: boolean;
-}
-
 /** The value an erased cell holds and the price write sends (N92): the server empties the stored field. A number,
  * -1 included, is always a number. */
 export const CLEARED_CELL = 'clear' as const;

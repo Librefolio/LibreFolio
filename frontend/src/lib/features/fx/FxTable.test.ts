@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * FxTable — component test (Vitest + jsdom): the FX list table's rate and its absolute Δ over the range keep their
- * significant digits, whichever way round a row shows its pair (C-97c-4, decision D-C97c-1 of the coordinator, 17/10).
+ * FxTable — component test (Vitest + jsdom): the FX list table's rate and its absolute Δ over the range, whichever way
+ * round a row shows its pair. DF-8h-3 (15/12/2026) re-pins C-97c-4: a table is compact — 2 decimals, or the first 2
+ * significant digits of a value under 1, never 0.0000 — and «Copy» keeps the whole value. The history below is C-97c-4's.
  *
  * The table view of the FX list shows, per pair, the last rate (column `rate`) and the absolute Δ over the range on
  * screen (column `deltaAbs`: the backend's `rangeDeltas`, `direct` for a row shown as stored and `inverse` for one the
@@ -37,7 +38,7 @@
  * Registered in `front_component_unit` (`scripts/test_runner/_frontend_utility.py`, action `component-unit`), next to
  * `FxMissingRate.test.ts`.
  */
-import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi} from 'vitest';
 import {writable} from 'svelte/store';
 
 vi.mock('$app/navigation', () => ({goto: vi.fn()}));
@@ -50,33 +51,27 @@ vi.mock('$lib/stores/currencyGraphStore', () => ({fxProvidersVersion: writable(0
 import {fireEvent, render, screen, setupI18n, waitFor, within} from '$test/component';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {clearCardInversions, setCardInverted} from '$lib/features/fx/fxCardInversionStore';
-import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
 import type {RangeDelta} from '$lib/utils/rangeChange';
+import itCatalogue from '$lib/i18n/it.json';
 import FxTable, {type FxRow} from './FxTable.svelte';
 
 /**
- * The premise of a case: the cure, `formatPrice(value, {minDecimals: 4})`, writes `cure`, and the site's formatter today,
- * `formatFixed(value, 4)`, writes `today` — both `signed` for the Δ column. Checked before the table is read, so a red
- * after them is the site's.
+ * A row of the pair `base`-`quote`, stored at `rate` on the last day of the range, with its Δs over the range or none.
+ * `inverseRate` is the backend's `inverse_rate` (one over `rate` at 15 significant digits), which a row shown inverted
+ * reads (DF-8h-7): the fixture writes it, the table never divides.
  */
-function premise(value: number, cure: string, today: string, {signed = false}: {signed?: boolean} = {}): void {
-    expect(formatPrice(value, {minDecimals: 4, signed}), `control: the cure, formatPrice(${value}, {minDecimals: 4${signed ? ', signed: true' : ''}}), writes ${cure}`).toBe(cure);
-    expect(formatFixed(value, 4, {signed}), `barrier: the site today, formatFixed(${value}, 4${signed ? ', {signed: true}' : ''}), writes ${today}`).toBe(today);
-}
-
-/** A row of the pair `base`-`quote`, stored at `rate` on the last day of the range, with its Δs over the range or none. */
-function pair(base: string, quote: string, rate: number, rangeDeltas: {direct: RangeDelta; inverse: RangeDelta} | null = null): FxRow {
-    return {slug: `${base}-${quote}`, base, quote, data: [{date: '2026-10-16', rate, backwardFillInfo: null}], manualOnly: false, providers: [], rangeDeltas};
+function pair(base: string, quote: string, rate: number, inverseRate: number, rangeDeltas: {direct: RangeDelta; inverse: RangeDelta} | null = null): FxRow {
+    return {slug: `${base}-${quote}`, base, quote, data: [{date: '2026-10-16', rate, inverseRate, backwardFillInfo: null}], manualOnly: false, providers: [], rangeDeltas};
 }
 
 /** IDR→USD as stored: 0.0000604 → 0.0000625 over the range, a rise of 0.0000021; USD→IDR, inverted: 16556 → 16000, a fall of 556. */
-const IDR_USD = pair('IDR', 'USD', 0.0000625, {direct: {abs: 0.0000021, pct: 3.48}, inverse: {abs: -556, pct: -3.36}});
+const IDR_USD = pair('IDR', 'USD', 0.0000625, 16000, {direct: {abs: 0.0000021, pct: 3.48}, inverse: {abs: -556, pct: -3.36}});
 /** LBP→USD as stored, with no Δ. */
-const LBP_USD = pair('LBP', 'USD', 0.0000112);
+const LBP_USD = pair('LBP', 'USD', 0.0000112, 89285.7142857143);
 /** USD→VND as stored: 23095 → 24272, a rise of 1177; VND→USD, inverted: 0.0000433 → 0.0000412, a fall of 0.0000021. */
-const USD_VND = pair('USD', 'VND', 24272, {direct: {abs: 1177, pct: 5.1}, inverse: {abs: -0.0000021, pct: -4.85}});
+const USD_VND = pair('USD', 'VND', 24272, 0.0000411997363216875, {direct: {abs: 1177, pct: 5.1}, inverse: {abs: -0.0000021, pct: -4.85}});
 /** EUR→USD as stored, flat over the range. */
-const EUR_USD = pair('EUR', 'USD', 1.0823, {direct: {abs: 0, pct: 0}, inverse: {abs: 0, pct: 0}});
+const EUR_USD = pair('EUR', 'USD', 1.0823, 0.923958237087684, {direct: {abs: 0, pct: 0}, inverse: {abs: 0, pct: 0}});
 
 /** Mount the table on `rows` and wait for each of them; answer the mount. */
 async function mountTable(rows: FxRow[]): Promise<HTMLElement> {
@@ -94,6 +89,11 @@ function cellOf(table: HTMLElement, slug: string, column: 'pair' | 'rate' | 'del
     return (cell.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
+/** What «Copy» takes from the `column` cell of the row `slug`: its `data-copy-text`, or null when it has none. */
+function copyOf(table: HTMLElement, slug: string, column: 'rate' | 'deltaAbs'): string | null {
+    return table.querySelector(`tbody tr[data-row-id="${slug}"] td[data-column-id="${column}"] [data-copy-text]`)?.getAttribute('data-copy-text') ?? null;
+}
+
 /** The currency codes of the row `slug`'s pair cell, in the order the row shows them. */
 function pairOf(table: HTMLElement, slug: string): string[] {
     return cellOf(table, slug, 'pair').match(/\b[A-Z]{3}\b/g) ?? [];
@@ -103,7 +103,7 @@ beforeAll(async () => {
     await setupI18n();
 });
 
-describe('FxTable — the rate and the absolute Δ keep their significant digits, either way round (C-97c-4, D-C97c-1)', () => {
+describe('FxTable — the rate and the absolute Δ are compact, either way round; «Copy» keeps them whole (DF-8h-3)', () => {
     beforeEach(() => {
         // The expected digits are typed: the premise that the table writes en-US, checked.
         expect(uiLocale(), 'control: an English UI on jsdom’s en-US browser is written en-US').toBe('en-US');
@@ -114,47 +114,41 @@ describe('FxTable — the rate and the absolute Δ keep their significant digits
         clearCardInversions();
     });
 
-    it('the rate cell: IDR→USD at 0.0000625 reads 0.0000625 and LBP→USD at 0.0000112 reads 0.0000112, not 0.0001 and 0.0000', async () => {
-        premise(0.0000625, '0.0000625', '0.0001');
-        premise(0.0000112, '0.0000112', '0.0000');
+    it('the rate cell: IDR→USD at 0.0000625 reads 0.000063 and LBP→USD at 0.0000112 reads 0.000011 — never 0.0000 — and copy whole', async () => {
         const table = await mountTable([IDR_USD, LBP_USD]);
         expect({idr: pairOf(table, 'IDR-USD'), lbp: pairOf(table, 'LBP-USD')}, 'barrier: both rows show the pair as stored').toEqual({idr: ['IDR', 'USD'], lbp: ['LBP', 'USD']});
 
-        expect.soft(cellOf(table, 'IDR-USD', 'rate'), 'IDR→USD (today 0.0001)').toBe('0.0000625');
-        expect.soft(cellOf(table, 'LBP-USD', 'rate'), 'LBP→USD (today 0.0000)').toBe('0.0000112');
+        expect.soft(cellOf(table, 'IDR-USD', 'rate')).toBe('0.000063');
+        expect.soft(copyOf(table, 'IDR-USD', 'rate')).toBe('0.0000625');
+        expect.soft(cellOf(table, 'LBP-USD', 'rate')).toBe('0.000011');
+        expect.soft(copyOf(table, 'LBP-USD', 'rate')).toBe('0.0000112');
     });
 
-    it('the rate cell of a row shown inverted: USD-VND at 24272, as VND→USD, reads 0.0000412, not 0.0000', async () => {
-        premise(1 / 24272, '0.0000412', '0.0000');
+    it('the rate cell of a row shown inverted: USD-VND at 24272, as VND→USD, reads 0.000041', async () => {
         setCardInverted('USD-VND', true);
         const table = await mountTable([USD_VND]);
         expect(pairOf(table, 'USD-VND'), 'barrier: the row shows the pair inverted, VND→USD').toEqual(['VND', 'USD']);
 
-        expect(cellOf(table, 'USD-VND', 'rate'), 'VND→USD (today 0.0000)').toBe('0.0000412');
+        expect(cellOf(table, 'USD-VND', 'rate')).toBe('0.000041');
     });
 
-    it('the Δ Abs cell: a rise of 0.0000021 over the range reads +0.0000021, not +0.0000', async () => {
-        premise(0.0000021, '+0.0000021', '+0.0000', {signed: true});
+    it('the Δ Abs cell: a rise of 0.0000021 reads +0.0000021, every digit already shown, so no copy text', async () => {
         const table = await mountTable([IDR_USD]);
         expect(pairOf(table, 'IDR-USD'), 'barrier: the row shows the pair as stored, so its Δ is the direct one').toEqual(['IDR', 'USD']);
 
-        expect(cellOf(table, 'IDR-USD', 'deltaAbs'), 'the Δ of IDR→USD (today +0.0000)').toBe('+0.0000021');
+        expect(cellOf(table, 'IDR-USD', 'deltaAbs')).toBe('+0.0000021');
+        expect(copyOf(table, 'IDR-USD', 'deltaAbs')).toBeNull();
     });
 
-    it('the Δ Abs cell of a row shown inverted reads its inverse Δ: a fall of 0.0000021 reads -0.0000021, not -0.0000', async () => {
-        premise(-0.0000021, '-0.0000021', '-0.0000', {signed: true});
+    it('the Δ Abs cell of a row shown inverted reads its inverse Δ: a fall of 0.0000021 reads -0.0000021', async () => {
         setCardInverted('USD-VND', true);
         const table = await mountTable([USD_VND]);
         expect(pairOf(table, 'USD-VND'), 'barrier: the row shows the pair inverted, so its Δ is the inverse one').toEqual(['VND', 'USD']);
 
-        expect(cellOf(table, 'USD-VND', 'deltaAbs'), 'the Δ of VND→USD (today -0.0000)').toBe('-0.0000021');
+        expect(cellOf(table, 'USD-VND', 'deltaAbs')).toBe('-0.0000021');
     });
 
-    it('guard: EUR→USD at 1.0823, flat, reads 1.0823 and 0.0000 with no sign; IDR-USD inverted, USD→IDR at 16000, reads 16,000.0000 and -556.0000 — as today', async () => {
-        premise(1.0823, '1.0823', '1.0823');
-        premise(0, '0.0000', '0.0000', {signed: true});
-        premise(1 / 0.0000625, '16,000.0000', '16,000.0000');
-        premise(-556, '-556.0000', '-556.0000', {signed: true});
+    it('a rate of 1 or more reads 2 decimals: EUR→USD at 1.0823 reads 1.08 and copies 1.0823; flat, 0.00 with no sign; USD→IDR 16,000.00 and -556.00', async () => {
         setCardInverted('IDR-USD', true);
         const table = await mountTable([EUR_USD, IDR_USD]);
         expect({eur: pairOf(table, 'EUR-USD'), idr: pairOf(table, 'IDR-USD')}, 'barrier: EUR-USD as stored, IDR-USD inverted').toEqual({eur: ['EUR', 'USD'], idr: ['USD', 'IDR']});
@@ -162,7 +156,8 @@ describe('FxTable — the rate and the absolute Δ keep their significant digits
         expect({
             eurUsd: {rate: cellOf(table, 'EUR-USD', 'rate'), delta: cellOf(table, 'EUR-USD', 'deltaAbs')},
             usdIdr: {rate: cellOf(table, 'IDR-USD', 'rate'), delta: cellOf(table, 'IDR-USD', 'deltaAbs')},
-        }).toEqual({eurUsd: {rate: '1.0823', delta: '0.0000'}, usdIdr: {rate: '16,000.0000', delta: '-556.0000'}});
+        }).toEqual({eurUsd: {rate: '1.08', delta: '0.00'}, usdIdr: {rate: '16,000.00', delta: '-556.00'}});
+        expect(copyOf(table, 'EUR-USD', 'rate')).toBe('1.0823');
     });
 });
 
@@ -181,5 +176,53 @@ describe('FxTable — the row menu (77 SEL-M)', () => {
         vi.spyOn(kebabEURUSD, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 24, 24));
         await fireEvent.click(kebabEURUSD);
         expect(within(await screen.findByTestId('context-menu')).getByTestId('context-menu-action-sync')).toBeInTheDocument();
+    });
+});
+
+/**
+ * FS-B9, option A in B (the developer, 21/12/2026): the FX table's Δ columns read as the asset table's — headed from the
+ * catalogues («Δ Abs» and «Δ %» were literals, the same in every language), 100 px wide and 92 at least (the French
+ * «+423,30 %» needs 92), a missing value last. The headers are read in Italian, whose «Δ Ass» is not the literal: the
+ * expected text comes from the Italian catalogue.
+ */
+describe('FxTable — Δ columns as the asset table has them (FS-B9)', () => {
+    /** The value behind a dotted key of a catalogue, if any. */
+    const leafOf = (catalogue: unknown, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined), catalogue);
+
+    /** The pair slugs of the table, in the order shown. */
+    const shownOrder = (): string[] => Array.from(document.querySelectorAll('tbody tr[data-row-id]'), (tr) => tr.getAttribute('data-row-id') ?? '');
+
+    it('the Δ Abs and Δ % columns are headed from the catalogues: «Δ Ass» and «Δ %» in Italian', async () => {
+        expect(leafOf(itCatalogue, 'measure.table.deltaAbs'), 'premise: the Italian catalogue heads the absolute Δ «Δ Ass»').toBe('Δ Ass');
+        await setupI18n('it');
+        onTestFinished(async () => {
+            await setupI18n('en');
+        });
+        await mountTable([EUR_USD]);
+
+        expect.soft(screen.getByTestId('dt-header-deltaAbs').textContent?.trim()).toBe('Δ Ass');
+        expect.soft(screen.getByTestId('dt-header-deltaPct').textContent?.trim()).toBe(leafOf(itCatalogue, 'measure.table.deltaPct'));
+    });
+
+    it('every Δ % column is 100 px wide, 92 at least: Δ 1D, Δ % and a period column', async () => {
+        render(FxTable, {data: [EUR_USD], loading: false, visiblePeriods: [{key: '3M', days: 91}]});
+        await waitFor(() => expect(document.querySelector('tbody tr[data-row-id="EUR-USD"]')).not.toBeNull());
+        const widthOf = (column: string) => {
+            const style = screen.getByTestId(`dt-header-${column}`).getAttribute('style') ?? '';
+            return {width: /(?:^|;\s*)width:\s*(\d+)px/.exec(style)?.[1], min: /min-width:\s*(\d+)px/.exec(style)?.[1]};
+        };
+        expect({delta_1D: widthOf('delta_1D'), deltaPct: widthOf('deltaPct'), delta_3M: widthOf('delta_3M')}).toEqual({
+            delta_1D: {width: '100', min: '92'},
+            deltaPct: {width: '100', min: '92'},
+            delta_3M: {width: '100', min: '92'},
+        });
+    });
+
+    it('guard: a missing Δ % sorts last both ways', async () => {
+        await mountTable([IDR_USD, LBP_USD, USD_VND]);
+        await fireEvent.click(screen.getByTestId('dt-sort-deltaPct'));
+        const first = shownOrder();
+        await fireEvent.click(screen.getByTestId('dt-sort-deltaPct'));
+        expect({first, second: shownOrder()}).toEqual({first: ['IDR-USD', 'USD-VND', 'LBP-USD'], second: ['USD-VND', 'IDR-USD', 'LBP-USD']});
     });
 });

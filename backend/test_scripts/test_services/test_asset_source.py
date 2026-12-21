@@ -138,7 +138,7 @@ def test_price_column_precision():
     """Test get_price_column_precision() helper."""
     print_section("Test 1: Price Column Precision")
 
-    columns = ["open", "high", "low", "close", "adjusted_close"]
+    columns = ["open", "high", "low", "close"]
     for col in columns:
         precision, scale = get_model_column_precision(PriceHistory, col)
         # Detailed logging per case (C-97a: the price columns are RealDecimal(24, 12))
@@ -1756,7 +1756,7 @@ async def test_asset_search_service_search_handles_cache_and_errors(monkeypatch)
 
     first = await AssetSearchService.search("alpha")
 
-    assert first.total_results == 1
+    assert len(first.results) == 1  # total_results left the model (CF-7a-bis): the test counts the results
     assert first.providers_queried == ["okprov", "errprov"]
     assert first.providers_with_errors == ["errprov"]
     assert first.results[0].provider_url == "https://example.test/OK-1"
@@ -1768,7 +1768,7 @@ async def test_asset_search_service_search_handles_cache_and_errors(monkeypatch)
     ok_provider.search = _cached_search_should_not_run
 
     second = await AssetSearchService.search("alpha", provider_codes=["okprov"])
-    assert second.total_results == 1
+    assert len(second.results) == 1
     assert second.providers_with_errors == []
     assert second.results[0].display_name == "Provider result alpha"
     print_success("✓ Search cache and per-provider error handling both covered")

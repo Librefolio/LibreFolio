@@ -3,29 +3,33 @@
   variazioni» panel shows the latest changes of every voice, the «Storia del dato» window every row of one voice. The
   table never reads: its host owns the read, the page and the `as_of` «Dimentica» sends back.
 
-  - Columns: «Quando» (the day of the row), «Dato» (`showVoice`, the panel only), «Prima» and «Dopo» (`profileChanges`,
+  - Columns: «Vero dal» (the day of the row), «Dato» (`showVoice`, the panel only), «Prima» and «Dopo» (`profileChanges`,
     the kind on `data-kind`, the note under «Dopo»; 87, A3), «Chi» (the author of a value written by hand, or the
     source with its icon). The two values share what is left, never under a readable width: a text takes more.
   - «Dimentica» of one row (its menu) and of the rows chosen asks first: the change leaves the history and does not come
     back. On confirm, `onforget(ids)`. The rows chosen are the table's selection panel (77 SEL-D): the bar at the top,
     «Dimentica» with the number of rows it takes, the dock when the top leaves the view.
-  - The server pages by twenty: the pager is the table's balloon (`DataTablePagination` on the server's total, under the
+  - «Correggi» of one row (its menu, PF-M2), where the host gives `oncorrect`: the window of one voice.
+  - The server pages them, at the size each answer says (`pageSize`): the pager is the table's balloon (`DataTablePagination` on the server's total, under the
     actions in the dock), its range on `profile-changes-pager` (`data-from`, `data-to`, `data-total`); it asks the host
     for another page (`onpage`).
   - A distribution lists in «Prima» and «Dopo» only its entries that moved (87 B3, `profileChanges.mapEntry`). A host
-    with a chart of one change (`chosenId`, `onchoose`) tints the row it shows, and a click on a row picks another. With
+    that shows one change (`chosenId`, `onchoose`: the lane and the chart of «Storia del dato») tints its row, and a click
+    on a row, or Enter on it (PF-D24), picks another. With
     `mapSteps` («Ultime variazioni»), a change of a distribution has «Mostra il grafico», and its chart opens under the row.
 
   Pattern: Svelte 5 Runes, DataTable, colour roles only.
 -->
 <script lang="ts">
-    import {Trash2} from 'lucide-svelte';
+    import {MediaQuery} from 'svelte/reactivity';
+    import {Pencil, Trash2} from 'lucide-svelte';
     import {_ as t} from '$lib/i18n';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {currentLanguage} from '$lib/stores/app/language';
     import {ensureCountriesLoaded, getCountryInfo} from '$lib/stores/reference/countryStore';
     import {ensureSectorsLoaded} from '$lib/stores/reference/sectorStore';
     import {type BulkAction, type ColumnDef, ConfirmModal, DataTable, type RowAction} from '$lib/components/table';
+    import type {CellContext} from '$lib/components/table/types';
     import DataTablePagination from '$lib/components/table/DataTablePagination.svelte';
     import ProfileChangeBefore from './ProfileChangeBefore.svelte';
     import ProfileChangeWhat from './ProfileChangeWhat.svelte';
@@ -37,10 +41,8 @@
     import {mapEntryLine} from './profileMapEntry';
     import {profileSourceName, type ProfileSource} from './profileSources';
     import type {ProfileStep, ProfileVoice} from './profileStore';
-    import {formatProfileDay, formatProfileValue, type ProfileFormatContext} from './profileTabState';
+    import {formatProfileDay, formatProfileValue, profileAlignText, profileValueCopy, type ProfileFormatContext} from './profileTabState';
 
-    /** The server's page of changes (`CHANGES_PAGE_SIZE`). */
-    const PAGE_SIZE = 20;
     /** The columns beside the two values, in pixels: the day, the voice, who wrote it, and the checkbox with the actions (their
      *  header is a word, longer in some languages). */
     const WHEN_WIDTH = 105;
@@ -60,6 +62,8 @@
         /** How many changes there are in all, and the page shown (0 first). */
         total: number;
         page: number;
+        /** The server's page size, as the answer says it (CF-2); 0 before the first read. */
+        pageSize: number;
         /** The enrichers' declared names and icons, by code. */
         sources?: Record<string, ProfileSource>;
         /** The «Dato» column: the panel shows it, the window of one voice does not. */
@@ -69,8 +73,10 @@
         /** The table's own preferences (column widths): one key per host. */
         storageKey: string;
         onforget: (ids: number[]) => Promise<void>;
+        /** «Correggi» on a row (PF-M2); without it the menu has no such entry. */
+        oncorrect?: (row: ProfileChange) => void;
         onpage: (page: number) => void;
-        /** The row the host's chart shows (87 B3), tinted; a click on a row hands it to `onchoose`. */
+        /** The row the host shows (87 B3, PF-T3), tinted; a click or Enter on a row hands it to `onchoose`. */
         chosenId?: number | null;
         onchoose?: (row: ProfileChange) => void;
         /** «Mostra il grafico» under a change of a distribution (87 B3, «Ultime variazioni»): the reader of its steps,
@@ -78,7 +84,7 @@
         mapSteps?: (key: string) => Promise<ProfileStep[]>;
     }
 
-    let {rows, voices, total, page, sources = {}, showVoice = false, busy = false, storageKey, onforget, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
+    let {rows, voices, total, page, pageSize, sources = {}, showVoice = false, busy = false, storageKey, onforget, oncorrect, onpage, chosenId = null, onchoose, mapSteps}: Props = $props();
 
     /** The changes whose chart is open under their row. */
     let charts = $state<Record<number, boolean>>({});
@@ -103,8 +109,9 @@
         return profileSourceName(code, (key) => $t(key), sources);
     }
 
-    function parts(change: ProfileChange) {
-        const format = context;
+    /** «Prima», «Dopo» and the note, the values as a table writes them (DF-8h-2): compact, lined up with `alignTo`. */
+    function parts(change: ProfileChange, alignTo?: number) {
+        const format: ProfileFormatContext = {...context, mode: 'table', alignTo};
         return changeParts(change, voices[change.key], {
             translate: (key, values) => $t(key, {values}),
             format: (voice, value) => formatProfileValue(voice, value, format),
@@ -124,27 +131,34 @@
     /** The table's own width decides (0 before it is drawn); until then, a phone (below 640 px) is one column: the values
      *  over the day, the voice and who wrote it (the mock's shot 14). */
     let width = $state(0);
-    let phone = $state(false);
+    const phoneQuery = new MediaQuery('(max-width: 639px)');
+    let phone = $derived(phoneQuery.current);
     const least = $derived(rows.some((row) => voices[row.key]?.shape === 'text' && [row.value, row.previous].some((side) => typeof side === 'string' && side.length > LONG_TEXT)) ? TEXT_LEAST : VALUE_LEAST);
     /** What is left for each of the two values: they share it, so every column stays in sight («Chi» included).
      *  `tableLayout="auto"`: a fixed table would ignore the least widths. */
     const valueWidth = $derived(Math.floor((width - FRAME_WIDTH - WHEN_WIDTH - WHO_WIDTH - (showVoice ? VOICE_WIDTH : 0)) / 2));
     const compact = $derived(width > 0 ? valueWidth < least : phone);
-    $effect(() => {
-        if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-        const query = window.matchMedia('(max-width: 639px)');
-        phone = query.matches;
-        const follow = (event: MediaQueryListEvent) => (phone = event.matches);
-        query.addEventListener('change', follow);
-        return () => query.removeEventListener('change', follow);
-    });
 
-    function whatCell(row: ProfileChange) {
+    /** DF-8h-2: the whole value of one side of a change, when the table shows it compact; null otherwise. */
+    function sideCopy(row: ProfileChange, side: 'before' | 'after'): string | null {
+        const voice = voices[row.key];
+        if (!voice || (side === 'before' && !row.has_previous)) return null;
+        return profileValueCopy(voice, side === 'before' ? row.previous : row.value, context);
+    }
+
+    /** DF-8h-4b: the decimal text one side of a change lines up in its column (a number or an amount). */
+    function sideAlign(row: ProfileChange, side: 'before' | 'after'): string | null {
+        const voice = voices[row.key];
+        if (!voice || (side === 'before' && !row.has_previous)) return null;
+        return profileAlignText(voice, side === 'before' ? row.previous : row.value);
+    }
+
+    function whatCell(row: ProfileChange, ctx?: CellContext) {
         const detail = compact
             ? {when: formatProfileDay(row.read_on, context.locale), voice: showVoice ? $t(`assets.profile.voices.${row.key}`) : undefined, voiceKey: row.key, source: row.source, name: author(row), avatarUrl: text(row.user_avatar_url), icon: sources[row.source]?.icon ?? null}
             : null;
         const chart = charted(row) ? {open: !!charts[row.id], toggle: () => (charts = {...charts, [row.id]: !charts[row.id]})} : null;
-        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row), changeId: row.id, compact: detail, chart}};
+        return {type: 'custom' as const, component: ProfileChangeWhat, props: {...parts(row, ctx?.fractionDigits), changeId: row.id, compact: detail, chart, beforeCopy: sideCopy(row, 'before'), afterCopy: sideCopy(row, 'after')}};
     }
 
     const columns: ColumnDef<ProfileChange>[] = $derived.by(() => {
@@ -164,8 +178,17 @@
             });
         }
         list.push(
-            {id: 'before', header: () => $t('assets.profile.changes.columns.before'), type: 'text', sortable: false, filterable: false, ...value, cell: (row) => ({type: 'custom', component: ProfileChangeBefore, props: {before: parts(row).before, changeId: row.id}})},
-            {id: 'after', header: () => $t('assets.profile.changes.columns.after'), type: 'text', sortable: false, filterable: false, ...value, cell: whatCell},
+            {
+                id: 'before',
+                header: () => $t('assets.profile.changes.columns.before'),
+                type: 'text',
+                sortable: false,
+                filterable: false,
+                ...value,
+                alignDecimals: (row) => sideAlign(row, 'before'),
+                cell: (row, ctx) => ({type: 'custom', component: ProfileChangeBefore, props: {before: parts(row, ctx?.fractionDigits).before, changeId: row.id, copyText: sideCopy(row, 'before')}}),
+            },
+            {id: 'after', header: () => $t('assets.profile.changes.columns.after'), type: 'text', sortable: false, filterable: false, ...value, alignDecimals: (row) => sideAlign(row, 'after'), cell: whatCell},
         );
         list.push({
             id: 'who',
@@ -187,6 +210,17 @@
     let drawn = $state(0);
 
     const rowActions: RowAction<ProfileChange>[] = $derived([
+        ...(oncorrect
+            ? [
+                  {
+                      id: 'correct',
+                      icon: Pencil,
+                      label: () => $t('assets.profile.changes.correct'),
+                      testid: (row: ProfileChange) => `profile-change-correct-${row.id}`,
+                      onClick: (row: ProfileChange) => oncorrect(row),
+                  },
+              ]
+            : []),
         {
             id: 'forget',
             icon: Trash2,
@@ -232,16 +266,18 @@
         }
     }
 
-    const from = $derived(total === 0 ? 0 : page * PAGE_SIZE + 1);
-    const to = $derived(Math.min(total, page * PAGE_SIZE + rows.length));
-    const last = $derived(Math.max(0, Math.ceil(total / PAGE_SIZE) - 1));
+    /** The server's page of changes, as each answer says it (CF-2); nothing read yet: the rows themselves. */
+    const size = $derived(pageSize || rows.length || 1);
+    const from = $derived(total === 0 ? 0 : page * size + 1);
+    const to = $derived(Math.min(total, page * size + rows.length));
+    const last = $derived(Math.max(0, Math.ceil(total / size) - 1));
 </script>
 
 <div bind:clientWidth={width} class="flex flex-col gap-2 text-lf-primary" data-testid="profile-changes-table" data-layout={compact ? 'compact' : 'columns'} data-chosen={chosenId ?? ''} data-busy={busy || forgetting ? 'true' : 'false'} aria-busy={busy || forgetting}>
     {#snippet pager(docked: boolean)}
         <!-- The table's balloon on the server's pages; its range on stable handles. -->
         <div class="contents" data-testid="profile-changes-pager" data-from={from} data-to={to} data-total={total} data-page={page}>
-            <DataTablePagination pageIndex={page} pageSize={PAGE_SIZE} totalItems={total} pageSizeOptions={[PAGE_SIZE]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
+            <DataTablePagination pageIndex={page} pageSize={size} totalItems={total} pageSizeOptions={[size]} {docked} onPageChange={(next) => !busy && onpage(next)} onPageSizeChange={() => {}} />
         </div>
     {/snippet}
     {#snippet chartUnder(row: ProfileChange)}
@@ -261,6 +297,7 @@
             {bulkActions}
             selectionPanel={true}
             onRowClick={onchoose}
+            focusableRows={!!onchoose}
             rowDetail={mapSteps ? {open: (row) => charted(row) && !!charts[row.id], content: chartUnder} : undefined}
             getRowClass={(row) => (row.id === chosenId ? 'profile-change-chosen' : '')}
             pager={total > 0 ? pager : undefined}

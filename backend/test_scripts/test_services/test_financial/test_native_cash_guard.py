@@ -339,8 +339,11 @@ def _date_text(value: date, field: str | None, labels: _Labels) -> str:
 
 
 def _walk_model(value: BaseModel, field: str | None, labels: _Labels) -> Any:
-    # python mode keeps Decimal, date and Enum as they are; mode="json" formats SafeDecimal with format(v, "f").
-    return _walk(value.model_dump(mode="python"), field, labels)
+    # Every field the model holds, the ones off the wire too (CF-5a, `exclude=True`): this guard watches the calculation,
+    # not the answer. The values stay as Python holds them (Decimal, date, Enum): mode="json" would format SafeDecimal
+    # with format(v, "f").
+    names = [*type(value).model_fields, *type(value).model_computed_fields]
+    return _walk({name: getattr(value, name) for name in names}, field, labels)
 
 
 def _key_label(key: Any, field: str | None, labels: _Labels) -> str:

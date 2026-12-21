@@ -35,17 +35,38 @@ def front_asset_unit(verbose: bool = False, ui: bool = False, headed: bool = Fal
         "src/lib/workers/__tests__/priceProcessingPool.test.ts",
         "src/lib/workers/__tests__/priceProcessing.worker.test.ts",
         "src/lib/features/signals/signalCatalogStore.test.ts",
+        "src/lib/features/signals/pageSignalHelpers.test.ts",
+        "src/lib/features/signals/loadSignalCatalog.test.ts",
+        "src/lib/features/signals/signalCatalogueLoader.svelte.test.ts",
+        "src/lib/features/signals/chartPageSettings.test.ts",
+        "src/lib/features/signals/cardViews.test.ts",
+        "src/lib/features/assets/list/assetListFilters.test.ts",
+        "src/lib/features/assets/list/assetListSignals.test.ts",
+        "src/lib/features/assets/list/assetListPrices.test.ts",
+        "src/lib/features/assets/list/assetListActions.test.ts",
+        "src/lib/features/assets/list/assetListPeriod.svelte.test.ts",
+        "src/lib/features/assets/list/assetListLive.svelte.test.ts",
+        "src/routes/(app)/assets/page.filters.test.ts",
+        "src/routes/(app)/assets/[id]/page.assetSwitch.test.ts",
+        "src/routes/(app)/assets/[id]/page.editorWiden.test.ts",
         "src/lib/features/signals/fxIssue.test.ts",
         "src/lib/features/assets/assetSimilarity.test.ts",
         "src/lib/features/assets/assetGrouping.test.ts",
         "src/lib/features/assets/identifierQuestions.test.ts",
         "src/lib/features/assets/detail/assetDetailChartRequest.test.ts",
+        "src/lib/features/assets/detail/assetDetailOverlays.test.ts",
+        "src/lib/features/assets/detail/assetDetailRollingReturn.test.ts",
+        "src/lib/features/assets/detail/assetDetailSignalViews.test.ts",
+        "src/lib/features/assets/detail/AssetDetailChartSection.test.ts",
+        "src/lib/features/assets/detail/assetDetailSync.svelte.test.ts",
+        "src/lib/features/detail-chart/DetailChartSection.test.ts",
         "src/lib/utils/__tests__/assetTypeTables.test.ts",
         "src/lib/features/dashboard/allocationTypeEmoji.test.ts",
         "src/lib/features/dashboard/growthLadderAxis.test.ts",
         "src/lib/features/dashboard/growthLadderBuckets.test.ts",
         "src/lib/features/dashboard/growthIncomeAxis.test.ts",
         "src/lib/features/dashboard/growthStepInputs.test.ts",
+        "src/lib/features/dashboard/growthResolution.svelte.test.ts",
         "src/lib/features/dashboard/growthChartSeries.stepped.test.ts",
         "src/lib/features/dashboard/growthChartTooltip.stepped.test.ts",
         "src/lib/components/charts/__tests__/timeSeriesAggregationEarlyYears.test.ts",
@@ -378,6 +399,18 @@ def front_asset_profile_create(verbose: bool = False, ui: bool = False, headed: 
     return _run_playwright("assets/asset-profile-create.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_asset_profile_coupons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the «Cedole» card E2E tests of a bond's profile (plan PF, PF-C4): the coupon calendar, its selection, the loyalty bonus by hand."""
+    print_section("Frontend Asset Profile Coupons Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("assets/asset-profile-coupons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_asset_provider_attribution(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the provider attribution line E2E («Powered by CoinGecko», project 76, P4 and TL42), on both projects."""
     print_section("Frontend Asset — Provider Attribution Tests")
@@ -417,7 +450,7 @@ def populate_registry(registry: dict) -> None:
         front_asset_unit,
         test_names=False,
         name="Asset Unit Tests (Vitest)",
-        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole",
+        desc="Unit tests: price store, derived-state, the whole-range Δ read from the backend (X-R59), chart aggregation (incl. the pre-refactor golden corpus pinning the four groupPointsByBucket consumers), local signals, worker pool, asset identity engine, an explicit emoji for every asset type in the historical allocation chart, the GrowthChart ladder-axis planner (labels, month separators, sparse anchor) against an independent oracle, and the GrowthChart ladder's calendar periods (Monday weeks, months from the 1st, quarters, halves and years, fixed 3D and 2W blocks that never move), a period that is over and cut by the series marked partial and the one still running left whole, and the chart card of the two detail pages in the asset page's shape (DetailChartSection: its ids, the empty state and the lines under the chart, what reaches the chart, its guide anchors)",
         tests="vitest",
     )
     add_test(
@@ -491,6 +524,14 @@ def populate_registry(registry: dict) -> None:
         name="Asset Profile Create",
         desc="Plan 68 E8b2: a whole ISIN in a new asset starts «Riconosci», the automatic «Chiedi» fills the profile from the enricher, and the creation writes it in the source name",
         tests="assets/asset-profile-create.spec.ts",
+    )
+    add_test(
+        cat,
+        "asset-profile-coupons",
+        front_asset_profile_coupons,
+        name="Asset Profile Coupons",
+        desc="Plan PF PF-C4: the «Cedole» card of a bond's profile: rows, «next» pill, one selection for table and chart, loyalty bonus written by hand, missing frequency opens «Modifica i dati», zero coupon",
+        tests="assets/asset-profile-coupons.spec.ts",
     )
     add_test(cat, "asset-enrichers", front_asset_enrichers, name="Asset Enrichers", desc="Plan 68 E8a: the «Arricchitori» button of the asset window opens the enrichers' window; mockenrich added there is saved with the asset (the lane serves only mockenrich)", tests="assets/asset-enrichers.spec.ts")
     add_test(cat, "asset-currency-change", front_asset_currency_change, name="Asset Currency Change", desc="N68: changing the currency asks the dry run, cancel changes nothing, confirm is one PATCH that keeps the split and its adjustment", tests="assets/asset-currency-change.spec.ts")

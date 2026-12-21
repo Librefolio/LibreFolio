@@ -11,12 +11,16 @@ Export your transaction history as **CSV** from Bitvavo and upload it in LibreFo
 ## 📝 Notes
 
 - Built from sample exports — some edge cases may not be covered yet.
+- A fee in euro is a **Fee** row [linked to its operation](../form.md#linked-charges). The amount of a buy or a sell
+  is the operation alone: with the fee it gives the `Received / Paid Amount` of the file.
 - **Staking rewards** (status `Distributed`) are imported as **Reward** transactions: the units you received, with no cash.
   The file gives no value for them: in the bulk workspace, **Fill from price history** writes the close of the asset on
   that very day, per unit, in the price's currency. A day with no stored price is left for you to fill in; the values
   can always be changed.
+- A row whose amount has the wrong sign for its type (a sale or a dividend that takes money out, a buy that brings money in) is left out, with a warning: the sign is never turned round. Enter it by hand.
 - Found an issue or want to document the export steps? [Open a report](../../../community/contribute.md) — contributions welcome!
 
-## ⚠️ Limits {: #limits }
+??? info "Data from an earlier version"
 
-- **A fee in euro counts twice.** The amount of a buy or a sell (`Received / Paid Amount`) already includes the fee, and the fee (`Fee amount`) is also imported as a separate **Fee** row. Until LibreFolio links the two, your cash ends up lower than Bitvavo's by the sum of those fees. After the import, either delete the **Fee** rows, or take the fee out of each trade's amount and keep it, [linked to the trade](../form.md#linked-charges).
+    A buy or a sell may include its fee in the amount and also have a **Fee** row for it, so the fee counts twice.
+    Delete those transactions and import the file again.

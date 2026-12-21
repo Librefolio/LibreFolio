@@ -46,8 +46,9 @@ from backend.app.db.models import PluginSystemSetting, PluginUserSetting
 from backend.app.db.session import get_async_engine
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.config_audit import ConfigCheck
-from backend.app.services.platform.instance_key import InstanceKeyError, _create_exclusively, _sync_directory, derive_key, instance_key_status
+from backend.app.services.platform.instance_key import InstanceKeyError, _create_exclusively, derive_key, instance_key_status
 from backend.app.services.plugin_settings.crypto import key_id_of, settings_subkey
+from backend.app.utils.runtime.durable_files import fsync_dir
 
 logger = get_logger(__name__)
 
@@ -192,7 +193,7 @@ def _write_check_value(replace: bool) -> None:
             os.unlink(temporary)
         except FileNotFoundError:
             pass
-    _sync_directory(path.parent)
+    fsync_dir(path.parent)
 
 
 async def check_instance_key_at_start(session: AsyncSession) -> None:

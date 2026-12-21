@@ -1,5 +1,6 @@
 """FX rate endpoints (``/fx/currencies``): provider sync, manual upsert and delete, bulk conversion."""
 
+import asyncio
 import re
 from datetime import date, timedelta
 from decimal import Decimal
@@ -34,7 +35,8 @@ from backend.app.schemas.refresh import FXSyncBulkResponse, FXSyncPairRequest
 from backend.app.schemas.signals.inputs import SignalExecutionContext, SignalPricePoint
 from backend.app.schemas.signals.vocabulary import SignalCadence, SignalDomain
 from backend.app.services.assets.price_sampling import SampleReferenceError, resolve_sample_references, sample_reference_detail
-from backend.app.services.financial_math.fx_rates import fx_days_back
+from backend.app.db.precision import round_to_significant
+from backend.app.services.financial_math.fx_rates import fx_days_back, inverse_rate
 from backend.app.services.fx.base import FXServiceError
 from backend.app.services.fx.conversion import convert_bulk, resolve_min_start_ranges, unit_rate_steps
 from backend.app.services.fx.conversion_issues import split_fx_issues
@@ -44,6 +46,7 @@ from backend.app.services.fx.storage import FXRateNotStorableError, delete_all_r
 from backend.app.services.fx.stretch_conversion import convert_by_stretch
 from backend.app.services.fx.sync import sync_pairs_bulk
 from backend.app.services.fx.sync_claims import FxSyncBusy, claim_pairs
+from backend.app.services.platform import data_mark
 from backend.app.services.signals.planning import SignalExecutionPlan, SignalRequestValidationError
 from backend.app.services.signals.sampling import sample_signal_result
 from backend.app.services.signals.service import SignalService
@@ -208,6 +211,10 @@ async def upsert_rates_endpoint(
             errors.append(f"Rate {idx}: Failed: internal error")
             rejected.append(FXRateRejection(index=idx, date=rate_item.rate_date, reason="internal_error"))
 
+    if results:
+        # After the last commit: each item commits on its own
+        await asyncio.to_thread(data_mark.mark_changed)
+
     # If all rates failed, return 400: the same sentence, and which items with their reasons (X-R46)
     if errors and not results:
         raise HTTPException(
@@ -363,7 +370,11 @@ async def delete_rates_endpoint(  # noqa: C901 — flat bulk loop, per-item vali
         except Exception as e:
             # If entire bulk operation failed, return 500; MF-SEC9a: the log keeps the error, the answer never echoes it
             logger.exception("FX bulk deletion failed")
+            await asyncio.to_thread(data_mark.mark_changed)  # the «delete all» requests above have their own commits
             raise HTTPException(status_code=500, detail="Internal error while deleting rates") from e
+
+    if total_deleted:
+        await asyncio.to_thread(data_mark.mark_changed)
 
     # If all deletions failed validation, return 400
     if errors and not results:
@@ -595,7 +606,11 @@ async def convert_currency_bulk(  # noqa: C901 — sequential bulk pipeline: exp
                 from_amount=conversion.from_amount,
                 to_amount=converted_currency,
                 conversion_date=on_date.isoformat(),
-                rate=rate,
+                # DF-8h-7: the rate at 15 significant digits half-even, as every computed value (DF-8): read the other way it
+                # is one over the stored rate, 28 digits, which a reader would cut to a float's 17. The amount stays exact.
+                rate=round_to_significant(rate)[0] if rate is not None else None,
+                # DF-8h-7: the opposite direction, computed here once, from the exact rate, so the frontend never divides
+                inverse_rate=inverse_rate(rate) if rate else None,
                 backward_fill_info=backward_fill_info,
                 request_index=metadata["original_idx"],
             )

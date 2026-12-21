@@ -278,6 +278,25 @@ describe('/reset-password — a link the server does not call valid', () => {
 });
 
 describe('/reset-password — a valid link opens the reset form', () => {
+    it('says when the link stops working: the expires_at of the check, under the card (CF-7b)', async () => {
+        openAt(`/reset-password#token=${TOKEN}`);
+
+        render(ResetPasswordPage);
+
+        await formShown();
+        expect(screen.getByTestId('link-expires-at')).toHaveAttribute('data-expires-at', '2026-10-16T08:00:00Z');
+    });
+
+    it('says nothing of an expiry while the link is dead', async () => {
+        mocks.inspect.mockResolvedValue({status: 'expired', purpose: 'password_reset'});
+        openAt(`/reset-password#token=${TOKEN}`);
+
+        render(ResetPasswordPage);
+
+        await expectStatus('expired');
+        expect(screen.queryByTestId('link-expires-at')).toBeNull();
+    });
+
     it('names the account the server named', async () => {
         openAt(`/reset-password#token=${TOKEN}`);
 

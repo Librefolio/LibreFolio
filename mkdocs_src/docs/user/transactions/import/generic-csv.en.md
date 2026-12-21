@@ -47,9 +47,10 @@ them by their names: there is nothing to map by hand.
   a wrong sign appear as validation issues. Fix them in the file and upload it again.
 - **The bulk workspace asks for a cost on an `ADJUSTMENT` row**: enter the cost of **one** unit,
   not the total value of the position. Only a row that adds units asks for it: one that removes
-  units (a negative quantity) has no value.
+  units (a negative quantity) has no value. Write it in the file instead with the
+  [`cost_basis` column](#cost-basis) and the question does not come.
 - **The bulk workspace asks for a value on a `REWARD` row**: enter the value of **one** unit on the day you received
-  it, not the total. The file has no column for it, so every reward asks.
+  it, not the total. Write it in the file with the `cost_basis` column to skip the question.
 
 ### 📅 Date format {: #day-month-order }
 
@@ -87,6 +88,103 @@ twentieth such row one note counts the rest.
 
 ---
 
+## 💸 Fees and taxes {: #fees-and-taxes }
+
+A fee or a tax can arrive already [linked](../form.md#linked-charges) to its operation, in one of two ways.
+
+### ➕ In two more columns
+
+Write the cost in the `fee` or `tax` column of the operation's row, and keep `amount` for the operation alone.
+
+```csv
+date,type,quantity,amount,currency,asset,fee,tax,description
+2025-01-02,BUY,10,-1000.00,EUR,AAPL,2.00,1.00,Buy with its costs
+2025-03-15,DIVIDEND,,20.00,EUR,AAPL,,5.20,Dividend with its withholding
+```
+
+The buy gets a 2.00 EUR **Fee** and a 1.00 EUR **Tax**, the dividend a 5.20 EUR **Tax**, each on the row's date,
+currency and instrument. A minus sign in these two columns changes nothing: they are always costs.
+
+!!! warning "Do not count a cost twice"
+
+    `amount` must not include the fee or the tax. If your total includes them, take them out of it first.
+
+### 🔗 In rows of their own
+
+For a cost with another date or currency, write its own `fee` or `tax` row. Give the operation a name in the
+`ref` column, and write the same name in the `parent_ref` column of the cost.
+
+```csv
+date,type,quantity,amount,currency,asset,ref,parent_ref,description
+2025-01-02,BUY,5,-500.00,USD,MSFT,order-1,,Buy
+2025-01-03,FEE,,-1.50,EUR,,,order-1,Order fee billed the next day
+```
+
+??? info "A cost that stays on its own"
+
+    A cost is imported unlinked when its `parent_ref` names no row or two rows, a row that cannot have costs, or a
+    row with another instrument. The **Parse** step warns you with the row number.
+
+    It also warns you when a `fee` or `tax` cell is not a number, and when a `fee` or `tax` row fills those
+    two columns: they are not read there.
+
+---
+
+## 💱 Currency exchange {: #currency-exchange }
+
+A currency exchange is two rows of type `FX_CONVERSION`: the money that leaves and the money that arrives. Give
+both the same text in the `link` column, anything you like.
+
+```csv
+date,type,amount,currency,link,description
+2025-01-03,FX_CONVERSION,-1000.00,EUR,fx-1,Euros sold
+2025-01-03,FX_CONVERSION,1090.00,USD,fx-1,Dollars bought
+```
+
+The two rows may be far apart in the file. A `link` that names one row, or three, imports none of them and says so
+in the **Parse** step, with the rows it found.
+
+??? info "A fee on a currency exchange"
+
+    A fee for the exchange is a `FEE` row of its own, imported unlinked: a charge cannot belong to one of the two
+    rows of a pair. A `parent_ref` that names such a row gets the same warning as any cost that stays on its own.
+
+---
+
+## 🧩 More columns {: #more-columns }
+
+Each is optional, and its name is the only one read: there are no alternative names.
+
+### 🏷️ Tags {: #tags }
+
+Write the tags of a row in `tags`, separated by `|` (a comma works too): `growth|us`. They come after the two LibreFolio
+always adds, `import` and `csv`, and the fee or tax written in the row's `fee` and `tax` columns carries them too.
+
+### 📈 Cost basis {: #cost-basis }
+
+For an `ADJUSTMENT` that adds units, or a `REWARD`, write the cost of **one** unit in `cost_basis`: the question in the
+bulk workspace does not come. Its currency is `cost_basis_currency`, or the row's own `currency` when that is empty.
+A cost of `0` is a cost: a gift received at 0.
+
+`cost_basis_mode` is empty or `manual` to keep the cost you wrote. With `auto` or `auto-detail` LibreFolio computes the
+cost itself when it saves. Any other word leaves the row out, and a `cost_basis` that is not a number does too.
+
+### 🔎 The asset in three columns {: #asset-columns }
+
+`asset` guesses whether its text is an ISIN, a symbol or a name. When you know which, say it:
+`asset_isin`, `asset_symbol` and `asset_name` fill each field as written, so `VWCE.DE` stays a symbol. Rows with the same
+ISIN, or else the same symbol, or else the same name, are one asset.
+
+!!! example "A file using the new columns"
+
+    ```csv
+    date,type,quantity,amount,currency,asset_isin,asset_symbol,asset_name,tags,cost_basis,cost_basis_currency
+    2025-01-10,BUY,10,-1500.00,USD,US0378331005,AAPL,Apple Inc.,growth|us,,
+    2025-02-01,ADJUSTMENT,5,,EUR,,VWCE.DE,Vanguard FTSE All-World,gift,40.00,EUR
+    ```
+
+---
+
 ## 🔄 Converting a Custom Report
 
 If your data comes from another tool, a short script can turn it into a Generic CSV. The
@@ -109,18 +207,29 @@ These are the columns LibreFolio recognises in a Generic CSV file. Column names 
 | **`currency`** | Optional (defaults to EUR) | `valuta`, `ccy`, `curr`, `currency_code`, `divisa`, `währung` | ISO 4217 currency code. EUR applies only when the file has no currency column: if it has one, fill it on every row with an `amount`, or that row is skipped. |
 | **`asset`** | Required for BUY/SELL/DIVIDEND/ADJUSTMENT/REWARD | `symbol`, `ticker`, `isin`, `asset_id`, `instrument`, `strumento`, `security`, `titolo`, `name`, `nome` | Ticker, ISIN, or a consistent name string for unlisted assets |
 | **`description`** | Optional | `descrizione`, `notes`, `memo`, `note`, `details`, `dettagli`, `comment`, `commento` | Free text notes |
+| **`fee`** | Optional | — | A fee paid for the row's operation ([Fees and taxes](#fees-and-taxes)) |
+| **`tax`** | Optional | — | A tax paid for the row's operation |
+| **`ref`** | Optional | — | A name you give to an operation |
+| **`parent_ref`** | Optional | — | On a `fee` or `tax` row: the `ref` of its operation |
+| **`link`** | On `FX_CONVERSION` | — | The same text on the two rows of one [currency exchange](#currency-exchange) |
+| **`tags`** | Optional | — | [Tags](#tags) of the row, separated by `\|` |
+| **`cost_basis`** | Optional | — | The cost of one unit of an incoming `ADJUSTMENT` or of a `REWARD` ([Cost basis](#cost-basis)) |
+| **`cost_basis_currency`** | Optional | — | Its currency; the row's `currency` when empty |
+| **`cost_basis_mode`** | Optional | — | `auto`, `auto-detail` or `manual` |
+| **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Optional | — | The asset's identifiers, [read as written](#asset-columns) |
 
 ### 🏷️ Valid `type` values
 
-`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD`
+`BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`
 
 A `REWARD` is a reward received in units of an asset (staking, an airdrop): a positive `quantity`, no `amount`. It is also
 read as `reward`, `rewards`, `staking`, `staking reward`, `airdrop` or `premio`.
 
-!!! warning "Not supported: TRANSFER, FX_CONVERSION, CASH_TRANSFER"
+!!! warning "Not supported: TRANSFER and CASH_TRANSFER"
 
-    These need two linked rows, which a CSV cannot express: such rows are skipped with a warning.
-    Enter them by hand from the Transactions page, or use your broker's own importer.
+    Each is a pair of rows between two brokers, and a file is one broker: such rows are left out with a warning.
+    Import the two sides as single rows, one in each broker (`ADJUSTMENT`, or `WITHDRAWAL` and `DEPOSIT`), and link them
+    afterwards with the suggestions of the bulk workspace.
 
 ---
 

@@ -46,8 +46,8 @@
  * after — the general rule, the values that answer a blocker (Manual `'0'`, Manual `'28.80'`), the states that leave it
  * open either way, and D6 for a non-blocking cost todo.
  *
- * Plans: `LibreFolio_developer_journal/librefolio/Release_2/phases/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D6);
- * `LibreFolio_developer_journal/librefolio/Release_2/Phase_1/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`, «J-57 completo — esecuzione».
+ * Plans: `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.1-1.2/26_brimDanskeBank/plan-phase00BrimDanskeBankStep4Implementation.prompt.md`, F.0 (F1 · D6);
+ * `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/05_numbersAnalysis/plan-phase01NumbersAnalysis.prompt.md`, «J-57 completo — esecuzione».
  */
 import {describe, expect, it} from 'vitest';
 
@@ -597,7 +597,7 @@ describe('initialCostBasisMode — autoAllowed false: Auto becomes Manual, nothi
 /**
  * A stock split an importer enters as an incoming ADJUSTMENT carries a todo on `asset_event_id`, reason `possible_split`,
  * whose `context` holds the ticker, the shares added (a decimal string), the ISIN when known and — when the plugin knows
- * the shares held before the split — `held_before`, `ratio`, `suggested_ratio` and `rounding_delta`, all decimal strings.
+ * the shares held before the split — `held_before`, `ratio` and `suggested_ratio` (equal to `ratio`, exact to 15 significant digits), all decimal strings.
  * The Bulk shows it in its own banner, one row per ROW (not per todo), and keeps it out of the generic «fields to verify»
  * banner. Three pure helpers carry that: `isPossibleSplitTodo`, `withoutPossibleSplit`, `possibleSplitEntries`.
  *
@@ -616,7 +616,6 @@ interface PossibleSplitEntryLike {
     isin: string | null;
     ratio: string | null;
     suggestedRatio: string | null;
-    roundingDelta: string | null;
     heldBefore: string | null;
 }
 
@@ -731,7 +730,6 @@ describe('possibleSplitEntries — one entry per row that still has the todo', (
                 isin: 'US88160R1014',
                 ratio: null,
                 suggestedRatio: null,
-                roundingDelta: null,
                 heldBefore: null,
             },
         ]);
@@ -792,34 +790,32 @@ describe('possibleSplitEntries — one entry per row that still has the todo', (
 
     describe('the ratio the plugin worked out (all text, any of them may be missing)', () => {
         it('carries held_before, ratio and suggested_ratio as they are', async () => {
-            const [entry] = (await splitEntries())([splitOp('r', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3', rounding_delta: '0'})])], labelOf);
+            const [entry] = (await splitEntries())([splitOp('r', [splitTodo({held_before: '0.08215962', ratio: '3', suggested_ratio: '3'})])], labelOf);
             expect(entry).toMatchObject({heldBefore: '0.08215962', ratio: '3', suggestedRatio: '3'});
         });
 
-        it('a rounding delta of nothing worth saying is null: "0", "0.0", "0.000000", "-0"', async () => {
-            const entries = await splitEntries();
-            for (const zero of ['0', '0.0', '0.000000', '-0']) {
-                const [entry] = entries([splitOp('z', [splitTodo({held_before: '1', ratio: '3', suggested_ratio: '3', rounding_delta: zero})])], labelOf);
-                expect(entry.roundingDelta, `a delta of ${zero}`).toBeNull();
-            }
+        it('carries an exact ratio to 15 significant digits unchanged, in ratio and in suggestedRatio', async () => {
+            const [entry] = (await splitEntries())([splitOp('r', [splitTodo({added_quantity: '0.1643', held_before: '0.0822', ratio: '2.99878345498783', suggested_ratio: '2.99878345498783'})])], labelOf);
+            expect(entry.ratio).toBe('2.99878345498783');
+            expect(entry.suggestedRatio).toBe('2.99878345498783');
+            expect(entry.heldBefore).toBe('0.0822');
+            expect(entry.addedQuantity).toBe('0.1643');
         });
 
-        it('a rounding delta that is not zero is kept as the plugin wrote it, whichever its sign', async () => {
-            const entries = await splitEntries();
-            const [positive] = entries([splitOp('p', [splitTodo({held_before: '1', ratio: '2.97', suggested_ratio: '3', rounding_delta: '0.02'})])], labelOf);
-            const [negative] = entries([splitOp('n', [splitTodo({held_before: '1', ratio: '3.04', suggested_ratio: '3', rounding_delta: '-0.04'})])], labelOf);
-            expect(positive.roundingDelta).toBe('0.02');
-            expect(negative.roundingDelta).toBe('-0.04');
+        it('has no roundingDelta, even when an old payload still carries rounding_delta', async () => {
+            const [entry] = (await splitEntries())([splitOp('r', [splitTodo({held_before: '10', ratio: '2.97', suggested_ratio: '3', rounding_delta: '0.2'})])], labelOf);
+            expect(entry).not.toHaveProperty('roundingDelta');
+            expect(entry).toMatchObject({heldBefore: '10', ratio: '2.97', suggestedRatio: '3'});
         });
 
-        it('a file with no history has no ratio at all: the four fields are null', async () => {
+        it('a file with no history has no ratio at all: the three fields are null', async () => {
             const [entry] = (await splitEntries())([splitOp('r', [splitTodo()])], labelOf);
-            expect(entry).toMatchObject({heldBefore: null, ratio: null, suggestedRatio: null, roundingDelta: null});
+            expect(entry).toMatchObject({heldBefore: null, ratio: null, suggestedRatio: null});
         });
 
         it('each field is told apart: a ratio without a suggestion keeps the ratio and leaves the suggestion null', async () => {
             const [entry] = (await splitEntries())([splitOp('r', [splitTodo({ratio: '2.5'})])], labelOf);
-            expect(entry).toMatchObject({ratio: '2.5', suggestedRatio: null, roundingDelta: null, heldBefore: null});
+            expect(entry).toMatchObject({ratio: '2.5', suggestedRatio: null, heldBefore: null});
         });
     });
 });

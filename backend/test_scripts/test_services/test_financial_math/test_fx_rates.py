@@ -65,6 +65,7 @@ import pytest
 
 from backend.app.schemas.common import Currency, FxBackwardFillInfo
 from backend.app.schemas.wac import WACPreviewResultItem, WACQualifyingTX
+from backend.app.services.financial_math.fx_rates import implied_rate, inverse_rate
 from backend.app.services.fx import conversion as fx_conversion
 from backend.app.services.fx import storage as fx_storage
 from backend.app.services.pac_allocator.evaluation import scenario
@@ -775,3 +776,42 @@ def test_fx_days_back_is_the_old_expressions_of_every_reader_of_the_provenance()
         assert fx_days_back(requested, rate_date) == (requested - rate_date).days  # /fx/convert, YoC, event_store, price_query
         assert fx_days_back(requested, rate_date) == max((requested - rate_date).days, 0)  # average cost
         assert fx_days_back(requested, rate_date) == ((requested - rate_date).days if rate_date < requested else 0)  # observed prices
+
+
+# ---------------------------------------------------------------------------
+# DF-8h-7: the inverse of a rate, the direction the frontend shows opposite to the stored one, computed here once.
+# ---------------------------------------------------------------------------
+
+
+def test_inverse_rate_is_one_over_the_rate_at_15_significant_digits():
+    assert inverse_rate(Decimal("0.9")) == Decimal("1.11111111111111")
+    assert str(inverse_rate(Decimal("0.9"))) == "1.11111111111111"
+    assert inverse_rate(Decimal("1.25")) == Decimal("0.8")
+
+
+def test_inverse_rate_rounds_half_even_at_the_15th_digit():
+    # 1 / (1 / 5**22) is 2384185791015625 exactly: 16 digits, a tie at the 16th. Half-even keeps the even 2.
+    rate = Decimal(1) / Decimal(5**22)
+    assert inverse_rate(rate) == Decimal("2384185791015620")
+
+
+def test_inverse_rate_of_zero_is_an_error_never_a_value():
+    with pytest.raises(ZeroDivisionError):
+        inverse_rate(Decimal("0"))
+
+
+def test_implied_rate_is_the_amount_received_over_the_amount_paid():
+    """DF-8h-8: |to| / |from|, whatever the signs of the two legs; 100 paid, 108.5 received → 1.085."""
+    assert implied_rate(Decimal("-100"), Decimal("108.5")) == Decimal("1.085")
+    assert format(implied_rate(Decimal("100"), Decimal("-108.5")), "f") == "1.085"
+
+
+def test_implied_rate_stops_a_periodic_ratio_at_15_significant_digits_half_even():
+    assert format(implied_rate(Decimal("-3"), Decimal("1")), "f") == "0.333333333333333"
+    # 1 over 1 / 5**22 is 2384185791015625 exactly: 16 digits, a tie at the 16th. Half-even keeps the even 2.
+    assert implied_rate(Decimal(1) / Decimal(5**22), Decimal("1")) == Decimal("2384185791015620")
+
+
+def test_implied_rate_of_a_zero_amount_is_none():
+    assert implied_rate(Decimal("0"), Decimal("108.5")) is None
+    assert implied_rate(Decimal("-100"), Decimal("0")) is None

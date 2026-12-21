@@ -27,7 +27,7 @@
  * "exact" from "close enough".
  */
 import {describe, expect, it} from 'vitest';
-import {decimalEqualsRatio, roundDecimal, roundRatio} from './exactDecimal';
+import {decimalEqualsRatio, roundDecimal, roundRatio, subtractDecimal} from './exactDecimal';
 
 /** 30 significant digits: twice what a double carries. */
 const BIG = '123456789012345678901234567890';
@@ -298,5 +298,21 @@ describe('decimalEqualsRatio — whether a decimal is exactly the ratio', () => 
 
         expect(decimalEqualsRatio('0.5', operand, '2'), 'numerator').toBe(false);
         expect(decimalEqualsRatio('0.5', '1', operand), 'denominator').toBe(false);
+    });
+});
+
+describe('subtractDecimal — exact', () => {
+    it.each([
+        ['0.3', '0.1', '0.2'],
+        ['0.1', '0.3', '-0.2'],
+        ['10', '10.000', '0'],
+        ['100000000.00000001', '100000000', '0.00000001'],
+    ])('%s − %s = %s', (left, right, expected) => {
+        expect(subtractDecimal(left, right)).toBe(expected);
+    });
+
+    it('answers null for anything but a plain decimal', () => {
+        expect(subtractDecimal('1E-7', '1')).toBeNull();
+        expect(subtractDecimal('1', '')).toBeNull();
     });
 });

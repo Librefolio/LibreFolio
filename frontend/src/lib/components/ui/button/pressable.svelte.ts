@@ -43,7 +43,8 @@ import {mount, unmount} from 'svelte';
 import type {Action} from 'svelte/action';
 import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
 import {attachDescription, descriptionText} from '$lib/components/ui/feedback/describedBy';
-import {escapeHtml, renderInlineMath} from '$lib/utils/inlineMath';
+import {escapeHtml, hasFormula, renderInlineMath} from '$lib/utils/inlineMath';
+import {whenKatexReady} from '$lib/utils/katexLoader.svelte';
 import './button.css';
 
 /** A long press lasts this long, the same everywhere in the app. */
@@ -162,6 +163,8 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
     let tipInstance: ReturnType<typeof mount> | null = null;
     /** The help as the hidden text the element's `aria-describedby` points at (`describedBy.ts`). */
     const description = attachDescription(element);
+    /** Set while the description waits for KaTeX: calling it gives up the wait. */
+    let stopWaiting: (() => void) | null = null;
     element.setAttribute('data-lf-press', '');
     /** The open tip was asked for (see `showTip`): Escape stops at it. */
     let tipChosen = false;
@@ -184,6 +187,9 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
         }
         // A formula is read as words (its MathML), never as its TeX source, as the plain `Tooltip` does.
         description.set(options.help && options.math ? descriptionText(renderInlineMath(escapeHtml(options.help))) : (options.help ?? ''));
+        // Written by hand, so nothing draws it again: with KaTeX still on its way, it is written again on arrival.
+        stopWaiting?.();
+        stopWaiting = options.help && options.math && hasFormula(options.help) ? whenKatexReady(describe) : null;
     }
 
     /** `partTips` with nothing to say: the long press has no tip to show, so it must not drop the click either. */
@@ -487,6 +493,7 @@ export const pressable: Action<HTMLElement, PressableOptions> = (element, initia
             if (tipInstance) void unmount(tipInstance);
             tipInstance = null;
             tipProps = null;
+            stopWaiting?.();
             description.drop();
             if (ownShortcut) element.removeAttribute('aria-keyshortcuts');
             element.removeAttribute('data-lf-press');

@@ -1,4 +1,5 @@
-"""Histories of the lots analysis: performance, value, return and price of each lot over time, and the per-day snapshots they are built from."""
+"""Histories of the lots analysis: value and return of each lot over time, the asset's market price line, the per-day snapshots they
+are built from, and the asset's performance (``build_performance_history``, kept for TJ-P1)."""
 
 from __future__ import annotations
 
@@ -8,19 +9,31 @@ from dataclasses import dataclass, field
 from datetime import date as date_type
 from datetime import timedelta
 from decimal import Decimal
-from typing import Callable, Sequence
+from typing import Callable, Hashable, Sequence
+
+from pydantic import BaseModel
 
 from backend.app.db.models import Transaction
-from backend.app.schemas.portfolio.lots import LotPriceHistoryPoint, LotReturnHistoryPoint, LotValueHistoryPoint, MarketPriceHistoryPoint, PerformanceHistoryPoint
+from backend.app.schemas.common import SafeDecimal, StepSpan
+from backend.app.schemas.portfolio.lots import LotReturnHistoryPoint, LotValueHistoryPoint, MarketPriceHistoryPoint
 from backend.app.services.financial_math.fifo.models import FifoEngineResult, FifoInputTransaction, FifoLot, FragmentInterval, LotClosure, RewardAllocation
 from backend.app.services.financial_math.lots.conversions import ConvertedClosure, FxRateResolver, convert_closure
+from backend.app.services.financial_math.lots.cost_basis import LotCostBasis
 from backend.app.services.financial_math.lots.economic_events import NOTHING_WITHHELD, WithheldEconomics
 from backend.app.services.financial_math.lots.prices import opening_reference_price
 from backend.app.services.financial_math.lots.scope_boundary import BoundaryLeg
 from backend.app.services.financial_math.lots.summary import lot_value, residual_cost
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
-from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date
+from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date, gain_loss_ratio, returns_from_first_value
 from backend.app.services.financial_math.valuation import compute_holding_value
+
+
+class PerformanceHistoryPoint(StepSpan):
+    """Asset-level ROI/TWRR step (whole asset in the broker scope, independent of the selected lots). No answer carries
+    it: ``build_performance_history`` returns it."""
+
+    roi: SafeDecimal | None = None
+    twrr: SafeDecimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +61,8 @@ class _LotValueBasis:
     buybacks_by_day: dict[date_type, Decimal]
 
 
+# Kept for TJ-P1 (03_trajectory TJ-01 §8); remove if TJ-P1 does not use it. No answer reads it since the lots analysis
+# refuses PERFORMANCE_HISTORY: its unit tests keep it honest (with ``collect_performance_fx_needs``, its rates).
 def build_performance_history(  # noqa: C901 — cash-flow collection loops with sequential guard filters
     *,
     scope_broker_ids: Sequence[int],
@@ -449,10 +464,13 @@ def build_value_history(
     at_cost_until: date_type | None,
     quote_base_quantity: int,
     withheld: WithheldEconomics = NOTHING_WITHHELD,
+    cost_bases: Mapping[int, LotCostBasis] | None = None,
 ) -> list[LotValueHistoryPoint]:
+    """Each lot's value on each day. EX-L1: a lot whose cost is not known keeps its value and has no cost and no P&L."""
     points: list[LotValueHistoryPoint] = []
     for lot_id in selected_ids:
         lot = lots_by_id[lot_id]
+        cost_unknown = (cost_bases or {}).get(lot_id) is LotCostBasis.UNKNOWN
         basis = _lot_value_basis(lot, closures_by_lot.get(lot_id, []), history_dates[-1], fx_resolver)
         if basis is None:
             continue
@@ -484,12 +502,12 @@ def build_value_history(
                     open_value=open_value,
                     proceeds=proceeds,
                     total_value=total_value,
-                    original_cost=basis.original_cost,
-                    pnl=pnl,
+                    original_cost=None if cost_unknown else basis.original_cost,
+                    pnl=None if cost_unknown else pnl,
                     income=income,
                     allocated_fees=allocated_fees,
                     allocated_taxes=allocated_taxes,
-                    net_pnl=pnl - allocated_fees - allocated_taxes if allocated_fees is not None and allocated_taxes is not None else None,
+                    net_pnl=pnl - allocated_fees - allocated_taxes if not cost_unknown and allocated_fees is not None and allocated_taxes is not None else None,
                 )
             )
     return points
@@ -511,10 +529,13 @@ def build_return_history(
     at_cost_until: date_type | None,
     quote_base_quantity: int,
     withheld: WithheldEconomics = NOTHING_WITHHELD,
+    cost_bases: Mapping[int, LotCostBasis] | None = None,
 ) -> list[LotReturnHistoryPoint]:
+    """Each lot's returns on each day. EX-L1: a free reward and a lot whose cost is not known have no return on cost."""
     points: list[LotReturnHistoryPoint] = []
     for lot_id in selected_ids:
         lot = lots_by_id[lot_id]
+        return_on_cost = (cost_bases or {}).get(lot_id, LotCostBasis.KNOWN) is LotCostBasis.KNOWN
         raw_reference_price, raw_reference_currency, reference_date, reference_price_source = opening_reference_price(lot, price_series, quote_base_quantity)
         converted_reference = fx_resolver.convert(raw_reference_price, raw_reference_currency, reference_date)
         basis = _lot_value_basis(lot, closures_by_lot.get(lot_id, []), history_dates[-1], fx_resolver)
@@ -547,7 +568,7 @@ def build_return_history(
             # A short's total value is its P&L: it is read against the notional sold, as the lot summary reads
             # total P&L / opening value, so a short at break-even returns 0, not −100%.
             value_for_return = total_value if lot.direction == "LONG" else basis.original_cost + total_value
-            total_return, net_total_return = _lot_returns(basis.original_cost, value_for_return, income, allocated_fees, allocated_taxes)
+            total_return, net_total_return = _lot_returns(basis.original_cost, value_for_return, income, allocated_fees, allocated_taxes) if return_on_cost else (None, None)
             points.append(
                 LotReturnHistoryPoint(
                     lot_id=lot_id,
@@ -585,30 +606,6 @@ def _value_snapshot_on_date(
     return open_value, proceeds, total_value, pnl
 
 
-def build_price_history(
-    *,
-    selected_ids: Sequence[int],
-    lots_by_id: dict[int, FifoLot],
-    estimated_market_prices: dict[date_type, tuple[Decimal, bool]],
-    history_dates: Sequence[date_type],
-    target_currency: str,
-    closures_by_lot: dict[int, list[LotClosure]],
-) -> list[LotPriceHistoryPoint]:
-    points: list[LotPriceHistoryPoint] = []
-    for lot_id in selected_ids:
-        lot = lots_by_id[lot_id]
-        last_date = lot_history_end_date(lot, closures_by_lot.get(lot_id, []), history_dates[-1])
-        for current_date in history_dates:
-            if current_date < lot.opening_date or current_date > last_date:
-                continue
-            entry = estimated_market_prices.get(current_date)
-            if entry is None:
-                continue
-            market_price, is_estimated = entry
-            points.append(LotPriceHistoryPoint(lot_id=lot_id, date=current_date, through=current_date, market_price=market_price, currency=target_currency, estimated=is_estimated))
-    return points
-
-
 def build_market_price_history(
     *,
     estimated_market_prices: dict[date_type, tuple[Decimal, bool]],
@@ -617,8 +614,7 @@ def build_market_price_history(
 ) -> list[MarketPriceHistoryPoint]:
     """The asset's market price on each history date that has a converted mark, whatever lots are open (Y-30).
 
-    The same marks as ``build_price_history``, once a day instead of once per lot alive that day: the chart's price line
-    keeps its days without a lot, and a FAILED replay, which withholds every lot, keeps the line. A date without a mark
+    One point a day, whatever lots are alive that day: the chart's price line keeps its days without a lot, and a FAILED replay, which withholds every lot, keeps the line. A date without a mark
     (no observation on or before it, or no rate to the target currency) has no point.
     """
     points: list[MarketPriceHistoryPoint] = []
@@ -629,6 +625,29 @@ def build_market_price_history(
         market_price, is_estimated = entry
         points.append(MarketPriceHistoryPoint(date=current_date, through=current_date, market_price=market_price, currency=target_currency, estimated=is_estimated))
     return points
+
+
+def with_change_ratios[P: BaseModel](points: Sequence[P], *, value: Callable[[P], Decimal | None], key: Callable[[P], Hashable]) -> list[P]:
+    """The steps of a chart line with each one's ``change_ratio``: its value as a return from its line's first non-zero
+    value (:func:`returns.returns_from_first_value`), the line being the points of one ``key`` in order.
+
+    Called on the steps as the response sends them, clipped to the range: the base is the first value the chart shows,
+    as its percentage view reads it. ``value`` gives None for a point the line does not draw (an empty WAC pool): it has
+    no ratio, and is never the base.
+    """
+    lines: dict[Hashable, list[int]] = {}
+    for index, point in enumerate(points):
+        lines.setdefault(key(point), []).append(index)
+    ratios: list[Decimal | None] = [None] * len(points)
+    for indexes in lines.values():
+        for index, ratio in zip(indexes, returns_from_first_value([value(points[index]) for index in indexes]), strict=True):
+            ratios[index] = ratio
+    return [point.model_copy(update={"change_ratio": ratio}) for point, ratio in zip(points, ratios, strict=True)]
+
+
+def drawn_average_cost(wac: Decimal, pool_qty: Decimal) -> Decimal | None:
+    """The average cost a WAC line draws: none for an empty pool or a zero cost, which the line leaves out."""
+    return None if wac == 0 or pool_qty == 0 else wac
 
 
 def group_fragments(fragments: Sequence[FragmentInterval]) -> dict[int, list[FragmentInterval]]:
@@ -795,13 +814,15 @@ def _lot_returns(
     allocated_fees: Decimal | None,
     allocated_taxes: Decimal | None,
 ) -> tuple[Decimal | None, Decimal | None]:
-    """Total return (income included) and net total return on the lot's cost; None when a part is unknown."""
-    if original_cost == Decimal("0") or income is None:
+    """Total return (income included) and net total return on the lot's cost; None when a part is unknown.
+
+    The lot summary's rule (``lot_summary_figures``): the P&L over the cost, and no return on a cost at or below zero.
+    """
+    if income is None:
         return None, None
-    total_return = ((total_value + income) / original_cost) - Decimal("1")
-    if allocated_fees is None or allocated_taxes is None:
-        return total_return, None
-    return total_return, ((total_value + income - allocated_fees - allocated_taxes) / original_cost) - Decimal("1")
+    total_pnl = total_value + income - original_cost
+    net_total_pnl = total_pnl - allocated_fees - allocated_taxes if allocated_fees is not None and allocated_taxes is not None else None
+    return gain_loss_ratio(total_pnl, original_cost, positive_base=True), gain_loss_ratio(net_total_pnl, original_cost, positive_base=True)
 
 
 def _known_prefix_on_date(values_by_date: dict[date_type, Decimal], unknown_from: date_type | None, query_date: date_type) -> Decimal | None:

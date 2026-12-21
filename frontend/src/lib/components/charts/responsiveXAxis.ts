@@ -1,4 +1,4 @@
-import * as echarts from 'echarts';
+import {echarts} from './echarts';
 import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 

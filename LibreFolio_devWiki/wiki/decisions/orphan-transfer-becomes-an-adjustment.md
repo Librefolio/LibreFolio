@@ -93,7 +93,7 @@ unchanged: it still takes the sender's Auto cost when it has none.
 | The in-kind capital booking | `backend/app/services/financial_math/portfolio/daily_state.py` (`_transfer_leg_capital`) |
 | The lots' failure code | `backend/app/services/financial_math/fifo/models.py` (`TRANSFER_PAIR_MISSING`) |
 | The FIFO adjustment branches | `backend/app/services/financial_math/fifo/engine.py` |
-| `cost_basis_override` (per unit) | `backend/app/db/models.py` |
+| `cost_basis_override` (per unit) | `backend/app/db/models/` |
 | The split's helpers the conversion reuses | `backend/app/services/transactions/batch_edits.py` (`pair_sides`, `make_standalone`) |
 | The Auto cost of a received leg without one | `backend/app/services/transactions/auto_cost.py` (`_auto_cost`, `_write_auto_cost`) |
 | The deletion's tests | `backend/test_scripts/test_services/test_broker_service.py` (`TestDeleteBulkCrossBrokerPair`) |
@@ -107,5 +107,5 @@ unchanged: it still takes the sender's Auto cost when it has none.
 | The post-migration fix for the other halves | `backend/app/db/post_migration/orphan_pair_halves.py` |
 | Decision 47: tests of the split and the promote | `backend/test_scripts/test_services/test_transaction_cost_basis_rule.py` |
 | Decision 47: tests of the lone legs | `backend/test_scripts/test_services/test_lone_transfer_legs.py` |
-| The plan of the lot | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
-| Backlog V-3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_0/BACKLOG_POST_1.2.md` |
+| The plan of the lot | `LibreFolio_developer_journal/librefolio/Release_2/phases/Phase_1.3/04_importTransactions/plan-phase01ImportTransactions.prompt.md` |
+| Backlog V-3 | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.1-1.2/BACKLOG_POST_1.2.md` |

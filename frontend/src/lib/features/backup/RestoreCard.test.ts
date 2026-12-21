@@ -191,7 +191,7 @@ beforeAll(async () => {
     } catch (error) {
         loaded = {error};
     }
-}, 60_000);
+});
 
 function pieces(): Loaded {
     if (loaded === undefined) throw new Error('the components under test were never loaded: their beforeAll did not run');
@@ -241,16 +241,11 @@ function report(overrides: Partial<RestoreStageReport & ReportB4Fields> = {}): R
     return {
         backup_created_at: '2026-10-15T12:00:00Z',
         backup_app_version: '0.9.0',
-        backup_origin: 'ui',
-        backup_revision: 'c0ffee000001',
         app_version: '0.9.0',
-        head_revision: 'c0ffee000001',
         action: 'same',
         migrations: [],
         post_migration_fixes: [],
         tables: {asset: {before: 12, after: 12}},
-        foreign_key_violations_before: 0,
-        foreign_key_violations_after: 0,
         files: 3,
         files_size: 2048,
         database_size: MIB,
@@ -1350,7 +1345,6 @@ const CHOSEN_OWNER = 7;
 
 function ownerChoice(): OwnerChoice {
     return {
-        required: true,
         owner_email: 'owner@example.org',
         forced_user_id: null,
         candidates: [

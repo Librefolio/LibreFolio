@@ -1,8 +1,10 @@
 # 📥 <img src="https://danskebank.fi/favicon.ico" alt=""> Danske Bank
 
-Esta guía procede de las exportaciones de una única cuenta, compartidas en la
-[incidencia #26](https://github.com/Librefolio/LibreFolio/issues/26). Si tus archivos son distintos, o una fila se importa
-de una forma que parece incorrecta, abre una nueva incidencia y menciona la #26.
+!!! warning "Alpha — creado con un usuario, en proceso de mejora"
+
+    Este plugin es una **primera versión**, creada a partir de las exportaciones de una única cuenta, compartidas en la
+    [incidencia #26](https://github.com/Librefolio/LibreFolio/issues/26). Revisa cada fila importada. Si tus archivos
+    son distintos, o una fila se importa de una forma que parece incorrecta, abre una nueva incidencia y menciona la #26.
 
 LibreFolio importa la **cuenta de ahorro para acciones** (*osakesäästötili*) de **Danske Bank Finlandia**. El banco la divide en **dos exportaciones**, y ninguna basta por sí sola:
 
@@ -108,7 +110,7 @@ Los solapamientos no son problema: lo que LibreFolio ya tiene se oculta en la **
 
 ### 🧾 Filas que se quedan fuera y advertencias
 
-**Todas las filas están contabilizadas.** Una fila que se queda fuera, como una operación pagada después de que termine el extracto, se cuenta en el detalle del conjunto con su motivo. Los avisos del importador la enumeran, en **finés** igual que los archivos.
+**Todas las filas están contabilizadas.** Una fila que se queda fuera, como una operación pagada después de que termine el extracto, se cuenta en el detalle del conjunto con su motivo. Los avisos del importador la enumeran.
 
 Una fila con un estado que LibreFolio no conoce llega con una **advertencia** y un enlace para abrir una incidencia en GitHub: abre una. Si la fila es un movimiento real, añádela a mano mientras tanto. La [referencia para desarrolladores](../../../../developer/backend/brim/danske_bank/index.md) enumera cada motivo y aviso.
 

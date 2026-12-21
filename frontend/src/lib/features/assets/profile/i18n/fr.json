@@ -186,7 +186,10 @@
           "file": "{count, plural, one {# du fichier} many {# du fichier} other {# du fichier}}",
           "emptied": "{count, plural, one {# laissée vide} many {# laissées vides} other {# laissées vides}}"
         },
-        "panelEntries": "{count, plural, =0 {aucune entrée} one {# entrée} many {# entrées} other {# entrées}}"
+        "panelEntries": "{count, plural, =0 {aucune entrée} one {# entrée} many {# entrées} other {# entrées}}",
+        "columnSince": "Vrai depuis",
+        "sinceHint": "« Vrai depuis » vide signifie aujourd’hui. Une valeur reprise d’une source n’a pas ce champ : elle vaut à partir du jour de la lecture.",
+        "issueFuture": "Le jour ne peut pas être postérieur à aujourd’hui"
       },
       "tab": {
         "notAvailable": "non disponible",
@@ -214,7 +217,7 @@
       "changes": {
         "title": "Dernières modifications",
         "columns": {
-          "when": "Quand",
+          "when": "Vrai depuis",
           "voice": "Donnée",
           "what": "Ce qui a changé",
           "who": "Qui",
@@ -244,9 +247,12 @@
           "byHand": "Corrigé à la main",
           "backFromHand": "Revenu à la valeur de {source} : le {date}, {name} l’avait corrigée à la main",
           "newSourceDate": "Données du {date} (avant, du {previousDate})",
-          "refilled": "Valeur de nouveau présente"
+          "refilled": "Valeur de nouveau présente",
+          "confirmed": "Confirmé par {source}"
         },
-        "moreEntries": "{count, plural, one {et # autre} many {et # autres} other {et # autres}}"
+        "moreEntries": "{count, plural, one {et # autre} many {et # autres} other {et # autres}}",
+        "correct": "Corriger",
+        "writtenOn": "Saisi à la main le {date}"
       },
       "history": {
         "byHand": "saisi à la main",
@@ -300,6 +306,30 @@
         "rowRead": "lu",
         "doneRead": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}}",
         "partialRead": "{read, plural, one {Profil de # actif lu} many {Profils de # actifs lus} other {Profils de # actifs lus}} ; {sources, plural, =0 {toutes les sources ont répondu} one {# source n’a pas répondu} many {# sources n’ont pas répondu} other {# sources n’ont pas répondu}}{failed, plural, =0 {} one {, # actif non lu} many {, # actifs non lus} other {, # actifs non lus}}."
+      },
+      "timeline": {
+        "title": "Versions dans le temps",
+        "count": "{count, plural, one {# version} many {# de versions} other {# versions}}",
+        "older": "Version précédente",
+        "newer": "Version suivante",
+        "who": "Écrit par"
+      },
+      "correct": {
+        "value": "Valeur",
+        "sinceHint": "Le jour à partir duquel la valeur est vraie. Pas au-delà d’aujourd’hui.",
+        "sourceRowNote": "La ligne de {source} reste telle quelle : la correction est une nouvelle ligne saisie à la main, qui l’emporte ce jour-là.",
+        "scheduleReadOnly": "Ici, seul le jour change. Pour saisir un autre échéancier, utilisez « {action} ».",
+        "saved": "Ligne corrigée",
+        "failed": "La correction n’a pas été enregistrée",
+        "sinceInvalid": "Ce jour ne peut pas être utilisé : il est postérieur à aujourd’hui",
+        "valueInvalid": "Cette valeur ne peut pas être enregistrée"
+      },
+      "coupons": {
+        "title": "Coupons",
+        "missing": "Le calendrier ne peut pas être calculé : il manque {voices}.",
+        "amountsMissing": "Les montants pour 100 ne sont pas connus : il manque {voices}.",
+        "referenceNote": "La période se termine le {date} : « prochain » et les jours se comptent à partir de là, comme si c'était aujourd'hui. Un coupon déjà payé reste « payé ».",
+        "loadFailed": "Le calendrier des coupons n'a pas pu être lu."
       }
     }
   }

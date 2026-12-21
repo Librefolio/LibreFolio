@@ -46,7 +46,10 @@ vi.mock('$lib/stores/reference/currencyStore', () => ({
 }));
 
 import type {ComponentProps} from 'svelte';
-import {fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {get} from 'svelte/store';
+import {_ as t} from '$lib/i18n';
+import {formatDay} from '$lib/utils/core/formatAxisDate';
 import type {RenderedSignal} from '$lib/features/signals';
 import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
 import {DEFAULT_CHART_SETTINGS, type ChartSettings} from '$lib/stores/chartSettingsStore.svelte';
@@ -246,5 +249,61 @@ describe('AssetCard — its buttons name themselves (85 BTN-5c)', () => {
 
         expect(onsync).not.toHaveBeenCalled();
         expect(navigation.goto).not.toHaveBeenCalled();
+    });
+});
+
+describe('AssetCard — the day the change is measured from (CF-2)', () => {
+    it('publishes the day on the change and names it in its tooltip', async () => {
+        const {card} = mount({deltaPercent: 5, deltaAbs: 4.76, deltaSince: '2024-06-28'});
+        const delta = within(card).getByTestId('asset-range-delta');
+        expect(delta).toHaveAttribute('data-reference-date', '2024-06-28');
+        await fireEvent.mouseEnter(delta.closest('.tooltip-wrapper') as HTMLElement);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent(get(t)('assets.rangeChangeSince', {values: {date: formatDay('2024-06-28')}}));
+    });
+
+    it('leaves a click on the change to the card, which opens the asset', async () => {
+        const {card} = mount({deltaPercent: 5, deltaAbs: 4.76, deltaSince: '2024-06-28'});
+        await fireEvent.click(within(card).getByTestId('asset-range-delta'));
+        expect(navigation.goto).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws no tooltip around nothing: a day with no change to show', () => {
+        const without = mount({deltaPercent: null, deltaAbs: null}).card.querySelectorAll('.tooltip-wrapper').length;
+        cleanup();
+        const {card} = mount({deltaPercent: null, deltaAbs: null, deltaSince: '2024-06-28'});
+        expect(within(card).queryByTestId('asset-range-delta')).toBeNull();
+        expect(card.querySelectorAll('.tooltip-wrapper')).toHaveLength(without);
+    });
+
+    it('draws no tooltip without a day', () => {
+        const delta = within(mount({deltaPercent: 5, deltaAbs: 4.76}).card).getByTestId('asset-range-delta');
+        expect(delta).not.toHaveAttribute('data-reference-date');
+    });
+});
+
+describe('AssetCard — its footer', () => {
+    it('draws settings, sync, reload, merge and delete in this order; each hands the page the asset and never opens the detail', async () => {
+        const calls = {onsettings: vi.fn(), onsync: vi.fn(), onrefresh: vi.fn(), onmerge: vi.fn(), ondelete: vi.fn()};
+        const {card} = mount({primaryView: 'percentage', ...calls});
+        const footer = [...card.querySelectorAll('button')].filter((button) => button.dataset.testid !== 'asset-card-view-toggle');
+
+        expect(footer.map((button) => [button.dataset.testid, button.getAttribute('aria-label')])).toEqual([
+            ['asset-card-settings', get(t)('chartSettings.title')],
+            ['asset-card-sync-btn', get(t)('assetDetail.syncPrices')],
+            [undefined, get(t)('common.refresh')],
+            ['asset-card-merge', get(t)('assets.merge.action')],
+            ['asset-card-delete-btn', get(t)('common.delete')],
+        ]);
+
+        for (const button of footer) await fireEvent.click(button);
+
+        for (const [name, call] of Object.entries(calls)) expect(call.mock.calls, name).toEqual([[ASSET]]);
+        expect(navigation.goto).not.toHaveBeenCalled();
+    });
+
+    it('its Sync is busy while the asset syncs', () => {
+        const {card} = mount({primaryView: 'percentage', syncing: true});
+
+        expect(within(card).getByTestId('asset-card-sync-btn')).toHaveAttribute('aria-busy', 'true');
     });
 });

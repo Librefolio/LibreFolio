@@ -77,3 +77,28 @@ describe('TweenedCell', () => {
         expect(shown()).toBe('•••');
     });
 });
+
+/**
+ * DF-8h-0: a TweenedCell draws a frame of its animation, or the end value rounded by `format`; «Copy cell» and «Copy row»
+ * read the screen. `copyText` is the whole value: on the number's span (`.currency-amount` for an amount, so the copy
+ * keeps the currency written after it), and absent when the caller gives none — null while privacy masks the amount.
+ */
+describe('TweenedCell — the whole value to copy (DF-8h-0)', () => {
+    it('an amount carries copyText on its .currency-amount span', () => {
+        mount({value: 0.026, currency: 'EUR', copyText: '0.02600996'});
+        const amount = screen.getByTestId('figure').querySelector('.currency-amount');
+        expect(amount?.getAttribute('data-copy-text')).toBe('0.02600996');
+    });
+
+    it('a number without a currency carries it on the cell span', () => {
+        mount({value: 12.3456, copyText: '12.3456'});
+        expect(screen.getByTestId('figure').getAttribute('data-copy-text')).toBe('12.3456');
+    });
+
+    it('no copyText, or a null one (privacy), writes no attribute', async () => {
+        const {rerender} = mount({value: 10, currency: 'EUR', copyText: '10.004'});
+        await rerender({value: 10, format, testId: 'figure', currency: 'EUR', copyText: null});
+        await tick();
+        expect(screen.getByTestId('figure').querySelector('[data-copy-text]')).toBeNull();
+    });
+});

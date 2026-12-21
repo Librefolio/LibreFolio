@@ -50,7 +50,7 @@
 
     import {formatRatio} from './riskAnalysisHelpers';
     import {assetNameColumn, figureCell} from './assetSetTable';
-    import {formatShare} from './levels/shareFormat';
+    import {formatPoints, formatShare} from './levels/shareFormat';
     import {headerWidth, measureHeaderTitle, outsideParts, pointIdOf, referenceRowsFirst, riskReturnNotes, rowIdForPoint, rowIdOf, type RiskReturnCapabilities, type RiskReturnOutside, type RiskReturnRow} from './riskReturnLevel';
     import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
@@ -74,7 +74,7 @@
         storageKey: string;
         /** The chart's axis titles and the line's name, already translated. */
         labels: {volatility: string; return: string; capitalMarketLine: string};
-        /** As a fraction. Anchors the line at x = 0, where a line is drawn. */
+        /** The rate the answers on screen were charged, as a fraction: the Sharpe and Sortino helps name it. */
         riskFreeRate?: number;
         /** The chart's height. */
         height?: string;
@@ -119,7 +119,7 @@
 
     const VALUE_CLASS = 'tabular-nums text-lf-secondary';
 
-    type ValueColumn = 'weight' | 'volatility' | 'expectedReturn' | 'sortino' | 'sharpe' | 'beta' | 'correlation';
+    type ValueColumn = 'weight' | 'volatility' | 'expectedReturn' | 'sortino' | 'sharpe' | 'beta' | 'correlation' | 'activeReturn' | 'trackingError' | 'informationRatio';
 
     const TITLE_KEYS: Record<ValueColumn, string> = {
         weight: 'risk.levels.l3.table.weight',
@@ -129,6 +129,9 @@
         sharpe: 'risk.levels.l3.sharpe',
         beta: 'risk.levels.l3.beta',
         correlation: 'risk.assetSet.levels.l3.correlation',
+        activeReturn: 'risk.levels.l3.activeReturn',
+        trackingError: 'risk.levels.l3.trackingError',
+        informationRatio: 'risk.levels.l3.informationRatio',
     };
 
     /**
@@ -148,6 +151,9 @@
         sharpe: 'risk.assetSet.levels.l3.columnHelp.sharpe',
         beta: 'risk.assetSet.levels.l3.columnHelp.beta',
         correlation: 'risk.assetSet.levels.l3.columnHelp.correlation',
+        activeReturn: 'risk.assetSet.levels.l3.columnHelp.activeReturn',
+        trackingError: 'risk.assetSet.levels.l3.columnHelp.trackingError',
+        informationRatio: 'risk.assetSet.levels.l3.columnHelp.informationRatio',
     };
 
     /** The help of a column: Sharpe and Sortino count from the risk-free rate the answers were charged (RN-21), and say so when there is one. */
@@ -156,7 +162,10 @@
     }
 
     /** The columns a page may leave `undefined` per row: the ratios, measured by a query of their own. */
-    const RATIO_COLUMNS: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['sortino', 'sharpe', 'beta', 'correlation']);
+    const RATIO_COLUMNS: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['sortino', 'sharpe', 'beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio']);
+
+    /** Measured against the benchmark: on the benchmark's own row they are inapplicable, not missing. */
+    const AGAINST_BENCHMARK: ReadonlySet<ValueColumn> = new Set<ValueColumn>(['beta', 'correlation', 'activeReturn', 'trackingError', 'informationRatio']);
 
     /**
      * A reference row's background, in the hue of its dot (`colorForRole`: sky for the portfolio,
@@ -220,7 +229,7 @@
                 // The lab's D371, and a benchmark the reader holds: the benchmark's own beta and
                 // correlation are not missing figures but inapplicable — measured against itself
                 // they would be 1 by construction — so its dash says so, in the developer's words.
-                if (row.isReference && (id === 'beta' || id === 'correlation')) {
+                if (row.isReference && AGAINST_BENCHMARK.has(id)) {
                     return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="false" data-reference="true">\u2014</span>`, false, () => $t('risk.assetSet.levels.l3.referenceItself'));
                 }
                 // A benchmark nobody holds has no weight in the portfolio, and its dash says that.
@@ -273,6 +282,9 @@
         ...(capabilities.ratios ? [valueColumn('sortino', (row) => row.sortino, formatRatio), valueColumn('sharpe', (row) => row.sharpe, formatRatio)] : []),
         // Beta and correlation need a benchmark, so their columns exist only where one applies.
         ...(capabilities.benchmark ? [valueColumn('beta', (row) => row.beta, formatRatio), valueColumn('correlation', (row) => row.correlation, formatRatio)] : []),
+        // CF-6b: each row against that benchmark — the difference over the period in points, the tracking error and the
+        // information ratio, both annualized. The lab's only (`relative`): a portfolio's holdings carry no such figures.
+        ...(capabilities.benchmark && capabilities.relative ? [valueColumn('activeReturn', (row) => row.activeReturn, formatPoints), valueColumn('trackingError', (row) => row.trackingError, percent), valueColumn('informationRatio', (row) => row.informationRatio, formatRatio)] : []),
     ]);
 
     let selectedRowId = $state<string | null>(null);
@@ -340,7 +352,7 @@
 
     {#if hasScatter}
         <div data-testid="{testIdPrefix}-risk-return">
-            <ScatterChart {points} {labels} {riskFreeRate} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
+            <ScatterChart {points} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
             <!-- One idea per line, one under the other (developer's review of 05/10/2026: the
                  paragraph was right but read as a wall), each said only where it applies
                  (`riskReturnNotes`). The axis title alone cannot carry the return's line: on a

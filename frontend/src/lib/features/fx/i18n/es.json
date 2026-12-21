@@ -88,8 +88,10 @@
     "loadFailed": "No se pudieron cargar los pares FX",
     "docsHelp": {
       "list": "Los pares de divisas con los que LibreFolio convierte: su último tipo, el banco central que lo publica y la ruta usada cuando no hay un par directo.",
-      "detail": "Un par a lo largo del tiempo: su gráfico, las señales que añades, sus medidas y los tipos que puedes corregir a mano."
-    }
+      "detail": "Un par a lo largo del tiempo: su gráfico, las señales que añades, sus medidas y los tipos que puedes corregir a mano.",
+      "measures": "Elige dos días en el gráfico y lee cuánto cambiaron entre ellos el tipo de cambio y las líneas dibujadas con él."
+    },
+    "rateDirection": "Dirección"
   },
   "fxDetail": {
     "editRates": "Editar tipos de cambio",
@@ -108,7 +110,6 @@
     "invalidRates": "{n, plural, one {# fila tiene un tipo de cambio no válido} other {# filas tienen un tipo de cambio no válido}}: el tipo de cambio debe ser estrictamente mayor que cero (0 no está permitido).",
     "savedSummary": "Tipos de cambio: {details}",
     "savedCount": "{n, plural, one {# guardado} other {# guardados}}",
-    "deletedCount": "{n, plural, one {# eliminado} other {# eliminados}}",
     "skippedCount": "{n, plural, one {# omitido (no válido)} other {# omitidos (no válidos)}}",
     "saveFailed": "Error al guardar los tipos de cambio: {error}",
     "refusedCount": "{n, plural, one {# rechazado} other {# rechazados}}"

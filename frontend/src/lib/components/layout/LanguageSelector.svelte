@@ -9,6 +9,7 @@
     import {availableLanguages, currentLanguage, currentLanguageFlag, currentLanguageName} from '$lib/stores/app/language';
     import type {SupportedLocale} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {isOutsideClick} from '$lib/utils/core/clickOutside';
 
     interface Props {
         onOpenChange?: (open: boolean) => void;
@@ -30,9 +31,7 @@
         if (!isOpen) return;
 
         const handleClickOutside = (event: MouseEvent) => {
-            if (containerRef && !containerRef.contains(event.target as Node)) {
-                setOpen(false);
-            }
+            if (isOutsideClick(event.target, (el) => !containerRef || containerRef.contains(el))) setOpen(false);
         };
 
         document.addEventListener('mousedown', handleClickOutside, true);

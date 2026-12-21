@@ -114,6 +114,7 @@ from backend.app.services.financial_math.returns import (
 )
 from backend.app.services.financial_math.series_steps import points_between
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.test_scripts.fixtures.risk.held import held
 from backend.test_scripts.test_services._engine_average_costs import engine_average_costs
 from backend.test_scripts.test_services._engine_native_cash import engine_native_cash
 
@@ -545,11 +546,26 @@ async def _head_output(monkeypatch: pytest.MonkeyPatch, service_method: str, met
     return calls, _clipped(output, date_from, date_to) if method in STEP_BUILDERS else output
 
 
+def _assert_pnl_since_the_window_start(points: list[dict]) -> None:
+    """`pnl_from_start` of a served history (serialized): each point's `total_pnl` less the first point's, in the same currency,
+    and 0 at the first point, whatever day the window opens on (P&L since the start of the window asked for, never since a zoom
+    of the browser)."""
+    if not points:
+        return
+    origin = Decimal(points[0]["total_pnl"]["amount"])
+    for point in points:
+        since = point["pnl_from_start"]
+        assert since["code"] == point["total_pnl"]["code"], point["date"]
+        assert Decimal(since["amount"]) == Decimal(point["total_pnl"]["amount"]) - origin, point["date"]
+    assert Decimal(points[0]["pnl_from_start"]["amount"]) == 0
+
+
 def _dump(output: Any) -> Any:
-    """A service output as the API serializes it (JSON mode: every amount as its exact text)."""
+    """A service output as JSON (every amount as its exact text), with every field the model holds: those off the wire
+    (`exclude=True`) are part of the parity too."""
     if isinstance(output, list):
-        return [item.model_dump(mode="json") for item in output]
-    return output.model_dump(mode="json")
+        return [held(item) for item in output]
+    return held(output)
 
 
 # =============================================================================
@@ -812,7 +828,15 @@ class TestTheServiceHandsItsWindowToTheBuilder:
             # history when date_from precedes it (MF-K3)
             expected_calls = [(date_from,)] * CALL_COUNTS.get(site, 1) + [(None,)] * extra
             assert sorted(calls, key=repr) == sorted(expected_calls, key=repr), f"the windows asked: {calls}"
-        assert _dump(output) == _dump(stripped)
+        served, whole_clipped = _dump(output), _dump(stripped)
+        if service_method == "get_history":
+            # `pnl_from_start` is the P&L since the start of the window asked for (its first point is 0), so the whole build
+            # clipped to the window cannot hold it: it anchors at the whole history's first day. Every other field is the same;
+            # the field itself is pinned on its own, from the points it sits on.
+            _assert_pnl_since_the_window_start(served)
+            served = [{key: value for key, value in point.items() if key != "pnl_from_start"} for point in served]
+            whole_clipped = [{key: value for key, value in point.items() if key != "pnl_from_start"} for point in whole_clipped]
+        assert served == whole_clipped
 
 
 # =============================================================================

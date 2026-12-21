@@ -44,12 +44,10 @@
      * this file is the drawing.
      */
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_FONT_FAMILY, CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import type * as echarts from 'echarts';
+    import {CHART_FONT_FAMILY} from '$lib/components/charts/chartFont';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
-    import {scheduleFirstRenderStabilityFix} from '$lib/components/charts/echartsTooltipHelpers';
     import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -91,7 +89,6 @@
     import {scaleColor} from '$lib/theme/chartShades';
     import {readableOn} from '$lib/theme/contrast';
     import {themed} from '$lib/theme/themePair';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
 
     type Ordering = 'similarity' | 'name' | 'type' | 'sector' | 'region';
     type Distribution = Readonly<Record<string, number>>;
@@ -149,10 +146,22 @@
     /** The scrolling box around the chart: its width, not the chart's, is the room available. */
     let wrapper: HTMLDivElement | undefined = $state(undefined);
     let wrapperWidth = $state(0);
-    let dark = $state(false);
-    /** Bumped when the chart colours change without a theme switch (a Designer Lab edit, contract C4): the neutrals are read again. */
-    let colorsVersion = $state(0);
-    let chart: echarts.ECharts | null = null;
+    /**
+     * The chart's life (FS-C6): creation, size, theme and colours, the end. A chart-colour change without a theme switch
+     * (a Designer Lab edit, contract C4) bumps `host.colorsRevision`: the neutrals are read again.
+     */
+    const host = createEChartHost({
+        name: 'correlation-heatmap',
+        setup: (chart) => {
+            // The other direction of the link: a cell clicked in the matrix selects its ranking entry, if it has one.
+            chart.on('click', (params) => {
+                const point = params.data as HeatmapPoint | undefined;
+                if (point) selectedPairKey = pairKey(point.rowAssetId, point.columnAssetId);
+            });
+        },
+    });
+    const dark = $derived(host.dark);
+    /** The room around the matrix (`wrapperWidth`): a layout watch, apart from the chart's own. */
     const resizeWatcher = createResizeWatcher((entry) => {
         wrapperWidth = Math.floor(entry?.contentRect.width ?? wrapper?.clientWidth ?? 0);
     });
@@ -230,7 +239,7 @@
      * sRGB bridge: read again at each theme switch and each chart-colour change (C4), once for each.
      */
     let neutrals = $derived.by(() => {
-        void colorsVersion;
+        void host.colorsRevision;
         return chartNeutrals(dark, container);
     });
     /** From −1 through 0 to +1: the designer's own three values (`CORRELATION_SCALE`, round 3, §1.6). */
@@ -362,22 +371,7 @@
      */
     let pairsLead = $derived(order.length > PAIR_LIST_THRESHOLD);
 
-    onMount(() => {
-        const readTheme = () => {
-            dark = isDarkTheme();
-        };
-        readTheme();
-        const darkObserver = onThemeClassChange(readTheme);
-        const chartColors = onChartColorsChange(() => {
-            colorsVersion += 1;
-        });
-        return () => {
-            darkObserver.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            chart?.dispose();
-        };
-    });
+    onMount(() => () => resizeWatcher.disconnect());
 
     // The sector badges carry the sector store's emoji (the backend's one map): load it when there are sectors to show.
     $effect(() => {
@@ -472,6 +466,7 @@
 
     /** A ranking entry was clicked: show its cell, or hide it again on a second click. */
     function selectPair(pair: CorrelationPair): void {
+        const chart = host.chart;
         if (!chart) return;
         const key = pairKey(pair.rowAssetId, pair.columnAssetId);
         chart.dispatchAction({type: 'downplay', seriesIndex: 0});
@@ -503,21 +498,15 @@
     function render(): void {
         if (!container) return;
         if (order.length < 2) {
-            chart?.clear();
+            host.chart?.clear();
             return;
         }
-        if (!chart) {
-            chart = echarts.init(container, CHART_INIT_THEME, chartInitOptions(container));
-            attachChartReady(chart, container, 'correlation-heatmap');
-            scheduleFirstRenderStabilityFix(chart, container);
-            // The other direction of the link: a cell clicked in the matrix selects its ranking entry, if it has one.
-            chart.on('click', (params) => {
-                const point = params.data as HeatmapPoint | undefined;
-                if (point) selectedPairKey = pairKey(point.rowAssetId, point.columnAssetId);
-            });
-        } else {
-            chart.resize();
-        }
+        host.draw(container, (chart, first) => drawMatrix(chart, first));
+    }
+
+    /** One drawing of the matrix on the chart the host holds; a chart drawn before takes the size of its new layout first. */
+    function drawMatrix(chart: echarts.ECharts, first: boolean): void {
+        if (!first) chart.resize();
 
         // Row `r` of the drawing is asset `order[r + 1]`: the triangle has no row for the first asset.
         const data = lowerTrianglePoints(order, lookup).map((point) => ({

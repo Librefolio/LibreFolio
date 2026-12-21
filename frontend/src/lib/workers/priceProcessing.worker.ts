@@ -4,8 +4,8 @@
  *
  * Run by instances spawned from a shared `WorkerPool` (see `workerPool.ts`). Each task
  * receives a subset of the `items` array from `POST /api/v1/assets/prices/query`'s raw
- * (not-yet-validated) response, validates every item with the SAME Zod schema the
- * generated Zodios client would otherwise use automatically, then computes the SAME
+ * (not-yet-validated) response, validates every item with a schema that matches the
+ * one the generated Zodios client would use (`priceQuerySchema.ts`), then computes the SAME
  * derived UI state (last price, the delta over the range, chart-ready points) the Assets list
  * page already computed on the main thread — identical schema, identical algorithm,
  * only WHERE it runs changes.
@@ -21,14 +21,10 @@
  * @module workers/priceProcessing.worker
  */
 
-import {z} from 'zod';
-// Import the Zod schema DIRECTLY from the generated module (not the `$lib/api` barrel,
-// which also re-exports the Zodios HTTP client — pulling that into the worker's
-// dependency graph fails to bundle, since it transitively imports SvelteKit runtime
-// modules like `$app/environment` that only exist in the main app's build context, not
-// a Worker's). `generated.ts` itself has zero SvelteKit dependencies (only zod +
-// @zodios/core), so importing it directly is safe here.
-import {schemas} from '$lib/api/generated';
+// Nothing but types from the API client: its schema object alone would put every API
+// schema in the worker's bundle, and the `$lib/api` barrel cannot be bundled in a worker
+// at all (its Zodios HTTP client imports SvelteKit runtime modules).
+import {priceQueryResultSchema, type PriceSignalResult} from './priceQuerySchema';
 import {apiPricesToAssetPricePoints, computeDerivedPriceState, type AssetPricePoint, type DerivedPriceState} from '$lib/features/assets/assetPriceDerived';
 import type {WorkerRequestMessage, WorkerResponseMessage} from './workerPool';
 
@@ -48,7 +44,7 @@ export interface ProcessedAssetResult {
     resolution: 'daily' | 'weekly' | 'monthly';
     mappedPoints: AssetPricePoint[];
     derived: DerivedPriceState;
-    signals: Array<z.infer<typeof schemas.SignalResult>>;
+    signals: PriceSignalResult[];
 }
 
 export interface PriceProcessingResponse {
@@ -58,19 +54,12 @@ export interface PriceProcessingResponse {
     invalidItemErrors: string[];
 }
 
-/** Reuse the exact schema the generated Zodios client would validate each item with. */
-// z.infer derives the exact validated shape from the schema itself (rather than
-// re-declaring/importing the generated TS type, which the openapi-zod-client codegen
-// does not export) — stays in sync automatically if the schema is regenerated.
-type FAPriceQueryResult = z.infer<typeof schemas.FAPriceQueryResult>;
-const FAPriceQueryResultSchema: z.ZodType<FAPriceQueryResult> = schemas.FAPriceQueryResult;
-
 export function processPriceRequest(request: PriceProcessingRequest): PriceProcessingResponse {
     const results: ProcessedAssetResult[] = [];
     const invalidItemErrors: string[] = [];
 
     for (const [requestIndex, rawItem] of request.items.entries()) {
-        const parsed = FAPriceQueryResultSchema.safeParse(rawItem);
+        const parsed = priceQueryResultSchema.safeParse(rawItem);
         if (!parsed.success) {
             invalidItemErrors.push(parsed.error.message);
             continue;

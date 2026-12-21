@@ -85,4 +85,4 @@ A lot knows its brokers: `opening_broker_id`, its custody fragments (one per bro
 | Broker shares | `backend/app/services/financial_math/native_cash.py` |
 | AI Export loaders | `backend/app/services/ai_export/components/asset_resources.py`, `backend/app/services/ai_export/components/payloads/portfolio_broker.py` |
 | Tests | `backend/test_scripts/test_services/test_financial_math/test_lots_ownership.py`, `backend/test_scripts/test_services/test_financial/test_lots_ownership_share.py`, `backend/test_scripts/test_services/test_ai_export_lots_ownership_share.py` |
-| Analysis and decision | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/78_aiExportPrompts/Q-scala-proprieta-analisi.md`, `.../Q-analisi-implementazione.md` |
+| Analysis and decision | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/78_aiExportPrompts/Q-scala-proprieta-analisi.md`, `.../Q-analisi-implementazione.md` |

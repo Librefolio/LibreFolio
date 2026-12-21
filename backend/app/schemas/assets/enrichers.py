@@ -62,7 +62,6 @@ class FAEnricherInfo(StrictModel):
     name: str
     icon: Optional[str] = None
     help_url: Optional[str] = None
-    terms: str = Field(..., description="The class of the source's terms of use: open, price_source, self_hosted, personal_file")
     accepted_identifier_types: List[str]
     params_schema: List[Dict[str, Any]] = Field(default_factory=list)
     supports_search: bool = False

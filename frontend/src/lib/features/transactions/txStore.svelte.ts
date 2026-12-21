@@ -66,11 +66,6 @@ export function txStoreGetAll(): TXReadItem[] {
     return [..._map.values()];
 }
 
-/** Get filtered subset. */
-export function txStoreGetFiltered(filterFn: (tx: TXReadItem) => boolean): TXReadItem[] {
-    return [..._map.values()].filter(filterFn);
-}
-
 /**
  * Check if a transaction can be edited by the current user.
  * - Standalone: user must be OWNER/EDITOR on the broker.

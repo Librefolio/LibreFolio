@@ -127,6 +127,8 @@ import {formatCurrencyAmount} from '../../riskAnalysisHelpers';
 type Dimension = RiskScenarioDimension;
 type ShockImpact = NonNullable<RiskStressOutput['impacts']>[number];
 type ShockSlice = NonNullable<ShockImpact['bucket_audit']>[number];
+/** A slice with the shock the test applied to it: the answer does not carry it, the arithmetic of the output needs it. */
+type AppliedSlice = ShockSlice & {bucket_shock: number};
 type Shocks = Readonly<Record<string, number>>;
 
 const DIMENSIONS: readonly Dimension[] = ['asset_class', 'sector', 'geography'];
@@ -189,14 +191,15 @@ function answeredSectorEmoji(key: string): string {
 // Answers, written the way `risk_plugins/stress/plugin.py::_hypothetical` writes them
 // ---------------------------------------------------------------------------
 
-/** One line of a holding's `bucket_audit`; its contribution is the product `RiskStressBucketAudit.validate_resolution` (`schemas/risk/outputs.py`) validates. */
-function slice(exposure_bucket_id: string, exposure: number, candidate_bucket_ids: string[], applied_bucket_id: string | null, bucket_shock: number, rule: ShockSlice['rule']): ShockSlice {
-    return {exposure_bucket_id, exposure, candidate_bucket_ids, applied_bucket_id, bucket_shock, shock_contribution: exposure * bucket_shock, rule};
+/** One line of a holding's `bucket_audit`, with the shock applied to it (kept out of the answer by `holding`). */
+function slice(exposure_bucket_id: string, exposure: number, applied_bucket_id: string | null, bucket_shock: number, rule: ShockSlice['rule']): AppliedSlice {
+    return {exposure_bucket_id, exposure, applied_bucket_id, bucket_shock, rule};
 }
 
 /** A holding of a weighted (portfolio) scope: its shock the sum of its slices', its contribution its weight times that. */
-function holding(asset_id: number, weight: number, dimension: Dimension, bucket_audit: ShockSlice[]): ShockImpact {
-    const shock_return = bucket_audit.reduce((sum, line) => sum + line.shock_contribution, 0);
+function holding(asset_id: number, weight: number, dimension: Dimension, slices: AppliedSlice[]): ShockImpact {
+    const shock_return = slices.reduce((sum, line) => sum + line.exposure * line.bucket_shock, 0);
+    const bucket_audit: ShockSlice[] = slices.map(({bucket_shock: _bucket_shock, ...line}) => line);
     return {
         asset_id,
         weight,
@@ -204,18 +207,17 @@ function holding(asset_id: number, weight: number, dimension: Dimension, bucket_
         contribution_return: weight * shock_return,
         impact_amount: (weight * SCOPE_VALUE * shock_return).toFixed(2),
         dimension,
-        metadata_fallback: false,
         bucket_audit,
     };
 }
 
 /** A holding wholly in one asset class: applied directly when the class is a configured bucket, else to none (`unconfigured_zero`). */
 function classHolding(asset_id: number, weight: number, assetClass: string, shocks: Shocks): ShockImpact {
-    const line = assetClass in shocks ? slice(assetClass, 1, [assetClass], assetClass, shocks[assetClass], 'direct') : slice(assetClass, 1, [], null, 0, 'unconfigured_zero');
+    const line = assetClass in shocks ? slice(assetClass, 1, assetClass, shocks[assetClass], 'direct') : slice(assetClass, 1, null, 0, 'unconfigured_zero');
     return holding(asset_id, weight, 'asset_class', [line]);
 }
 
-/** The output around those holdings: one configured bucket per shock, ordered by id, with Σ wᵢ·eᵢ_b·shock_b as its contribution. */
+/** The output around those holdings: one configured bucket per shock, ordered by id, with Σ wᵢ·eᵢ_b·shock_b as its contribution and Σ wᵢ·eᵢ_b as its weight. */
 function shockOutput(dimension: Dimension, shocks: Shocks, impacts: ShockImpact[]): RiskStressOutput {
     const configured_buckets = Object.keys(shocks)
         .sort()
@@ -224,9 +226,8 @@ function shockOutput(dimension: Dimension, shocks: Shocks, impacts: ShockImpact[
             return {
                 bucket_id,
                 shock: shocks[bucket_id],
-                applied_asset_count: new Set(applied.map(({impact}) => impact.asset_id)).size,
-                asset_exposure_total: applied.reduce((sum, {line}) => sum + line.exposure, 0),
-                contribution_return: applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.shock_contribution, 0),
+                contribution_return: applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.exposure * shocks[bucket_id], 0),
+                weight: applied.reduce((sum, {impact, line}) => sum + Number(impact.weight) * line.exposure, 0),
             };
         });
     const portfolio_return = impacts.reduce((sum, impact) => sum + Number(impact.contribution_return), 0);
@@ -290,21 +291,15 @@ const RISK_OFF_ANSWER = shockOutput('asset_class', GLOBAL_RISK_OFF, [classHoldin
 const RISK_OFF_ROWS = ['bucket:STOCK', 'bucket:CROWDFUND_REAL_ESTATE', 'bucket:ETF_MONETARY'];
 
 /** «Banking crisis» over a bank and a fund split between Financials and Technology, which the scenario leaves to Other. */
-const BANKING_ANSWER = shockOutput('sector', BANKING_CRISIS, [
-    holding(201, 0.3, 'sector', [slice('Financials', 1, ['Financials', 'Other'], 'Financials', -0.4, 'direct')]),
-    holding(202, 0.5, 'sector', [slice('Financials', 0.2, ['Financials', 'Other'], 'Financials', -0.4, 'direct'), slice('Technology', 0.8, ['Other'], 'Other', 0, 'other')]),
-]);
+const BANKING_ANSWER = shockOutput('sector', BANKING_CRISIS, [holding(201, 0.3, 'sector', [slice('Financials', 1, 'Financials', -0.4, 'direct')]), holding(202, 0.5, 'sector', [slice('Financials', 0.2, 'Financials', -0.4, 'direct'), slice('Technology', 0.8, 'Other', 0, 'other')])]);
 const BANKING_ROWS = ['bucket:Financials', 'bucket:Other'];
 
 /** The geography shock over an Italian stock and a fund half German, half American: a country, the group, and Other. */
-const ITALY_EU_ANSWER = shockOutput('geography', ITALY_AND_EU, [
-    holding(301, 0.3, 'geography', [slice('ITA', 1, ['ITA', 'european_union', 'Other'], 'ITA', -0.25, 'country')]),
-    holding(302, 0.4, 'geography', [slice('DEU', 0.5, ['european_union', 'Other'], 'european_union', -0.2, 'geography_group'), slice('USA', 0.5, ['Other'], 'Other', 0, 'other')]),
-]);
+const ITALY_EU_ANSWER = shockOutput('geography', ITALY_AND_EU, [holding(301, 0.3, 'geography', [slice('ITA', 1, 'ITA', -0.25, 'country')]), holding(302, 0.4, 'geography', [slice('DEU', 0.5, 'european_union', -0.2, 'geography_group'), slice('USA', 0.5, 'Other', 0, 'other')])]);
 
 /** A group the host defined, named per language by the host (T-GRP): the table shows that name, never the id. */
 const NORDICS_NAMES: Readonly<Record<SupportedLocale, string>> = {en: 'Nordic countries', it: 'Paesi nordici', fr: 'Pays nordiques', es: 'Países nórdicos'};
-const NORDICS_ANSWER = shockOutput('geography', {nordics: -0.2, Other: 0}, [holding(311, 0.3, 'geography', [slice('SWE', 1, ['nordics', 'Other'], 'nordics', -0.2, 'geography_group')]), holding(312, 0.2, 'geography', [slice('USA', 1, ['Other'], 'Other', 0, 'other')])]);
+const NORDICS_ANSWER = shockOutput('geography', {nordics: -0.2, Other: 0}, [holding(311, 0.3, 'geography', [slice('SWE', 1, 'nordics', -0.2, 'geography_group')]), holding(312, 0.2, 'geography', [slice('USA', 1, 'Other', 0, 'other')])]);
 const NORDICS_ROWS = ['bucket:nordics', 'bucket:Other'];
 const ITALY_EU_ROWS = ['bucket:ITA', 'bucket:european_union', 'bucket:Other'];
 
@@ -335,9 +330,9 @@ const UNKNOWN_CASES: readonly UnknownCase[] = [
         known: 'Health Care',
         unknown: 'Quantum Computing',
         output: shockOutput('sector', {'Health Care': -0.1, 'Quantum Computing': -0.5, Other: 0}, [
-            holding(411, 0.4, 'sector', [slice('Health Care', 1, ['Health Care', 'Other'], 'Health Care', -0.1, 'direct')]),
-            holding(412, 0.1, 'sector', [slice('Quantum Computing', 1, ['Quantum Computing', 'Other'], 'Quantum Computing', -0.5, 'direct')]),
-            holding(413, 0.2, 'sector', [slice('Energy', 1, ['Other'], 'Other', 0, 'other')]),
+            holding(411, 0.4, 'sector', [slice('Health Care', 1, 'Health Care', -0.1, 'direct')]),
+            holding(412, 0.1, 'sector', [slice('Quantum Computing', 1, 'Quantum Computing', -0.5, 'direct')]),
+            holding(413, 0.2, 'sector', [slice('Energy', 1, 'Other', 0, 'other')]),
         ]),
         rows: ['bucket:Health Care', 'bucket:Quantum Computing', 'bucket:Other'],
     },
@@ -346,9 +341,9 @@ const UNKNOWN_CASES: readonly UnknownCase[] = [
         known: 'ITA',
         unknown: 'XKX',
         output: shockOutput('geography', {ITA: -0.25, XKX: -0.3, Other: 0}, [
-            holding(421, 0.3, 'geography', [slice('ITA', 1, ['ITA', 'Other'], 'ITA', -0.25, 'country')]),
-            holding(422, 0.05, 'geography', [slice('XKX', 1, ['XKX', 'Other'], 'XKX', -0.3, 'country')]),
-            holding(423, 0.2, 'geography', [slice('USA', 1, ['Other'], 'Other', 0, 'other')]),
+            holding(421, 0.3, 'geography', [slice('ITA', 1, 'ITA', -0.25, 'country')]),
+            holding(422, 0.05, 'geography', [slice('XKX', 1, 'XKX', -0.3, 'country')]),
+            holding(423, 0.2, 'geography', [slice('USA', 1, 'Other', 0, 'other')]),
         ]),
         rows: ['bucket:ITA', 'bucket:XKX', 'bucket:Other'],
     },
@@ -379,28 +374,22 @@ function hypotheticalEntry(id: PresetId) {
     const preset = PRESETS[id];
     return {
         source: preset.source,
-        source_file: `hypothetical/${id}.yml`,
         scenario: {
-            schema_version: 1,
             id,
             kind: 'hypothetical_shock',
-            tags: [preset.dimension],
             name: {en: preset.name},
             description: {en: `${preset.name}: a description.`},
-            allowed_dimensions: [preset.dimension],
             defaults: {dimension: preset.dimension, bucket_shocks: {...preset.shocks}},
-            editable: {dimension: false, bucket_shocks: true, manual_overrides: true},
-            limits: {minimum_shock: -1, maximum_shock: 1, maximum_buckets: 100},
         },
     };
 }
 
 const SCENARIO_CATALOG = {
     items: (Object.keys(PRESETS) as PresetId[]).map(hypotheticalEntry),
-    // As `built_in/geography/european_union.yml` ships it, members abridged.
+    // As `built_in/geography/european_union.yml` ships it, members not on the wire.
     geography_groups: [
-        {schema_version: 1, id: 'european_union', name: {en: 'European Union', it: 'Unione Europea', fr: 'Union européenne', es: 'Unión Europea'}, members: ['DEU', 'FRA', 'ITA']},
-        {schema_version: 1, id: 'nordics', name: NORDICS_NAMES, members: ['DNK', 'FIN', 'NOR', 'SWE']},
+        {id: 'european_union', name: {en: 'European Union', it: 'Unione Europea', fr: 'Union européenne', es: 'Unión Europea'}},
+        {id: 'nordics', name: NORDICS_NAMES},
     ],
 };
 
@@ -778,6 +767,21 @@ describe('L4Shock — the harness itself', () => {
 // ---------------------------------------------------------------------------
 // The rows
 // ---------------------------------------------------------------------------
+
+describe('L4Shock — the chosen scenario says what it is about (CF-6b)', () => {
+    it('has no description before a choice, and the chosen scenario’s own once one is made', async () => {
+        const controller = mount();
+        await controller.loadScenarioCatalog();
+        flushSync();
+        // Presence first: the buttons are drawn, so the absence below is about the description alone.
+        expect(within(screen.getByTestId('risk-shock-presets')).queryAllByTestId('risk-shock-preset').length).toBeGreaterThan(0);
+        expect(screen.queryByTestId('risk-shock-preset-description'), 'no scenario is chosen yet: no description').toBeNull();
+
+        await choosePreset(controller, 'banking_crisis');
+        // The fixture's own sentence, in the reader's language as the catalogue carries it.
+        expect(screen.getByTestId('risk-shock-preset-description').textContent?.trim()).toBe('Banking crisis: a description.');
+    });
+});
 
 describe('L4Shock — the rows are named, not coded (T-SHK, D5)', () => {
     it('names an asset-class answer’s rows from assets.types.* — «Global risk-off» over three held classes', async () => {

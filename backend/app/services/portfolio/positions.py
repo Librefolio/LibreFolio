@@ -15,6 +15,7 @@ from backend.app.db.models import (
 from backend.app.schemas.common import DateSpan
 from backend.app.schemas.portfolio.positions_series import PositionSeries, PositionSeriesPoint, PositionsSeriesQuery, PositionsSeriesResponse
 from backend.app.schemas.portfolio.summary import AssetPeriodContribution, OtherPeriodEffect, OtherPeriodEffectCode, PositionsContribution, UnallocatedContribution
+from backend.app.services.accounts.settings_service import get_effective_base_currency
 from backend.app.services.financial_math.holding_window import closed_position_window, exits_in, oldest_open_lot_date, quantity_moves
 from backend.app.services.financial_math.native_cash import CONVERSION_DUST
 from backend.app.services.financial_math.portfolio import period as period_math
@@ -33,6 +34,7 @@ from backend.app.services.financial_math.portfolio.contributions import (
 )
 from backend.app.services.financial_math.portfolio.position_series import acquisitions_from_average_costs, build_position_series
 from backend.app.services.financial_math.returns import (
+    base_100_of_return,
     realized_gain,
 )
 from backend.app.services.financial_math.splits import split_linked_ids
@@ -78,7 +80,7 @@ class PortfolioPositionsMixin:
         """
         today = date_type.today()
         effective_end = date_to or today
-        base_currency = target_currency_override or await self._get_base_currency(user_id)
+        base_currency = target_currency_override or await get_effective_base_currency(self.db, user_id)
 
         accesses = await self._get_user_broker_access(user_id, broker_ids)
         if not accesses:
@@ -316,7 +318,8 @@ class PortfolioPositionsMixin:
                 # still surface here, never silently dropped (plan §4.4).
                 if income == 0 and fees == 0:
                     continue
-                pnl = income - fees
+                # The house's period P&L of a row with no boundary and no realized result: income less fees
+                pnl = position_period_pnl(held_at_start=False, held_at_end=False, unrealized_start=None, unrealized_end=None, transfer_adjustment=None, realized=None, income=income, fees=fees).period_pnl
                 contributions.append(
                     AssetPeriodContribution(
                         asset_id=aid,
@@ -491,7 +494,7 @@ class PortfolioPositionsMixin:
         comes back empty. Period figures are those of ``get_positions_contribution`` at each day.
         """
         today = date_type.today()
-        base_currency = query.target_currency or await self._get_base_currency(user_id)
+        base_currency = query.target_currency or await get_effective_base_currency(self.db, user_id)
         date_from = query.date_range.resolved_start() if query.date_range else None
         date_to = query.date_range.resolved_end() if query.date_range else None
         if date_to is not None:
@@ -551,6 +554,7 @@ class PortfolioPositionsMixin:
                             pnl=point.pnl,
                             base=point.base,
                             pnl_percent=point.pnl_percent,
+                            base100=base_100_of_return(point.pnl_percent),
                             valuation_source=getattr(point.valuation_source, "value", point.valuation_source),
                             complete=point.complete,
                         )
@@ -562,8 +566,6 @@ class PortfolioPositionsMixin:
         window_start = date_from if date_from is not None else (min((p.date for s in out for p in s.points), default=effective_end))
         return PositionsSeriesResponse(
             currency=base_currency,
-            date_from=window_start,
-            date_to=effective_end,
             range=DateSpan(start=window_start, end=effective_end),
             series=out,
             missing_fx_pairs=[info.pair for info in missing_pairs],

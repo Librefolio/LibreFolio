@@ -161,4 +161,4 @@ stripped by `_REWARD_VALUE_NOTE_RE`), otherwise **possible** (selected). The use
 | Golden test | `backend/test_scripts/test_services/test_financial_math/test_reward_equivalence.py` |
 | Other tests | `backend/test_scripts/test_services/test_financial_math/test_income_value.py`, `backend/test_scripts/test_services/test_financial_math/test_native_cash_in_kind.py`, `backend/test_scripts/test_services/test_financial_math/test_lots_reward_income.py`, `backend/test_scripts/test_services/test_financial/test_fifo_reward.py` |
 | Theory page | `mkdocs_src/docs/financial-theory/instruments/transaction-types/reward.en.md` |
-| Plan and tax study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/plan-phase02StakingRewards.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_2/79_stakingRewards/analisi-fiscale-STK.md` |
+| Plan and tax study | `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/plan-phase02StakingRewards.prompt.md`, `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/79_stakingRewards/analisi-fiscale-STK.md` |

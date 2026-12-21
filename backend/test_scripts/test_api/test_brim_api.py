@@ -350,7 +350,8 @@ class TestFileStorage:
             data = response.json()
             assert data["preview_type"] == "table"
             assert data["filename"] == "preview.csv"
-            assert data["csv_delimiter"] == ","
+            # CF-7b: the delimiter is off the wire; the row split on "," below is what it decided.
+            assert "csv_delimiter" not in data
             assert data["table_rows"][1] == ["2025-01-01", "DEPOSIT", "0", "1000.00", "EUR", "Test deposit"]
             assert "download=false" in data["source_url"]
 
@@ -2704,6 +2705,33 @@ class TestDegiroConversionsThroughTheBatch:
                 await _delete_files(client, file_ids)
                 await _delete_created(client, broker_ids=[broker_id])
 
+    @pytest.mark.asyncio
+    async def test_the_parse_answers_the_rate_each_conversion_implies(self, test_server):
+        """RS-DG02 (DF-8h-8): the parse of ``degiro-account-en.csv`` answers one ``pair_rates`` entry per conversion, From the leg that
+        pays: 4.08 USD → 3.49 EUR gives 0.855392156862745, 770.16 EUR → 901.25 USD gives 1.17021138464735 (15 significant digits, half-even),
+        each under the ``link_uuid`` of its two legs. The wizard shows it beside the pair instead of dividing the amounts."""
+        print_section("RS-DG02: the implied rate of each DEGIRO conversion in the parse")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids = []
+            try:
+                upload = await _upload_csv(client, broker_id, DEGIRO_ACCOUNT_SAMPLE.read_bytes(), DEGIRO_ACCOUNT_SAMPLE.name)
+                assert upload.status_code == 200, upload.text
+                file_ids.append(upload.json()["file_id"])
+                parsed = await client.post(f"{API_BASE}/brokers/import/files/{file_ids[0]}/parse", json={"plugin_code": DEGIRO_CODE, "broker_id": broker_id}, timeout=TIMEOUT)
+                assert parsed.status_code == 200, parsed.text
+                conversions, _ = _degiro_selection(parsed.json()["transactions"])
+                codes_by_link = {link: sorted(conversions[i]["cash"]["code"] for i in indexes) for link, indexes in _pairs_by_link(conversions).items()}
+
+                rates = parsed.json()["pair_rates"]
+                assert sorted((r["from_currency"], r["to_currency"], r["implied_rate"]) for r in rates) == [("EUR", "USD", "1.17021138464735"), ("USD", "EUR", "0.855392156862745")], rates
+                assert {r["link_uuid"]: sorted([r["from_currency"], r["to_currency"]]) for r in rates} == codes_by_link, "each entry is under the link_uuid of its own two legs"
+                print_success("✓ the parse answers the implied rate of each conversion, From the paying leg")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
+
 
 # ============================================================================
 # CATEGORY 17: ASK ONE PLUGIN ABOUT AN UPLOADED FILE (37_brimScalable, plan §7.1)
@@ -3716,6 +3744,252 @@ class TestParseTargetBroker:
             finally:
                 await _delete_files(owner, file_ids)
                 await _delete_created(owner, broker_ids=broker_ids)
+
+
+# ============================================================================
+# CATEGORY 12 (IP-4, 15/12/2026): THE ROWS WITH NO ACCOUNT EXPORT, OVER HTTP
+# ============================================================================
+#
+# The parse of a set answers ``neutral_leg_of`` (the index of each neutral leg of Crédit Agricole -> the index of its row; the JSON
+# keys are text) and ``represented_indexes`` (the rows of the parse that carry ``no_account_cover`` and are dated on or before L, the
+# newest day of the broker's saved rows that carry ``credit_agricole`` and not ``no_account_cover``). The preview of a set warns,
+# ``covers_no_account_rows``, when saved rows with that tag lie inside the period the account export covers. The rules, case by case,
+# are in test_services/test_brim_report_sets.py and test_external/test_brim_credit_agricole.py: here the route, the JSON and the
+# real database. The history sample set: securities of 2025-02-03 .. 2026-04-15, an account export of April 2026 (Data dal
+# 01/04/2026, Data al 30/04/2026). Each test deletes the files and the broker it created.
+
+CA_CODE = "broker_credit_agricole"
+CA_HISTORY_SECURITIES = "credit_agricole-history-securities.xlsx"
+CA_HISTORY_ACCOUNT = "credit_agricole-history-account.xlsx"
+CA_TAGS = ["import", "credit_agricole"]
+CA_NO_ACCOUNT_TAGS = ["import", "credit_agricole", "no_account_cover"]
+COVERS_NO_ACCOUNT_CODE = "covers_no_account_rows"
+
+
+async def _ca_combined(client: httpx.AsyncClient, broker_id: int, names: tuple, file_ids: list) -> str:
+    """Upload ``names`` as one batch, combine them, and return the combined file's id; every id goes into ``file_ids`` to be deleted."""
+    await _require_plugin(client, CA_CODE)
+    batch = str(uuid.uuid4())
+    for name in names:
+        response = await _upload_sample(client, broker_id, name, batch)
+        assert response.status_code == 200, response.text
+        file_ids.append(response.json()["file_id"])
+    combined = await client.post(_set_url("combine"), json={"broker_id": broker_id, "plugin_code": CA_CODE, "batch_id": batch}, timeout=TIMEOUT)
+    assert combined.status_code == 200, combined.text
+    combined_id = combined.json()["combined"]["file_id"]
+    file_ids.append(combined_id)
+    return combined_id
+
+
+async def _ca_parse(client: httpx.AsyncClient, broker_id: int, names: tuple, file_ids: list) -> dict:
+    combined_id = await _ca_combined(client, broker_id, names, file_ids)
+    parsed = await client.post(f"{API_BASE}/brokers/import/files/{combined_id}/parse", json={"plugin_code": CA_CODE, "broker_id": broker_id}, timeout=TIMEOUT)
+    assert parsed.status_code == 200, parsed.text
+    return parsed.json()
+
+
+async def _ca_preview(client: httpx.AsyncClient, broker_id: int, names: tuple, file_ids: list) -> dict:
+    """``POST /sets/preview`` of ``names`` uploaded as one batch."""
+    await _require_plugin(client, CA_CODE)
+    batch = str(uuid.uuid4())
+    for name in names:
+        response = await _upload_sample(client, broker_id, name, batch)
+        assert response.status_code == 200, response.text
+        file_ids.append(response.json()["file_id"])
+    preview = await client.post(_set_url("preview"), json={"broker_id": broker_id, "plugin_code": CA_CODE, "batch_id": batch}, timeout=TIMEOUT)
+    assert preview.status_code == 200, preview.text
+    return preview.json()
+
+
+def _saved_purchase(broker_id: int, asset_id: int, day: str) -> list:
+    """A purchase as a no-account import left it: the BUY (an asset) and its neutral DEPOSIT leg (no asset), both tagged ``no_account_cover``."""
+    buy = {"broker_id": broker_id, "asset_id": asset_id, "type": "BUY", "date": day, "quantity": "1", "cash": {"code": "EUR", "amount": "-100"}, "tags": CA_NO_ACCOUNT_TAGS}
+    return [buy, {**_cash_movement(broker_id, "DEPOSIT", day, "100"), "tags": CA_NO_ACCOUNT_TAGS}]
+
+
+def _legs_by_hand(result: dict) -> set:
+    """``(leg type, day, row type)`` of every entry of ``neutral_leg_of``, read from the response's own transactions (the JSON keys are text)."""
+    transactions = result["transactions"]
+    found = set()
+    for leg, row in result["neutral_leg_of"].items():
+        assert isinstance(leg, str) and leg.isdigit(), f"a JSON object has text keys: {leg!r}"
+        assert transactions[int(leg)]["description"].startswith("Cassa neutra"), (leg, transactions[int(leg)]["description"])
+        found.add((transactions[int(leg)]["type"], transactions[int(leg)]["date"], transactions[row]["type"]))
+    return found
+
+
+# The three rows of the history set that have a neutral leg: two purchases and a redemption.
+CA_HISTORY_LEGS = {("DEPOSIT", "2025-03-10", "BUY"), ("DEPOSIT", "2025-06-20", "BUY"), ("WITHDRAWAL", "2026-02-02", "SELL")}
+
+
+class TestNoAccountRowsOverHttp:
+    """IP-4 — the parse response and the preview of the Crédit Agricole history set."""
+
+    @pytest.mark.asyncio
+    async def test_a_fresh_broker_gets_the_legs_and_nothing_is_represented(self, test_server):
+        print_section("IP-4: history set on a fresh broker")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids: list = []
+            try:
+                result = await _ca_parse(client, broker_id, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+
+                assert len(result["neutral_leg_of"]) == 3, result["neutral_leg_of"]
+                assert _legs_by_hand(result) == CA_HISTORY_LEGS
+                assert result["represented_indexes"] == [], "a fresh broker holds nothing: no L, nothing is represented"
+                print_success("✓ the history set: three legs paired, nothing represented")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
+
+    @pytest.mark.asyncio
+    async def test_a_saved_history_makes_the_earlier_no_account_rows_represented(self, test_server):
+        """L is 2026-02-02 (one saved row of the plugin's history, not tagged no_account). Listed, by hand: the rows of the parse that carry
+        the tag and are dated on or before it: the two purchases and their legs, the coupon of 2025-09-15, the redemption and its leg. NOT
+        listed: the coupon of 2026-03-15 (after L, though tagged), the transfer (no tag), the account export's rows (no tag)."""
+        print_section("IP-4: history set after a saved history")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids: list = []
+            try:
+                saved = await _commit_creates(client, {**_cash_movement(broker_id, "DEPOSIT", "2026-02-02", "100"), "tags": CA_TAGS})
+
+                result = await _ca_parse(client, broker_id, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+
+                transactions = result["transactions"]
+                listed = result["represented_indexes"]
+                assert listed == sorted(listed), "ascending"
+                assert sorted((transactions[index]["type"], transactions[index]["date"]) for index in listed) == [
+                    ("BUY", "2025-03-10"),
+                    ("BUY", "2025-06-20"),
+                    ("DEPOSIT", "2025-03-10"),
+                    ("DEPOSIT", "2025-06-20"),
+                    ("INTEREST", "2025-09-15"),
+                    ("SELL", "2026-02-02"),
+                    ("WITHDRAWAL", "2026-02-02"),
+                ]
+                assert all("no_account_cover" in (transactions[index]["tags"] or []) for index in listed)
+                after = [index for index, tx in enumerate(transactions) if "no_account_cover" in (tx["tags"] or []) and tx["date"] > "2026-02-02"]
+                assert after and not set(after) & set(listed), "premise and rule: a tagged row after L exists and is not listed"
+                assert _legs_by_hand(result) == CA_HISTORY_LEGS
+                assert await _broker_tx_ids(client, broker_id) == set(saved), "the parse saves nothing"
+                print_success("✓ the rows an earlier import already wrote are listed as represented")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
+
+    @pytest.mark.asyncio
+    async def test_a_history_made_only_of_no_account_rows_represents_nothing(self, test_server):
+        """Every saved row carries the no_account tag (a securities-only import before): L does not exist, so nothing is listed."""
+        print_section("IP-4: a saved history of no_account rows alone")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids: list = []
+            try:
+                await _commit_creates(client, {**_cash_movement(broker_id, "DEPOSIT", "2026-02-02", "100"), "tags": CA_NO_ACCOUNT_TAGS})
+
+                result = await _ca_parse(client, broker_id, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+
+                assert result["represented_indexes"] == []
+                assert len(result["neutral_leg_of"]) == 3
+                print_success("✓ no L, nothing represented")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
+
+    @pytest.mark.asyncio
+    async def test_the_preview_warns_when_the_account_export_covers_saved_no_account_rows(self, test_server):
+        """The account export covers 2026-04-01 .. 2026-04-30. Saved purchases (each a BUY with its DEPOSIT leg, both tagged): 03-31 and 05-01
+        (the days either side of the period: out), 04-01 (its first day) and two on 04-10: three purchases are inside, so the count is 3,
+        not 6. A lone leg on 04-20 and a saved row of the plugin's history without the tag (04-12) are not counted."""
+        print_section("IP-4: the preview warns of the saved no_account rows the account export covers")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids: list = []
+            assets: list = []
+            try:
+                assets.append(await _create_gap_fix_asset(client))
+                purchases = [create for day in ("2026-03-31", "2026-04-01", "2026-04-10", "2026-04-10", "2026-05-01") for create in _saved_purchase(broker_id, assets[0], day)]
+                await _commit_creates(
+                    client,
+                    *purchases,
+                    {**_cash_movement(broker_id, "DEPOSIT", "2026-04-20", "100"), "tags": CA_NO_ACCOUNT_TAGS},
+                    {**_cash_movement(broker_id, "DEPOSIT", "2026-04-12", "100"), "tags": CA_TAGS},
+                )
+
+                preview = await _ca_preview(client, broker_id, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+
+                warnings = [item for item in preview["warnings"] if item["code"] == COVERS_NO_ACCOUNT_CODE]
+                assert len(warnings) == 1, preview["warnings"]
+                assert (warnings[0]["severity"], warnings[0]["context"]) == ("warning", {"count": 3, "start": "2026-04-01", "end": "2026-04-30"})
+                print_success("✓ covers_no_account_rows: 3 operations, 2026-04-01 .. 2026-04-30")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id], asset_ids=assets)
+
+    @pytest.mark.asyncio
+    async def test_the_preview_does_not_warn_of_legs_alone_nor_of_the_securities_alone_nor_of_a_broker_without_rows(self, test_server):
+        print_section("IP-4: no warning without an operation, without an account export, or without saved rows")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            with_legs, with_rows, without_rows = await create_test_broker(client), await create_test_broker(client), await create_test_broker(client)
+            file_ids: list = []
+            assets: list = []
+            try:
+                assets.append(await _create_gap_fix_asset(client))
+                await _commit_creates(client, {**_cash_movement(with_legs, "DEPOSIT", "2026-04-10", "100"), "tags": CA_NO_ACCOUNT_TAGS})
+                await _commit_creates(client, *_saved_purchase(with_rows, assets[0], "2026-04-10"))
+
+                legs_only = await _ca_preview(client, with_legs, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+                alone = await _ca_preview(client, with_rows, (CA_HISTORY_SECURITIES,), file_ids)
+                no_rows = await _ca_preview(client, without_rows, (CA_HISTORY_SECURITIES, CA_HISTORY_ACCOUNT), file_ids)
+
+                assert (legs_only["complete"], alone["complete"], no_rows["complete"]) == (True, True, True), "premise: the three sets are complete"
+                assert [item for item in legs_only["warnings"] + alone["warnings"] + no_rows["warnings"] if item["code"] == COVERS_NO_ACCOUNT_CODE] == []
+                print_success("✓ no covers_no_account_rows")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[with_legs, with_rows, without_rows], asset_ids=assets)
+
+    @pytest.mark.asyncio
+    async def test_a_later_danske_import_has_no_legs_nothing_represented_and_no_warning(self, test_server):
+        """Danske Bank stays as it was: the broker holds a Danske history (one row, 2019-06-03) and the main set comes later."""
+        print_section("IP-4: a later Danske import")
+        async with httpx.AsyncClient() as client:
+            await create_test_user(client)
+            broker_id = await create_test_broker(client)
+            file_ids: list = []
+            try:
+                await _require_plugin(client, DANSKE_CODE)
+                await _commit_creates(client, {**_cash_movement(broker_id, "DEPOSIT", DANSKE_HISTORY_DAY, "100"), "tags": DANSKE_HISTORY_TAGS})
+                batch = str(uuid.uuid4())
+                for name, _role in DANSKE_MAIN:
+                    response = await _upload_sample(client, broker_id, name, batch)
+                    assert response.status_code == 200, response.text
+                    file_ids.append(response.json()["file_id"])
+                body = {"broker_id": broker_id, "plugin_code": DANSKE_CODE, "batch_id": batch}
+                preview = await client.post(_set_url("preview"), json=body, timeout=TIMEOUT)
+                assert preview.status_code == 200, preview.text
+                combined = await client.post(_set_url("combine"), json=body, timeout=TIMEOUT)
+                assert combined.status_code == 200, combined.text
+                combined_id = combined.json()["combined"]["file_id"]
+                file_ids.append(combined_id)
+
+                parsed = await client.post(f"{API_BASE}/brokers/import/files/{combined_id}/parse", json={"plugin_code": DANSKE_CODE, "broker_id": broker_id}, timeout=TIMEOUT)
+
+                assert parsed.status_code == 200, parsed.text
+                result = parsed.json()
+                assert result["history_start"] == DANSKE_HISTORY_DAY, "premise: a later import"
+                assert (result["neutral_leg_of"], result["represented_indexes"]) == ({}, [])
+                assert [item for item in preview.json()["warnings"] if item["code"] == COVERS_NO_ACCOUNT_CODE] == []
+                print_success("✓ Danske: no legs, nothing represented, no warning")
+            finally:
+                await _delete_files(client, file_ids)
+                await _delete_created(client, broker_ids=[broker_id])
 
 
 # ============================================================================

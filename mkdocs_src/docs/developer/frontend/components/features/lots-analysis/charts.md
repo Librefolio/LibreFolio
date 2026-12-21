@@ -4,6 +4,15 @@ Three charts read the panel's state: `LotWacPriceChart` (Block 1, price and cost
 life and custody) and `LotComparisonChart` (Block 3, value and return of the selection). Block 1 and Block 2 share the
 panel's zoom.
 
+Each component keeps its state, its ECharts instances and its axis; data, series and tooltips sit in modules beside it
+(`lotWac*.ts`, `lotGantt*.ts`, `lotComparison*.ts`). What the three do the same way (the line shape the user chose, the time axis' plan) is in
+`lotChartResolution.ts`, and the debounce after a zoom is `components/charts/resolutionSyncTimer.ts`; a price per unit is written on the asset's quote scale
+through `quoteBaseScale` (`lib/utils/core/quoteBaseScale.ts`) and `scaleUnitPrice` (`lotWacPriceChartHelpers.ts`).
+The income markers (the «|» on the day a distribution was paid, its tooltip and its event type) are in `lotIncomeMarkers.ts`:
+the WAC chart and the comparison chart read alike (one colour per type, the growth chart's `INCOME_EVENT_COLORS`; the date with its year;
+the amount with its sign) and each decides only where its markers sit. A lot's name, «Lot 15/03/24» or «Short 15/03/24», is one
+function, `lotNameLabel(date, direction, t)` in `lotChartShared.ts`, for the tooltips and legends of all three charts, with the lot translator type.
+
 ## 📈 `LotWacPriceChart` {: #lot-wac-price-chart }
 
 This chart is the **price / cost-basis** view of the selected asset.
@@ -15,7 +24,7 @@ This chart is the **price / cost-basis** view of the selected asset.
 - It applies `quoteBaseQuantity` scaling so WAC and opening-unit-price values align with market quotes on bond-like
   assets.
 - It supports **Abs / %** mode and **Auto / From 0** Y-axis behavior in absolute mode. The toggle labels come from
-  `dashboard.abs` (`Abs`) and `dashboard.pct` (`%`); the uppercase `ABS` in the source is only the fallback for a
+  `chart.viewAbsoluteShort` (`Abs`) and `chart.viewPercentageShort` (`%`); the uppercase `ABS` in the source is only the fallback for a
   missing key.
 - It uses bubble click for lot selection and marker double-click for cross-component selection jumps.
 
@@ -89,8 +98,8 @@ hover.
 - `showMarkerTooltip()` dispatches `showTip` on the `__event-markers` series, whose `tooltip.show` is `true`.
 - The chart's formatter tells that series from `__segments` by `params.seriesName`, and `activeTooltipSeries` tells
   `reassertActiveTooltip()` which of the two to re-show.
-- A marker inferred from the segments (a response with no `lot_events`) names the segment's broker, or the two ends of
-  a transit (`inferredMarkerEvent()`).
+- The markers come from the response's `lot_events` only (`buildExplicitEventMarkers()`): kind, ratio and quantities
+  are the backend's, and nothing is deduced from the segments.
 
 **Clicks.** As on a bar: a click selects the marker's lot (`toggleLotSelection`), a double-click goes through
 `onRowDoubleClick`.

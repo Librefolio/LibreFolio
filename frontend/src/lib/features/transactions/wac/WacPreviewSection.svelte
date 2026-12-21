@@ -12,19 +12,21 @@
      * `onModeChange` when the user clicks a toggle button; the parent decides
      * whether to accept the change.
      */
+    import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {t} from 'svelte-i18n';
     import {Lightbulb, AlertTriangle, RefreshCw} from 'lucide-svelte';
     import CompactCashCell from '$lib/features/transactions/form/CompactCashCell.svelte';
+    import {perUnitFromTotal, totalFromPerUnit} from '$lib/features/transactions/form/txTradeAmount';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import ExplainLabel from '$lib/components/ui/feedback/ExplainLabel.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
-    import {formatDecimalForDisplay} from '$lib/utils/core/formatDecimal';
-    import {normalizeDecimalInput} from '$lib/utils/core/parseDecimalInput';
-    import {formatCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
+    import {decimalDigitCounts, normalizeDecimalInput, roundToSignificantDigits} from '$lib/utils/core/parseDecimalInput';
+    import {formatCompactCurrencyAmountPlain, formatCurrencyCodeHtml, formatCurrencyPairHtml, formatPairSlugHtml} from '$lib/utils/currency/currencyFormat';
+    import {missingPairDays, type WacMissingPair} from './missingPairDays';
     import {getUserStorage, setUserStorage} from '$lib/utils/storage';
-    import {formatExactDecimal, formatPrice, priceFractionDigits} from '$lib/utils/core/formatFixed';
+    import {formatCompactDecimal, formatPrice} from '$lib/utils/core/formatFixed';
 
     // =========================================================================
     // Types
@@ -61,10 +63,7 @@
             original_currency?: string | null;
             fx_rate_used?: string | null;
         }>;
-        missing_pairs: Array<{pair: string; dates: string[]} | string>;
-        asset_price: {code: string; amount: string} | null;
-        asset_price_stale: {actual_rate_date: string; days_back: number} | null;
-        asset_price_missing: boolean;
+        missing_pairs: WacMissingPair[];
     }
 
     // =========================================================================
@@ -102,7 +101,7 @@
         onModeChange?: (mode: 'auto' | 'manual') => void;
         /** External WAC result from parent (validate response or BulkModal).
          *  When non-null and mode is 'auto', this data is displayed directly. */
-        externalResult?: {wac: {code: string; amount: string} | null; qualifying_txs: Array<Record<string, any>>; missing_pairs: Array<{pair: string; dates: string[]} | string>} | null;
+        externalResult?: {wac: {code: string; amount: string} | null; qualifying_txs: Array<Record<string, any>>; missing_pairs: WacMissingPair[]} | null;
         /** Set of TX IDs that are pending (batch-created, not yet committed).
          *  Used to annotate qualifying table rows with pending indicator at render time. */
         pendingTxIds?: Set<number> | null;
@@ -178,33 +177,52 @@
         setUserStorage(UNIT_MODE_STORAGE_KEY, next);
     }
 
-    /** Absolute quantity for this transaction, or 0 if unknown/invalid — a
-     *  quantity of 0 makes "Total" meaningless, so conversions fall back to
-     *  the raw per-unit value in that case regardless of `unitMode`. */
-    let quantityNum = $derived.by(() => {
-        const n = Math.abs(Number(normalizeDecimalInput(quantity ?? '0')));
-        return Number.isFinite(n) ? n : 0;
-    });
-    /** Whether the Total/Per-unit toggle can actually take effect right now. */
-    let unitToggleActive = $derived(unitMode === 'total' && quantityNum > 0);
+    /** The quantity as a magnitude in canonical decimal text, for the exact conversions below. */
+    let quantityText = $derived(normalizeDecimalInput(quantity ?? '0').replace(/^-/, ''));
+
+    /** Whether the Total/Per-unit toggle can take effect: with no quantity (or a zero one) there is no total, and the
+     *  value is shown and typed per unit whatever `unitMode` says. */
+    let unitToggleActive = $derived(unitMode === 'total' && totalFromPerUnit(quantityText, '1') !== null);
+
+    /** The total last typed, with the per-unit cost it gave. While the value is still that one, the total shown is the
+     *  typed one: the per unit keeps 15 significant digits, so multiplying back may not give it. */
+    let typedTotal = $state<{quantity: string; code: string; total: string; perUnit: string} | null>(null);
+
+    /** A per-unit amount at its 15 significant digits: the backend's average cost may carry more, the cell shows them
+     *  all, and the conversions read only the 15 the database keeps (DF-8). */
+    function fifteenDigits(amount: string): string {
+        return roundToSignificantDigits(normalizeDecimalInput(amount))?.value ?? amount;
+    }
 
     /** Convert a per-unit {code,amount} to the display representation
-     *  (× quantity when in "Total" mode), or pass through unchanged. */
+     *  (× quantity when in "Total" mode), or pass through unchanged. Exact, on the decimal text (`txTradeAmount`, the
+     *  form's own product), rounded half-even at the 15th significant digit (DF-8); never a float. */
     function toDisplayAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const amt = Number(normalizeDecimalInput(v.amount));
-        if (!Number.isFinite(amt)) return v;
-        return {code: v.code, amount: String(amt * quantityNum)};
+        if (typedTotal && typedTotal.quantity === quantityText && typedTotal.code === v.code && typedTotal.perUnit === v.amount) return {code: v.code, amount: typedTotal.total};
+        const total = totalFromPerUnit(quantityText, fifteenDigits(v.amount));
+        return total === null ? v : {code: v.code, amount: total};
     }
 
     /** Convert a displayed amount back to per-unit (÷ quantity when in
      *  "Total" mode) — used before propagating any user-entered value, so
-     *  `value`/`onChange` always deal in per-unit amounts. */
+     *  `value`/`onChange` always deal in per-unit amounts. A blank or unfinished text goes through as it is. */
     function toPerUnitAmount(v: {code: string; amount: string} | null): {code: string; amount: string} | null {
         if (!v || !unitToggleActive) return v;
-        const amt = Number(normalizeDecimalInput(v.amount));
-        if (!Number.isFinite(amt)) return v;
-        return {code: v.code, amount: String(amt / quantityNum)};
+        const perUnit = perUnitFromTotal(quantityText, normalizeDecimalInput(v.amount));
+        if (perUnit === null) return v;
+        typedTotal = {quantity: quantityText, code: v.code, total: v.amount, perUnit};
+        return {code: v.code, amount: perUnit};
+    }
+
+    /** Two amounts as the same number, read at 15 significant digits (`0.50` and `0.5` are one value); a text that is
+     *  no number is compared as it is. */
+    function sameAmount(a: string, b: string): boolean {
+        const read = (text: string): string => {
+            const fitted = roundToSignificantDigits(normalizeDecimalInput(text));
+            return fitted === null ? text : (decimalDigitCounts(fitted.value)?.stripped ?? fitted.value);
+        };
+        return read(a) === read(b);
     }
 
     /** What `CompactCashCell` actually renders — `value` converted for
@@ -248,9 +266,6 @@
             wac: externalResult.wac,
             qualifying_txs: (externalResult.qualifying_txs as any) ?? [],
             missing_pairs: externalResult.missing_pairs ?? [],
-            asset_price: null,
-            asset_price_stale: null,
-            asset_price_missing: false,
         };
         loading = false;
         if (mode === 'auto' && externalResult.wac) {
@@ -304,12 +319,9 @@
                 return;
             }
             // Amount changed EFFECTIVELY → switch to manual
-            // Compare the display-formatted versions: this is what the user actually sees.
-            // Backend sends full precision ("170.3261122757978..."), display truncates to 8 decimals.
-            // A blur without editing emits the truncated version — same as what was displayed.
-            const currentDisplay = formatDecimalForDisplay(value?.amount ?? '');
-            const nextDisplay = formatDecimalForDisplay(next.amount ?? '');
-            if (currentDisplay === nextDisplay) return;
+            // Compared in the cell's own terms, what the user sees (the total in "Total" mode): a blur without editing
+            // emits what was shown, every decimal of it since DF-8, so a read at 15 significant digits makes it equal.
+            if (sameAmount(displayValue?.amount ?? '', rawNext?.amount ?? '')) return;
             // User genuinely changed the amount → switch to manual and propagate
             onModeChange?.('manual');
             onChange(next);
@@ -333,12 +345,6 @@
     };
     function effectBadge(effect: string): {labelKey: string; classes: string} {
         return EFFECT_BADGES[effect] ?? EFFECT_BADGES.add_zero_cost;
-    }
-
-    /** The fraction digits of a per-unit cost (C-97c): one under a cent keeps 4 significant digits instead of `0.00`. */
-    function priceFractions(value: string, floorDecimals = 2): {minFraction: number; maxFraction: number} {
-        const {min, max} = priceFractionDigits(value, {minDecimals: 2, floorDecimals});
-        return {minFraction: min, maxFraction: max};
     }
 
     function buildFxTooltipHtml(qtx: QtxRow): string {
@@ -488,11 +494,11 @@
             <ul class="list-disc pl-4 space-y-0.5">
                 {#each previewResult?.missing_pairs ?? [] as mp}
                     {@const pairStr = typeof mp === 'string' ? mp : mp.pair}
-                    {@const dates = typeof mp === 'string' ? [] : (mp.dates ?? [])}
+                    {@const days = missingPairDays(mp)}
                     <li>
                         {@html formatPairSlugHtml(pairStr)} — {$t('transactions.wac.noRateAvailable') || 'no rate available'}
-                        {#if dates.length > 0}
-                            <span class="text-lf-muted">: {dates.join(', ')}</span>
+                        {#if days}
+                            <span class="text-lf-muted">: {days}</span>
                         {/if}
                     </li>
                 {/each}
@@ -557,33 +563,29 @@
                                     {#if getTransactionTypeIconUrl(qtx.type)}
                                         <img src={getTransactionTypeIconUrl(qtx.type)} alt="" class="w-3 h-3 object-contain" />
                                     {/if}
-                                    <span>{$t(`transactions.types.${qtx.type}`) ?? qtx.type}</span>
+                                    <span>{transactionTypeName($t, qtx.type)}</span>
                                 </span>
                             </td>
                             <td class="px-2 py-0.5">{qtx.date}</td>
-                            <td class="px-2 py-0.5 text-right font-mono">{formatExactDecimal(qtx.quantity, {maxFrac: 10})}</td>
+                            <td class="px-2 py-0.5 text-right font-mono">{formatCompactDecimal(qtx.quantity, {minFraction: 0})}</td>
                             <td class="px-2 py-0.5 text-right font-mono">
                                 {#if qtx.original_unit_cost && qtx.original_currency && qtx.currency && qtx.original_currency !== qtx.currency}
                                     <Tooltip html={buildFxTooltipHtml(qtx)} position="bottom">
                                         <span class="cursor-help">
-                                            {formatCurrencyAmountPlain(parseFloat(qtx.original_unit_cost), qtx.original_currency, {...priceFractions(qtx.original_unit_cost), sensitivity: 'public'})} → {qtx.unit_cost && qtx.currency
-                                                ? formatCurrencyAmountPlain(parseFloat(qtx.unit_cost), qtx.currency, {...priceFractions(qtx.unit_cost), sensitivity: 'public'})
-                                                : '?'}
+                                            {formatCompactCurrencyAmountPlain(qtx.original_unit_cost, qtx.original_currency, {sensitivity: 'public'})} → {qtx.unit_cost && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.unit_cost, qtx.currency, {sensitivity: 'public'}) : '?'}
                                             {#if qtx.fx_info && (qtx.fx_info.fx_days_back ?? 0) > 5}
                                                 <span class="text-lf-warning ml-0.5">⚠️</span>
                                             {/if}
                                         </span>
                                     </Tooltip>
                                 {:else}
-                                    {qtx.unit_cost && qtx.currency ? formatCurrencyAmountPlain(parseFloat(qtx.unit_cost), qtx.currency, {...priceFractions(qtx.unit_cost), sensitivity: 'public'}) : qtx.unit_cost ? formatPrice(qtx.unit_cost) || '—' : '—'}
+                                    {qtx.unit_cost && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.unit_cost, qtx.currency, {sensitivity: 'public'}) : qtx.unit_cost ? formatCompactDecimal(qtx.unit_cost) : '—'}
                                 {/if}
                             </td>
                             <td class="px-2 py-0.5 text-right">
                                 <span class="inline-block px-1 rounded text-[9px] {badge.classes}">{$t(badge.labelKey)}</span>
                             </td>
-                            <td class="px-2 py-0.5 text-left font-mono"
-                                >{qtx.running_wac && qtx.currency ? formatCurrencyAmountPlain(parseFloat(qtx.running_wac), qtx.currency, {...priceFractions(qtx.running_wac, 4), sensitivity: 'public'}) : qtx.running_wac ? formatPrice(qtx.running_wac, {floorDecimals: 4}) || '—' : '—'}</td
-                            >
+                            <td class="px-2 py-0.5 text-left font-mono">{qtx.running_wac && qtx.currency ? formatCompactCurrencyAmountPlain(qtx.running_wac, qtx.currency, {sensitivity: 'public'}) : qtx.running_wac ? formatCompactDecimal(qtx.running_wac) : '—'}</td>
                         </tr>
                     {/each}
                 </tbody>

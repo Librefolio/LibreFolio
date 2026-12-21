@@ -1,10 +1,10 @@
 /**
  * Z-37: neutralize what breaks a template literal in the descriptions of the exported OpenAPI document.
  *
- * `openapi-zod-client --with-description` writes the description of a model that a required field refers to between
- * backticks (`Inner.describe(\`…\`)`). A backtick in a docstring ends that literal and `${` starts an expression, so
- * `generated.ts` stops being TypeScript and `api sync` fails. Run before the generator (`npm run generate-api`),
- * on `src/lib/api/openapi.json`, which is generated and ignored by git.
+ * `openapi-zod-client` writes the description of an endpoint, of an error and of a request body between backticks,
+ * escaping backticks and quotes but not `${`: a `${` that is no expression stops `generated.ts` from being TypeScript
+ * and `api sync` fails, before `strip-client-descriptions.mjs` can remove the text. Run before the generator
+ * (`npm run generate-api`), on `src/lib/api/openapi.json`, which is generated and ignored by git.
  *
  * The backtick becomes an apostrophe, `${` becomes `$ {`: the text stays readable. Only the string values of the keys
  * named `description` are changed; a property that is itself called `description` is a schema, not a text.

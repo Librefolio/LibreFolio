@@ -13,7 +13,7 @@ here. The sections below the tables give the rules of the busier ones.
 | `GET /api/v1/assets` | Bulk read by ids, with metadata |
 | `GET /api/v1/assets/query` | Filtered list (search, type, currency, active); `active=true` lists every active asset |
 | `DELETE /api/v1/assets` | Bulk delete, cascading to provider and prices |
-| `POST /api/v1/assets/merge` | Merge assets into one (`merge_assets()` in `crud.py`) |
+| `POST /api/v1/assets/merge` | Merge assets into one (`merge_assets()` in `crud_merge.py`) |
 | `GET /api/v1/assets/{asset_id}/market-data/summary` | Dry run of what a currency change deletes ([below](#market-data-summary)) |
 
 ## 🔌 Providers
@@ -91,8 +91,8 @@ Its numbers are what the operation then does.
 
 - `open`, `high`, `low`, `volume`: a number of 0 or more, `"clear"` to empty the stored value, `null` or no field to keep
   it; `close` a number above 0. Anything else is a 422 on its field ([merge](price-writes.md#price-write-merge)).
-- The whole call is refused, before any write, for a manual price over 12 digits before the point, 12 decimal places or
-  15 significant digits, or a volume over 24 digits (400); a date after tomorrow (422 `date_out_of_range`); a price in
+- The whole call is refused, before any write, for a manual price over 12 digits before the point or 15 significant
+  digits, or a volume over 24 digits (400); a date after tomorrow (422 `date_out_of_range`); a price in
   another currency than its asset's (422 `price_currency_mismatch`).
 - A date left out of a written call is named, with its reason, in its asset's `results[].rejected`
   ([Dates left out](price-writes.md#rejected-price-dates)).
@@ -101,8 +101,8 @@ Its numbers are what the operation then does.
 
 `POST /events` writes manual events all or nothing, once for the whole request:
 
-- in the asset's currency only; a value over 12 digits before the decimal point, 6 decimal places or 15 significant
-  digits is a 400 `EVENT_TOO_MANY_DIGITS`;
+- in the asset's currency only; a value over 12 digits before the decimal point or 15 significant digits is a 400
+  `EVENT_TOO_MANY_DIGITS`;
 - `mode: "create"` refuses a date and type the asset already has (409 `EVENT_EXISTS`);
 - `delete_ids` first deletes events of the asset, manual or from a provider, in the same transaction: 400
   `EVENT_NOT_DELETABLE` for an id that is not one of them, 409 `EVENT_IN_USE` for an event a transaction uses. Each

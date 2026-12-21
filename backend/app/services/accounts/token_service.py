@@ -156,7 +156,7 @@ async def inspect_token(session: AsyncSession, token: str, purpose: AccountToken
         status = TokenStatus.REVOKED
     elif record.consumed_at is not None:
         status = TokenStatus.CONSUMED
-    elif ensure_utc(record.expires_at) <= ensure_utc(now or utcnow()):
+    elif record.expires_at <= ensure_utc(now or utcnow()):
         status = TokenStatus.EXPIRED
     else:
         status = TokenStatus.VALID

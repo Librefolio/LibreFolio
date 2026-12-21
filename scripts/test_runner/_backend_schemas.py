@@ -74,12 +74,28 @@ def schemas_portfolio_history(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "Portfolio history schema tests", verbose=verbose)
 
 
+def schemas_portfolio_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-5a: the portfolio answers leave out the fields no client reads; the backend still holds them."""
+    print_section("Schemas: Portfolio Contract Fields (CF-5a)")
+    print_info("Testing: backend/app/schemas/portfolio/ (data quality, summary, report, yield on cost: fields off the wire)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_portfolio_contract_fields.py", test_names)
+    return run_command(cmd, "Portfolio contract fields tests", verbose=verbose)
+
+
 def schemas_price_write_point(verbose: bool = False, test_names: list = None) -> bool:
     """N92 (i): the write model of a manual price ("clear" | number | null) and an answer model that checks no sign."""
     print_section("Schemas: Price Write Point (N92)")
     print_info("Testing: backend/app/schemas/prices.py (FAPriceWritePoint, FAUpsert, FAPricePoint)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_price_write_point.py", test_names)
     return run_command(cmd, "Price write point tests", verbose=verbose)
+
+
+def schemas_brim_asset_notice(verbose: bool = False, test_names: list = None) -> bool:
+    """The optional ``reason_code`` of a BRIM per-asset notice."""
+    print_section("Schemas: BRIM Asset Notice")
+    print_info("Testing: backend/app/schemas/brim.py (BRIMAssetNotice.reason_code)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_brim_asset_notice.py", test_names)
+    return run_command(cmd, "BRIM asset notice tests", verbose=verbose)
 
 
 def schemas_currency_write_strict(verbose: bool = False, test_names: list = None) -> bool:
@@ -104,6 +120,38 @@ def schemas_currency_candidates(verbose: bool = False, test_names: list = None) 
     print_info("Testing: backend/app/schemas/common.py (iso_currency_candidates, suggested_iso_currency)")
     cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_currency_candidates.py", test_names)
     return run_command(cmd, "Currency candidates tests", verbose=verbose)
+
+
+def schemas_tx_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-3: the transaction contract publishes no field nobody reads and keeps the ones the views show."""
+    print_section("Schemas: Transaction Contract Fields (CF-3)")
+    print_info("Testing: schemas/transactions/type_metadata.py, schemas/wac.py, schemas/transactions/event_suggest.py (fields off the wire / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_tx_contract_fields.py", test_names)
+    return run_command(cmd, "Transaction contract fields tests", verbose=verbose)
+
+
+def schemas_asset_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-2: the asset contract publishes no field nobody reads and keeps the ones the views show."""
+    print_section("Schemas: Asset Contract Fields (CF-2)")
+    print_info("Testing: schemas/assets/{assets,profile}.py, schemas/provider.py, schemas/prices.py (fields off the wire / kept)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_asset_contract_fields.py", test_names)
+    return run_command(cmd, "Asset contract fields tests", verbose=verbose)
+
+
+def schemas_admin_contract_fields(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-7b: the settings, scheduler, backup, link and other answers leave out the fields no client reads."""
+    print_section("Schemas: Admin Contract Fields (CF-7b)")
+    print_info("Testing: schemas/backup.py, settings.py, email.py, sleep_wake.py, uploads.py, utilities.py, hosting_panel.py (fields off the wire / kept, the panel's views)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_admin_contract_fields.py", test_names)
+    return run_command(cmd, "Admin contract fields tests", verbose=verbose)
+
+
+def schemas_excluded_fields_gate(verbose: bool = False, test_names: list = None) -> bool:
+    """CF-7a-bis: no field leaves the wire while staying required, so every answer reads back what it writes."""
+    print_section("Schemas: Excluded Fields Gate (CF-7a-bis)")
+    print_info("Testing: every model of backend.app.schemas and of the routes (fields with exclude=True and no default)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_excluded_fields_gate.py", test_names)
+    return run_command(cmd, "Excluded fields gate", verbose=verbose)
 
 
 def schemas_transactions(verbose: bool = False, test_names: list = None) -> bool:
@@ -222,6 +270,40 @@ Tests for Pydantic/SQLModel schema validation:
     add_test(cat, "common", schemas_common, name="Common Schemas", desc="Currency, DateRangeModel, OldNew")
     add_test(cat, "assets", schemas_assets, name="Asset Schemas", desc="FAGeographicArea, FAInterestRatePeriod")
     add_test(cat, "transactions", schemas_transactions, name="Transaction Schemas", desc="TXCreateItem, TXReadItem")
+    add_test(
+        cat,
+        "tx-contract-fields",
+        schemas_tx_contract_fields,
+        name="Transaction Contract Fields",
+        desc="CF-3: validation_codes, split rules, pair constraints and the cost preview's asset price are off the wire, distance_days is gone; compatible_tx_types and ranges stay and the suggestions read the event table",
+        # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
+    add_test(
+        cat,
+        "asset-contract-fields",
+        schemas_asset_contract_fields,
+        name="Asset Contract Fields",
+        desc="CF-2: provider capabilities, price originals, profile change authors, patch and merge echoes are off the wire; the counts, reference day, last fetch and page size the views show stay",
+        # Reads app.openapi() like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+    )
+    add_test(
+        cat,
+        "admin-contract-fields",
+        schemas_admin_contract_fields,
+        name="Admin Contract Fields",
+        desc="CF-7b: 27 fields of the restore, onboarding, scheduler, email, price refresh, file preview and currency answers stay on the models and leave the answers; the panel's restore views keep the origin, revisions and confirmed_via; the failures in a row, the retry pauses, the sealed recipients and the link's expiry stay",
+        # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "excluded-fields-gate",
+        schemas_excluded_fields_gate,
+        name="Excluded Fields Gate",
+        desc="CF-7a-bis: a field with exclude=True has a default, so model_validate(model_dump()) holds for every schema and route model; the exceptions list starts empty and each entry says why",
+        # PURE: walks the models and the app's routes in memory; no row, no server, no network.
+        isolation="pure",
+    )
     add_test(cat, "brokers", schemas_brokers, name="Broker Schemas", desc="BRCreateItem, BRReadItem")
     add_test(cat, "fx-routes", schemas_fx_routes, name="FX Route Schemas", desc="Request validation and response-only chain/provider membership metadata")
     add_test(cat, "signals", schemas_signals, name="Signal Schemas", desc="Plugin, catalog, canonical output, status and availability contracts")
@@ -248,7 +330,7 @@ Tests for Pydantic/SQLModel schema validation:
         "openapi-client-text",
         schemas_openapi_client_text,
         name="OpenAPI Client Text",
-        desc="Text the API client generator writes unescaped: describe(), endpoint descriptions, JSDoc",
+        desc="Text the API client generator writes unescaped: endpoint descriptions, JSDoc",
         # No isolation= on purpose, so the category's write-scoped holds: no row, no server, no network, but importing
         # backend.app.main (the real document, read as api sync reads it) runs configure_logging, which creates
         # <data dir>/logs/ and opens librefolio.log there, the lane's log that the shared backend writes too.
@@ -274,6 +356,15 @@ Tests for Pydantic/SQLModel schema validation:
     )
     add_test(
         cat,
+        "portfolio-contract-fields",
+        schemas_portfolio_contract_fields,
+        name="Portfolio Contract Fields",
+        desc="CF-5a: 36 fields of the data quality, summary, holding, report metadata and Yield on Cost provenance stay on the models and leave the answers, and MissingPriceAsset with them; the OpenAPI document reaches none of them",
+        # PURE: builds schema models in memory and reads app.openapi(); no row, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "period-changes-bounds",
         schemas_period_changes_bounds,
         name="Period Changes Bounds",
@@ -288,6 +379,15 @@ Tests for Pydantic/SQLModel schema validation:
         name="Price Write Point",
         desc="N92 (i): a manual price's open, high, low and volume take a number of 0 or more, 'clear' (empty the stored value) or null (leave it); -1, any other text, a value not finite and a boolean refused on their field (422); close above 0; FAUpsert reads write points; FAPricePoint, the provider's and the answer's model, checks no sign",
         # PURE: imports schemas.prices only and validates items; no row, no server, no network, no file.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-asset-notice",
+        schemas_brim_asset_notice,
+        name="BRIM Asset Notice",
+        desc="BRIMAssetNotice.reason_code: optional text, last field, default None, round-trip and JSON schema; the two older fields unchanged",
+        # PURE: imports schemas.brim only and validates models; no row, no server, no network, no file.
         isolation="pure",
     )
     add_test(

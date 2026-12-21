@@ -7,13 +7,15 @@ import {derived, writable} from 'svelte/store';
 import {locale} from 'svelte-i18n';
 import {browser} from '$app/environment';
 import {DEFAULT_LOCALE, LOCALE_FLAGS, LOCALE_NAMES, saveLocalePreference, SUPPORTED_LOCALES, type SupportedLocale} from '$lib/i18n';
+import {readStorage} from '$lib/utils/storedValue';
 
 /**
- * Get initial locale from localStorage (browser only)
+ * Get initial locale from localStorage (browser only). This runs when the module loads, and every component that links
+ * to the guide imports it: with no usable storage it must answer the default, never throw.
  */
 function getStoredLocale(): SupportedLocale {
     if (!browser) return DEFAULT_LOCALE;
-    const stored = localStorage.getItem('librefolio-locale');
+    const stored = readStorage('librefolio-locale');
     if (stored && SUPPORTED_LOCALES.includes(stored as SupportedLocale)) {
         return stored as SupportedLocale;
     }
@@ -87,7 +89,7 @@ function createLanguageStore() {
             if (!browser) return;
 
             // Get from localStorage
-            const stored = localStorage.getItem('librefolio-locale');
+            const stored = readStorage('librefolio-locale');
             if (stored && SUPPORTED_LOCALES.includes(stored as SupportedLocale)) {
                 const lang = stored as SupportedLocale;
                 unfollow();

@@ -6,16 +6,17 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {currencyStoreVersion, ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
     import {formatAxisDate} from '$lib/utils/core/formatAxisDate';
-    import {formatCurrencyAmountPlain, formatCurrencyPairPlain, formatPairSlugPlain} from '$lib/utils/currency/currencyFormat';
+    import {formatCurrencyPairPlain, formatExactCurrencyAmountPlain, formatPairSlugPlain} from '$lib/utils/currency/currencyFormat';
+    import {floatDecimalText} from '$lib/utils/core/formatFixed';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {translateOr} from '$lib/utils/core/translateOr';
 
     type YieldOnCostStatus = 'available' | 'no_income' | 'unavailable';
     type YieldOnCostReason = 'insufficient_history' | 'income_without_eligible_quantity' | 'replay_inconsistent' | 'invalid_split' | 'missing_fx' | 'missing_wac' | 'non_positive_wac' | 'negative_net_income';
 
     interface FxProvenance {
         purpose: 'income' | 'wac';
-        requested_date: string;
         rate_date: string;
         from_currency: string;
         to_currency: string;
@@ -27,9 +28,7 @@
         window_start: string;
         window_end: string;
         first_pair_transaction_date: string | null;
-        gross_income_transaction_count: number;
         gross_income_per_unit: {code: string; amount: string | number} | null;
-        net_zero: boolean;
         fx: FxProvenance[];
         issue_date: string | null;
         issue_pair: string | null;
@@ -51,14 +50,12 @@
     ensureCurrenciesLoaded($currentLanguage);
 
     function label(key: string, fallback: string): string {
-        const translated = $t(key);
-        return translated === key ? fallback : translated;
+        return translateOr($t, key, fallback);
     }
 
     function labelWithValues(key: string, fallback: string, values: Record<string, string>): string {
-        const translated = $t(key, {values});
-        if (translated !== key) return translated;
-        return Object.entries(values).reduce((message, [name, value]) => message.replace(`{${name}}`, value), fallback);
+        const filled = Object.entries(values).reduce((message, [name, value]) => message.replace(`{${name}}`, value), fallback);
+        return translateOr((id) => $t(id, {values}), key, filled);
     }
 
     function reasonLabel(reason: string | null | undefined): string {
@@ -96,7 +93,10 @@
     function availableTooltip(provenance: Provenance, value: number): string {
         const lines = [`${label('dashboard.yieldOnCostValue', 'Yield on Cost')}: ${formatPercent(value, {scale: 100, signed: false})}`];
         if (provenance.gross_income_per_unit) {
-            lines.push(`${label('dashboard.yieldOnCostGrossPerUnit', 'Gross income per unit')}: ${formatCurrencyAmountPlain(Number(provenance.gross_income_per_unit.amount), provenance.gross_income_per_unit.code, {minFraction: 0, maxFraction: 6})}`);
+            // DF-8h-6: a help is a detail, every digit of the backend's decimal (the shortest decimal of a number, never an exponent)
+            const amount = provenance.gross_income_per_unit.amount;
+            const text = typeof amount === 'number' ? (floatDecimalText(amount) ?? String(amount)) : amount;
+            lines.push(`${label('dashboard.yieldOnCostGrossPerUnit', 'Gross income per unit')}: ${formatExactCurrencyAmountPlain(text, provenance.gross_income_per_unit.code, {minFraction: 0})}`);
         }
         lines.push(periodLine(provenance));
         lines.push(...fxLines(provenance));

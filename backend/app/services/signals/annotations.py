@@ -13,6 +13,7 @@ from backend.app.schemas.signals.inputs import SignalBandValueSource, SignalExec
 from backend.app.schemas.signals.outputs import SignalAreaSeries, SignalBandSeries, SignalBarSeries, SignalLineSeries, SignalSeries
 from backend.app.schemas.signals.result import SignalResult, SignalWarning
 from backend.app.schemas.signals.vocabulary import SignalAnnotationDirection, SignalAnnotationSampling, SignalCadence, SignalStatus, SignalThresholdDirection, SignalWarningCode
+from backend.app.services.signals.validation import rebuilt
 
 logger = get_logger(__name__)
 
@@ -489,20 +490,14 @@ def attach_annotations(
                 )
             annotations = []
 
-        data = result.model_dump(mode="python")
-        merged_annotations = [
-            *[item.model_dump(mode="python") for item in result.annotations],
-            *[item.model_dump(mode="python") for item in annotations],
-        ]
-        data["annotations"] = sorted(
-            merged_annotations,
-            key=lambda item: item["date"],
+        # CF-7a: rebuilt from the object, never its wire form, which no longer holds `risk_metadata` and the warm-up and
+        # availability facts that stay in the process; `data_quality` rides along as the object it is, since its dump
+        # leaves out what is off the wire (CF-5a) and adds the computed status, which the report refuses as an input.
+        result_by_instance[target] = rebuilt(
+            result,
+            annotations=sorted([*result.annotations, *annotations], key=lambda item: item.date),
+            warnings=[*result.warnings, *warnings],
         )
-        data["warnings"] = [
-            *[item.model_dump(mode="python") for item in result.warnings],
-            *[item.model_dump(mode="python") for item in warnings],
-        ]
-        result_by_instance[target] = SignalResult.model_validate(data)
 
 
 def annotation_sources(

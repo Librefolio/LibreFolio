@@ -32,7 +32,7 @@ The reads: ``charge_ids_by_parent`` and ``charge_counts`` (the charges of some p
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Optional
 
@@ -43,6 +43,7 @@ from backend.app.db.models import Transaction
 from backend.app.schemas.transactions.batch import TXValidationCode, TXValidationIssue
 from backend.app.schemas.transactions.type_metadata import charge_parent_types, charge_types
 from backend.app.services.transactions.transaction_batch_context import TransactionBatchContext
+from backend.app.utils.sql_chunks import chunks
 
 if TYPE_CHECKING:
     from backend.app.services.transactions.transaction_service import TransactionService
@@ -86,7 +87,7 @@ def charge_link_issue(charge: Transaction, parent: Optional[Transaction], parent
         )
     if parent.type not in charge_parent_types():
         return (
-            f"a charge cannot be linked to a {parent.type.value}: only to a buy, a sell, a dividend, an interest, a deposit or a withdrawal",
+            f"a charge cannot be linked to a {parent.type.value}: only to a buy, a sell, a dividend, an interest, a deposit, a withdrawal or a reward",
             TXValidationCode.CHARGE_PARENT_TYPE_NOT_ALLOWED.value,
             {"type": parent.type.value},
         )
@@ -135,12 +136,6 @@ def charges_parent_type_issue(parent: Transaction, charge_ids: Sequence[int]) ->
     )
 
 
-def _chunks(ids: Sequence[int]) -> Iterator[Sequence[int]]:
-    """``ids`` in slices of ``_CHUNK``: one ``IN (…)`` each."""
-    for start in range(0, len(ids), _CHUNK):
-        yield ids[start : start + _CHUNK]
-
-
 def charge_ids_by_parent_statement(parent_ids: Iterable[int]) -> Select:
     """The query of ``charge_ids_by_parent``: ``(id, parent_transaction_id)`` of the charges of ``parent_ids``.
 
@@ -155,7 +150,7 @@ async def charge_ids_by_parent(session: AsyncSession, parent_ids: Iterable[int])
     if not asked:
         return {}
     found: dict[int, list[int]] = {parent_id: [] for parent_id in asked}
-    for chunk in _chunks(asked):
+    for chunk in chunks(asked, _CHUNK):
         for charge_id, parent_id in (await session.execute(charge_ids_by_parent_statement(chunk))).all():
             found[parent_id].append(charge_id)
     for ids in found.values():
@@ -170,7 +165,7 @@ async def charge_counts(session: AsyncSession, parent_ids: Iterable[int]) -> dic
     """
     asked = sorted(set(parent_ids))
     counts: dict[int, int] = {}
-    for chunk in _chunks(asked):
+    for chunk in chunks(asked, _CHUNK):
         statement = select(Transaction.parent_transaction_id, func.count(Transaction.id)).where(Transaction.parent_transaction_id.in_(chunk)).group_by(Transaction.parent_transaction_id)
         counts.update((parent_id, count) for parent_id, count in (await session.execute(statement)).all())
     return counts
