@@ -61,7 +61,7 @@
     {:else if cellContent.type === 'badge'}
         <span class="cell-badge {cellContent.variant}" class:custom-style={cellContent.customStyle} style={cellContent.customStyle || undefined} data-badge-variant={cellContent.variant}>{cellContent.text}</span>
     {:else if cellContent.type === 'date'}
-        {formatCellDate(cellContent.value, cellContent.format, {today: $t('date.today') || 'Today', yesterday: $t('date.yesterday') || 'Yesterday'})}
+        {formatCellDate(cellContent.value, cellContent.format)}
     {:else if cellContent.type === 'size'}
         {formatBytes(cellContent.bytes)}
     {:else if cellContent.type === 'link'}

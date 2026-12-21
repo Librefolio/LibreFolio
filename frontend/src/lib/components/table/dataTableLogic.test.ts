@@ -520,9 +520,6 @@ describe('getCurrencyMinMaxByCode', () => {
  * `(undefined, …)` calls that read the machine's (M-18 CP2). On an en-US machine the text is today's.
  */
 describe('formatCellDate', () => {
-    const DAY = 24 * 60 * 60 * 1000;
-    /** n days ago, offset a minute into the day so Math.floor lands cleanly on n. */
-    const daysAgo = (n: number) => new Date(Date.now() - n * DAY - 60_000);
     /** The interface locale of this block. */
     const UI_LOCALE = 'en-US';
 
@@ -545,37 +542,15 @@ describe('formatCellDate', () => {
     it('accepts a string value, parsing it to a Date', () => {
         expect(formatCellDate('2020-05-05T13:45:00Z', 'time')).toBe(new Date('2020-05-05T13:45:00Z').toLocaleTimeString(UI_LOCALE));
     });
-
-    it('relative: says today for the current day using the supplied label', () => {
-        expect(formatCellDate(daysAgo(0), 'relative', {today: 'OGGI', yesterday: 'IERI'})).toBe('OGGI');
-    });
-
-    it('relative: says yesterday for one day back using the supplied label', () => {
-        expect(formatCellDate(daysAgo(1), 'relative', {today: 'OGGI', yesterday: 'IERI'})).toBe('IERI');
-    });
-
-    it('relative: says "Nd ago" for two to six days back', () => {
-        expect(formatCellDate(daysAgo(3), 'relative')).toBe('3d ago');
-    });
-
-    it('relative: falls back to a full date once a week has passed', () => {
-        const d = daysAgo(8);
-        expect(formatCellDate(d, 'relative')).toBe(d.toLocaleDateString(UI_LOCALE));
-    });
-
-    it('defaults the relative labels to English when none are passed', () => {
-        expect(formatCellDate(daysAgo(0), 'relative')).toBe('Today');
-        expect(formatCellDate(daysAgo(1), 'relative')).toBe('Yesterday');
-    });
 });
 
 /**
  * M-18 CP2 — the dates of a table cell in the interface language.
  *
- * Every figure follows the UI language (the developer's rule of 2026-10-12). `formatCellDate`'s four
- * date branches — `time`, `datetime`, `relative` past a week, and the default — called the platform
+ * Every figure follows the UI language (the developer's rule of 2026-10-12). `formatCellDate`'s date
+ * branches — `time`, `datetime` and the default (the `relative` one went in FS-E11) — called the platform
  * formatters with no locale, so an Italian UI on an English browser read `May 5, 2020` in its tables.
- * The cure: they write in `uiLocale()`; the relative words stay the caller's. Expectations are Intl's
+ * The cure: they write in `uiLocale()`. Expectations are Intl's
  * output for the locale with the branch's own options, never typed, and a control checks that each
  * Italian form differs from the English one. The instant sits in 2020, a week past whatever today is.
  */
@@ -584,22 +559,20 @@ describe('formatCellDate — in the interface language (M-18 CP2)', () => {
     const SHORT_DATE: Intl.DateTimeFormatOptions = {year: 'numeric', month: 'short', day: 'numeric'};
     const DATE_TIME: Intl.DateTimeFormatOptions = {...SHORT_DATE, hour: '2-digit', minute: '2-digit'};
 
-    /** The four date branches of `INSTANT`, written by Intl in `locale`. */
+    /** The date branches of `INSTANT`, written by Intl in `locale`. */
     function branchesIn(locale: string): Record<string, string> {
         return {
             time: INSTANT.toLocaleTimeString(locale),
             datetime: INSTANT.toLocaleString(locale, DATE_TIME),
-            relative: INSTANT.toLocaleDateString(locale),
             date: INSTANT.toLocaleDateString(locale, SHORT_DATE),
         };
     }
 
-    /** The four date branches of `INSTANT`, as `formatCellDate` writes them without a locale. */
+    /** The date branches of `INSTANT`, as `formatCellDate` writes them without a locale. */
     function branchesWritten(): Record<string, string> {
         return {
             time: formatCellDate(INSTANT, 'time'),
             datetime: formatCellDate(INSTANT, 'datetime'),
-            relative: formatCellDate(INSTANT, 'relative'),
             date: formatCellDate(INSTANT),
         };
     }
@@ -629,12 +602,6 @@ describe('formatCellDate — in the interface language (M-18 CP2)', () => {
 
         expect(branchesWritten()).toEqual(italian);
         expect(formatCellDate(INSTANT.toISOString(), 'time'), 'a string value, too').toBe(italian.time);
-    });
-
-    it('the relative words stay the caller’s in any language (control)', async () => {
-        await uiLanguage('it');
-
-        expect(formatCellDate(new Date(Date.now() - 60_000), 'relative', {today: 'OGGI', yesterday: 'IERI'})).toBe('OGGI');
     });
 
     it('follows the UI language from one call to the next: it → fr → en', async () => {
