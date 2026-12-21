@@ -147,7 +147,9 @@
         "raise": "Not enough space: this would take LibreFolio past its total space limit. Raise the total space to at least {required} in Settings › Administration › Global Settings, or delete files or backups.",
         "locked": "Not enough space: this would take LibreFolio past its total space limit. Ask whoever hosts this instance to raise the limit to at least {required}, or delete files or backups.",
         "disk": "The disk also needs at least {missing} more free.",
-        "member": "Not enough space: this would take LibreFolio past its total space limit. Free at least {free} by deleting files or reports, or ask an administrator to raise the limit."
+        "member": "Not enough space: this would take LibreFolio past its total space limit. Free at least {free} by deleting files or reports, or ask an administrator to raise the limit.",
+        "diskFull": "Not enough space on the disk: LibreFolio always keeps a reserve free there. Free at least {missing}, by deleting files or backups or other files on the disk.",
+        "diskFullMember": "Not enough space on the disk: LibreFolio always keeps a reserve free there. Free at least {missing} by deleting files or reports, or ask an administrator."
       },
       "openSettings": "Open the settings",
       "marker": "Limit {limit}"

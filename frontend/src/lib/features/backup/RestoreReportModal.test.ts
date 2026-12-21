@@ -973,7 +973,9 @@ describe('B5-1k2 — RestoreReportModal: the confirmation is the one of before',
 });
 
 // =====================================================================================================================
-// C8 — the space limit blocks a restore: the blocker says what to raise, or whom to ask, and the room the disk lacks
+// C8 — the space limit blocks a restore: the blocker says what to raise, or whom to ask, and the room the disk lacks.
+// CLD-3a (release 1.5): the disk blocks it too, under the limit or without one (`storage_reason: 'disk'`, published as
+// `data-reason`): then `backup.restore.blocker.storage_disk` with `{missing}`, and no sentence of the limit.
 // =====================================================================================================================
 
 describe('C8 — RestoreReportModal: the blocker storage_limit', () => {
@@ -1019,6 +1021,25 @@ describe('C8 — RestoreReportModal: the blocker storage_limit', () => {
         mount(report());
 
         expect(screen.queryByTestId('restore-report-blocker')).toBeNull();
+    });
+
+    it('CLD-3a — a blocker of the limit publishes data-reason="limit"', () => {
+        mount(blocked({storage_reason: 'limit'}));
+
+        expect(blocker()).toHaveAttribute('data-reason', 'limit');
+        expect(valuesOf(blocker(), 'backup.restore.blocker.storage_limit')).toEqual({required: '121.0 common.megabytes'});
+    });
+
+    it.each([
+        ['without a limit', {storage_limit_mb: null}],
+        ['under a limit', {storage_limit_mb: 5000}],
+    ])('CLD-3a — a disk without room (%s): the disk sentence with the room missing, never the limit to raise', (_case, limit) => {
+        mount(blocked({storage_reason: 'disk', storage_disk_missing_bytes: 5 * MIB, ...limit}));
+
+        expect(blocker()).toHaveAttribute('data-blocker', 'storage_limit');
+        expect(blocker()).toHaveAttribute('data-reason', 'disk');
+        expect(valuesOf(blocker(), 'backup.restore.blocker.storage_disk')).toEqual({missing: '5.0 common.megabytes'});
+        expect(blocker().textContent, 'no sentence of the limit (raise, locked, or the disk added to it)').not.toContain('backup.restore.blocker.storage_limit');
     });
 });
 
