@@ -112,4 +112,11 @@ describe('CheckMenu — the full form', () => {
         expect(onclear).toHaveBeenCalledTimes(1);
         expect(screen.getAllByRole('button', {name: 'probe: clear all'}), 'no second clear at the bottom').toHaveLength(1);
     });
+
+    it('keeps a long name whole, on as many lines as it needs', async () => {
+        mountFull([]);
+        await fireEvent.click(screen.getByTestId('probe-trigger'));
+
+        expect(within(screen.getByTestId(`${TID}-option-ETF`)).getByText('Funds')).not.toHaveClass('truncate');
+    });
 });
