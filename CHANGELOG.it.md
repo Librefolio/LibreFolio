@@ -29,6 +29,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - **Calendario delle cedole** nella scheda «Panoramica» della Dashboard e della pagina di un broker: le cedole delle tue obbligazioni «Per mese» (incassate e attese) o «Per obbligazione», con «Incassato nel periodo», «Attesi nei prossimi 12 mesi, lordo», la prossima cedola e una tabella dei giorni di pagamento con il tuo nominale, l'atteso lordo e l'incassato. Le obbligazioni senza calendario sono elencate con un link al loro profilo.
 
+#### 📦 Asset: elenco, ricerca e modifica
+
+- La tabella degli asset mostra la variazione sull'intervallo di date scelto, assoluta e in percentuale, come quella dei cambi; la variazione assoluta è scritta come il prezzo, con la sua valuta.
+
 #### 🧬 Profilo dell'asset e arricchitori
 
 - **Cedole nel profilo di un'obbligazione**: la card «Cedole» mostra la prossima cedola (il giorno e quanti giorni mancano), la regola del titolo, un grafico del tasso e delle cedole e la tabella dei giorni di pagamento per 100 di nominale, dall'inizio del periodo della pagina alla scadenza. Un clic su una cedola nel grafico sceglie la sua riga, e un clic su una riga sceglie la sua cedola; senza abbastanza dati la card dice che cosa manca e apre «Modifica i dati».
@@ -96,6 +100,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Modulo dell'asset, sezione del fornitore: l'etichetta ora dice «Storico aggiornato: …», con la data e l'ora dell'ultima lettura del fornitore.
 - La scelta dell'asset in **Unisci asset** e nella revisione dell'import usa lo stesso selettore del resto dell'app, con i filtri per tipo e valuta.
+- Nelle tabelle degli asset e dei cambi, ordinando per variazione i valori mancanti vanno in fondo, in entrambe le direzioni, invece di contare come zero.
 
 #### 💱 Tassi di cambio
 
@@ -121,7 +126,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dashboard › Posizioni: puntando una riga della tabella, in Portafoglio o in Periodo, con il mouse o con la tastiera, si evidenziano la sua linea nel grafico dei rendimenti e la sua fetta nella torta dell'allocazione.
 - Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
 - Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
-- L'app si apre più in fretta: il primo download è circa un quinto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
+- L'app si apre più in fretta: il primo download è circa un sesto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
 
 #### 📈 Grafici
 
@@ -169,6 +174,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Selettore degli eventi programmati: una finestra di date a cavallo del cambio d'ora non perde più un giorno a un'estremità.
 - Editor bulk: un importo pagato lungo o molto piccolo conserva tutte le cifre.
 - Premendo Esc con l'elenco degli asset aperto si chiude solo l'elenco, non più anche la finestra che lo contiene (per esempio il modulo della transazione).
+- Premendo Esc con l'elenco degli eventi collegati aperto si chiude solo l'elenco, non più anche il modulo della transazione o l'editor in blocco che lo contiene.
 
 #### 🪙 Premi in natura (staking, airdrop)
 

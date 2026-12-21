@@ -29,6 +29,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - **Calendario de cupones** en la pestaña «Resumen» del Panel y de la página de un bróker: los cupones de tus bonos «Por mes» (cobrados y esperados) o «Por bono», con «Cobrado en el periodo», «Esperados en los próximos 12 meses, bruto», el próximo cupón y una tabla de los días de pago con tu nominal, el esperado bruto y lo cobrado. Los bonos sin calendario aparecen con un enlace a su perfil.
 
+#### 📦 Activos: lista, búsqueda y edición
+
+- La tabla de activos muestra la variación en el intervalo de fechas elegido, absoluta y en porcentaje, como la de los tipos de cambio; la variación absoluta se escribe como el precio, con su moneda.
+
 #### 🧬 Perfil del activo y enriquecedores
 
 - **Cupones en el perfil de un bono**: la tarjeta «Cupones» muestra el próximo cupón (su día y los días que faltan), la regla del título, un gráfico del tipo y de los cupones y la tabla de los días de pago por 100 de nominal, desde el inicio del periodo de la página hasta el vencimiento. Un clic en un cupón del gráfico elige su fila, y un clic en una fila elige su cupón; sin datos suficientes, la tarjeta dice qué falta y abre «Editar los datos».
@@ -96,6 +100,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Formulario del activo, sección del proveedor: la etiqueta ahora dice «Historial actualizado: …», con la fecha y la hora de la última lectura del proveedor.
 - La elección de un activo en **Fusionar activos** y en la revisión de la importación usa el mismo selector que el resto de la aplicación, con filtros por tipo y divisa.
+- En las tablas de activos y de tipos de cambio, ordenar por variación deja los valores que faltan al final, en ambos sentidos, en lugar de contarlos como cero.
 
 #### 💱 Tipos de cambio
 
@@ -121,7 +126,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Dashboard › Posiciones: al señalar una fila de la tabla, en Cartera o en Periodo, con el ratón o con el teclado, se resaltan su línea en el gráfico de rentabilidad y su porción en el gráfico circular de la asignación.
 - Una variación, una ganancia o una rentabilidad exactamente igual a cero se muestra ahora en un color neutro, ni verde ni rojo, en tablas, listas y tarjetas.
 - Las preguntas «¿Descartar Cambios?» del editor de imágenes, del cambio de nombre de un archivo, de la ventana del bróker y del perfil tienen ahora el aspecto de todas las demás confirmaciones, con una ✕ para cerrar.
-- La aplicación se abre más rápido: su primera descarga es aproximadamente una quinta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta, y las páginas con gráficos descargan solo las partes de los gráficos que dibujan; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
+- La aplicación se abre más rápido: su primera descarga es aproximadamente una sexta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta, y las páginas con gráficos descargan solo las partes de los gráficos que dibujan; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
 
 #### 📈 Gráficos
 
@@ -169,6 +174,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Selector de eventos programados: una ventana de fechas a caballo de un cambio de hora ya no pierde un día en un extremo.
 - Editor Bulk: un importe pagado largo o muy pequeño conserva todas sus cifras.
 - Pulsar Esc con la lista de activos abierta cierra solo la lista, ya no la ventana que la contiene (por ejemplo el formulario de transacción).
+- Pulsar Esc con la lista de eventos enlazados abierta cierra solo la lista, ya no el formulario de transacción ni el editor masivo que la contiene.
 
 #### 🪙 Recompensas en especie (staking, airdrops)
 

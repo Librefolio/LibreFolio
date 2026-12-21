@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Coupon calendar** on the «Overview» tab of the Dashboard and of a broker's page: your bonds' coupons «By month» (collected and expected) or «By bond», with «Collected in the period», «Expected in the next 12 months, gross», the next coupon and a table of the payment days with your nominal, the expected gross and what was collected. Bonds without a calendar are listed with a link to their profile.
 
+#### 📦 Assets: list, search and editing
+
+- The asset table shows the change over the chosen date range, in absolute terms and as a percentage, like the exchange-rate table; the absolute change is written like the price, with its currency.
+
 #### 🧬 Asset profile and enrichers
 
 - **Coupons in a bond's profile**: the «Coupons» card shows the next coupon (its day and the days to it), the bond's rule, a chart of the rate and the coupons, and the table of the payment days per 100 of nominal, from the start of the page's period to maturity. A click on a coupon in the chart picks its row, and a click on a row picks its coupon; without enough data the card says what is missing and opens «Edit data».
@@ -96,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Asset form, provider section: the label now reads «History updated: …», with the date and time the provider was last read.
 - Choosing an asset in **Merge assets** and in the import review now uses the same picker as the rest of the app, with filters by type and currency.
+- In the asset and exchange-rate tables, sorting by change puts missing values at the end, in both directions, instead of counting them as zero.
 
 #### 💱 Exchange rates
 
@@ -121,7 +126,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard › Positions: pointing at a row of the table, in Portfolio or in Period, with the mouse or the keyboard, now highlights its line in the return chart and its slice in the allocation pie.
 - A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
 - The «Discard Changes?» questions of the image editor, the file rename, the broker window and the profile settings now look like every other confirmation, with a ✕ to close.
-- The app opens faster: its first download is about a fifth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
+- The app opens faster: its first download is about a sixth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
 
 #### 📈 Charts
 
@@ -169,6 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Scheduled event picker: a date window across a daylight-saving change no longer loses a day at one end.
 - Bulk editor: a long or very small paid amount keeps all its digits.
 - Pressing Esc while an asset list is open now closes only the list, not the window around it (such as the transaction form).
+- Pressing Esc while the linked-event list is open now closes only the list, not the transaction form or the Bulk editor around it.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
