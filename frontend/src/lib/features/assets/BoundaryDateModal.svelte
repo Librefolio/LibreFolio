@@ -26,6 +26,7 @@
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import {Button} from '$lib/components/ui/button';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
+    import {localIso} from '$lib/utils/dateOnly';
 
     interface GapInfo {
         minDate: string;
@@ -71,10 +72,6 @@
     });
 
     /** Format a Date to ISO YYYY-MM-DD using local timezone (not UTC) */
-    function toLocalISO(d: Date): string {
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
     /** Build a Set of disabled dates (everything outside min..max range) */
     function buildDisabledDates(min: string, max: string): Set<string> {
         const disabled = new Set<string>();
@@ -90,7 +87,7 @@
 
         const cursor = new Date(rangeStart);
         while (cursor <= rangeEnd) {
-            const iso = toLocalISO(cursor);
+            const iso = localIso(cursor);
             if (iso < min || iso > max) {
                 disabled.add(iso);
             }
