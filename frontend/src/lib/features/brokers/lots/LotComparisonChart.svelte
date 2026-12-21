@@ -1,22 +1,19 @@
 <script lang="ts">
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
     import {CHART_ANIMATION_CONFIG} from '$lib/components/charts/echartsAnimationConfig';
     import {buildDataZoom, getChartZoomWindow} from '$lib/components/charts/chartCoreHelpers';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
-    import {buildGridColors, buildTooltipTheme, scheduleFirstRenderStabilityFix, setupTooltipAutoHide, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import {buildGridColors, buildTooltipTheme, setupTooltipAutoHide, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {axisLabelMeasure, timeAxisGridRight} from '$lib/components/charts/responsiveXAxis';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {resolveBrokerName} from './lotChartShared';
     import {
         aggregateReturnPoints as aggregateReturnPointsOf,
@@ -48,7 +45,6 @@
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {themed} from '$lib/theme/themePair';
     import {chartNeutrals, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {createResolutionSyncTimer} from '$lib/components/charts/resolutionSyncTimer';
     import {applyLotLineShape, buildLotTimeAxisPolicy, lotDrawsSteps} from './lotChartResolution';
     import {formatAxisAmount, hideRawEdgeLabels, type AxisBound} from '$lib/components/charts/valueAxisTicks';
@@ -93,64 +89,75 @@
     let returnUnit = $state<ReturnUnit>('abs');
     let currentResolution: ChartResolution = $state('daily');
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | undefined = undefined;
-    // Up only while chartInstance holds a full option (the LineChart guard). init() and clear() leave a model
+    // Up only while the chart holds a full option (the LineChart guard). init() and clear() leave a model
     // without a grid, and the lazy x-axis patch merged into it throws on `axisBuilder` in ECharts' next frame.
     let chartOptionSet = false;
     let responsiveXAxisCompact = false;
     let resizeAnimationFrame: number | null = null;
     let lastObservedChartSize: {width: number; height: number} | null = null;
-    // The one caller that reads the entry: it thresholds sub-pixel jitter off the
-    // observed content box and resizes ECharts to that exact size (rAF-coalesced),
-    // rather than letting ECharts re-measure. `entry` is the forwarded first
-    // ResizeObserverEntry — see createResizeWatcher.
-    const resizeWatcher = createResizeWatcher((entry) => {
-        if (!entry) return;
+    /** The chart's life (FS-C4): creation, size, theme and colours, the end. Its handlers live in `setup`. */
+    const host = createEChartHost({
+        name: 'lot-comparison',
+        setup: (chart, element) => {
+            chartOptionSet = false;
+            const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            chart.on('datazoom', handleDataZoom);
+            chart.on('updateAxisPointer', handleUpdateAxisPointer);
+            attachDaySnap(chart);
+            chart.getZr().on('globalout', handleChartGlobalOut);
+            return () => {
+                tooltipCleanup();
+                resetResizeObserverState();
+                touchPan.dispose();
+                chart.off('datazoom', handleDataZoom);
+                chart.off('updateAxisPointer', handleUpdateAxisPointer);
+                chart.getZr()?.off('globalout', handleChartGlobalOut);
+            };
+        },
+        // The one chart that reads the entry: it thresholds sub-pixel jitter off the observed content box and resizes
+        // ECharts to that exact size (rAF-coalesced), rather than letting ECharts re-measure.
+        onResize: (_chart, entry) => {
+            if (!entry) return;
 
-        const width = Math.round(entry.contentRect.width * 100) / 100;
-        const height = Math.round(entry.contentRect.height * 100) / 100;
-        if (width <= 0 || height <= 0) return;
-        if (lastObservedChartSize && Math.abs(lastObservedChartSize.width - width) < 0.5 && Math.abs(lastObservedChartSize.height - height) < 0.5) return;
+            const width = Math.round(entry.contentRect.width * 100) / 100;
+            const height = Math.round(entry.contentRect.height * 100) / 100;
+            if (width <= 0 || height <= 0) return;
+            if (lastObservedChartSize && Math.abs(lastObservedChartSize.width - width) < 0.5 && Math.abs(lastObservedChartSize.height - height) < 0.5) return;
 
-        lastObservedChartSize = {width, height};
-        if (resizeAnimationFrame != null) return;
+            lastObservedChartSize = {width, height};
+            if (resizeAnimationFrame != null) return;
 
-        resizeAnimationFrame = requestAnimationFrame(() => {
-            resizeAnimationFrame = null;
-            if (!chartInstance || !lastObservedChartSize) return;
-            chartInstance.resize(lastObservedChartSize);
-            const policy = buildLotXAxisPolicy();
-            const wasCompact = responsiveXAxisCompact;
-            responsiveXAxisCompact = policy.compact;
-            if (policy.axisLabel) {
-                if (chartOptionSet) chartInstance.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
-            } else if (wasCompact) {
-                renderChart();
-            }
-            resolutionSync.schedule();
-        });
+            resizeAnimationFrame = requestAnimationFrame(() => {
+                resizeAnimationFrame = null;
+                const chart = host.chart;
+                if (!chart || !lastObservedChartSize) return;
+                chart.resize(lastObservedChartSize);
+                const policy = buildLotXAxisPolicy();
+                const wasCompact = responsiveXAxisCompact;
+                responsiveXAxisCompact = policy.compact;
+                if (policy.axisLabel) {
+                    if (chartOptionSet) chart.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
+                } else if (wasCompact) {
+                    renderChart();
+                }
+                resolutionSync.schedule();
+            });
+        },
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
     });
-    let darkModeObserver: MutationObserver | null = null;
-    let tooltipCleanup: (() => void) | null = null;
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
-    let isDark = $state(false);
-    /** Bumped by the Designer Lab's colour edits (C4): the chart's roles are read again at the next draw. */
-    let chartColorsRevision = $state(0);
-    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour changes. */
+    const isDark = $derived(host.dark);
+    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour (C4) changes. */
     let neutrals = $derived.by(() => {
-        void chartColorsRevision;
+        void host.colorsRevision;
         return chartNeutrals(isDark, chartContainer);
     });
-    let needsInitialLayoutStabilityPass = false;
     let lastHoverDotAxisValue: number | null = null;
     let zoomWindow = $state<{start: number; end: number} | null>(null);
     const resolutionSync = createResolutionSyncTimer(() => syncResolutionToViewport());
     let lastResolutionSourceSignature: string | null = null;
 
-    function syncTheme() {
-        if (typeof document === 'undefined') return;
-        isDark = isDarkTheme();
-    }
     /** Money for the absolute-return axis; masks the number under privacy, keeps the currency. */
     const formatAxisCurrency = (value: number): string => sharedFormatAxisCurrency(value, currency);
 
@@ -160,8 +167,9 @@
     }
 
     function applyCurrentZoomWindow() {
-        if (!chartInstance) return;
-        const window = getChartZoomWindow(chartInstance);
+        const chart = host.chart;
+        if (!chart) return;
+        const window = getChartZoomWindow(chart);
         if (window) zoomWindow = window;
     }
 
@@ -174,7 +182,7 @@
     const computeBucketCounts = (startDate: string, endDate: string): {dailyCount: number; weeklyCount: number; monthlyCount: number} => sharedComputeBucketCounts(resolutionSourceDates, startDate, endDate);
 
     function plotWidthPx(): number {
-        return chartInstance?.getWidth() ?? chartContainer?.clientWidth ?? 0;
+        return host.chart?.getWidth() ?? chartContainer?.clientWidth ?? 0;
     }
 
     function getLogicalRangeFromChart(): {startDate: string; endDate: string} | null {
@@ -182,7 +190,8 @@
         const buckets = buildBucketInfos(resolutionSourceDates, currentResolution);
         if (buckets.length === 0) return null;
 
-        const window = chartInstance ? getChartZoomWindow(chartInstance) : zoomWindow;
+        const chart = host.chart;
+        const window = chart ? getChartZoomWindow(chart) : zoomWindow;
         if (window) zoomWindow = window;
         return logicalRangeFromBuckets(buckets, window?.start ?? 0, window?.end ?? 100);
     }
@@ -203,7 +212,7 @@
     }
 
     function syncResolutionToViewport(): void {
-        if (!chartInstance || resolutionSourceDates.length === 0) return;
+        if (!host.chart || resolutionSourceDates.length === 0) return;
 
         const logicalRange = getLogicalRangeFromChart();
         if (!logicalRange) return;
@@ -367,11 +376,12 @@
     const autoYAxisRange = $derived.by(() => computeAutoYAxisRange(plottedBaseSeries));
 
     function updateHoverDots(axisValueMs: number | null): void {
-        if (!chartInstance) return;
+        const chart = host.chart;
+        if (!chart) return;
         if (axisValueMs === lastHoverDotAxisValue) return;
         lastHoverDotAxisValue = axisValueMs;
         const data = axisValueMs == null ? [] : buildPerLotHoverDotData(axisValueMs, chartView());
-        chartInstance.setOption({series: [{id: PER_LOT_HOVER_DOTS_ID, data}]});
+        chart.setOption({series: [{id: PER_LOT_HOVER_DOTS_ID, data}]});
     }
 
     function handleUpdateAxisPointer(event: any): void {
@@ -424,7 +434,7 @@
                     values: axisDateRange ? [axisDateRange.min, axisDateRange.max] : [],
                     locale: uiLocale(),
                     base: 18,
-                    measure: axisLabelMeasure(chartInstance, 12),
+                    measure: axisLabelMeasure(host.chart, 12),
                 }),
                 bottom: 34,
                 left: 10,
@@ -509,85 +519,27 @@
         lastObservedChartSize = null;
     }
 
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
     function renderChart() {
         if (!chartContainer) return;
+        host.draw(chartContainer, (chart) => drawComparison(chart));
+    }
 
-        syncTheme();
-
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            tooltipCleanup?.();
-            resizeWatcher.disconnect();
-            resetResizeObserverState();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            chartInstance.off('datazoom', handleDataZoom);
-            chartInstance.off('updateAxisPointer', handleUpdateAxisPointer);
-            chartInstance.getZr()?.off('globalout', handleChartGlobalOut);
-            chartInstance.dispose();
-            chartInstance = undefined;
-        }
-
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            chartOptionSet = false;
-            attachChartReady(chartInstance, chartContainer, 'lot-comparison');
-            needsInitialLayoutStabilityPass = true;
-            setupResizeObserver();
-            tooltipCleanup?.();
-            tooltipCleanup = setupTooltipAutoHide(chartContainer, () => chartInstance);
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
-            chartInstance.on('datazoom', handleDataZoom);
-            chartInstance.on('updateAxisPointer', handleUpdateAxisPointer);
-            attachDaySnap(chartInstance);
-            chartInstance.getZr().on('globalout', handleChartGlobalOut);
-        }
-
+    /** One drawing; `false` when there is nothing to draw, so the host keeps the stability pass for the first real one. */
+    function drawComparison(chartInstance: echarts.ECharts): boolean {
         lastHoverDotAxisValue = null;
         const option = buildOption();
         if (!option) {
             chartInstance.clear();
             chartOptionSet = false;
-            return;
+            return false;
         }
 
         chartInstance.setOption(option, LOT_COMPARISON_SET_OPTION_OPTS);
         chartOptionSet = true;
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
+        return true;
     }
 
-    onMount(() => {
-        syncTheme();
-        darkModeObserver = onThemeClassChange(() => {
-            syncTheme();
-            renderChart();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-            renderChart();
-        });
-
-        return () => {
-            tooltipCleanup?.();
-            darkModeObserver?.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            resetResizeObserverState();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            resolutionSync.cancel();
-            chartInstance?.off('datazoom', handleDataZoom);
-            chartInstance?.off('updateAxisPointer', handleUpdateAxisPointer);
-            chartInstance?.getZr()?.off('globalout', handleChartGlobalOut);
-            chartInstance?.dispose();
-        };
-    });
+    onMount(() => () => resolutionSync.cancel());
 
     $effect(() => {
         void selectedLots;

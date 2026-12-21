@@ -1,9 +1,7 @@
 <script lang="ts">
     import {onMount, tick} from 'svelte';
-    import * as echarts from 'echarts';
-    import {CHART_INIT_THEME} from '$lib/components/charts/chartFont';
-    import {chartInitOptions} from '$lib/components/charts/chartPixelRatio';
-    import {attachChartReady} from '$lib/utils/chartReady';
+    import type * as echarts from 'echarts';
+    import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
     import ButtonGroup from '$lib/components/ui/button/ButtonGroup.svelte';
@@ -12,11 +10,10 @@
     import ResolutionBadge from '$lib/components/charts/ResolutionBadge.svelte';
     import {cascadeResolution, chooseInitialResolution, computeDensity, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import {attachDataZoomSync, type DataZoomSyncHandle} from '$lib/components/charts/echartsDataZoomSync';
-    import {attachDataZoomTouchPan, type DataZoomTouchPanHandle} from '$lib/components/charts/echartsDataZoomTouchPan';
-    import {buildGridColors, buildTooltipTheme, scheduleFirstRenderStabilityFix, setupTooltipAutoHide, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
+    import {attachDataZoomTouchPan} from '$lib/components/charts/echartsDataZoomTouchPan';
+    import {buildGridColors, buildTooltipTheme, setupTooltipAutoHide, tooltipPositionSide} from '$lib/components/charts/echartsTooltipHelpers';
     import type {BrokerLike} from '$lib/utils/broker/brokerColors';
     import {isLotIncomeKind} from './lotComparisonChartHelpers';
-    import {createResizeWatcher} from '$lib/utils/core/resizeWatcher';
     import {safeDecimal} from '$lib/types';
     import {formatPercent as sharedFormatPercent} from '$lib/utils/core/formatPercent';
     import {attachIncomeMarkers} from './lotIncomeMarkers';
@@ -25,7 +22,6 @@
     import {computeLineBucketCounts as computeLineBucketCountsShared, computeVisibleLogicalRange, marketPriceLine, orderDateBounds, padDateBoundsForBubbles, scaleUnitPrice as scaleUnitPriceShared, sortDates} from './lotWacPriceChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {chartNeutrals} from '$lib/theme/chartTheme';
-    import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {expandAtDays, lotWitnessDays, withBucketEnds} from './lotStepRows';
     import {paramsAtDay} from '$lib/components/charts/stepTooltip';
     import {dayOfAxisValue} from '$lib/utils/stepSeries';
@@ -133,26 +129,62 @@
     let absYFromZero = $state(false);
     let wrapperEl: HTMLDivElement | undefined = $state(undefined);
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
-    let chartInstance: echarts.ECharts | undefined = undefined;
-    // Up only while chartInstance holds a full option (the LineChart guard). init() and clear() leave a model
+    // Up only while the chart holds a full option (the LineChart guard). init() and clear() leave a model
     // without a grid, and the lazy x-axis patch merged into it throws on `axisBuilder` in ECharts' next frame.
     let chartOptionSet = false;
     let responsiveXAxisCompact = false;
-    const resizeWatcher = createResizeWatcher(() => {
-        chartInstance?.resize();
-        if (chartInstance) {
+    /** The chart's life (FS-C4): creation, size, theme and colours, the end. Its handlers live in `setup`. */
+    const host = createEChartHost({
+        name: 'lot-wac-price',
+        setup: (chart, element) => {
+            chartOptionSet = false;
+            const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
+            const touchPan = attachDataZoomTouchPan(chart, element);
+            dataZoomSyncHandle = attachDataZoomSync(chart, (start, end) => onZoomChange?.(start, end));
+            const onDataZoom = () => resolutionSync.schedule();
+            chart.on('dataZoom', onDataZoom);
+            const onAxisPointer = (event: unknown) => {
+                const value = (event as {axesInfo?: Array<{value?: unknown}>}).axesInfo?.[0]?.value;
+                pointedDay = typeof value === 'number' && Number.isFinite(value) ? dayOfAxisValue(value) : null;
+            };
+            chart.on('updateAxisPointer', onAxisPointer);
+            attachDaySnap(chart);
+            chart.on('dblclick', (params: any) => {
+                const event = (params?.seriesType === 'scatter' ? (params?.data?.meta as EventMarkerDatum | undefined)?.event : undefined) ?? null;
+                if (event) onEventDoubleClick?.(event);
+            });
+            chart.on('click', (params: any) => {
+                const lotBubbleId = params?.data?.lotBubbleId as number | undefined;
+                if (lotBubbleId == null || !onSelectionChange) return;
+                const current = new Set(selectedLotIds);
+                if (current.has(lotBubbleId)) current.delete(lotBubbleId);
+                else current.add(lotBubbleId);
+                onSelectionChange(Array.from(current));
+            });
+            return () => {
+                tooltipCleanup();
+                touchPan.dispose();
+                dataZoomSyncHandle?.dispose();
+                dataZoomSyncHandle = null;
+                chart.off('dataZoom', onDataZoom);
+                chart.off('updateAxisPointer', onAxisPointer);
+            };
+        },
+        onResize: (chart) => {
+            chart.resize();
             const policy = buildLotXAxisPolicy();
             const wasCompact = responsiveXAxisCompact;
             responsiveXAxisCompact = policy.compact;
             if (policy.axisLabel) {
-                if (chartOptionSet) chartInstance.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
+                if (chartOptionSet) chart.setOption({xAxis: {splitNumber: policy.splitNumber, axisLabel: policy.axisLabel}}, {lazyUpdate: true});
             } else if (wasCompact) {
                 renderChart();
             }
-        }
-        resolutionSync.schedule();
+            resolutionSync.schedule();
+        },
+        onThemeChange: () => renderChart(),
+        onColorsChange: () => renderChart(),
     });
-    let darkModeObserver: MutationObserver | null = null;
     let pulseTimers: ReturnType<typeof setTimeout>[] = [];
 
     /** Public: briefly pulse (highlight → downplay, cycled ×3) the bubble for the given lot so clicking a
@@ -160,32 +192,26 @@
      * No-op if the lot has no bubble (filtered out, or price-less with a null return). */
     export function pulseLot(lotId: number): void {
         wrapperEl?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-        if (!chartInstance) return;
+        if (!host.chart) return;
         const dataIndex = renderableBubbles().findIndex((entry) => entry.point.lotId === lotId);
         if (dataIndex < 0) return;
         for (const timer of pulseTimers) clearTimeout(timer);
         pulseTimers = [];
         for (let cycle = 0; cycle < 3; cycle += 1) {
-            pulseTimers.push(setTimeout(() => chartInstance?.dispatchAction({type: 'highlight', seriesId: 'lot-performance-bubbles', dataIndex}), cycle * 440));
-            pulseTimers.push(setTimeout(() => chartInstance?.dispatchAction({type: 'downplay', seriesId: 'lot-performance-bubbles', dataIndex}), cycle * 440 + 220));
+            pulseTimers.push(setTimeout(() => host.chart?.dispatchAction({type: 'highlight', seriesId: 'lot-performance-bubbles', dataIndex}), cycle * 440));
+            pulseTimers.push(setTimeout(() => host.chart?.dispatchAction({type: 'downplay', seriesId: 'lot-performance-bubbles', dataIndex}), cycle * 440 + 220));
         }
     }
-    let tooltipCleanup: (() => void) | null = null;
-    let dataZoomTouchPanHandle: DataZoomTouchPanHandle | null = null;
     let dataZoomSyncHandle: DataZoomSyncHandle | null = null;
-    let isDark = $state(false);
-    /** Bumped by the Designer Lab's colour edits (C4): the chart's roles are read again at the next draw. */
-    let chartColorsRevision = $state(0);
-    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour changes. */
+    const isDark = $derived(host.dark);
+    /** The neutrals of the chart (B4), read on its own element: again when the theme or a Lab colour (C4) changes. */
     let neutrals = $derived.by(() => {
-        void chartColorsRevision;
+        void host.colorsRevision;
         return chartNeutrals(isDark, chartContainer);
     });
-    let needsInitialLayoutStabilityPass = false;
     let currentResolution: ChartResolution = $state('daily');
     let shouldPickInitialResolution = true;
     const resolutionSync = createResolutionSyncTimer(() => syncResolutionToViewport());
-    let dataZoomResolutionCleanup: (() => void) | null = null;
     let lastResolutionInputRefs: [BrokerWACHistoryPoint[], CumulativeWACHistoryPoint[], MarketPriceHistoryPoint[]] | null = null;
 
     /** Local name for this chart's numeric unwrap. Delegates to the shared
@@ -216,10 +242,6 @@
     }
 
     const brokerName = (brokerId: number | null): string => resolveBrokerName(brokerId, brokers);
-
-    function syncTheme() {
-        isDark = isDarkTheme();
-    }
 
     function resetResolutionIfInputsChanged() {
         const refs: [BrokerWACHistoryPoint[], CumulativeWACHistoryPoint[], MarketPriceHistoryPoint[]] = [brokerWacHistory, cumulativeWacHistory, marketPriceHistory];
@@ -263,8 +285,9 @@
     }
 
     function getPlotWidthPx(): number {
-        if (!chartInstance) return 1;
-        return Math.max(chartInstance.getWidth() - GRID_LEFT_PX - GRID_RIGHT_PX, 1);
+        const chart = host.chart;
+        if (!chart) return 1;
+        return Math.max(chart.getWidth() - GRID_LEFT_PX - GRID_RIGHT_PX, 1);
     }
 
     function computeLineBucketCounts(range: LogicalRange): {dailyCount: number; weeklyCount: number; monthlyCount: number} {
@@ -272,7 +295,7 @@
     }
 
     function getZoomPercent(): {start: number; end: number} {
-        return zoomPercentOf(chartInstance);
+        return zoomPercentOf(host.chart);
     }
 
     function getVisibleLogicalRangeFromChart(): LogicalRange | null {
@@ -297,7 +320,8 @@
     }
 
     function syncResolutionToViewport() {
-        if (!chartInstance || lineSeriesDates.length === 0) return;
+        const chart = host.chart;
+        if (!chart || lineSeriesDates.length === 0) return;
 
         const range = getVisibleLogicalRangeFromChart() ?? getFullLineRange();
         if (!range) return;
@@ -310,7 +334,7 @@
         if (nextResolution === currentResolution) return;
 
         currentResolution = nextResolution;
-        chartInstance.dispatchAction({type: 'hideTip'});
+        chart.dispatchAction({type: 'hideTip'});
         renderChart({animate: false});
     }
 
@@ -537,72 +561,20 @@
         return zooms.map((zoom) => ({...zoom, start: externalZoomStart as number, end: externalZoomEnd as number}));
     }
 
-    function setupResizeObserver() {
-        resizeWatcher.observe(chartContainer);
-    }
-
     function renderChart(opts?: {animate?: boolean}) {
         if (!chartContainer) return;
-
-        syncTheme();
         resetResolutionIfInputsChanged();
+        host.draw(chartContainer, (chart) => drawWac(chart, opts));
+    }
 
-        if (chartInstance && chartInstance.getDom() !== chartContainer) {
-            tooltipCleanup?.();
-            resizeWatcher.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            dataZoomSyncHandle?.dispose();
-            dataZoomSyncHandle = null;
-            dataZoomResolutionCleanup?.();
-            dataZoomResolutionCleanup = null;
-            chartInstance.dispose();
-            chartInstance = undefined;
-        }
-
-        if (!chartInstance) {
-            chartInstance = echarts.init(chartContainer, CHART_INIT_THEME, chartInitOptions(chartContainer));
-            chartOptionSet = false;
-            attachChartReady(chartInstance, chartContainer, 'lot-wac-price');
-            needsInitialLayoutStabilityPass = true;
-            setupResizeObserver();
-            tooltipCleanup?.();
-            tooltipCleanup = setupTooltipAutoHide(chartContainer, () => chartInstance);
-            dataZoomTouchPanHandle = attachDataZoomTouchPan(chartInstance, chartContainer);
-            dataZoomSyncHandle = attachDataZoomSync(chartInstance, (start, end) => onZoomChange?.(start, end));
-            const zoomInstance = chartInstance;
-            const onDataZoom = () => resolutionSync.schedule();
-            zoomInstance.on('dataZoom', onDataZoom);
-            const onAxisPointer = (event: unknown) => {
-                const value = (event as {axesInfo?: Array<{value?: unknown}>}).axesInfo?.[0]?.value;
-                pointedDay = typeof value === 'number' && Number.isFinite(value) ? dayOfAxisValue(value) : null;
-            };
-            zoomInstance.on('updateAxisPointer', onAxisPointer);
-            attachDaySnap(zoomInstance);
-            dataZoomResolutionCleanup = () => {
-                zoomInstance.off('dataZoom', onDataZoom);
-                zoomInstance.off('updateAxisPointer', onAxisPointer);
-            };
-            chartInstance.on('dblclick', (params: any) => {
-                const event = (params?.seriesType === 'scatter' ? (params?.data?.meta as EventMarkerDatum | undefined)?.event : undefined) ?? null;
-                if (event) onEventDoubleClick?.(event);
-            });
-            chartInstance.on('click', (params: any) => {
-                const lotBubbleId = params?.data?.lotBubbleId as number | undefined;
-                if (lotBubbleId == null || !onSelectionChange) return;
-                const current = new Set(selectedLotIds);
-                if (current.has(lotBubbleId)) current.delete(lotBubbleId);
-                else current.add(lotBubbleId);
-                onSelectionChange(Array.from(current));
-            });
-        }
-
+    /** One drawing; `false` when there is nothing to draw, so the host keeps the stability pass for the first real one. */
+    function drawWac(chartInstance: echarts.ECharts, opts?: {animate?: boolean}): boolean {
         if (!showChart) {
             currentResolution = 'daily';
             shouldPickInitialResolution = true;
             chartInstance.clear();
             chartOptionSet = false;
-            return;
+            return false;
         }
 
         pickInitialResolution();
@@ -618,39 +590,13 @@
             replaceMerge: [...CHART_SET_OPTION_OPTS.replaceMerge, 'xAxis'],
         });
         chartOptionSet = true;
-        if (needsInitialLayoutStabilityPass) {
-            needsInitialLayoutStabilityPass = false;
-            scheduleFirstRenderStabilityFix(chartInstance, chartContainer);
-        }
+        return true;
     }
 
-    onMount(() => {
-        syncTheme();
-        darkModeObserver = onThemeClassChange(() => {
-            syncTheme();
-            renderChart();
-        });
-        const chartColors = onChartColorsChange(() => {
-            chartColorsRevision += 1;
-            renderChart();
-        });
-
-        return () => {
-            resolutionSync.cancel();
-            for (const timer of pulseTimers) clearTimeout(timer);
-            pulseTimers = [];
-            tooltipCleanup?.();
-            darkModeObserver?.disconnect();
-            chartColors.disconnect();
-            resizeWatcher.disconnect();
-            dataZoomTouchPanHandle?.dispose();
-            dataZoomTouchPanHandle = null;
-            dataZoomSyncHandle?.dispose();
-            dataZoomSyncHandle = null;
-            dataZoomResolutionCleanup?.();
-            dataZoomResolutionCleanup = null;
-            chartInstance?.dispose();
-        };
+    onMount(() => () => {
+        resolutionSync.cancel();
+        for (const timer of pulseTimers) clearTimeout(timer);
+        pulseTimers = [];
     });
 
     $effect(() => {
