@@ -11,6 +11,7 @@ import {withHexAlpha} from '$lib/theme/colorAlpha';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, chartNeutrals, GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {growthBrokerColor} from '$lib/theme/chartPalettes';
+import type {Translate} from './growthChartTooltip';
 import type {AggregatedResolutionData, AggregationInputs, CandleSeriesPoint, PctSeriesKey, SeriesPoint} from './growthChartData';
 
 // coreMode = value|return|pnl (plan §5.1); kept as the existing 'eur'/'pct'/'pnl'
@@ -50,6 +51,53 @@ export interface PctSeriesSpec {
     values: Array<number | null>;
     lineStyle: 'solid' | 'dashed' | 'dotted';
     colorKey: 'nav' | 'invested' | 'pctCash';
+}
+
+/** The Abs view's names, in the interface language. */
+export function growthEurLabels(t: Translate): EurLabels {
+    return {
+        bookAssetLike: t('dashboard.assetsAtCost'),
+        bookAssetLikeTooltip: t('dashboard.assetsAtCostTooltip'),
+        cashContributed: t('dashboard.cashFromContributedCapital'),
+        cashGenerated: t('dashboard.cashFromGeneratedReturns'),
+        nav: t('dashboard.navValue'),
+        capitalBaseline: t('dashboard.capitalBaseline'),
+        capitalBaselineTooltip: t('dashboard.capitalBaselineTooltip'),
+    };
+}
+
+/** The P&L view's names, in the interface language (G1a). */
+export function growthPnlLabels(t: Translate): PnlLabels {
+    return {
+        total: t('dashboard.totalPnl'),
+        // G1c: reuse the existing transaction-type labels (dynamic-prefix protected,
+        // but a plain static reference to an existing key is safe) — no new i18n key.
+        dividend: t('transactions.types.DIVIDEND'),
+        interest: t('transactions.types.INTEREST'),
+        reward: t('transactions.types.REWARD'),
+        // Batch 2: reuse existing keys — the dashboard KPI's own "Fees & taxes" grouping
+        // and the DEPOSIT transaction-type label — no new i18n key for either.
+        costs: t('dashboard.feesAndTaxes'),
+        deposit: t('transactions.types.DEPOSIT'),
+        acqNewCapital: t('dashboard.pnlAcqNewCapital'),
+        acqReinvested: t('dashboard.pnlAcqReinvested'),
+        // R11: the purchase value, the KPI card's own key, names both acquisition zones;
+        // the two labels above stay for the tooltip rows of its halves.
+        bookValue: t('dashboard.bookValue'),
+    };
+}
+
+/**
+ * The % view's series, named in the interface language, without those that hold no value (e.g. the MWRR when marked
+ * unreliable). The values are the inputs' own: the aggregation memo reads only those.
+ */
+export function growthPctSeries(t: Translate, values: AggregationInputs['pctValuesRaw']): PctSeriesSpec[] {
+    const series: PctSeriesSpec[] = [
+        {key: 'mwrrCum', name: t('dashboard.mwrrCum'), values: values.mwrrCum, lineStyle: 'solid', colorKey: 'nav'},
+        {key: 'twrr', name: t('dashboard.twrr'), values: values.twrr, lineStyle: 'dashed', colorKey: 'invested'},
+        {key: 'roi', name: t('dashboard.roi'), values: values.roi, lineStyle: 'dotted', colorKey: 'pctCash'},
+    ];
+    return series.filter((entry) => entry.values.some((value) => value != null));
 }
 
 /** The view a series is built for, read by the component when it builds it. */
