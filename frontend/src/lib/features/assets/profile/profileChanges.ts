@@ -13,6 +13,7 @@ import {compareDecimal} from '$lib/utils/core/exactDecimal';
 import {sameStoredValue} from './profileEditState';
 import {LINES_SHOWN, mapDiff, mapHasChart, shownPart} from './profileMapDiff';
 import type {ProfileVoice} from './profileStore';
+import {localIso} from '$lib/utils/dateOnly';
 
 /** One change of the profile, as `POST /assets/profile/query` answers it with `changes`. */
 export type ProfileChange = z.infer<typeof schemas.FAProfileChange>;
@@ -78,12 +79,6 @@ export interface ChangeParts {
     written?: string;
 }
 
-/** The viewer's day of an instant (`YYYY-MM-DD`). */
-function localDay(instant: string): string {
-    const day = new Date(instant);
-    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-}
-
 /** The kinds whose two values say it all: no note. */
 const PLAIN = new Set<ChangeKind>(['up', 'down', 'changed']);
 
@@ -102,7 +97,7 @@ export function changeParts(change: ProfileChange, voice: ProfileVoice | undefin
     }
     const note = PLAIN.has(kind) ? '' : context.translate(`assets.profile.changes.note.${kind}`, values);
     const moved = voice ? movedEntries(change, voice, context) : null;
-    const writtenOn = change.source === USER && change.created_at ? localDay(change.created_at) : null;
+    const writtenOn = change.source === USER && change.created_at ? localIso(new Date(change.created_at)) : null;
     const written = writtenOn && writtenOn !== change.read_on ? {written: context.translate('assets.profile.changes.writtenOn', {date: context.day(writtenOn)})} : {};
     if (moved) return {kind, ...moved, note, ...written};
     return {kind, before: change.has_previous ? show(change.previous) : '', after: show(change.value), note, ...written};
