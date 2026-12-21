@@ -1,7 +1,7 @@
 /**
  * bulkFormBridge.test.ts — the bridge between the Bulk editor and its nested Form (1.5, FS-E10b): what the Form hands
  * back on «Apply» reaches the row it was opened on, or becomes a new row after «Add row». The editor's state is a plain
- * context here, as the editor hands it (`bulkContext.ts`).
+ * context here, as the editor hands it (`utils/core/stateContext.ts`).
  */
 import {describe, expect, it, vi} from 'vitest';
 import {readable} from 'svelte/store';
