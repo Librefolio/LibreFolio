@@ -648,28 +648,28 @@ describe('PasswordStrength — while the dictionaries are on their way (FS-A1)',
     const meter = (): HTMLElement => screen.getByTestId('password-strength-meter');
     const bar = (): HTMLElement => screen.getByTestId('password-strength-bar');
 
-    it('says it is working, holds valid back, then scores and lets valid through', async () => {
+    it('says it is working while valid already follows the rules, then scores', async () => {
         const load = holdTheLoad();
-        const {bound} = mountBound(ALL_RULES, true);
+        const {bound} = mountBound(ALL_RULES, false);
 
         expect(meter()).toHaveAttribute('data-busy', 'true');
         expect(within(meter()).getByText('common.loading')).toBeInTheDocument();
         expect(bar(), 'no score to publish yet').not.toHaveAttribute('data-strength');
         expect(rulesPassed(), 'the checklist does not wait').toEqual(states({minLength: true, hasUppercase: true, hasLowercase: true, hasNumber: true, hasSpecial: true}));
-        expect(bound.value, 'valid waits for the score').toBe(false);
+        expect(bound.value, 'the score is advice: valid does not wait for it').toBe(true);
 
         load.resolve(() => 3);
 
         await waitFor(() => expect(meter()).toHaveAttribute('data-busy', 'false'));
         expect(bar()).toHaveAttribute('data-strength', '3');
         expect(within(meter()).getByText('auth.passwordStrength.strong')).toBeInTheDocument();
-        expect(bound.value, 'valid, once scored').toBe(true);
+        expect(bound.value, 'the score changes nothing').toBe(true);
     });
 
     it('does not lock the form when the dictionaries never arrive: valid follows the rules, no bar', async () => {
         const load = holdTheLoad();
-        const {bound} = mountBound(ALL_RULES, true);
-        expect(bound.value).toBe(false);
+        const {bound} = mountBound(ALL_RULES, false);
+        expect(bound.value).toBe(true);
 
         load.reject(new Error('chunk not fetched'));
 
