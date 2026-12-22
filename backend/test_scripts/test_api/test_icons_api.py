@@ -238,7 +238,9 @@ def test_the_catalogues_of_the_plugins_carry_no_address_of_another_site(signed_i
     listed = {row["code"]: row[field] for row in rows if row["code"] in declared}
     assert {code: stored_icon(icon) for code, icon in listed.items()} == {code: declared[code] for code in listed}
     assert not [place for place, icon in _icon_fields(rows) if is_external(icon)], "an address of another site, in a plugin this test does not know"
-    if any(is_external(icon) for icon in declared.values()):
+    # A lane's server serves only the test enricher (LIBREFOLIO_ENRICHERS_ENABLED=mockenrich), so no real one is listed here:
+    # their icons are proven in process by ICT-054 (test_schemas/test_icon_address.py).
+    if family != "enricher" and any(is_external(icon) for icon in declared.values()):
         assert any(is_external(declared[code]) for code in listed), f"barrier: no plugin with an icon on another site is listed: {sorted(listed)}"
 
 
