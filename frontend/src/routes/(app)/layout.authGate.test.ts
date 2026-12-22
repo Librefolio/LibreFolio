@@ -79,7 +79,7 @@ vi.mock('$lib/stores/app/auth', async () => {
     const {readable} = await import('svelte/store');
     return {
         // A store still: the authenticated start reads `get(auth).user` once its bootstrap settles (here, never).
-        auth: {subscribe: readable({user: null}).subscribe, checkAuth: mocks.checkAuth, logout: vi.fn(() => Promise.resolve())},
+        auth: {subscribe: readable({user: null}).subscribe, checkAuth: mocks.checkAuth, logout: vi.fn(() => Promise.resolve(true))},
         isAuthenticated: mocks.isAuthenticated,
         isAuthInitialized: mocks.isAuthInitialized,
         isSignOutRequested: mocks.isSignOutRequested,
