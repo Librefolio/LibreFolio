@@ -19,7 +19,20 @@ import {themed} from '$lib/theme/themePair';
 import {formatFixed} from '$lib/utils/core/formatFixed';
 import {formatAxisNumber} from './valueAxisTicks';
 import {formatPercent} from '$lib/utils/core/formatPercent';
-import {INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, assignOverlaySignalAxes, buildOverlaySignalSeries, buildPriceYAxis, buildSecondaryYAxes, collectConfigurableSecondaryAxes, computeRightMargin, getChartColors, secondaryAxisSettingsKey, readZoomPercent, zoomPercentOf} from './chartCoreHelpers';
+import {
+    INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG,
+    assignOverlaySignalAxes,
+    buildOverlaySignalSeries,
+    buildPriceYAxis,
+    buildSecondaryYAxes,
+    collectConfigurableSecondaryAxes,
+    computeRightMargin,
+    getChartColors,
+    secondaryAxisSettingsKey,
+    readZoomPercent,
+    zoomPercentOf,
+    buildXYDataZoom,
+} from './chartCoreHelpers';
 import type {ConfigurableAxisDescriptor} from './chartCoreHelpers';
 import {exchangeRateAxisLabel, percentageAxisLabel, priceAxisLabel, secondaryAxisLabel, type AxisLabelTranslator} from './axisLabelHelpers';
 import {CHART_SET_OPTION_OPTS} from './echartsAnimationConfig';
@@ -6147,5 +6160,18 @@ describe('zoomPercentOf', () => {
             },
         } as unknown as ECharts;
         for (const chart of [null, undefined, chartWith(undefined), disposed]) expect(zoomPercentOf(chart)).toEqual({start: 0, end: 100});
+    });
+});
+
+describe('buildXYDataZoom — the zoom of a chart with a value on each axis', () => {
+    it('zooms each axis on its own and keeps every point, a path with its end out of view included', () => {
+        expect(buildXYDataZoom(true)).toEqual([
+            {type: 'inside', xAxisIndex: [0], filterMode: 'none', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG},
+            {type: 'inside', yAxisIndex: [0], filterMode: 'none', ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG},
+        ]);
+    });
+
+    it('does not move the view with one pointer where that pointer is a finger', () => {
+        expect(buildXYDataZoom(false).map((zoom) => zoom.moveOnMouseMove)).toEqual([false, false]);
     });
 });
