@@ -11,7 +11,8 @@
 
   The Rebalancer (F3b of project 67): a card has two switches, «Buy» and «Sell», «Sell» only where the scenario has a
   position to sell (on by default), with the sale's minimum and maximum. Both strategies show them; under «Invest only»
-  a line says «Sell» counts with «Invest and sell». Margin and priority belong to the route, for both sides.
+  a line says «Sell» counts with «Invest and sell». Margin and priority belong to the route, for both sides. A Broker's
+  «Allow all» and «Exclude all» act on both sides too.
 -->
 <script lang="ts">
     import {CheckCheck, Plus, Square} from 'lucide-svelte';
@@ -88,14 +89,21 @@
         return route.enabled || draft.sellsOn(route.assetKey, route.brokerKey);
     }
 
-    /** «Exclude on this Broker»: neither side. */
-    function exclude(route: DraftRoute): void {
-        route.enabled = false;
-        if (draft.sellChosen(route.assetKey, route.brokerKey)) draft.setSale(route.assetKey, route.brokerKey, {enabled: false});
+    /** Both sides of a route at once; a sale only where there is a position to sell. */
+    function setRoute(route: DraftRoute, enabled: boolean): void {
+        route.enabled = enabled;
+        const sellable = draft.sellablePosition(route.assetKey, route.brokerKey) !== undefined;
+        if (sellable && draft.sellChosen(route.assetKey, route.brokerKey) !== enabled) draft.setSale(route.assetKey, route.brokerKey, {enabled});
     }
 
+    /** «Exclude on this Broker»: neither side. */
+    function exclude(route: DraftRoute): void {
+        setRoute(route, false);
+    }
+
+    /** «Allow all» and «Exclude all» of a Broker (PN, pnf-a): both sides of each of its routes. */
     function setAll(routes: readonly DraftRoute[], enabled: boolean): void {
-        for (const route of routes) route.enabled = enabled;
+        for (const route of routes) setRoute(route, enabled);
     }
 
     /** How many operative Brokers may trade each Asset: the priority only chooses among them. */
@@ -123,7 +131,7 @@
     {:else}
         {#each draft.operativeBrokers as broker (broker.key)}
             {@const routes = draft.routesOfBroker(broker.key)}
-            {@const allowed = routes.filter((route) => route.enabled).length}
+            {@const allowed = routes.filter(traded).length}
             <section class="{CARD} space-y-3" data-testid={testId('routing-broker', profile)} data-broker-key={broker.key}>
                 <div class="flex min-w-0 items-start gap-2.5">
                     <PlannerBrokerIcon {broker} size={28} />
