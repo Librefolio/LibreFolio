@@ -68,7 +68,10 @@ class PanelOwnerLink(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     purpose: Literal["email_change", "reset"] = Field(..., description="email_change: it confirms the new address of LIBREFOLIO_ADMIN_EMAIL; reset: it lets the owner choose a password after a restore")
-    sent: bool = Field(..., description="True when the mail server accepted the email with the link; false when the email did not go, or has not gone yet (just after a start it is sent in the background)")
+    sent: bool = Field(
+        ...,
+        description="True when the mail server accepted the email with the link; false when the email did not go, or has not gone yet (just after a start it is sent in the background). A link created before LibreFolio 1.5 stays false even if its email went, until it is used or replaced: nothing recorded it then",
+    )
     expires_at: datetime = Field(..., description="When the link stops working, in UTC")
     expired: bool = Field(..., description="True when the link no longer works, by the instance's own clock: past expires_at, or withdrawn while the owner still needs one")
 
@@ -120,7 +123,7 @@ class PanelStatusResponse(BaseModel):
     )
     owner_link: PanelOwnerLink | None = Field(
         None,
-        description="The link the owner is expected to open: the confirmation of the new address (first, when both wait) or the password link of a restore; not a link the owner asked for with «Forgot password». When it was not sent or has expired, `./dev.py user owner-link` sends a new one. Null when no link waits: the command would answer no_pending_link, not_managed or no_owner. Never the link nor an address (CLD-6)",
+        description="The link the owner is expected to open: the confirmation of the new address (first, when both wait) or the password link of a restore; not a link the owner asked for with «Forgot password». When it was not sent or has expired, `./dev.py user owner-link` sends a new one. Null when no link waits: the command would answer no_pending_link, not_managed or no_owner. After a restore, null does not say that the owner chose a password: a «Forgot password» request, from anyone who knows the address, also withdraws the restore's link, and its own link is never shown here. Never the link nor an address (CLD-6)",
     )
 
 

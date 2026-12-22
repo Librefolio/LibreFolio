@@ -36,7 +36,7 @@ from backend.app.db.models import AccountToken, AccountTokenPurpose, User
 from backend.app.services.accounts import auth_service, instance_owner, token_service, user_service
 from backend.app.services.accounts.settings_service import initialize_global_settings
 from backend.app.services.accounts.token_service import IssuedToken, TokenStatus, hash_token
-from backend.app.services.email import delivery, smtp
+from backend.app.services.email import delivery, flows, smtp
 from backend.app.services.email.messages import EmailContent, EmailRecipientError, build_password_reset
 from backend.app.utils.datetime_utils import ensure_utc
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
@@ -68,6 +68,7 @@ def clean_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(auth_service, "BCRYPT_ROUNDS", 4)
     monkeypatch.setattr(user_service, "_recorded_owner", user_service._recorded_owner)
     monkeypatch.setattr(delivery, "INSTANCE_BUDGET", SlidingWindowLimiter(50, 3600, max_keys=1))
+    monkeypatch.setattr(flows, "FORGOT_BY_MAILBOX", SlidingWindowLimiter(3, 3600, max_keys=10))
 
 
 @pytest.fixture(autouse=True)
@@ -149,6 +150,11 @@ async def _rows(engine: AsyncEngine) -> list[AccountToken]:
 async def _token_status(engine: AsyncEngine, token: str, purpose: AccountTokenPurpose, now: datetime) -> TokenStatus:
     async with AsyncSession(engine) as session:
         return (await token_service.inspect_token(session, token, purpose, now=now)).status
+
+
+async def _password(engine: AsyncEngine, user_id: int) -> str:
+    async with AsyncSession(engine) as session:
+        return (await session.get(User, user_id)).hashed_password
 
 
 async def _resend(engine: AsyncEngine, now: datetime = LATER) -> Any:
@@ -485,6 +491,28 @@ async def test_the_owners_own_forgotten_password_is_not_the_restores_link(engine
         assert await _status(engine, moment) is None
         assert (await _resend(engine, moment)).reason == "no_pending_link"
     assert outbox.attempts == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("email_goes", [True, False])
+@pytest.mark.parametrize("wait", [timedelta(minutes=6), timedelta(hours=2)], ids=["live", "expired"])
+async def test_a_forgotten_password_after_a_restore_leaves_no_link_and_no_password(engine: AsyncEngine, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, wait: timedelta, email_goes: bool) -> None:
+    """Whoever knows the address asks «forgot password»: the restore's link, live or expired, is revoked, and the new one too
+    when its email does not go. No link waits, yet the owner chose no password: ``null`` never says that they are back in."""
+    owner_id, token = await _reset_scene(engine, monkeypatch, outbox)
+    password = await _password(engine, owner_id)
+    moment = NOW + wait
+    monkeypatch.setattr(flows, "send_email", outbox.send_email)
+    outbox.failure = None if email_goes else delivery.EmailDeliveryError(smtp.SmtpErrorCode.CONNECTION_FAILED)
+    assert await _status(engine, moment) is not None
+    await flows.forgotten_password_work(NEW_EMAIL, engine=engine, now=moment)
+
+    asked = outbox.attempts[-1].token
+    assert await _token_status(engine, token, RESET, moment) == TokenStatus.REVOKED
+    assert await _token_status(engine, asked, RESET, moment) == (TokenStatus.VALID if email_goes else TokenStatus.REVOKED)
+    assert await _status(engine, moment) is None
+    assert (await _resend(engine, moment)).reason == "no_pending_link"
+    assert await _password(engine, owner_id) == password
 
 
 @pytest.mark.asyncio

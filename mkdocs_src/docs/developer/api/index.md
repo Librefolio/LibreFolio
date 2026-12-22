@@ -162,7 +162,7 @@ hours, counted from the scheduler's job log, which keeps 500 entries.
 | `owner_language` | `en`, `it`, `fr`, `es`, `null` | The language the owner chose in their account settings; `null` without an owner or a chosen language |
 | `data_changed_at` | UTC time or `null` | [The data-changed mark](../architecture/security/endpoints.md#data-changed-mark): the last change a backup would lose; `null` when there is no readable mark |
 | `space_needed` | `PanelSpaceNeeded` or `null` | [The room a stopped job needs](../architecture/security/endpoints.md#space-needed): `volume_bytes`, `work_dir_bytes`, `measured_at`; `null` when no job still lacks room |
-| `owner_link` | `PanelOwnerLink` or `null` | [The link the owner is expected to open](../architecture/access_control/admin_api.md#owner-link): `purpose` (`email_change`, `reset`), `sent`, `expires_at`, `expired`; `null` when none waits |
+| `owner_link` | `PanelOwnerLink` or `null` | [The link the owner is expected to open](../architecture/access_control/admin_api.md#owner-link): `purpose` (`email_change`, `reset`), `sent`, `expires_at`, `expired`; `null` when none waits, which after a restore does not mean that the owner chose a password |
 
 ??? info "The special states of `restore`"
 

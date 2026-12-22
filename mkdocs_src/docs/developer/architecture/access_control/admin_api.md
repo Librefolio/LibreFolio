@@ -273,6 +273,12 @@ Both read the pending link the same way (`_pending_link()`):
 2. otherwise the last password link marked with the owner's address, neither used nor revoked, even expired. An ordinary
    «forgot password» link carries no address, so it never counts.
 
+`None` after a restore does not mean that the owner chose a password. A «forgot password» request goes through
+`create_password_reset()`, which revokes the restore's link, expired or not. If its email then fails, the new link is
+revoked too: no link is left, and `resend_owner_link()` answers `no_pending_link`.
+
+A link issued before the `sent_at` column existed has it empty, so it reads as not sent until it is used or replaced.
+
 ```mermaid
 flowchart TD
     A["resend_owner_link()"] --> B{"Managed, an owner,<br>a pending link?"}
