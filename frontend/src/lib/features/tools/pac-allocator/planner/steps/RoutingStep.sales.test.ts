@@ -159,3 +159,42 @@ describe('RoutingStep: the sale routes of the Rebalancer', () => {
         }
     });
 });
+
+describe('RoutingStep: «Allow all» and «Exclude all» act on both sides (PN, pnf-a)', () => {
+    const bulk = (brokerKey: string) => screen.getAllByTestId(`${R}-routing-broker`).find((item) => item.getAttribute('data-broker-key') === brokerKey) as HTMLElement;
+    const button = (brokerKey: string, side: 'all' | 'none') => within(bulk(brokerKey)).getByTestId(`${R}-routing-${side}`);
+    const allowed = (brokerKey: string) => within(bulk(brokerKey)).getByTestId(`${R}-routing-count`).getAttribute('data-allowed');
+
+    it('«Exclude all» stops buying and selling on that Broker; «Allow all» brings both back, a sale only where there is a position', async () => {
+        const {draft, first, second} = scenario(REBALANCER_PLANNER_PROFILE, 'invest_and_sell');
+
+        await fireEvent.click(button(first, 'none'));
+        flushSync();
+        expect([draft.data.routes[`asset:1|${first}`].enabled, draft.sellsOn('asset:1', first), draft.data.routes[`asset:2|${first}`].enabled]).toEqual([false, false, false]);
+        expect(allowed(first)).toBe('0');
+        expect(button(first, 'none')).toBeDisabled();
+        // The other Broker is untouched.
+        expect(draft.data.routes[`asset:1|${second}`].enabled).toBe(true);
+
+        await fireEvent.click(button(first, 'all'));
+        flushSync();
+        expect([draft.data.routes[`asset:1|${first}`].enabled, draft.sellsOn('asset:1', first), draft.data.routes[`asset:2|${first}`].enabled]).toEqual([true, true, true]);
+        expect(allowed(first)).toBe('2');
+        // Nothing to sell there: no choice is written for it.
+        expect(draft.data.sales[`asset:2|${first}`]).toBeUndefined();
+    });
+
+    it('a route the plan only sells on counts as allowed, so «Exclude all» is still there for it', async () => {
+        const {draft, first} = scenario(REBALANCER_PLANNER_PROFILE, 'invest_and_sell');
+        draft.data.routes[`asset:1|${first}`].enabled = false;
+        draft.data.routes[`asset:2|${first}`].enabled = false;
+        flushSync();
+        expect(allowed(first)).toBe('1');
+        expect(button(first, 'none')).not.toBeDisabled();
+
+        await fireEvent.click(button(first, 'none'));
+        flushSync();
+        expect(draft.sellChosen('asset:1', first)).toBe(false);
+        expect(allowed(first)).toBe('0');
+    });
+});
