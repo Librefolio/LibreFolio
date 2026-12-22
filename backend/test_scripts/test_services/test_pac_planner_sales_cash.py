@@ -10,6 +10,7 @@ from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator.compiler import compile_policy_program
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
+from backend.app.services.pac_allocator.planner import plan_exact_scenario
 from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services.test_pac_planner_sales import BUY_B, HALF, SELL_A, SELL_A_ON_Y, A, R, X, Y, assert_solver_equals_oracle, holds, reduced_t7, replay, solve
 
@@ -43,12 +44,12 @@ def test_the_solver_equals_the_exhaustive_oracle_when_the_money_of_a_sale_has_to
     assert_solver_equals_oracle(replace(base, order_routes=tuple(route for route in base.order_routes if route.route_id != f"route:sell:{A}")))
 
 
-def test_sell_proceeds_are_converted_and_transferred_before_a_buy() -> None:
+def _sold_on_x_converted_and_spent_on_y() -> pac_models.ExactPlannerScenario:
     """A is sold on X in euros, the money goes to Y, and Y changes it into dollars to buy an Asset quoted there: the only way to
     the target, since X buys nothing and Y holds nothing."""
     base = cases.scenario("sale-transfer-conversion", holdings={A: R(100)}, cash=cases.ZERO, weights={A: HALF, "asset:usd": HALF}, usd_asset="asset:usd", fixed_fee=cases.ZERO, sells=(A,))
     broker_y = replace(base.brokers[0], broker_id=Y, name=Y)
-    scenario = replace(
+    return replace(
         base,
         brokers=(*base.brokers, broker_y),
         order_routes=tuple(replace(route, broker_id=Y) if route.side == "buy" else route for route in base.order_routes),
@@ -56,7 +57,21 @@ def test_sell_proceeds_are_converted_and_transferred_before_a_buy() -> None:
         sell_context=cases.sell_context(base.holdings, (X, Y)),
         target_fidelity=pac_models.ExactTargetFidelity(kind="weighted", distance_weight=R(100)),
     )
+
+
+def test_sell_proceeds_are_converted_and_transferred_before_a_buy() -> None:
+    scenario = _sold_on_x_converted_and_spent_on_y()
     _view, _result, _evaluation, plan = solve(scenario)
     lane = transfer_decision_id(scenario.transfer_lanes[0])
     assert set(plan) == {SELL_A, lane, f"fx:8:{Y}:EUR:USD", cases.buy_decision("asset:usd")}
     assert 0 < plan[lane] == plan[f"fx:8:{Y}:EUR:USD"] <= 100 * plan[SELL_A]
+
+
+def test_the_published_steps_put_a_conversion_after_the_transfer_that_pays_it() -> None:
+    """Conversions come before transfers only where the cash allows: Y holds nothing until the euros of the sale reach it. Read
+    on the published rows, whose numbers are one counter (contract §6.3 of project 67)."""
+    solution = plan_exact_scenario(_sold_on_x_converted_and_spent_on_y(), seeds=(1,), solver_time_budget_seconds=20).result.primary_solution
+    steps = [(row.sequence, row.kind, row.broker_id) for row in solution.order_rows]
+    steps += [(row.sequence, "transfer", row.destination_broker_id) for row in solution.transfers]
+    steps += [(row.sequence, "conversion", row.broker_id) for row in solution.conversions]
+    assert sorted(steps) == [(1, "sell", X), (2, "transfer", Y), (3, "conversion", Y), (4, "buy", Y)]
