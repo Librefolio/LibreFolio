@@ -353,6 +353,7 @@ plugins:
             "Send a Password-Reset Link": "Inviare un link di reimpostazione"
             "A New Setup Link": "Un nuovo link di configurazione"
             "Change an Account's Email": "Cambiare l'email di un account"
+            "Send the Owner's Link Again": "Inviare di nuovo il link del proprietario"
             "Give the Instance Back to Its Owner": "Restituire l'istanza al proprietario"
             "Administrator Rights": "Diritti di amministratore"
             "Restart a User's Guides": "Riavviare le guide di un utente"
@@ -878,6 +879,7 @@ plugins:
             "Send a Password-Reset Link": "Envoyer un lien de réinitialisation"
             "A New Setup Link": "Un nouveau lien de configuration"
             "Change an Account's Email": "Changer l'e-mail d'un compte"
+            "Send the Owner's Link Again": "Renvoyer le lien du propriétaire"
             "Give the Instance Back to Its Owner": "Rendre l'instance à son propriétaire"
             "Administrator Rights": "Droits d'administrateur"
             "Restart a User's Guides": "Redémarrer les guides d'un utilisateur"
@@ -1403,6 +1405,7 @@ plugins:
             "Send a Password-Reset Link": "Enviar un enlace de restablecimiento"
             "A New Setup Link": "Un nuevo enlace de configuración"
             "Change an Account's Email": "Cambiar el email de una cuenta"
+            "Send the Owner's Link Again": "Enviar de nuevo el enlace del propietario"
             "Give the Instance Back to Its Owner": "Devolver la instancia a su propietario"
             "Administrator Rights": "Derechos de administrador"
             "Restart a User's Guides": "Reiniciar las guías de un usuario"
@@ -2024,6 +2027,7 @@ nav:
                   - Send a Password-Reset Link: admin/users/command_line/reset_link.md
                   - A New Setup Link: admin/users/command_line/setup_link.md
                   - Change an Account's Email: admin/users/command_line/set_email.md
+                  - Send the Owner's Link Again: admin/users/command_line/owner_link.md
                   - Give the Instance Back to Its Owner: admin/users/command_line/reassign_owner.md
                   - Administrator Rights: admin/users/command_line/admin_rights.md
                   - Restart a User's Guides: admin/users/command_line/reset_onboarding.md
