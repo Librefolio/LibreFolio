@@ -46,6 +46,9 @@ asset. Its calendar holds every day some asset quotes, and each asset starts on 
 `first_price_day`. `calendar_id` is a short code of those days: two answers with the same code can
 be joined by date. `reference_days` are days the assets are valued on without entering the calendar.
 
+`series_from_the_beginning()` prolongs some assets of a joint set over the days before its calendar, on
+that same union ([its one use](request_flow.md#benchmark-from-the-beginning)).
+
 The simple returns (`float_price_return()`) and the observed annualization factor
 (`observed_annualization()`) come from `financial_math/returns.py`
 ([Financial Math Layer](../../financial_math/package_map.md#package-map)).

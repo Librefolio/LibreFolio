@@ -21,7 +21,7 @@ from backend.app.schemas.portfolio.report import PortfolioReportQuery, Portfolio
 from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
-from backend.app.schemas.risk.series import PreparedAssetSeriesSet
+from backend.app.schemas.risk.series import PreparedAssetSeries, PreparedAssetSeriesSet
 from backend.app.schemas.risk.vocabulary import RiskMode
 from backend.app.services.assets import price_query
 from backend.app.services.assets.market_calendar import ensure_market_holidays
@@ -32,7 +32,7 @@ from backend.app.services.assets.profile.store import ProfileStep, profile_today
 from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
 from backend.app.services.financial_math.weights import share_of
-from backend.app.services.market_series import prepare_asset_series_set, prepare_asset_series_set_from_readings
+from backend.app.services.market_series import days_before_the_joint_calendar, prepare_asset_series_set, prepare_asset_series_set_from_readings, series_from_the_beginning
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
 from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts, quote_days
@@ -458,6 +458,13 @@ async def prepare_asset_series(
         target_currency=target_currency,
         market_holidays=market_holidays,
     )
+
+
+async def prepare_from_the_beginning(db: AsyncSession, prepared: PreparedAssetSeriesSet, *, asset_ids: tuple[int, ...], market_holidays: AbstractSet[date] = frozenset()) -> tuple[dict[int, PreparedAssetSeries], DataQualityReport]:
+    """:func:`series_from_the_beginning` for some assets of the set, read from the period's start to the day it begins."""
+    before = days_before_the_joint_calendar(prepared)
+    readings = await read_observed_prices(db, asset_ids=asset_ids, date_range=before, target_currency=prepared.target_currency)
+    return series_from_the_beginning(prepared, readings, market_holidays=market_holidays)
 
 
 async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], date_range: DateRangeModel, target_currency: str) -> list[ObservedPrices]:

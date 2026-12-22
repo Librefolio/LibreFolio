@@ -45,8 +45,12 @@ def by_id(union) -> dict:
     return {item.prepared.valuations.asset_id: item for item in union.series}
 
 
+def valuation_days_of(series) -> list[date]:
+    return [point.valuation_date for point in series.valuations.points]
+
+
 def valuation_days(item) -> list[date]:
-    return [point.valuation_date for point in item.prepared.valuations.points]
+    return valuation_days_of(item.prepared)
 
 
 def valuation_on(item, day: date):
@@ -414,3 +418,130 @@ def test_the_result_cannot_be_changed():
         union.calendar = ()
     with pytest.raises(FrozenInstanceError):
         union.series[0].first_price_day = END
+
+
+# =============================================================================
+# Some assets of a set, from the beginning of the range (TJ-B5)
+# =============================================================================
+
+
+def read_up_to(results: list[FAPriceQueryResult], last: date) -> list[DenseReading]:
+    """The readings of the days up to ``last``: what a second, shorter reading of the prices gives."""
+    return readings_of([result.model_copy(update={"prices": [point for point in result.prices if point.date <= last]}) for result in results])
+
+
+def from_the_beginning(results: list[FAPriceQueryResult], asset_ids: set[int], *, market_holidays: frozenset[date] = frozenset()):
+    """The set on its joint calendar, and some of its assets prolonged on the days before it, by asset, with their report."""
+    joint = today_mode(results, market_holidays=market_holidays)
+    before = market_series.days_before_the_joint_calendar(joint)
+    extended, quality = market_series.series_from_the_beginning(joint, read_up_to([result for result in results if result.asset_id in asset_ids], before.end), market_holidays=market_holidays)
+    return joint, extended, quality
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_benchmark_from_the_beginning_is_the_one_of_the_union_calendar(seed):
+    """Two benchmarks of a set whose youngest asset starts inside the range: the readings of the two alone, and only of the days
+    before the joint calendar, give what the readings of the whole set give on the union calendar."""
+    rng = random.Random(seed)
+    young_day = rng.choice(WEEKDAYS[1:-1])
+    benchmarks = [random_full_history(rng, 1, rng.choice(["weekdays", "stored-repeats", "sparse"]), foreign=False), random_full_history(rng, 2, rng.choice(["weekdays", "sparse"]), foreign=True)]
+    others = [random_full_history(rng, 3, "every-day", foreign=False), random_full_history(rng, 4, rng.choice(["weekdays", "stored-repeats"]), foreign=True), young_asset(5, young_day)]
+    results = [*benchmarks, *others]
+    rng.shuffle(results)
+    whole = union_mode(results, market_holidays=HOLIDAYS)
+
+    joint, extended, _ = from_the_beginning(results, {1, 2}, market_holidays=HOLIDAYS)
+
+    assert market_series.starts_inside_the_range(joint) and joint.baseline_date == young_day, "precondition: the joint calendar is late"
+    assert set(extended) == {1, 2}
+    for asset_id, series in extended.items():
+        assert series.valuations == by_id(whole)[asset_id].prepared.valuations
+        assert series.returns == by_id(whole)[asset_id].prepared.returns
+
+
+@pytest.mark.parametrize("rate_day", [date(2026, 3, 11), date(2026, 3, 14)], ids=["on-a-weekday", "on-a-saturday"])
+def test_a_rate_that_starts_late_delays_its_asset_and_not_the_benchmark(rate_day):
+    """Asset 2 is quoted in dollars since before the range and its rate starts inside it. Until then its quotes make no day for the
+    others: it alone trades on Sunday the 8th. The day the rate starts, on which the set begins, is valued whoever trades on it."""
+    dollars = {**quotes(weekdays(BEFORE, END), start="80"), date(2026, 3, 8): "81.5"}
+    results = [old_asset(1), dense_asset(2, dollars, usd={rate_day: "0.91"})]
+    whole = union_mode(results)
+
+    joint, extended, _ = from_the_beginning(results, {1})
+
+    assert joint.baseline_date == rate_day, "precondition"
+    assert date(2026, 3, 8) not in whole.calendar
+    assert set(valuation_days_of(extended[1])) == {BASELINE, *whole.calendar, rate_day}
+    assert [point for point in extended[1].valuations.points if point.valuation_date in {BASELINE, *whole.calendar}] == by_id(whole)[1].prepared.valuations.points
+
+
+def test_from_the_joint_calendar_on_the_series_is_the_one_of_the_set():
+    """Asset 3 is quoted on Saturdays too, and asset 2, the youngest, starts on Tuesday the 17th."""
+    young_day, saturdays = date(2026, 3, 17), {date(2026, 3, 7): "71", date(2026, 3, 21): "72"}
+    results = [old_asset(1), young_asset(2, young_day), dense_asset(3, {**quotes(weekdays(BEFORE, END), start="70"), **saturdays})]
+
+    joint, extended, quality = from_the_beginning(results, {1})
+
+    of_the_set = next(item for item in joint.series if item.returns.asset_id == 1)
+    days = valuation_days_of(extended[1])
+    assert days == [BASELINE, *sorted({*WEEKDAYS, *saturdays})], "every day somebody is quoted, once"
+    assert extended[1].valuations.points[days.index(young_day) :] == of_the_set.valuations.points
+    assert extended[1].returns.points[days.index(young_day) :] == of_the_set.returns.points
+    assert [point.previous_valuation_date for point in extended[1].returns.points] == days[:-1]
+    assert extended[1].quote_dates == of_the_set.quote_dates
+    assert quality.data_quality_status == DataQualityStatus.OK
+
+
+def test_without_a_common_day_the_benchmark_has_the_whole_range():
+    """Asset 3 is first quoted on the 26th, where asset 2 has no price, and nobody trades on the last day: the set has no series,
+    the benchmark has its own."""
+    last = date(2026, 3, 26)
+    holed = dense_asset(2, quotes(weekdays(BEFORE, last)))
+    holed = holed.model_copy(update={"prices": [point for point in holed.prices if point.date != last]})
+    results = [dense_asset(1, quotes(weekdays(BEFORE, last))), holed, dense_asset(3, {last: "20"})]
+
+    joint, extended, quality = from_the_beginning(results, {1})
+
+    assert (joint.baseline_date, joint.joint_valuation_dates) == (None, []), "precondition"
+    assert market_series.starts_inside_the_range(joint)
+    assert market_series.days_before_the_joint_calendar(joint) == RANGE
+    assert valuation_days_of(extended[1]) == [BASELINE, *weekdays(START, last)]
+    assert [point.date for point in extended[1].returns.points] == weekdays(START, last)
+    assert quality.data_quality_status == DataQualityStatus.OK
+
+
+@pytest.mark.parametrize(
+    ("results", "expected"),
+    [([old_asset(1), old_asset(2)], False), ([], False), ([old_asset(1), young_asset(2, START)], True), ([old_asset(1), young_asset(2, END)], True)],
+    ids=["full-histories", "nobody", "from-the-first-day", "from-the-last-day"],
+)
+def test_the_joint_calendar_starts_inside_the_range_only_without_a_day_before_it(results, expected):
+    assert market_series.starts_inside_the_range(today_mode(results)) is expected
+
+
+def test_the_report_of_the_added_days_speaks_of_them_alone():
+    """The benchmark is quoted on 27 February, 19 and 26 March, the youngest starts on the 17th: a price is old after a week. The
+    days from the 9th to the 17th are of the first part, the 18th of the set."""
+    results = [dense_asset(1, {BEFORE: "100", date(2026, 3, 19): "101", date(2026, 3, 26): "102"}), young_asset(2, date(2026, 3, 17)), old_asset(3)]
+
+    joint, _, quality = from_the_beginning(results, {1})
+
+    assert (joint.data_quality.carried_forward_price_points, quality.carried_forward_price_points) == (1, 7)
+    assert quality.carried_forward_price_asset_ids == [1]
+
+
+def test_the_days_an_absent_asset_is_quoted_join_the_calendar():
+    """The Saturday and the holiday on which somebody not read trades: the asset read is valued at its last close, and an asset not
+    started yet is not valued."""
+    closed, saturday = date(2026, 3, 4), date(2026, 3, 7)
+    results = [dense_asset(1, quotes([day for day in weekdays(BEFORE, END) if day != closed])), young_asset(2, date(2026, 3, 10))]
+    plain = union_mode(results)
+    assert not {closed, saturday} & set(plain.calendar), "precondition"
+
+    union = union_mode(results, quoted_days=frozenset({closed, saturday}))
+
+    assert set(union.calendar) == {*plain.calendar, closed, saturday}
+    assert valuation_days(by_id(union)[1]) == [BASELINE, *union.calendar]
+    assert [float(return_on(by_id(union)[1], day).value) for day in (closed, saturday)] == [0.0, 0.0]
+    assert by_id(union)[2].prepared.valuations == by_id(plain)[2].prepared.valuations
+    assert union_mode(results, quoted_days=frozenset(plain.calendar)) == plain, "a day somebody read is quoted on is no news"
