@@ -11,6 +11,7 @@ from ._common import (
     make_category,
     print_info,
     print_section,
+    print_warning,
     run_command,
 )
 
@@ -345,6 +346,21 @@ def utils_privilege_drop(verbose: bool = False, test_names: list = None) -> bool
     print_info("Testing: scripts/privilege_drop.py drop_privileges_if_root, data_dir_owner; dev.py's first statement")
     cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_privilege_drop.py", test_names)
     return run_command(cmd, "dev.py privilege drop tests", verbose=verbose)
+
+
+def utils_entrypoint_fly_socket(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that entrypoint.sh gives the app's user the Fly Machines API socket, in containers of a local image."""
+    print_section("Utils: entrypoint.sh and the Fly Machines API socket")
+    print_info("Testing: entrypoint.sh as root in a container, with a real root:root 0755 /.fly/api and the real FlySuspender")
+    cmd = [*_build_pytest_cmd("backend/test_scripts/test_utilities/test_entrypoint_fly_socket.py", test_names), "-rs"]
+    passed = run_command(cmd, "entrypoint.sh Fly socket tests", verbose=verbose)
+    # A quiet run prints nothing of a pytest that exits 0, skips included: say it here.
+    from backend.test_scripts.test_utilities.test_entrypoint_fly_socket import image_or_reason  # noqa: PLC0415 — imports pytest, needed by this unit alone
+
+    image, reason = image_or_reason()
+    if image is None:
+        print_warning(f"Every test SKIPPED, entrypoint.sh NOT CHECKED: {reason}")
+    return passed
 
 
 def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> bool:
@@ -962,6 +978,16 @@ Tests for utility modules and helper functions:
         desc="dev.py's first statement (under __main__, after the docstring): with LIBREFOLIO_DATA_DIR set, effective uid 0, the data directory owned by a non-root uid and gosu on PATH, it re-execs gosu <owner uid>:<owner gid> <python> <argv> with LIBREFOLIO_PRIVILEGES_DROPPED=1 in the environment; non-root, a root-owned, missing or non-directory data dir, no data dir in the environment, gosu missing, LIBREFOLIO_ALLOW_ROOT=1, the command backup (backup_cli reads root-only secrets, then switches itself), the flag already set, no geteuid or a failing exec change nothing and raise nothing; the module imports the standard library only",
         # geteuid, os.stat, shutil.which and os.execvp stood in for; env vars via monkeypatch;
         # dev.py read with ast: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "entrypoint-fly-socket",
+        utils_entrypoint_fly_socket,
+        name="entrypoint.sh gives the app the Fly Machines API socket",
+        desc="Containers of a LibreFolio image already on this machine, entrypoint.sh and backend/app of this tree mounted read-only, a real root:root 0755 socket at /.fly/api: with LIBREFOLIO_IDLE_SUSPEND_MODE=fly (any case, spaces around) its owner becomes LIBREFOLIO_UID, group and permissions unchanged, the command runs as LIBREFOLIO_UID:LIBREFOLIO_GID and the real FlySuspender is accepted, another user is refused, nothing written; any other mode touches, writes and waits for nothing; no socket: 5 waits of 1 s at most, one line, the boot goes on, one that comes meanwhile is given; a link (to a socket too), a file or a folder is left as it is with one line; a chown that fails does not stop the boot; started as non-root: reason permission_denied. Without Docker or an image: every test SKIPPED with the reason",
+        # One container per test, with a name of its own, --rm, no network, no pull, no build, nothing of the host writable:
+        # no DB, no server of the lane, no port, no repo writes.
         isolation="pure",
     )
     add_test(
