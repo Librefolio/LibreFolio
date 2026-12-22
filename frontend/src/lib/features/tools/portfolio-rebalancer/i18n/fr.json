@@ -279,7 +279,7 @@
             "taxable": "Imposable",
             "taxableHelp": "Ce qui reste à imposer après les moins-values.",
             "tax": "Impôt",
-            "taxHelp": "Le montant imposable au taux du panier. Sans panier, chaque plus-value au taux de son actif.",
+            "taxHelp": "Le montant imposable au taux du panier. Sans panier, chaque plus-value paie le taux de son actif.",
             "left": "Moins-values restantes",
             "leftHelp": "Les moins-values que le plan vous laisse à compenser plus tard.",
             "noBasket": "aucun panier",
