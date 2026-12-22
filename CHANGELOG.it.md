@@ -45,6 +45,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
 - **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
 
+#### 📈 Grafici
+
+- Grafici: clicca o tocca un punto per tenere fermo il riquadro dei dettagli. Un clic su un altro punto lo sposta; di nuovo sullo stesso punto, fuori dal grafico o con Esc lo liberi. Mentre misuri fra due punti segue il mouse come prima.
+
 #### ⚙️ Impostazioni, plugin e account
 
 - Il pannello di condivisione del broker mostra l'email di chi ha accesso, con un link per scrivergli e un pulsante per copiarla.
@@ -102,6 +106,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 📊 Dashboard e Allocazione
 
 - Nell'allocazione per tipo, la quota di una famiglia è presa sul totale della famiglia, quindi può differire di 0,01 dalla somma delle parti (66,67% invece di 66,66%).
+- La mappa del mondo dell'allocazione geografica ora passa gradualmente ai nuovi colori quando i valori cambiano, invece di saltare.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -137,6 +142,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Gli importi sono scritti con i decimali della loro valuta: nessuno per lo yen giapponese, tre per il dinaro kuwaitiano, due per l'euro e il dollaro. Anche le tabelle arrotondano a quei decimali. Cambia solo ciò che si vede: i valori salvati e le copie tengono tutte le cifre.
 - Nel pianificatore PAC i paesi hanno gli stessi colori della Dashboard: un paese «Other» prende il colore dei non classificati.
 - Dove una freccia dice se un valore è salito o sceso, la cifra non lo ripete più con + o −; gli screen reader dicono «in aumento» o «in calo».
+- Una variazione troppo piccola per vedersi, come `0,00%`, non ha più la freccia né il colore di guadagno o perdita.
+- Le icone che stanno su altri siti (broker, asset, fonti dei dati, avatar) ora arrivano dalla tua istanza; quando una non si può avere, al suo posto compare un'icona generica.
 
 #### 📈 Grafici
 
@@ -163,6 +170,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - **Un ripristino non chiede più una seconda copia dei dati sul disco.** L'avvio che lo applica fa prima un backup di sicurezza dei dati di adesso, poi mette al loro posto le cartelle ripristinate. Se viene interrotto, l'avvio successivo rimette i tuoi dati da quel backup di sicurezza, che sparisce quando il ripristino è concluso. La conferma mostra quanto spazio occupa; senza spazio il ripristino aspetta e lo dice.
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
 - **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
+- La guida ora mostra i loghi di banche, broker e fonti dei prezzi da copie sue, quindi aprire una pagina non contatta più i loro siti (tranne pochi che non permettono la copia).
 
 ### 🐛 Corretto
 
@@ -196,6 +204,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Premendo Esc con l'elenco degli eventi collegati aperto si chiude solo l'elenco, non più anche il modulo della transazione o l'editor in blocco che lo contiene.
 - Cambiare lingua con la finestra della transazione aperta non cancella più quanto hai scritto.
 - Ora si possono svuotare la descrizione o i tag di una transazione salvata: restano vuoti dopo il salvataggio, su entrambe le righe di un trasferimento o di un cambio valuta. Prima tornavano i valori vecchi.
+- Il campo dell'evento collegato ora mostra l'evento anche se la sua data è lontana da quella della transazione. Se gli eventi dell'asset non si possono caricare lo dice, invece di mostrare un elenco vuoto o «nessun evento collegato», e riprova quando lo riapri.
+- Cambiando l'asset di una transazione nuova, il collegamento all'evento dell'asset precedente ora viene tolto, anche quando il cambio arriva da una spesa collegata, invece di restare e far rifiutare il salvataggio.
+- Il promemoria «potrebbe essere uno split» ora torna quando la riga perde l'evento collegato.
 
 #### 🪙 Premi in natura (staking, airdrop)
 
@@ -207,6 +218,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
 - Sul telefono il titolo della scheda Allocazione resta su una riga: il pulsante «Analizza» passa su una riga sua, sotto il titolo.
 - La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
+- **TWRR nel giorno di un deposito**: quello che compri con denaro nuovo non falsa più il rendimento del denaro che avevi già. Un deposito di 5.000 € investito subito, su un conto di 50 €, poteva mostrare un forte guadagno o una forte perdita per un movimento di pochi euro. Il TWRR di alcuni portafogli cambia, nella Dashboard, nell'analisi del rischio, nei lotti e nell'esportazione AI.
+- **Il primo giorno conta**: TWRR e MWRR comprendono ora il giorno in cui un portafoglio comincia, o quello in cui ne riempi uno svuotato, a partire dal prezzo che hai pagato. Se depositi 5.000 €, compri subito e chiudi il giorno a 4.900 €, segnano tutti e due −2%, mentre prima quel giorno restava fuori. Nel giorno di un deposito, una commissione o un'imposta senza collegamento e il costo di un cambio di valuta si dividono ora su tutto il denaro che hai quel giorno. Un giorno che comincia con il portafoglio in debito conta 0.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -217,6 +230,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Asset: il badge Transazioni nella pagina di un asset, la colonna «Tx» e gli «N tx» sulle card contano ora solo le transazioni nei broker che puoi vedere, non quelle di altri utenti.
 - **Piano Interessi**: le finestre «Elimina Periodo» e «Dividi Periodo» tengono il focus della tastiera al loro interno; Esc chiude solo quella finestra, non anche quella dell'asset sotto, e Invio su un pulsante preme quel pulsante invece di confermare.
 - **Pagina dell'asset**: dopo un salvataggio nell'editor dei dati che allarga il periodo, i pulsanti del periodo non tengono più acceso il preset scelto prima (per esempio «1M»), come nella pagina del cambio.
+- Quando un asset viene salvato ma i prezzi non si possono aggiornare, ora un avviso lo dice, invece del solo «salvato».
 
 #### 💱 Tassi di cambio
 
@@ -239,6 +253,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 - Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
+- Analisi del rischio: volatilità, indice di Sharpe e drawdown di un portafoglio leggono ora il suo rendimento nei giorni in cui erano quotati gli asset che possedevi **allora**, non solo quelli che possiedi oggi. Un rendimento di −100% o meno non blocca più tutta la scheda: mancano solo i numeri che ne hanno bisogno.
 
 #### 🎯 Ribilanciatore e Allocatore PAC
 
@@ -257,6 +272,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - I link alla guida ora si aprono nella lingua dell'interfaccia, anche quando non è mai stata scelta a mano e segue quella del browser.
 - «Copia cella» e «Copia riga», usate mentre una cifra si sta ancora muovendo, ora copiano il valore finale, non un numero di passaggio.
+- I calendari per scegliere una data o un intervallo di date ora restano sempre dentro lo schermo, anche sul telefono; se uno è più alto dello schermo, scorre.
+- Scegliere un mese dall'elenco di un calendario ora cambia il mese invece di chiudere il calendario, e il calendario non copre più l'elenco.
 
 #### 📈 Grafici
 
@@ -274,12 +291,17 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La pagina di benvenuto e il tour introduttivo non seguono più un link di ritorno costruito ad arte verso un altro sito.
 - Quando il browser rifiuta di salvare i dati, il tema scelto ora si applica e resta per tutta la visita, e le tue impostazioni non tornano più a quelle predefinite.
 - Impostazioni, «Informazioni»: il rapporto di sistema ora indica la lingua che stai usando, anche se non ne hai mai scelta una; prima indicava l'inglese.
+- Il log dello scheduler ora dice quando non è stato possibile caricarlo, invece di sembrare vuoto o di mostrare ancora il periodo precedente.
+- **Un'uscita non riuscita non sembra più riuscita**: se il server non risponde o rifiuta, resti connesso e un messaggio ti chiede di riprovare, invece di arrivare alla pagina di accesso e rientrare da solo.
+- Quando un cambio password falliva, l'app scriveva la password attuale e quella nuova nella console per sviluppatori del browser, dalla 1.2.0. Ora non lo fa più. Se hai condiviso una copia di quella console, cambia la password.
+- Il grafico delle quote di un broker si disegna anche quando un proprietario ha un avatar preso da un altro sito.
 
 #### 🐳 Docker, backup e documentazione
 
 - Un'interruzione di corrente durante un backup o una verifica di ripristino non lascia più il suo stato di avanzamento vuoto o scritto a metà.
 - Un server avviato con più worker su un database nuovo non si ferma più da solo un minuto dopo: un worker crea il database, gli altri lo aspettano.
 - Un comando `dev.py` lanciato come root dentro il container (`docker exec`, `fly ssh console`) ora gira come proprietario della cartella dei dati, così i file che crea restano scrivibili dall'app. `LIBREFOLIO_ALLOW_ROOT=1` mantiene root di proposito; `dev.py backup` continua a cambiare utente da sé dopo aver letto i suoi file segreti.
+- **La sospensione per inattività su Fly.io funziona.** Con `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` la macchina non si sospendeva mai: il server non aveva il permesso di usare il socket con cui lo chiede a Fly, e il log diceva solo `connection`. Ora l'immagine dà quel permesso al server a ogni avvio. Se usi già questa opzione, aggiorna l'immagine e riavvia: non c'è altro da cambiare, purché il container parta come root, che è l'impostazione predefinita. Dove il permesso manca, il log ora dice `permission_denied`. Tieni una sola istanza per ogni app Fly.
 
 ### ⚠️ Modifiche incompatibili
 
