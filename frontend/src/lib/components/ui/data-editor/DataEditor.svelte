@@ -19,7 +19,7 @@
     import type {Snippet} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {todayIso} from '$lib/utils/dateOnly';
-    import {Download, Plus, Trash2, Undo2, Upload, Eye, EyeOff} from 'lucide-svelte';
+    import {Download, Plus, Trash2, Undo2, Upload} from 'lucide-svelte';
     import type {ParsedRow} from './CsvEditor.svelte';
     import type {ColumnDef, DataRow, RowStatus} from './DataEditorTypes';
     import DataTable from '$lib/components/table/DataTable.svelte';
