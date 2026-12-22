@@ -8,6 +8,9 @@ it to start the server again (``restart.request_restart``). Selector: ``services
     restart wins; a start that fails (uvicorn's exit code 3) is never started again.
 (b) ``request_restart``: SIGUSR1 to the root process when it is the launcher (``LIBREFOLIO_LAUNCHER_PID``), SIGTERM
     otherwise, a pid that is not the launcher's included. No real signal: ``send_signal`` is replaced.
+(c) With ``--workers``: uvicorn's supervisor runs in the launcher's process and drops SIGUSR1. A worker's
+    ``request_restart`` leaves the launcher a request file and sends SIGTERM: the launcher starts again in place, the
+    generation one higher, the request gone; a request left before the start is no request.
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ from pathlib import Path
 import pytest
 
 from backend.app.config import PROJECT_ROOT
-from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE
+from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE
 from backend.app.services.platform.instance_backup import restart
 from backend.test_scripts.test_utils import print_success
 
@@ -50,6 +53,15 @@ APP = textwrap.dedent("""
                 with STARTS.open("a") as handle:
                     handle.write(f"{os.getpid()} {os.environ.get('LIBREFOLIO_BOOT_GENERATION', '0')} {os.environ.get('LIBREFOLIO_LAUNCHER_PID')}\\n")
                 await send({"type": "lifespan.startup.complete"})
+                asked = os.environ.get("LAUNCHER_TEST_ASK")
+                if asked and os.environ.get("LIBREFOLIO_BOOT_GENERATION", "0") == "0":
+                    try:
+                        os.close(os.open(asked, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                    except FileExistsError:
+                        pass
+                    else:  # the first worker up asks the restart a restore asks, once
+                        from backend.app.services.platform.instance_backup import restart
+                        restart.request_restart()
             elif message["type"] == "lifespan.shutdown":
                 await send({"type": "lifespan.shutdown.complete"})
                 return
@@ -62,12 +74,18 @@ def free_port() -> int:
         return probe.getsockname()[1]
 
 
-def launch(tmp_path: Path, *, fail: bool = False) -> tuple[subprocess.Popen, Path]:
+def launch(tmp_path: Path, *, fail: bool = False, workers: int = 1, ask: bool = False, reload: bool = False) -> tuple[subprocess.Popen, Path]:
     (tmp_path / "launcher_test_app.py").write_text(APP, encoding="utf-8")
     starts = tmp_path / "starts.txt"
-    environment = {key: value for key, value in os.environ.items() if key not in (BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE)}
-    environment.update(LAUNCHER_TEST_STARTS=str(starts), LAUNCHER_TEST_FAIL="1" if fail else "0", PYTHONPATH=str(PROJECT_ROOT))
+    environment = {key: value for key, value in os.environ.items() if key not in (BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE)}
+    environment.update(LAUNCHER_TEST_STARTS=str(starts), LAUNCHER_TEST_FAIL="1" if fail else "0", PYTHONPATH=str(PROJECT_ROOT), TMPDIR=str(tmp_path))
+    if ask:
+        environment["LAUNCHER_TEST_ASK"] = str(tmp_path / "asked")
     arguments = ["launcher_test_app:app", "--app-dir", str(tmp_path), "--host", "127.0.0.1", "--port", str(free_port()), "--lifespan", "on", "--log-level", "warning"]
+    if workers > 1:
+        arguments += ["--workers", str(workers)]
+    if reload:
+        arguments += ["--reload", "--reload-dir", str(tmp_path)]
     process = subprocess.Popen([sys.executable, "-m", "backend.app.launcher", *arguments], cwd=PROJECT_ROOT, env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     return process, starts
 
@@ -213,3 +231,92 @@ def test_request_restart_asks_the_launcher_in_place_and_anything_else_to_stop(mo
     assert restart.request_restart() == os.getpid()
     assert sent == [(os.getpid(), signal.SIGUSR1), (os.getpid() + 1, signal.SIGTERM), (os.getpid(), signal.SIGTERM)], sent
     print_success("the launcher → SIGUSR1; another pid, or no launcher → SIGTERM")
+
+
+# =============================================================================
+# (c) With --workers
+# =============================================================================
+
+
+@pytest.mark.parametrize("supervisor", ["workers", "reload"])
+def test_with_workers_a_workers_restart_starts_the_server_again_in_place(tmp_path, supervisor):
+    """A real uvicorn with two workers (or its reloader, as ``dev.py server --reload`` runs it) under the launcher; the
+    first worker up calls ``request_restart`` as a restore's restart does. Red before the request file: the supervisor
+    drops SIGUSR1 and nothing starts again."""
+    process, starts = launch(tmp_path, workers=2 if supervisor == "workers" else 1, reload=supervisor == "reload", ask=True)
+    deadline = time.monotonic() + DEADLINE_S
+    found = wait_for_starts(process, starts, 1)
+    while not any(generation == 1 for _pid, generation, _launcher in found):
+        if time.monotonic() > deadline or process.poll() is not None:
+            process.kill()
+            pytest.fail(f"no start of generation 1 (ended: {process.poll()}): {found}; {process.stderr.read().decode(errors='replace')[-2000:] if process.poll() is not None else ''}")
+        time.sleep(0.05)
+        found = starts_of(starts)
+    assert {generation for _pid, generation, _launcher in found} <= {0, 1}, f"one restart only: {found}"
+    assert all(launcher == process.pid for _pid, _generation, launcher in found), f"every worker names the same launcher, started again in place: {found}"
+    assert process.poll() is None, "the launcher still runs: the same process"
+    assert not list(tmp_path.glob("librefolio-restart-*")), "the request is taken"
+    process.send_signal(signal.SIGTERM)
+    assert wait_for_exit(process) in (0, 128 + signal.SIGTERM), "a stop ends it"
+    print_success(f"{supervisor}: a worker's restart → generation 1 in the same launcher")
+
+
+def test_a_workers_request_is_a_file_and_a_stop_of_the_supervisor(monkeypatch, tmp_path):
+    """(c) ``request_restart`` in a worker (the launcher is its parent, not itself): the request file the launcher named,
+    then SIGTERM; a signal that cannot be sent leaves no request, which would start the server again at the next stop."""
+    sent: list[tuple[int, int]] = []
+    monkeypatch.setattr(restart, "send_signal", lambda pid, sig: sent.append((pid, sig)))
+    master = os.getpid() + 1
+    request = tmp_path / "request"
+    monkeypatch.setenv(LAUNCHER_PID_VARIABLE, str(master))
+    monkeypatch.setenv(RESTART_REQUEST_VARIABLE, str(request))
+    monkeypatch.setattr(restart, "server_pid", lambda: master)
+    assert restart.request_restart() == master
+    assert sent == [(master, signal.SIGTERM)], sent
+    assert request.is_file() and (request.stat().st_mode & 0o777) == 0o600, "the request, its owner's only"
+    request.unlink()
+
+    def refused(_pid, _sig):
+        raise ProcessLookupError
+
+    monkeypatch.setattr(restart, "send_signal", refused)
+    with pytest.raises(ProcessLookupError):
+        restart.request_restart()
+    assert not request.exists(), "no request left behind"
+    monkeypatch.delenv(RESTART_REQUEST_VARIABLE)
+    monkeypatch.setattr(restart, "send_signal", lambda pid, sig: sent.append((pid, sig)))
+    restart.request_restart()
+    assert sent[-1] == (master, signal.SIGUSR1), "a launcher that names no request file is asked as before"
+    print_success("a worker: the request file, then SIGTERM; none left when the signal fails")
+
+
+def test_main_starts_again_on_a_request_and_ignores_one_left_before(monkeypatch, tmp_path):
+    """(c) In process: a request found once uvicorn returned starts again; one left before the start does not."""
+    from backend.app import launcher  # noqa: PLC0415
+
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setattr("tempfile.tempdir", None)
+    monkeypatch.delenv(BOOT_GENERATION_VARIABLE, raising=False)
+    monkeypatch.delenv(RESTART_REQUEST_VARIABLE, raising=False)
+    previous = {sig: signal.getsignal(sig) for sig in (signal.SIGUSR1, signal.SIGTERM, signal.SIGINT)}
+    started: list[int] = []
+    owner = f"{os.geteuid()}-" if hasattr(os, "geteuid") else ""
+    request = tmp_path / f"librefolio-restart-{owner}{os.getpid()}"
+    try:
+        request.write_text("left")
+        assert launcher.main([], run=lambda _arguments: 0, start_again=started.append) == 0 and started == [], "a request left before the start is none"
+        assert not request.exists()
+
+        def asked(_arguments) -> int:
+            request.write_text(str(os.getpid()))
+            return 0
+
+        assert launcher.main([], run=asked, start_again=started.append) == 0 and started == [0], started
+        assert os.environ[RESTART_REQUEST_VARIABLE] == str(request), "the launcher names the request file for its workers"
+        assert not request.exists(), "the request is taken"
+        assert launcher.main([], run=lambda _arguments: (request.write_text("x"), 3)[1], start_again=started.append) == 3 and started == [0], "a failed run never starts again"
+    finally:
+        request.unlink(missing_ok=True)
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+    print_success("main: a request after the run → start again; one before → none")

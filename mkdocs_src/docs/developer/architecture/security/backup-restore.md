@@ -166,7 +166,8 @@ A restore is applied at a start, never while the server serves.
    ([The Outcome Ticket](#backup-restore-outcome)).
 2. Once the answer is sent, a `BackgroundTask` calls `restart.request_restart()`, which logs a warning and signals the
    server's root process (`restart.server_pid()`, as for [the boot](backup-restore-apply.md#backup-restore-boot)):
-   SIGUSR1 when that process is the launcher (`LIBREFOLIO_LAUNCHER_PID`), SIGTERM otherwise.
+   SIGUSR1 when that process is the launcher itself (`LIBREFOLIO_LAUNCHER_PID`), the request file and SIGTERM when it
+   is the launcher seen from a worker ([The Launcher](#backup-restore-launcher)), SIGTERM otherwise.
 3. uvicorn shuts down, its workers included. The shutdown budget bounds the stop («Stopping the Server» in
    [Configuration](../../../admin/configuration_security/shutdown.md#shutdown)).
 
@@ -182,13 +183,21 @@ A restore is applied at a start, never while the server serves.
 
 The Docker image's command is `python -m backend.app.launcher <uvicorn's arguments>` (`backend/app/launcher.py`):
 uvicorn in the launcher's own process. `dev.py server` calls the same `main()` (not under coverage), with `--reload`
-or `--workers` as asked; the tests cover a single uvicorn.
+or `--workers` as asked; the tests cover a single uvicorn, two workers and the reloader.
 
 - **SIGUSR1** calls uvicorn's own SIGTERM handler, so uvicorn shuts down as for any stop. Once it returned `0`, the
   launcher replaces itself with a new copy (`os.execve`): the same pid (PID 1 stays PID 1), the same work folder, where
   the copy waits. `LIBREFOLIO_BOOT_GENERATION` grows by one.
+- **With `--workers` or `--reload`** uvicorn's supervisor runs in the launcher's process and drops SIGUSR1. A worker
+  then creates the request file the launcher names (`LIBREFOLIO_RESTART_REQUEST`, `librefolio-restart-<uid>-<pid>` in
+  the temporary folder) and sends SIGTERM. Once uvicorn returned, the launcher removes the file and starts again in
+  place. A file left by an earlier run is removed at the start, and one whose SIGTERM could not be sent is removed at
+  once.
+- **The listening socket.** Before the `execve`, the launcher closes the inheritable sockets opened since it started:
+  with workers, uvicorn's own would hold the port. A descriptor the launcher was started with (`--fd`) stays.
 - **SIGTERM, SIGINT**: uvicorn shuts down, and the launcher exits with `143` or `130`. A stop during a restart's
-  shutdown wins.
+  shutdown wins; with workers the supervisor keeps the stop signals, so the server starts again and its supervisor
+  stops it once more.
 - **A start that fails** (uvicorn's exit code not `0`, such as a first start on the restored data that fails) is never
   started again: the launcher exits with that code, and the supervisor decides.
 - **Never SIGUSR1 elsewhere.** `request_restart()` sends it only to the launcher's pid: any other process would end

@@ -12,6 +12,7 @@ secret counts as unset.
 
 import os
 from datetime import date
+from pathlib import Path
 
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
@@ -204,6 +205,8 @@ def _mailto(value: str) -> str:
 #: many times it started the server again in place (CLD-3c).
 LAUNCHER_PID_VARIABLE = "LIBREFOLIO_LAUNCHER_PID"
 BOOT_GENERATION_VARIABLE = "LIBREFOLIO_BOOT_GENERATION"
+#: The file a worker creates to ask the launcher a restart in place (``--workers``), named by the launcher.
+RESTART_REQUEST_VARIABLE = "LIBREFOLIO_RESTART_REQUEST"
 
 
 def launcher_pid() -> int | None:
@@ -211,6 +214,14 @@ def launcher_pid() -> int | None:
     (SIGUSR1); ``None`` without a launcher, or for a value that is not a pid."""
     value = os.environ.get(LAUNCHER_PID_VARIABLE, "").strip()
     return int(value) if value.isdigit() and int(value) > 0 else None
+
+
+def restart_request_path() -> Path | None:
+    """``LIBREFOLIO_RESTART_REQUEST``: the file a worker creates to ask the launcher a restart in place when uvicorn runs
+    workers (its supervisor takes SIGUSR1 for itself and drops it); ``None`` without a launcher. The launcher names it
+    once, before uvicorn runs, so the worker and the launcher never disagree on it."""
+    value = os.environ.get(RESTART_REQUEST_VARIABLE, "").strip()
+    return Path(value) if value else None
 
 
 def boot_generation() -> int:
