@@ -960,6 +960,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokerEditor.profile.test.ts",
             "src/lib/features/tools/pac-allocator/planner/copies.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/PositionsTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/positionValue.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/OwnedAssetsDialog.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/AssetsStep.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/Funding.rebalancer.test.ts",
