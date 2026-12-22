@@ -1587,6 +1587,21 @@ def test_a_last_round_cut_in_its_tie_breaks_keeps_the_better_plan_already_shown(
     assert last.candidate == shown.candidate
 
 
+def test_a_plan_finished_after_a_round_is_the_one_the_next_round_must_beat(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Plan §9.16 of release 1.5: the planner may finish a round's plan with its orders held. The next round keeps that plan
+    unless its own is at least as good; it never goes back to the one the search found."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    view, search, _calls = _pausable(monkeypatch, scenario)
+    first = search.run_round(_ROUND_SECONDS)
+    _view, longer, _more = _pausable(monkeypatch, scenario, node_limit=200)
+    better = longer.run_round(_ROUND_SECONDS)
+    assert _solver_key(scenario, view, better) < _solver_key(scenario, view, first), "PREMISE"
+    search.show(better.candidate)
+    second = search.run_round(_ROUND_SECONDS)
+    assert search.open, "PREMISE: the search is still cut"
+    assert _solver_key(scenario, view, second) <= _solver_key(scenario, view, better)
+
+
 def test_a_resumed_stage_with_no_plan_yet_spends_the_reserve_too(monkeypatch: pytest.MonkeyPatch) -> None:
     """As stage 1 of a single round: stopped by the clock with no plan, it takes the time kept for the stages after it,
     since without a plan they have nothing to do. Both limits count from the seconds already spent."""

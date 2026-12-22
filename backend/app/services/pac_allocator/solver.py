@@ -191,8 +191,9 @@ _STAGE_ONE_RESERVE_CAP_SECONDS = 3.0
 _STAGE_ONE_RESERVE_SHARE = 0.1
 
 # After a limit, each later objective stage gets half of what is left and
-# each tie-break stage all of it: there are at most four objective stages
-# (two with «Target first», then ``operation_count`` and ``route_priority``),
+# each tie-break stage all of it: there are at most five objective stages
+# (two with «Target first», then ``operation_count``, ``reserve_outside_sales``
+# where a declared tax has a choice of cells, and ``route_priority``),
 # but there can be dozens of tie-breaks, each a single integer variable (measured: the 30
 # tie-breaks of a 10-asset, 3-broker scenario took 1.85 s together). The floor
 # lets SCIP at least re-check the plans it carries over before it stops.
@@ -868,6 +869,25 @@ def _outside_reported_bounds(report: SolverStageReport, value: Fraction, stage: 
     return below or above
 
 
+def score_against_bounds(program: CompiledProgram, result: SolverRunResult, candidate: CandidateActionVector) -> Literal["inside", "below", "above"]:
+    """Where ``candidate``'s exact score lies against the bounds SCIP closed it on in ``result``, by the rule the search uses
+    for its own plans (``_outside_reported_bounds``). Every stage before the tie-breaks counts; one that is above decides.
+
+    A closed score proves a value, not a plan: a plan ``inside`` has it too, one ``below`` refutes it.
+    """
+    values = _exact_stage_values(_Cascade(program=program, checkpoint=None, reports=[]), candidate)
+    if values is None:
+        return "above"
+    below = False
+    for report in result.stages:
+        value, stage = values[report.ordinal - 1], program.objective_stages[report.ordinal - 1]
+        if not report.tie_break and _outside_reported_bounds(report, value, stage):
+            if report.primal is not None and value > Fraction(report.primal):
+                return "above"
+            below = True
+    return "below" if below else "inside"
+
+
 def _flag_contradicted_bounds(cascade: _Cascade) -> None:
     """Flag the first finished stage whose bounds the returned plan's exact value contradicts.
 
@@ -1044,6 +1064,11 @@ class PausableSearch:
         self.open = self._pause is not None
         self._wall_seconds += time.monotonic() - clock.started
         return _run_result(published, settings, _read_tolerances(self.program.model), self._wall_seconds)
+
+    def show(self, candidate: CandidateActionVector) -> None:
+        """The caller shows ``candidate`` in place of the round's plan, which it finished with the orders held
+        (``refinement``): the next round keeps it unless its own plan is at least as good."""
+        self._shown = (candidate, _exact_stage_values(self._cascade, candidate))
 
     def _keep_a_better_shown_plan(self) -> None:
         """A last round a limit cut in its tie-breaks may end on a plan worse than the one already shown: that one stays."""
