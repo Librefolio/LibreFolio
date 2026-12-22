@@ -137,3 +137,40 @@ describe('the value sold (lot PN-F4b)', () => {
         expect(screen.queryByTestId('dt-header-sold')).toBeNull();
     });
 });
+
+describe('the PAC’s cash rows (PN-CASSA of release 1.5)', () => {
+    /**
+     * No engine answer with a weighted PAC cash is among the fixtures: a row with a weight has the Rebalancer's form (the
+     * contract's union), so one is put, in memory, on the first cash cell of a PAC answer.
+     */
+    function pacMounted(weighted: number): RebalancerSolution {
+        const answer = structuredClone(pacNoroad.result) as unknown as {primary_solution: {cash_rows: Array<{broker_id: string; currency: string}>}};
+        const rows = answer.primary_solution.cash_rows;
+        for (let index = 0; index < weighted; index += 1) {
+            rows[index] = {...structuredClone(browser.result.primary_solution.cash_rows[0]), broker_id: rows[index].broker_id, currency: rows[index].currency};
+        }
+        const result = toolContractMap.pac_allocator['2.1.0'].output.parse(answer) as unknown as PlannerReadyResult;
+        const solution = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution;
+        const draft = new PlannerDraft('EUR', 'invest_only', PAC_PLANNER_PROFILE);
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: RebalancerAllocationTable, childProps: {solution, names: resultNames(result), digits: catalogCurrencyDigits(result.catalogs.currencies), draft}}});
+        flushSync();
+        return solution;
+    }
+
+    const id = (row: {broker_id: string; currency: string}) => `cash:${row.broker_id}:${row.currency}`;
+
+    it('a cash with a weight shows its target and weights; the note stays while another has limits alone', () => {
+        const solution = pacMounted(1);
+        const [weighted, limited] = solution.cash_rows;
+        expect(cellText(id(weighted), 'target')).toBe(formatExactPercent(weighted.target_weight));
+        expect(cellText(id(weighted), 'targetValue')).toBe(formatExactMoneyPlain(weighted.target_value));
+        expect(cellText(id(weighted), 'finalValue')).toBe(formatExactMoneyPlain(weighted.final_value));
+        expect(cellText(id(limited), 'target')).toBe('—');
+        expect(screen.getByTestId('pac-planner-allocation-cash-note')).toBeTruthy();
+    });
+
+    it('no note when every cash row has a weight: each is a part of the 100 %', () => {
+        pacMounted(2);
+        expect(screen.queryByTestId('pac-planner-allocation-cash-note')).toBeNull();
+    });
+});

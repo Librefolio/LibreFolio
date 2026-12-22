@@ -6,9 +6,10 @@
   empty: the two parts publish no target (the specification gives the uninvested row a target of 0). The minimum and
   maximum columns exist only when an entry carries a limit.
   SLIP-D3c of project 67 (the developer's principle of 03/12, the PAC as the Rebalancer): the PAC shows this table too.
-  Its shares are on R, the base of the targets: the Assets and the two parts make 100 %. Its cash rows publish their
-  value and limits only (`PacCashEntryRow`): every other cell of theirs reads «—», and a line under the table says they
-  are not parts of the 100 %. Where a text holds for one Tool only, each Tool has its own help.
+  Its shares are on R, the base of the targets: the Assets, the cash with a weight and the two parts make 100 %. A cash
+  with a weight is the Rebalancer's row (PN-CASSA of release 1.5); a cash with limits alone publishes its value and limits
+  only (`PacCashEntryRow`): every other cell of its reads «—», and a line under the table says such rows are not parts of
+  the 100 %. Where a text holds for one Tool only, each Tool has its own help.
 -->
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
@@ -253,7 +254,7 @@
             {help(PART_KEYS[part])}
         </p>
     {/each}
-    {#if pac && rows.some((entry) => entry.kind === 'cash')}
+    {#if pac && rows.some((entry) => entry.kind === 'cash' && !('target_weight' in entry.row))}
         <p class={HINT} data-testid={testId('allocation-cash-note', profile)}>{$t('tools.pacAllocator.planner.result.allocation.cashRowsNote')}</p>
     {/if}
 </div>

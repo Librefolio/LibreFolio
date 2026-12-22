@@ -671,3 +671,23 @@ describe('the limits check at once (TL-4 of project 67, the testlist of 21/11, r
         expect(appeared().length).toBe(again);
     });
 });
+
+describe('a cash weight the preview refuses (PN-CASSA of release 1.5)', () => {
+    it.each(['pac_allocator.cash_weight_trapped', 'pac_allocator.cash_weight_unreachable'])('%s: the reason names the cash, as «this cash» asks', async (code) => {
+        const {draft, brokerKey} = scenario(PAC_PLANNER_PROFILE);
+        draft.data.targets[draft.addCashEntry(brokerKey, 'EUR').key] = '10';
+        const path = {kind: 'field', section: 'targets', entity_kind: 'cash', entity_id: `${brokerKey}:EUR`, field: 'weight'};
+        const call = vi.fn(async () => ({kind: 'answer' as const, result: {operation: 'preview', result_state: 'preview_invalid', availability: 'invalid', issues: [{code, severity: 'error', kind: 'invalid', path, params: []}]}}));
+        const preview = new PlannerPreview({call, blocked: () => false});
+        mount(null, draft, preview);
+        preview.schedule(draft);
+
+        const reason = await screen.findByTestId('pac-planner-targets-preview-reason', {}, {timeout: 3_000});
+
+        expect(reason.getAttribute('data-reason')).toBe(code);
+        const sentence = get(t)(`tools.pacAllocator.planner.issues.${code}`);
+        expect(sentence).not.toBe(`tools.pacAllocator.planner.issues.${code}`);
+        expect(reason.textContent).toContain('Broker probe · EUR');
+        expect(reason.textContent).toContain(sentence);
+    });
+});

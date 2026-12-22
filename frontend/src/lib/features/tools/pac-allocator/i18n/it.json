@@ -319,7 +319,8 @@
           "pac_allocator": {
             "initial_holding_forbidden": "Questo strumento non accetta posizioni esistenti.",
             "sell_forbidden": "Questo strumento non vende.",
-            "cash_weight_unsupported": "Un peso sulla cassa non è supportato nel PAC; imposta solo un minimo o un massimo."
+            "cash_weight_trapped": "Su questa cassa ci sono soldi che nessuna rotta porta a un acquisto. Togli la selezione, aggiungi una rotta o togli il peso.",
+            "cash_weight_unreachable": "Nessuna rotta porta soldi a questa cassa: aggiungi una rotta o togli il peso."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perdita riportata non può essere negativa.",

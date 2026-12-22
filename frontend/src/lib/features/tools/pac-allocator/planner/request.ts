@@ -401,7 +401,6 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
 
     // Targets (control percentages, Q-C0-2)
     for (const row of draft.targetRows) {
-        if (row.kind === 'cash' && draft.profile.cashEntries !== 'full') continue;
         const value = data.targets[row.key] ?? '';
         const name = row.kind === 'asset' ? row.asset.name : `${draft.broker(row.entry.brokerKey)?.name ?? row.entry.brokerKey} · ${row.entry.currency}`;
         if (value.trim() !== '' && (canonicalInput(value) === null || decimalSign(canonicalInput(value) as string) === -1)) problems.add('targets', 'targetInvalid', 'The target is not a number from 0.', name);
@@ -676,7 +675,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
                   ...field('tax', tax),
               }
             : // The PAC carries the Rebalancer's fidelity (SLIP-A2a and SLIP-C of project 67), in the same place.
-              {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashLimitEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
+              {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
     ) as PlannerRequest;
 
     // The codec of the draft's Tool (F1 of project 67). The result views still read the resolved request as the PAC's shape
@@ -704,18 +703,11 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
 
 /** The first segment of a wire path names the step that owns it. */
 /**
- * The PAC's cash rows (F3a of project 67, step 14; U8): limits only, weight zero (contract §5.2: a weight other than zero is
- * «unsupported» there). A row with no limit says nothing and does not travel.
+ * The PAC's cash rows: the Rebalancer's entries, without those that say nothing (no weight and no limit). A PAC cash may
+ * have a weight since PN-CASSA of release 1.5; with limits alone it travels with weight zero, as before.
  */
-function pacCashLimitEntries(draft: PlannerDraft) {
-    if (draft.profile.cashEntries !== 'limits') return [];
-    const data = draft.data;
-    return data.cashEntries.flatMap((entry) => {
-        const minimum = wireLimit(data.limits[entry.key]?.minimum, data.valuationCurrency);
-        const maximum = wireLimit(data.limits[entry.key]?.maximum, data.valuationCurrency);
-        if (!minimum && !maximum) return [];
-        return [{kind: 'cash' as const, broker_id: entry.brokerKey, currency: entry.currency, weight: '0', ...(minimum ? {minimum} : {}), ...(maximum ? {maximum} : {})}];
-    });
+function pacCashEntries(draft: PlannerDraft) {
+    return cashTargetEntries(draft).filter((entry) => decimalSign(entry.weight) === 1 || entry.minimum !== undefined || entry.maximum !== undefined);
 }
 
 export function stepOfWirePath(path: readonly (string | number)[]): PlannerStep {

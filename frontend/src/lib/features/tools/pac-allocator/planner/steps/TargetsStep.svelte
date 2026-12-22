@@ -8,6 +8,7 @@
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {canonicalInput, compareDecimal, decimalSign, rebalanceControlPercentages, remainingControlPercentage, sumControlPercentages} from '$lib/utils/core/exactDecimal';
     import type {PlannerDraft, TargetRow} from '../draft.svelte';
+    import {entityLabel} from '../issues';
     import {formatExactMoneyPlain, formatExactPercent, formatPlannerPercentUnits} from '../format';
     import type {PlannerPreview} from '../preview.svelte';
     import {chartPercent, exactSign} from '../result/model';
@@ -49,6 +50,8 @@
     /** The total of the plan, the user's money: masked in privacy mode. */
     const totalText = $derived(numbers ? formatExactMoneyPlain(numbers.total) : null);
     const stale = $derived(preview?.stale ?? false);
+    /** The cash a refused preview is about, by its name: the sentence says «this cash», as the issue lists do with theirs. */
+    const refusedCash = $derived(preview?.reasonEntity?.kind === 'cash' ? entityLabel(draft, preview.reasonEntity) : null);
     /** «Now» (U5): a Tool that works on positions shows each row's weight today. */
     const showNow = $derived(profile.positions);
 
@@ -71,13 +74,9 @@
     /** The rows ticked in the table, as it reports them (77 SEL-D3). */
     let tickedKeys = $state<string[]>([]);
 
-    /** A row with a target of its own: an Asset, or a cash entry where the Tool gives cash a target (`full`). */
-    function targetable(row: TableRow): boolean {
-        return row.kind === 'asset' || (row.kind === 'cash' && profile.cashEntries === 'full');
-    }
     const rows = $derived<TableRow[]>(draft.targetRows);
-    /** The rows whose targets the balancing reads and writes, in table order. */
-    const editable = $derived(draft.targetRows.filter(targetable));
+    /** The rows whose targets the balancing reads and writes, in table order: all of them, Assets and cash. */
+    const editable = $derived(draft.targetRows);
 
     /**
      * Why «Copy current distribution» is off, or null when it is on (BTN-1 (b) of project 67): it reads today's weights from
@@ -173,7 +172,6 @@
      * one scale, the grey weight today above the target, as the result's tables pair theirs; muted while the preview is stale.
      */
     function barHtml(row: TableRow): string {
-        if (!targetable(row)) return '';
         const key = escapeHtml(row.key);
         const width = barWidth(percentNumber(draft.data.targets[row.key]));
         if (!showNow) {
@@ -191,7 +189,7 @@
 
     /** Gives this row what is missing, or takes away the excess, within 0–100. */
     function balance(row: TableRow): void {
-        if (remaining === null || !targetable(row)) return;
+        if (remaining === null) return;
         const next = sumControlPercentages([canonicalInput(draft.data.targets[row.key] ?? '') ?? '0', remaining]);
         if (next === null) return;
         if ((compareDecimal(next, '0') ?? 0) < 0) draft.data.targets[row.key] = '0';
@@ -238,7 +236,6 @@
             id: 'balance-selected',
             icon: Scale,
             label: () => $t(`${KEY}.balanceSelected`, {default: 'Balance the selected rows to 100%'}),
-            appliesTo: (row) => targetable(row),
             pointless: () => totalState === 'balanced',
             blocked: (picked) => {
                 if (controlValues.some((value) => value === null || decimalSign(value) === -1)) return {hint: () => $t(`${KEY}.balanceNotNumber`), reason: 'not-a-number'};
@@ -333,11 +330,6 @@
         return `<span class="font-mono ${stale ? 'text-lf-muted' : 'text-lf-secondary'}" data-testid="${testId('target-now', profile)}" data-asset-key="${escapeHtml(row.key)}">${escapeHtml(text)}</span>`;
     }
 
-    /** A PAC cash row has limits only (F3a step 14, U8): no target, a dash in its place. */
-    function noTargetHtml(): string {
-        return '<span class="text-lf-muted" aria-hidden="true">—</span>';
-    }
-
     const columns = $derived.by((): ColumnDef<TableRow>[] => [
         {
             id: 'asset',
@@ -389,7 +381,7 @@
             align: 'right',
             width: phone.current ? 96 : 140,
             minWidth: phone.current ? 84 : 128,
-            cell: (row) => (targetable(row) ? {type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}} : {type: 'html', html: noTargetHtml()}),
+            cell: (row) => ({type: 'custom', component: TargetInputCell, props: {draft, assetKey: row.key, label: rowLabel(row)}}),
         },
         {
             // F2 of project 67 (M1, M17): minimum and maximum of the final value; the total a percentage refers to is named, not computed.
@@ -420,7 +412,7 @@
             onClick: (row) => balance(row),
             // At 100 % there is nothing to balance: not offered (77 SEL-M, Q-SEL-17). A field that is not a number counts 0 in
             // the total and here alike, so nothing blocks it.
-            visible: (row) => targetable(row) && totalState !== 'balanced',
+            visible: () => totalState !== 'balanced',
             testid: testId('target-balance', profile),
         },
         {
@@ -461,9 +453,7 @@
                     <Button label={balanceAllName} icon={Scale} display="auto" hideWordBelow="@2xl" disabled={!canBalanceAll} data-testid={testId('targets-balance-all', profile)} onclick={() => applyBalance(editable.map((_, index) => index))} />
                 {/if}
                 <Button label={copyName} help={copyHelp} icon={PieChart} display="auto" hideWordBelow="@2xl" disabled={copyBlock !== null} reason={copyBlock?.reason} reasonCode={copyBlock?.code} data-testid={testId('distribution-open', profile)} onclick={() => (copying = true)} />
-                {#if profile.cashEntries !== 'none'}
-                    <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
-                {/if}
+                <Button label={addCashName} help={addCashHelp} icon={Plus} display="auto" hideWordBelow="@2xl" data-testid={testId('cash-entry-add', profile)} onclick={() => (addingCash = true)} />
                 {#if !titleSlot && draft.data.assets.length > 0}
                     {@render columnsButton()}
                 {/if}
@@ -473,6 +463,7 @@
         {#if preview?.state === 'error' && preview.reason}
             <p class="{HINT} mt-3" role="status" data-testid={testId('targets-preview-reason', profile)} data-reason={preview.reason}>
                 {preview.reason === 'incomplete' ? $t(`${KEY}.previewIncomplete`) : preview.reason === 'unavailable' ? $t(`${KEY}.previewUnavailable`) : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t(`${KEY}.previewUnavailable`)})}
+                {#if refusedCash}<span class="text-lf-secondary">· {refusedCash}</span>{/if}
             </p>
         {/if}
 

@@ -94,7 +94,7 @@
             case 'targets':
                 return {
                     text:
-                        (profile.cashEntries === 'full'
+                        (profile.text === 'rebalancer' || counts.targets.entries > counts.assets.count
                             ? $t('tools.portfolioRebalancer.planner.review.targets', {values: {count: counts.targets.count, total: counts.targets.entries}})
                             : $t(`${KEY}.targets`, {default: '{count} of {total, plural, one {# Asset} other {# Assets}} with a target', values: {count: counts.targets.count, total: counts.assets.count}})) +
                         $t(`${KEY}.limited`, {default: '{count, plural, =0 {} one { · # with a limit} other { · # with limits}}', values: {count: counts.targets.limited}}),

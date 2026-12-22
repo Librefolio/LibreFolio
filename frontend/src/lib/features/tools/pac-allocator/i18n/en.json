@@ -319,7 +319,8 @@
           "pac_allocator": {
             "initial_holding_forbidden": "This Tool does not accept existing holdings.",
             "sell_forbidden": "This Tool does not sell.",
-            "cash_weight_unsupported": "A weight on cash is not supported in the PAC; set only a minimum or a maximum."
+            "cash_weight_trapped": "This cash holds money that no route takes to a purchase. Deselect it, add a route or remove the weight.",
+            "cash_weight_unreachable": "No route takes money to this cash: add a route or remove the weight."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "The carried loss cannot be negative.",

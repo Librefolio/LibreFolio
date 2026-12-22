@@ -987,21 +987,20 @@ export class PlannerDraft {
 
     // -- targets (control percentages only, Q-C0-2) --------------------------
 
-    /** The rows of the targets table: the Assets in their order, then the cash entries a Tool with targets on cash has. */
-    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...(this.profile.cashEntries === 'none' ? [] : this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry})))]);
+    /** The rows of the targets table: the Assets in their order, then the cash entries. */
+    readonly targetRows = $derived.by((): TargetRow[] => [...this.orderedAssets.map((asset): TargetRow => ({kind: 'asset', key: asset.key, asset})), ...this.data.cashEntries.map((entry): TargetRow => ({kind: 'cash', key: entry.key, entry}))]);
 
-    /** The control total: the targets of the Assets and, where a cash entry has a target (`full`), of the cash entries. */
+    /** The control total: the targets of the Assets and of the cash entries. */
     readonly targetTotal = $derived.by(() => {
-        const keys = [...this.data.assets.map((asset) => asset.key), ...(this.profile.cashEntries === 'full' ? this.data.cashEntries.map((entry) => entry.key) : [])];
+        const keys = [...this.data.assets.map((asset) => asset.key), ...this.data.cashEntries.map((entry) => entry.key)];
         return sumControlPercentages(keys.map((key) => canonicalInput(this.data.targets[key] ?? '') ?? '0'));
     });
 
     /**
      * The Broker × currency pairs a cash entry can name, in the Brokers' order: the cash rows of the Liquidity step and the
-     * currencies an operative Broker buys in, without the pairs already an entry. None for a Tool without cash entries.
+     * currencies an operative Broker buys in, without the pairs already an entry.
      */
     readonly cashEntryChoices = $derived.by((): {brokerKey: string; currency: string}[] => {
-        if (this.profile.cashEntries === 'none') return [];
         const taken = new Set(this.data.cashEntries.map((entry) => entry.key));
         return this.data.brokers.flatMap((broker) => {
             const currencies = new Set([...this.data.cash.filter((cash) => cash.brokerKey === broker.key).map((cash) => cash.currency), ...(broker.fundingOnly ? [] : broker.modes.map((mode) => mode.currency))]);
