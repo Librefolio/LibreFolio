@@ -1565,11 +1565,16 @@ def test_a_round_that_finds_only_a_worse_plan_keeps_the_one_shown(monkeypatch: p
 
 def test_a_last_round_cut_in_its_tie_breaks_keeps_the_better_plan_already_shown(monkeypatch: pytest.MonkeyPatch) -> None:
     """The second round closes the score, then the clock leaves nothing to the stages after it. SCIP's own optimum has the
-    same score and one operation more than the plan already shown, whose tail had time: the user keeps the one shown."""
-    scenario, _view = scenario_of(make(**V["5x2_nofee"]))
+    same score and loses on the tie-breaks to the plan already shown, a whole cascade's: the user keeps the one shown.
+
+    The score closes in 4 or 5 nodes, with SCIP's aggregation separator or without: the limit only stops a lost search."""
+    scenario, _view = scenario_of(make(**V["2x2"]))
     view, search, _calls = _pausable(monkeypatch, scenario)
-    shown = search.run_round(_ROUND_SECONDS)
+    search.run_round(_ROUND_SECONDS)
     assert search.open, "PREMISE: one node does not close it"
+    shown = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=_ROUND_SECONDS)
+    assert {stage.status for stage in shown.stages} == {"finished"}, "PREMISE: no plan beats the one shown"
+    search.show(shown.candidate)
 
     search.node_limit = 10_000
     monkeypatch.setattr(solver_module, "_run_stage", _cut_with_no_plan)  # the resumed score does not pass here

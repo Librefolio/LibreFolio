@@ -126,6 +126,15 @@ ENGINE_NAME = "SCIP"
 # optimum for today's system.
 DEFAULT_SOLVER_TIME_BUDGET_SECONDS = 3.5
 
+# From this many steps of its largest order up, the PAC runs without SCIP's aggregation separator (``_apply_engine_settings``).
+# An order counts in its own steps: whole units, or cents when it is placed by amount. Measured on 22 and 23/12/2026, on
+# invented requests: the separator closed the first stage on a worse plan only with large orders (the smallest wrong PAC
+# reaches 472 000 steps), while switching it off slows small ones: five ETFs on two Brokers without fees, orders of 150
+# steps, went from 0.66 to 9.2 s. Deposits and conversions do not count: always in cents, they would pass this number at
+# 1 000 €, and slow the same shape. The Rebalancer has no threshold: it was not measured on small orders, and no cost was
+# seen without the separator.
+LARGE_ORDER_STEPS = 100_000
+
 # Not an economic or policy epsilon. A stage pin must never fall below the
 # exact value of the plan that produced it, and SCIP's own value is not safe
 # for that. Each ``fixed_l2`` row ``residual_sq >= residual**2`` is nonlinear,
@@ -422,10 +431,9 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
     route» with money continuous, 4 closures of 10 were «optimal» up to 0.98 €
     above a plan of the same model; with it, 10 of 10 closed on the same value.
 
-    The Rebalancer runs without SCIP's aggregation separator (release 1.5). On large amounts traded in cents its cMIR cuts
-    asked a yes/no variable for at least 1.001: the root closed on whatever plan was held, «optimal». Under «Target first»
-    36 searches of 48 closed on a worse plan, none without it. The PAC still runs with it, and the same happens there (3
-    large requests of 24): without it some of its plans of equal score change, a decision of its own.
+    On large amounts traded in cents the cMIR cuts of SCIP's aggregation separator asked a yes/no variable for at least 1.001:
+    the root closed on whatever plan was held, «optimal» (release 1.5). The Rebalancer always runs without it, the PAC from
+    ``LARGE_ORDER_STEPS`` up.
     """
     model = program.model
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
@@ -434,7 +442,7 @@ def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float,
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
     model.setParam("expr/pow/expandmaxexponent", 1)
     settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
-    if program.scenario.product == "rebalancer":
+    if program.scenario.product == "rebalancer" or max((access.upper_quanta for access in program.view.decisions if access.family == "buy_quantum"), default=0) >= LARGE_ORDER_STEPS:
         model.setParam("separating/aggregation/freq", -1)
         settings.append(SolverSetting(name="separating/aggregation/freq", value="-1"))
     if seed is not None:
