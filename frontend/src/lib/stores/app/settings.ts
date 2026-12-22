@@ -9,6 +9,7 @@
 import {derived, get, writable} from 'svelte/store';
 import {browser} from '$app/environment';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import type {UserSettings} from '$lib/types';
 import {getClientSessionGeneration, getClientSessionUserId, isClientSessionCurrent, registerClientSessionReset} from '$lib/stores/app/clientSession';
 import {globalSettings} from '$lib/stores/app/globalSettings';
@@ -89,7 +90,7 @@ function createUserSettingsStore() {
                 return true;
             } catch (e) {
                 if (!isClientSessionCurrent(sessionGeneration)) return false;
-                console.error('Failed to load user settings:', e);
+                logLocalError('Failed to load user settings:', e);
                 // Use defaults if not authenticated or error
                 set(defaultSettings);
                 return false;
@@ -112,30 +113,7 @@ function createUserSettingsStore() {
                 persist(settings);
                 return true;
             } catch (e) {
-                console.error('Failed to refresh user settings:', e);
-                return false;
-            }
-        },
-
-        /**
-         * Update a single setting
-         */
-        async updateSetting(key: 'language' | 'base_currency' | 'avatar_url', value: string): Promise<boolean> {
-            const sessionGeneration = getClientSessionGeneration();
-            try {
-                await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({[key]: value});
-                if (!isClientSessionCurrent(sessionGeneration)) return false;
-
-                update((current) => {
-                    const updated = {...current, [key]: value} as UserSettings;
-                    persist(updated);
-                    return updated;
-                });
-
-                return true;
-            } catch (e) {
-                if (!isClientSessionCurrent(sessionGeneration)) return false;
-                console.error('Failed to update setting:', e);
+                logLocalError('Failed to refresh user settings:', e);
                 return false;
             }
         },
@@ -175,7 +153,7 @@ function createUserSettingsStore() {
                     return true;
                 } catch (e) {
                     if (!isClientSessionCurrent(sessionGeneration)) return false;
-                    console.error('Failed to update an interface preference:', e);
+                    logLocalError('Failed to update an interface preference:', e);
                     if (uiLatestWriteByKey.get(key) === id) {
                         update((current) => {
                             if (!current) return current;
