@@ -12,12 +12,14 @@ Provides shared utilities for all CLI modules:
 
 import contextlib
 import hashlib
+import logging
 import os
 import re
 import secrets
 import signal
 import socket
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Iterable
@@ -78,6 +80,30 @@ def get_project_root() -> Path:
 def get_scripts_dir() -> Path:
     """Get the scripts directory."""
     return Path(__file__).parent.resolve()
+
+
+# =============================================================================
+# Output for machines
+# =============================================================================
+
+
+@contextlib.contextmanager
+def text_to_stderr(enabled: bool = True):
+    """With ``enabled``, everything printed meanwhile goes to stderr, the log lines of the modules called too: stdout is
+    left for the one JSON line. Yields the real stdout."""
+    real = sys.stdout
+    if not enabled:
+        yield real
+        return
+    moved = [handler for handler in logging.root.handlers if isinstance(handler, logging.StreamHandler) and getattr(handler, "stream", None) is real]
+    for handler in moved:
+        handler.setStream(sys.stderr)
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield real
+    finally:
+        for handler in moved:
+            handler.setStream(real)
 
 
 # =============================================================================
