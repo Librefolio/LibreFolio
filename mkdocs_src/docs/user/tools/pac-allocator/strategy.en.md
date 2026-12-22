@@ -44,9 +44,10 @@ So the table is not a budget the plan spends: it is the price above which the pl
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy.
-    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset $i$
-      after the plan, $w_i$ its target and $N$ the part of the base that ends in no Asset. Values are at the quote
+    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy, or a
+      [cash with a target](routing-targets.md#cash-as-a-target).
+    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset (or
+      cash with a target) $i$ after the plan, $w_i$ its target and $N$ the part of the base that ends in none of them. Values are at the quote
       price, without fees or margin. $D/R$ is the **Distance in money** of the result.
     - $C$ is **Costs and fees**: fees, exchange spreads, price margins and rounding.
     - $\lambda$ is $1/4$ for **Cost-aware**, $1$ for **Balanced**, $4$ for **Faithful to the target**; for
