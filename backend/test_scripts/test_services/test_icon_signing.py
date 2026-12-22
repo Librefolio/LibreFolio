@@ -10,8 +10,10 @@ address only when the signature is right. How the signature itself is written is
 - ICS-002: everything else is signed and comes back whole: non-ASCII, half a surrogate pair (no UTF-8 text), texts that are no address, and the paths a browser
   reads as another site (``//site/x``, ``/\\site/x``, a control character).
 - ICS-003: ``address_of_token`` refuses another address, another signature, another instance's key, and any other text.
-- ICS-004: ``original_icon_url`` reads a wrong signature and the absolute form, and leaves alone what it cannot read.
-- ICS-005: the key is the instance's, read once per data directory; ``signing_key.cache_clear()`` forgets it.
+- ICS-004: ``original_icon_url`` reads a wrong signature and the absolute form, and leaves alone what it cannot read. An
+  address served more than once comes back to the first one (PV-I3): what it gives is never a served address. What follows a served address, a query or a
+  fragment, is the page's own and is dropped.
+- ICS-005: the key is the instance's, read once per process; ``signing_key.cache_clear()`` forgets it.
 - ICS-006: with an instance key that cannot be used, addresses are signed all the same, with a random key of the process:
   one log line, without the address.
 
@@ -180,6 +182,35 @@ def test_the_way_back_leaves_alone_what_it_cannot_read(signing: ModuleType, valu
     assert signing.original_icon_url(value) == value
 
 
+def test_an_address_served_more_than_once_comes_back_to_the_first(signing: ModuleType) -> None:
+    """ICS-004 (PV-I3): an absolute served address is another site's address for ``served_icon_url``, so it can be signed
+    again: pasted in a form, saved, shown and copied once more. The way back does not stop half way."""
+    value = ADDRESS
+    for origin in ("https://folio.example", "http://192.168.1.5:6040", "https://folio.example"):
+        value = f"{origin}{signing.served_icon_url(value)}"
+        assert signing.original_icon_url(value) == ADDRESS
+        assert signing.original_icon_url(signing.served_icon_url(value)) == ADDRESS
+
+
+@pytest.mark.parametrize("inner", [f"{PREFIX}!!!.x", f"{PREFIX}_w.x"])
+def test_a_served_address_of_something_unreadable_gives_that(signing: ModuleType, inner: str) -> None:
+    """ICS-004 (PV-I3): the way back ends, and with what was signed: no exception, no loop."""
+    value = f"https://folio.example{inner}"
+    assert signing.original_icon_url(signing.served_icon_url(value)) == value
+
+
+@pytest.mark.parametrize("tail", ["?", "?img_preview=48x48", "?img_preview=48x48&x=/a?b", "#top", "?a=1#top"])
+def test_what_the_page_adds_after_a_served_address_is_dropped(signing: ModuleType, tail: str) -> None:
+    """ICS-004 (PV-I3): a component of the app adds ``?img_preview=48x48`` to an image's address. The query of the original is in
+    the token, and stays. An address that is not a served one keeps all it has."""
+    served = signing.served_icon_url(ADDRESS)
+    for value in (f"{served}{tail}", f"https://folio.example{served}{tail}"):
+        assert signing.original_icon_url(value) == ADDRESS, value
+        assert signing.original_icon_url(f"https://folio.example{signing.served_icon_url(value)}{tail}") == ADDRESS, "served twice"
+    for value in (f"https://bank.test/a.png{tail}", f"https://bank.test/a.png?x=1{tail}", f"/api/v1/uploads/file/3{tail}", f"{PREFIX}!!!.x{tail}"):
+        assert signing.original_icon_url(value) == value
+
+
 def test_an_address_that_only_mentions_a_served_one_is_left_alone(signing: ModuleType) -> None:
     """ICS-004: the served path in the query of another site is not the served form."""
     value = f"https://site.example/x?next={signing.served_icon_url(ADDRESS)}"
@@ -191,9 +222,10 @@ def test_an_address_that_only_mentions_a_served_one_is_left_alone(signing: Modul
 # =============================================================================
 
 
-def test_the_key_is_read_once_per_data_directory(signing: ModuleType, data_dir: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """ICS-005: with the key file gone the address is signed as before and no new key is made, until the key is forgotten; a
-    second data directory has a key of its own, and going back finds the first again."""
+def test_the_key_is_read_once_per_process(signing: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """ICS-005: with the key file gone, or the data directory moved, the address is signed as before and no new key is made,
+    until the key is forgotten. Neither is even looked for: in test mode validating the directory takes milliseconds, and
+    a list of a thousand assets would wait for seconds."""
     served = signing.served_icon_url(ADDRESS)
     key_file = instance_key_path()
     assert key_file.is_file()
@@ -204,14 +236,14 @@ def test_the_key_is_read_once_per_data_directory(signing: ModuleType, data_dir: 
     second = tmp_path / "second"
     second.mkdir(mode=0o700)
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(second))
+    assert signing.address_of_token(_token(served)) == ADDRESS
+    assert signing.served_icon_url(ADDRESS) == served
+    assert not instance_key_path().exists()
+
+    signing.signing_key.cache_clear()
     assert signing.address_of_token(_token(served)) is None
     assert signing.served_icon_url(ADDRESS) != served
-
-    monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(data_dir))
-    assert signing.served_icon_url(ADDRESS) == served
-    signing.signing_key.cache_clear()
-    assert signing.served_icon_url(ADDRESS) != served
-    assert key_file.is_file()
+    assert instance_key_path().is_file() and not key_file.exists()
 
 
 def _another_process(module: ModuleType) -> ModuleType:
