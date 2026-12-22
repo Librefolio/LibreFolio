@@ -353,6 +353,9 @@ const MIN_OBSERVATIONS: Readonly<Record<string, number>> = {
     asset_set_risk_return: 20,
     asset_set_comparison: 20,
     portfolio_optimization: 30,
+    trajectory_positions: 20,
+    trajectory_ratios: 20,
+    trajectory_benchmark: 20,
 };
 
 const CATALOG = {
@@ -381,6 +384,11 @@ const CATALOG = {
         // needs it is precisely the drift that guard exists to catch. Nothing
         // requests it: `buildBaseAnalytics` never adds the code.
         definition('portfolio_optimization', [ASSET_SET_SCOPE, 'portfolio'], ['historical']),
+        // The layers of the risk/return chart through time: here for the same reason, and not
+        // requested by this page either.
+        definition('trajectory_positions', ['asset', ASSET_SET_SCOPE, 'portfolio'], ['historical']),
+        definition('trajectory_ratios', ['asset', ASSET_SET_SCOPE, 'portfolio'], ['historical']),
+        definition('trajectory_benchmark', ['asset', ASSET_SET_SCOPE, 'portfolio'], ['historical']),
     ],
 };
 
