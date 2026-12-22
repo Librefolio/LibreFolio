@@ -130,6 +130,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
 - Les questions « Annuler les Modifications? » de l'éditeur d'images, du renommage d'un fichier, de la fenêtre du courtier et du profil ont désormais l'aspect de toutes les autres confirmations, avec une ✕ pour fermer.
 - L'application s'ouvre plus vite : son premier téléchargement fait environ un sixième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
+- Les montants s'écrivent avec les décimales de leur devise : aucune pour le yen japonais, trois pour le dinar koweïtien, deux pour l'euro et le dollar. Les tableaux arrondissent aussi à ces décimales. Seul l'affichage change : les valeurs enregistrées et les copies gardent tous les chiffres.
+- Dans le planificateur PAC, les pays ont les mêmes couleurs que sur le tableau de bord : un pays «Other» prend la couleur des non classés.
 
 #### 📈 Graphiques
 
