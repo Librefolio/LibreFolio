@@ -349,6 +349,19 @@ const {chartInstances, echartsModule, plot} = vi.hoisted(() => {
 
 vi.mock('echarts', () => echartsModule);
 
+/** What each chart tells its pin, by the chart's element (J-5): the real pin runs, only its say is kept. */
+const {pinSays} = vi.hoisted(() => ({pinSays: new Map<Element, (() => boolean) | undefined>()}));
+vi.mock('./echartsTooltipPin', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./echartsTooltipPin')>();
+    return {
+        ...actual,
+        attachTooltipPin: (...args: Parameters<typeof actual.attachTooltipPin>) => {
+            pinSays.set(args[1], args[2]?.enabled);
+            return actual.attachTooltipPin(...args);
+        },
+    };
+});
+
 import {flushSync, type ComponentProps} from 'svelte';
 import {get} from 'svelte/store';
 import {addMessages, waitLocale} from 'svelte-i18n';
@@ -1945,5 +1958,86 @@ describe('PriceChartFull — the events of one day share one tooltip (L10)', () 
         expect(written, 'the interest row').toContain('📈 Interest');
         expect(written, 'the base is said once, under the rows').toContain('Amounts per unit');
         expect(lines.at(-1), 'the line it sits on is the last row').toMatch(/^EUR/);
+    });
+});
+
+// =========================================================================
+// J-5 — the pinned details box
+// =========================================================================
+
+/** A one-finger touch, as far as the chart's handlers read it. */
+function finger(target: Element, type: 'touchstart' | 'touchend'): void {
+    const event = new Event(type, {bubbles: true, cancelable: true});
+    Object.defineProperty(event, 'touches', {value: type === 'touchend' ? [] : [{clientX: 400, clientY: 200}]});
+    target.dispatchEvent(event);
+}
+
+/**
+ * What a click does to the box is the pin's own (echartsTooltipPin.test.ts, on a real chart). Here: what these two
+ * charts tell it, and what the price chart's touch handlers do while a box is pinned.
+ */
+describe.each(MEASURE_VIEWS)('PriceChartFull, $view view — the details box stays where it is clicked (J-5)', ({chartType}) => {
+    it('pins as any chart, but not in measure mode: a box would cover where the mouse is going', async () => {
+        const props = {data: DATA, currency: 'EUR', initialChartType: chartType};
+        plot.width = DAILY_PLOT_WIDTH;
+        const view = render(PriceChartFull, {props});
+        await waitFor(() => expect(chartOfView(chartType)).toBeTruthy(), {timeout: 5_000});
+        const element = chartOfView(chartType)!.getDom();
+        const mayPin = (): boolean => pinSays.get(element)?.() ?? true;
+
+        expect(mayPin()).toBe(true);
+        await view.rerender({...props, measureMode: true});
+        expect(mayPin()).toBe(false);
+        await view.rerender({...props, measureMode: false});
+        expect(mayPin()).toBe(true);
+    });
+});
+
+describe('PriceChartFull — the finger on a chart whose box is pinned (J-5)', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    async function touched(props: Partial<ComponentProps<typeof PriceChartFull>> = {}) {
+        mountPriceChart(props);
+        await waitFor(() => expect(chartOfView('line'), 'barrier: the chart is drawn').toBeTruthy(), {timeout: 5_000});
+        const chart = chartOfView('line')!;
+        await stabilityPassOver(chart);
+        const container = chart.getDom() as HTMLElement;
+        const canvas = container.appendChild(document.createElement('div'));
+        chart.pointerIndex = HOVER_INDEX;
+        return {chart, container, canvas};
+    }
+
+    it('a long press still opens the editor: the chart hears the finger before the pin holds it back', async () => {
+        const onDblClick = vi.fn();
+        const {container, canvas} = await touched({onDblClick});
+        // What a pinned box does (echartsTooltipPin.ts): the finger goes no further down or back up.
+        container.addEventListener('touchstart', (event) => event.stopImmediatePropagation(), true);
+        vi.useFakeTimers();
+
+        finger(canvas, 'touchstart');
+        vi.advanceTimersByTime(800);
+
+        expect(onDblClick).toHaveBeenCalledWith(HOVER_DAY, DATA[HOVER_INDEX].value);
+    });
+
+    it('the 3-second hide after a finger leaves a pinned box alone', async () => {
+        const {chart, container, canvas} = await touched();
+        const hides = (): number => chart.dispatchedActions.filter(({action}) => action.type === 'hideTip').length;
+        vi.useFakeTimers();
+        const before = hides();
+
+        container.dataset.tooltipPinned = 'true';
+        finger(canvas, 'touchstart');
+        finger(canvas, 'touchend');
+        vi.advanceTimersByTime(3000);
+        expect(hides()).toBe(before);
+
+        delete container.dataset.tooltipPinned;
+        finger(canvas, 'touchstart');
+        finger(canvas, 'touchend');
+        vi.advanceTimersByTime(3000);
+        expect(hides()).toBe(before + 1);
     });
 });
