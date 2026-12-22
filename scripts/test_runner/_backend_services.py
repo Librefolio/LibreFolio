@@ -49,6 +49,7 @@ AI_EXPORT_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_ai_export_price_day_budget.py",
     "backend/test_scripts/test_services/test_ai_export_quoted_unit_price.py",
     "backend/test_scripts/test_services/test_ai_export_risk_evidence_cash_share.py",
+    "backend/test_scripts/test_services/test_ai_export_risk_evidence_real_history.py",
     "backend/test_scripts/test_services/test_ai_export_runtime_service.py",
     "backend/test_scripts/test_services/test_ai_export_structural_invariants.py",
     "backend/test_scripts/test_services/test_ai_export_telemetry.py",

@@ -2,16 +2,20 @@
 pairs of holdings that move together (78 L8b).
 
 The three components feed the internal dataset `portfolio.risk_evidence`, required by
-`portfolio.protection_strategies`. They compute nothing: one `RiskService.execute` call per request, cached by
-`BuildContext.db_resource`, runs the Risk analytics `risk_contribution`, `historical_var` (95 %, 30 calendar days) and
-`correlation` together, so the sections share one joint calendar and one measured window. The payloads copy the
-results; the only logic of their own is a selection, the pairs worth naming (`portfolio.correlated_pairs`).
+`portfolio.protection_strategies` and `portfolio.market_regime`. They compute nothing: two `RiskService.execute` calls,
+cached by `BuildContext.db_resource`. The one on today's holdings runs the Risk analytics `risk_contribution`,
+`historical_var` (95 %, 30 calendar days) and `correlation` together, so its figures share one joint calendar and one
+measured window; the one on the portfolio's own history runs `historical_var` and `historical_kpi`. The payloads copy
+the results; the only logic of their own is a selection, the pairs worth naming (`portfolio.correlated_pairs`).
 
-Rules, decided with the AI Export consultant on 23/11/2026 (journal, 78 `L8-analisi-implementazione.md`):
+Rules, decided with the AI Export consultant on 23/11/2026 (journal, 78 `L8-analisi-implementazione.md`) and, for the
+history, on 22/12/2026 (journal, Phase 1.5 `03_trajectory/notes/analisi-TJ-P3.md`):
 
-- **Today's holdings** (`current_composition`, `current_buy_and_hold`): the question of whoever protects a portfolio.
-  What the portfolio really lived through is `portfolio.drawdown_summary`. The Dashboard's Risk tab measures its bad
-  month on the portfolio's history (TWRR) over the Dashboard period, so the two figures differ by design.
+- **Every measure of the portfolio has the rows of `PORTFOLIO_ROWS`**, each with its own status, measured window and
+  observations: `portfolio_history`, the time-weighted return the portfolio really had, the measure of the Dashboard's
+  Risk tab; and `todays_holdings` (`current_composition`, `current_buy_and_hold`), the question of whoever protects a
+  portfolio now. After a large purchase, sale or deposit the two are far apart, so neither stands in for the other.
+- **The risk shares and the pairs are on today's holdings only**: they say where the risk sits now.
 - **A fixed window of 12 months** up to the end of the export period, whatever the period chosen: the same day twelve
   calendar months before (`months_before`, the rule of the «1 year» presets). A holding quoted only recently moves
   the start of the joint calendar for every holding: the section carries the requested and the measured window, and
@@ -61,7 +65,7 @@ RISK_EVIDENCE_WINDOW_MONTHS = 12
 """The length of the measured window, in calendar months before the end of the export period."""
 BAD_MONTH_CONFIDENCE_LEVEL = 0.95
 BAD_MONTH_HORIZON_DAYS = 30
-"""The bad month of the Dashboard's Risk tab (`MONTHLY_VAR_HORIZON_DAYS`): the same definition, on today's holdings."""
+"""The bad month of the Dashboard's Risk tab (`MONTHLY_VAR_HORIZON_DAYS`): the same definition."""
 
 PAIRS_MIN_RISK_SHARE_RATIO = 0.02
 """A holding enters the pairs when its risk share, in absolute value, is at least this (fixed by hand, 78 L8b)."""
@@ -76,11 +80,30 @@ _CONTRIBUTION_INSTANCE_ID = "ai_export_risk_concentration"
 _BAD_MONTH_INSTANCE_ID = "ai_export_bad_month"
 _CORRELATION_INSTANCE_ID = "ai_export_correlated_pairs"
 _RISK_EVIDENCE_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.risk_evidence_result", RiskQueryResponse)
+_HISTORY_BAD_MONTH_INSTANCE_ID = "ai_export_history_bad_month"
+_HISTORY_VOLATILITY_INSTANCE_ID = "ai_export_history_volatility"
+_PORTFOLIO_HISTORY_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.risk_history_result", RiskQueryResponse)
 
 WEIGHT_BASIS = "Weights and losses are shares of the net worth of the exported scope (cash included) on composition_as_of. " "Cash, value in transit and the holdings left out of the measures count as zero risk."
 WINDOW_SEMANTICS = "Measured on today's holdings over the analyzed window, not on the AI period. A holding quoted only recently " "moves the start of the window for every holding (window_shortened_by)."
+TAIL_WINDOW_SEMANTICS = (
+    "Two rows over the same requested window, not on the AI period. todays_holdings: today's holdings and cash as if held "
+    "for the whole window; a holding quoted only recently moves its start (window_shortened_by). portfolio_history: the "
+    "time-weighted return the portfolio really had, with the holdings and cash of each day; it starts later when the "
+    "portfolio is younger than the window."
+)
+TAIL_WEIGHT_BASIS = (
+    "Losses are shares of the value measured: for todays_holdings the net worth of the exported scope (cash included) on "
+    "composition_as_of, with cash, value in transit and the holdings left out of the measures at zero risk; for "
+    "portfolio_history the portfolio's value at the time, so do not turn that loss into an amount on today's net worth."
+)
 BAD_MONTH_SEMANTICS = (
-    "Historical simulation on overlapping 30-day windows of today's holdings: consecutive windows share all but one " "observation, so the windows in the tail are a few independent episodes, not as many separate months. " "Losses are positive numbers; the worst window's return keeps its sign."
+    "Historical simulation on overlapping 30-day windows: consecutive windows share all but one observation, so the "
+    "windows in the tail are a few independent episodes, not as many separate months. Losses are positive numbers; the "
+    "worst window's return keeps its sign. A loss of 0 is measured, not missing: at that confidence level the measured "
+    "windows show no loss, which does not mean no risk; the worst window's return says whether any of them lost. The two "
+    "rows answer different questions: todays_holdings what a bad month could cost now, portfolio_history what the "
+    "portfolio went through."
 )
 
 PAIRS_SEMANTICS = (
@@ -108,6 +131,18 @@ class RiskEvidenceStatus(StrEnum):
     FAILED = "failed"
 
 
+class PortfolioRow(StrEnum):
+    """What a figure of the whole portfolio is measured on."""
+
+    PORTFOLIO_HISTORY = "portfolio_history"
+    TODAYS_HOLDINGS = "todays_holdings"
+
+
+PORTFOLIO_ROWS: tuple[PortfolioRow, ...] = (PortfolioRow.PORTFOLIO_HISTORY, PortfolioRow.TODAYS_HOLDINGS)
+"""The rows of every measure of the portfolio (the bad month here, the volatility in `recent_volatility.py`), in the
+order they are written. The one place that lists them."""
+
+
 class RiskEvidenceExcludedAsset(StrictModel):
     """A held asset left out of the measures, with the Risk reason (`missing_price`, `no_price_source`, `missing_fx`…)."""
 
@@ -121,6 +156,28 @@ class RiskEvidenceShortenedBy(StrictModel):
     asset_id: int
 
 
+_WINDOW_METRICS = ("analyzed_start", "analyzed_end", "n_observations", "coverage_ratio")
+
+
+def _require_consistent_status(measure: StrictModel, metric_names: tuple[str, ...], *, subject: str) -> None:
+    """An available measure states its window and figures and no reason; an unavailable one a reason and no figures."""
+    names = (*_WINDOW_METRICS, *metric_names)
+    if measure.status in {RiskEvidenceStatus.OK, RiskEvidenceStatus.PARTIAL}:
+        if measure.reason_code is not None or measure.message is not None:
+            raise ValueError(f"an available {subject} must not carry reason_code/message")
+        missing = [name for name in names if getattr(measure, name) is None]
+        if missing:
+            raise ValueError(f"an available {subject} requires: {missing}")
+        if measure.analyzed_end < measure.analyzed_start:
+            raise ValueError("analyzed_end must not precede analyzed_start")
+    else:
+        if not measure.reason_code or not measure.message:
+            raise ValueError(f"an unavailable {subject} requires reason_code and message")
+        populated = [name for name in names if getattr(measure, name) is not None]
+        if populated:
+            raise ValueError(f"an unavailable {subject} must not carry metrics: {populated}")
+
+
 class RiskConcentrationRow(StrictModel):
     """One held asset (its brokers summed): its weight and its share of the portfolio's volatility."""
 
@@ -130,7 +187,7 @@ class RiskConcentrationRow(StrictModel):
 
 
 class _RiskEvidenceWindow(StrictModel):
-    """The facts every risk evidence section states beside its figures."""
+    """The facts a section measured on today's holdings states beside its figures."""
 
     status: RiskEvidenceStatus
     reason_code: str | None = None
@@ -150,30 +207,12 @@ class _RiskEvidenceWindow(StrictModel):
     window_shortened_by: tuple[RiskEvidenceShortenedBy, ...] = ()
     excluded_assets: tuple[RiskEvidenceExcludedAsset, ...] = ()
 
-    _WINDOW_METRICS = ("analyzed_start", "analyzed_end", "n_observations", "coverage_ratio")
-
-    def _validate_window(self, metric_names: tuple[str, ...]) -> None:
-        names = (*self._WINDOW_METRICS, *metric_names)
-        if self.status in {RiskEvidenceStatus.OK, RiskEvidenceStatus.PARTIAL}:
-            if self.reason_code is not None or self.message is not None:
-                raise ValueError("an available risk evidence section must not carry reason_code/message")
-            missing = [name for name in names if getattr(self, name) is None]
-            if missing:
-                raise ValueError(f"an available risk evidence section requires: {missing}")
-            if self.analyzed_end < self.analyzed_start:
-                raise ValueError("analyzed_end must not precede analyzed_start")
-        else:
-            if not self.reason_code or not self.message:
-                raise ValueError("an unavailable risk evidence section requires reason_code and message")
-            populated = [name for name in names if getattr(self, name) is not None]
-            if populated:
-                raise ValueError(f"an unavailable risk evidence section must not carry metrics: {populated}")
-
 
 class PortfolioRiskConcentrationPayload(_RiskEvidenceWindow):
     """Where the portfolio's risk is concentrated (Risk `risk_contribution`, on today's holdings).
 
-    `risk_share_ratio` is each holding's share of the portfolio's volatility (`percentage_contribution`); it can exceed
+    `risk_share_ratio` is each holding's share of `todays_holdings_volatility_ratio` (`percentage_contribution`), the
+    long figure of the `todays_holdings` row of `portfolio.recent_volatility`; it can exceed
     1, or be negative for a holding that moves against the others. `effective_number_of_assets` is measured on the
     priced holdings alone, and `diversification_multiple` is the diversification ratio (≥ 1: the weighted volatilities
     over the portfolio's), a multiple, not a percentage.
@@ -185,7 +224,7 @@ class PortfolioRiskConcentrationPayload(_RiskEvidenceWindow):
     `excluded_weight_ratio`.
     """
 
-    portfolio_volatility_ratio: float | None = Field(default=None, ge=0)
+    todays_holdings_volatility_ratio: float | None = Field(default=None, ge=0)
     effective_number_of_assets: float | None = Field(default=None, ge=0)
     diversification_multiple: float | None = Field(default=None, ge=0)
     cash_weight_ratio: float | None = None
@@ -194,41 +233,76 @@ class PortfolioRiskConcentrationPayload(_RiskEvidenceWindow):
 
     @model_validator(mode="after")
     def _validate_status(self) -> PortfolioRiskConcentrationPayload:
-        self._validate_window(("portfolio_volatility_ratio", "cash_weight_ratio", "excluded_weight_ratio"))
+        _require_consistent_status(self, ("todays_holdings_volatility_ratio", "cash_weight_ratio", "excluded_weight_ratio"), subject="risk evidence section")
         if self.status in {RiskEvidenceStatus.UNAVAILABLE, RiskEvidenceStatus.FAILED} and self.rows:
             raise ValueError("an unavailable risk concentration section must not carry rows")
         return self
 
 
-class PortfolioTailRiskPayload(_RiskEvidenceWindow):
-    """The loss of a bad month (Risk `historical_var` at 95 %, 30 calendar days, on today's holdings).
+class TailRiskRow(StrictModel):
+    """The bad month measured on one thing (`measured_on`), with its own status, window and observations.
 
     `value_at_risk_loss_ratio` and `expected_shortfall_loss_ratio` (the CVaR, the average loss beyond the VaR) are
-    losses written as positive numbers; `worst_window_return_ratio` is the return of the worst 30-day window the
-    holdings went through, with its sign. `overlapping_windows` counts the compounded windows the tail is estimated on.
+    losses written as positive numbers; `worst_window_return_ratio` is the return of the worst 30-day window, with its
+    sign. `overlapping_windows` counts the compounded windows the tail is estimated on. `window_shortened_by` belongs to
+    `todays_holdings` alone: the history's start is the portfolio's own.
     """
 
-    confidence_level: float = BAD_MONTH_CONFIDENCE_LEVEL
-    horizon_days: int = BAD_MONTH_HORIZON_DAYS
-    horizon_observations: int | None = Field(default=None, ge=1)
-    overlapping_windows: int | None = Field(default=None, ge=1)
+    measured_on: PortfolioRow
+    status: RiskEvidenceStatus
+    reason_code: str | None = None
+    message: str | None = None
     value_at_risk_loss_ratio: float | None = Field(default=None, ge=0)
     expected_shortfall_loss_ratio: float | None = Field(default=None, ge=0)
     worst_window_return_ratio: float | None = Field(default=None, ge=-1)
     worst_window_start: Date | None = None
     worst_window_end: Date | None = None
-    bad_month_semantics: str = BAD_MONTH_SEMANTICS
+    horizon_observations: int | None = Field(default=None, ge=1)
+    overlapping_windows: int | None = Field(default=None, ge=1)
+    analyzed_start: Date | None = None
+    analyzed_end: Date | None = None
+    n_observations: int | None = Field(default=None, ge=0)
+    coverage_ratio: float | None = Field(default=None, ge=0, le=1)
+    warning_codes: tuple[str, ...] = ()
+    window_shortened_by: tuple[RiskEvidenceShortenedBy, ...] = ()
+    excluded_assets: tuple[RiskEvidenceExcludedAsset, ...] = ()
 
     @model_validator(mode="after")
-    def _validate_status(self) -> PortfolioTailRiskPayload:
-        self._validate_window(("horizon_observations", "overlapping_windows", "value_at_risk_loss_ratio", "expected_shortfall_loss_ratio"))
+    def _validate_status(self) -> TailRiskRow:
+        _require_consistent_status(self, ("horizon_observations", "overlapping_windows", "value_at_risk_loss_ratio", "expected_shortfall_loss_ratio"), subject="tail risk row")
         worst = (self.worst_window_return_ratio, self.worst_window_start, self.worst_window_end)
         if any(value is None for value in worst) and any(value is not None for value in worst):
             raise ValueError("the worst window carries its return and both dates, or none of them")
         if self.status in {RiskEvidenceStatus.UNAVAILABLE, RiskEvidenceStatus.FAILED} and self.worst_window_start is not None:
-            raise ValueError("an unavailable tail risk section must not carry a worst window")
+            raise ValueError("an unavailable tail risk row must not carry a worst window")
         if self.worst_window_start is not None and self.worst_window_end < self.worst_window_start:
             raise ValueError("worst_window_end must not precede worst_window_start")
+        if self.window_shortened_by and self.measured_on is not PortfolioRow.TODAYS_HOLDINGS:
+            raise ValueError("window_shortened_by belongs to todays_holdings")
+        return self
+
+
+class PortfolioTailRiskPayload(StrictModel):
+    """The loss of a bad month (Risk `historical_var` at 95 %, 30 calendar days), one row per `PORTFOLIO_ROWS`.
+
+    `composition_as_of` is the day of the weights of the `todays_holdings` row.
+    """
+
+    composition_as_of: Date
+    requested_start: Date
+    requested_end: Date
+    calculation_currency: str
+    confidence_level: float = BAD_MONTH_CONFIDENCE_LEVEL
+    horizon_days: int = BAD_MONTH_HORIZON_DAYS
+    rows: tuple[TailRiskRow, ...]
+    window_semantics: str = TAIL_WINDOW_SEMANTICS
+    weight_basis: str = TAIL_WEIGHT_BASIS
+    bad_month_semantics: str = BAD_MONTH_SEMANTICS
+
+    @model_validator(mode="after")
+    def _validate_rows(self) -> PortfolioTailRiskPayload:
+        if tuple(row.measured_on for row in self.rows) != PORTFOLIO_ROWS:
+            raise ValueError("the bad month has one row per PORTFOLIO_ROWS, in that order")
         return self
 
 
@@ -260,7 +334,7 @@ class PortfolioCorrelatedPairsPayload(_RiskEvidenceWindow):
 
     @model_validator(mode="after")
     def _validate_status(self) -> PortfolioCorrelatedPairsPayload:
-        self._validate_window(("considered_asset_count", "considered_pair_count"))
+        _require_consistent_status(self, ("considered_asset_count", "considered_pair_count"), subject="risk evidence section")
         if self.status in {RiskEvidenceStatus.UNAVAILABLE, RiskEvidenceStatus.FAILED} and (self.high_pairs or self.low_pairs):
             raise ValueError("an unavailable correlated pairs section must not carry pairs")
         if len(self.high_pairs) > self.max_high_pairs:
@@ -279,8 +353,31 @@ def risk_evidence_window(scope: BuildScope) -> DateRangeModel:
     return DateRangeModel(start=months_before(scope.period_end, RISK_EVIDENCE_WINDOW_MONTHS), end=scope.period_end)
 
 
+def _bad_month_request(instance_id: str) -> RiskAnalyticRequest:
+    """The bad month, defined once for today's holdings and for the portfolio's history."""
+    return RiskAnalyticRequest(
+        instance_id=instance_id,
+        analytic_code="historical_var",
+        parameters={"confidence_level": BAD_MONTH_CONFIDENCE_LEVEL, "horizon_days": BAD_MONTH_HORIZON_DAYS},
+    )
+
+
+async def _memoized_risk(context: BuildContext, key: ResourceKey[RiskQueryResponse], loader, *, subject: str) -> RiskQueryResponse | None:
+    """One Risk request through the request's resource cache; None (logged) when it could not be completed."""
+    try:
+        return await context.db_resource(key, loader)
+    except ResourceLoadError as error:
+        # Isolation boundary: a Risk failure becomes a `failed` section, never a failed snapshot. The sections read the
+        # same memoized error, so its traceback is written once.
+        if traceback_reported(error):
+            logger.warning("AI Export risk evidence not computed", subject=subject, logged_with_request_id=traceback_reporting_request(error))
+        else:
+            logger.warning("AI Export risk evidence not computed", subject=subject, exc_info=error)
+        return None
+
+
 async def _load_risk_evidence(context: BuildContext, scope: BuildScope) -> RiskQueryResponse | None:
-    """The one Risk request of the three sections, memoized; None (logged) when it could not be completed."""
+    """The one Risk request on today's holdings, memoized; None (logged) when it could not be completed."""
 
     async def _loader(session: AsyncSession) -> RiskQueryResponse:
         request = RiskQueryRequest(
@@ -291,32 +388,48 @@ async def _load_risk_evidence(context: BuildContext, scope: BuildScope) -> RiskQ
             composition_policy=RiskCompositionPolicy.CURRENT_BUY_AND_HOLD,
             analytics=[
                 RiskAnalyticRequest(instance_id=_CONTRIBUTION_INSTANCE_ID, analytic_code="risk_contribution"),
-                RiskAnalyticRequest(
-                    instance_id=_BAD_MONTH_INSTANCE_ID,
-                    analytic_code="historical_var",
-                    parameters={"confidence_level": BAD_MONTH_CONFIDENCE_LEVEL, "horizon_days": BAD_MONTH_HORIZON_DAYS},
-                ),
+                _bad_month_request(_BAD_MONTH_INSTANCE_ID),
                 RiskAnalyticRequest(instance_id=_CORRELATION_INSTANCE_ID, analytic_code="correlation"),
             ],
         )
         return await RiskService(session).execute(user_id=scope.user_id, request=request)
 
-    try:
-        return await context.db_resource(_RISK_EVIDENCE_RESOURCE, _loader)
-    except ResourceLoadError as error:
-        # Isolation boundary: a Risk failure becomes a `failed` section, never a failed snapshot. The sections read the
-        # same memoized error, so its traceback is written once.
-        if traceback_reported(error):
-            logger.warning("AI Export risk evidence not computed", logged_with_request_id=traceback_reporting_request(error))
-        else:
-            logger.warning("AI Export risk evidence not computed", exc_info=error)
-        return None
+    return await _memoized_risk(context, _RISK_EVIDENCE_RESOURCE, _loader, subject="today's holdings")
+
+
+async def _load_portfolio_history(context: BuildContext, scope: BuildScope) -> RiskQueryResponse | None:
+    """The one Risk request on the portfolio's own history over the same window, memoized; None (logged) on a failure.
+
+    Risk reads the portfolio's time-weighted returns, with the holdings and the cash of each day. A portfolio younger
+    than the window is measured from its own start: the result's metadata says from which day, no warning does.
+    """
+
+    async def _loader(session: AsyncSession) -> RiskQueryResponse:
+        request = RiskQueryRequest(
+            scope=export_risk_scope(scope),
+            date_range=risk_evidence_window(scope),
+            target_currency=scope.target_currency,
+            mode=RiskMode.HISTORICAL,
+            analytics=[
+                _bad_month_request(_HISTORY_BAD_MONTH_INSTANCE_ID),
+                RiskAnalyticRequest(instance_id=_HISTORY_VOLATILITY_INSTANCE_ID, analytic_code="historical_kpi"),
+            ],
+        )
+        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+
+    return await _memoized_risk(context, _PORTFOLIO_HISTORY_RESOURCE, _loader, subject="portfolio history")
 
 
 def _result(response: RiskQueryResponse | None, instance_id: str) -> RiskAnalyticResult | None:
     if response is None:
         return None
     return next((item for item in response.items if item.instance_id == instance_id), None)
+
+
+async def _tail_result(context: BuildContext, scope: BuildScope, row: PortfolioRow) -> RiskAnalyticResult | None:
+    if row is PortfolioRow.PORTFOLIO_HISTORY:
+        return await portfolio_history_tail_result(context, scope)
+    return _result(await _load_risk_evidence(context, scope), _BAD_MONTH_INSTANCE_ID)
 
 
 async def risk_concentration_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
@@ -328,24 +441,24 @@ async def risk_concentration_result(context: BuildContext, scope: BuildScope) ->
     return _result(await _load_risk_evidence(context, scope), _CONTRIBUTION_INSTANCE_ID)
 
 
-def _window_fields(result: RiskAnalyticResult | None, scope: BuildScope) -> dict:
-    """The facts of the window and of the scope, from a result's metadata and warnings (both may be missing)."""
-    window = risk_evidence_window(scope)
-    fields: dict = {
-        "composition_as_of": scope.period_end,
-        "requested_start": window.start,
-        "requested_end": window.end,
-        "calculation_currency": scope.target_currency,
-    }
+async def portfolio_history_tail_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
+    """The bad month the portfolio went through over the 12-month window (Risk `historical_var`, historical mode)."""
+    return _result(await _load_portfolio_history(context, scope), _HISTORY_BAD_MONTH_INSTANCE_ID)
+
+
+async def portfolio_history_volatility_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
+    """The volatility the portfolio had over the 12-month window (Risk `historical_kpi`, historical mode)."""
+    return _result(await _load_portfolio_history(context, scope), _HISTORY_VOLATILITY_INSTANCE_ID)
+
+
+def _measured_fields(result: RiskAnalyticResult | None) -> dict:
+    """The window a result was measured on, its exclusions and its warnings (metadata and warnings may be missing)."""
+    fields: dict = {}
     if result is None:
         return fields
     metadata = result.metadata
     if metadata is not None:
-        if metadata.composition_as_of is not None:
-            fields["composition_as_of"] = metadata.composition_as_of
         fields["excluded_assets"] = tuple(RiskEvidenceExcludedAsset(asset_id=item.asset_id, reason=item.reason) for item in metadata.excluded_assets)
-    shortened = sorted({int(asset_id) for warning in result.warnings if warning.code == "short_history" for asset_id in warning.details.get("asset_ids", []) if isinstance(asset_id, int)})
-    fields["window_shortened_by"] = tuple(RiskEvidenceShortenedBy(asset_id=asset_id) for asset_id in shortened)
     fields["warning_codes"] = tuple(sorted({warning.code for warning in result.warnings}))
     if result.status in {RiskResultStatus.OK, RiskResultStatus.PARTIAL} and metadata is not None:
         fields.update(
@@ -357,14 +470,38 @@ def _window_fields(result: RiskAnalyticResult | None, scope: BuildScope) -> dict
     return fields
 
 
-def _unavailable_fields(result: RiskAnalyticResult | None, *, subject: str) -> dict:
+def _composition_as_of(result: RiskAnalyticResult | None, scope: BuildScope) -> Date:
+    """The day of today's weights, from a result on today's holdings."""
+    composition_as_of = result.metadata.composition_as_of if result is not None and result.metadata is not None else None
+    return composition_as_of or scope.period_end
+
+
+def shortened_by(result: RiskAnalyticResult | None) -> tuple[RiskEvidenceShortenedBy, ...]:
+    """The holdings whose history starts inside the requested window, from Risk's `short_history` warnings."""
+    if result is None:
+        return ()
+    asset_ids = {int(asset_id) for warning in result.warnings if warning.code == "short_history" for asset_id in warning.details.get("asset_ids", []) if isinstance(asset_id, int)}
+    return tuple(RiskEvidenceShortenedBy(asset_id=asset_id) for asset_id in sorted(asset_ids))
+
+
+def _request_fields(scope: BuildScope) -> dict:
+    window = risk_evidence_window(scope)
+    return {"requested_start": window.start, "requested_end": window.end, "calculation_currency": scope.target_currency}
+
+
+def _window_fields(result: RiskAnalyticResult | None, scope: BuildScope) -> dict:
+    """The facts of a section measured on today's holdings: the window asked, the one measured, the weights' day."""
+    return {**_request_fields(scope), **_measured_fields(result), "composition_as_of": _composition_as_of(result, scope), "window_shortened_by": shortened_by(result)}
+
+
+def _unavailable_fields(result: RiskAnalyticResult | None, *, subject: str, where: str = "for these holdings over this window") -> dict:
     if result is None:
         return {"status": RiskEvidenceStatus.FAILED, "reason_code": REASON_RISK_ERROR, "message": f"The {subject} could not be computed."}
     if result.status == RiskResultStatus.FAILED:
         reason = result.error.code.value if result.error is not None else REASON_RISK_ERROR
         return {"status": RiskEvidenceStatus.FAILED, "reason_code": reason, "message": f"The {subject} could not be computed."}
     reason = result.error.code.value if result.error is not None else REASON_RISK_MISSING
-    return {"status": RiskEvidenceStatus.UNAVAILABLE, "reason_code": reason, "message": f"The {subject} is unavailable for these holdings over this window."}
+    return {"status": RiskEvidenceStatus.UNAVAILABLE, "reason_code": reason, "message": f"The {subject} is unavailable {where}."}
 
 
 def _concentration_rows(output: RiskContributionOutput) -> tuple[RiskConcentrationRow, ...]:
@@ -412,7 +549,7 @@ async def _build_risk_concentration(context: BuildContext, dependencies: Mapping
     return PortfolioRiskConcentrationPayload(
         **fields,
         status=RiskEvidenceStatus(result.status.value),
-        portfolio_volatility_ratio=output.portfolio_volatility,
+        todays_holdings_volatility_ratio=output.portfolio_volatility,
         effective_number_of_assets=output.effective_number_of_assets,
         diversification_multiple=output.diversification_ratio,
         cash_weight_ratio=cash_weight,
@@ -421,16 +558,15 @@ async def _build_risk_concentration(context: BuildContext, dependencies: Mapping
     )
 
 
-async def _build_tail_risk(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioTailRiskPayload:
-    del dependencies
-    scope = _require_portfolio_scope(context)
-    result = _result(await _load_risk_evidence(context, scope), _BAD_MONTH_INSTANCE_ID)
-    fields = _window_fields(result, scope)
+def _tail_row(result: RiskAnalyticResult | None, measured_on: PortfolioRow) -> TailRiskRow:
+    todays = measured_on is PortfolioRow.TODAYS_HOLDINGS
+    fields = {"measured_on": measured_on, **_measured_fields(result), "window_shortened_by": shortened_by(result) if todays else ()}
     if result is None or result.status not in {RiskResultStatus.OK, RiskResultStatus.PARTIAL} or not isinstance(result.output, RiskVarCvarOutput):
-        return PortfolioTailRiskPayload(**fields, **_unavailable_fields(result, subject="bad-month loss"))
+        where = {"subject": "bad-month loss"} if todays else {"subject": "bad-month loss of the portfolio's history", "where": "over this window"}
+        return TailRiskRow(**fields, **_unavailable_fields(result, **where))
     output = result.output
     worst = output.worst_horizon
-    return PortfolioTailRiskPayload(
+    return TailRiskRow(
         **fields,
         status=RiskEvidenceStatus(result.status.value),
         horizon_observations=output.horizon_observations,
@@ -440,6 +576,17 @@ async def _build_tail_risk(context: BuildContext, dependencies: Mapping[str, Sec
         worst_window_return_ratio=worst.compounded_return if worst is not None else None,
         worst_window_start=worst.start_date if worst is not None else None,
         worst_window_end=worst.end_date if worst is not None else None,
+    )
+
+
+async def _build_tail_risk(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioTailRiskPayload:
+    del dependencies
+    scope = _require_portfolio_scope(context)
+    results = {row: await _tail_result(context, scope, row) for row in PORTFOLIO_ROWS}
+    return PortfolioTailRiskPayload(
+        **_request_fields(scope),
+        composition_as_of=_composition_as_of(results.get(PortfolioRow.TODAYS_HOLDINGS), scope),
+        rows=tuple(_tail_row(result, row) for row, result in results.items()),
     )
 
 
@@ -512,7 +659,7 @@ async def _build_correlated_pairs(context: BuildContext, dependencies: Mapping[s
 
 PORTFOLIO_RISK_CONCENTRATION_COMPONENT = ComponentSpec(
     component_id="portfolio.risk_concentration",
-    version=1,
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioRiskConcentrationPayload,
     builder=_build_risk_concentration,
@@ -521,7 +668,7 @@ PORTFOLIO_RISK_CONCENTRATION_COMPONENT = ComponentSpec(
 
 PORTFOLIO_TAIL_RISK_COMPONENT = ComponentSpec(
     component_id="portfolio.tail_risk",
-    version=1,
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioTailRiskPayload,
     builder=_build_tail_risk,
@@ -554,6 +701,7 @@ __all__ = [
     "PORTFOLIO_CORRELATED_PAIRS_COMPONENT",
     "PORTFOLIO_RISK_CONCENTRATION_COMPONENT",
     "PORTFOLIO_RISK_EVIDENCE_COMPONENTS",
+    "PORTFOLIO_ROWS",
     "PORTFOLIO_TAIL_RISK_COMPONENT",
     "REASON_CASH_UNAVAILABLE",
     "REASON_RISK_ERROR",
@@ -563,12 +711,17 @@ __all__ = [
     "CorrelatedPairRow",
     "PortfolioCorrelatedPairsPayload",
     "PortfolioRiskConcentrationPayload",
+    "PortfolioRow",
     "PortfolioTailRiskPayload",
     "RiskConcentrationRow",
     "RiskEvidenceExcludedAsset",
     "RiskEvidenceShortenedBy",
     "RiskEvidenceStatus",
+    "TailRiskRow",
+    "portfolio_history_tail_result",
+    "portfolio_history_volatility_result",
     "risk_concentration_result",
     "risk_evidence_window",
     "select_correlated_pairs",
+    "shortened_by",
 ]
