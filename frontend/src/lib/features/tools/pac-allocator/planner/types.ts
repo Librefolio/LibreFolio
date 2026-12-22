@@ -103,5 +103,5 @@ export type PlannerResolvedFundingRoute = PlannerResolvedRequest['funding_routes
 export type PlannerResolvedOrderRoute = PlannerResolvedRequest['order_routes'][number];
 
 /** The wizard steps, in screen order (C0 delta §3). */
-export const PLANNER_STEPS = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy', 'review'] as const;
+export const PLANNER_STEPS = ['scenario', 'liquidity', 'brokers', 'assets', 'routing', 'targets', 'fx', 'strategy', 'tax', 'review'] as const;
 export type PlannerStep = (typeof PLANNER_STEPS)[number];

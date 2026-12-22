@@ -23,6 +23,7 @@ export const STEP_FALLBACKS: Readonly<Record<PlannerStep, string>> = {
     targets: 'Targets',
     fx: 'FX',
     strategy: 'Strategy',
+    tax: 'Tax',
     review: 'Review',
 };
 
