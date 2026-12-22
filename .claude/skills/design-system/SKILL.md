@@ -260,6 +260,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   a ternary of its own: zero is neutral, neither gain nor loss, and a missing figure is the caller's. The classes are in
   `SIGN_TEXT` (the bars in `SIGN_BAR`); a sign on a tint (a badge, a chip) takes `SIGN_BADGE`, on `bg-lf-gain-soft`
   and `bg-lf-loss-soft`.
+- **An arrow or a sign, never both**: where an arrow or a trend icon says the direction, the figure has no `+` or `-`
+  (`▲ 1.23%`, `▼ 1.23%`); where there is none, the sign stays (tables, the amount in brackets beside a price). Draw it with
+  `TrendFigure` (`ui/display/`), which also gives a screen reader the direction in words.
 - `success` and `danger`: the outcome of an operation or a check, such as saved, failed or invalid.
 - Today they share their values. They stay separate roles so that the designer can change one without the other:
   never use one for the other.
