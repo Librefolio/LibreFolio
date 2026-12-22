@@ -325,7 +325,8 @@
     function handleClickOutside(e: MouseEvent) {
         // The isConnected guard (target detached before the click — a nested
         // SimpleSelect option removed on mousedown) now lives in isOutsideClick.
-        if (isOutsideClick(e.target, (el) => !!el.closest('.sdp-popover') || !!el.closest('.sdp-trigger'))) {
+        // The list of the month select is the calendar's too, though moved to the document body.
+        if (isOutsideClick(e.target, (el) => !!el.closest('.sdp-popover') || !!el.closest('.sdp-trigger') || !!el.closest('[data-simpleselect-dropdown]'))) {
             closeCalendar();
         }
     }
