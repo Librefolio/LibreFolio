@@ -31,14 +31,14 @@ Settings › Administration › Backup shows the limit on the restore card (*Arc
     | `413` | `backup_too_large`, with the limit in `limit_mb` | Archive over the limit: before writing anything if the request announces its size, otherwise as soon as the upload goes past the limit. Nothing is kept |
     | `413` without `backup_too_large` | — | It comes from the proxy, not from LibreFolio |
     | `503` | `backup_upload_unavailable` | Value that is not a whole number (`500MB`, `-1`): the server does not stop, but the start log already has `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB cannot be used: …` (`check` is `backup.upload_limit`), and every upload logs `The upload limit of a restore cannot be read` |
-    | `507` | `backup_no_space` | The disk of the [work folder](../filesystem.md#work-folder) has no room for the archive, or, during the check, the disk of the data directory for its unpacked copy (how much: [Check a Backup](check.md#compare)); also when the disk reports itself full only at the end of the file, as a network file system or a quota may. The check has a code of its own, `no_space`: `507` if it cannot even start, refusal of the archive once it runs |
+    | `507` | `backup_no_space` | The disk of the [work folder](../filesystem.md#work-folder) has no room for the archive, or, during the check, for its unpacked copy (how much: [Check a Backup](check.md#compare)); also when the disk reports itself full only at the end of the file, as a network file system or a quota may. The check has a code of its own, `no_space`: `507` if it cannot even start, refusal of the archive once it runs |
     | `500` | `backup_upload_failed` | The upload cannot be written for another reason; the log has the cause |
 
 ---
 
 ## 📦 Limit the Unpacked Size {: #restore-size-limit }
 
-A zip can unpack to far more than its size, on the disk of the data directory. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` sets the most it may unpack to, checked from the sizes the manifest declares before anything is unpacked:
+A zip can unpack to far more than its size, on the disk of the work folder. `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` sets the most it may unpack to, checked from the sizes the manifest declares before anything is unpacked:
 
 ```bash
 LIBREFOLIO_BACKUP_MAX_RESTORE_MB=16384

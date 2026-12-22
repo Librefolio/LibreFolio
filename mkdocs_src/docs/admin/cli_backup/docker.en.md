@@ -39,6 +39,7 @@ Result: as on the host; the archive of `backup create` is in a folder of its own
 
 - 🔏 [Sealed archive](sealed.md#backup-sealed), without a terminal: `docker compose exec -T librefolio python dev.py backup create --sealed` reads `LIBREFOLIO_BACKUP_RECIPIENTS` from the container's environment, which `env_file: .env` fills; after a change of `.env`, `docker compose up -d` recreates the container.
 - 🗝️ To open one in the container, give `--identity-file` a path inside it; better, open it on your computer, where the private key is ([Open a Sealed Backup](../backup_sealed.md#sealed-open)).
-- 🔁 After a first start that fails on the restored data, the container restarts by itself (`restart: unless-stopped`, in both compose files LibreFolio ships), and that start puts the data back as it was.
+- 🔁 After a first start that fails on the restored data, the container restarts by itself (`restart: unless-stopped`, in both compose files LibreFolio ships), and that start puts the data back as it was, from the safety backup.
+- ♻️ A restore waiting for the next start keeps its checked copy inside the container: apply it with `docker compose restart librefolio`, never with `docker compose down` or an `up -d` that recreates the container.
 - 🔒 On the host, the archives belong to the container's user, and only that user reads them: with another host user, copy them with `sudo cp -a`.
 - 💻 From a source checkout, `./dev.py docker exec backup create` does the same.

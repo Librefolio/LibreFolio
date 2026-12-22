@@ -41,7 +41,7 @@ Cuando un inicio encontró una restauración en espera sin aplicarla, una línea
 | --- | --- | --- |
 | `first_start_failed` | `the first start after it did not complete` | El registro de ese inicio da la causa |
 | `swap_interrupted` | `the start that applied it was interrupted` | Nada: un inicio se detuvo durante el intercambio, y el siguiente lo deshizo |
-| `swap_failed` | `its folders could not be moved into place` | Haz que las cuatro carpetas sean carpetas reales del directorio de datos, ni enlaces ni montajes separados |
+| `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | Haz que las cuatro carpetas sean carpetas reales del directorio de datos, ni enlaces ni montajes separados |
 | `stage_missing` | `its checked copy was gone` | La copia en `.restore/stage/` se eliminó o cambió: vuelve a comprobar la copia de seguridad |
 
 Una reversión también elimina los datos restaurados y la copia: para volver a intentarlo, ejecuta `backup restore` de nuevo. Si incluso volver a los datos anteriores falla (disco, permisos), LibreFolio no arranca: el registro contiene `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, y cada inicio lo intenta de nuevo.

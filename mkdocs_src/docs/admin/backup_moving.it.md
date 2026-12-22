@@ -240,7 +240,7 @@ Un ripristino in attesa mostra **Riavvia ora e ripristina** e **Annulla il ripri
 | --- | --- |
 | `first_start_failed` | *il primo avvio successivo non è stato completato* |
 | `swap_interrupted` | *l'avvio che lo ha applicato è stato interrotto* |
-| `swap_failed` | *non è stato possibile spostare le sue cartelle al loro posto* |
+| `swap_failed` | *il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto* |
 | `stage_missing` | *la sua copia controllata era sparita* |
 | `backup_running` | *All'ultimo avvio era in esecuzione un backup…* |
 | `other_data_directory` | *È stato confermato per un'altra cartella dati…* |

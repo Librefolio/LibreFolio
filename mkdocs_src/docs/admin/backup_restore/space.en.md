@@ -16,10 +16,10 @@
 | **Uploaded files** | The files uploaded in the app, such as those of the **Files** page |
 | **Broker reports** | The statements uploaded to import transactions |
 | **Backups** | Everything in `backups/`: the [backups kept on the server](kept.md#kept-backups) and the state of the latest backups |
-| **Restore under way** | A [restore](index.md#restore) not finished or dropped yet: the unpacked copy of its archive |
+| **Restore under way** | A [restore](index.md#restore) not finished or dropped yet: the report of its check, and while the start applies it, a folder copied from another disk |
 | **Other LibreFolio files** | The rest of the data directory: logs, state and the like |
 
-A backup being built, a hosting panel's backup and an archive uploaded for a restore are in the [work folder](../filesystem.md#work-folder), outside the data directory: the bar does not count them.
+A backup being built, a hosting panel's backup, an archive uploaded for a restore and its unpacked copy are in the [work folder](../filesystem.md#work-folder), outside the data directory: the bar does not count them. The safety backup a restore makes at its start is in **Backups** until the restore is settled.
 
 What the bar is drawn against:
 

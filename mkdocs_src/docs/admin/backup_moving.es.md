@@ -240,7 +240,7 @@ Una restauración en espera muestra **Reiniciar ahora y restaurar** y **Cancelar
 | --- | --- |
 | `first_start_failed` | *el primer inicio posterior no se completó* |
 | `swap_interrupted` | *el inicio que la aplicaba se interrumpió* |
-| `swap_failed` | *sus carpetas no se pudieron colocar en su sitio* |
+| `swap_failed` | *no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio* |
 | `stage_missing` | *su copia comprobada ya no estaba* |
 | `backup_running` | *En el último inicio había una copia de seguridad en curso…* |
 | `other_data_directory` | *Se confirmó para otra carpeta de datos…* |

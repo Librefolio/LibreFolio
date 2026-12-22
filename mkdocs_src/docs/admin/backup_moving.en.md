@@ -194,16 +194,17 @@ To open one, with `--identity-file`: the command changes nothing and exits with 
 | What you see | Why | What to do |
 | --- | --- | --- |
 | `backup pending` says `The state of the restore cannot be read`, `(restore_state_unreadable: io)` | The file system refuses `.restore/restore.json`: permissions | Give `.restore/` back to the user that runs LibreFolio and check again |
-| The same, with `not_a_file` or `invalid` | A link or a folder stands where `.restore/restore.json` should be, or it holds content LibreFolio did not write. A restore may have stopped half way | Stop LibreFolio and run `backup pending --recover previous`: the data of before comes back from `.restore/previous/`. Then start it, or restore a backup again ([An Unreadable Restore State](cli_backup/pending.md#backup-pending-unreadable)) |
+| The same, with `not_a_file` or `invalid` | A link or a folder stands where `.restore/restore.json` should be, or it holds content LibreFolio did not write. A restore may have stopped half way | Stop LibreFolio and run `backup pending --recover previous`: the data of before comes back from `.restore/previous/`, if it is there; otherwise it is in the backup **Before a restore** of the list. Then start it, or restore a backup again ([An Unreadable Restore State](cli_backup/pending.md#backup-pending-unreadable)) |
 | `backup pending` ends with `(server_running)` | At the last start, another server process served the data folder: a worker restarted on its own, or a second server | Restart the whole server, never one worker, and run one server per data folder |
 | `backup pending` ends with `(other_data_directory)` | The server found its data folder under a path other than the one the restore was confirmed for, such as a copy of the data folder | `backup pending --cancel`, or **Cancel the restore** in Settings › Administration › Backup, then restore the archive again: with `backup restore`, where the server runs |
 | `backup pending` ends with `(backup_running)` | A backup was running at the last start | Nothing: the next start applies the restore |
+| The restore waits, `"waiting":"no_space"` in `backup pending --json` | The disk of the data had no room for the safety backup at the last start | Free space on that disk (old backups, other files), then restart LibreFolio |
 | `backup pending` says the restore was rolled back, `(first_start_failed)` | The first start on the restored data did not complete | The data is as it was. The log of that start has the cause: fix it, then restore the archive again |
-| … rolled back, `(swap_interrupted)` | The start that applied the restore was interrupted, and the next one undid it | Restore the archive again |
-| … rolled back, `(swap_failed)` | The folders could not be moved into place | Make `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` real folders of the data folder, neither links nor separate mounts, then restore the archive again |
-| … rolled back, `(stage_missing)` | The checked copy was gone or changed | Restore the archive again |
+| … rolled back, `(swap_interrupted)` | The start that applied the restore was interrupted, and the next one put the data back from the safety backup | Restore the archive again |
+| … rolled back, `(swap_failed)` | The safety backup could not be made, or a folder could not be put in place: the log of that start says which | Make `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` real folders of the data folder, neither links nor separate mounts, holding only LibreFolio's files, then restore the archive again |
+| … rolled back, `(stage_missing)` | The checked copy was gone or changed: a container recreated, or a reboot that emptied the [work folder](filesystem.md#work-folder) | Restore the archive again, and restart without recreating the container |
 | A start stops, and its log says another server applied the restore or serves the data folder | Two LibreFolio servers use the same data folder | Stop the other one, then start LibreFolio again: `backup pending` will tell whether the restore was kept |
-| LibreFolio does not start, and its log has `The data directory is half restored` | Putting the former data back failed too, on a disk or permission error for instance | Fix the cause the log gives: every start tries again |
+| LibreFolio does not start, and its log has `The data could not be put back from the safety backup` | Putting the former data back failed too, on a disk or permission error, or a safety backup changed on disk | Fix the cause the log gives: every start tries again |
 | `Failed to apply database migrations` after an unzip by hand | An archive from a newer LibreFolio, or a migration that fails: the log has the error | For a newer archive, `docker compose down`, then use the version that made it or a newer one ([Never Backwards](#never-backwards)) |
 
 While the state of the restore cannot be read, no checked copy is removed.
@@ -227,10 +228,10 @@ Many messages end with *the server's log has the cause*. The log line gives the 
 | --- | --- | --- |
 | The sign-in page, with no message | The restore worked and ended every session (but see the next row) | Sign in with an administrator of the backup, with the password the account had then. If nobody remembers it: [After a Restore](#after-restore) |
 | The sign-in page, but once signed in the data is as before | LibreFolio runs without `JWT_SECRET` ([Keep Users Signed In After a Restart](index.md#session-persistence)), so every start signs everyone out, even when the restore did not go through. The page could not read the outcome | The accounts and passwords of before still sign in. Open **Settings › Administration › Backup**: the card gives the reason; see its row below |
-| *LibreFolio has not come back yet. If nothing starts it again by itself, start it yourself: the restore is applied at that start.* | No answer for a minute: nothing restarted LibreFolio (no supervisor, or one that starts it only after a failure: [Who Starts LibreFolio Again](backup_restore/next_start.md#supervisors)), or its start is slow | If it is stopped, start it: `docker compose up -d`, or [start the server](cli_tools/server.md#start-the-server) on a host installation. The page goes on once LibreFolio answers |
+| *LibreFolio has not come back yet. If nothing starts it again by itself, start it yourself: the restore is applied at that start.* | No answer for a minute: a server started with uvicorn directly stopped, or the first start failed, and nothing started LibreFolio again ([Who Starts LibreFolio Again](backup_restore/next_start.md#supervisors)); or its start is slow, as for a large safety backup | If it is stopped, start it: `docker compose up -d`, or [start the server](cli_tools/server.md#start-the-server) on a host installation. The page goes on once LibreFolio answers |
 | *LibreFolio has not stopped. If it does not restart by itself, restart it yourself: the restore is applied at that start.*, with **Back to Backup** | A minute later, the request has not stopped the server: the restore still waits for the next start, and `backup pending` shows it waiting | Restart LibreFolio: `docker compose restart librefolio`, or stop the whole server and [start it](cli_tools/server.md#start-the-server); the page goes on by itself. Or **Back to Backup**, which shows the restore waiting |
-| **The restore did not go through**, with *The data is as it was before: …* | The restore was rolled back: `first_start_failed`, `swap_interrupted`, `swap_failed` or `stage_missing`, in words | What the row of that code says. **Back to Backup** shows when the last restore was rolled back and why |
-| **The restore did not go through**, with *LibreFolio restarted, but the restore was not applied.* and the reason | A start left the restore waiting: `backup_running`, `other_data_directory` or `server_running`, in words | What the row of that code says. **Back to Backup** shows the restore waiting |
+| **The restore did not go through**, with *The data is as it was before: …*, or *… put back from the safety backup made before the restore* | The restore was rolled back: `first_start_failed`, `swap_interrupted`, `swap_failed` or `stage_missing`, in words | What the row of that code says. **Back to Backup** shows when the last restore was rolled back and why |
+| **The restore did not go through**, with *LibreFolio restarted, but the restore was not applied.* and the reason | A start left the restore waiting: `backup_running`, `other_data_directory`, `server_running` or `no_space`, in words | What the row of that code says. **Back to Backup** shows the restore waiting |
 
 The page could not read the outcome when it was reloaded, after more than an hour of waiting, or when LibreFolio was restarted from the command line rather than from the page. The card then says *The last restore was rolled back on …*, or shows the restore waiting, with the reason.
 
@@ -240,11 +241,12 @@ A restore that waits shows **Restart now and restore** and **Cancel the restore*
 | --- | --- |
 | `first_start_failed` | *the first start after it did not complete* |
 | `swap_interrupted` | *the start that applied it was interrupted* |
-| `swap_failed` | *its folders could not be moved into place* |
+| `swap_failed` | *its safety backup could not be made, or its folders could not be put in place* |
 | `stage_missing` | *its checked copy was gone* |
 | `backup_running` | *At the last start a backup was running…* |
 | `other_data_directory` | *It was confirmed for another data directory…* |
 | `server_running` | *At the last start another LibreFolio process was serving the data…* |
+| `no_space` | *There is not enough free space on the server for the safety backup…* |
 
 ### 📤 Settings: Sending an Archive {: #settings-sending }
 
