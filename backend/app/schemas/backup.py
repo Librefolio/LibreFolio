@@ -86,7 +86,7 @@ class InstanceBackupContentParts(BaseModel):
 class InstanceBackupEntry(InstanceBackupJob):
     """A backup the instance keeps: its job, where it came from, and the space it takes once restored."""
 
-    origin: Literal["ui", "cli", "panel"]
+    origin: Literal["ui", "cli", "panel", "pre-restore"]
     content_bytes: int | None = Field(default=None, ge=0)
     content_parts: InstanceBackupContentParts | None = None
 
@@ -300,7 +300,7 @@ class RestoreStageReport(BaseModel):
     backup_created_at: datetime
     backup_app_version: str
     # CF-7b: off the admin's wire, kept in the process for the hosting panel's view (`PanelRestoreStageReport.of`).
-    backup_origin: Literal["ui", "cli", "panel"] | None = Field(default=None, exclude=True)
+    backup_origin: Literal["ui", "cli", "panel", "pre-restore"] | None = Field(default=None, exclude=True)
     backup_revision: str | None = Field(default=None, exclude=True)
     app_version: str
     head_revision: str | None = Field(default=None, exclude=True)
@@ -349,6 +349,10 @@ class RestoreStageReport(BaseModel):
     # CLD-3a: with the blocker storage_limit, why: the limit would be passed (``limit``), or only the disk would keep less free
     # than its reserve of 64 MiB (``disk``, ``storage_limit_mb`` then null when there is no limit); null without the blocker.
     storage_reason: Literal["limit", "disk"] | None = None
+    # CLD-3c: about how large the safety backup of the data of now will be, made by the start that applies the restore
+    # (the database, the uploaded files and the broker reports, as they are on disk at the check: the archive is
+    # compressed, so at most that); 0 when there is nothing to protect.
+    safety_backup_bytes: int = Field(default=0, ge=0)
     control_totals: Literal["same", "changed", "absent", "other_version", "unreadable"]
     control_totals_differences: list[RestoreTotalsDifference]
     control_totals_differences_count: int = Field(ge=0)
@@ -415,13 +419,16 @@ class RestoreWaitingList(BaseModel):
 # state: pending (confirmed, waiting for the next start of the server), in_progress (being applied by a start), or the
 # last one that ended: committed (the restored data is the instance's, every session ended) or rolled_back (the data
 # is as it was before; reason: first_start_failed, the first start after it did not complete; swap_interrupted, the
-# start that applied it was interrupted; swap_failed, its folders could not be moved into place; stage_missing, its
+# start that applied it was interrupted; swap_failed, its safety backup could not be made or its folders could not be put in place; stage_missing, its
 # checked copy was gone). none: there was none.
 # waiting, on a pending restore that a start did not apply: backup_running (a backup was running: the next start
 # applies it), other_data_directory (it was confirmed for another data directory, of which this one is a copy),
 # server_running (a server process was serving the data directory: a worker started again under its running siblings,
 # or a second server; a start of the whole server applies it) or instance_blocked (the hosting provider blocked the
-# instance: the first start after the unblock applies it). confirmed_by: the administrator's username, or cli.
+# instance: the first start after the unblock applies it) or no_space (the data directory has no room for the safety
+# backup made before the data is replaced: once space is freed, the next start applies it). safety_backup_restored, on a
+# restore rolled back: the data of before was put back from that safety backup. confirmed_by: the administrator's
+# username, or cli.
 # upload_limit_mb: the largest archive PUT /backup/restore/upload accepts now, in megabytes (0: no limit), so that a
 # file too large is refused before it is sent; null when the limit cannot be read (the upload then answers 503).
 class RestoreStatus(BaseModel):
@@ -439,7 +446,8 @@ class RestoreStatus(BaseModel):
     action: Literal["same", "upgrade"] | None = None
     finished_at: datetime | None = None
     reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
-    waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked"] | None = None
+    waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
+    safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
 
 
@@ -462,4 +470,5 @@ class RestoreOutcome(BaseModel):
 
     state: Literal["pending", "in_progress", "committed", "rolled_back"]
     reason: Literal["first_start_failed", "swap_interrupted", "swap_failed", "stage_missing"] | None = None
-    waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked"] | None = None
+    waiting: Literal["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"] | None = None
+    safety_backup_restored: bool = False

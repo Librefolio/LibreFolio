@@ -10,10 +10,11 @@ same way, before P7 (§11), and those of (n) before B5c (``instance_backup/outco
 case of (f), a copy that cannot be removed, before B-31; those of (o) before B-32, each failing on today's answer first
 (``None``, ``restore_not_pending``, a confirmation that goes on), ``apply.RestoreStateUnreadableError`` looked up last.
 
-(a) §1 The layout: ``.restore/restore.json`` (the state), ``.restore/apply.lock``, ``.restore/previous/`` (the data a
-    restore replaced), ``.restore/failed/`` (the restored data a rollback set aside); ``SWAPPED_FOLDERS``, the database's
-    folder then the archived folders, in this order: a restore swaps exactly what an archive carries;
-    ``stage_data_dir``, ``ValueError`` for anything that is not a stage id.
+(a) §1 The layout: ``.restore/restore.json`` (the state), ``.restore/apply.lock``, ``.restore/previous/`` and
+    ``.restore/failed/`` (the data a swap of an earlier release replaced, and the restored data its undo set aside: a
+    restore applied in place uses neither); ``SWAPPED_FOLDERS``, the database's folder then the archived folders, in
+    this order: a restore replaces exactly what an archive carries; ``stage_data_dir``, the copy in the work folder (or
+    in its stage, where an earlier release left it), ``ValueError`` for anything that is not a stage id.
 (b) §2 The errors, each a ``RestoreStateError`` with its stable ``code`` (§10: ``RestoreInUseError``,
     ``restore_in_use``); ``ACTIVE``; frozen models whose defaults say that nothing has happened yet.
 (c) §2 Boots. ``current_boot``: the server's root process, read through ``restart.server_pid`` (this process when
@@ -36,29 +37,39 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
     removed (``_remove_leftovers``) comes once the restore is dropped: one warning with the stage and the error, never
     raised, the restore cancelled and its state returned, the info line «Pending restore cancelled» with
     ``copy_dropped`` False; without ``drop_copy``, ``_remove_leftovers`` is never called, ``copy_dropped`` False too.
-(g) §2 ``apply_pending_restore``, the step ``pending-restore``. A pending restore swaps the four folders, in every
-    combination of a live folder and a restored one: the restored data live (each folder with the mode of the one it
-    replaces), the replaced data in ``previous/``, the journal (``swap``) on disk before the first rename, ``applied``
-    with its boot; ``secrets/``, ``logs/``, ``scheduler_state.json``, ``backups/`` and the production marker untouched.
-    Applied by this boot: nothing; by another that runs: §10, the start stops (``RestoreInUseError``), nothing written,
-    moved or undone, an error logged; by one that ended (a pid no process has, a process that ran and ended, a reused
-    pid): the undo, ``first_start_failed``, the old data back exactly, the restored data and what the failed start wrote
-    in ``failed/``, a folder it made where neither existed left alone. Killed after
-    any rename of the swap or of the undo: the next start puts the old data back exactly (``swap_interrupted``, a reason
-    already given kept). A rename that fails: ``swap_failed`` during the swap; during the undo ``RestoreApplyError``,
-    the state ``rolling_back``, the next start finishing it. Waiting, nothing moved: another data directory, a backup
-    running. The copy unusable: ``stage_missing``; a live folder that is a link or a file: ``swap_failed``; both before
-    anything moves. Leftover ``previous/`` and ``failed/`` removed before the journal. Committed or rolled back: nothing.
-    Two workers of one server (two spawn children of this process): one swap, the other waiting for the apply lock while
-    it runs; both answer ``applied`` by the same boot.
+(g) §2 ``apply_pending_restore``, the step ``pending-restore``. Since CLD-3c a pending restore is applied in place,
+    in every combination of a live folder and a restored one: a safety backup of the data of now first (a kept backup
+    of origin ``pre-restore`` in ``backups/``; none when no database is live, a warning then saying that files are
+    replaced without one), the journal (``mode = "replace"``, ``swap`` with each live folder's mode, the safety backup,
+    the largest session version of the database before) on disk before the first folder is removed, then each folder
+    in order, the live one removed and the restored one in its place with its mode; ``applied`` with its boot; no
+    ``previous/``; ``secrets/``, ``logs/``, ``scheduler_state.json``, the other backups and the production marker
+    untouched. Applied by this boot: nothing; by another that runs: §10, the start stops (``RestoreInUseError``),
+    nothing written, moved or undone, an error logged; by one that ended (a pid no process has, a process that ran and
+    ended, a reused pid): the way back, ``first_start_failed``, the four folders as before from the safety backup
+    (every file, each folder's mode, the database's rows and accounts), what the failed start wrote gone with the
+    restored data. Killed after any folder of the run, or after the last one, or after any file of the way back: the
+    next start puts the data of before back from the safety backup (``swap_interrupted``, a reason already given
+    kept). A folder that cannot be put in place: ``swap_failed`` at once; a file the way back cannot write:
+    ``RestoreApplyError``, the state ``rolling_back``, the next start finishing it. Waiting, nothing moved: another data
+    directory, a backup running. The copy unusable: ``stage_missing``; a live folder that is a link or a file:
+    ``swap_failed``; a live database the safety backup cannot read: ``swap_failed``; each before anything is removed.
+    Leftover ``previous/``, ``failed/`` and ``incoming/`` removed before the safety backup. Committed or rolled back:
+    nothing. Two workers of one server (two spawn children of this process): one restore, the other waiting for the
+    apply lock while it runs; both answer ``applied`` by the same boot.
+    A swap an earlier release left (a state without ``mode``, read as ``swap``; ``previous/`` holding the live folders,
+    the copy in ``.restore/stage/<id>/data``), written here by hand: cut after any of its renames, or applied by a
+    first start that died, this release undoes it by renames from the files — the data directory exactly as before,
+    the restored data in ``failed/`` — killed after any rename of the undo it is finished at the next start, and a
+    rename that fails stops the start (``RestoreApplyError``, ``rolling_back``).
     §10, never under a running server: while a server process (a spawn child) holds the serving lock, a pending restore
     waits (``server_running``, an error logged, nothing moved) and a restore a dead start applied is not undone (the
-    start stops, ``RestoreInUseError``); once it exited, the next start swaps, or undoes. A swap a killed start left half
-    done is undone even then: only the undo makes the data directory whole; an error says that the server must be
-    restarted (none when nobody serves). While a step moves folders (the swap and its
-    ``swap_failed`` undo, the undo of a dead start, the undo of a killed swap) it holds the serving lock exclusively,
-    from its checks to its last rename: at every rename a shared lock asked through another descriptor is refused; it
-    is free again once the step returned, or raised. ``hold_serving_lock``: a shared lock on the data directory itself
+    start stops, ``RestoreInUseError``); once it exited, the next start applies, or puts back. A run a killed start left
+    half done is put back even then: only the way back makes the data directory whole; an error says that the server
+    must be restarted (none when nobody serves). While a step changes the folders (the run and its ``swap_failed`` way
+    back, the way back of a dead start, the way back of a killed run) it holds the serving lock exclusively, from its
+    checks to its last change: at every step (the safety backup, each folder, each file) a shared lock asked through
+    another descriptor is refused; it is free again once the step returned, or raised. ``hold_serving_lock``: a shared lock on the data directory itself
     (``True``, no file created, one descriptor per data directory and process, held by two processes at once), asked
     first without waiting: granted, nothing logged; refused (a restore moving the folders), a warning that this start
     waits, then a plain shared lock waited for. A
@@ -69,8 +80,9 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
 (h) §2, §3 ``finish_pending_restore``, the step ``restore-commit``. Applied by this boot: ``committed``, every account's
     ``session_version`` = max(R, A + 1, B + 1) — R the restore time in milliseconds, A and B the largest version of the
     restored database and of the one before it (0 when that one cannot be read or holds no account) — recorded in the
-    state; ``previous/``, ``failed/``, this restore's copy and its check state removed, nothing else of ``.restore``; at a
-    later start, nothing more. Rolled back: its leftovers removed. Applied by another boot: §10, the start stops
+    state, B read before the run (``session_version_before``; from ``previous/`` for a swap of an earlier release); the
+    safety backup, ``previous/``, ``failed/``, this restore's copy and its check state removed, nothing else of
+    ``.restore``; at a later start, nothing more. Rolled back: its leftovers removed, its safety backup too. Applied by another boot: §10, the start stops
     (``RestoreInUseError``), nothing done. Anything else: nothing.
     The one-time links of the restored database (night decision, pending the developer): every ``account_tokens`` row
     neither consumed nor revoked, of any purpose, expired or not, gets ``revoked_at`` = the restore time, stored as
@@ -98,7 +110,7 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
 (l) B2 then B3 with real archives at the head and at ``OLDER``: checked, confirmed, applied, committed; the live database
     at the head with the rows the report's ``after`` says, the archive's files live, the copy gone.
 (m) §11, P7 (the developer's decision of 2026-10-16): no restore on a blocked instance. ``WaitReason`` gains
-    ``instance_blocked``. ``LIBREFOLIO_BLOCKED`` blocking (``true``, ``1``, ``yes``, ``ON``): a pending restore is not
+    ``instance_blocked`` (CLD-3c adds ``no_space``: five reasons). ``LIBREFOLIO_BLOCKED`` blocking (``true``, ``1``, ``yes``, ``ON``): a pending restore is not
     applied — ``pending``, ``waiting = instance_blocked`` recorded in the state file, the rest of the state as
     confirmed, nothing moved, written or removed but the state (an earlier restore's ``previous/`` and ``failed/``
     included), one warning logged («The hosting provider blocked the instance: the restore waits until it is
@@ -115,8 +127,9 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
     one committed or rolled back): a new confirmation is another restore. ``cancel_restore`` drops it, whether it keeps
     the checked copy or not. A refused confirmation writes nothing, as (e) says (another copy while one waits, a copy that
     is not there): the waiting restore keeps its ticket; so does a refused cancel (applied, committed, rolled back), whose
-    outcome the ticket still reads. ``.restore`` is never swapped: the swap, the commit and a rollback (a rename of the
-    swap failing; the first start dying, undone by the next) leave the file byte for byte. Decision N53, one restore, one
+    outcome the ticket still reads. ``.restore`` is never replaced: the run, the commit and a rollback (a folder of the
+    run failing; the first start dying, put back by the next) leave the file byte for byte; the outcome says whether the
+    data came back from the safety backup. Decision N53, one restore, one
     ticket, not one read: the ticket then reads the final outcome again, the same, its file kept, until it expires; at
     ``expires_at`` it opens nothing, and its file goes. ``prepare_restart``, the restart's first step, returns the
     restore waiting and a new ticket for its stage, issued while the restore's lock is held; without a pending restore
@@ -206,12 +219,16 @@ case of (f), a copy that cannot be removed, before B-31; those of (o) before B-3
 How. Real databases and archives come from ``test_backup_staging.py`` (its module fixtures, imported: two databases made
 once by ``alembic upgrade`` in a process of their own, the archives at the head and at ``OLDER``). The head archive is
 checked once for the module (``checked``); each test copies that checked copy into a data directory of its own and
-removes the folders its layout does not restore. Every rename of the swap and of the undo goes through ``apply._move``
-(contract): a ``Mover`` records each one and makes it, or plays what goes wrong at the n-th — the process killed just
-before or just after it (``_Crash``, a ``BaseException`` the product must not catch: the state on disk stays as the kill
-left it) or the rename failing (``OSError``, nothing moved). A data directory is compared whole outside ``.restore``:
-every path with its mode, a file with its size and SHA-256 (``fingerprint`` of the staging tests); "back exactly" is that
-comparison, equal. Boots: a pid no process can have, a process that ran and ended, this process's pid with another
+removes the folders its layout does not restore. The steps of a restore applied in place go through ``replace``: the
+safety backup, each folder of the run, each file of the way back; a ``Runner`` (``running``) records each one and makes
+it, or plays what goes wrong at the n-th — the process killed (``_Crash``, a ``BaseException`` the product must not
+catch: the state on disk stays as the kill left it) or an ``OSError``. A swap an earlier release left is written by hand
+(``as_an_earlier_release_left_it``), and every rename of its undo goes through ``apply._move``: a ``Mover`` plays the
+same on it. A data directory is compared whole outside ``.restore``: every path with its mode, a file with its size and
+SHA-256 (``fingerprint`` of the staging tests), the safety backup a restore keeps in ``backups/`` left out
+(``untouched``). "Back exactly" is that comparison, equal, after the undo of a swap; after a way back from a safety
+backup, which writes every file 0600 and the database through a backup, it is ``data_of``: each folder's mode, every
+file's size and SHA-256, the database's rows and accounts. Boots: a pid no process can have, a process that ran and ended, this process's pid with another
 creation time, and this process itself. Logs are read with ``structlog.testing.capture_logs`` behind a barrier (a warning
 through a logger of ``apply``'s name must reach the capture). Cookies are signed with ``test_session_version.py``'s known
 JWT secret (its autouse fixture, imported); ``now`` is always given, so no value depends on the real clock. One-time
@@ -281,7 +298,7 @@ from backend.app.config.platform import instance_blocked
 from backend.app.db.models import AccountTokenPurpose
 from backend.app.logging_config import get_logger
 from backend.app.services.accounts import auth_service, token_service
-from backend.app.services.platform.instance_backup import jobs, paths, restore_jobs
+from backend.app.services.platform.instance_backup import jobs, paths, replace, restore_jobs
 from backend.app.services.platform.instance_backup.paths import (
     ARCHIVED_FOLDERS,
     CHECKS_FOLDER,
@@ -295,9 +312,13 @@ from backend.app.services.platform.instance_backup.paths import (
     checks_dir,
     ensure_private_dir,
     ensure_uploads_dir,
+    ensure_work_jobs_dir,
+    is_kept_name,
+    kept_dir,
     lock_path,
     restore_dir,
     stage_dir,
+    stage_work_dir,
     stages_dir,
     upload_path,
 )
@@ -322,6 +343,7 @@ POSIX = os.name != "nt"
 pytestmark = pytest.mark.skipif(not POSIX, reason="modes, links and flock are POSIX only")
 
 APPLY = "backend.app.services.platform.instance_backup.apply"
+REPLACE = "backend.app.services.platform.instance_backup.replace"
 RESTART = "backend.app.services.platform.instance_backup.restart"
 
 #: The folders a restore swaps, in their order (§1), spelled out here: a change in paths.py shows in (a).
@@ -395,6 +417,9 @@ INSTANCE_BLOCKED_WAITS = "The hosting provider blocked the instance: the restore
 COPY_NOT_REMOVED = "The copy of a cancelled restore could not be removed: it goes when its check expires"
 #: The line every cancel logs, at INFO: its ``copy_dropped`` is ``True`` only when the copy was removed (B-31).
 RESTORE_CANCELLED = "Pending restore cancelled"
+#: (CLD-3c) What an operator reads when a restore replaces files that have no live database beside them: no safety
+#: backup, there is no database to put back.
+FILES_WITHOUT_A_DATABASE = "The data directory has files but no database: the restore replaces them without a safety backup"
 
 #: Each folder's (live, restored), every combination for each archived folder across the four layouts; the database's
 #: folder is restored always (a copy without a database is not usable), replacing a live one or none.
@@ -402,6 +427,11 @@ FULL = dict.fromkeys(SWAPPED, (True, True))
 MIXED = {"sqlite": (True, True), "custom-uploads": (True, False), "broker_reports": (False, True), "scenario_catalog": (False, False)}
 NO_LIVE_DATABASE = {"sqlite": (False, True), "custom-uploads": (False, True), "broker_reports": (False, False), "scenario_catalog": (True, False)}
 OTHER_MIX = {"sqlite": (True, True), "custom-uploads": (False, False), "broker_reports": (True, False), "scenario_catalog": (False, True)}
+#: A data directory that never served: no live folder at all, so nothing to protect (no safety backup, CLD-3c).
+NOTHING_LIVE = dict.fromkeys(SWAPPED, (False, True))
+#: Every layout, for a restore applied in place and for a swap an earlier release left. ``NO_LIVE_DATABASE``: without a
+#: live database there is nothing a safety backup could put back, so the restore replaces the folders without one
+#: (CLD-3c, the coordinator's decision of 22/12/2026), a warning saying so.
 LAYOUTS = [
     pytest.param(FULL, id="every-folder-live-and-restored"),
     pytest.param(MIXED, id="uploads-live-only-reports-restored-only-scenarios-neither"),
@@ -599,8 +629,88 @@ class _Crash(BaseException):
 
 
 @dataclass
+class Runner:
+    """A restore applied in place as a test drives it (CLD-3c). The three steps that change the data go through
+    ``replace``: the safety backup (``make_safety_backup``), each folder of the run (``replace_folder``, one per folder of
+    ``SWAPPED``, in its order), each file the way back writes from the safety backup (``_unpack``). Each is recorded and
+    made, unless the plan says otherwise: ``kill_after`` (the process killed once that many folders are replaced; after
+    the last one, just before ``applied`` is written), ``fail_at`` (the n-th folder, from 1: its live folder removed, the
+    restored one cannot be put in its place, ``OSError``), ``undo_kill_after`` (killed once the way back wrote that many
+    files), ``undo_fail_at`` (the n-th file of the way back, from 1, cannot be written, ``OSError``). ``on_first`` runs at
+    the first step, ``on_each`` at every step, both before it changes anything (or fails)."""
+
+    kill_after: int | None = None
+    fail_at: frozenset[int] = frozenset()
+    undo_kill_after: int | None = None
+    undo_fail_at: frozenset[int] = frozenset()
+    on_first: Callable[[], None] | None = None
+    on_each: Callable[[], None] | None = None
+    #: Every step reached, the safety backups made, the folders replaced, the files the way back wrote.
+    calls: int = 0
+    safety_backups: int = 0
+    folders: list[str] = field(default_factory=list)
+    unpacked: list[str] = field(default_factory=list)
+    _folder_calls: int = 0
+    _unpack_calls: int = 0
+
+    def step(self) -> None:
+        self.calls += 1
+        if self.calls == 1 and self.on_first is not None:
+            self.on_first()
+        if self.on_each is not None:
+            self.on_each()
+
+
+@contextmanager
+def running(apply: Any, **plan: Any) -> Iterator[Runner]:
+    """The steps of a restore applied in place replaced by a ``Runner`` of ``plan`` for the block."""
+    runner = Runner(**plan)
+    real_backup, real_folder, real_unpack, real_watermark = replace.make_safety_backup, replace.replace_folder, replace._unpack, apply._largest_token_id
+
+    def safety_backup(data_dir: Path) -> Any:
+        runner.step()
+        runner.safety_backups += 1
+        return real_backup(data_dir)
+
+    def folder(data_dir: Path, copy: Path, name: str, *, live: bool, staged: bool, mode: int | None) -> None:
+        runner.step()
+        runner._folder_calls += 1
+        if runner.kill_after is not None and len(runner.folders) == runner.kill_after:
+            raise _Crash(f"killed after {len(runner.folders)} folders")
+        if runner._folder_calls in runner.fail_at:
+            real_folder(data_dir, copy, name, live=live, staged=False, mode=mode)
+            raise OSError(EXDEV, os.strerror(EXDEV), name)
+        real_folder(data_dir, copy, name, live=live, staged=staged, mode=mode)
+        runner.folders.append(name)
+
+    def watermark(database: Path) -> int | None:
+        # Read right after the last folder, before the state says applied: where a start killed after the run dies.
+        if runner.kill_after is not None and len(runner.folders) == runner.kill_after:
+            raise _Crash(f"killed after the {len(runner.folders)} folders, before applied")
+        return real_watermark(database)
+
+    def unpack(archive: Any, entry: str, *rest: Any) -> None:
+        runner.step()
+        runner._unpack_calls += 1
+        if runner.undo_kill_after is not None and len(runner.unpacked) == runner.undo_kill_after:
+            raise _Crash(f"killed after {len(runner.unpacked)} files of the way back")
+        if runner._unpack_calls in runner.undo_fail_at:
+            raise OSError(EIO, os.strerror(EIO), entry)
+        real_unpack(archive, entry, *rest)
+        runner.unpacked.append(entry)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(replace, "make_safety_backup", safety_backup)
+        patch.setattr(replace, "replace_folder", folder)
+        patch.setattr(replace, "_unpack", unpack)
+        patch.setattr(apply, "_largest_token_id", watermark)
+        yield runner
+
+
+@dataclass
 class Mover:
-    """``apply._move`` as a test drives it: every rename of the swap and of the undo goes through it (contract). Each
+    """``apply._move`` as a test drives it: every rename of the undo of a swap an earlier release left (mode ``swap``)
+    goes through it (contract). Each
     call is recorded and made with the real ``_move``, unless the plan says otherwise for the n-th call (from 1):
     ``kill_before`` (the process killed just before that rename), ``kill_after`` (just after it), ``fail_at`` (the
     rename fails, ``OSError``: nothing moved). ``on_first`` runs at the first call, ``on_each`` at every call, both
@@ -709,9 +819,11 @@ def logged(events: list[dict[str, Any]]) -> list[tuple[str, str]]:
 
 @dataclass(frozen=True)
 class Checked:
-    """The head archive checked once for the module, as B2 leaves it: its stage folder (``data/`` and ``report.json``)."""
+    """The head archive checked once for the module, as B2 leaves it: its stage folder (``report.json``) and its copy, in
+    the work folder (CLD-3c)."""
 
     stage: Path
+    copy: Path
     report: StagingReport
 
 
@@ -726,17 +838,19 @@ def checked(head_archive, tmp_path_factory) -> Checked:
             report = stage_archive(head_archive.path, instance)
         finally:
             get_git_version.cache_clear()
-    copy = stage_dir(instance, report.stage_id) / STAGE_DATA_FOLDER
+    copy = stage_work_dir(instance, report.stage_id)
     assert (report.restorable, report.action, report.head_revision) == (True, "same", cases.HEAD), f"precondition: the head archive is restorable as it is: {report.blockers}, {report.action}"
     assert [name for name in SWAPPED if not paths.is_plain_dir(copy / name)] == [], f"precondition: the checked copy holds every folder a restore swaps: {cases.listing(copy)[:12]}"
-    return Checked(stage=stage_dir(instance, report.stage_id), report=report)
+    return Checked(stage=stage_dir(instance, report.stage_id), copy=copy, report=report)
 
 
 @dataclass
 class Instance:
     """A data directory of a test, a checked copy waiting in it. ``before`` is the whole data directory outside
-    ``.restore`` before the restore; ``live`` and ``staged`` each swapped folder, live and in the copy (``None`` where
-    there is none). The times are the restore's own: confirmed a minute after the check, applied, committed."""
+    ``.restore`` before the restore; ``data_before`` the four folders as the way back from a safety backup gives them back
+    (``data_of``); ``live`` and ``staged`` each swapped folder, live and in the copy (``None`` where there is none). The
+    times are the restore's own: confirmed a minute after the check, applied, committed. ``legacy``: the copy moved where
+    a LibreFolio before CLD-3c kept it, ``.restore/stage/<id>/data`` (``as_an_earlier_release_left_it``)."""
 
     root: Path
     stage_id: str
@@ -745,10 +859,14 @@ class Instance:
     live: dict[str, dict[str, tuple] | None]
     staged: dict[str, dict[str, tuple] | None]
     before: dict[str, tuple]
+    data_before: dict[str, Any] = field(default_factory=dict)
+    legacy: bool = False
 
     @property
     def copy(self) -> Path:
-        return stage_dir(self.root, self.stage_id) / STAGE_DATA_FOLDER
+        if self.legacy:
+            return stage_dir(self.root, self.stage_id) / STAGE_DATA_FOLDER
+        return stage_work_dir(self.root, self.stage_id)
 
     @property
     def confirm_at(self) -> datetime:
@@ -802,14 +920,16 @@ def write_report(stage: Path, report: StagingReport) -> None:
 
 def build(root: Path, databases: cases.Databases, checked: Checked, layout: dict[str, tuple[bool, bool]] = FULL, *, restore: bool = True, **live: Any) -> Instance:
     """A live data directory (``live_instance``) and, with ``restore``, the module's checked copy waiting in
-    ``.restore/stage/`` without the folders ``layout`` does not restore, the backup's accounts at ``BACKUP_VERSIONS``,
+    the work folder (its report in ``.restore/stage/``) without the folders ``layout`` does not restore, the backup's accounts at ``BACKUP_VERSIONS``,
     beside the state of its check, another archive's failed check and an upload in progress."""
     live_instance(root, databases, layout, **live)
     stage_id = checked.report.stage_id
     if restore:
         ensure_private_dir(stages_dir(root), root)
         shutil.copytree(checked.stage, stage_dir(root, stage_id), symlinks=True)
-        copy = stage_dir(root, stage_id) / STAGE_DATA_FOLDER
+        ensure_work_jobs_dir(root)
+        shutil.copytree(checked.copy, stage_work_dir(root, stage_id), symlinks=True)
+        copy = stage_work_dir(root, stage_id)
         for name in SWAPPED:
             if not layout[name][1]:
                 shutil.rmtree(copy / name)
@@ -821,6 +941,7 @@ def build(root: Path, databases: cases.Databases, checked: Checked, layout: dict
     instance = Instance(root=root, stage_id=stage_id, report=checked.report, layout=dict(layout), live={}, staged={}, before=cases.fingerprint(root))
     instance.live = {name: tree(root / name) for name in SWAPPED}
     instance.staged = {name: tree(instance.copy / name) for name in SWAPPED}
+    instance.data_before = data_of(root)
     return instance
 
 
@@ -829,6 +950,7 @@ def add_stage(instance: Instance, checked: Checked, stage_id: str, **changes: An
     ``changes``), with the state of its check."""
     stage = stage_dir(instance.root, stage_id)
     shutil.copytree(checked.stage, stage, symlinks=True)
+    shutil.copytree(checked.copy, stage_work_dir(instance.root, stage_id), symlinks=True)
     report = checked.report.model_copy(update={"stage_id": stage_id, **changes})
     write_report(stage, report)
     write_check(instance.root, stage_id, report)
@@ -840,64 +962,154 @@ def confirm(apply: Any, instance: Instance, stage_id: str | None = None, *, now:
     return apply.confirm_restore(stage_id or instance.stage_id, confirmed_by=CONFIRMED_BY, data_dir=instance.root, now=now or instance.confirm_at)
 
 
-def killed(apply: Any, instance: Instance, renames: int, *, boot: Any, now: datetime) -> Mover:
-    """``apply_pending_restore`` killed once ``renames`` renames are done; its ``Mover``. The apply lock must be free
-    again: a killed process loses it with its descriptors, and the next start of this process would wait forever."""
-    with moving(apply, **killed_after(renames)) as mover:
+def killed(apply: Any, instance: Instance, folders: int, *, boot: Any, now: datetime) -> Runner:
+    """``apply_pending_restore`` killed once ``folders`` folders are replaced (``len(SWAPPED)``: after the run, before
+    ``applied`` is written); its ``Runner``. The apply lock must be free again: a killed process loses it with its
+    descriptors, and the next start of this process would wait forever."""
+    with running(apply, kill_after=folders) as runner:
         try:
             outcome = apply.apply_pending_restore(instance.root, boot=boot, now=now)
         except _Crash:
             assert apply_lock_free(instance.root), "a call killed in the middle must not keep the apply lock held in this process"
-            assert len(mover.moved) == renames, f"precondition: killed after {renames} renames, not {len(mover.moved)}"
-            return mover
-    pytest.fail(f"the call ended after {mover.calls} renames, before this case could kill it after {renames}: {outcome}")
+            assert len(runner.folders) == folders, f"precondition: killed after {folders} folders, not {runner.folders}"
+            return runner
+    pytest.fail(f"the call ended after {runner.folders}, before this case could kill it after {folders} folders: {outcome}")
+
+
+def undo_killed(apply: Any, instance: Instance, files: int, *, boot: Any, now: datetime) -> Runner:
+    """``apply_pending_restore`` putting the data back from the safety backup, killed once it wrote ``files`` files."""
+    with running(apply, undo_kill_after=files) as runner:
+        try:
+            outcome = apply.apply_pending_restore(instance.root, boot=boot, now=now)
+        except _Crash:
+            assert apply_lock_free(instance.root), "a call killed in the middle must not keep the apply lock held in this process"
+            assert len(runner.unpacked) == files, f"precondition: the way back killed after {files} files, not {runner.unpacked}"
+            return runner
+    pytest.fail(f"the call ended after {len(runner.unpacked)} files, before this case could kill it after {files}: {outcome}")
 
 
 def into_phase(apply: Any, instance: Instance, phase: str) -> Any:
     """The instance's restore brought to ``phase`` as a server brings it there (a full layout: rolled back by its third
-    rename failing, so that ``failed/`` holds the restored database); the state on disk."""
+    folder failing to be put in place, put back from the safety backup); the state on disk."""
     confirm(apply, instance)
     first, second = never_ran(apply), never_ran(apply, 1)
     if phase == "applying":
         killed(apply, instance, 0, boot=first, now=instance.applied_at)
     elif phase == "rolling_back":
-        killed(apply, instance, instance.renames, boot=first, now=instance.applied_at)
-        killed(apply, instance, 0, boot=second, now=instance.applied_at)
+        killed(apply, instance, 2, boot=first, now=instance.applied_at)
+        undo_killed(apply, instance, 1, boot=second, now=instance.applied_at)
     elif phase in ("applied", "committed"):
         apply.apply_pending_restore(instance.root, boot=first, now=instance.applied_at)
         if phase == "committed":
             apply.finish_pending_restore(instance.root, boot=first, now=instance.committed_at)
     elif phase == "rolled_back":
-        with moving(apply, fail_at=frozenset({3})):
+        with running(apply, fail_at=frozenset({3})):
             apply.apply_pending_restore(instance.root, boot=first, now=instance.applied_at)
     state = apply.read_restore(instance.root)
     assert state is not None and state.status == phase, f"precondition: the restore is {phase}: {state}"
     return state
 
 
-def assert_swapped(instance: Instance) -> None:
-    """The restored data live, the replaced data in ``previous/``, each folder as its layout says, moved out of the
-    copy; nothing else of the data directory touched; nothing set aside in ``failed/``."""
+def _of_the_safety_backup(name: str) -> bool:
+    """Whether a path of a data directory's fingerprint is what a restore applied in place adds to ``backups/`` (CLD-3c):
+    the kept folder of its safety backup (origin ``pre-restore``, its name from the real clock), or the backups' lock,
+    which the safety backup takes as any backup does."""
+    parts = Path(name).parts
+    if parts[0] != "backups" or len(parts) < 2:
+        return False
+    return name == "backups/.jobs/.lock" or (is_kept_name(parts[1]) and f"-{replace.SAFETY_ORIGIN}-" in parts[1])
+
+
+def untouched(fingerprint: dict[str, tuple]) -> dict[str, tuple]:
+    """What a restore never touches (``outside``), but the safety backup it keeps in ``backups/`` until it is settled."""
+    return {name: value for name, value in outside(fingerprint).items() if not _of_the_safety_backup(name)}
+
+
+def kept_names(root: Path) -> list[str]:
+    """The kept backups of ``backups/``, by folder name."""
+    folder = root / "backups"
+    return sorted(path.name for path in folder.iterdir() if is_kept_name(path.name)) if folder.is_dir() else []
+
+
+def safety_backups_of(root: Path) -> list[str]:
+    """The kept backups of ``backups/`` a restore made of the data it replaced (origin ``pre-restore``)."""
+    return [name for name in kept_names(root) if f"-{replace.SAFETY_ORIGIN}-" in name]
+
+
+def data_of(root: Path) -> dict[str, Any]:
+    """The four folders as a way back from a safety backup gives them back (CLD-3c): each folder with its mode, every file
+    but the database's with its size and SHA-256, what ``sqlite/`` holds by name, the database's rows and accounts.
+    Neither a file's mode nor a folder's below the four: the way back writes them 0600 and 0700. A database that cannot be
+    read: its SHA-256."""
+    found: dict[str, Any] = {}
+    for name in SWAPPED:
+        folder = root / name
+        if not lexists(folder):
+            continue
+        found[name] = ("folder", cases.mode(folder))
+        for entry, value in cases.fingerprint(folder, mark_files=True).items():
+            if value[0] == "file" and not (name == "sqlite" and entry.startswith("app.db")):
+                found[f"{name}/{entry}"] = value[2:]
+    sqlite_folder = root / "sqlite"
+    if paths.is_plain_dir(sqlite_folder):
+        found["sqlite/*"] = sorted(path.name for path in sqlite_folder.iterdir())
+    database = root / DATABASE_ENTRY
+    if database.is_file():
+        try:
+            found["database"] = (table_rows(database), versions_of(database))
+        except sqlite3.DatabaseError:
+            found["database"] = ("unreadable", hashlib.sha256(database.read_bytes()).hexdigest())
+    return found
+
+
+def assert_replaced(instance: Instance) -> None:
+    """The restore applied in place (CLD-3c): the restored data live, each folder as its layout says, with the mode of
+    the folder it replaces, moved out of the copy; no ``previous/``, ``failed/`` or ``incoming/``; the data of before in
+    the safety backup the state names, a kept backup of origin ``pre-restore`` — none when no database was live, nothing
+    to put back then; nothing else of the data directory touched."""
     root = instance.root
+    state = apply_module().read_restore(root)
+    assert state is not None and (state.status, state.mode) == ("applied", "replace"), f"precondition: applied in place: {state}"
     for name in SWAPPED:
         live, staged = instance.layout[name]
-        here, kept = root / name, previous_of(root) / name
-        assert tree(here) == (instance.staged[name] if staged else None), f"{name}: live after the swap, {'the restored folder' if staged else 'nothing: the backup has none'}"
+        here = root / name
+        assert tree(here) == (instance.staged[name] if staged else None), f"{name}: live after the restore, {'the restored folder' if staged else 'nothing: the backup has none'}"
         if staged:
             wanted = LIVE_MODES[name] if live else STAGED_MODE
             assert cases.mode(here) == wanted, f"{name}: the restored folder takes the mode of the folder it replaces, or keeps its own when it replaces none ({oct(wanted)}): {oct(cases.mode(here))}"
-        assert tree(kept) == (instance.live[name] if live else None), f"{name}: previous/ holds {'the replaced live folder' if live else 'nothing'}"
-        if live:
-            assert cases.mode(kept) == LIVE_MODES[name], f"{name}: the replaced folder keeps its mode in previous/"
         assert not lexists(instance.copy / name), f"{name}: the restored folder is moved out of the copy, not copied"
-    changed = cases.changed(outside(instance.before), outside(cases.fingerprint(root)))
-    assert changed == [], f"a restore touches nothing but the four folders: {changed}"
-    assert not tree(failed_of(root)), f"a swap sets nothing aside in failed/: {tree(failed_of(root))}"
+    left = [path.name for path in (previous_of(root), failed_of(root), replace.incoming_dir(root)) if lexists(path)]
+    assert left == [], f"a restore applied in place keeps nothing of before in .restore: {left}"
+    ref = state.safety_backup
+    if not instance.layout["sqlite"][0]:
+        assert (ref, safety_backups_of(root)) == (None, []), f"no live database: no safety backup: {ref}, {safety_backups_of(root)}"
+    else:
+        assert ref is not None and safety_backups_of(root) == [ref.folder], f"the data of before in one safety backup, the one the state names: {safety_backups_of(root)}, {ref}"
+        assert (kept_dir(root, ref.folder) / ref.file_name).is_file(), "its archive is there"
+    changed = cases.changed(untouched(instance.before), untouched(cases.fingerprint(root)))
+    assert changed == [], f"a restore touches nothing but the four folders and its safety backup: {changed}"
 
 
-def assert_put_back(instance: Instance) -> None:
-    """The data directory exactly as before the restore, outside ``.restore``; nothing left in ``previous/``; the
-    restored data of each folder whole, either still in the copy (never moved in) or in ``failed/`` (moved back out)."""
+def assert_back(instance: Instance) -> None:
+    """The data of before back from the safety backup (CLD-3c): the four folders as ``data_of`` reads them, equal to
+    before; nothing else of the data directory touched; no ``previous/``, ``failed/`` or ``incoming/``; the restored data
+    of each folder either still whole in the copy (never moved in) or gone (moved in, then removed by the way back)."""
+    root = instance.root
+    found = data_of(root)
+    assert found == instance.data_before, f"the four folders must be back as they were before the restore: {cases.changed(instance.data_before, found)}"
+    changed = cases.changed(untouched(instance.before), untouched(cases.fingerprint(root)))
+    assert changed == [], f"nothing else of the data directory touched: {changed}"
+    left = [path.name for path in (previous_of(root), failed_of(root), replace.incoming_dir(root)) if lexists(path)]
+    assert left == [], f"nothing of a swap is left in .restore: {left}"
+    for name in SWAPPED:
+        if instance.layout[name][1]:
+            assert tree(instance.copy / name) in (instance.staged[name], None), f"{name}: the restored data whole in the copy, or gone"
+
+
+def assert_put_back_by_renames(instance: Instance) -> None:
+    """The undo of a swap an earlier release left (mode ``swap``): the data directory exactly as before the restore,
+    outside ``.restore``; nothing left in ``previous/``; the restored data of each folder whole, either still in the
+    copy (never moved in) or in ``failed/`` (moved back out)."""
     root = instance.root
     changed = cases.changed(instance.before, cases.fingerprint(root))
     assert changed == [], f"the data directory must be back exactly as it was before the restore: {changed}"
@@ -908,6 +1120,58 @@ def assert_put_back(instance: Instance) -> None:
             assert (in_copy, in_failed) in ((instance.staged[name], None), (None, instance.staged[name])), f"{name}: the restored data, whole, in the copy or in failed/ and not both: in the copy {in_copy is not None}, in failed/ {in_failed is not None}"
         else:
             assert in_failed is None, f"{name}: nothing was restored, nothing is set aside"
+
+
+#: The fields a state of a LibreFolio before CLD-3c never wrote: such a state reads ``mode = "swap"``.
+FIELDS_SINCE_CLD_3C = ("mode", "safety_backup", "replaced", "safety_backup_restored", "session_version_before")
+
+
+def as_an_earlier_release_left_it(apply: Any, instance: Instance, renames: int | None = None, *, status: str = "applying", boot: Any = None) -> Any:
+    """The instance's confirmed restore as a LibreFolio before CLD-3c left it, written by hand: the checked copy in
+    ``.restore/stage/<id>/data``; a journal without the fields CLD-3c added (it reads ``mode = "swap"``), its entries
+    without a mode; the swap's renames made in its order — each live folder to ``previous/``, then the copy's in its
+    place with the live folder's mode — up to ``renames`` (every one by default). ``status`` ``applied``: every rename
+    made, ``applied_at`` recorded. The state, read back."""
+    root = instance.root
+    pending = apply.read_restore(root)
+    assert pending is not None and pending.status == "pending", f"precondition: a confirmed restore: {pending}"
+    work_copy = instance.copy
+    instance.legacy = True
+    shutil.move(str(work_copy), str(instance.copy))
+    journal = pending.model_dump(mode="json")
+    for key in FIELDS_SINCE_CLD_3C:
+        journal.pop(key)
+    journal.update(status=status, boot=(boot or never_ran(apply)).model_dump(mode="json"), swap=[{"name": name, "live": instance.layout[name][0], "staged": instance.layout[name][1]} for name in SWAPPED])
+    if status == "applied":
+        journal["applied_at"] = instance.applied_at.isoformat()
+    state_file(root).write_text(json.dumps(journal, indent=2) + "\n", encoding="utf-8")
+    moves: list[tuple[Path, Path, int | None]] = []
+    for name in SWAPPED:
+        live, staged = instance.layout[name]
+        if live:
+            moves.append((root / name, previous_of(root) / name, None))
+        if staged:
+            moves.append((instance.copy / name, root / name, LIVE_MODES[name] if live else None))
+    ensure_private_dir(previous_of(root), root)
+    for source, target, mode in moves if renames is None or status == "applied" else moves[:renames]:
+        os.rename(source, target)
+        if mode is not None:
+            target.chmod(mode)
+    state = apply.read_restore(root)
+    assert state is not None and (state.status, state.mode, state.safety_backup) == (status, "swap", None), f"barrier: a state without mode reads as a swap: {state}"
+    return state
+
+
+def undo_killed_after_renames(apply: Any, instance: Instance, renames: int, *, boot: Any, now: datetime) -> Mover:
+    """The undo of a swap an earlier release left, killed once ``renames`` renames back are done; its ``Mover``."""
+    with moving(apply, **killed_after(renames)) as mover:
+        try:
+            outcome = apply.apply_pending_restore(instance.root, boot=boot, now=now)
+        except _Crash:
+            assert apply_lock_free(instance.root), "a call killed in the middle must not keep the apply lock held in this process"
+            assert len(mover.moved) == renames, f"precondition: killed after {renames} renames, not {len(mover.moved)}"
+            return mover
+    pytest.fail(f"the call ended after {mover.calls} renames, before this case could kill it after {renames}: {outcome}")
 
 
 def assert_unrelated_kept(root: Path) -> None:
@@ -940,11 +1204,16 @@ def test_the_swapped_folders_are_what_an_archive_carries_the_databases_folder_fi
     print_success(f"SWAPPED_FOLDERS = {swapped}")
 
 
-def test_stage_data_dir_is_the_data_folder_of_a_stage():
+def test_stage_data_dir_is_the_copy_in_the_work_folder_or_the_one_an_earlier_release_left_in_its_stage(tmp_path):
+    """CLD-3c: a check unpacks its copy in the work folder; a copy an earlier LibreFolio left in ``.restore/stage/<id>/data``
+    is still the one read, while it is there."""
     stage_data_dir = new_path_name("stage_data_dir")
-    data = Path("/srv/librefolio-data")
-    assert stage_data_dir(data, cases.VALID_ID) == stage_dir(data, cases.VALID_ID) / STAGE_DATA_FOLDER == data / ".restore" / "stage" / cases.VALID_ID / "data"
-    print_success(".restore/stage/<id>/data")
+    data = tmp_path / "data"
+    assert stage_data_dir(data, cases.VALID_ID) == stage_work_dir(data, cases.VALID_ID) == paths.work_jobs_dir(data) / f"stage-{cases.VALID_ID}"
+    legacy = stage_dir(data, cases.VALID_ID) / STAGE_DATA_FOLDER
+    legacy.mkdir(parents=True)
+    assert stage_data_dir(data, cases.VALID_ID) == legacy == data / ".restore" / "stage" / cases.VALID_ID / "data"
+    print_success("<work>/jobs/stage-<id>, or .restore/stage/<id>/data left by an earlier release")
 
 
 @pytest.mark.parametrize("value", cases.NOT_STAGE_IDS)
@@ -978,6 +1247,8 @@ def test_a_state_is_frozen_and_its_defaults_say_nothing_happened_yet(checked):
     state = apply.RestoreState(status="pending", stage_id=report.stage_id, data_dir="/srv/librefolio-data", confirmed_at=report.staged_at, confirmed_by="cli", backup_created_at=report.backup.created_at, backup_app_version=report.backup.app_version, action=report.action)
     defaults = (state.format, state.swap, state.boot, state.applied_at, state.finished_at, state.reason, state.waiting, state.session_version)
     assert defaults == (1, [], None, None, None, None, None, None), f"format 1, nothing swapped, applied, finished, waited for, ended: {defaults}"
+    replaced = (state.safety_backup, state.replaced, state.safety_backup_restored, state.session_version_before)
+    assert replaced == (None, [], False, None), f"CLD-3c: no safety backup, nothing replaced or put back, no session version read: {replaced}"
     assert apply.RestoreState.model_validate_json(state.model_dump_json()) == state, "a state reads back as it was written"
     entry, boot = apply.SwapEntry(name="sqlite", live=True, staged=True), apply.Boot(pid=4242, started=1792000000.125)
     for model, field_name, value in ((state, "status", "applied"), (entry, "live", False), (boot, "pid", 1)):
@@ -1128,7 +1399,7 @@ def test_a_restore_that_cannot_be_trusted_is_not_read_applied_or_committed(tmp_p
     elsewhere.mkdir()
     untrust(instance, elsewhere)
     data, items, pointed, kind = cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True), restore_kind(instance.root)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         returned, raised = answer_of(lambda: apply.read_restore(instance.root))
         protected = apply.protected_stage(instance.root)
         stepped = (apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at), apply.finish_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at))
@@ -1138,7 +1409,7 @@ def test_a_restore_that_cannot_be_trusted_is_not_read_applied_or_committed(tmp_p
         assert_unreadable_for(apply, "read_restore", returned, raised, read_as, instance.root)
         assert protected == b33_name(apply, "EVERY_STAGE"), f"{untrust.__name__}: a state that cannot be read protects every stage (B-33 §2), not {protected!r}"
     assert stepped == (None, None), f"the startup steps read nothing to trust: {stepped}"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root), cases.fingerprint(elsewhere, mark_files=True), restore_kind(instance.root)) == (data, items, pointed, kind), "nothing written or removed, here or where a link points; .restore left as it stands"
     if error_logged:
         assert an_error(events), f"an error logged: {levels(events)}"
@@ -1177,14 +1448,14 @@ def test_a_state_naming_anything_but_a_swapped_folder_or_a_stage_is_unreadable_a
         document["stage_id"] = value
     state_file(instance.root).write_text(json.dumps(document), encoding="utf-8")
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root), tree(elsewhere), tree(beside))
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         returned, raised = answer_of(lambda: apply.read_restore(instance.root))
         protected = apply.protected_stage(instance.root)
         stepped = (apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at), apply.finish_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at))
     assert stepped == (None, None), f"{field_name} = {value!r}: an unreadable state, nothing done: {stepped}"
     assert_unreadable_for(apply, "read_restore", returned, raised, "invalid", instance.root)
     assert protected == b33_name(apply, "EVERY_STAGE"), f"{field_name} = {value!r}: every stage protected (B-33 §2), not {protected!r}"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root), tree(elsewhere), tree(beside)) == snapshot, "nothing written or removed, here or where a name leads; the state file left as it is"
     assert an_error(events), f"an error logged: {levels(events)}"
     print_success(f"{field_name} = {value!r}: unreadable, nothing done")
@@ -1240,6 +1511,12 @@ def test_confirm_writes_a_pending_state_from_the_report_atomically_and_privately
         "owner_outcome": None,
         # Lot B5-1d: only the swap sets it.
         "token_watermark": None,
+        # CLD-3c: the run sets them; a state without them reads as a swap of an earlier release, never applied by one.
+        "mode": "swap",
+        "safety_backup": None,
+        "replaced": [],
+        "safety_backup_restored": False,
+        "session_version_before": None,
     }
     assert state.model_dump() == expected, f"the state of a confirmed restore: {state.model_dump()}"
     written = state_file(instance.root)
@@ -1338,7 +1615,7 @@ def test_confirm_refuses_in_the_contracts_order_and_writes_nothing(tmp_path, dat
     blocked = {"blockers": ["no_administrator"], "administrators": []} if "blockers" in problems else {}
     report = add_stage(instance, checked, OTHER_STAGE, **blocked)
     if "missing" in problems:
-        (stage_dir(instance.root, OTHER_STAGE) / STAGE_DATA_FOLDER / DATABASE_ENTRY).unlink()
+        (stage_work_dir(instance.root, OTHER_STAGE) / DATABASE_ENTRY).unlink()
     if "outdated" in problems:
         assert hasattr(apply, "alembic_head_revision"), "[new] apply imports alembic_head_revision into its namespace (contract)"
         monkeypatch.setattr(apply, "alembic_head_revision", lambda: NEWER_HEAD)
@@ -1412,22 +1689,26 @@ def test_confirm_while_a_restore_is_active_is_refused_and_changes_nothing(tmp_pa
 
 @pytest.mark.parametrize("finished", ["rolled-back", "no-state-left"])
 def test_confirm_removes_the_leftovers_of_a_finished_restore(tmp_path, databases, checked, finished):
-    """(e) ``previous/`` and ``failed/`` a restore left (rolled back before its commit cleaned up, or with no state at
-    all) are removed under the lock; nothing else of ``.restore``."""
+    """(e) ``previous/``, ``failed/`` and ``incoming/`` a restore left (a swap of an earlier release rolled back before
+    its commit cleaned up, or with no state at all) are removed under the lock; nothing else of ``.restore``."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     if finished == "rolled-back":
-        into_phase(apply, instance, "rolled_back")
+        # Only the undo of a swap an earlier release left sets the restored data aside in failed/ (CLD-3c).
+        confirm(apply, instance)
+        as_an_earlier_release_left_it(apply, instance, status="applied")
+        assert apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.applied_at).status == "rolled_back", "precondition: rolled back"
     else:
         cases.write_files(previous_of(instance.root), {"custom-uploads/left.png": b"set aside by an earlier restore"})
         cases.write_files(failed_of(instance.root), {"sqlite/app.db": b"a restored database a rollback set aside"})
+        cases.write_files(replace.incoming_dir(instance.root), {"broker_reports/half.csv": b"a folder copied halfway"})
     assert tree(failed_of(instance.root)), "precondition: failed/ holds what a finished restore left"
     add_stage(instance, checked, OTHER_STAGE)
     state = confirm(apply, instance, OTHER_STAGE)
     assert (state.status, state.stage_id) == ("pending", OTHER_STAGE), f"the new restore is pending: {state}"
-    assert [path.name for path in (previous_of(instance.root), failed_of(instance.root)) if lexists(path)] == [], "the leftovers are removed"
+    assert [path.name for path in (previous_of(instance.root), failed_of(instance.root), replace.incoming_dir(instance.root)) if lexists(path)] == [], "the leftovers are removed"
     assert_unrelated_kept(instance.root)
-    print_success(f"{finished}: previous/ and failed/ removed")
+    print_success(f"{finished}: previous/, failed/ and incoming/ removed")
 
 
 @pytest.mark.parametrize("make", [_restore_folder_a_link, _restore_folder_a_file], ids=["a-link", "a-file"])
@@ -1814,11 +2095,11 @@ def test_the_startup_steps_read_a_state_they_cannot_read_as_none(tmp_path, datab
         "apply_pending_restore": lambda: apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at),
         "finish_pending_restore": lambda: apply.finish_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at),
     }
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         returned, raised = answer_of(calls[caller])
     modes.put_back()
     assert (returned, raised) == (None, None), f"{caller}: None, nothing raised: {returned!r}, {raised!r}"
-    assert mover.calls == 0, f"{caller}: nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"{caller}: nothing moved: {runner.folders}"
     assert an_error(events), f"{caller}: an error logged: {logged(events)}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root)) == (data, items), f"{caller}: nothing written or removed"
     print_success(f"{caller}, {how}: None, an error logged")
@@ -2136,10 +2417,10 @@ def test_the_startup_steps_go_on_beside_a_state_that_cannot_be_read(tmp_path, re
     with pytest.MonkeyPatch.context() as patch:
         make(root, elsewhere, patch)
         before = on_disk(root)
-        with moving(apply) as mover, logs() as events:
+        with running(apply) as runner, logs() as events:
             timely, returned, raised = in_time(calls[step], root)
     assert timely and (returned, raised) == (None, None), f"{step}, {reason}: None in time, nothing raised: {timely}, {returned!r}, {raised!r}"
-    assert mover.calls == 0, f"{step}: nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"{step}: nothing moved: {runner.folders}"
     assert errors_in(events), f"{step}, {reason}: an error logged: {logged(events)}"
     assert on_disk(root) == before, f"{step}, {reason}: nothing written or removed"
     print_success(f"{step}, {make.__name__}: None, logged")
@@ -2365,35 +2646,42 @@ def test_a_second_recovery_finds_nothing_to_recover_and_changes_nothing(tmp_path
 
 
 # =============================================================================
-# (g) §2 apply_pending_restore: the swap
+# (g) §2 apply_pending_restore: the restore applied in place
 # =============================================================================
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)
-def test_a_pending_restore_swaps_the_four_folders_and_keeps_the_ones_it_replaces(tmp_path, databases, checked, layout):
-    """(g) Every combination of a live folder and a restored one: the restored data live, each folder with the mode of
-    the one it replaces; the replaced data in ``previous/``; nothing else of the data directory touched; ``applied``
-    with its journal and its boot, a warning logged."""
+def test_a_pending_restore_replaces_the_four_folders_after_a_safety_backup(tmp_path, databases, checked, layout):
+    """(g) CLD-3c, every combination of a live folder and a restored one: a safety backup of the data of now first, then
+    each folder in the order of ``SWAPPED``, the live one removed and the restored one in its place, with the mode of the
+    one it replaces; no ``previous/``; nothing else of the data directory touched; ``applied`` in mode ``replace``, with
+    its journal (each live folder's mode), its boot, the folders replaced, the largest session version of the database
+    before; a warning logged."""
     print_section("(g) apply_pending_restore")
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked, layout)
     confirmed = confirm(apply, instance)
     boot = never_ran(apply)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         state = apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
-    assert_swapped(instance)
-    swap = [apply.SwapEntry(name=name, live=layout[name][0], staged=layout[name][1]) for name in SWAPPED]
-    found = (state.status, state.swap, state.boot, state.applied_at, state.waiting, state.reason, state.finished_at)
-    assert found == ("applied", swap, boot, instance.applied_at, None, None, None), f"applied, the journal of what existed, the boot: {found}"
+    assert_replaced(instance)
+    swap = [apply.SwapEntry(name=name, live=layout[name][0], staged=layout[name][1], mode=LIVE_MODES[name] if layout[name][0] else None) for name in SWAPPED]
+    found = (state.status, state.mode, state.swap, state.boot, state.applied_at, state.waiting, state.reason, state.finished_at)
+    assert found == ("applied", "replace", swap, boot, instance.applied_at, None, None, None), f"applied in place, the journal of what existed, the boot: {found}"
+    live_database = layout["sqlite"][0]
+    before = max(LIVE_VERSIONS.values()) if live_database else 0
+    assert (state.replaced, state.session_version_before, state.safety_backup_restored) == (list(SWAPPED), before, False), f"every folder replaced, the largest session version before: {state.replaced}, {state.session_version_before}"
     assert (state.stage_id, state.confirmed_at, state.data_dir) == (confirmed.stage_id, confirmed.confirmed_at, confirmed.data_dir), "the confirmation is kept"
     assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
-    assert len(mover.moved) == instance.renames, f"one rename per live folder set aside and per restored folder moved in: {len(mover.moved)}, not {instance.renames}"
+    assert (runner.safety_backups, runner.folders) == (int(live_database), list(SWAPPED)), f"a safety backup where a database was live, then one step per folder, in order: {runner.safety_backups}, {runner.folders}"
     assert a_warning(events), f"a restore applied is logged as a warning: {levels(events)}"
-    print_success(f"{instance.renames} renames, applied")
+    assert bool(said(events, FILES_WITHOUT_A_DATABASE)) is (not live_database), f"files without a live database are replaced with a warning that says so: {logged(events)}"
+    print_success(f"safety backup {state.safety_backup.folder if state.safety_backup else None}, {len(runner.folders)} folders replaced, applied")
 
 
-def test_the_journal_is_on_disk_before_the_first_rename(tmp_path, databases, checked):
-    """(g) Step 6: a start killed at the first rename finds what existed, and whose start it was."""
+def test_the_journal_is_on_disk_before_the_first_folder_is_removed(tmp_path, databases, checked):
+    """(g) Step 6: a start killed at the first folder finds what existed, whose start it was, and its way back: the
+    safety backup, on disk already."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked, MIXED)
     confirm(apply, instance)
@@ -2403,14 +2691,22 @@ def test_the_journal_is_on_disk_before_the_first_rename(tmp_path, databases, che
         seen["journal"] = json.loads(state_file(instance.root).read_text(encoding="utf-8"))
 
     boot = never_ran(apply)
-    with moving(apply, on_first=read_the_journal):
+    with running(apply) as runner:
+
+        def at_the_first_folder() -> None:
+            if runner.safety_backups == 1 and not runner.folders and "journal" not in seen:
+                read_the_journal()
+
+        runner.on_each = at_the_first_folder
         apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
     journal = seen.get("journal")
-    assert journal is not None, "no rename went through apply._move"
-    assert journal["status"] == "applying", f"applying before the first rename: {journal['status']}"
-    assert journal["swap"] == [{"name": name, "live": MIXED[name][0], "staged": MIXED[name][1]} for name in SWAPPED], f"one entry per folder, in order: {journal['swap']}"
+    assert journal is not None, "no folder went through replace.replace_folder"
+    assert (journal["status"], journal["mode"], journal["replaced"]) == ("applying", "replace", []), f"applying in place before the first folder: {journal['status']}, {journal['mode']}, {journal['replaced']}"
+    assert journal["swap"] == [{"name": name, "live": MIXED[name][0], "staged": MIXED[name][1], "mode": LIVE_MODES[name] if MIXED[name][0] else None} for name in SWAPPED], f"one entry per folder, in order: {journal['swap']}"
     assert journal["boot"] == boot.model_dump(mode="json"), f"the boot of this start: {journal['boot']}"
-    print_success("applying, swap and boot on disk before the first rename")
+    ref = journal["safety_backup"]
+    assert ref is not None and (kept_dir(instance.root, ref["folder"]) / ref["file_name"]).is_file(), f"the safety backup named, on disk: {ref}"
+    print_success("applying, swap, boot and safety backup on disk before the first folder")
 
 
 def test_a_restore_this_boot_applied_is_left_as_it_is(tmp_path, databases, checked):
@@ -2420,9 +2716,9 @@ def test_a_restore_this_boot_applied_is_left_as_it_is(tmp_path, databases, check
     confirm(apply, instance)
     applied = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
-    with moving(apply) as mover:
+    with running(apply) as runner:
         again = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
-    assert (again, mover.calls) == (applied, 0), f"nothing moved, the state as it was: {again}"
+    assert (again, runner.calls) == (applied, 0), f"nothing moved, the state as it was: {again}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root)) == snapshot, "nothing changed"
     print_success("same boot: nothing")
 
@@ -2436,10 +2732,10 @@ def test_a_restore_a_running_server_applied_stops_this_start_and_is_left_as_it_i
     confirm(apply, instance)
     applied = apply.apply_pending_restore(instance.root, boot=this_boot(apply), now=instance.applied_at)
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
-    with moving(apply) as mover, logs() as events, pytest.raises(apply.RestoreInUseError) as raised:
+    with running(apply) as runner, logs() as events, pytest.raises(apply.RestoreInUseError) as raised:
         apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert raised.value.code == "restore_in_use", raised.value.code
-    assert mover.calls == 0, f"nothing moved or undone: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved or undone: {runner}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root)) == snapshot, "nothing written"
     assert apply.read_restore(instance.root) == applied, "the state as it was"
     assert an_error(events), f"another server on the data directory is logged as an error: {levels(events)}"
@@ -2457,9 +2753,9 @@ def test_boot_alive_is_looked_up_when_the_step_runs(tmp_path, databases, checked
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(apply, "boot_alive", lambda boot: True)
-        with moving(apply) as mover, logs() as events, pytest.raises(apply.RestoreInUseError):
+        with running(apply) as runner, logs() as events, pytest.raises(apply.RestoreInUseError):
             apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
-        assert mover.calls == 0, f"a boot said alive: nothing moved or undone: {mover.moved}"
+        assert runner.calls == 0, f"a boot said alive: nothing moved or undone: {runner}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root), apply.read_restore(instance.root)) == (*snapshot, applied), "nothing written, the state as it was"
     assert an_error(events), f"an error logged: {levels(events)}"
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
@@ -2472,15 +2768,210 @@ DEAD_BOOTS = [pytest.param(never_ran, id="a-pid-no-process-has"), pytest.param(e
 
 @pytest.mark.parametrize("dead", DEAD_BOOTS)
 def test_a_restore_whose_first_start_died_is_undone_and_the_old_data_put_back(tmp_path, databases, checked, dead):
-    """(g) The first start after the swap died before its commit: the next start undoes the swap (decision 41). The old
-    data back exactly; what stood in place of each live folder (the restored folder, with what the failed start wrote in
-    it, or a folder it made) in ``failed/``; a restored folder that replaced none in ``failed/``; a folder the failed
-    start made where neither existed left alone. ``first_start_failed``, an error logged."""
+    """(g) The first start after the run died before its commit: the next start puts the data of before back from the
+    safety backup (decision 41). What the failed start wrote — in a restored folder, in a folder it made where neither
+    existed, the database's side file — goes with the restored data: the four folders exactly as before.
+    ``first_start_failed``, ``safety_backup_restored``, an error logged; the safety backup kept until the commit step."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked, MIXED)
     confirm(apply, instance)
-    apply.apply_pending_restore(instance.root, boot=dead(apply), now=instance.applied_at)
+    applied = apply.apply_pending_restore(instance.root, boot=dead(apply), now=instance.applied_at)
     # What the failed start left: the database opened, the data folders made (data-directories), files written.
+    (instance.root / "sqlite" / "app.db-wal").write_bytes(b"pages the failed start wrote")
+    cases.write_files(instance.root, {"custom-uploads/.avatars_seeded": b"Seeded 0 avatars\n", "broker_reports/parsed/failed-start.csv": b"date,amount\n", "scenario_catalog/failed-start.json": b"{}\n"})
+    with logs() as events:
+        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    found = (state.status, state.reason, state.finished_at, state.safety_backup_restored)
+    assert found == ("rolled_back", "first_start_failed", instance.committed_at, True), f"put back from the safety backup: {found}"
+    assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
+    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
+    assert_back(instance)
+    assert not lexists(instance.root / "scenario_catalog"), "a folder the failed start made where neither existed goes: it is no data of before"
+    assert safety_backups_of(instance.root) == [applied.safety_backup.folder], "the safety backup stays until the restore is settled"
+    print_success(f"{dead.__name__}: first_start_failed, the old data back")
+
+
+@pytest.mark.parametrize("folders", range(len(SWAPPED) + 1), ids=lambda folders: f"killed-after-{folders}-folders")
+def test_a_run_killed_after_any_of_its_folders_is_put_back_at_the_next_start(tmp_path, databases, checked, folders):
+    """(g) The journal is ``applying`` (after the last folder too, before ``applied`` is written); the next start puts
+    the data of before back from the safety backup, whatever the run reached: ``swap_interrupted``."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    killed(apply, instance, folders, boot=never_ran(apply), now=instance.applied_at)
+    journal = apply.read_restore(instance.root)
+    found = (journal.status, journal.mode, journal.boot, [entry.name for entry in journal.swap], journal.replaced)
+    assert found == ("applying", "replace", never_ran(apply), list(SWAPPED), list(SWAPPED[:folders])), f"the kill left the journal: {journal}"
+    with logs() as events:
+        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert (state.status, state.reason, state.finished_at, state.safety_backup_restored) == ("rolled_back", "swap_interrupted", instance.committed_at, True), f"{state.status}, {state.reason}"
+    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
+    assert_back(instance)
+    print_success(f"killed after {folders} folders: put back")
+
+
+#: The files of a full layout's safety backup: the database and the live instance's own files.
+SAFETY_FILES = 1 + sum(len(files) for files in LIVE_FILES.values())
+
+
+@pytest.mark.parametrize("files", range(SAFETY_FILES), ids=lambda files: f"killed-after-{files}-files")
+def test_a_way_back_killed_after_any_of_its_files_is_made_again_at_the_next_start(tmp_path, databases, checked, files):
+    """(g) The way back writes ``rolling_back`` first, then empties the four folders and writes each file of the safety
+    backup; killed after any of them, the next start makes it again from the start."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    killed(apply, instance, len(SWAPPED), boot=never_ran(apply), now=instance.applied_at)
+    undo_killed(apply, instance, files, boot=never_ran(apply, 1), now=instance.committed_at)
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_interrupted"), f"the state is written rolling_back, with its reason, before the first file: {on_disk.status}, {on_disk.reason}"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at + timedelta(minutes=1))
+    assert (state.status, state.reason, state.safety_backup_restored) == ("rolled_back", "swap_interrupted", True), f"{state.status}, {state.reason}"
+    assert_back(instance)
+    print_success(f"way back killed after {files} files: made again")
+
+
+def test_a_way_back_after_a_failed_first_start_keeps_its_reason_when_it_is_interrupted(tmp_path, databases, checked):
+    """(g) ``rolling_back`` with a reason: the next start makes the way back again and keeps that reason."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
+    undo_killed(apply, instance, 2, boot=never_ran(apply, 1), now=instance.committed_at)
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.reason) == ("rolling_back", "first_start_failed"), f"{on_disk.status}, {on_disk.reason}"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
+    assert (state.status, state.reason) == ("rolled_back", "first_start_failed"), f"the reason given first is kept: {state.reason}"
+    assert_back(instance)
+    print_success("first_start_failed kept")
+
+
+@pytest.mark.parametrize("failing", range(1, len(SWAPPED) + 1), ids=lambda failing: f"folder-{failing}-fails")
+def test_a_folder_that_cannot_be_put_in_place_puts_the_data_back_at_once(tmp_path, databases, checked, failing):
+    """(g) An ``OSError`` during the run, once the live folder is removed (a disk error, a disk full while a folder is
+    copied from another file system): the way back at once, ``swap_failed``; the start goes on with the data as it
+    was."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    with running(apply, fail_at=frozenset({failing})) as runner, logs() as events:
+        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
+    assert runner.folders == list(SWAPPED[: failing - 1]), f"precondition: the run stopped at folder {failing}: {runner.folders}"
+    assert (state.status, state.reason, state.finished_at, state.safety_backup_restored) == ("rolled_back", "swap_failed", instance.applied_at, True), f"{state.status}, {state.reason}"
+    assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
+    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
+    assert_back(instance)
+    print_success(f"folder {failing} fails: swap_failed, put back")
+
+
+@pytest.mark.parametrize("failing", range(1, SAFETY_FILES + 1), ids=lambda failing: f"file-{failing}-fails")
+def test_a_file_the_way_back_cannot_write_stops_the_start_and_the_next_start_finishes_it(tmp_path, databases, checked, failing):
+    """(g) The data directory not whole: ``RestoreApplyError``, the startup stops, the state stays ``rolling_back``;
+    the next start tries again."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    killed(apply, instance, len(SWAPPED), boot=never_ran(apply), now=instance.applied_at)
+    with running(apply, undo_fail_at=frozenset({failing})), pytest.raises(apply.RestoreApplyError) as raised:
+        apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert raised.value.code == "restore_apply_failed", raised.value.code
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_interrupted"), f"{on_disk.status}, {on_disk.reason}"
+    assert apply_lock_free(instance.root), "the apply lock is released when the step fails"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
+    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
+    assert_back(instance)
+    print_success(f"file {failing} of the way back fails: RestoreApplyError, then finished")
+
+
+def test_a_run_and_its_way_back_that_both_fail_stay_rolling_back_with_the_first_reason(tmp_path, databases, checked):
+    """(g) Folder 3 fails (``swap_failed``), then the way back's second file: ``RestoreApplyError``, ``rolling_back``
+    with ``swap_failed``, kept when the next start finishes the way back."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    with running(apply, fail_at=frozenset({3}), undo_fail_at=frozenset({2})), pytest.raises(apply.RestoreApplyError):
+        apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_failed"), f"{on_disk.status}, {on_disk.reason}"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"the reason given first is kept: {state.reason}"
+    assert_back(instance)
+    print_success("swap_failed kept through a failed way back")
+
+
+# =============================================================================
+# (g) A swap an earlier release left: its undo, by renames
+# =============================================================================
+
+
+@pytest.mark.parametrize("renames", range(9), ids=lambda renames: f"cut-after-{renames}-renames")
+def test_a_swap_an_earlier_release_left_half_done_is_undone_at_the_next_start(tmp_path, databases, checked, renames):
+    """(g) A LibreFolio before CLD-3c died during its swap (a full swap is eight renames): its journal reads ``applying``
+    without a mode, ``previous/`` holds what it replaced. The next start of this release undoes it by renames, from the
+    files: ``swap_interrupted``, the data directory exactly as before, no safety backup."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    assert instance.renames == 8, "precondition: a full swap is eight renames"
+    confirm(apply, instance)
+    as_an_earlier_release_left_it(apply, instance, renames)
+    with moving(apply) as mover, logs() as events:
+        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert (state.status, state.reason, state.finished_at, state.safety_backup_restored) == ("rolled_back", "swap_interrupted", instance.committed_at, False), f"{state.status}, {state.reason}"
+    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
+    assert_put_back_by_renames(instance)
+    assert mover.calls > 0 or renames == 0, f"undone by renames through apply._move: {mover.calls}"
+    assert kept_names(instance.root) == [], "no safety backup: the undo of a swap needs none"
+    print_success(f"cut after {renames}: put back by renames")
+
+
+@pytest.mark.parametrize("renames", range(9), ids=lambda renames: f"killed-after-{renames}-renames")
+def test_the_undo_of_a_swap_an_earlier_release_left_killed_after_any_of_its_renames_is_finished_at_the_next_start(tmp_path, databases, checked, renames):
+    """(g) The undo writes ``rolling_back`` first, then renames back (two per folder of a full swap); killed after any
+    of them, the next start finishes it from the files."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    as_an_earlier_release_left_it(apply, instance)
+    undo_killed_after_renames(apply, instance, renames, boot=never_ran(apply, 1), now=instance.committed_at)
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.mode, on_disk.reason) == ("rolling_back", "swap", "swap_interrupted"), f"the state is written rolling_back, with its reason, before the first rename back: {on_disk.status}, {on_disk.reason}"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at + timedelta(minutes=1))
+    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
+    assert_put_back_by_renames(instance)
+    print_success(f"undo killed after {renames}: finished")
+
+
+@pytest.mark.parametrize("failing", range(1, 9), ids=lambda failing: f"rename-back-{failing}-fails")
+def test_a_rename_that_fails_during_the_undo_of_a_swap_an_earlier_release_left_stops_the_start_and_the_next_start_finishes_it(tmp_path, databases, checked, failing):
+    """(g) The data directory half restored: ``RestoreApplyError``, the startup stops, the state stays
+    ``rolling_back``; the next start tries again."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(apply, instance)
+    as_an_earlier_release_left_it(apply, instance)
+    with moving(apply, fail_at=frozenset({failing})), pytest.raises(apply.RestoreApplyError) as raised:
+        apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert raised.value.code == "restore_apply_failed", raised.value.code
+    on_disk = apply.read_restore(instance.root)
+    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_interrupted"), f"{on_disk.status}, {on_disk.reason}"
+    assert apply_lock_free(instance.root), "the apply lock is released when the step fails"
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
+    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
+    assert_put_back_by_renames(instance)
+    print_success(f"rename back {failing} fails: RestoreApplyError, then finished")
+
+
+@pytest.mark.parametrize("dead", DEAD_BOOTS)
+def test_a_swap_an_earlier_release_applied_whose_first_start_died_is_undone_by_renames(tmp_path, databases, checked, dead):
+    """(g) An earlier release swapped, and its first start died before the commit; this release's start undoes it
+    (decision 41). The old data back exactly; what stood in place of each live folder (the restored folder, with what
+    the failed start wrote in it) in ``failed/``; a restored folder that replaced none in ``failed/``; a folder the
+    failed start made where neither existed left alone. ``first_start_failed``, an error logged."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked, MIXED)
+    confirm(apply, instance)
+    as_an_earlier_release_left_it(apply, instance, status="applied", boot=dead(apply))
     (instance.root / "sqlite" / "app.db-wal").write_bytes(b"pages the failed start wrote")
     cases.write_files(instance.root, {"custom-uploads/.avatars_seeded": b"Seeded 0 avatars\n", "broker_reports/parsed/failed-start.csv": b"date,amount\n", "scenario_catalog/failed-start.json": b"{}\n"})
     standing = {name: tree(instance.root / name) for name in SWAPPED}
@@ -2500,109 +2991,25 @@ def test_a_restore_whose_first_start_died_is_undone_and_the_old_data_put_back(tm
             assert tree(instance.root / name) == standing[name] and not lexists(failed_of(instance.root) / name), f"{name}: a folder the failed start made where neither existed is left alone"
     assert outside(cases.fingerprint(instance.root)) == outside(instance.before), "nothing else touched"
     assert not tree(previous_of(instance.root)), "nothing left in previous/"
-    print_success(f"{dead.__name__}: first_start_failed, the old data back")
+    print_success(f"{dead.__name__}: first_start_failed, the old data back by renames")
 
 
-@pytest.mark.parametrize("renames", range(9), ids=lambda renames: f"killed-after-{renames}-renames")
-def test_a_swap_killed_after_any_of_its_renames_is_undone_at_the_next_start(tmp_path, databases, checked, renames):
-    """(g) The journal is ``applying``; the next start undoes what was done, from the files: ``swap_interrupted``."""
+@pytest.mark.parametrize("layout", LAYOUTS)
+def test_a_swap_an_earlier_release_left_in_any_layout_is_undone_and_finished(tmp_path, databases, checked, layout):
+    """(g) Every combination of a live folder and a restored one, cut after half its renames: undone by renames, then
+    ``restore-commit`` removes what it left (``failed/``, the copy in its stage); the data exactly as before."""
     apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    assert instance.renames == 8, "precondition: a full swap is eight renames"
+    instance = build(tmp_path / "instance", databases, checked, layout)
     confirm(apply, instance)
-    killed(apply, instance, renames, boot=never_ran(apply), now=instance.applied_at)
-    journal = apply.read_restore(instance.root)
-    assert (journal.status, journal.boot, [entry.name for entry in journal.swap]) == ("applying", never_ran(apply), list(SWAPPED)), f"the kill left the journal: {journal}"
-    with logs() as events:
-        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
-    assert (state.status, state.reason, state.finished_at) == ("rolled_back", "swap_interrupted", instance.committed_at), f"{state.status}, {state.reason}"
-    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
-    assert_put_back(instance)
-    print_success(f"killed after {renames}: put back")
-
-
-@pytest.mark.parametrize("renames", range(9), ids=lambda renames: f"killed-after-{renames}-renames")
-def test_an_undo_killed_after_any_of_its_renames_is_finished_at_the_next_start(tmp_path, databases, checked, renames):
-    """(g) The undo writes ``rolling_back`` first, then renames back (two per folder of a full swap); killed after any
-    of them, the next start finishes it from the files."""
-    apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    confirm(apply, instance)
-    killed(apply, instance, instance.renames, boot=never_ran(apply), now=instance.applied_at)
-    killed(apply, instance, renames, boot=never_ran(apply, 1), now=instance.committed_at)
-    on_disk = apply.read_restore(instance.root)
-    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_interrupted"), f"the state is written rolling_back, with its reason, before the first rename back: {on_disk.status}, {on_disk.reason}"
-    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at + timedelta(minutes=1))
-    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
-    assert_put_back(instance)
-    print_success(f"undo killed after {renames}: finished")
-
-
-def test_an_undo_after_a_failed_first_start_keeps_its_reason_when_it_is_interrupted(tmp_path, databases, checked):
-    """(g) ``rolling_back`` with a reason: the next start finishes the undo and keeps that reason."""
-    apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    confirm(apply, instance)
-    apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
-    killed(apply, instance, 3, boot=never_ran(apply, 1), now=instance.committed_at)
-    on_disk = apply.read_restore(instance.root)
-    assert (on_disk.status, on_disk.reason) == ("rolling_back", "first_start_failed"), f"{on_disk.status}, {on_disk.reason}"
-    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
-    assert (state.status, state.reason) == ("rolled_back", "first_start_failed"), f"the reason given first is kept: {state.reason}"
-    assert_put_back(instance)
-    print_success("first_start_failed kept")
-
-
-@pytest.mark.parametrize("failing", range(1, 9), ids=lambda failing: f"rename-{failing}-fails")
-def test_a_rename_that_fails_during_the_swap_puts_the_data_back_at_once(tmp_path, databases, checked, failing):
-    """(g) An ``OSError`` during the moves (a folder that is a mount point, a disk error): the undo at once,
-    ``swap_failed``; the start goes on with the data as it was."""
-    apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    confirm(apply, instance)
-    with moving(apply, fail_at=frozenset({failing})), logs() as events:
-        state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
-    assert (state.status, state.reason, state.finished_at) == ("rolled_back", "swap_failed", instance.applied_at), f"{state.status}, {state.reason}"
-    assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
-    assert an_error(events), f"a rollback is logged as an error: {levels(events)}"
-    assert_put_back(instance)
-    print_success(f"rename {failing} fails: swap_failed, put back")
-
-
-@pytest.mark.parametrize("failing", range(1, 9), ids=lambda failing: f"rename-back-{failing}-fails")
-def test_a_rename_that_fails_during_an_undo_stops_the_start_and_the_next_start_finishes_it(tmp_path, databases, checked, failing):
-    """(g) The data directory half restored: ``RestoreApplyError``, the startup stops, the state stays
-    ``rolling_back``; the next start tries again."""
-    apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    confirm(apply, instance)
-    killed(apply, instance, instance.renames, boot=never_ran(apply), now=instance.applied_at)
-    with moving(apply, fail_at=frozenset({failing})), pytest.raises(apply.RestoreApplyError) as raised:
-        apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
-    assert raised.value.code == "restore_apply_failed", raised.value.code
-    on_disk = apply.read_restore(instance.root)
-    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_interrupted"), f"{on_disk.status}, {on_disk.reason}"
-    assert apply_lock_free(instance.root), "the apply lock is released when the step fails"
-    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
-    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
-    assert_put_back(instance)
-    print_success(f"rename back {failing} fails: RestoreApplyError, then finished")
-
-
-def test_a_swap_and_its_undo_that_both_fail_stay_rolling_back_with_the_first_reason(tmp_path, databases, checked):
-    """(g) Rename 3 fails (``swap_failed``), then the undo's second rename (the database's back from ``previous/``):
-    ``RestoreApplyError``, ``rolling_back`` with ``swap_failed``, kept when the next start finishes the undo."""
-    apply = apply_module()
-    instance = build(tmp_path / "instance", databases, checked)
-    confirm(apply, instance)
-    with moving(apply, fail_at=frozenset({3, 5})), pytest.raises(apply.RestoreApplyError):
-        apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
-    on_disk = apply.read_restore(instance.root)
-    assert (on_disk.status, on_disk.reason) == ("rolling_back", "swap_failed"), f"{on_disk.status}, {on_disk.reason}"
+    as_an_earlier_release_left_it(apply, instance, instance.renames // 2 + 1)
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
-    assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"the reason given first is kept: {state.reason}"
-    assert_put_back(instance)
-    print_success("swap_failed kept through a failed undo")
+    assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"{state.status}, {state.reason}"
+    assert_put_back_by_renames(instance)
+    finished = apply.finish_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
+    assert finished == state, f"still rolled back: {finished}"
+    left = [path.name for path in (previous_of(instance.root), failed_of(instance.root), stage_dir(instance.root, instance.stage_id)) if lexists(path)]
+    assert left == [] and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"the leftovers removed, the data as before: {left}"
+    print_success(f"{instance.renames // 2 + 1} of {instance.renames} renames: undone, finished")
 
 
 # =============================================================================
@@ -2619,16 +3026,16 @@ def test_a_restore_confirmed_for_another_data_directory_waits_and_moves_nothing(
     elsewhere = tmp_path / "mounted-elsewhere"
     instance.root.rename(elsewhere)
     before = cases.fingerprint(elsewhere, mark_files=True)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         state = apply.apply_pending_restore(elsewhere, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting, state.data_dir) == ("pending", "other_data_directory", confirmed.data_dir), f"{state.status}, {state.waiting}, {state.data_dir}"
     assert apply.read_restore(elsewhere) == state, "the waiting is written"
-    assert (mover.calls, cases.fingerprint(elsewhere, mark_files=True)) == (0, before), "nothing moved"
+    assert (runner.calls, cases.fingerprint(elsewhere, mark_files=True)) == (0, before), "nothing moved"
     assert a_warning(events), f"a warning logged: {levels(events)}"
     elsewhere.rename(instance.root)
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert (state.status, state.waiting) == ("applied", None), f"back in its data directory: applied, no longer waiting: {state.status}, {state.waiting}"
-    assert_swapped(instance)
+    assert_replaced(instance)
     print_success("other_data_directory: waits, then applies")
 
 
@@ -2641,13 +3048,13 @@ def test_a_restore_waits_while_a_backup_runs_and_moves_nothing(tmp_path, databas
     backup = jobs._RunLock(lock_path(instance.root))
     assert backup.try_acquire(), "precondition: the backup lock is free"
     try:
-        with moving(apply) as mover, logs() as events:
+        with running(apply) as runner, logs() as events:
             state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     finally:
         backup.release()
     assert (state.status, state.waiting) == ("pending", "backup_running"), f"{state.status}, {state.waiting}"
     assert apply.read_restore(instance.root) == state, "the waiting is written"
-    assert (mover.calls, cases.changed(instance.before, cases.fingerprint(instance.root))) == (0, []), "nothing moved"
+    assert (runner.calls, cases.changed(instance.before, cases.fingerprint(instance.root))) == (0, []), "nothing moved"
     assert an_error(events), f"an error logged: {levels(events)}"
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert (state.status, state.waiting) == ("applied", None), f"the backup over: applied: {state.status}, {state.waiting}"
@@ -2665,10 +3072,10 @@ def test_a_copy_gone_unusable_since_the_confirmation_rolls_the_restore_back_befo
     elsewhere.mkdir()
     unusable(instance, elsewhere)
     pointed = cases.fingerprint(elsewhere, mark_files=True)
-    with moving(apply) as mover:
+    with running(apply) as runner:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.reason, state.finished_at) == ("rolled_back", "stage_missing", instance.applied_at), f"{unusable.__name__}: {state.status}, {state.reason}"
-    assert mover.calls == 0 and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"{unusable.__name__}: nothing moved"
+    assert runner.calls == 0 and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"{unusable.__name__}: nothing moved"
     assert cases.fingerprint(elsewhere, mark_files=True) == pointed, f"{unusable.__name__}: nothing moved or written where a link points"
     print_success(f"{unusable.__name__}: stage_missing")
 
@@ -2697,32 +3104,33 @@ def test_a_live_folder_that_is_not_a_plain_folder_fails_the_restore_before_anyth
     make(instance.root / "custom-uploads", elsewhere)
     confirm(apply, instance)
     data, pointed = cases.fingerprint(instance.root), cases.fingerprint(elsewhere, mark_files=True)
-    with moving(apply) as mover:
+    with running(apply) as runner:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"{make.__name__}: {state.status}, {state.reason}"
-    assert (mover.calls, cases.fingerprint(instance.root), cases.fingerprint(elsewhere, mark_files=True)) == (0, data, pointed), f"{make.__name__}: nothing moved, nothing followed"
+    assert (runner.calls, cases.fingerprint(instance.root), cases.fingerprint(elsewhere, mark_files=True)) == (0, data, pointed), f"{make.__name__}: nothing moved, nothing followed"
     assert not lexists(elsewhere / "nowhere"), "a dangling link is not made to point to a new folder"
     print_success(f"{make.__name__}: swap_failed, nothing moved")
 
 
-def test_the_leftovers_of_an_earlier_restore_are_removed_before_the_journal(tmp_path, databases, checked):
-    """(g) Step 5: ``previous/`` and ``failed/`` that an earlier restore left are gone before the first rename, so that
-    ``previous/`` holds exactly what this swap replaces."""
+def test_the_leftovers_of_an_earlier_restore_are_removed_before_the_safety_backup(tmp_path, databases, checked):
+    """(g) Step 5: ``previous/``, ``failed/`` and ``incoming/`` that an earlier restore left are gone before the safety
+    backup is made, so that nothing of before lingers beside the data a restore applied in place."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     confirm(apply, instance)
     cases.write_files(previous_of(instance.root), {"custom-uploads/stale.png": b"set aside by an earlier restore", "sqlite/app.db": b"an older database"})
     cases.write_files(failed_of(instance.root), {"broker_reports/stale.csv": b"set aside by an earlier rollback"})
+    cases.write_files(replace.incoming_dir(instance.root), {"scenario_catalog/half.json": b"a folder copied halfway"})
     seen: dict[str, Any] = {}
 
     def look() -> None:
-        seen["left"] = (tree(previous_of(instance.root)), tree(failed_of(instance.root)))
+        seen["left"] = [path.name for path in (previous_of(instance.root), failed_of(instance.root), replace.incoming_dir(instance.root)) if tree(path)]
 
-    with moving(apply, on_first=look):
+    with running(apply, on_first=look) as runner:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert state.status == "applied", f"applied: {state.status}, {state.reason}"
-    assert seen.get("left") in ((None, None), ({}, None), (None, {}), ({}, {})), f"previous/ and failed/ emptied before the first rename: {seen.get('left')}"
-    assert_swapped(instance)
+    assert runner.safety_backups == 1 and seen.get("left") == [], f"previous/, failed/ and incoming/ emptied before the safety backup: {seen.get('left')}"
+    assert_replaced(instance)
     print_success("leftovers removed first")
 
 
@@ -2732,9 +3140,9 @@ def test_a_finished_restore_is_left_as_it_is_at_the_next_start(tmp_path, databas
     instance = build(tmp_path / "instance", databases, checked)
     state = into_phase(apply, instance, phase)
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
-    with moving(apply) as mover:
+    with running(apply) as runner:
         again = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at + timedelta(days=1))
-    assert (again, mover.calls) == (state, 0), f"{phase}: nothing more: {again}"
+    assert (again, runner.calls) == (state, 0), f"{phase}: nothing more: {again}"
     assert (cases.fingerprint(instance.root), restore_items(instance.root)) == snapshot, f"{phase}: nothing changed"
     print_success(f"{phase}: nothing")
 
@@ -2767,23 +3175,25 @@ def _a_worker_applies(root: str, barrier: Any, in_swap: Any, go: Any, asking: An
     """One worker of a server started with two (``uvicorn --workers 2``), at its step ``pending-restore``: a spawn child
     of the test process, so that both workers read the same ``current_boot()``, their parent's.
 
-    Module level, so that the spawned interpreter imports it by name. Every rename it makes is counted; at the first
-    one it says so (``in_swap``) and waits for ``go``: the swap is then in progress, the apply lock held. Every blocking
+    Module level, so that the spawned interpreter imports it by name. Every folder it replaces is counted
+    (``replace.replace_folder``, CLD-3c); at the first one it says so (``in_swap``) and waits for ``go``: the restore is
+    then in progress, its safety backup made, the apply lock held. Every blocking
     request for an exclusive file lock (``fcntl.flock`` or ``fcntl.lockf``: the contract's ``flock``) is said before it
     is made (``asking``). Its answer, or what failed, is sent back."""
-    answer: dict[str, Any] = {"pid": os.getpid(), "renames": 0}
+    answer: dict[str, Any] = {"pid": os.getpid(), "folders": 0}
     try:
         fcntl = importlib.import_module("fcntl")
         apply = importlib.import_module(APPLY)
-        real_move, real_flock, real_lockf = apply._move, fcntl.flock, fcntl.lockf
+        in_place = importlib.import_module(REPLACE)
+        real_folder, real_flock, real_lockf = in_place.replace_folder, fcntl.flock, fcntl.lockf
 
-        def move(source: Path, target: Path) -> None:
-            answer["renames"] += 1
-            if answer["renames"] == 1:
+        def folder(data_dir: Path, copy: Path, name: str, **options: Any) -> None:
+            answer["folders"] += 1
+            if answer["folders"] == 1:
                 in_swap.set()
                 if not go.wait(DEADLINE_S):
-                    raise TimeoutError("the test never let the swap go on")
-            real_move(source, target)
+                    raise TimeoutError("the test never let the restore go on")
+            real_folder(data_dir, copy, name, **options)
 
         def blocking(operation: int) -> bool:
             return bool(operation & fcntl.LOCK_EX) and not operation & fcntl.LOCK_NB
@@ -2798,7 +3208,7 @@ def _a_worker_applies(root: str, barrier: Any, in_swap: Any, go: Any, asking: An
                 asking.set()
             return real_lockf(fd, operation, *args)
 
-        apply._move, fcntl.flock, fcntl.lockf = move, flock, lockf  # this spawned interpreter only
+        in_place.replace_folder, fcntl.flock, fcntl.lockf = folder, flock, lockf  # this spawned interpreter only
         barrier.wait(timeout=DEADLINE_S)
         state = apply.apply_pending_restore(Path(root))
         answer["state"] = None if state is None else state.model_dump(mode="json")
@@ -2807,10 +3217,11 @@ def _a_worker_applies(root: str, barrier: Any, in_swap: Any, go: Any, asking: An
     results.put(answer)
 
 
-def test_two_workers_of_one_server_make_one_swap_and_both_answer_applied_by_the_same_boot(tmp_path, databases, checked):
-    """(g) Both workers start together. Whichever takes the apply lock first swaps, and is held at its first rename
-    until the other has asked for the lock: only then does the swap go on. The other then finds ``applied`` by its own
-    boot and does nothing. Without the lock it would read ``applying`` and undo a swap in progress."""
+def test_two_workers_of_one_server_make_one_restore_and_both_answer_applied_by_the_same_boot(tmp_path, databases, checked):
+    """(g) Both workers start together. Whichever takes the apply lock first applies the restore, and is held at its
+    first folder until the other has asked for the lock: only then does the run go on. The other then finds ``applied``
+    by its own boot and does nothing. Without the lock it would read ``applying`` and put the data of before back under
+    a run in progress."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     confirm(apply, instance)
@@ -2833,15 +3244,15 @@ def test_two_workers_of_one_server_make_one_swap_and_both_answer_applied_by_the_
     assert [answer["error"] for answer in answers if "error" in answer] == [], f"a worker failed: {answers}"
     assert swapping, f"no worker began the swap within {DEADLINE_S}s: {answers}"
     assert asked == [True, True], "while one worker swapped, the other must wait for the apply lock: it never asked for it (an exclusive, blocking flock)"
-    assert held, "the apply lock is held while the swap is in progress"
+    assert held, "the apply lock is held while the restore is in progress"
     states = [answer.get("state") for answer in answers]
     assert [state and state["status"] for state in states] == ["applied", "applied"], f"both workers answer applied: {states}"
     assert states[0] == states[1], f"the second answers the state the first left: {states}"
     assert states[0]["boot"] == this_boot(apply).model_dump(mode="json"), f"the boot of both is their parent's, the server's: {states[0]['boot']}"
-    assert sorted(answer["renames"] for answer in answers) == [0, instance.renames], f"one swap: one worker made every rename, the other none: {[answer['renames'] for answer in answers]}"
-    assert_swapped(instance)
+    assert sorted(answer["folders"] for answer in answers) == [0, len(SWAPPED)], f"one restore: one worker replaced every folder, the other none: {[answer['folders'] for answer in answers]}"
+    assert_replaced(instance)
     assert [worker.exitcode for worker in workers] == [0, 0], f"both workers ended cleanly: {[worker.exitcode for worker in workers]}"
-    print_success("one swap, both applied by the same boot")
+    print_success("one restore, both applied by the same boot")
 
 
 # =============================================================================
@@ -2892,16 +3303,16 @@ def test_while_a_server_serves_a_pending_restore_waits_and_the_first_start_witho
     confirm(apply, instance)
     copy_before = tree(stage_dir(instance.root, instance.stage_id))
     with serving(instance.root):
-        with moving(apply) as mover, logs() as events:
+        with running(apply) as runner, logs() as events:
             state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
         assert (state.status, state.waiting) == ("pending", "server_running"), f"{state.status}, {state.waiting}"
         assert apply.read_restore(instance.root) == state, "the waiting is written"
-        assert mover.calls == 0 and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"nothing moved: {mover.moved}"
+        assert runner.calls == 0 and cases.changed(instance.before, cases.fingerprint(instance.root)) == [], f"nothing moved: {runner.folders}"
         assert tree(stage_dir(instance.root, instance.stage_id)) == copy_before, "the checked copy as it was"
         assert an_error(events), f"an error logged: {levels(events)}"
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert (state.status, state.waiting) == ("applied", None), f"the server gone: applied, no longer waiting: {state.status}, {state.waiting}"
-    assert_swapped(instance)
+    assert_replaced(instance)
     print_success("server_running: waits, then applies")
 
 
@@ -2915,16 +3326,16 @@ def test_while_a_server_serves_a_restore_a_dead_start_applied_is_not_undone_and_
     applied = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
     with serving(instance.root):
-        with moving(apply) as mover, logs() as events, pytest.raises(apply.RestoreInUseError) as raised:
+        with running(apply) as runner, logs() as events, pytest.raises(apply.RestoreInUseError) as raised:
             apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
         assert raised.value.code == "restore_in_use", raised.value.code
-        assert mover.calls == 0, f"nothing undone: {mover.moved}"
+        assert runner.calls == 0, f"nothing undone: {runner.folders}"
         assert (cases.fingerprint(instance.root), restore_items(instance.root), apply.read_restore(instance.root)) == (*snapshot, applied), "nothing written, the state as it was"
         assert an_error(events), f"an error logged: {levels(events)}"
         assert apply_lock_free(instance.root), "the apply lock is released when the step stops"
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
     assert (state.status, state.reason) == ("rolled_back", "first_start_failed"), f"the server gone: undone: {state.status}, {state.reason}"
-    assert_put_back(instance)
+    assert_back(instance)
     print_success("restore_in_use under a server, then undone")
 
 
@@ -3078,10 +3489,9 @@ def test_a_file_system_that_refuses_flock_holds_nothing_finds_nobody_serving_and
     print_success("flock refused: False, False, a warning each")
 
 
-#: The renames a killed start made before it died: the database's two (the live one to previous/, the restored one in)
-#: and the live uploads to previous/. Its undo then has three to make: the uploads back; the restored database set aside
-#: in failed/, the database back.
-HALF_SWAPPED = 3
+#: The folders a killed start replaced before it died: the database's and the uploads'. The next start then puts the
+#: data of before back from the safety backup.
+HALF_REPLACED = 2
 
 
 def _pending(apply: Any, instance: Instance) -> None:
@@ -3092,74 +3502,75 @@ def _applied_by_a_start_that_died(apply: Any, instance: Instance) -> None:
     into_phase(apply, instance, "applied")
 
 
-def _half_swapped_by_a_start_that_was_killed(apply: Any, instance: Instance) -> None:
-    # Not into_phase(..., "applying"): it kills the swap before its first rename, and the undo would then rename nothing.
+def _half_replaced_by_a_start_that_was_killed(apply: Any, instance: Instance) -> None:
+    # Not into_phase(..., "applying"): it kills the run before its first folder.
     confirm(apply, instance)
-    killed(apply, instance, HALF_SWAPPED, boot=never_ran(apply), now=instance.applied_at)
+    killed(apply, instance, HALF_REPLACED, boot=never_ran(apply), now=instance.applied_at)
 
 
-#: Every way a step moves folders, from the restore it finds: how it ends, and how the data directory then stands.
+#: Every way a step changes the folders, from the restore it finds: how it ends, and how the data directory then stands.
 MOVING_STEPS = [
-    pytest.param(_pending, ("applied", None), assert_swapped, id="the-swap-of-a-pending-restore"),
-    pytest.param(_applied_by_a_start_that_died, ("rolled_back", "first_start_failed"), assert_put_back, id="the-undo-of-a-restore-a-dead-start-applied"),
-    pytest.param(_half_swapped_by_a_start_that_was_killed, ("rolled_back", "swap_interrupted"), assert_put_back, id="the-undo-of-a-swap-a-killed-start-left-half-done"),
+    pytest.param(_pending, ("applied", None), assert_replaced, id="the-run-of-a-pending-restore"),
+    pytest.param(_applied_by_a_start_that_died, ("rolled_back", "first_start_failed"), assert_back, id="the-way-back-of-a-restore-a-dead-start-applied"),
+    pytest.param(_half_replaced_by_a_start_that_was_killed, ("rolled_back", "swap_interrupted"), assert_back, id="the-way-back-of-a-run-a-killed-start-left-half-done"),
 ]
 
 
 @pytest.mark.parametrize(("prepare", "outcome", "stands"), MOVING_STEPS)
 def test_while_a_step_moves_the_folders_no_process_can_take_the_serving_lock_and_once_it_returned_one_can(tmp_path, databases, checked, prepare, outcome, stands):
-    """(g) §10 A process reaching its step ``serving-lock`` while a restore moves the folders would read them half
-    moved: the step holds the serving lock exclusively from its checks to its last rename, and that process waits. At
-    every rename, a shared lock asked through another descriptor without waiting is refused (``BlockingIOError``: a
-    ``flock`` lock belongs to an open file description, even in one process); this probes every rename, not only the
-    first. Once the step returned, the same request succeeds."""
+    """(g) §10 A process reaching its step ``serving-lock`` while a restore changes the folders would read them half
+    replaced: the step holds the serving lock exclusively from its checks to its last change, and that process waits.
+    At every step — the safety backup, each folder of the run, each file of the way back — a shared lock asked through
+    another descriptor without waiting is refused (``BlockingIOError``: a ``flock`` lock belongs to an open file
+    description, even in one process); this probes every step, not only the first. Once the step returned, the same
+    request succeeds."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     prepare(apply, instance)
     assert serving_lock_free(instance.root), "barrier: before the step, a process could take the serving lock"
     seen: list[bool] = []
-    with moving(apply, on_each=lambda: seen.append(serving_lock_free(instance.root))) as mover, logs() as events:
+    with running(apply, on_each=lambda: seen.append(serving_lock_free(instance.root))) as runner, logs() as events:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
     assert (state.status, state.reason) == outcome, f"precondition: the step ends {outcome}: {state.status}, {state.reason}"
     stands(instance)
-    assert mover.calls > 0 and len(seen) == mover.calls, f"precondition: the step renamed folders, each rename probed: {mover.calls} renames, {len(seen)} probes"
-    assert seen == [False] * mover.calls, f"at every rename the serving lock is held exclusively: free at renames {[n for n, free in enumerate(seen, 1) if free]} of {mover.calls}"
+    assert runner.calls > 0 and len(seen) == runner.calls, f"precondition: the step changed folders, each step probed: {runner.calls} steps, {len(seen)} probes"
+    assert seen == [False] * runner.calls, f"at every step the serving lock is held exclusively: free at steps {[n for n, free in enumerate(seen, 1) if free]} of {runner.calls}"
     assert serving_lock_free(instance.root), "once the step returned, a process can take the serving lock again"
-    assert said(events, HALF_SWAPPED_UNDER_A_SERVER) == [], "nobody serves: no server is reported to restart (the undo of a killed swap included)"
-    print_success(f"{outcome}: held at each of {mover.calls} renames, free once returned")
+    assert said(events, HALF_SWAPPED_UNDER_A_SERVER) == [], "nobody serves: no server is reported to restart (the way back of a killed run included)"
+    print_success(f"{outcome}: held at each of {runner.calls} steps, free once returned")
 
 
-def test_a_swap_that_failed_is_undone_under_the_serving_lock_and_frees_it_once_the_step_returned(tmp_path, databases, checked):
-    """(g) §10 The second rename of the swap fails (``OSError``): the step puts the data of before back
+def test_a_run_that_failed_is_put_back_under_the_serving_lock_and_frees_it_once_the_step_returned(tmp_path, databases, checked):
+    """(g) §10 The second folder of the run cannot be put in place (``OSError``): the step puts the data of before back
     (``swap_failed``) still holding the serving lock exclusively, and frees it when it returns."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     confirm(apply, instance)
     seen: list[bool] = []
-    with moving(apply, fail_at=frozenset({2}), on_each=lambda: seen.append(serving_lock_free(instance.root))) as mover:
+    with running(apply, fail_at=frozenset({2}), on_each=lambda: seen.append(serving_lock_free(instance.root))) as runner:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
-    assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"precondition: the swap failed and was undone: {state.status}, {state.reason}"
-    assert_put_back(instance)
-    assert mover.calls > 2, f"precondition: the undo renamed folders after the rename that failed: {mover.calls} renames"
-    assert seen == [False] * mover.calls, f"the swap and its undo, every rename under the lock: free at renames {[n for n, free in enumerate(seen, 1) if free]} of {mover.calls}"
+    assert (state.status, state.reason) == ("rolled_back", "swap_failed"), f"precondition: the run failed and was put back: {state.status}, {state.reason}"
+    assert_back(instance)
+    assert runner.unpacked, f"precondition: the way back wrote files after the folder that failed: {runner}"
+    assert seen == [False] * runner.calls, f"the run and its way back, every step under the lock: free at steps {[n for n, free in enumerate(seen, 1) if free]} of {runner.calls}"
     assert serving_lock_free(instance.root), "free once the step returned"
-    print_success(f"swap_failed: held at each of {mover.calls} renames, free once returned")
+    print_success(f"swap_failed: held at each of {runner.calls} steps, free once returned")
 
 
-#: A step that raises while it holds the serving lock: the restore it finds, the plan of its renames, what it raises
-#: (a name of ``apply``, or a class of this module), the status it leaves on disk.
+#: A step that raises while it holds the serving lock: the restore it finds, the plan of its steps, what it raises (a
+#: name of ``apply``, or a class of this module), the status it leaves on disk.
 RAISING_STEPS = [
-    pytest.param(_pending, {"fail_at": frozenset({2, 3})}, "RestoreApplyError", "rolling_back", id="the-swap-fails-then-its-undo"),
-    pytest.param(_pending, {"kill_after": 2}, _Crash, "applying", id="killed-during-the-swap"),
-    pytest.param(_applied_by_a_start_that_died, {"fail_at": frozenset({1})}, "RestoreApplyError", "rolling_back", id="the-undo-of-a-dead-start-fails"),
-    pytest.param(_half_swapped_by_a_start_that_was_killed, {"fail_at": frozenset({1})}, "RestoreApplyError", "rolling_back", id="the-undo-of-a-killed-swap-fails"),
+    pytest.param(_pending, {"fail_at": frozenset({2}), "undo_fail_at": frozenset({1})}, "RestoreApplyError", "rolling_back", id="the-run-fails-then-its-way-back"),
+    pytest.param(_pending, {"kill_after": 2}, _Crash, "applying", id="killed-during-the-run"),
+    pytest.param(_applied_by_a_start_that_died, {"undo_fail_at": frozenset({1})}, "RestoreApplyError", "rolling_back", id="the-way-back-of-a-dead-start-fails"),
+    pytest.param(_half_replaced_by_a_start_that_was_killed, {"undo_fail_at": frozenset({1})}, "RestoreApplyError", "rolling_back", id="the-way-back-of-a-killed-run-fails"),
 ]
 
 
 @pytest.mark.parametrize(("prepare", "plan", "raised", "left"), RAISING_STEPS)
 def test_a_step_that_raises_frees_the_serving_lock(tmp_path, databases, checked, prepare, plan, raised, left):
-    """(g) §10 However the step ends — an undo that fails (``RestoreApplyError``: the start stops), an exception no
-    handler of the product catches (``_Crash``) — the serving lock is not kept: held at every rename until then, free
+    """(g) §10 However the step ends — a way back that fails (``RestoreApplyError``: the start stops), an exception no
+    handler of the product catches (``_Crash``) — the serving lock is not kept: held at every step until then, free
     once the step raised, the apply lock too. A process that dies loses it with its descriptors; one that only raised
     must not keep it, or every process reaching its step ``serving-lock`` would wait for it."""
     apply = apply_module()
@@ -3167,31 +3578,31 @@ def test_a_step_that_raises_frees_the_serving_lock(tmp_path, databases, checked,
     prepare(apply, instance)
     expected = getattr(apply, raised) if isinstance(raised, str) else raised
     seen: list[bool] = []
-    with moving(apply, on_each=lambda: seen.append(serving_lock_free(instance.root)), **plan), pytest.raises(expected):
+    with running(apply, on_each=lambda: seen.append(serving_lock_free(instance.root)), **plan), pytest.raises(expected):
         apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
     state = apply.read_restore(instance.root)
     assert state is not None and state.status == left, f"precondition: the step stopped with the restore {left}: {state}"
-    assert seen and seen == [False] * len(seen), f"held at every rename until the step raised: {seen}"
+    assert seen and seen == [False] * len(seen), f"held at every step until the step raised: {seen}"
     assert serving_lock_free(instance.root), "free once the step raised"
     assert apply_lock_free(instance.root), "and the apply lock too"
-    print_success(f"{expected.__name__}: held at each of {len(seen)} renames, free once raised")
+    print_success(f"{expected.__name__}: held at each of {len(seen)} steps, free once raised")
 
 
-def test_a_half_swapped_data_directory_is_made_whole_even_while_a_server_serves_it(tmp_path, databases, checked):
-    """(g) §10 A start killed in the middle of the swap left the data directory half swapped: only the undo makes it
-    whole again, so it runs whoever serves the data directory (the serving lock then cannot be held).
-    ``swap_interrupted``, the data of before back exactly; an error says that the server serving it must be restarted
-    (it has been serving half-swapped data)."""
+def test_a_half_replaced_data_directory_is_made_whole_even_while_a_server_serves_it(tmp_path, databases, checked):
+    """(g) §10 A start killed in the middle of the run left the data directory half replaced: only the way back makes
+    it whole again, so it runs whoever serves the data directory (the serving lock then cannot be held).
+    ``swap_interrupted``, the data of before back; an error says that the server serving it must be restarted (it has
+    been serving half-replaced data)."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
-    _half_swapped_by_a_start_that_was_killed(apply, instance)
+    _half_replaced_by_a_start_that_was_killed(apply, instance)
     with serving(instance.root):
         with logs() as events:
             state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at)
-        assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"undone under a server: {state.status}, {state.reason}"
-        assert_put_back(instance)
+        assert (state.status, state.reason) == ("rolled_back", "swap_interrupted"), f"put back under a server: {state.status}, {state.reason}"
+        assert_back(instance)
         assert said(events, HALF_SWAPPED_UNDER_A_SERVER) == ["error"], f"an error says the server must be restarted, once: {levels(events)}"
-    print_success("half swapped: undone, whoever serves; the server to restart reported")
+    print_success("half replaced: put back, whoever serves; the server to restart reported")
 
 
 # =============================================================================
@@ -3200,9 +3611,9 @@ def test_a_half_swapped_data_directory_is_made_whole_even_while_a_server_serves_
 
 
 def test_a_restore_this_boot_applied_is_committed_and_its_leftovers_removed(tmp_path, databases, checked):
-    """(h) The first start reached ``restore-commit``: every session ends (§3), ``committed``; the data replaced
-    (``previous/``), a ``failed/`` left from before, this restore's copy and its check state removed, nothing else of
-    ``.restore``. A later start finds it committed and does nothing more."""
+    """(h) The first start reached ``restore-commit``: every session ends (§3), ``committed``; the safety backup of the
+    data replaced (CLD-3c), a ``failed/`` left from before, this restore's copy and its check state removed, nothing
+    else of ``.restore`` or of ``backups/``. A later start finds it committed and does nothing more."""
     print_section("(h) finish_pending_restore")
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
@@ -3216,10 +3627,11 @@ def test_a_restore_this_boot_applied_is_committed_and_its_leftovers_removed(tmp_
     assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
     left = [path.name for path in (previous_of(instance.root), failed_of(instance.root), stage_dir(instance.root, instance.stage_id), check_state_path(instance.root, instance.stage_id)) if lexists(path)]
     assert left == [], f"previous/, failed/, the copy and its check state removed: {left}"
+    assert applied.safety_backup is not None and kept_names(instance.root) == [], f"the safety backup removed, and no other kept backup: {kept_names(instance.root)}"
     assert_unrelated_kept(instance.root)
     assert {name: tree(instance.root / name) for name in SWAPPED[1:]} == {name: instance.staged[name] for name in SWAPPED[1:]}, "the restored files stay live"
     assert set(versions_of(instance.root / DATABASE_ENTRY).values()) == {state.session_version}, "every account at the value"
-    assert cases.changed(outside(instance.before), outside(cases.fingerprint(instance.root))) == [], "nothing else touched"
+    assert cases.changed(untouched(instance.before), untouched(cases.fingerprint(instance.root))) == [], "nothing else touched"
     snapshot = (cases.fingerprint(instance.root), restore_items(instance.root))
     again = apply.finish_pending_restore(instance.root, boot=never_ran(apply, 1), now=instance.committed_at + timedelta(days=1))
     assert again == state and (cases.fingerprint(instance.root), restore_items(instance.root)) == snapshot, "at a later start: nothing more"
@@ -3275,21 +3687,38 @@ def test_every_account_gets_the_largest_of_the_restore_time_and_of_each_database
     print_success(f"R + {above}")
 
 
-@pytest.mark.parametrize("before", ["no-database-before", "not-a-database", "no-account"])
-def test_a_database_before_that_cannot_be_read_or_holds_no_account_counts_as_zero(tmp_path, databases, checked, before):
-    """(h) §3: B is 0 when the database before cannot be read (none was live; not a database) — and when it holds no
-    account, as an instance restored right after its installation does."""
+@pytest.mark.parametrize("before", ["no-database-before", "no-account"])
+def test_a_database_before_that_is_not_there_or_holds_no_account_counts_as_zero(tmp_path, databases, checked, before):
+    """(h) §3: B is 0 when no database was live (a data directory that never served: nothing to protect, no safety
+    backup) — and when it holds no account, as an instance restored right after its installation does. B is read
+    before the run (``session_version_before``)."""
     apply = apply_module()
     if before == "no-database-before":
-        instance = build(tmp_path / "instance", databases, checked, NO_LIVE_DATABASE)
-    elif before == "not-a-database":
-        instance = build(tmp_path / "instance", databases, checked, live_database=b"SQLite format 2\x00 not a database at all\n")
+        instance = build(tmp_path / "instance", databases, checked, NOTHING_LIVE)
     else:
         instance = build(tmp_path / "instance", databases, checked, live_accounts=(), live_versions={})
     state, _held = committed_with(apply, instance, {}, {})
-    assert (state.status, state.session_version) == ("committed", millis(instance.committed_at)), f"{before}: the restore time, {state.status}, {state.session_version}"
+    assert (state.status, state.session_version, state.session_version_before) == ("committed", millis(instance.committed_at), 0), f"{before}: the restore time, {state.status}, {state.session_version}"
+    assert (state.safety_backup is None) is (before == "no-database-before"), f"{before}: a safety backup only where there was data: {state.safety_backup}"
     assert set(versions_of(instance.root / DATABASE_ENTRY).values()) == {state.session_version}, "every account at the value"
     print_success(f"{before}: B = 0")
+
+
+def test_a_database_before_that_is_not_a_database_counts_as_zero_and_its_restore_is_refused(tmp_path, databases, checked):
+    """(h) §3: ``_largest_session_version`` of a file that is not a database is 0. CLD-3c: a live database the safety
+    backup cannot read makes no safety backup, so the restore is refused before anything is removed (``swap_failed``,
+    the data as it was, no backup left) — the current behaviour, reported to the developer: a damaged database is when
+    a restore is wanted most."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked, live_database=b"SQLite format 2\x00 not a database at all\n")
+    assert apply._largest_session_version(instance.root / DATABASE_ENTRY) == 0, "a file that is not a database counts as 0"
+    confirm(apply, instance)
+    state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
+    assert (state.status, state.reason, state.safety_backup) == ("rolled_back", "swap_failed", None), f"{state.status}, {state.reason}"
+    assert (data_of(instance.root), kept_names(instance.root)) == (instance.data_before, []), "nothing removed, no backup kept"
+    changed = cases.changed(instance.before, cases.fingerprint(instance.root))
+    assert all(name.startswith("backups/.jobs/") for name in changed), f"nothing else changed but the record of the failed backup job: {changed}"
+    print_success("not a database: B = 0; the restore refused, nothing removed")
 
 
 def test_finish_stops_the_start_on_a_restore_another_boot_applied(tmp_path, databases, checked):
@@ -3312,18 +3741,20 @@ def test_finish_stops_the_start_on_a_restore_another_boot_applied(tmp_path, data
 
 
 def test_finish_removes_what_a_rollback_left_and_the_restore_stays_rolled_back(tmp_path, databases, checked):
-    """(h) Rolled back (here by a rename that failed): ``failed/``, ``previous/``, the copy and its check state removed;
-    the state and the data as they were."""
+    """(h) Rolled back (here by a folder that could not be put in place): the safety backup it was put back from (CLD-3c),
+    the copy and its check state removed; the state and the data as they were."""
     apply = apply_module()
     instance = build(tmp_path / "instance", databases, checked)
     rolled = into_phase(apply, instance, "rolled_back")
-    assert tree(failed_of(instance.root) / "sqlite"), "precondition: failed/ holds the restored database"
+    assert rolled.safety_backup_restored and safety_backups_of(instance.root) == [rolled.safety_backup.folder], "precondition: put back from its safety backup, still kept"
+    data = data_of(instance.root)
     state = apply.finish_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert state == rolled, f"still rolled back, as it was: {state}"
     left = [path.name for path in (previous_of(instance.root), failed_of(instance.root), stage_dir(instance.root, instance.stage_id), check_state_path(instance.root, instance.stage_id)) if lexists(path)]
-    assert left == [], f"the leftovers removed: {left}"
+    assert (left, kept_names(instance.root)) == ([], []), f"the leftovers removed, the safety backup too: {left}, {kept_names(instance.root)}"
     assert_unrelated_kept(instance.root)
-    assert cases.changed(instance.before, cases.fingerprint(instance.root)) == [], "the data as it was"
+    assert data_of(instance.root) == data == instance.data_before, "the data as it was"
+    assert cases.changed(untouched(instance.before), untouched(cases.fingerprint(instance.root))) == [], "nothing else touched"
     print_success("rolled_back: leftovers removed")
 
 
@@ -3344,7 +3775,8 @@ def test_finish_leaves_a_restore_that_is_not_applied_alone(tmp_path, databases, 
 
 #: The fields of a restore's state (contract §2): the commit adds none; its count of revoked links goes to the log.
 #: Lot B5-1 (s) adds the owner's two fields, written at the confirmation and after the first start, not by the commit;
-#: lot B5-1d adds ``token_watermark``, written by the swap.
+#: lot B5-1d adds ``token_watermark``, written by the swap; lot CLD-3c the restore in place: ``mode``, ``safety_backup``,
+#: ``replaced``, ``safety_backup_restored``, ``session_version_before``.
 STATE_FIELDS = {
     "format",
     "status",
@@ -3366,6 +3798,11 @@ STATE_FIELDS = {
     "owner_user_id",
     "owner_outcome",
     "token_watermark",
+    "mode",
+    "safety_backup",
+    "replaced",
+    "safety_backup_restored",
+    "session_version_before",
 }
 #: How SQLAlchemy stores a datetime in SQLite: UTC, no offset, always six digits of microseconds.
 SQLALCHEMY_DATETIME = "%Y-%m-%d %H:%M:%S.%f"
@@ -3819,28 +4256,52 @@ def test_an_unreadable_database_at_the_swap_fails_closed_at_the_commit(tmp_path,
 
 
 @pytest.mark.asyncio
-async def test_close_the_way_in_answers_the_value_and_the_count_and_only_reads_the_database_before(tmp_path, databases, checked):
-    """(h) ``apply._close_the_way_in(data_dir, now)`` on a swapped data directory: ``(max(R, A + 1, B + 1), the count)``;
-    the database before, in ``previous/``, only read — its file byte for byte as it was, nothing beside it, its own live
-    links still live."""
+async def test_close_the_way_in_answers_the_value_and_the_count_and_takes_the_database_before_from_the_state(tmp_path, databases, checked):
+    """(h) ``apply._close_the_way_in(data_dir, now, before=)`` on a data directory a restore replaced in place (CLD-3c):
+    ``(max(R, A + 1, B + 1), the count)``, B the largest session version the run read before it removed the database
+    (``session_version_before``); the safety backup, which holds that database, never opened — byte for byte as it
+    was."""
     apply = apply_module()
     assert hasattr(apply, "_close_the_way_in"), "[new] the commit's work on the restored database is apply._close_the_way_in(data_dir, now) -> (value, revoked_count) (contract)"
     instance = build(tmp_path / "instance", databases, checked)
     now = restore_time_of(instance, "utc")
     await written(instance.copy / DATABASE_ENTRY, RESTORED_LINKS, now)
     await written(instance.root / DATABASE_ENTRY, BEFORE_LINKS, now)
+    state = swapped(apply, instance)
+    assert state.session_version_before == max(LIVE_VERSIONS.values()), f"precondition: B read before the run: {state.session_version_before}"
+    kept = kept_dir(instance.root, state.safety_backup.folder)
+    before = tree(kept)
+    outcome = apply._close_the_way_in(instance.root, now, before=state.session_version_before)
+    assert outcome == (millis(now), LIVE_RESTORED), f"(the session value, the links revoked): {outcome}"
+    assert tree(kept) == before, f"the safety backup is never opened: {cases.changed(before, tree(kept) or {})}"
+    stored = now.strftime(SQLALCHEMY_DATETIME)
+    assert cases.rows_of(instance.root / DATABASE_ENTRY, f"SELECT count(*) FROM account_tokens WHERE revoked_at = '{stored}'") == [(LIVE_RESTORED,)], "the count is the rows revoked"
+    ahead = millis(now) + 5000
+    assert apply._close_the_way_in(instance.root, now, before=ahead)[0] == ahead + 1, "B + 1 when the clock is behind the database before"
+    print_success(f"({millis(now)}, {LIVE_RESTORED}); B from the state, the safety backup untouched")
+
+
+@pytest.mark.asyncio
+async def test_close_the_way_in_of_a_swap_an_earlier_release_left_only_reads_the_database_before_in_previous(tmp_path, databases, checked):
+    """(h) Without ``before`` (a swap an earlier release applied, whose state has no ``session_version_before``): B is
+    read from the database before in ``previous/``, only read — its file byte for byte as it was, nothing beside it, its
+    own live links still live."""
+    apply = apply_module()
+    instance = build(tmp_path / "instance", databases, checked)
+    now = restore_time_of(instance, "utc")
+    await written(instance.copy / DATABASE_ENTRY, RESTORED_LINKS, now)
+    await written(instance.root / DATABASE_ENTRY, BEFORE_LINKS, now)
+    set_versions(instance.root / DATABASE_ENTRY, {"live_admin": millis(now) + 5000})
     confirm(apply, instance)
-    apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
+    as_an_earlier_release_left_it(apply, instance, status="applied")
     kept = previous_of(instance.root) / "sqlite"
     before = tree(kept)
     assert before is not None and "app.db" in before, f"precondition: the database before is in previous/: {before}"
     outcome = apply._close_the_way_in(instance.root, now)
-    assert outcome == (millis(now), LIVE_RESTORED), f"(the session value, the links revoked): {outcome}"
+    assert outcome == (millis(now) + 5001, LIVE_RESTORED), f"(B + 1, the links revoked): {outcome}"
     assert tree(kept) == before, f"the database before is only read: {cases.changed(before, tree(kept) or {})}"
     assert cases.rows_of(kept / "app.db", "SELECT count(*) FROM account_tokens WHERE revoked_at IS NULL") == [(len(BEFORE_LINKS),)], "its own links still live"
-    stored = now.strftime(SQLALCHEMY_DATETIME)
-    assert cases.rows_of(instance.root / DATABASE_ENTRY, f"SELECT count(*) FROM account_tokens WHERE revoked_at = '{stored}'") == [(LIVE_RESTORED,)], "the count is the rows revoked"
-    print_success(f"({millis(now)}, {LIVE_RESTORED}); the database before byte for byte")
+    print_success(f"(R + 5001, {LIVE_RESTORED}); the database before in previous/ byte for byte")
 
 
 @pytest.mark.asyncio
@@ -3934,7 +4395,7 @@ async def test_a_restore_on_top_of_a_committed_restore_puts_every_account_above_
     assert (first.status, set(versions_of(database).values())) == ("committed", {first.session_version}), "precondition: the first restore committed, every account at its value"
     earlier = millis(instance.committed_at - timedelta(days=3))
     add_stage(instance, checked, OTHER_STAGE)
-    second_copy = stage_dir(instance.root, OTHER_STAGE) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    second_copy = stage_work_dir(instance.root, OTHER_STAGE) / DATABASE_ENTRY
     set_versions(second_copy, {**dict.fromkeys(BACKUP_VERSIONS, earlier), "ada_admin": earlier + 1})
     second_history = set(versions_of(second_copy).values())
     second_at = instance.committed_at + (timedelta(hours=2) if clock == "forward" else -timedelta(hours=1))
@@ -4160,7 +4621,7 @@ def test_a_checked_backup_is_confirmed_applied_and_committed(tmp_path, databases
     instance with data of its own. At the head, and at ``OLDER`` (the copy upgraded by a real ``alembic upgrade``):
     committed; the live database at the head with the rows the report's ``after`` says, its active administrators the
     report's, every account at the restore's value; the archive's files live, the instance's own gone; the copy,
-    ``previous/`` and ``failed/`` gone; nothing else of the data directory touched."""
+    ``previous/``, ``failed/`` and the safety backup gone; nothing else of the data directory touched."""
     print_section("(l) B2 then B3, real archives")
     apply = apply_module()
     built = request.getfixturevalue(archive)
@@ -4185,8 +4646,8 @@ def test_a_checked_backup_is_confirmed_applied_and_committed(tmp_path, databases
     assert {entry: (root / entry).read_bytes() for entry in cases.FILES} == cases.FILES, "the archive's files live, byte for byte"
     assert not lexists(root / "custom-uploads" / "live-logo.png"), "the instance's own uploads replaced"
     left = [path.name for path in (stage_dir(root, report.stage_id), previous_of(root), failed_of(root)) if lexists(path)]
-    assert (left, apply.protected_stage(root)) == ([], None), f"nothing of the restore left: {left}"
-    assert cases.changed(outside(before), outside(cases.fingerprint(root))) == [], "nothing else of the data directory touched"
+    assert (left, apply.protected_stage(root), kept_names(root)) == ([], None, []), f"nothing of the restore left: {left}, {kept_names(root)}"
+    assert cases.changed(untouched(before), untouched(cases.fingerprint(root))) == [], "nothing else of the data directory touched"
     print_success(f"{archive}: committed, {len(report.tables)} tables as the report said")
 
 
@@ -4195,8 +4656,8 @@ def test_a_checked_backup_is_confirmed_applied_and_committed(tmp_path, databases
 # =============================================================================
 
 #: Why a pending restore waits at a start: a backup running, another data directory (§2), another server process
-#: serving it (§10), the hosting provider's block (§11).
-WAIT_REASONS = {"backup_running", "other_data_directory", "server_running", "instance_blocked"}
+#: serving it (§10), the hosting provider's block (§11), no room for the safety backup (CLD-3c).
+WAIT_REASONS = {"backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"}
 #: What blocks the instance (``config.platform``: its words, in any case), and what does not (``None``: unset).
 BLOCKING = ["true", "1", "yes", "ON"]
 NOT_BLOCKING = [pytest.param("false", id="false"), pytest.param("0", id="0"), pytest.param(None, id="unset")]
@@ -4204,8 +4665,8 @@ NOT_BLOCKING = [pytest.param("false", id="false"), pytest.param("0", id="0"), py
 UNREADABLE_BLOCK = "maybe"
 
 
-def test_a_pending_restore_waits_for_one_of_four_reasons_the_block_among_them():
-    """(m) §11: ``WaitReason`` gains ``instance_blocked``, beside the three of §2 and §10."""
+def test_a_pending_restore_waits_for_one_of_five_reasons_the_block_among_them():
+    """(m) §11: ``WaitReason`` gains ``instance_blocked``, beside the three of §2 and §10; CLD-3c ``no_space``."""
     print_section("(m) §11 P7: no restore on a blocked instance")
     apply = apply_module()
     reasons = set(get_args(apply.WaitReason))
@@ -4229,13 +4690,13 @@ def test_on_a_blocked_instance_a_pending_restore_waits_and_the_first_start_unblo
     monkeypatch.setenv(BLOCKED_VARIABLE, value)
     assert instance_blocked() is True, f"precondition: {BLOCKED_VARIABLE}={value!r} blocks the instance"
     data, kept = cases.fingerprint(instance.root), restore_items_but_the_state(instance.root)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting) == ("pending", "instance_blocked"), f"{BLOCKED_VARIABLE}={value!r}: pending, waiting for the unblock: {state.status}, {state.waiting}"
     assert state == confirmed.model_copy(update={"waiting": "instance_blocked"}), f"the rest of the state as confirmed: no journal, no boot, nothing applied or finished: {state}"
     assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
     assert json.loads(state_file(instance.root).read_text(encoding="utf-8"))["waiting"] == "instance_blocked", "the reason is recorded in the state file"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert cases.changed(data, cases.fingerprint(instance.root)) == [], "the data directory as it was"
     assert cases.changed(kept, restore_items_but_the_state(instance.root)) == [], ".restore as it was but the state: the copy, its check, what it holds for other archives, an earlier restore's previous/ and failed/; nothing new"
     assert said(events, INSTANCE_BLOCKED_WAITS) == ["warning"] and not an_error(events), f"one warning says that the restore waits for the unblock, and no error: {logged(events)}"
@@ -4243,7 +4704,7 @@ def test_on_a_blocked_instance_a_pending_restore_waits_and_the_first_start_unblo
     monkeypatch.delenv(BLOCKED_VARIABLE)
     state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.committed_at)
     assert (state.status, state.waiting) == ("applied", None), f"unblocked: applied, no longer waiting: {state.status}, {state.waiting}"
-    assert_swapped(instance)
+    assert_replaced(instance)
     print_success(f"{BLOCKED_VARIABLE}={value!r}: instance_blocked, nothing moved; unblocked: applied")
 
 
@@ -4258,14 +4719,14 @@ def test_a_block_that_cannot_be_read_counts_as_blocked_and_an_error_says_so(tmp_
     with pytest.raises(ValueError, match=BLOCKED_VARIABLE):  # precondition: the configuration cannot read it
         instance_blocked()
     data, kept = cases.fingerprint(instance.root), restore_items_but_the_state(instance.root)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         try:
             state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
         except ValueError as exc:
             pytest.fail(f"{BLOCKED_VARIABLE}={UNREADABLE_BLOCK!r} must not stop the step: it counts as blocked ({exc})")
     assert (state.status, state.waiting) == ("pending", "instance_blocked"), f"{BLOCKED_VARIABLE}={UNREADABLE_BLOCK!r}: counted as blocked: {state.status}, {state.waiting}"
     assert apply.read_restore(instance.root) == state, "the reason is recorded in the state file"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert (cases.changed(data, cases.fingerprint(instance.root)), cases.changed(kept, restore_items_but_the_state(instance.root))) == ([], []), "nothing written or removed but the state"
     assert an_error(events), f"an error says that the value cannot be read: {logged(events)}"
     assert (apply_lock_free(instance.root), serving_lock_free(instance.root)) == (True, True), "both locks free once the step returned"
@@ -4288,7 +4749,7 @@ def test_on_an_instance_that_is_not_blocked_a_pending_restore_is_applied_as_befo
     with logs() as events:
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting) == ("applied", None), f"{described}: applied: {state.status}, {state.waiting}"
-    assert_swapped(instance)
+    assert_replaced(instance)
     assert said(events, INSTANCE_BLOCKED_WAITS) == [], f"nothing says that the restore waits: {logged(events)}"
     print_success(f"{described}: applied")
 
@@ -4304,11 +4765,11 @@ def test_on_a_blocked_instance_a_restore_confirmed_for_another_data_directory_sa
     instance.root.rename(elsewhere)
     monkeypatch.setenv(BLOCKED_VARIABLE, "true")
     data, kept = cases.fingerprint(elsewhere, mark_files=True), restore_items_but_the_state(elsewhere)
-    with moving(apply) as mover, logs() as events:
+    with running(apply) as runner, logs() as events:
         state = apply.apply_pending_restore(elsewhere, boot=never_ran(apply), now=instance.applied_at)
     assert (state.status, state.waiting, state.data_dir) == ("pending", "other_data_directory", confirmed.data_dir), f"another data directory, blocked: other_data_directory comes first: {state.status}, {state.waiting}"
     assert apply.read_restore(elsewhere) == state, "the reason is recorded in the state file"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert (cases.changed(data, cases.fingerprint(elsewhere, mark_files=True)), cases.changed(kept, restore_items_but_the_state(elsewhere))) == ([], []), "nothing written or removed but the state"
     assert a_warning(events) and said(events, INSTANCE_BLOCKED_WAITS) == [], f"the warning of another data directory, not the block's: {logged(events)}"
     print_success("blocked, another data directory: other_data_directory")
@@ -4350,7 +4811,7 @@ def test_on_a_blocked_instance_the_block_is_recorded_before_a_running_backup_or_
     instance = build(tmp_path / "instance", databases, checked)
     confirm(apply, instance)
     data, kept = cases.fingerprint(instance.root), restore_items_but_the_state(instance.root)
-    with cause(instance.root), moving(apply) as mover:
+    with cause(instance.root), running(apply) as runner:
         monkeypatch.setenv(BLOCKED_VARIABLE, "true")
         with logs() as events:
             state = apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
@@ -4359,7 +4820,7 @@ def test_on_a_blocked_instance_the_block_is_recorded_before_a_running_backup_or_
     assert (state.status, state.waiting) == ("pending", "instance_blocked"), f"blocked, and {alone}: the block comes first: {state.status}, {state.waiting}"
     assert said(events, INSTANCE_BLOCKED_WAITS) == ["warning"], f"the block's warning: {logged(events)}"
     assert (unblocked.status, unblocked.waiting) == ("pending", alone), f"barrier: the block lifted, {alone} alone holds the restore back: {unblocked.status}, {unblocked.waiting}"
-    assert mover.calls == 0, f"nothing moved: {mover.moved}"
+    assert runner.calls == 0, f"nothing moved: {runner.folders}"
     assert (cases.changed(data, cases.fingerprint(instance.root)), cases.changed(kept, restore_items_but_the_state(instance.root))) == ([], []), "nothing written or removed but the state"
     assert (apply_lock_free(instance.root), serving_lock_free(instance.root)) == (True, True), "both locks free once the backup ended, or the serving process exited"
     print_success(f"blocked and {alone}: instance_blocked; unblocked: {alone}")
@@ -4372,7 +4833,7 @@ def _an_undo_a_killed_start_left_rolling_back(apply: Any, instance: Instance) ->
 #: A start's repair of the data directory (§11: unchanged while blocked), from the restore it finds, and how it ends.
 REPAIRS_WHILE_BLOCKED = [
     pytest.param(_applied_by_a_start_that_died, ("rolled_back", "first_start_failed"), id="the-undo-of-a-restore-a-dead-start-applied"),
-    pytest.param(_half_swapped_by_a_start_that_was_killed, ("rolled_back", "swap_interrupted"), id="the-undo-of-a-swap-a-killed-start-left-applying"),
+    pytest.param(_half_replaced_by_a_start_that_was_killed, ("rolled_back", "swap_interrupted"), id="the-undo-of-a-run-a-killed-start-left-applying"),
     pytest.param(_an_undo_a_killed_start_left_rolling_back, ("rolled_back", "swap_interrupted"), id="the-end-of-an-undo-a-killed-start-left-rolling-back"),
 ]
 
@@ -4392,7 +4853,7 @@ def test_on_a_blocked_instance_a_start_still_puts_the_data_of_before_back(tmp_pa
         state = apply.apply_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
     assert (state.status, state.reason, state.waiting) == (*outcome, None), f"undone on a blocked instance: {state.status}, {state.reason}, {state.waiting}"
     assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
-    assert_put_back(instance)
+    assert_back(instance)
     assert said(events, INSTANCE_BLOCKED_WAITS) == [], f"nothing waits for the unblock: {logged(events)}"
     assert (apply_lock_free(instance.root), serving_lock_free(instance.root)) == (True, True), "both locks free once the step returned"
     print_success(f"blocked: {outcome[0]}, {outcome[1]}")
@@ -4415,7 +4876,7 @@ def test_on_a_blocked_instance_a_restore_this_boot_applied_is_still_committed(tm
     assert found == ("committed", instance.committed_at, millis(instance.committed_at)), f"committed on a blocked instance, the sessions' value recorded: {found}"
     assert apply.read_restore(instance.root) == state, "the state on disk is the state returned"
     left = [path.name for path in (previous_of(instance.root), failed_of(instance.root), stage_dir(instance.root, instance.stage_id), check_state_path(instance.root, instance.stage_id)) if lexists(path)]
-    assert left == [], f"previous/, failed/, the copy and its check state removed: {left}"
+    assert (left, kept_names(instance.root)) == ([], []), f"previous/, failed/, the copy, its check state and the safety backup removed: {left}, {kept_names(instance.root)}"
     assert set(versions_of(instance.root / DATABASE_ENTRY).values()) == {state.session_version}, "every account at the restore's value"
     print_success(f"blocked: committed, session_version {state.session_version}")
 
@@ -4508,7 +4969,7 @@ def test_a_refused_confirmation_keeps_the_ticket_of_the_restore_that_waits(tmp_p
     with pytest.raises(refusal):
         confirm(apply, instance, stage_id)
     assert ticket_file_of(instance.root).read_bytes() == file, f"{refused}: the ticket kept as it was"
-    assert outcome_read(ticket, pending, instance) == {"state": "pending", "reason": None, "waiting": None}, f"{refused}: it still opens the outcome"
+    assert outcome_read(ticket, pending, instance) == {"state": "pending", "reason": None, "waiting": None, "safety_backup_restored": False}, f"{refused}: it still opens the outcome"
     print_success(f"{refused}: {refusal.__name__}, the ticket kept")
 
 
@@ -4566,7 +5027,7 @@ def test_prepare_restart_issues_the_ticket_of_the_pending_restore_under_its_lock
     assert apply_lock_free(instance.root), "the restore's lock is free again once prepare_restart returned"
     assert json.loads(ticket_file_of(instance.root).read_bytes())["stage_id"] == instance.stage_id, "the ticket of the pending restore's stage"
     now = datetime.now(UTC)
-    assert outcome_read(ticket, state, instance, at=now) == {"state": "pending", "reason": None, "waiting": None}, "the new ticket opens pending"
+    assert outcome_read(ticket, state, instance, at=now) == {"state": "pending", "reason": None, "waiting": None, "safety_backup_restored": False}, "the new ticket opens pending"
     assert outcome_read(older, state, instance, at=now) is None, "the older ticket is replaced"
     print_success("prepare_restart: pending, one ticket under the lock")
 
@@ -4603,7 +5064,7 @@ def test_the_swap_and_the_commit_keep_the_ticket_which_reads_committed_until_it_
     assert applied.status == "applied" and ticket_file_of(instance.root).read_bytes() == file, f"the swap leaves the ticket as it was: {applied.status}"
     state = apply.finish_pending_restore(instance.root, boot=boot, now=instance.committed_at)
     assert state.status == "committed" and ticket_file_of(instance.root).read_bytes() == file, f"the commit leaves the ticket as it was: {state.status}"
-    expected = {"state": "committed", "reason": None, "waiting": None}
+    expected = {"state": "committed", "reason": None, "waiting": None, "safety_backup_restored": False}
     seen = reads_until_it_expires(ticket, state, instance, file)
     assert seen == [(expected, file)] * 3, f"N53: committed at every read, the ticket's file as it was, until it expires: {[(opened, kept is not None) for opened, kept in seen]}"
     assert outcome_read(ticket, state, instance, at=expiry_of(file)) is None, "at expires_at the ticket opens nothing"
@@ -4611,8 +5072,8 @@ def test_the_swap_and_the_commit_keep_the_ticket_which_reads_committed_until_it_
     print_success("swapped, committed, the ticket read three times until it expired")
 
 
-def _rolled_back_by_a_rename_failing(apply: Any, instance: Instance) -> Any:
-    with moving(apply, fail_at=frozenset({3})):
+def _rolled_back_by_a_folder_failing(apply: Any, instance: Instance) -> Any:
+    with running(apply, fail_at=frozenset({3})):
         return apply.apply_pending_restore(instance.root, boot=never_ran(apply), now=instance.applied_at)
 
 
@@ -4623,7 +5084,7 @@ def _rolled_back_after_the_first_start_died(apply: Any, instance: Instance) -> A
 
 #: The rollbacks a restart can end in, and the reason they record.
 ROLLBACKS = [
-    pytest.param(_rolled_back_by_a_rename_failing, "swap_failed", id="a-rename-of-the-swap-failing"),
+    pytest.param(_rolled_back_by_a_folder_failing, "swap_failed", id="a-folder-of-the-run-failing"),
     pytest.param(_rolled_back_after_the_first_start_died, "first_start_failed", id="the-first-start-dying"),
 ]
 
@@ -4641,7 +5102,8 @@ def test_a_rollback_keeps_the_ticket_which_reads_rolled_back_until_it_expires(tm
     assert (rolled.status, rolled.reason) == ("rolled_back", reason), f"precondition: rolled back, {reason}: {rolled.status}, {rolled.reason}"
     state = apply.finish_pending_restore(instance.root, boot=never_ran(apply, 2), now=instance.committed_at)
     assert state == rolled and ticket_file_of(instance.root).read_bytes() == file, "the rollback and its cleaning leave the ticket as it was"
-    expected = {"state": "rolled_back", "reason": reason, "waiting": None}
+    # CLD-3c: both rollbacks put the data of before back from the safety backup.
+    expected = {"state": "rolled_back", "reason": reason, "waiting": None, "safety_backup_restored": True}
     seen = reads_until_it_expires(ticket, state, instance, file)
     assert seen == [(expected, file)] * 3, f"N53: rolled_back, {reason}, at every read, the ticket's file as it was, until it expires: {[(opened, kept is not None) for opened, kept in seen]}"
     assert outcome_read(ticket, state, instance, at=expiry_of(file)) is None, "at expires_at the ticket opens nothing"

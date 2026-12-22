@@ -63,6 +63,8 @@ UPLOAD_FOLDER = "upload"
 BACKUP_WORK_PREFIX = "backup-"
 CHECK_WORK_PREFIX = "check-"
 INSPECT_WORK_PREFIX = "inspect-"
+#: CLD-3c: the unpacked copy of a checked archive, in the work folder: ``<work>/jobs/stage-<stage id>``.
+STAGE_WORK_PREFIX = "stage-"
 CHECKS_FOLDER = "checks"
 #: Inside ``.restore`` (lot B3): the state of the restore confirmed for the next start, the lock its startup steps take
 #: turns on, the live folders it replaced (kept until its first start completes) and the restored ones a rollback sets
@@ -240,9 +242,31 @@ def check_state_path(data_dir: Path, stage_id: str) -> Path:
 
 
 def stage_data_dir(data_dir: Path, stage_id: str) -> Path:
-    """The data directory a checked archive rebuilds, inside its stage. ``ValueError`` for anything that is not a stage
-    id."""
+    """The data directory a checked archive rebuilds: ``<work>/jobs/stage-<stage id>`` (CLD-3c), or, for a check an
+    earlier LibreFolio made, ``data/`` inside its stage on the data directory while it is there
+    (``legacy_stage_data_dir``). ``ValueError`` for anything that is not a stage id."""
+    legacy = legacy_stage_data_dir(data_dir, stage_id)
+    return legacy if os.path.lexists(legacy) else stage_work_dir(data_dir, stage_id)
+
+
+def legacy_stage_data_dir(data_dir: Path, stage_id: str) -> Path:
+    """Where a LibreFolio before CLD-3c unpacked a checked archive: ``.restore/stage/<stage id>/data``, on the data
+    directory. ``ValueError`` for anything that is not a stage id."""
     return stage_dir(data_dir, stage_id) / STAGE_DATA_FOLDER
+
+
+def stage_work_dir(data_dir: Path, stage_id: str) -> Path:
+    """Where a check unpacks its archive (CLD-3c): ``<work>/jobs/stage-<stage id>``. Not created; ``ValueError`` for
+    anything that is not a stage id."""
+    if not is_job_id(stage_id):
+        raise ValueError("not a restore stage id")
+    return work_jobs_dir(data_dir) / f"{STAGE_WORK_PREFIX}{stage_id}"
+
+
+def ensure_stage_work_dir(data_dir: Path, stage_id: str) -> Path:
+    """``stage_work_dir``, created and checked as the work folder is (``_work_subdir``)."""
+    stage_work_dir(data_dir, stage_id)
+    return _work_subdir(data_dir, f"{STAGE_WORK_PREFIX}{stage_id}")
 
 
 def restore_state_path(data_dir: Path) -> Path:
