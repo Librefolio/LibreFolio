@@ -65,6 +65,7 @@ vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: asy
 import {SvelteMap} from 'svelte/reactivity';
 
 import {cleanup, render, setupI18n, waitFor} from '$test/component';
+import {CHART_ANIMATION_CONFIG} from './echartsAnimationConfig';
 import GeographyMap from './GeographyMap.svelte';
 
 const GEO_JSON = {
@@ -96,14 +97,17 @@ async function settle(): Promise<void> {
     for (let turn = 0; turn < 3; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-type Props = {data: Record<string, number>; pointed?: string | null; onCountryDoubleClick?: (iso3: string) => void};
+type Props = {data: Record<string, number>; language?: string; pointed?: string | null; onCountryDoubleClick?: (iso3: string) => void};
 
 /** Props a test changes one at a time: each is read through its own signal. */
 function liveProps(initial: Props) {
-    const values = new SvelteMap<string, unknown>(Object.entries({pointed: null, ...initial}));
+    const values = new SvelteMap<string, unknown>(Object.entries({pointed: null, language: 'en', ...initial}));
     const props = {
         get data() {
             return values.get('data') as Props['data'];
+        },
+        get language() {
+            return values.get('language') as Props['language'];
         },
         get pointed() {
             return values.get('pointed') as Props['pointed'];
@@ -129,6 +133,12 @@ async function mountMap(initial: Props = {data: DATA}) {
     await waitFor(() => expect(draws(index)).toBeGreaterThan(0));
     await settle();
     return {chart: charts[index], set: live.set};
+}
+
+/** What a drawing handed ECharts: each country's value and the end of the colour scale. */
+function painted(chart: (typeof charts)[number]): {values: Record<string, number>; max: number} {
+    const option = chart.log.filter((entry) => entry.kind === 'setOption').at(-1)?.payload as {series: Array<{data: Array<{name: string; value: number}>}>; visualMap: {max: number}};
+    return {values: Object.fromEntries(option.series[0].data.map((point) => [point.name, point.value])), max: option.visualMap.max};
 }
 
 const draws = (index: number) => charts[index]?.log.filter((entry) => entry.kind === 'setOption').length ?? 0;
@@ -245,5 +255,143 @@ describe('GeographyMap — the country the caller points at', () => {
         await settle();
 
         expect(sinceLastDraw()).toContainEqual(highlight);
+    });
+});
+
+describe('GeographyMap — new values', () => {
+    const DURATION = Number(CHART_ANIMATION_CONFIG.animationDurationUpdate);
+    const OLD = {values: {Testland: 60, Otherland: 40}, max: 60};
+    const NEW_DATA = {TST: 0.2, OTH: 0.8};
+    const NEW = {values: {Testland: 20, Otherland: 80}, max: 80};
+
+    /** The frames the map asks the browser for, run by hand, each at the time it is told. */
+    let queue = new Map<number, FrameRequestCallback>();
+    beforeEach(() => {
+        let last = 0;
+        queue = new Map();
+        vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+            queue.set(++last, callback);
+            return last;
+        });
+        vi.stubGlobal('cancelAnimationFrame', (handle: number) => void queue.delete(handle));
+    });
+
+    function frame(at: number): void {
+        const due = [...queue.values()];
+        queue.clear();
+        for (const callback of due) callback(at);
+    }
+
+    /** Runs whatever is still asked for, far later than any movement lasts. */
+    function drain(): void {
+        for (let turn = 0; turn < 200 && queue.size > 0; turn++) frame(1_000_000 + turn * DURATION);
+        expect(queue.size, 'the map stops asking for frames').toBe(0);
+    }
+
+    /** A map that has drawn and asks for nothing more. */
+    async function mountStill(initial: Props = {data: DATA}) {
+        const map = await mountMap(initial);
+        drain();
+        return map;
+    }
+
+    const strictlyBetween = (value: number, from: number, to: number) => {
+        expect(value).toBeGreaterThan(Math.min(from, to));
+        expect(value).toBeLessThan(Math.max(from, to));
+    };
+
+    it("move from the old ones to the new ones over the charts' update duration, the colour scale with them", async () => {
+        const {chart, set} = await mountStill();
+        expect(painted(chart)).toEqual(OLD);
+
+        await set('data', NEW_DATA);
+        frame(1000);
+        expect(painted(chart), 'the first frame starts from what is drawn').toEqual(OLD);
+        frame(1000 + DURATION / 2);
+        const half = painted(chart);
+        strictlyBetween(half.values.Testland, 60, 20);
+        strictlyBetween(half.values.Otherland, 40, 80);
+        strictlyBetween(half.max, 60, 80);
+        frame(1000 + DURATION);
+
+        expect(painted(chart)).toEqual(NEW);
+        expect(queue.size, 'no frame is asked for after the last one').toBe(0);
+    });
+
+    it('grow a country that appears from nothing, and take one that leaves down to nothing', async () => {
+        const {chart, set} = await mountStill({data: {TST: 1}});
+
+        await set('data', {OTH: 1});
+        frame(1000);
+        frame(1000 + DURATION / 2);
+        const half = painted(chart);
+        strictlyBetween(half.values.Testland, 0, 100);
+        strictlyBetween(half.values.Otherland, 0, 100);
+        frame(1000 + DURATION);
+
+        expect(painted(chart).values).toEqual({Otherland: 100});
+    });
+
+    it('are drawn at once when the reader asked for less motion', async () => {
+        vi.stubGlobal('matchMedia', (query: string) => ({matches: query === '(prefers-reduced-motion: reduce)'}));
+        const {chart, set} = await mountStill();
+
+        await set('data', NEW_DATA);
+
+        expect(painted(chart)).toEqual(NEW);
+        expect(queue.size).toBe(0);
+    });
+
+    it('move nothing when they are the old ones in a new object', async () => {
+        const {chart, set} = await mountStill();
+
+        await set('data', {...DATA});
+
+        expect(queue.size).toBe(0);
+        expect(painted(chart)).toEqual(OLD);
+    });
+
+    it('start again from what is drawn when they change again half way', async () => {
+        const {chart, set} = await mountStill();
+        await set('data', NEW_DATA);
+        frame(1000);
+        frame(1000 + DURATION / 2);
+        const half = painted(chart);
+
+        await set('data', {TST: 0.9, OTH: 0.1});
+        frame(3000);
+        expect(painted(chart)).toEqual(half);
+        frame(3000 + DURATION);
+
+        expect(painted(chart)).toEqual({values: {Testland: 90, Otherland: 10}, max: 90});
+    });
+
+    it('keep moving, from where they are, through a drawing that brings nothing new (the language)', async () => {
+        const {chart, set} = await mountStill();
+        await set('data', NEW_DATA);
+        frame(1000);
+        frame(1000 + DURATION / 2);
+        const half = painted(chart);
+        const drawn = draws(0);
+
+        await set('language', 'it');
+        await waitFor(() => expect(draws(0)).toBeGreaterThan(drawn));
+        expect(painted(chart)).toEqual(half);
+        frame(1000 + DURATION);
+
+        expect(painted(chart)).toEqual(NEW);
+    });
+
+    it('draw nothing more, and make no chart, once the map is gone', async () => {
+        const {set} = await mountStill();
+        await set('data', NEW_DATA);
+        frame(1000);
+        const drawn = draws(0);
+
+        cleanup();
+        drain();
+
+        expect(draws(0)).toBe(drawn);
+        expect(charts).toHaveLength(1);
     });
 });
