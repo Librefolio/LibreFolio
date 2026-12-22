@@ -456,8 +456,9 @@ class RebalancerCostBasisInput(AllocationStrictModel):
 
 
 class RebalancerTaxInput(AllocationStrictModel):
-    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell»;
-    under «Invest only» it is empty."""
+    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell», the one
+    case in which the plan reads them. The average costs travel with both strategies, whenever the draft knows them: the preview
+    counts every position's unrealized gain on them."""
 
     baskets: list[RebalancerTaxBasketInput] = []
     assets: list[RebalancerAssetTaxInput] = []
