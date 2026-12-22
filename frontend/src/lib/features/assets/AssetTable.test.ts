@@ -333,7 +333,8 @@ describe('AssetTable — the Δ period columns are labelled from the catalogues 
  *
  * Reds: 0.0000034573 and 1.234 in the column and on the card (today `0.00` and `1.23`), the card's Δ of 1.2e-7 and of
  * -0.0000012 (today `+0.00` and `-0.00`). Guards, green today and after: 123.45 in the column and on the card, Δs of 1.5
- * (`+1.50`), -12.5 (`-12.50`) and 0 (`0.00`).
+ * (`+1.50`), -12.5 (`-12.50`) and 0 (`0.00`). Since FM-1 (22/12/2026) the card's Δ has an arrow and no sign: `▲ 1.50`,
+ * `▼ 12.50`.
  *
  * Reading. The column's cell: in the row of the id this test gave it (`data-row-id`), the cell DataTable stamps with
  * the column's id (`data-column-id="lastPrice"`). The card's live price has no handle of its own: it is read in its
@@ -346,6 +347,11 @@ describe('AssetTable and AssetCard — a price keeps its significant digits (C-9
     /** `digits` as a whole number in a text: no digit, decimal mark, group separator or sign glued to either side. */
     function numberToken(digits: string): RegExp {
         return new RegExp(`(?<![\\d.,+\\-\\u2212])${digits.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![.,]?\\d)`);
+    }
+
+    /** The card's Δ: the arrow of its direction, then the figure with no sign (FM-1). */
+    function arrowed(arrow: '▲' | '▼', digits: string): RegExp {
+        return new RegExp(`^${arrow} ${digits.replace('.', '\\.')} USD$`);
     }
 
     /** A table row of this block: asset `id`, quoted `lastPrice` USD. */
@@ -412,15 +418,15 @@ describe('AssetTable and AssetCard — a price keeps its significant digits (C-9
         expect.soft(livePriceCardText(72, 1.234), 'a live price of 1.234 (today 1.23)').toMatch(numberToken('1.234'));
     });
 
-    it('the card’s absolute Δ over the range: +1.2e-7 reads +0.00000012 and -0.0000012 reads -0.0000012, not +0.00 and -0.00', () => {
-        expect.soft(absoluteDeltaOf(81, 1.2e-7), 'a rise of 1.2e-7 (today +0.00)').toMatch(numberToken('+0.00000012'));
-        expect.soft(absoluteDeltaOf(82, -0.0000012), 'a fall of 1.2e-6 (today -0.00)').toMatch(numberToken('-0.0000012'));
+    it('the card’s absolute Δ over the range: +1.2e-7 reads ▲ 0.00000012 and -0.0000012 reads ▼ 0.0000012, not 0.00', () => {
+        expect.soft(absoluteDeltaOf(81, 1.2e-7), 'a rise of 1.2e-7').toMatch(arrowed('▲', '0.00000012'));
+        expect.soft(absoluteDeltaOf(82, -0.0000012), 'a fall of 1.2e-6').toMatch(arrowed('▼', '0.0000012'));
     });
 
-    it('guard: the card’s live price 123.45 reads 123.45; its Δs of 1.5, -12.5 and 0 read +1.50, -12.50 and 0.00', () => {
+    it('guard: the card’s live price 123.45 reads 123.45; its Δs of 1.5, -12.5 and 0 read ▲ 1.50, ▼ 12.50 and 0.00', () => {
         expect.soft(livePriceCardText(73, 123.45), 'the live price').toMatch(numberToken('123.45'));
-        expect.soft(absoluteDeltaOf(83, 1.5), 'a Δ of 1.5').toMatch(numberToken('+1.50'));
-        expect.soft(absoluteDeltaOf(84, -12.5), 'a Δ of -12.5').toMatch(numberToken('-12.50'));
+        expect.soft(absoluteDeltaOf(83, 1.5), 'a Δ of 1.5').toMatch(arrowed('▲', '1.50'));
+        expect.soft(absoluteDeltaOf(84, -12.5), 'a Δ of -12.5').toMatch(arrowed('▼', '12.50'));
         expect.soft(absoluteDeltaOf(85, 0), 'a Δ of 0, no sign').toMatch(numberToken('0.00'));
     });
 });
