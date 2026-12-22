@@ -4,7 +4,8 @@
   user's share of a shared account are facts of the copy; the share is the Broker page's badge beside the Broker's name, with
   the user's role (R1-D of project 67). Quantities are personal: masked in privacy mode
   (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average cost
-  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is. Where
+  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is; the
+  value (`PositionValueCell`, D3) is the quantity × the Asset's price, masked too, on a screen wide enough. Where
   the plan would sell and there is no cost in the valuation currency, a line under the table says so.
 -->
 <script lang="ts">
@@ -19,6 +20,7 @@
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
     import PositionCostBasisCell from '../shared/PositionCostBasisCell.svelte';
     import PositionQuantityCell from '../shared/PositionQuantityCell.svelte';
+    import PositionValueCell from '../shared/PositionValueCell.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile. */
@@ -81,6 +83,18 @@
             width: 330,
             minWidth: 320,
             cell: (position) => ({type: 'custom', component: PositionCostBasisCell, props: {draft, positionKey: position.key, assetLabel}}),
+        },
+        {
+            id: 'value',
+            header: () => $t('common.value'),
+            headerTooltip: () => $t(`${KEY}.valueHelp`),
+            type: 'custom',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 120,
+            hiddenByDefault: phone.current,
+            cell: (position) => ({type: 'custom', component: PositionValueCell, props: {draft, positionKey: position.key}}),
         },
         {
             id: 'custody',
