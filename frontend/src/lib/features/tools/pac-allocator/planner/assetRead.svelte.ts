@@ -118,7 +118,7 @@ export class AddedAssetFacts {
         const priceIds = awaiting(priceAwaitsRead);
         const classIds = awaiting(exposuresAwaitRead);
         draft.refreshAsOf();
-        const sections: SourceSection[] = this.#positions ? ['assets', 'prices', 'classifications', 'brokers', 'holdings'] : ['assets', 'prices', 'classifications'];
+        const sections: SourceSection[] = this.#positions ? ['assets', 'prices', 'classifications', 'brokers', 'holdings', 'wac_contexts'] : ['assets', 'prices', 'classifications'];
         const source = await this.load.load({asOf: draft.data.asOf, targetCurrency: draft.data.valuationCurrency, sections, brokerIds: owners, assetIds: ids, fxPairs: []}, accountGeneration);
         if (sequence !== this.#sequence) return;
         if (!source) {
