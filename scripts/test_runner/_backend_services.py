@@ -118,8 +118,12 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_quantlib_smoke.py",
     "backend/test_scripts/test_services/test_market_calendar.py",
     "backend/test_scripts/test_services/test_series_preparation.py",
+    "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
+    "backend/test_scripts/test_services/test_risk_rolling_windows.py",
+    "backend/test_scripts/test_services/test_risk_trajectory.py",
+    "backend/test_scripts/test_services/test_risk_trajectory_service.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -460,11 +464,28 @@ def services_risk_workers(verbose: bool = False, test_names: list = None) -> boo
 def services_risk_oracle(verbose: bool = False, test_names: list = None) -> bool:
     """Pin hand-written risk mathematics against riskfolio, NumPy and SciPy."""
     print_section("Services: Risk Metrics Oracle")
-    print_info("Testing: risk/metrics.py and signals/risk_adapters.py against independent references")
+    print_info("Testing: risk/metrics.py and risk/rolling.py against independent references")
     print_info("Guards: the four name traps, undefined-window semantics, matrix/scalar consistency")
     print_info("Note: riskfolio is imported here and only here — never in the web process")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_metrics_oracle.py", test_names)
     return run_command(cmd, "Risk metrics oracle tests", verbose=verbose)
+
+
+def services_risk_rolling_windows(verbose: bool = False, test_names: list = None) -> bool:
+    """Pin the windows counted in calendar days against the scalar risk functions in a loop."""
+    print_section("Services: Risk Rolling Windows")
+    print_info("Testing: risk/rolling.py dated windows, positions, ratios and comparisons, window by window")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_rolling_windows.py", test_names)
+    return run_command(cmd, "Risk rolling windows tests", verbose=verbose)
+
+
+def services_risk_trajectory(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the trajectory: its instants and tracks, its three layers, and what they read through the risk service."""
+    print_section("Services: Risk Trajectory")
+    print_info("Testing: risk/trajectory.py, the positions, ratios and benchmark layers, and their one preparation per window")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_trajectory.py", test_names)
+    cmd.insert(cmd.index("-v"), "backend/test_scripts/test_services/test_risk_trajectory_service.py")
+    return run_command(cmd, "Risk trajectory tests", verbose=verbose)
 
 
 def services_risk_all(verbose: bool = False, test_names: list = None) -> bool:
@@ -483,6 +504,14 @@ def services_series_preparation(verbose: bool = False, test_names: list = None) 
     print_info("Testing: joint calendar, FX/price provenance, annualization and fingerprints")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_series_preparation.py", test_names)
     return run_command(cmd, "Canonical series preparation tests", verbose=verbose)
+
+
+def services_union_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the preparation on the union calendar, each asset from its own first price."""
+    print_section("Services: Union Calendar Series")
+    print_info("Testing: union calendar and its id, first price days, reference days, parity with today's mode")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_series_union_calendar.py", test_names)
+    return run_command(cmd, "Union calendar series tests", verbose=verbose)
 
 
 def services_signal_registry(verbose: bool = False, test_names: list = None) -> bool:
@@ -3462,8 +3491,11 @@ Note: No backend server required.
     add_test(cat, "risk-optimization", services_risk_optimization, name="Risk Optimization", desc="Riskfolio objectives, estimators, constraints, frontier and cache")
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
+    add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
+    add_test(cat, "risk-trajectory", services_risk_trajectory, name="Risk Trajectory", desc="Instants, windows and absences of the tracks, the three layers against today's analytics, one price reading per window and the day budget, on a private database")
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
+    add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
     add_test(cat, "signal-registry", services_signal_registry, name="Signal Registry", desc="SignalPlugin contract, strict discovery and duplicate rejection")
     add_test(cat, "signal-runtime", services_signal_runtime, name="Signal Runtime", desc="Composite-stack fail-fast and startup integration")
     add_test(cat, "signal-contracts", services_signal_contracts, name="Signal Contracts", desc="Auto-discovered test-only line, band/composite, warm-up, failure and event fixtures")

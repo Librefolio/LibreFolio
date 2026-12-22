@@ -34,7 +34,7 @@ from pydantic import ValidationError
 from riskfolio.src.AuxFunctions import numBins
 from scipy.stats import kurtosis as scipy_excess_kurtosis
 
-import backend.app.services.signals.risk_adapters as risk_adapters_module
+import backend.app.services.risk.rolling as rolling_module
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.risk.outputs import RiskKpiOutput
@@ -78,18 +78,18 @@ from backend.app.services.risk.metrics import (
     summarize_drawdown,
     wealth_index,
 )
-from backend.app.services.risk_plugins.historical_var.plugin import (
-    HistoricalVarAnalytic,
-    HistoricalVarParams,
-)
-from backend.app.services.signals.risk_adapters import (
+from backend.app.services.risk.rolling import (
     rolling_annualized_sharpe_values,
     rolling_annualized_volatility_values,
     rolling_beta_values,
     rolling_pair_values,
     rolling_single_values,
-    undefined_window_warnings,
 )
+from backend.app.services.risk_plugins.historical_var.plugin import (
+    HistoricalVarAnalytic,
+    HistoricalVarParams,
+)
+from backend.app.services.signals.risk_adapters import undefined_window_warnings
 
 # --------------------------------------------------------------------------- #
 # Deterministic sample builders
@@ -2504,12 +2504,12 @@ def test_a_window_of_one_refuses_a_dispersion_statistic_on_both_paths():
         (
             "semi-deviation",
             lambda: _loop_downside_deviation(returns, 1, _ANNUALIZATION),
-            lambda: risk_adapters_module.rolling_annualized_downside_deviation_values(returns, 1, _ANNUALIZATION, scale=100.0),
+            lambda: rolling_module.rolling_annualized_downside_deviation_values(returns, 1, _ANNUALIZATION, scale=100.0),
         ),
         (
             "omega",
             lambda: _loop_omega(returns, 1, _ANNUALIZATION),
-            lambda: risk_adapters_module.rolling_omega_values(returns, 1, _ANNUALIZATION),
+            lambda: rolling_module.rolling_omega_values(returns, 1, _ANNUALIZATION),
         ),
     ):
         with pytest.raises(ValueError, match="at least two observations") as loop_error:
@@ -2539,8 +2539,8 @@ def test_the_vectorised_rolling_helpers_refuse_a_bad_annualization_factor_as_the
     for label, loop_call, vectorised_call in (
         ("annualized volatility", lambda: _loop_annualized_volatility(returns, 5, factor, scale=100.0), lambda: rolling_annualized_volatility_values(returns, 5, factor, scale=100.0)),
         ("annualized sharpe", lambda: _loop_annualized_sharpe(returns, 5, factor), lambda: rolling_annualized_sharpe_values(returns, 5, factor)),
-        ("semi-deviation", lambda: _loop_downside_deviation(returns, 5, factor), lambda: risk_adapters_module.rolling_annualized_downside_deviation_values(returns, 5, factor, scale=100.0)),
-        ("omega", lambda: _loop_omega(returns, 5, factor), lambda: risk_adapters_module.rolling_omega_values(returns, 5, factor)),
+        ("semi-deviation", lambda: _loop_downside_deviation(returns, 5, factor), lambda: rolling_module.rolling_annualized_downside_deviation_values(returns, 5, factor, scale=100.0)),
+        ("omega", lambda: _loop_omega(returns, 5, factor), lambda: rolling_module.rolling_omega_values(returns, 5, factor)),
     ):
         with pytest.raises(ValueError) as loop_error:
             loop_call()
@@ -2554,14 +2554,14 @@ def test_the_vectorised_rolling_helpers_refuse_a_bad_annualization_factor_as_the
     [
         pytest.param("annualized volatility", lambda returns, factor: rolling_annualized_volatility_values(returns, 5, factor, scale=100.0), id="volatility"),
         pytest.param("annualized sharpe", lambda returns, factor: rolling_annualized_sharpe_values(returns, 5, factor), id="sharpe"),
-        pytest.param("semi-deviation", lambda returns, factor: risk_adapters_module.rolling_annualized_downside_deviation_values(returns, 5, factor, scale=100.0), id="semi-deviation"),
-        pytest.param("omega", lambda returns, factor: risk_adapters_module.rolling_omega_values(returns, 5, factor), id="omega"),
+        pytest.param("semi-deviation", lambda returns, factor: rolling_module.rolling_annualized_downside_deviation_values(returns, 5, factor, scale=100.0), id="semi-deviation"),
+        pytest.param("omega", lambda returns, factor: rolling_module.rolling_omega_values(returns, 5, factor), id="omega"),
     ],
 )
 def test_the_vectorised_rolling_helpers_read_the_annualization_rule_of_the_house(monkeypatch, label, call):
     """J-62 / T-U4 (R11): the rule «the factor is finite and positive» has one home, ``financial_math.returns``.
 
-    The two helpers each wrote it again (``risk_adapters.py:191-193`` and ``:222-224``). Reading ``risk_adapters`` for the house's
+    The two helpers each wrote it again (``risk_adapters.py:191-193`` and ``:222-224``). Reading ``risk/rolling.py`` for the house's
     function and replacing it by a spy shows whether they ask: each must call it once with the factor it was given, and the
     values stay what the loop gives (the parity blocks above). RED before the cure: the module has no such name to replace.
     """
@@ -2571,7 +2571,7 @@ def test_the_vectorised_rolling_helpers_read_the_annualization_rule_of_the_house
         asked.append(annualization_factor)
         return positive_annualization_factor(annualization_factor)
 
-    monkeypatch.setattr(risk_adapters_module, "positive_annualization_factor", spy)
+    monkeypatch.setattr(rolling_module, "positive_annualization_factor", spy)
 
     call(_rolling_sample(5)[:12], _ANNUALIZATION)
 
@@ -3913,7 +3913,7 @@ def test_the_best_thirty_days_and_the_largest_rally_match_numpy():
 #
 # The two new risk signals publish, window by window, exactly what `risk/metrics.py` answers for that window:
 # `annualized_downside_deviation` (×100, the volatility's scale, so the two lines share one axis) and `omega_ratio`,
-# both around the Sortino's target. The vectorised helpers in `risk_adapters.py` are judged by the reference loop
+# both around the Sortino's target. The vectorised helpers in `risk/rolling.py` are judged by the reference loop
 # (`rolling_single_values` over the scalar functions), as the three migrated helpers are above.
 
 _RN22_TARGETS = (0.0, 0.03)
@@ -3951,7 +3951,7 @@ def _losses_then_a_long_gaining_run(window: int) -> list[float]:
 def test_the_vectorised_rolling_semi_deviation_reproduces_the_one_home_window_by_window(window, seed, target):
     """Over T and around the target — not ``rolling().std()``: a zero is an answer, never undefined."""
     returns = _rolling_sample(seed)
-    vectorised = risk_adapters_module.rolling_annualized_downside_deviation_values(returns, window, _ANNUALIZATION, annual_target_return=target, scale=100.0)
+    vectorised = rolling_module.rolling_annualized_downside_deviation_values(returns, window, _ANNUALIZATION, annual_target_return=target, scale=100.0)
 
     _assert_rolling_paths_agree(vectorised, _loop_downside_deviation(returns, window, _ANNUALIZATION, target=target), observations=len(returns), label=f"semi-deviation, window={window}, seed={seed}, target={target}")
     assert vectorised[1] == 0
@@ -3965,7 +3965,7 @@ def test_the_vectorised_rolling_omega_reproduces_the_one_home_window_by_window(w
     returns = _rolling_sample(seed)
     loop = _loop_omega(returns, window, _ANNUALIZATION, target=target)
 
-    _assert_rolling_paths_agree(risk_adapters_module.rolling_omega_values(returns, window, _ANNUALIZATION, annual_target_return=target), loop, observations=len(returns), label=f"omega, window={window}, seed={seed}, target={target}")
+    _assert_rolling_paths_agree(rolling_module.rolling_omega_values(returns, window, _ANNUALIZATION, annual_target_return=target), loop, observations=len(returns), label=f"omega, window={window}, seed={seed}, target={target}")
 
 
 @pytest.mark.parametrize("window", (7, 20, 30))
@@ -3976,7 +3976,7 @@ def test_the_rolling_omega_is_undefined_in_every_window_of_a_gaining_run_and_nev
     run_windows = (window + 25) - window + 1
 
     assert loop[1] >= run_windows, "premise: the gaining run holds its windows, each undefined by the scalar Omega"
-    vectorised = risk_adapters_module.rolling_omega_values(returns, window, _ANNUALIZATION)
+    vectorised = rolling_module.rolling_omega_values(returns, window, _ANNUALIZATION)
     _assert_rolling_paths_agree(vectorised, loop, observations=len(returns), label=f"omega, gaining run, window={window}")
     assert max(value for value in vectorised[0] if value is not None) < 1e6, "a residue of the losses' rolling sum published a huge Omega"
 
@@ -3985,7 +3985,7 @@ def test_the_rolling_omega_is_undefined_in_every_window_of_a_gaining_run_and_nev
 def test_the_rolling_semi_deviation_is_a_measured_zero_in_a_gaining_run_never_a_nan(window):
     """No observation below the target: the semi-deviation is 0 — a defined value — and the sum's residue is no NaN."""
     returns = _losses_then_a_long_gaining_run(window)
-    vectorised = risk_adapters_module.rolling_annualized_downside_deviation_values(returns, window, _ANNUALIZATION, scale=100.0)
+    vectorised = rolling_module.rolling_annualized_downside_deviation_values(returns, window, _ANNUALIZATION, scale=100.0)
 
     _assert_rolling_paths_agree(vectorised, _loop_downside_deviation(returns, window, _ANNUALIZATION), observations=len(returns), label=f"semi-deviation, gaining run, window={window}")
     start = 60 + window  # the first window wholly inside the gaining run ends here (index in the values, baseline included)

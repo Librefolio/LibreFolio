@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryBenchmark": {
+        "name": "Trajectoire : face à la référence",
+        "description": "Bêta, corrélation et écart de rendement de chaque actif face à une référence, à chaque date de la période."
+      }
+    }
+  }
+}

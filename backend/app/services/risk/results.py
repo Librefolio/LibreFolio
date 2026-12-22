@@ -29,7 +29,7 @@ from backend.app.services.risk.metrics import (
     current_buy_and_hold_returns,
     period_returns_from_cumulative,
 )
-from backend.app.services.risk.plan import AnalyticPlan, reads_no_price_series, reads_the_twrr_alone
+from backend.app.services.risk.plan import AnalyticPlan, is_trajectory_plan, reads_no_price_series, reads_the_twrr_alone
 from backend.app.services.risk.scope import ScopeInputs, scope_exclusions, scope_reference
 from backend.app.utils.datetime_utils import days_through
 
@@ -357,6 +357,9 @@ def available_observations(
     context: RiskExecutionContext,
 ) -> Optional[int]:
     if plan.request.analytic_code == "correlation":
+        return None
+    if is_trajectory_plan(plan):
+        # Each window has its own count, held to the floor where the tracks are prepared (risk/trajectory.py).
         return None
     if plan.request.analytic_code in {
         "risk_contribution",
