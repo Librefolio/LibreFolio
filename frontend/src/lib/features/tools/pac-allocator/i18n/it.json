@@ -395,7 +395,8 @@
           "plan_score": "Punteggio",
           "target_distance": "Distanza dagli obiettivi",
           "wealth_loss": "Costi e commissioni",
-          "operation_count": "Meno operazioni"
+          "operation_count": "Meno operazioni",
+          "reserve_outside_sales": "Tassa da mettere da parte dove si vende"
         },
         "origin": {
           "copied": "Copiato",
