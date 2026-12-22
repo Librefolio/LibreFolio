@@ -47,6 +47,9 @@ function position(broker: number, custody: string, share: string, quantity: stri
         accessRole,
         quantity,
         copiedQuantity: quantity,
+        copiedCostBasis: null,
+        typedCostBasis: null,
+        costBasisStamp: null,
         stamp: {copyId: 'copy:1', provenanceId: 'source:portfolio-ledger'},
         enteredAt: '2026-11-14T10:00:00.000Z',
     };
@@ -136,5 +139,50 @@ describe('PositionsTable', () => {
         render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
         flushSync();
         expect(screen.queryByTestId('pac-planner-positions')).toBeNull();
+    });
+
+    const costCell = (broker: number) => screen.getAllByTestId('pac-planner-position-cost-cell').find((item) => item.getAttribute('data-position-key') === `holding:asset:11:broker:${broker}`) as HTMLElement;
+    const costField = (broker: number) => within(costCell(broker)).getByTestId('pac-planner-position-cost') as HTMLInputElement;
+
+    function mountWithCost(): PlannerDraft {
+        const draft = new PlannerDraft('EUR', 'proportional');
+        draft.data.positions.push({...position(7, '40', '1', '40'), copiedCostBasis: {amount: '52.1', currency: 'EUR'}}, position(8, '12', '1', '12'));
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        return draft;
+    }
+
+    // F3b of project 67: the average cost, LibreFolio's («Auto») or the user's («Manual»).
+    it("shows LibreFolio's average cost as Auto, and an empty Manual field where it has none", () => {
+        mountWithCost();
+
+        expect([costCell(7).getAttribute('data-mode'), costField(7).value]).toEqual(['auto', '52.1']);
+        expect([costCell(8).getAttribute('data-mode'), costField(8).value]).toEqual(['manual', '']);
+    });
+
+    it('a typed cost is Manual; «Auto» brings back the copied one', async () => {
+        const draft = mountWithCost();
+
+        await fireEvent.input(costField(7), {target: {value: '50'}});
+        flushSync();
+
+        expect(draft.positionsOf(ASSET)[0].typedCostBasis).toEqual({amount: '50', currency: 'EUR'});
+        expect(costCell(7).getAttribute('data-mode')).toBe('manual');
+
+        await fireEvent.click(within(costCell(7)).getByTestId('pac-planner-position-cost-mode-auto'));
+        flushSync();
+
+        expect(draft.positionsOf(ASSET)[0].typedCostBasis).toBeNull();
+        expect([costCell(7).getAttribute('data-mode'), costField(7).value]).toEqual(['auto', '52.1']);
+    });
+
+    it('the average cost is masked in privacy mode', () => {
+        mountWithCost();
+
+        setPrivacyEnabled(true);
+        flushSync();
+
+        expect(within(costCell(7)).queryByTestId('pac-planner-position-cost')).toBeNull();
+        expect(within(costCell(7)).getByTestId('pac-planner-position-cost-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
     });
 });
