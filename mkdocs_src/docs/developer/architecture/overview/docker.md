@@ -117,7 +117,15 @@ so the entrypoint does, before `gosu`.
 !!! warning "One Fly app per instance"
 
     The socket speaks to the Machines API of the Fly app the machine belongs to, and whatever runs as the server's user
-    can use it. Do not count on Fly refusing every call but the suspension: keep nothing else in that app.
+    can use it. Keep nothing else in that app.
+
+    | On that socket, the server's user | What |
+    |---|---|
+    | Can | Suspend and stop this machine; read and write its metadata; list the names of the app's secrets |
+    | Is refused (403) | Reading this machine, running a command in it, changing its configuration, deleting it; creating a machine; listing machines or volumes; reading or stopping a machine of another app |
+    | Not known | Whether it can read the values of the secrets or write them; whether it can suspend a machine of another app, or reach that app's metadata or secrets |
+
+    This is what a running machine answered, not a promise of Fly.io: it can change.
 
 `utils entrypoint-fly-socket` runs the real entrypoint against a real `root:root 0755` socket, in containers of a
 LibreFolio image already on the machine. Without Docker or an image its tests are skipped, and say so.
