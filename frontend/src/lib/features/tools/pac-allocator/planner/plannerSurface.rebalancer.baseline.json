@@ -228,6 +228,7 @@
     "rebalancer-planner-liquidity-copy": 1,
     "rebalancer-planner-liquidity-copy-open": 1,
     "rebalancer-planner-liquidity-empty": 1,
+    "rebalancer-planner-liquidity-no-money": 1,
     "rebalancer-planner-liquidity-notice": 1,
     "rebalancer-planner-liquidity-removal": 1,
     "rebalancer-planner-manual-account": 1,
