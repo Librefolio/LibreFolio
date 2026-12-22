@@ -342,6 +342,11 @@ def _windows_from(calendar: Sequence[date], instants: Sequence[date], baselines:
     return DatedWindows(tuple(instants), baselines, first_index, counts, np.asarray(annualization, dtype="float64"), len(calendar))
 
 
+def holding_a_day(windows: DatedWindows, days: Sequence[date]) -> list[bool]:
+    """Whether each window holds one of ``days`` (in order), its baseline included."""
+    return [bisect_left(days, baseline) < bisect_right(days, instant) for instant, baseline in zip(windows.instants, windows.baselines, strict=True)]
+
+
 @dataclass(frozen=True, slots=True, eq=False)
 class WindowSamples:
     """One series read through its windows: a row per instant, its observations first, zeros after them.
@@ -573,6 +578,7 @@ __all__ = [
     "WindowSamples",
     "common_day_samples",
     "dated_windows",
+    "holding_a_day",
     "rolling_annualized_downside_deviation_values",
     "rolling_annualized_sharpe_values",
     "rolling_annualized_volatility_values",

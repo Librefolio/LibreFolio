@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "The simulation projects {horizon_days} days from {history_days} days of history: the band is only as wide as that history.",
       "simulation_excluded_short_history": "{names}: {history_days} days of history, less than the {horizon_days}-day horizon: left out of the simulation, its weight counts as cash.",
       "simulation_mostly_excluded": "The simulation describes only part of your portfolio ({covered, number, percent}): the rest is left out of the simulation.",
-      "simulation_history_start_moved": "The chosen period starts on {requested_start}, before the common history of the holdings: the simulation draws its days from {used_start}."
+      "simulation_history_start_moved": "The chosen period starts on {requested_start}, before the common history of the holdings: the simulation draws its days from {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# asset excluded} other {# assets excluded}} from the calculation: a price saved as zero — {names}. If you hold it, the Portfolio measures still count that day.",
+      "historical_replay_excluded_zero_price": "A price saved as zero in the replay window: {names} — {treatment, select, zero_return_residual {weight counted as cash at zero return} other {left out of the replay}}."
     },
     "assetDetail": {
       "overviewTab": "Overview",
@@ -583,7 +585,8 @@
             "too_few_observations": "{name}: too few prices in this window.",
             "unknown_value": "This window holds a day whose value is unknown.",
             "total_loss": "In this window the portfolio lost all of its value in one day.",
-            "no_value": "The portfolio had no value on this date."
+            "no_value": "The portfolio had no value on this date.",
+            "zero_price": "{name}: this window holds a price saved as zero."
           },
           "stillCounted": "It still counts in the Portfolio, from the days you held it.",
           "shortWindow": "Short window: the vertical movement is mostly chance. The two error bars say how much.",
@@ -689,7 +692,8 @@
         "ratesPointsUnit": "points",
         "ratesStale": "Duration confirmed on {date}, not up to date.",
         "ratesStep": "Size of the rate move",
-        "lead": "Replay, shock and simulation all work on the holdings you have today."
+        "lead": "Replay, shock and simulation all work on the holdings you have today.",
+        "replayReasonZeroPrice": "A price saved as zero in the period"
       },
       "notice": {
         "partialTitle": "Some results are partial",
@@ -701,7 +705,8 @@
           "missing_fx": "{count, plural, one {# asset excluded} other {# assets excluded}}: the exchange rate to your currency is missing.",
           "invalid_currency": "{count, plural, one {# asset excluded} other {# assets excluded}}: the currency of their prices is not valid.",
           "insufficient_history": "{count, plural, one {# asset excluded} other {# assets excluded}}: not enough history in the period.",
-          "no_price_source": "{count, plural, one {# asset excluded} other {# assets excluded}}: no price source is assigned and no price has ever been recorded."
+          "no_price_source": "{count, plural, one {# asset excluded} other {# assets excluded}}: no price source is assigned and no price has ever been recorded.",
+          "zero_price": "{count, plural, one {# asset excluded} other {# assets excluded}}: a price saved as zero. If you hold it, the Portfolio measures still count that day."
         }
       },
       "move": {
@@ -747,7 +752,8 @@
         "stale_at_end": "Last price on {date}, more than {days} days before the end",
         "no_price_history": "No price has ever been recorded for this asset",
         "missing_fx_since": "No exchange rate {pair} at the start or end of the period: the first rate stored is from {date}",
-        "missing_fx_none": "No exchange rate {pair} at the start or end of the period: no rate is stored for this pair"
+        "missing_fx_none": "No exchange rate {pair} at the start or end of the period: no rate is stored for this pair",
+        "zero_price": "It has a price saved as zero on {date}: correct it to include the asset"
       },
       "levels": {
         "ineligible": "Cannot be analysed in the period",

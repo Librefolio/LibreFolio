@@ -210,7 +210,7 @@ flowchart LR
   the same weights left to drift (buy and hold).
 - **Each holding reads `asset_set_kpi`**, its own series on the set's joint calendar, and Risk's eligibility verdict
   for each window (`RiskService.asset_eligibility`): its real quotes and the reasons.
-- **Eligibility reasons.** A blocking reason (`no_price_history`, `no_prices`, `too_few_quotes`, `missing_fx`) withholds
+- **Eligibility reasons.** A blocking reason (`no_price_history`, `no_prices`, `too_few_quotes`, `missing_fx`, `zero_price`) withholds
   that cell; `starts_late` and `stale_at_end` keep the figure and annotate it. Without this, a fund quoted weekly would
   read carried prices on the other days and look measured on every day of the window.
 - **Comparable by length.** A pair is comparable when both windows are measured and the long one spans at least

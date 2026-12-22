@@ -275,6 +275,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Gráfico de riesgo y rentabilidad: la línea discontinua toma ahora su tipo de partida y su pendiente de la misma respuesta que el punto por el que pasa. Con un índice de referencia que no tienes, puede partir de un tipo distinto al de antes durante un momento después de cambiar el tipo sin riesgo.
 - Análisis de riesgos, «¿Cómo se movió cada uno?»: la ratio «Ganancias / pérdidas» y los «Días extremos» usan ahora los separadores decimales y de millares de tu idioma.
 - Análisis de riesgo: la volatilidad, el ratio de Sharpe y el drawdown de una cartera leen ahora su rentabilidad en los días en que cotizaban los activos que tenías **entonces**, no solo los que tienes hoy. Una rentabilidad de −100 % o menos ya no bloquea toda la pestaña: solo faltan las cifras que la necesitan.
+- **Un activo que aún tienes con un precio a cero** ya no hace fallar toda la página de riesgos, ni los indicadores de riesgo del gráfico de un activo. Ese activo queda fuera de las medidas por activo, con el motivo, y todo lo demás responde; las medidas sobre el historial de la cartera siguen contando ese día. Un precio a cero solo puede venir de la versión 1.2 o anterior: si es un error, corrígelo en la página del activo y este vuelve a entrar.
+- **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 

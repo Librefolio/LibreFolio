@@ -22,6 +22,7 @@ Chaque position écartée porte exactement une raison :
 | Aucun cours récent au début de la période | Elle était cotée avant la fenêtre, mais pas dans les sept jours précédant son début — une lacune dans un historique plus ancien, ou un rythme espacé comme une NAV mensuelle. |
 | Aucun cours récent à la fin de la période | Aucun cours dans les sept derniers jours de la fenêtre. Les cotations ne sont lues que jusqu’à la fin de la fenêtre ; une lacune et une radiation y sont donc indiscernables et partagent cette raison. |
 | Aucun taux de change vers votre devise | Aucun taux de change de sa devise vers la devise dans laquelle l’analyse est exprimée. |
+| Prix à zéro sur la période | Une cotation dans la fenêtre, ou celle dont elle part, est à zéro : aucun rendement ne peut en être calculé. |
 | Écartée par vous | Le lecteur l’a écartée manuellement, lorsque cela est possible — voir [Proxys](#proxies). |
 
 ---

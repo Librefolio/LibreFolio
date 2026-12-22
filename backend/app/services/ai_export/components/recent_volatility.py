@@ -19,7 +19,7 @@ Rules, agreed with the AI Export consultant on 01/12/2026 (journal, 78 `R4-anali
   The holdings are those of the long result on today's holdings.
 - **Each holding** reads Risk `asset_set_kpi` (its own series, on the set's joint calendar), and its row carries
   Risk's own eligibility verdict for each window (`RiskService.asset_eligibility`): its real quotes, and the reasons.
-  A blocking reason (no price, fewer than `RISK_MIN_OBSERVATIONS` quotes, a missing conversion) withholds that cell;
+  A blocking reason (no price, fewer than `RISK_MIN_OBSERVATIONS` quotes, a missing conversion, a price of zero) withholds that cell;
   a warning (a late start, a stale end) keeps the figure and annotates it. A holding quoted weekly reads carried
   prices on the other days: without this, its figure would look measured on every day of the window.
 - **Comparable or not, by length.** A pair is comparable when both windows are measured and the long one spans at
@@ -111,6 +111,7 @@ BLOCKING_ELIGIBILITY_REASONS = frozenset(
         RiskEligibilityReason.NO_PRICES,
         RiskEligibilityReason.TOO_FEW_QUOTES,
         RiskEligibilityReason.MISSING_FX,
+        RiskEligibilityReason.ZERO_PRICE,
     }
 )
 
@@ -124,8 +125,8 @@ VOLATILITY_SEMANTICS = (
 )
 CELL_SEMANTICS = (
     "A holding's *_quotes are its real quotes in that window; *_notes are Risk's eligibility reasons. A blocking reason "
-    "(no_price_history, no_prices, too_few_quotes, missing_fx) withholds the figure; starts_late and stale_at_end keep "
-    "it. A holding quoted less often than daily reads carried prices on the other days, so its figure rests on its "
+    "(no_price_history, no_prices, too_few_quotes, missing_fx, zero_price) withholds the figure; starts_late and stale_at_end "
+    "keep it. A holding quoted less often than daily reads carried prices on the other days, so its figure rests on its "
     "quotes, not on n_observations. eligibility_unavailable: Risk's check could not be read for that window, so the "
     "figure is kept unchecked and its quotes are null; it may rest on fewer real quotes than the window suggests. "
     "The portfolio's recent figure on todays_holdings includes the holdings whose own recent figure is withheld."

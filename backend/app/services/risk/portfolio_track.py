@@ -18,16 +18,19 @@ from itertools import pairwise
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.risk.scope import PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskTrajectoryAbsenceReason
+from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState, PerimeterStep, perimeter_returns
 from backend.app.services.financial_math.portfolio.weights_on_dates import WeightsOnDate, weights_on_dates
 from backend.app.services.financial_math.returns import float_price_return
 from backend.app.services.market_series import UnionAssetSeries
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS
 from backend.app.services.portfolio.portfolio_service import PortfolioService
+from backend.app.services.risk.eligibility import quote_days
 from backend.app.services.risk.results import observation_days
-from backend.app.services.risk.rolling import DatedLevels, WindowComparison, WindowPositions, WindowRatios, WindowSamples, common_day_samples, dated_windows, window_comparison, window_positions, window_ratios, window_samples
+from backend.app.services.risk.rolling import DatedLevels, WindowComparison, WindowPositions, WindowRatios, WindowSamples, common_day_samples, dated_windows, holding_a_day, window_comparison, window_positions, window_ratios, window_samples
 from backend.app.services.risk.scope import ScopeInputs, load_held_history
 
 _ONE = Decimal("1")
@@ -165,11 +168,12 @@ class PortfolioTrack:
         return _merged([window_ratios(samples, annual_risk_free_rate=annual_risk_free_rate, annual_target_return=annual_target_return) for samples, _levels in self.parts])
 
     def against(self, benchmark: UnionAssetSeries) -> WindowComparison:
-        """The comparison on the days both have a value; none where the benchmark has no value to open the window on."""
+        """The comparison on the days both have a value; none where the benchmark has no value to open the window on, or a price of zero in it."""
         closes = {point.valuation_date: point.target_close for point in benchmark.prepared.valuations.points}
         comparisons = []
         for samples, levels in self.parts:
-            openings = [benchmark.reference_closes.get(baseline) for baseline in samples.windows.baselines]
+            zeros = holding_a_day(samples.windows, benchmark.zero_price_days)
+            openings = [None if zero else benchmark.reference_closes.get(baseline) for baseline, zero in zip(samples.windows.baselines, zeros, strict=True)]
             primary, comparison = common_day_samples(samples.windows, levels, DatedLevels(list(closes), list(closes.values()), openings))
             enough = primary.present & (primary.windows.counts >= RISK_MIN_OBSERVATIONS)
             comparisons.append(window_comparison(replace(primary, present=enough), replace(comparison, present=enough)))
@@ -269,8 +273,8 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
     """What the portfolio of the request held, from one window before the period.
 
     ``quote_dates`` are the quote days of the assets held at the end, already read for their tracks; those of the assets sold
-    since are read here. A slice is the assets the request picks, the ones sold since included. The engine run is the one of
-    the scope's report, asked with the same arguments and so read from the engine's cache.
+    since, or held and left without a track, are read here. A slice is the assets the request picks, the ones sold since
+    included. The engine run is the one of the scope's report, asked with the same arguments and so read from the engine's cache.
     """
     scope = request.scope
     if not isinstance(scope, PortfolioRiskScope):
@@ -297,7 +301,9 @@ async def load_portfolio_reading(db: AsyncSession, *, user_id: int, request: Ris
         target_currency=request.target_currency,
         apply_ownership_share=scope.apply_ownership_share,
     )
-    quotes = {asset_id: frozenset(quote_dates[asset_id]) for asset_id in scope_inputs.requested_asset_ids if asset_id in quote_dates} | dict(history.sold_quote_dates)
+    left_out = [asset_id for asset_id in scope_inputs.requested_asset_ids if asset_id not in quote_dates]
+    excluded = await quote_days(db, asset_ids=left_out, date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=await ensure_market_holidays())
+    quotes = {asset_id: frozenset(quote_dates[asset_id]) for asset_id in scope_inputs.requested_asset_ids if asset_id in quote_dates} | dict(history.sold_quote_dates) | excluded
     if picked:
         first_day = min((start for spans in history.spans.values() for start, _end in spans), default=None)
     else:

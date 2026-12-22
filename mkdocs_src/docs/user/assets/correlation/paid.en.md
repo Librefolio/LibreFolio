@@ -41,7 +41,9 @@ This section sets risk against reward — how much each asset swung, and what it
 
 ??? info "An asset is missing from the chart"
 
-    It does not have a whole window of prices yet. A note says from which day it appears, and its row stays in the table, faded.
+    - It does not have a whole window of prices yet. A note says from which day it appears.
+    - One of its prices in the window is saved as zero: correct it on the asset's page.
+    - Its row stays in the table, faded.
 
 ## 🎯 Choosing the Benchmark {: #choosing-the-benchmark }
 

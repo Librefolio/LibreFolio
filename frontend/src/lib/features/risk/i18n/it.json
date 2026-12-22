@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "La simulazione proietta {horizon_days} giorni da {history_days} giorni di storia: la banda è larga quanto quella storia, non di più.",
       "simulation_excluded_short_history": "{names}: {history_days} giorni di storia, meno dell'orizzonte di {horizon_days} giorni: fuori dalla simulazione, il suo peso conta come liquidità.",
       "simulation_mostly_excluded": "La simulazione descrive solo una parte del tuo portafoglio ({covered, number, percent}): il resto è escluso dalla simulazione.",
-      "simulation_history_start_moved": "Il periodo scelto comincia il {requested_start}, prima della storia comune delle posizioni: la simulazione pesca i giorni dal {used_start}."
+      "simulation_history_start_moved": "Il periodo scelto comincia il {requested_start}, prima della storia comune delle posizioni: la simulazione pesca i giorni dal {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# asset escluso} other {# asset esclusi}} dal calcolo: un prezzo salvato a zero — {names}. Se lo possiedi, le misure del Portafoglio contano ancora quel giorno.",
+      "historical_replay_excluded_zero_price": "Un prezzo salvato a zero nella finestra del replay: {names} — {treatment, select, zero_return_residual {peso contato come liquidità a rendimento zero} other {fuori dal replay}}."
     },
     "assetDetail": {
       "overviewTab": "Panoramica",
@@ -583,7 +585,8 @@
             "too_few_observations": "{name}: troppo poche quotazioni in questa finestra.",
             "unknown_value": "In questa finestra c'è un giorno di cui non si conosce il valore.",
             "total_loss": "In questa finestra il portafoglio ha perso tutto il suo valore in un giorno.",
-            "no_value": "In questa data il portafoglio non aveva valore."
+            "no_value": "In questa data il portafoglio non aveva valore.",
+            "zero_price": "{name}: in questa finestra c'è un prezzo salvato a zero."
           },
           "stillCounted": "Nel Portafoglio conta lo stesso, dai giorni in cui lo avevi.",
           "shortWindow": "Finestra corta: lo spostamento in verticale è in gran parte caso. Le due barrette dicono quanto.",
@@ -689,7 +692,8 @@
         "ratesPointsUnit": "punti",
         "ratesStale": "Duration confermata il {date}, non aggiornata.",
         "ratesStep": "Ampiezza della variazione dei tassi",
-        "lead": "Replay, shock e simulazione lavorano sulle posizioni che hai oggi."
+        "lead": "Replay, shock e simulazione lavorano sulle posizioni che hai oggi.",
+        "replayReasonZeroPrice": "Un prezzo salvato a zero nel periodo"
       },
       "notice": {
         "partialTitle": "Alcuni risultati sono parziali",
@@ -701,7 +705,8 @@
           "missing_fx": "{count, plural, one {# asset escluso} other {# asset esclusi}}: manca il cambio verso la tua valuta.",
           "invalid_currency": "{count, plural, one {# asset escluso} other {# asset esclusi}}: la valuta dei prezzi non è valida.",
           "insufficient_history": "{count, plural, one {# asset escluso} other {# asset esclusi}}: storico insufficiente nel periodo.",
-          "no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato."
+          "no_price_source": "{count, plural, one {# asset escluso} other {# asset esclusi}}: nessuna fonte di prezzo assegnata e nessun prezzo mai registrato.",
+          "zero_price": "{count, plural, one {# asset escluso} other {# asset esclusi}}: un prezzo salvato a zero. Se lo possiedi, le misure del Portafoglio contano ancora quel giorno."
         }
       },
       "move": {
@@ -747,7 +752,8 @@
         "stale_at_end": "Ultimo prezzo il {date}, più di {days} giorni prima della fine",
         "no_price_history": "Nessun prezzo mai registrato per questo asset",
         "missing_fx_since": "Nessun cambio {pair} all'inizio o alla fine del periodo: il primo cambio salvato è del {date}",
-        "missing_fx_none": "Nessun cambio {pair} all'inizio o alla fine del periodo: per questa coppia non è salvato alcun cambio"
+        "missing_fx_none": "Nessun cambio {pair} all'inizio o alla fine del periodo: per questa coppia non è salvato alcun cambio",
+        "zero_price": "Ha un prezzo salvato a zero il {date}: correggilo per includere l'asset"
       },
       "levels": {
         "ineligible": "Non analizzabile nel periodo",

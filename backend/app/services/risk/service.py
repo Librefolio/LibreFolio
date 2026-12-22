@@ -25,6 +25,7 @@ from backend.app.services.risk.eligibility import (
     common_quoted_range,
     load_price_window_facts,
     period_limits_coverage,
+    quote_days,
     suggested_analysis_ranges,
 )
 from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_a_benchmark_beside_the_twrr, reads_asset_profile, reads_the_twrr_alone
@@ -133,6 +134,12 @@ class RiskService:
             self.db,
             tuple(item.asset_id for item in scope_exclusions(scope_inputs.requested_asset_ids, prepared) if item.reason == DataQualityExclusionReason.MISSING_PRICE),
         )
+        if scope_inputs.held_history is not None and not only_trajectory:
+            # An asset left out of the measures on single assets was still held: the portfolio's return is read on its quote days
+            own_series = {item.returns.asset_id for item in prepared.series}
+            left_out = [asset_id for asset_id in scope_inputs.requested_asset_ids if asset_id not in own_series]
+            excluded_quote_dates = await quote_days(self.db, asset_ids=left_out, date_range=request.date_range, target_currency=request.target_currency, market_holidays=market_holidays)
+            scope_inputs = replace(scope_inputs, held_history=replace(scope_inputs.held_history, excluded_quote_dates=excluded_quote_dates))
         context = build_execution_context(
             request=request,
             scope_inputs=scope_inputs,
@@ -341,6 +348,7 @@ class RiskService:
                     last_quote=fact.last_quote,
                     quotes_in_period=fact.quotes_in_window,
                     missing_fx=RiskMissingFx(from_currency=fact.currency, to_currency=request.target_currency, first_rate_date=fact.fx_first_rate_date) if RiskEligibilityReason.MISSING_FX in reasons and fact.currency else None,
+                    zero_price_date=fact.zero_price_date,
                 )
             )
         # A common period is proposed only when the chosen period is what troubles a quoted asset —
