@@ -19,6 +19,7 @@
     import {_ as t} from '$lib/i18n';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {ChartLine, IdCard, Pencil, RefreshCw, Shield} from 'lucide-svelte';
     import {CloseButton} from '$lib/components/ui/button';
     import AssetDataEditorSection from '$lib/features/assets/AssetDataEditorSection.svelte';
@@ -589,7 +590,7 @@
             seriesRangeDeltaKey = key;
         } catch (requestError) {
             if (version !== seriesRangeDeltaVersion) return;
-            console.error('Failed to fetch the change of the asset over the range:', requestError);
+            logLocalError('Failed to fetch the change of the asset over the range:', requestError);
         }
     }
 
@@ -1005,7 +1006,7 @@
             // «Not found» only for the asset and the account still on the page: a session change empties the catalogue.
             if (!found && data.assetId === assetId && isClientSessionCurrent(session)) chartLoad.error = catalogueError('assetDetail.notFound');
         } catch (e: any) {
-            console.error('Failed to load asset info:', e);
+            logLocalError('Failed to load asset info:', e);
             chartLoad.error = e?.message || catalogueError('assetDetail.loadFailed');
         }
     }
@@ -1018,7 +1019,7 @@
             const items = response as any[];
             providerAssignment = items.length > 0 ? (items[0] as ProviderAssignmentFlat) : null;
         } catch (e: any) {
-            console.error('Failed to load provider assignment:', e);
+            logLocalError('Failed to load provider assignment:', e);
         } finally {
             providerAssignmentLoaded = true;
         }
@@ -1081,7 +1082,7 @@
             allConfiguredFxSlugs = [...slugSet].sort();
         } catch (e) {
             if (!current()) return;
-            console.error('Failed to load FX pair slugs:', e);
+            logLocalError('Failed to load FX pair slugs:', e);
             if (propagateError) throw e;
         }
     }
@@ -1099,7 +1100,7 @@
                 quote_base_quantity: a.quote_base_quantity ?? null,
             }));
         } catch (e) {
-            console.error('Failed to load asset list:', e);
+            logLocalError('Failed to load asset list:', e);
         }
     }
 
@@ -1114,7 +1115,7 @@
             assetEnrichers = items.length > 0 && items[0].enrichers ? {config: items[0].enrichers.config ?? {}, state: items[0].enrichers.state ?? {}, page_urls: items[0].enrichers.page_urls ?? {}} : null;
             assetEnricherCount = items.length > 0 ? Object.keys(items[0].enrichers?.config ?? {}).length : null;
         } catch (e) {
-            console.error('Failed to load the asset enrichers:', e);
+            logLocalError('Failed to load the asset enrichers:', e);
         } finally {
             enrichersLoaded = true;
         }
