@@ -13,7 +13,18 @@ On a `managed` instance the owner receives two links by email only: the one that
 - ⏱️ The new link works once, for 7 days. The earlier one stops working.
 - 📬 It goes to the address of `LIBREFOLIO_ADMIN_EMAIL`. With both links waiting, the one for the new address is sent.
 - 🔒 The link is never printed nor logged: whoever opens it can take the owner's account.
-- 🙋 A link the owner asked for with **Forgot Password?** does not count: the owner asks for another from the sign-in page.
+- 🙋 A link asked for with **Forgot Password?** does not count: the owner asks for another from the sign-in page.
+
+## 📊 What the Hosting Panel Sees {: #owner-link-panel }
+
+`GET /api/v1/panel/status` gives the state of the link in `owner_link`, or `null` when no link waits.
+
+- **`null` after a restore does not mean the owner is back in.** A **Forgot Password?** request, from anyone who knows the owner's address, cancels the restore's link, expired or not. `owner_link` never shows the link of that request.
+- **If the email of that request does not go, its link is cancelled too.** The owner has no link and no password, and this command answers `no_pending_link`. Once the email works, the owner uses **Forgot Password?** again.
+
+??? info "`sent` is `false`, but the email went"
+
+    A link created before LibreFolio 1.5 has no record of its email: `sent` stays `false` until the link is used or replaced. This command replaces it.
 
 ## 🤖 The Answer for a Script {: #owner-link-json }
 
