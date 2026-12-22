@@ -328,6 +328,7 @@ def _run(
     password: str | None = None,
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
+    clean_up: bool = True,
 ) -> BackupJob:
     """Build the archive of a prepared job, keep its state up to date, and release the lock once the end is recorded.
 
@@ -405,7 +406,7 @@ def _run(
             skipped=list(built.skipped[:_SKIPPED_KEPT]),
         )
     finally:
-        _end_run(data_dir, folder, work, current, keep, lock)
+        _end_run(data_dir, folder, work, current, keep, lock, clean_up=clean_up)
     return current
 
 
@@ -433,10 +434,10 @@ def _place_on_volume(source: Path, target: Path, size: int) -> None:
     move_durably(source, target)
 
 
-def _end_run(data_dir: Path, folder: Path, work: Path, current: BackupJob, keep: bool, lock: _RunLock) -> None:
+def _end_run(data_dir: Path, folder: Path, work: Path, current: BackupJob, keep: bool, lock: _RunLock, *, clean_up: bool = True) -> None:
     """Record the end of a run: remove its work files (the whole work folder, but the archive of a finished backup that is
     not kept), write its final state, move a finished backup to its kept folder when it is to be kept, and release the
-    lock whatever happens; then, for a backup that was kept, the clean-up."""
+    lock whatever happens; then, for a backup that was kept, the clean-up (unless ``clean_up`` is False)."""
     kept = False
     try:
         if current.status == "done" and not keep:
@@ -448,7 +449,7 @@ def _end_run(data_dir: Path, folder: Path, work: Path, current: BackupJob, keep:
         kept = keep and current.status == "done" and _keep(data_dir, folder, current)
     finally:
         lock.release()
-    if kept:
+    if kept and clean_up:
         _clean_up_kept(data_dir, current)
 
 
@@ -605,18 +606,20 @@ def run_backup(
     password: str | None = None,
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
+    clean_up: bool = True,
 ) -> tuple[BackupJob, Path]:
     """Run a backup in this thread, holding the same lock as the API's jobs: the job's end state and the folder its
     archive is in now (the kept folder; the job's work folder with ``keep=False``; the job's own folder when it could not
     be kept, or when it failed).
 
     ``password``: a secure backup. ``recipients``: a sealed backup (L3), never with a password. ``keep=False``: the caller
-    takes the archive away itself and removes the folder.
+    takes the archive away itself and removes the folder. ``clean_up=False``: the clean-up of the kept backups does not
+    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``).
     """
     _one_protection(password, recipients)
     data_dir = data_dir or get_data_dir()
     lock, job = _prepare(data_dir, origin)
-    ended = _run(data_dir, job, lock, progress, password, recipients, keep)
+    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up)
     archive = _archive_path(data_dir, ended) if ended.status == "done" else None
     return ended, archive.parent if archive is not None else _locate(data_dir, job.job_id)
 
