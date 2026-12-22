@@ -15,6 +15,7 @@ the server is running.
 | `user reset`, `user deactivate`, `user activate` | [Set a password, lock an account out or let it back in](reset_lock.md#reset-a-password-or-lock-an-account) |
 | `user reset-link` | [Print a password-reset link](reset_link.md#reset-link) |
 | `user setup-link` | [A new setup link for the initial administrator](setup_link.md#setup-link) |
+| `user owner-link` | [Send the owner of a managed instance their link again](owner_link.md#owner-link) |
 | `user set-email` | [Change the email address of an account](set_email.md#set-email) |
 | `user reassign-owner` | [Give a managed instance back to its owner](reassign_owner.md#reassign-owner) |
 | `user promote`, `user demote` | [Grant or remove administrator rights](admin_rights.md#grant-or-remove-administrator-rights) |

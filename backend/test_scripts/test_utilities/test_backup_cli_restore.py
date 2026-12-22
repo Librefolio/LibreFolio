@@ -109,7 +109,7 @@ it), printed by ``pending`` and by a confirmation on a blocked instance.
 (m) Lot B5-1 (interface ``B-b51-interface.md`` §5; written RED before it): ``pending`` of a committed restore confirmed
     via ``admin`` with an owner chosen prints one more line than the same restore without one, naming the owner's
     account: ``sent`` (the link went to the owner's mailbox), ``link_only`` (R13: one ⚠️ line that says no email could
-    be sent and the link is in the instance log, never a link or a path: a state that still has an ``owner_reset_path``
+    be sent and names ``user owner-link`` (OD-C6), never a link or a path: a state that still has an ``owner_reset_path``
     key from an older LibreFolio prints none), ``error:<CODE>`` (the code), and nothing recorded yet («next start»).
     Never a path. A restore confirmed via ``cli`` or ``panel``, or without an owner,
     prints no such line (a guard). ``pending --json`` never holds the owner's id, outcome, reset path or email (a guard,
@@ -1716,7 +1716,7 @@ def test_the_help_of_pending_names_recover(monkeypatch, capsys):
 # =============================================================================
 
 #: The value of a stale ``owner_reset_path`` key in a state file of an older LibreFolio: a canary that ``pending`` and
-#: ``pending --json`` never print (the owner's link is in the instance log only, R13).
+#: ``pending --json`` never print (the owner's link is in the email only, R13).
 OWNER_RESET_PATH = "/reset-password#token=b51-cli-canary-0123456789abcdef"
 OWNER_EMAIL = "owner.b51@example.com"
 OWNER_ID = 42
@@ -1750,7 +1750,7 @@ def owner_lines(tmp_path: Path, monkeypatch, capsys, **owner: Any) -> tuple[list
 #: (the outcome recorded, what its one line must hold besides «owner»).
 OWNER_OUTCOMES = [
     pytest.param("sent", (), id="sent"),
-    pytest.param("link_only", ("log",), id="link_only"),
+    pytest.param("link_only", ("user owner-link",), id="link_only"),
     pytest.param("error:EMAIL_TAKEN", ("EMAIL_TAKEN",), id="error"),
     pytest.param(None, ("next start",), id="not-yet"),
 ]
@@ -1759,7 +1759,7 @@ OWNER_OUTCOMES = [
 @pytest.mark.parametrize(("outcome", "words"), OWNER_OUTCOMES)
 def test_pending_says_what_became_of_the_owner_s_account_in_one_line(tmp_path, monkeypatch, capsys, outcome, words):
     """(m) B5-1: one line more than without an owner, naming the owner, with what the outcome needs (``link_only``: the
-    instance log); no link or path in the output, even when the state file still holds a stale ``owner_reset_path``
+    command that sends the link); no link or path in the output, even when the state file still holds a stale ``owner_reset_path``
     (R13)."""
     print_section(f"(m) B5-1 pending: owner {outcome}")
     stale = {"owner_reset_path": OWNER_RESET_PATH} if outcome == "link_only" else {}
@@ -2159,7 +2159,7 @@ def test_the_owner_outcome_printer_gives_the_command_for_none_and_stays_silent_w
 @pytest.mark.parametrize(("outcome", "words"), OWNER_OUTCOMES)
 def test_pending_says_what_became_of_the_owner_of_a_command_line_or_panel_restore_as_for_the_app(tmp_path, monkeypatch, capsys, via, outcome, words):
     """(n) B5-1j: a committed restore via ``cli`` or ``panel`` with the picked owner: one line more than without an owner,
-    the same words as the app's: ``sent``, ``link_only`` (the instance log, never a link), ``error:<CODE>`` (the code and the
+    the same words as the app's: ``sent``, ``link_only`` (``user owner-link``, never a link), ``error:<CODE>`` (the code and the
     way out), and "next start" while nothing is recorded; no link or path."""
     extra, out = owner_lines_via(tmp_path, monkeypatch, capsys, via, owner_user_id=OWNER_ID, owner_outcome=outcome)
     assert len(extra) == 1, f"one line about the owner's account, not {len(extra)}: {extra}\n{out}"

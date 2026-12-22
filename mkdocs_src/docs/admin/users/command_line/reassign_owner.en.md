@@ -10,7 +10,7 @@ For a `managed` instance whose owner address was confirmed by mistake, or that w
 - 🔑 Its password stops working and its sessions end; every link of the account is cancelled, [reset links](reset_link.md#reset-link) included.
 - 📧 One password-reset link is emailed to that address: the owner opens it and chooses a password. The command never prints the link.
 
-  If the email cannot go, the link is only in the warning *Password-reset link for the instance owner* that the command writes to its terminal; pass it to the owner, or print another with [`user reset-link`](reset_link.md#reset-link).
+  If the email cannot go, the warning on the terminal says why, without the link: repair the email, then send a new link with [`user owner-link`](owner_link.md#owner-link).
 - ❌ Refused, with exit `1` and changing nothing:
     - an instance that is not `managed`: `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`;
     - `LIBREFOLIO_ADMIN_EMAIL` not set: `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`;

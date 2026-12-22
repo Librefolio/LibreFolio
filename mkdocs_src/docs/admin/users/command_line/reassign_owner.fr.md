@@ -10,7 +10,7 @@ Pour une instance `managed` dont l’adresse du propriétaire a été confirmée
 - 🔑 Son mot de passe cesse de fonctionner et ses sessions se terminent ; tous les liens du compte sont annulés, y compris les [liens de réinitialisation](reset_link.md#reset-link).
 - 📧 Un lien de réinitialisation de mot de passe est envoyé par e-mail à cette adresse : le propriétaire l’ouvre et choisit un mot de passe. La commande n’affiche jamais le lien.
 
-  Si l’e-mail ne peut pas être envoyé, le lien se trouve uniquement dans l’avertissement *Password-reset link for the instance owner* que la commande écrit dans son terminal ; transmettez-le au propriétaire, ou affichez-en un autre avec [`user reset-link`](reset_link.md#reset-link).
+  Si l’e-mail ne peut pas être envoyé, l’avertissement dans le terminal dit pourquoi, sans le lien : réparez l’e-mail, puis envoyez un nouveau lien avec [`user owner-link`](owner_link.md#owner-link).
 - ❌ Refusé, avec le code de sortie `1` et sans rien modifier :
     - une instance qui n’est pas `managed` : `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only` ;
     - `LIBREFOLIO_ADMIN_EMAIL` non définie : `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have` ;
