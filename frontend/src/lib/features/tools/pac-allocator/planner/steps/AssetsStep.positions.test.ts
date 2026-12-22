@@ -24,6 +24,7 @@ import {cleanup, render, screen, setupI18n} from '$test/component';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset} from '../draft.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
+import {PlannerPreview} from '../preview.svelte';
 import AssetsStep from './AssetsStep.svelte';
 
 beforeAll(async () => {
@@ -93,5 +94,21 @@ describe('the Assets step and the positions', () => {
 
         expect(screen.getByTestId('pac-planner-asset')).toBeTruthy();
         expect(screen.queryByTestId('pac-planner-positions')).toBeNull();
+    });
+});
+
+describe('the Assets step and a preview that could not be asked (PN-PL)', () => {
+    it('says why, and only while there is no gain to show', () => {
+        const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+        preview.state = 'error';
+        preview.reason = 'incomplete';
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: AssetsStep, childProps: {draft: draftWithAPosition(REBALANCER_PLANNER_PROFILE), accountGeneration: 0, preview}}});
+        flushSync();
+        const line = () => screen.queryByTestId('rebalancer-planner-assets-preview-reason');
+
+        expect(line()?.getAttribute('data-reason')).toBe('incomplete');
+        preview.positions = [];
+        flushSync();
+        expect(line()).toBeNull();
     });
 });
