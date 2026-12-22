@@ -118,6 +118,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_quantlib_smoke.py",
     "backend/test_scripts/test_services/test_market_calendar.py",
     "backend/test_scripts/test_services/test_series_preparation.py",
+    "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
@@ -397,6 +398,14 @@ def services_ai_export_performance_steps(verbose: bool = False, test_names: list
     return run_command(cmd, "AI Export performance steps tests", verbose=verbose)
 
 
+def services_release_check(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the update check the server makes: its switch, the GitHub lookup and its two routes (PV-U1)."""
+    print_section("Services: Release Check")
+    print_info("Testing: backend/app/services/platform/release_check.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_release_check.py", test_names)
+    return run_command(cmd, "Release check tests", verbose=verbose)
+
+
 def services_provider_registry(verbose: bool = False, test_names: list = None) -> bool:
     """Test registry dei provider (asset & fx)."""
     print_section("Services: Provider Registry")
@@ -483,6 +492,14 @@ def services_series_preparation(verbose: bool = False, test_names: list = None) 
     print_info("Testing: joint calendar, FX/price provenance, annualization and fingerprints")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_series_preparation.py", test_names)
     return run_command(cmd, "Canonical series preparation tests", verbose=verbose)
+
+
+def services_union_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the preparation on the union calendar, each asset from its own first price."""
+    print_section("Services: Union Calendar Series")
+    print_info("Testing: union calendar and its id, first price days, reference days, parity with today's mode")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_series_union_calendar.py", test_names)
+    return run_command(cmd, "Union calendar series tests", verbose=verbose)
 
 
 def services_signal_registry(verbose: bool = False, test_names: list = None) -> bool:
@@ -853,6 +870,16 @@ def services_linked_cash_pair(verbose: bool = False, test_names: list = None) ->
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_linked_cash_pair.py", test_names)
     return run_command(cmd, "Linked cash pair tests", verbose=verbose)
+
+
+def services_transaction_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that an update sending an empty description or empty tags clears them (1.5, FM-14)."""
+    print_section("Services: Transaction Clear Notes")
+    print_info("Testing: backend/app/services/transactions/batch_edits.py (_apply_update_values, validate_updated_pairs)")
+    print_info("Tests: null, [], an empty text and spaces only clear; a field left out stays; one row of a pair emptied alone is refused, both rows go")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_clear_notes.py", test_names)
+    return run_command(cmd, "Transaction clear notes tests", verbose=verbose)
 
 
 def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = None) -> bool:
@@ -1376,6 +1403,26 @@ def services_static_uploads(verbose: bool = False, test_names: list = None) -> b
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_static_uploads.py", test_names)
     return run_command(cmd, "Static uploads service tests", verbose=verbose)
+
+
+def services_upload_files(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how an uploaded file reaches the disk (UP-1): in blocks, never whole in memory."""
+    print_section("Services: Upload Files")
+    print_info("Testing: utils/runtime/upload_files.py, services/files/upload_leftovers.py, the two savers and the two upload routes")
+    print_info("Tests: provisional file and rename, nothing left by a failure, the clean-up at startup, 400/413/507, the memory of a 50 MB upload")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_upload_files.py", test_names)
+    return run_command(cmd, "Upload files tests", verbose=verbose)
+
+
+def services_brim_detection(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which plugins recognise a report, and how much of the file they read to tell."""
+    print_section("Services: BRIM Detection")
+    print_info("Testing: can_parse of every BRIM plugin, _brim_io.read_head_rows, BRIMProviderRegistry.get_compatible_plugins")
+    print_info("Tests: the exact plugins of every sample report, the head against the whole read, Excel files easy to read wrong, the memory")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_detection.py", test_names)
+    return run_command(cmd, "BRIM detection tests", verbose=verbose)
 
 
 def services_brim_parse_error(verbose: bool = False, test_names: list = None) -> bool:
@@ -2406,6 +2453,38 @@ def services_pdf_fonts(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "PDF font tests", verbose=verbose)
 
 
+def services_icon_fetch(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the guard and the downloader of the icons the instance serves (PV-I1): refused addresses, pinned connection, limits, types."""
+    print_section("Services: Icon Fetch")
+    print_info("Testing: backend/app/services/icons/guard.py, fetch.py, image_type.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_fetch.py", test_names)
+    return run_command(cmd, "Icon guard and downloader tests", verbose=verbose)
+
+
+def services_icon_signing(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the signed address of an icon the instance serves (PV-I2): what is signed, the round trip, forged tokens, the key."""
+    print_section("Services: Icon Signing")
+    print_info("Testing: backend/app/services/icons/signing.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_signing.py", test_names)
+    return run_command(cmd, "Icon signing tests", verbose=verbose)
+
+
+def services_icon_cache(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the icons the instance keeps and serves (PV-I2): the cache on disk, one fetch per address, renewals, the route and its fallback (D15)."""
+    print_section("Services: Icon Cache")
+    print_info("Testing: backend/app/services/icons/cache.py, service.py, backend/app/api/v1/icons.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_cache.py", test_names)
+    return run_command(cmd, "Icon cache, service and route tests", verbose=verbose)
+
+
+def services_icons_not_stored(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that no served address of an icon is ever stored (PV-I3): brokers, assets, user settings and the welcome, sent back as shown."""
+    print_section("Services: Icons Not Stored")
+    print_info("Testing: assets/crud_patch.py (_prepare_patch_payloads), broker_service.py, assets/crud.py, settings_service.py, onboarding_service.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icons_not_stored.py", test_names)
+    return run_command(cmd, "Icons not stored tests", verbose=verbose)
+
+
 def services_client_address(verbose: bool = False, test_names: list = None) -> bool:
     """Test the client address behind a trusted proxy: LIBREFOLIO_CLIENT_IP_HEADER, client_address and client_rate_key (P17); no function only for the tests (N58)."""
     print_section("Services: Client Address")
@@ -2927,6 +3006,22 @@ def services_series_export_csv(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Series export CSV tests", verbose=verbose)
 
 
+def services_my_data_transactions(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the transactions.csv of «Download my data» (lot PV-X1): written, imported back by the generic CSV and saved, it gives the same transactions."""
+    print_section("Services: My Data, Transactions")
+    print_info("Testing: backend/app/services/my_data/transactions_csv.py, and the generic CSV plugin's leading apostrophe")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_transactions.py", test_names)
+    return run_command(cmd, "My data transactions tests", verbose=verbose)
+
+
+def services_my_data_export(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the ZIP of «Download my data» (lot PV-X1): its files, whose data, no secret, names, the stream, the README, the limit."""
+    print_section("Services: My Data, ZIP")
+    print_info("Testing: backend/app/services/my_data/, MyDataResponse (api/v1/my_data.py)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_export.py", test_names)
+    return run_command(cmd, "My data export tests", verbose=verbose)
+
+
 def services_logging_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Test the error helpers and the log of a failure: one traceback per exception, the «reported» mark, uvicorn's duplicate dropped (H-60)."""
     print_section("Services: Errors in the Log")
@@ -3242,6 +3337,15 @@ Note: No backend server required.
     )
     add_test(
         cat,
+        "release-check",
+        services_release_check,
+        name="Release Check (PV-U1)",
+        desc="The update check the server makes: the update_check_enabled switch (off and locked in the managed profile), the GitHub lookup (fixed address, nothing about the instance, only stable releases, kept one hour, nothing in test mode), GET /system/latest-release and the 404 of both update routes when managed",
+        # PURE: a private SQLite file per test, a mock transport in place of GitHub, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
         "fx-rate-steps",
         services_fx_rate_steps,
         name="FX Rate Steps (P3)",
@@ -3464,6 +3568,7 @@ Note: No backend server required.
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
+    add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
     add_test(cat, "signal-registry", services_signal_registry, name="Signal Registry", desc="SignalPlugin contract, strict discovery and duplicate rejection")
     add_test(cat, "signal-runtime", services_signal_runtime, name="Signal Runtime", desc="Composite-stack fail-fast and startup integration")
     add_test(cat, "signal-contracts", services_signal_contracts, name="Signal Contracts", desc="Auto-discovered test-only line, band/composite, warm-up, failure and event fixtures")
@@ -3676,7 +3781,7 @@ Note: No backend server required.
         "broker-update-bulk-refusal",
         services_broker_update_bulk_refusal,
         name="Broker update_bulk Refusal",
-        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results",
+        desc="Checkpoint 6: a refused overdraft/shorting turn-off in BrokerService.update_bulk leaves the broker exactly as it was (every field of the item, flag included), in the session before any commit and after the caller commits a partial success; valid turn-off, rename-only, unknown id, access denied, duplicate name keep their results; PV-I3: a create's and an update's result carries the saved icon and the portal's, a refused one neither",
         # PURE: one private in-memory SQLite per test (create_all), disposed at teardown; no lane DB, server or network.
         isolation="pure",
     )
@@ -3693,6 +3798,13 @@ Note: No backend server required.
         services_linked_cash_pair,
         name="Linked Cash Pair",
         desc="W6-7: a CASH_TRANSFER pair in two currencies or with amounts that are not opposite, and an FX_CONVERSION in one currency, are refused on the first create (pairCurrencyMismatch, pairAmountMismatch, pairCurrencySame; commit and validate); coherent and stored pairs are not touched; the rule follows TX_TYPE_METADATA; the messages exist in EN/IT/FR/ES",
+    )
+    add_test(
+        cat,
+        "transaction-clear-notes",
+        services_transaction_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update sending description or tags empty (null, [], an empty text, spaces only) clears them, stored as NULL; a field left out stays; one row of a linked pair emptied alone is refused (pairDescriptionMismatch, pairTagsMismatch), both rows together go",
     )
     add_test(
         cat,
@@ -4173,6 +4285,22 @@ Note: No backend server required.
         isolation="pure",
     )
     add_test(cat, "static-uploads", services_static_uploads, name="Static Uploads", desc="File save/list/get/delete, security")
+    add_test(
+        cat,
+        "upload-files",
+        services_upload_files,
+        name="Upload Files",
+        desc="UP-1: an upload goes to the disk in blocks under a provisional name (a failure leaves nothing, a clean-up at startup spares a file being written, a backup never holds it), the type told from the first block, 400/413/507 through real multipart requests, the memory of a 50 MB upload",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-detection",
+        services_brim_detection,
+        name="BRIM Detection",
+        desc="The exact list of plugins that accept each sample report, the first rows of a file against its whole read, Excel files with a wrong declared size or an empty first sheet, the memory of recognising a large report",
+        isolation="pure",
+    )
     add_test(cat, "brim-parse-error", services_brim_parse_error, name="BRIM Parse Error", desc="Exception class tests")
     add_test(
         cat,
@@ -4970,7 +5098,7 @@ Note: No backend server required.
         "profile-defaults",
         services_profile_defaults,
         name="Profile Defaults",
-        desc="D5/F27: PROFILE_DEFAULTS has one entry per profile LIBREFOLIO_PROFILE accepts; selfhosted lists nothing, managed lists RISK_SIMULATION_IDLE_TIMEOUT_SECONDS and RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS at 60.0, LIBREFOLIO_FRAME_PROTECTION and LIBREFOLIO_CSP_REPORT_ONLY True (two new booleans, False in the code); managed gives its value to every field nobody set, a value set in the environment or in .env wins (600 the code default, 0, false) and the other fields keep theirs; selfhosted, unset or explicit, keeps the code default of every field any profile lists (parametrised over the union of the tables); every entry a Settings field with a code default and a value valid in strict mode; MANAGED and ' Managed ' read as managed; H-17: ENVIRONMENT_PROFILE_DEFAULTS has one entry per profile, selfhosted empty, managed equal to the decided table with exact types (LIBREFOLIO_BACKUP_MAX_UPLOAD_MB 500), no Settings field among its keys, every key read by a section module and documented in .env.example; profile_default() gives the fallback itself under selfhosted and the table's value under managed, the profile read at each call; H-27: an entry not of the very type of the reader's literal fallback raises ProfileDefaultError (a TypeError naming the variable, the profile, both types and the table), None for the upload limit stops backup_max_upload_mb(), and the sources' profile_default(NAME, literal) calls are checked against every profile's entries; H-37 (E, R13-SEC7): under any profile but selfhosted a variable the profile does not list raises ProfileDefaultError instead of the self-hosted fallback (fail closed), the upload limit's managed entry removed stops its reader while selfhosted keeps 0, every call's variable is listed by every profile but selfhosted (guard and self-test), and an entry equal to its reader's own default is fine",
+        desc="D5/F27: PROFILE_DEFAULTS has one entry per profile LIBREFOLIO_PROFILE accepts; selfhosted lists nothing, managed lists RISK_SIMULATION_IDLE_TIMEOUT_SECONDS and RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS at 60.0, LIBREFOLIO_FRAME_PROTECTION and LIBREFOLIO_CSP_REPORT_ONLY True (two booleans; frame protection is on in the code too) and an empty LIBREFOLIO_FRAME_ANCESTORS; managed gives its value to every field nobody set, a value set in the environment or in .env wins (600 the code default, 0, false) and the other fields keep theirs; selfhosted, unset or explicit, keeps the code default of every field any profile lists (parametrised over the union of the tables); every entry a Settings field with a code default and a value valid in strict mode; MANAGED and ' Managed ' read as managed; H-17: ENVIRONMENT_PROFILE_DEFAULTS has one entry per profile, selfhosted empty, managed equal to the decided table with exact types (LIBREFOLIO_BACKUP_MAX_UPLOAD_MB 500), no Settings field among its keys, every key read by a section module and documented in .env.example; profile_default() gives the fallback itself under selfhosted and the table's value under managed, the profile read at each call; H-27: an entry not of the very type of the reader's literal fallback raises ProfileDefaultError (a TypeError naming the variable, the profile, both types and the table), None for the upload limit stops backup_max_upload_mb(), and the sources' profile_default(NAME, literal) calls are checked against every profile's entries; H-37 (E, R13-SEC7): under any profile but selfhosted a variable the profile does not list raises ProfileDefaultError instead of the self-hosted fallback (fail closed), the upload limit's managed entry removed stops its reader while selfhosted keeps 0, every call's variable is listed by every profile but selfhosted (guard and self-test), and an entry equal to its reader's own default is fine",
         # Settings built from the environment alone (_env_file=None), the variables set and removed by monkeypatch; the
         # .env case writes its own file under tmp_path and turns test mode off for that call. No DB, no server, no network.
         isolation="pure",
@@ -5065,6 +5193,42 @@ Note: No backend server required.
         name="PDF Fonts",
         desc="H-55: the CJK fonts of the PDF viewer served by the instance: the list of 26 files with their sha256 (pdf_font_hashes.json), only exact names of it; fetched once from the fixed source, checked before writing, renamed atomically into the cache folder outside the data directory (CLD-3b: <cache>/pdf-fonts, 0700), one fetch per file under concurrency, the copies of DATA_DIR/cache/pdf-fonts an earlier version kept removed once (bytes freed logged, nothing through a link), a wrong size fetched again; a wrong hash thrown away and logged (502 pdf_font_mismatch), the source unreachable (503 pdf_font_unavailable); the route needs a session, answers font/otf private immutable, runs off the event loop, and stays out of the OpenAPI schema",
         # PURE: a data directory of its own under tmp_path, the network replaced by a fake fetch, fresh apps in process.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-fetch",
+        services_icon_fetch,
+        name="Icon Fetch",
+        desc="PV-I1 (security, SSRF): the guard and the downloader of the icons: only https on port 443 without user info, every address of the name public (one refused family per row, IPv4 and IPv6, IPv4 inside IPv6, the clouds' metadata), numeric hosts refused; the connection goes to the address checked, resolved once, with the real name in Host and in the certificate check (real TLS on loopback); redirects by hand, at most 3, each checked again; 512 KB counted while decompressing, 5 seconds in all on a fake clock, 4 at a time; the type read from the bytes, SVG without DOCTYPE or entities; no proxy of the environment; the log holds the reason and the site's name, never the address",
+        # PURE: fake resolver, fake sites in memory, one TLS site of the test itself on 127.0.0.1 at a free port. No lane DB, no server, no outside network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-signing",
+        services_icon_signing,
+        name="Icon Signing",
+        desc="PV-I2: /api/v1/icons/<address>.<signature>: data:, a path of the instance and an address already served pass unchanged, everything else signed (//site/x, a backslash, a control character too); altered, cut, foreign or garbage tokens refused; the way back, absolute form included; the key read once per data directory; an unusable instance key: a random one, one log line",
+        # PURE: a data directory of its own under tmp_path, for the instance key. No server, no DB, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-cache",
+        services_icon_cache,
+        name="Icon Cache",
+        desc="PV-I2: two files per icon, atomic, unreadable or altered ones no copy; 7 days, 24 h, 10 min; 20 MB, least used out; an unusable folder: 10 min without network; one fetch per address, renewals in the background, two at a time, never work in progress; the route behind the real middleware: headers, SVG policy, 401, 404, the 302 of D15; the test mode's icons",
+        # PURE: data directory and cache folder of its own under tmp_path, a fake fetcher, fresh apps in process, a clock moved by hand.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icons-not-stored",
+        services_icons_not_stored,
+        name="Icons Not Stored",
+        desc="PV-I3 (Privacy): a broker created and updated, an asset created and patched, the user's settings and the welcome, sent with served addresses: no cell of the database and no file of the data directory holds one, each row holds the original; null still clears an asset's icon",
+        # PURE: a data directory and an SQLite file of its own under tmp_path. No lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
@@ -5350,7 +5514,7 @@ Note: No backend server required.
         "managed-headers",
         services_managed_headers,
         name="Managed Profile Headers",
-        desc="F15 (D5, managed): with frame protection on (managed, or LIBREFOLIO_FRAME_PROTECTION=true) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with it off (selfhosted, or false over managed) neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
+        desc="F15 (D5, managed): with frame protection on (the default of every profile) every response carries X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' once each, with LIBREFOLIO_FRAME_ANCESTORS the listed origins follow 'self' and X-Frame-Options is not sent, and with the protection off neither; with the report-only policy on (managed, or LIBREFOLIO_CSP_REPORT_ONLY=true) Content-Security-Policy-Report-Only is on the web app's HTML only (/, a client-side route, also gzipped, /200.html), never on /mkdocs, the API's JSON or HTML (Swagger UI, the HTML 404 of an unknown API path), /_app JavaScript, a text file, a CORS preflight or a 500; its default-src 'self', object-src 'none', base-uri 'self', frame-ancestors 'self', script-src exactly 'self' 'wasm-unsafe-eval' 'report-sample' and the hashes of the build's inline scripts (H-52: spa_inline_script_hashes() on index.html, 200.html and offline.html, every script without src, newlines normalized, deduplicated and sorted, read once when the middleware is built, the build never read with the policy off), each directive once, no report-uri nor report-to; a route's own X-Frame-Options, CSP or report-only CSP kept alone and the others added; the settings read when the middleware is built, never per request; nosniff, Referrer-Policy and Permissions-Policy still on every response",
         # Fresh FastAPI() apps holding the stack's security_headers, gzip and cors, a few routes and the static site of a
         # fake build and documentation under tmp_path (FRONTEND_BUILD_DIR and SITE_DIR swapped by monkeypatch); test mode,
         # a data directory under tmp_path and the profile variables set by monkeypatch before an app is built; raw ASGI
@@ -5678,6 +5842,20 @@ Note: No backend server required.
         desc="Lot B-39, CSV formula injection in the series exports (series_export.stream_rows_as_csv): a cell whose text starts with =, +, -, @, a tab or a CR, behind any apostrophes ('*[=+-@\\t\\r]), written with one leading apostrophe ('=x becomes ''=x, so the round trip is exact; a CR alone too; a value that is no str written as one; in a row of the events' schema, only that cell); a plain number never escaped in any type (Decimal -1.5, text -1.5, +2, -1E+2, -0, int -3); dates, UTC datetimes, None, other text ('hello included), the header rows of the three schemas and the ; delimiter unchanged; the JSON export unchanged; every cell read back with csv.reader",
         # PURE: the two stream functions called directly. No database, no server, no network, no file.
         isolation="pure",
+    )
+    add_test(
+        cat,
+        "my-data-transactions",
+        services_my_data_transactions,
+        name="My Data Transactions",
+        desc="PV-X1, «Download my data»: the transactions.csv of a broker, written from saved rows, parsed by the generic CSV and saved again gives the same transactions (every type, linked charges by ref/parent_ref, FX pairs by link, transfers as single rows, costs with a zero kept and a missing one empty, tags, assets by ISIN, symbol or name); numbers never in exponent form; a formula-like text gets one leading apostrophe and the plugin takes exactly one away",
+    )
+    add_test(
+        cat,
+        "my-data-export",
+        services_my_data_export,
+        name="My Data Export",
+        desc="PV-X1, «Download my data», the ZIP on a private SQLite and data folder: every file at its place, the reports and uploads byte by byte; nothing of a broker the user cannot see, no report of one they do not own, no file of someone else, an administrator included; a plugin secret only «set» or not (text, ciphertext, key id, password hash and session counter looked for in every opened entry); hostile and twin names; the README before any read, no silence over 10 s on a fake clock, MISSING.txt, an error leaves no valid ZIP, files closed when the browser leaves, force_zip64 everywhere; the README in four languages with links to pages that exist; the golden prices, events and rates the frontend's import editors read; one download at a time and one every five minutes, the place given back however it ends",
     )
     add_test(
         cat,

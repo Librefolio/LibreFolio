@@ -8,25 +8,7 @@
  */
 
 import {describe, expect, it} from 'vitest';
-import {
-    clusterSignature,
-    electPrimary,
-    summariseLinks,
-    groupExtractedAssets,
-    groupIdentifiers,
-    groupSignature,
-    hasElection,
-    hasOpenProposals,
-    isPrimary,
-    memberKey,
-    movePartition,
-    orderedIdentifiers,
-    partitionOf,
-    representativeMap,
-    representativeOf,
-    splitPartition,
-    type ExtractedAsset,
-} from './assetGrouping';
+import {clusterSignature, electPrimary, summariseLinks, groupExtractedAssets, groupIdentifiers, groupSignature, isPrimary, memberKey, movePartition, orderedIdentifiers, partitionOf, representativeMap, representativeOf, splitPartition, type ExtractedAsset} from './assetGrouping';
 
 let nextId = -900000;
 function asset(partial: Partial<ExtractedAsset> & {fileId: string}): ExtractedAsset {
@@ -72,7 +54,6 @@ describe('groupExtractedAssets — automatic partition', () => {
         const groups = groupExtractedAssets([asset({fileId: 'f1', isin: 'IT0005634792', name: 'BTP Piu Sc Fb33'}), asset({fileId: 'f2', isin: null, name: 'BTP Piu Sc Fb33'})]);
         expect(groups).toHaveLength(1);
         expect(groups[0].state).toBe('confirmed');
-        expect(hasOpenProposals(groups)).toBe(false);
     });
 
     /** The same case when the layouts abbreviate differently — evidence, but not proof. */
@@ -80,7 +61,6 @@ describe('groupExtractedAssets — automatic partition', () => {
         const groups = groupExtractedAssets([asset({fileId: 'f1', isin: 'IT0005634792', name: 'BTP Piu Sc Fb33'}), asset({fileId: 'f2', isin: null, name: 'BTP Piu Scad Fb33'})]);
         expect(groups).toHaveLength(1);
         expect(groups[0].state).toBe('proposed');
-        expect(hasOpenProposals(groups)).toBe(true);
     });
 
     /** The whole reason numeric tokens are treated as identifying. */
@@ -88,7 +68,6 @@ describe('groupExtractedAssets — automatic partition', () => {
         const groups = groupExtractedAssets([asset({fileId: 'f1', isin: 'IT0000000001', name: 'BTP 1/3/32'}), asset({fileId: 'f1', isin: 'IT0000000002', name: 'BTP 1/3/35'})]);
         expect(groups).toHaveLength(2);
         expect(groups.every((g) => g.state === 'single')).toBe(true);
-        expect(hasOpenProposals(groups)).toBe(false);
     });
 
     it('leaves unrelated assets alone', () => {
@@ -309,12 +288,6 @@ describe('primary election', () => {
         const map = electPrimary({}, signature, 'isin', 'it0005634792');
         expect(isPrimary(map[signature], 'isin', 'IT0005634792')).toBe(true);
         expect(isPrimary(map[signature], 'isin', 'IT0005612345')).toBe(false);
-    });
-
-    it('reports whether a kind has been ruled on at all', () => {
-        expect(hasElection(undefined, 'isin')).toBe(false);
-        expect(hasElection(electPrimary({}, signature, 'isin', 'IT0005634792')[signature], 'isin')).toBe(true);
-        expect(hasElection(electPrimary({}, signature, 'isin', 'IT0005634792')[signature], 'symbol')).toBe(false);
     });
 });
 

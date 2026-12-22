@@ -30,9 +30,10 @@
         "publicForwarding": "Cabeceras de reenvío desde una dirección pública ignoradas ({headers}). Si un proxy con dirección pública reenvía las solicitudes, añádelo a FORWARDED_ALLOW_IPS; si no, no hay nada que hacer."
       },
       "frameProtection": {
-        "on": "Solo las páginas de LibreFolio pueden mostrarlo en un marco.",
-        "offSelfHosted": "Las páginas en otra dirección, como tus paneles, pueden mostrar LibreFolio en un marco: el valor predeterminado de una instalación propia.",
-        "offManaged": "La protección de marcos está desactivada en el perfil managed: cualquier sitio puede mostrar LibreFolio en un marco. Activa LIBREFOLIO_FRAME_PROTECTION, como hace por defecto el perfil managed."
+        "on": "Otros sitios no pueden mostrar LibreFolio en un marco: solo sus propias páginas y las direcciones de LIBREFOLIO_FRAME_ANCESTORS.",
+        "offSelfHosted": "La protección de marcos está desactivada: cualquier sitio puede mostrar LibreFolio en un marco. Para permitir solo tus paneles, vuelve a activar LIBREFOLIO_FRAME_PROTECTION e indica sus direcciones en LIBREFOLIO_FRAME_ANCESTORS.",
+        "offManaged": "La protección de marcos está desactivada en el perfil managed: cualquier sitio puede mostrar LibreFolio en un marco. Activa LIBREFOLIO_FRAME_PROTECTION, como hace por defecto el perfil managed.",
+        "offWithList": "La protección de marcos está desactivada, así que LIBREFOLIO_FRAME_ANCESTORS no tiene efecto: cualquier sitio puede mostrar LibreFolio en un marco. Activa LIBREFOLIO_FRAME_PROTECTION."
       },
       "cspReportOnly": {
         "on": "Además de la política siempre aplicada, las páginas de la aplicación llevan una Content-Security-Policy más amplia de solo informe: el navegador lista en su consola lo que también bloquearía, sin bloquearlo.",

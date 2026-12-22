@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The broker sharing panel shows the email of everyone who has access, with a link to write to them and a button to copy it.
 - Settings: the status of the price refresh job says how many runs in a row have failed, and in the scheduler log each paused item says when it will be retried («Retry at …»).
 - The invitation, password reset and first setup pages say when their link expires.
+- **Download my data**, in the profile: a ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again.
+- **Turn off the check for new versions** with **Check for a new version** in Settings › Administration › Global Settings. An administrator can still check by hand from the changelog.
 
 #### 🐳 Docker, backups and documentation
 
@@ -59,7 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
-- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`.
+- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 
 ### 🔄 Changed
 
@@ -83,6 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Import wizard: the review and duplicate tables show quantities and amounts in the compact form (the whole value is copied); the compare window and the gap-fix details show every digit.
 - **Import preview**: the implied rate of a currency conversion has the same tooltip as in the transaction form and the bulk editor: the day's market rate, asked when the tooltip opens, and the spread against it.
 - Revolut: crypto coins now show their name in the **Resolve Assets** step («BTC (Crypto)»), as in Bitvavo and Crypto.com; a new asset created from the import starts with that name.
+- **Uploading a large report is faster and lighter.** To tell which broker a report comes from, the app reads only its beginning: a long Excel file no longer takes many times its size in the server's memory.
+- The Generic CSV import takes away the apostrophe written before a text that starts with `=`, `+`, `-` or `@`.
 
 #### 🧾 Transactions and linked charges
 
@@ -130,6 +134,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
 - The «Discard Changes?» questions of the image editor, the file rename, the broker window and the profile settings now look like every other confirmation, with a ✕ to close.
 - The app opens faster: its first download is about a sixth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
+- Amounts are written with their currency's decimals: none for the Japanese yen, three for the Kuwaiti dinar, two for the euro and the dollar. Tables round to them too. Only the screen changes: stored figures and copies keep every digit.
+- In the PAC planner, countries are coloured as on the Dashboard: an «Other» country takes the colour of the unclassified ones.
+- Where an arrow shows whether a value rose or fell, the figure no longer repeats it with a + or −; screen readers say «rising» or «falling».
 
 #### 📈 Charts
 
@@ -142,6 +149,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
+- **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
+
+#### ⚙️ Settings, plugins and accounts
+
+- **Your server now checks for new versions**: the app in your browser no longer contacts GitHub.
 
 #### 🐳 Docker, backups and documentation
 
@@ -181,6 +193,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Bulk editor: a long or very small paid amount keeps all its digits.
 - Pressing Esc while an asset list is open now closes only the list, not the window around it (such as the transaction form).
 - Pressing Esc while the linked-event list is open now closes only the list, not the transaction form or the Bulk editor around it.
+- Changing the language while the transaction window is open no longer clears what you typed.
+- Emptying the description or the tags of a saved transaction now works: they stay empty after saving, on both rows of a transfer or a currency exchange. Before, the old values came back.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -190,6 +204,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
+- On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
+- The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
 
 #### 📦 Assets: list, search and editing
 
@@ -208,6 +224,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The FX conversion tooltip shows «—» instead of a 0 % spread when no market rate is available.
 - **The implied rate of a currency conversion keeps every digit.** In the transaction form and the bulk editor it is computed exactly from the two amounts (a rate of 0.0000412 no longer reads 0.0000), and the import preview shows the rate the import itself computed, or the rate of the new amounts once you change one.
 - FX pair page: when a newly added pair is opened before its rates arrive, the comparisons now appear once the first sync ends, without «Reload».
+- The CSV file of exchange rates that the app exports can be imported back as it is: its "base" and "quote" columns give the direction.
 
 #### 🧮 Lots analysis
 
@@ -222,6 +239,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 - Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
 
+#### 🎯 Portfolio rebalancer and PAC allocator
+
+- Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
+
 #### 🤖 AI Export
 
 - AI Export: the share of a total of zero is reported as not available, an aggregate return is left out when a broker is missing, and FX balances are exact.
@@ -234,6 +255,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🖥️ Interface and accessibility
 
 - Links to the guide now open in the language of the interface, also when it was never chosen by hand and follows the browser's.
+- «Copy cell» and «Copy row» taken while a figure is still moving now copy its final value, not a number seen on the way.
 
 #### 📈 Charts
 
@@ -249,6 +271,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚙️ Settings, plugins and accounts
 
 - The welcome page and the intro tour no longer follow a crafted return link to another site.
+- When the browser refuses to store data, the theme you choose now applies and holds for the visit, and your settings no longer go back to the default ones.
+- Settings, «About»: the system report now names the language you are using, also when you never chose one; it used to say English.
 
 #### 🐳 Docker, backups and documentation
 
@@ -265,6 +289,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Swissquote and Avanza (🧪 Beta)**: charged interest saved as interest received, and a sale that cost more than it brought in, stay as they are; importing the file again adds the right rows beside them. Delete those transactions first, then import again.
 - **Freetrade**: in new imports, the Stamp Duty and FX Fee of a buy or sell become a TAX and a FEE linked to the trade, and the trade amount no longer includes them. Transactions imported before are not changed.
 - **Crédit Agricole 2.2.0**: to get the history before your account export, delete the broker's Crédit Agricole transactions and import again.
+
+#### ⚙️ Settings, plugins and accounts
+
+- **Other pages can no longer show LibreFolio in a frame**, such as a Home Assistant dashboard. To keep doing it, add that page's address to `LIBREFOLIO_FRAME_ANCESTORS`.
 
 #### 🛠️ Server, API and command line
 
@@ -285,6 +313,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
 - Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
+- The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
+- `POST /transactions/commit` and `/validate`: in `updates`, a `description` or `tags` sent as `null` or empty now clears the saved value; before, it was ignored. To keep a value, leave the field out. On a linked pair, clear both rows in the same request.
 
 ## [1.4.0] - 2026-12-14
 

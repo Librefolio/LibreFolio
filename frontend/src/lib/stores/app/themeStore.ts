@@ -8,10 +8,15 @@
  *   import { applyTheme, getCurrentResolvedTheme, getStoredThemePreference, initThemeListener } from '$lib/stores/app/themeStore';
  */
 
+import {readStorage, writeStorage} from '$lib/utils/storedValue';
+
 const STORAGE_KEY = 'librefolio-theme';
 
 export type ThemePreference = 'light' | 'dark' | 'auto';
 export type ResolvedTheme = 'light' | 'dark';
+
+/** The last choice the browser refused to store: it holds for the visit, until a choice is stored. */
+let unsaved: ThemePreference | null = null;
 
 /**
  * Get the OS-level preferred color scheme.
@@ -22,12 +27,12 @@ function getSystemTheme(): ResolvedTheme {
 }
 
 /**
- * Read the stored preference from localStorage.
+ * The preference in force: the stored one, or the choice the browser refused to store.
  * Returns 'auto' if nothing saved or value is empty.
  */
 export function getStoredThemePreference(): ThemePreference {
-    if (typeof localStorage === 'undefined') return 'auto';
-    const saved = localStorage.getItem(STORAGE_KEY);
+    if (unsaved !== null) return unsaved;
+    const saved = readStorage(STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
     return 'auto';
 }
@@ -48,9 +53,7 @@ export function getCurrentResolvedTheme(): ResolvedTheme {
  * @param mode - 'light' | 'dark' | 'auto'
  */
 export function applyTheme(mode: ThemePreference): void {
-    if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(STORAGE_KEY, mode === 'auto' ? '' : mode);
-    }
+    unsaved = writeStorage(STORAGE_KEY, mode === 'auto' ? '' : mode) ? null : mode;
     if (typeof document !== 'undefined') {
         const resolved: ResolvedTheme = mode === 'auto' ? getSystemTheme() : mode;
         document.documentElement.classList.remove('light', 'dark');

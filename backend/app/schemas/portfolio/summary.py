@@ -8,7 +8,7 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from backend.app.schemas.common import Currency, SafeDecimal, StepSpan, StrictModel
+from backend.app.schemas.common import Currency, IconAddress, SafeDecimal, StepSpan, StrictModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport, MissingPriceAsset
 from backend.app.schemas.portfolio.yield_on_cost import YieldOnCostResult
 from backend.app.schemas.wac import WACMissingPairInfo
@@ -31,7 +31,7 @@ class AssetAllocationItem(AllocationItem):
     """A slice of the asset dimension: the allocation item, plus what the pie needs to draw the asset's icon."""
 
     asset_type: Optional[str] = Field(None, description="Type of the asset (its icon when it has no icon of its own); None for the Liquidity slice")
-    icon_url: Optional[str] = Field(None, description="The asset's own icon; None when it has none and for the Liquidity slice")
+    icon_url: Optional[IconAddress] = Field(None, description="The asset's own icon; None when it has none and for the Liquidity slice")
 
 
 class AllocationHistoryPoint(StepSpan):

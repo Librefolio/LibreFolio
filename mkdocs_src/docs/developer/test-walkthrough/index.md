@@ -56,7 +56,7 @@ Every frontend category runs Playwright specs and the Vitest unit files next to 
 | [`front-utility`](front-utility.md) | Authentication, settings tabs, files, search selects, image crop, onboarding tour and guides, layout, scheduler settings + core and component units |
 | `front-broker` | Broker list and CRUD, detail page, deletion recovery, creation feedback + broker helpers |
 | [`front-user`](front-user.md) | Data isolation between users, broker sharing with RBAC + auth and client-session stores |
-| [`front-fx`](front-fx.md) | Pair list, detail chart, add-pair modal, data editor, CSV import, sync, bulk actions, FX API calls + EditBuffer, TimeSeriesStore, fxStoreRegistry |
+| [`front-fx`](front-fx.md) | Pair list, detail chart, add-pair modal, data editor, CSV import, sync, bulk actions, FX API calls + TimeSeriesStore, fxStoreRegistry |
 | `front-asset` | Asset list, detail page, create/edit modal, data editor, merge, classification + price store, chart aggregation |
 | `front-transaction` | Bulk and form modals, transactions table, split and promote, WAC, import wizard + payload and commit helpers |
 | `front-portfolio` | Dashboard charts, data-quality banners, page cache, privacy masking, risk analysis + portfolio and risk stores |

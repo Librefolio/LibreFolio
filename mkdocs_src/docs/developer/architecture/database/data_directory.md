@@ -49,7 +49,13 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 - **Sidecar.** Each `<uuid>.json` holds `id`, `original_name`, `extension`, `mime_type`, `size_bytes`, `uploaded_at`,
   `uploaded_by_user_id`, `description` and `scope`
   ([Uploaded Files: Common and Personal](../security/requests-and-errors.md#upload-scope)).
-- **Atomic write.** The sidecar is written to a temporary file, then renamed
+- **In blocks.** `store_stream()` (`backend/app/utils/runtime/upload_files.py`) copies the received file to its folder in
+  blocks of 1 MiB, never whole in memory. The broker reports are stored the same way.
+- **Provisional name.** Until it is whole, the file is `.<uuid>.<ext>.part` beside its final name; then it is synced and
+  renamed. An error leaves nothing. An instance backup skips the provisional files (`is_provisional_upload()`).
+- **After a kill.** The writer holds an `flock` on the provisional file. The startup step `upload-leftovers` removes
+  those nobody holds.
+- **Atomic sidecar.** The sidecar is written to a temporary file, then renamed
   ([File Upload](../../frontend/components/core-ui/file-upload.md)).
 - **Default avatars.** The avatars of `backend/staticResources/Avatars/` (PNG in the repository, WebP in the Docker
   image) are copied with uploader `0` (system). Without the `.avatars_seeded` marker, the next start copies them again.
@@ -159,9 +165,15 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
 their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security/response-headers-third-party.md#pdf-fonts)).
 
 - A font is written to a temporary name in the same folder, then renamed; a file of the wrong size is fetched again.
-- LibreFolio never empties the cache folder. It is safe to delete, and never archived by a backup.
+- LibreFolio never removes a font. The cache folder is safe to delete, and never archived by a backup.
 - At every start, `remove_legacy_cache()` (`services/files/pdf_fonts.py`) removes `cache/pdf-fonts/` from the data
   directory when it finds one, and `cache/` when left empty; it logs the bytes freed. Nothing through a link.
+
+### 🎨 Icon Cache {: #icon-cache }
+
+`<cache>/icons/` holds the instance's copies of icons of other sites, two files per icon (`.img`, `.json`) named after the
+sha256 of the address ([The Copies on Disk](../security/icons.md#icon-cache)). LibreFolio keeps it within 20 MB, removing
+the entries used least recently; deleting it only means the icons are fetched again.
 
 ## ♻️ Restore Folder {: #restore-folder }
 

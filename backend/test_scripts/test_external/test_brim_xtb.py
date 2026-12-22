@@ -31,6 +31,7 @@ PURE: the sample of ``sample_reports/`` and files written in ``tmp_path``; no se
 from __future__ import annotations
 
 import re
+import shutil
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -45,7 +46,7 @@ from backend.app.db.models import TransactionType
 from backend.app.schemas.brim import BRIMNotice, BRIMParseOutput
 from backend.app.services.brim.brim_provider import BRIMParseError
 from backend.app.services.brim.registry import BRIMProviderRegistry
-from backend.test_scripts.brim_samples import plugin_samples_dir
+from backend.test_scripts.brim_samples import declare_sheet_size, plugin_samples_dir
 
 # =============================================================================
 # CONSTANTS
@@ -260,6 +261,14 @@ class TestWorkbookSample:
         assert _plugin().can_parse(XLSX_SAMPLE) is True
         assert BRIMProviderRegistry.auto_detect_plugin(XLSX_SAMPLE) == PLUGIN_CODE
         assert PLUGIN_CODE in BRIMProviderRegistry.get_compatible_plugins(XLSX_SAMPLE)
+
+    def test_a_wrong_declared_sheet_size_changes_nothing(self, tmp_path: Path):
+        path = tmp_path / "xtb-size.xlsx"
+        shutil.copyfile(XLSX_SAMPLE, path)
+        declare_sheet_size(path, "A1")
+
+        assert _plugin().can_parse(path) is True
+        assert _parse(path) == _parse(XLSX_SAMPLE)
 
     def test_only_the_workbook_is_read(self, tmp_path: Path):
         """2.0.0 dropped the Cash Operations CSV: ``.xlsx`` is the only extension, and a CSV with the old header is not XTB's."""

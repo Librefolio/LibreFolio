@@ -7,7 +7,7 @@
  */
 
 import {describe, it, expect} from 'vitest';
-import {lotDisplayState, lotStateColor, lotStateSymbol, lotIsOpenBucket, type LotDisplayState} from './lotStateVisual';
+import {lotDisplayState, lotStateColor, lotStateSymbol, type LotDisplayState} from './lotStateVisual';
 
 describe('lotDisplayState', () => {
     it('is CLOSED when nothing is open', () => {
@@ -53,13 +53,5 @@ describe('lotStateSymbol', () => {
         expect(lotStateSymbol('OPEN')).toBe('circle');
         expect(lotStateSymbol('PARTIAL')).toBe('diamond');
         expect(lotStateSymbol('CLOSED')).toBe('rect');
-    });
-});
-
-describe('lotIsOpenBucket', () => {
-    it('groups everything that is not fully closed into the open bucket', () => {
-        expect(lotIsOpenBucket('OPEN')).toBe(true);
-        expect(lotIsOpenBucket('PARTIAL')).toBe(true);
-        expect(lotIsOpenBucket('CLOSED')).toBe(false);
     });
 });

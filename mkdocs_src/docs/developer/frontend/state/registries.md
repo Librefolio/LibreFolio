@@ -87,20 +87,17 @@ keeps it as a session cache — see [Domain & Feature State](domain-state.md).
       every 30 s on an asset's page) and `kind: 'refresh'` (the portfolio's **Refresh**).
 6. **Lifetime**: nothing is evicted. `TimeSeriesStore` is a plain class, not a Svelte store: each page copies what it
    reads into its own `$state`. A page reload clears the stores, a logout does not.
-   `removeAssetPriceStore(assetId)` exists for asset deletion, but nothing calls it.
 
 #### 🧰 Load helpers
 
 | Helper | What it does | Called by |
 |:-------|:-------------|:----------|
-| `ensureAssetPriceRangeLoaded(assetId, currency, start, end, {targetCurrency})` | Finding the gaps and fetching, in one call; returns the cached points of the range | Its unit tests only |
 | `ensureFxRangeLoaded(slug, start, end)` | The same for one pair | The FX overlays of the FX detail page, the FX data of the asset pages |
-| `ensureFxRangeLoadedBulk` | The same for several pairs, in one request | Its unit tests only |
 | `loadFxRatesAndSignalsBulk` | Rates and signals of the FX list cards, in one request or in batches | FX list |
 | `lookupFxRate(base, quote, date)` | One day's rate, reading the cache first (`lookupFxRateSync`) | Transaction modals |
 
-The three `ensure…` helpers mark a range fetched even on an empty answer or a 404; any other error (network, 5xx)
-leaves it unmarked for the next call. Of the three, the pages call only `ensureFxRangeLoaded`.
+`ensureFxRangeLoaded` marks a range fetched even on an empty answer or a 404; any other error (network, 5xx) leaves
+it unmarked for the next call.
 
 The asset pages run steps 2 and 3 inline: the assets list asks prices for every asset that misses them or needs backend
 signals ([Bulk requests in batches](#bulk-requests-in-batches)); the asset detail page asks events and signals in the
@@ -185,7 +182,7 @@ No call invalidates an entry: it goes stale on its own. `TimeSeriesStore.generat
 - **Loading more points** (a wider range, a gap filled) renews nothing: a signal answer on a range does not depend on
   days outside it.
 - A generation is never given twice in the app (a module-level counter), not even to a store made anew after
-  `removeAssetPriceStore()`.
+  `removeFxStore()`.
 
 Where a kept answer may rest on data the stores do not all show, the asset page calls `clearAssetPageAnswers()`
 (empties `assetChartAnswers` and `comparisonSeriesAnswers`): in `handleRefresh()` (everything is asked again, the
@@ -200,18 +197,20 @@ The comparison series come from the backend already converted, not from a store,
 invalidations that go through the store (an editor save of the peer, a price catch-up, a currency change); a sync of
 the peer or of a pair is the explicit clear above.
 
-`maybeLoadComparison()` of both pages keeps its fingerprint memo (`comparisonAppliedFingerprint`: the same request twice
-in a row; the FX page's lives in `lib/features/fx/detail/fxDetailComparisons.svelte.ts`); past it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and
-a period seen before comes back in the same tick. A miss loads, and `comparisonAnswerIsCacheable(loaded)` refuses to keep an answer with a price
-the backend could not convert (`_conversionFailed`).
+`maybeLoadComparison()` of both pages comes from `lib/features/signals/comparisonLoader.svelte.ts`
+(`createComparisonLoader`), which keeps a fingerprint memo (`appliedFingerprint`: the same request twice in a row). Past
+it, a load not forced by a refresh or a sync asks `comparisonSeriesAnswers.get(key, generations)`, and a period seen
+before comes back in the same tick. A miss loads, and `comparisonAnswerIsCacheable(loaded)` refuses to keep an answer
+with a price the backend could not convert (`_conversionFailed`).
 
 ### ⏳ Cache hits and the busy token {: #signal-result-cache-busy }
 
 A load the cache answers shows no spinner and leaves the Refresh button still ([Page busy](app-state/page-busy.md#page-busy)): on
 both detail pages the `pageBusy` token is taken **only when a load asks the server**.
 
-- `loadChartData()` and `maybeLoadComparison()` set `lastChartLoadAskedServer` and `lastComparisonLoadAskedServer` (on the FX page, the flags of
-  `fxDetailChartLoad.svelte.ts` and `fxDetailComparisons.svelte.ts`) as soon as they know: `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
+- `loadChartData()` and `maybeLoadComparison()` record whether they asked the server, as soon as they know:
+  `lastLoadAskedServer` of the chart loader (`assetDetailChartLoad.svelte.ts`, `fxDetailChartLoad.svelte.ts`) and of the
+  comparisons loader. It is `true` when a request goes out or joins one in flight, `false` when the cache, the memo or a
   store answers.
 - `trackChartLoad()`, `trackComparisonLoad()` and `trackChartAndComparison()` start the load, read the flag right
   after the call, and wrap the promise in `pageBusy.track()` only if it is `true`. `trackChartAndComparison()` holds one

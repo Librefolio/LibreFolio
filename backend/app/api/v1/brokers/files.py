@@ -37,6 +37,7 @@ from backend.app.services.files.file_preview import (
 from backend.app.services.files.inline_media import INLINE_SAFE_MEDIA_TYPES
 from backend.app.services.files.static_uploads import BLOCKED_EXTENSIONS
 from backend.app.services.platform.storage_limit import StorageLimitExceededError, require_room_for, storage_limit_detail
+from backend.app.utils.runtime.upload_files import stream_size
 
 logger = get_logger(__name__)
 
@@ -83,13 +84,13 @@ async def upload_file(
     max_mb = await get_max_upload_mb(session)
     max_bytes = max_mb * 1024 * 1024
 
-    # Read file content
-    content = await file.read()
+    # The file received is already aside (on disk when it is large): it is measured, then copied in blocks (UP-1)
+    size_bytes = await asyncio.to_thread(stream_size, file.file)
 
     # Validate file size
-    if len(content) == 0:
+    if size_bytes == 0:
         raise HTTPException(status_code=400, detail="Empty file")
-    if len(content) > max_bytes:
+    if size_bytes > max_bytes:
         raise HTTPException(
             status_code=413,
             detail=f"File too large. Maximum size is {max_mb} MB",
@@ -106,9 +107,9 @@ async def upload_file(
 
     # The space limit (C8): a report that would take the data past it is refused, before anything is written
     try:
-        await asyncio.to_thread(require_room_for, len(content))
+        await asyncio.to_thread(require_room_for, size_bytes)
     except StorageLimitExceededError as exc:
-        logger.warning("Broker report upload refused: no room for it", reason=exc.problem.reason, user_id=current_user.id, broker_id=broker_id, size_bytes=len(content), limit_mb=exc.problem.limit_mb, disk_missing_bytes=exc.problem.disk_missing_bytes)
+        logger.warning("Broker report upload refused: no room for it", reason=exc.problem.reason, user_id=current_user.id, broker_id=broker_id, size_bytes=size_bytes, limit_mb=exc.problem.limit_mb, disk_missing_bytes=exc.problem.disk_missing_bytes)
         raise HTTPException(status_code=status.HTTP_507_INSUFFICIENT_STORAGE, detail=storage_limit_detail(exc.problem)) from None
 
     # Save file with user_id and broker_id.
@@ -117,7 +118,7 @@ async def upload_file(
     # simultaneous uploads freeze every other request in the application.
     file_info = await asyncio.to_thread(
         storage.save_uploaded_file,
-        content,
+        file.file,
         filename,
         user_id=current_user.id,
         broker_id=broker_id,
@@ -128,7 +129,7 @@ async def upload_file(
         "File uploaded",
         file_id=file_info.file_id,
         filename=filename,
-        size_bytes=len(content),
+        size_bytes=size_bytes,
         compatible_plugins=file_info.compatible_plugins,
         user_id=current_user.id,
         broker_id=broker_id,

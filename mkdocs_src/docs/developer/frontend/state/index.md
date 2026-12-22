@@ -13,7 +13,7 @@ stores live in `frontend/src/lib/stores/`; a store that serves one domain lives 
 | **[Domain & Feature State](domain-state.md)** | The portfolio report cache and its signal bus, the transaction ledger, risk, allocation, the FX graph |
 | **[Transaction Staging](transaction-draft.md)** | The bulk workspace's staged operations before one validate-and-commit |
 | **[Registries & Caches](registries.md)** | Stores that spawn one sub-store per entity: price series, FX rates, image previews, signal results |
-| **[Core Infrastructure](core-infrastructure.md)** | Base classes the other stores build on: `EntityStore`, `EditBuffer`, `TimeSeriesStore` |
+| **[Core Infrastructure](core-infrastructure.md)** | Base classes the other stores build on: `EntityStore`, `TimeSeriesStore` |
 
 ```mermaid
 flowchart LR

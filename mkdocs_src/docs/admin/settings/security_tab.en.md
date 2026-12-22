@@ -21,6 +21,7 @@ Each finding says what is wrong, with an icon and a colour: ❌ an **error**, �
 | Instance key | ❌ It cannot be used. ⚠️ Its folder or its file is open to other users | — |
 | Session cookie | ⚠️ `SESSION_COOKIE_SECURE=never`: the cookie also travels over plain HTTP | — |
 | Visitor's address | ⚠️ Since the start, requests came through a reverse proxy that LibreFolio does not trust: the limits per visitor's address do not apply to them. ℹ️ Since the start, forwarding headers from a public address were ignored. What to do: [The Visitor's Address](../connection_proxy/visitor_address.md#client-address) | — |
+| Frame protection | ℹ️ `LIBREFOLIO_FRAME_PROTECTION=false`: any site can show LibreFolio in a frame. ⚠️ The same while `LIBREFOLIO_FRAME_ANCESTORS` lists pages: the list has no effect | — |
 | Log level | ℹ️ `DEBUG` or `TRACE` | — |
 | Test mode | ❌ `LIBREFOLIO_TEST_MODE` is on outside LibreFolio's test runs: data providers that exist only for the tests are served and the data are kept in the test data folder | — |
 | Upload limit of a restore | ❌ `LIBREFOLIO_BACKUP_MAX_UPLOAD_MB` cannot be used (a whole number of megabytes, `0` for no limit): restore uploads are refused until it is fixed. Passed with a limit, such as *A restore accepts archives of up to 500 MB.*, or with none | — |

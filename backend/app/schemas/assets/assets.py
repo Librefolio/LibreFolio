@@ -35,6 +35,7 @@ from backend.app.schemas.common import (
     BaseBulkResponse,
     BaseDeleteResult,
     Currency,
+    IconAddress,
     OldNew,
     StrictModel,
     iso_currency_code,
@@ -68,7 +69,7 @@ class FAAssetCreateItem(StrictModel):
     display_name: str = Field(..., description="Human-readable asset name (must be unique)")
     currency: str = Field(..., min_length=3, max_length=3, description="Asset currency (ISO 4217)")
     asset_type: Optional[AssetType] = Field(None, description="Asset type (STOCK, ETF, BOND, CROWDFUND, etc.)")
-    icon_url: Optional[str] = Field(None, description="URL to asset icon (local or remote)")
+    icon_url: Optional[IconAddress] = Field(None, description="URL to asset icon (local or remote)")
     quote_base_quantity: Optional[int] = Field(1, description="How many units the raw market quote refers to")
     active: bool = Field(True, description="Whether asset is active")
     is_benchmark: bool = Field(False, description="Offer this asset as a comparison benchmark in risk and chart selectors")
@@ -222,7 +223,7 @@ class FAinfoResponse(StrictModel):
     id: int = Field(..., description="Asset ID")
     display_name: str = Field(..., description="Asset display name")
     currency: str = Field(..., description="Asset currency")
-    icon_url: Optional[str] = Field(None, description="Asset icon URL")
+    icon_url: Optional[IconAddress] = Field(None, description="Asset icon URL")
     asset_type: Optional[str] = Field(None, description="Asset type")
     quote_base_quantity: Optional[int] = Field(1, description="How many units the raw market quote refers to")
     active: bool = Field(..., description="Whether asset is active")
@@ -307,7 +308,7 @@ class FAAssetPatchItem(StrictModel):
     display_name: Optional[str] = Field(None, description="Update display name")
     currency: Optional[str] = Field(None, min_length=3, max_length=3, description="Update currency (ISO 4217)")
     asset_type: Optional[AssetType] = Field(None, description="Update asset type (STOCK, ETF, BOND, etc.)")
-    icon_url: Optional[str] = Field(None, description="Update icon URL (None = clear)")
+    icon_url: Optional[IconAddress] = Field(None, description="Update icon URL (None = clear)")
     quote_base_quantity: Optional[int] = Field(None, description="Update quote base quantity")
     enrichers: Optional[Dict[str, FAEnricherBinding]] = Field(None, description="Replace the enricher bindings (code → binding, the order is the priority); null or {} clears them; absent = unchanged")
     profile: Optional[Dict[str, Any]] = Field(None, description="Profile voices written by hand: a value writes it, null leaves it empty on purpose, an absent voice is untouched")

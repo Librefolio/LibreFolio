@@ -13,8 +13,10 @@
   Uses Svelte 5 runes.
 -->
 <script lang="ts">
+    import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import {debounce} from '$lib/utils/core/debounce';
     import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
     import type {MarkerType, SignalStyle} from '$lib/features/signals';
 
@@ -49,7 +51,6 @@
     // =========================================================================
 
     let popoverOpen = $state(false);
-    let colorDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
     function togglePopover() {
         popoverOpen = !popoverOpen;
@@ -94,10 +95,19 @@
         return dismissOnOutsideClick((el) => !!popoverEl?.contains(el), closePopover);
     });
 
+    /** While the picker is dragged: the last colour, once it stops for 100 ms. */
+    const sendColor = debounce((value: string) => onstylechange('color', value), 100);
+    // Closing the editor keeps the colour still waiting.
+    onDestroy(sendColor.flush);
+
     function handleColorInput(e: Event) {
-        const value = (e.currentTarget as HTMLInputElement).value;
-        if (colorDebounceTimer) clearTimeout(colorDebounceTimer);
-        colorDebounceTimer = setTimeout(() => onstylechange('color', value), 100);
+        sendColor((e.currentTarget as HTMLInputElement).value);
+    }
+
+    /** The picker's own confirmation: at once, in place of the one waiting. */
+    function handleColorChange(e: Event) {
+        sendColor.cancel();
+        onstylechange('color', (e.currentTarget as HTMLInputElement).value);
     }
 </script>
 
@@ -108,7 +118,7 @@
 />
 
 <div class="flex items-center gap-1.5">
-    <input class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" onchange={(e) => onstylechange('color', (e.currentTarget as HTMLInputElement).value)} oninput={handleColorInput} title={$t('chartSettings.style.color')} type="color" value={style.color} />
+    <input class="w-6 h-6 p-0 border border-lf-subtle rounded cursor-pointer shrink-0" onchange={handleColorChange} oninput={handleColorInput} title={$t('chartSettings.style.color')} type="color" value={style.color} />
     {#if !simplified || !hideLineType || !hideWidth}
         <div bind:this={previewBox} class="flex-1 relative min-w-[50px]">
             <Button label={$t(hideLineType ? 'chartSettings.style.width' : 'chartSettings.style.lineType')} variant="ghost" size="sm" class="h-7 w-full" aria-expanded={popoverOpen} onclick={togglePopover}>

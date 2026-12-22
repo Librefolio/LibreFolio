@@ -40,6 +40,14 @@ Active ou désactive les mises à jour automatiques des prix et des taux de chan
 
 **Où**: 🔄 Tâche de mise à jour · **Défaut**: Activé.
 
+## 🔄 Vérifier s'il existe une nouvelle version {: #setting-check-for-a-new-version }
+
+Lorsqu'un administrateur ouvre LibreFolio, le serveur demande à GitHub la dernière version et garde la réponse pendant une heure. Si le réglage est désactivé, rien n'est demandé tant qu'un administrateur ne clique pas sur **Vérifier les mises à jour** dans le journal des modifications. Voir [Notifications de mise à jour](../index.md#update-notifications).
+
+Sur une instance `managed`, il est désactivé et verrouillé : c'est l'hébergeur qui fait les mises à jour.
+
+**Où**: 🔄 Tâche de mise à jour · **Défaut**: Activé.
+
 ## 🧠 Taille maximale de téléversement {: #setting-max-file-upload-size }
 
 Le plus gros fichier que les utilisateurs peuvent téléverser, rapports de courtiers compris. Augmentez-la si un export volumineux est refusé.
