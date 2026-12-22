@@ -589,6 +589,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/components/ui/data-editor/DataEditor.test.ts",
             "src/lib/components/ui/data-editor/DataEditor.numbers.test.ts",
             "src/lib/components/ui/data-editor/DataExportModal.test.ts",
+            "src/lib/components/ui/data-editor/myDataImport.test.ts",
             "src/lib/components/ui/data-editor/ErasableNumberCell.test.ts",
             "src/lib/components/ui/media/AssetPickerModal.test.ts",
             "src/lib/components/ui/media/ImageEditModal.test.ts",
@@ -898,6 +899,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/settings/tabs/PreferencesTab.test.ts",
             "src/lib/features/settings/tabs/ProfileTab.test.ts",
             "src/lib/features/settings/PendingEmailChangeBox.test.ts",
+            "src/lib/features/settings/PersonalDataExport.test.ts",
             "src/lib/features/settings/ProtectedEmailModal.test.ts",
             "src/lib/features/settings/tabs/AboutTab.test.ts",
             "src/lib/features/settings/tabs/AboutTab.legal.test.ts",
@@ -1797,6 +1799,16 @@ def front_profile_email_change(verbose: bool = False, ui: bool = False, headed: 
     return _run_playwright("settings/profile-email-change.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_my_data(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the «Download my data» E2E test (a disposable account, its ZIP saved and opened, a broker imported back)."""
+    print_section("Frontend My Data Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("settings/my-data.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_forgot_password_email(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «forgot password» by email E2E tests (the sign-in page's card, GET /system/instance and POST /email/password-reset simulated)."""
     print_section("Frontend Forgot Password by Email Tests")
@@ -2393,6 +2405,15 @@ def populate_registry(registry: dict) -> None:
         desc="A change of address asked from Profile (project 71), every route simulated per test with page.route and checked against the generated schemas, the fixture user's address never changed: saving a new address gives settings.profile.email.pending, an info toast and the pending box, the field keeping the account's address; Send again and Cancel the request call their routes, cancelled the box goes; on a 375 px phone the box's buttons go under its text; the administrator sees the pending badge on the account and revokes its open link (DELETE /users/account-links/{id}, accounts.link.revoked); the link page answered 403 EMAIL_CHANGE_SIGN_IN_REQUIRED shows signin, its button opens the sign-in with the way back, and after the fixture user signs in the page is back ready and sends the same token",
         prereq="Test users created; no SMTP server on the lane (LIBREFOLIO_SMTP_HOST unset)",
         tests="settings/profile-email-change.spec.ts",
+    )
+    add_test(
+        cat,
+        "my-data",
+        front_my_data,
+        name="My Data E2E",
+        desc="«Download my data» in Profile (PV-X1), on a disposable account deleted at the end: the press saves librefolio-<username>-<day>.zip through a plain link, the ZIP opens and holds the README, the account and the broker's transactions and report (byte by byte); a second press at once is refused as recent, with the wait, and saves nothing; transactions.csv imported to a second broker with the wizard reads the same operations without a notice",
+        prereq="Test users created; registration open",
+        tests="settings/my-data.spec.ts",
     )
     add_test(
         cat,
