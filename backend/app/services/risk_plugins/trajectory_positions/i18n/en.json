@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryPositions": {
+        "name": "Trajectory: positions",
+        "description": "Annualised volatility against expected return of each asset, on every date of the period."
+      }
+    }
+  }
+}

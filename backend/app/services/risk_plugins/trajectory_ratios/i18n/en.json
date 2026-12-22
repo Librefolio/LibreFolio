@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryRatios": {
+        "name": "Trajectory: ratios",
+        "description": "Sharpe, Sortino and the slope of each asset's line from the risk-free rate, on every date of the period."
+      }
+    }
+  }
+}

@@ -23,6 +23,7 @@ from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeriesSet
 from backend.app.services.assets import price_query
+from backend.app.services.assets.observed_prices import ObservedPrices
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
@@ -108,11 +109,14 @@ def scope_exclusions(
     state, where `missing_price` is an occasional one.
     """
     usable_asset_ids = {item.returns.asset_id for item in prepared.series if item.returns.points}
-    recorded = {item.asset_id: item.reason.value for item in prepared.data_quality.unusable_assets}
+    return excluded_assets_of(tuple(asset_id for asset_id in scope_asset_ids if asset_id not in usable_asset_ids), prepared.data_quality, never_priced_asset_ids)
+
+
+def excluded_assets_of(asset_ids: tuple[int, ...], data_quality: DataQualityReport, never_priced_asset_ids: frozenset[int] = frozenset()) -> tuple[RiskExcludedAsset, ...]:
+    """``asset_ids``, all left without a series, each with the reason :func:`scope_exclusions` gives."""
+    recorded = {item.asset_id: item.reason.value for item in data_quality.unusable_assets}
     exclusions: list[RiskExcludedAsset] = []
-    for asset_id in scope_asset_ids:
-        if asset_id in usable_asset_ids:
-            continue
+    for asset_id in asset_ids:
         reason = recorded.get(asset_id, "insufficient_history")
         if reason == DataQualityExclusionReason.MISSING_PRICE and asset_id in never_priced_asset_ids:
             reason = "no_price_source"
@@ -403,13 +407,23 @@ async def prepare_asset_series(
             target_currency=target_currency,
             market_holidays=market_holidays,
         )
+    return prepare_asset_series_set_from_readings(
+        await read_observed_prices(db, asset_ids=asset_ids, date_range=date_range, target_currency=target_currency),
+        requested_range=date_range,
+        target_currency=target_currency,
+        market_holidays=market_holidays,
+    )
+
+
+async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], date_range: DateRangeModel, target_currency: str) -> list[ObservedPrices]:
+    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget."""
     date_end = date_range.end or date_range.start
     load_start = date_range.start
     if load_start > date.min:
         load_start -= timedelta(days=1)
     # R1: the series are read by observation (``ObservedPrices``), and the preparation builds points only on the days it uses.
     # The per-day budget (J-50) is the one the price query keeps, counted as it counted: one point a day from the first one.
-    readings = []
+    readings: list[ObservedPrices] = []
     item_days = 0
     for asset_id in asset_ids:
         reading = await PriceQueryOperations.observed_prices(
@@ -429,9 +443,4 @@ async def prepare_asset_series(
                 limit=price_query.MAX_BULK_ITEM_DAYS,
             )
         readings.append(reading)
-    return prepare_asset_series_set_from_readings(
-        readings,
-        requested_range=date_range,
-        target_currency=target_currency,
-        market_holidays=market_holidays,
-    )
+    return readings

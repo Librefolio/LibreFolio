@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryRatios": {
+        "name": "Trayectoria: ratios",
+        "description": "Sharpe, Sortino y pendiente de la recta que parte de la tasa libre de riesgo, para cada activo, en cada fecha del periodo."
+      }
+    }
+  }
+}
