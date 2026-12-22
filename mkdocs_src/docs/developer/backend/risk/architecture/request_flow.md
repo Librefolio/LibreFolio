@@ -91,6 +91,7 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    prices (`PriceQueryOperations.observed_prices()`, from the day before the start) and handed to
    `prepare_asset_series_set_from_readings()` (`prepare_asset_series_set()` only for an empty
    scope), which converts them to the target currency and aligns them on one joint calendar.
+   A request that asks for trajectory layers alone skips this reading: they never use it.
 7. **One set for all.** Every analytic reads that set, benchmark included, so their figures are
    commensurable.
 8. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
@@ -102,8 +103,10 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    `data_unavailable` when the composition is invalid.
 10. **Own windows.** A historical replay prepares its own window
     ([Replay Coverage](data_quality.md#replay-coverage)), and so does the simulation
-    ([The Simulation Window](quant_workers.md#simulation-window)). Then the observation gate
-    refuses with `insufficient_history` any analytic below its `min_observations`.
+    ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
+    context of their own from `TrajectoryContexts` (`risk/trajectory.py`), one preparation for all
+    the layers with the same window and assets. Then the observation gate refuses with
+    `insufficient_history` any analytic below its `min_observations`.
 11. **Execution.** `await analytic.execute(params, context)`: `compute()` in a worker thread, or
     a job in a spawn worker pool ([Compute or Execute](plugin_contract.md#compute-or-execute)).
 12. **Result assembly** (`success_result()` in `risk/results.py`). Context and plugin warnings are
@@ -139,6 +142,8 @@ their data-quality report is the one of the series they actually consumed.
   marks the cells `insufficient`) and judges the common calendar's coverage against `min_coverage`
   (the `low_pair_coverage` warning: every pair lives on that one calendar);
 - `rate_shock` is not gated: it reads no return series;
+- the `trajectory_*` analytics are not gated here: the floor holds for each window
+  ([The Trajectory](plugin_contract.md#trajectory));
 - `risk_contribution`, `portfolio_optimization` and the five `asset_set_*` analytics count the
   prepared set's observations;
 - `stress` is not gated for a hypothetical shock, and counts the replay window's observations for
