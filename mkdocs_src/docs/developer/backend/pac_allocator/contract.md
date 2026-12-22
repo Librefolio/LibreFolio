@@ -28,7 +28,7 @@ Per Tool:
 | `funding_routes[]` | which source reaches which Broker and currency, with `priority` and an optional `transfer_cap` | absent: generated |
 | `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL (`side`), SELL only under `invest_and_sell`, on a position the request holds, with its own `fee_schedule_id` |
 | `holdings[]` | absent | custody quantity, economic share, planning quantity, unit |
-| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); read only when a SELL route exists: then the rate, the regime and the cost of everything it may sell are required |
+| `tax` | absent | `RebalancerTaxInput` (baskets, rates, regimes, carried losses, cost bases); the plan reads it only when a SELL route exists: then the rate, the regime and the cost of everything it may sell are required. The preview reads the cost bases with both strategies, for each position's unrealized gain |
 
 - **`conversion_mode`** changes only how the plan is presented: numbered steps the user performs, or conversions the
   Broker performs when the orders execute. It changes no figure.
