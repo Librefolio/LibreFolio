@@ -12,7 +12,7 @@ It is not the 🛡️ **Security** category of Global Settings, which holds **Re
 
 ## 🚦 What It Lists {: #security-findings }
 
-Each finding says what is wrong, with an icon and a colour: ❌ an **error**, ⚠️ a **warning** or ℹ️ an **information**. Errors first, then warnings, then information; at equal severity, the order of this table.
+Each finding says what is wrong, with an icon and a colour: ❌ an **error**, ⚠️ a **warning** or ℹ️ an **information finding**. Errors first, then warnings, then information; at equal severity, the order of this table.
 
 | Check | A finding when | Its link |
 |---|---|---|

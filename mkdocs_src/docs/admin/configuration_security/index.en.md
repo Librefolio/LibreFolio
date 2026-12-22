@@ -30,7 +30,7 @@ Every answer of LibreFolio carries headers that tell the browser how to protect 
 | `X-Frame-Options` + `frame-ancestors` | On by default. `LIBREFOLIO_FRAME_ANCESTORS` in `.env` allows other pages | [Frame Protection](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` in `.env`, off on an install of your own | [The Report-Only Policy](report_only.md#csp-report-only). |
 
-The two switches are read at startup: after a change, restart LibreFolio. With Docker Compose, run
+These variables are read at startup: after a change, restart LibreFolio. With Docker Compose, run
 `docker compose up -d`. For developers: [Response Headers](../../developer/architecture/security/response-headers.md#response-headers).
 
 ---
