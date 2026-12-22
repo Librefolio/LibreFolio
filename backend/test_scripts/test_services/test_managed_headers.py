@@ -9,8 +9,8 @@ read once, when the middleware is built. Now, in every profile and with no switc
 per response, whose directives (each directive and its sources pinned exactly, the order between directives free) are
 ``object-src 'none'; base-uri 'self'; form-action 'self'`` on every document (also ``/mkdocs`` and the API docs, frame
 protection on or off), in addition ``script-src 'self' 'wasm-unsafe-eval' 'report-sample'`` and the hashes of the build as
-it is now, ``worker-src 'self' blob:`` and ``connect-src 'self'`` (+ the origin of LIBREFOLIO_PUBLIC_URL when valid, +
-``https://api.github.com`` in the self-hosted profile) on a web app page, and ``frame-ancestors 'self'`` (with
+it is now, ``worker-src 'self' blob:`` and ``connect-src 'self'`` (+ the origin of LIBREFOLIO_PUBLIC_URL when valid,
+in every profile) on a web app page, and ``frame-ancestors 'self'`` (with
 ``X-Frame-Options``) on any response when frame protection is on; never ``default-src``, ``style-src``, ``img-src``,
 ``font-src`` or ``frame-src``; a non-document with frame protection off has none; a 304 gets neither policy; a header a
 route set is kept. The hashes follow the build through a cache keyed by the build's signature (section (k), step 1); the
@@ -31,7 +31,7 @@ H-55 wave 5, R5 (the API docs served by us, section (m)) adds one more kind to t
 case), are documents that load Swagger UI and ReDoc from jsDelivr (exact version, Subresource Integrity), run start scripts
 served by the backend itself and start ReDoc's search worker from a blob. Beyond the document trio they carry
 ``script-src 'self' https://cdn.jsdelivr.net`` (never a hash, never ``'wasm-unsafe-eval'``), ``worker-src 'self' blob:`` and
-``connect-src 'self'`` alone (the public origin and GitHub's API are the
+``connect-src 'self'`` alone (the public origin is the
 web app's), plus ``frame-ancestors 'self'`` with frame protection, in one field; no report-only policy. Any other document under
 ``/api/`` (and the same paths with another type, a trailing slash or another prefix) keeps the trio alone, and
 ``/api/v1/openapi.json`` (JSON) is no document. The API docs of the app below are therefore our pages (``site_app(api_docs=True)``),
@@ -207,7 +207,7 @@ ALLOW_LIST_ORIGINS = ("https://ha.casa.lan:8123", "http://panel.casa.lan")
 #: H-55 v2: the address users reach the instance at (``backend.app.config.accounts.public_url()``), whose origin the
 #: ``connect-src`` of a web app page holds when it is valid.
 PUBLIC_URL = "LIBREFOLIO_PUBLIC_URL"
-#: H-55 v2: the address of the update check the browser makes outside the managed profile: a connect source there only.
+#: PV-U1: the server asks GitHub for the latest release, the browser does not: no policy names it, in any profile.
 GITHUB_API = "https://api.github.com"
 
 # CP7b-1: on every response, in every configuration
@@ -398,9 +398,8 @@ class Mode:
     @property
     def connect_sources(self) -> tuple[str, ...]:
         """H-55 v2: what follows ``CONNECT_SRC`` in the ``connect-src`` of a web app page built under this configuration,
-        computed here: the origin of LIBREFOLIO_PUBLIC_URL when it is valid, then ``GITHUB_API`` in the self-hosted
-        profile only (the update check runs in the browser there)."""
-        return ((self.public_origin,) if self.public_origin is not None else ()) + (() if self.managed else (GITHUB_API,))
+        computed here: the origin of LIBREFOLIO_PUBLIC_URL when it is valid, and nothing else in either profile."""
+        return (self.public_origin,) if self.public_origin is not None else ()
 
 
 MODES: dict[str, Mode] = {
@@ -1720,8 +1719,7 @@ SCRIPTLESS_BUILDS: dict[str, dict[str, bytes] | None] = {
 @pytest.mark.parametrize("mode", REPORT_ONLY_MODES.values(), ids=list(REPORT_ONLY_MODES))
 async def test_a_build_without_an_inline_script_gives_the_policy_without_a_hash(mode: Mode, build: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """H-52, and since H-55 v2: the report-only policy is the constant with, in ``connect-src``, the connect sources of the
-    configuration (``https://api.github.com`` in the self-hosted profile, nothing in the managed one: no public URL
-    here), and the enforced policy of the page has a ``script-src`` without a hash."""
+    configuration (none here: no public URL, in either profile), and the enforced policy of the page has a ``script-src`` without a hash."""
     what = f"the middleware built with {mode.describe()} on a build {build}"
     print_section(f"H-52/H-55 v2: {what}")
     configure(monkeypatch, mode, tmp_path)
@@ -2045,7 +2043,7 @@ def literal_policy(kind: str, *, frame_protection: bool, managed: bool) -> dict[
         policy |= {
             "script-src": ("'self'", "'wasm-unsafe-eval'", "'report-sample'"),  # no build here: no hash
             "worker-src": ("'self'", "blob:"),
-            "connect-src": ("'self'",) if managed else ("'self'", "https://api.github.com"),
+            "connect-src": ("'self'",),
         }
     return policy or None
 
@@ -2140,7 +2138,7 @@ async def assert_connect_sources(middleware: Callable, mode: Mode, what: str) ->
     expected_connect = CONNECT_SRC + mode.connect_sources
     enforced = page.values("content-security-policy")
     connect_src = written_directives(enforced[0], what).get("connect-src") if len(enforced) == 1 else enforced
-    assert connect_src == expected_connect, f"GET /, {what}: connect-src of the enforced policy is {connect_src}, not {expected_connect}: 'self', the origin of {PUBLIC_URL} when valid ({mode.public_origin or 'none'}), {GITHUB_API} in the self-hosted profile only"
+    assert connect_src == expected_connect, f"GET /, {what}: connect-src of the enforced policy is {connect_src}, not {expected_connect}: 'self', the origin of {PUBLIC_URL} when valid ({mode.public_origin or 'none'}), and never {GITHUB_API}"
     assert_frame_protection(page, mode, True, f"GET /, {what}", web_app_page=True)
     report_only = page.values("content-security-policy-report-only")
     assert len(report_only) == 1, f"GET /, {what}: Content-Security-Policy-Report-Only is {report_only}, wanted exactly one"
@@ -2155,13 +2153,14 @@ async def assert_connect_sources(middleware: Callable, mode: Mode, what: str) ->
 @pytest.mark.asyncio
 @pytest.mark.parametrize("public_url", list(PUBLIC_URLS))
 @pytest.mark.parametrize("profile", ["selfhosted", "managed"])
-async def test_connect_src_is_self_then_the_public_origin_then_github_only_self_hosted(profile: str, public_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_connect_src_is_self_then_the_public_origin_and_never_github(profile: str, public_url: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     url, origin = PUBLIC_URLS[public_url]
     mode = connect_mode(profile, url, origin)
     what = f"with {mode.describe()}"
     print_section(f"H-55 v2 the connect sources: {what}")
     configure(monkeypatch, mode, tmp_path)
 
+    assert GITHUB_API not in mode.connect_sources
     await assert_connect_sources(wrap(routing([TYPED_ANSWERS["text-html"], TYPED_ANSWERS["uppercase-TEXT-HTML"]])), mode, what)
 
     print_success(f"✓ connect-src {CONNECT_SRC + mode.connect_sources} in both policies of the page, nowhere on the documentation")
@@ -2480,7 +2479,7 @@ def assert_worker_policy(reply: Reply, mode: Mode, what: str) -> dict[str, tuple
 async def test_r4_a_javascript_response_under_app_gets_exactly_the_workers_policy(mode: Mode, path: str, content_type: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """R4: ``text/javascript`` and ``application/javascript; charset=utf-8``, at a worker's place and at a chunk's under
     ``/_app/``, in every configuration (profile, switches, a public address): one policy, ``script-src 'self'``,
-    ``connect-src`` with the web app page's sources (``'self'``, the public origin when valid, GitHub's API self-hosted),
+    ``connect-src`` with the web app page's sources (``'self'``, the public origin when valid),
     ``worker-src 'self' blob:``, ``object-src 'none'``, ``base-uri 'self'``, plus ``frame-ancestors 'self'`` exactly with
     frame protection; no report-only policy."""
     typed = script_answer(path, content_type)
@@ -2729,7 +2728,7 @@ def literal_docs_policy(mode: Mode) -> dict[str, tuple[str, ...]]:
 async def test_r5_an_api_docs_page_gets_exactly_the_docs_policy(mode: Mode, path: str, content_type: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """R5: ``/api/v1/docs`` and ``/api/v1/redoc`` answered ``text/html`` get, in every configuration (profile, switches, a public
     address), the document trio, ``script-src 'self' https://cdn.jsdelivr.net``, ``worker-src 'self' blob:``, ``connect-src 'self'`` alone (the public
-    origin and GitHub's API are the web app's) and ``frame-ancestors 'self'`` exactly with frame protection; one field, no
+    origin is the web app's) and ``frame-ancestors 'self'`` exactly with frame protection; one field, no
     report-only policy, ``X-Frame-Options`` exactly with frame protection."""
     typed = docs_page_answer(path, content_type)
     what = f"GET {path} answered {content_type} with {mode.describe()}"
