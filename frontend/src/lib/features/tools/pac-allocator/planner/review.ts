@@ -199,18 +199,19 @@ export function snapshotFacts(draft: PlannerDraft): SnapshotFact[] {
                 value: {kind: 'quantity', quantity: position.quantity},
             });
         }
-        // The average cost travels only with a sale (F3b): the request's `cost_bases`, masked like any cash figure.
-        for (const {asset, broker, position} of draft.saleRoutes) {
+        // The average costs the request carries (`cost_bases`), with both strategies, masked like any cash figure.
+        for (const position of requestPositions(draft)) {
             const amount = positionCostBasis(position, data.valuationCurrency);
             if (amount === '') continue;
-            const label = [asset.ticker, asset.name].filter((part) => part.trim() !== '').join(' ');
+            const owner = draft.asset(position.assetKey)!;
+            const label = [owner.ticker, owner.name].filter((part) => part.trim() !== '').join(' ');
             const manual = costBasisIsManual(position, data.valuationCurrency);
             facts.push({
                 id: `costBasis|${position.key}`,
                 step: 'assets',
                 kind: 'costBasis',
-                entity: `${label} · ${broker.name}`,
-                subject: {type: 'position', assetKey: asset.key, brokerKey: broker.key},
+                entity: `${label} · ${draft.broker(position.brokerKey)?.name ?? position.brokerName}`,
+                subject: {type: 'position', assetKey: position.assetKey, brokerKey: position.brokerKey},
                 origin: manual && !position.costBasisStamp ? 'manual' : 'copied',
                 modified: manual && position.costBasisStamp !== null,
                 referenceDate: null,

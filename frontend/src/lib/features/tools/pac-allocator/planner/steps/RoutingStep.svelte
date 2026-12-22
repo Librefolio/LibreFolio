@@ -89,6 +89,12 @@
         return route.enabled || draft.sellsOn(route.assetKey, route.brokerKey);
     }
 
+    /** Whether writing both sides of a route would change it: the buy, or the sale of a position. */
+    function wouldChange(route: DraftRoute, enabled: boolean): boolean {
+        if (route.enabled !== enabled) return true;
+        return draft.sellablePosition(route.assetKey, route.brokerKey) !== undefined && draft.sellChosen(route.assetKey, route.brokerKey) !== enabled;
+    }
+
     /** Both sides of a route at once; a sale only where there is a position to sell. */
     function setRoute(route: DraftRoute, enabled: boolean): void {
         route.enabled = enabled;
@@ -155,8 +161,8 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2" data-testid={testId('routing-bulk', profile)}>
-                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={allowed === routes.length} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
-                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={allowed === 0} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.allowAll', {default: 'Allow all'})} icon={CheckCheck} disabled={!routes.some((route) => wouldChange(route, true))} data-testid={testId('routing-all', profile)} onclick={() => setAll(routes, true)} />
+                    <Button size="sm" compact label={$t('tools.pacAllocator.planner.routing.excludeAll', {default: 'Exclude all'})} icon={Square} disabled={!routes.some((route) => wouldChange(route, false))} data-testid={testId('routing-none', profile)} onclick={() => setAll(routes, false)} />
                     <span class="ml-auto {HINT}" data-testid={testId('routing-count', profile)} data-allowed={allowed} data-total={routes.length}>
                         {$t('tools.pacAllocator.planner.routing.allowedCount', {default: '{allowed} of {total} allowed', values: {allowed, total: routes.length}})}
                     </span>

@@ -26,10 +26,12 @@
           "custodyHelp": "Les unités que le courtier détient sur le compte, et votre part du compte lorsqu’il est partagé.",
           "share": "votre part {share}",
           "costBasis": "Prix de revient moyen",
-          "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. « Investir et vendre » s'en sert pour estimer l'impôt d'une vente.",
+          "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. Il donne la plus-value latente ; « Investir et vendre » s'en sert aussi pour estimer l'impôt d'une vente.",
           "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}",
           "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente.",
-          "valueHelp": "Quantité × prix, dans la devise du prix."
+          "valueHelp": "Quantité × prix, dans la devise du prix.",
+          "gain": "Plus-value latente",
+          "gainHelp": "Ce que rapporterait une vente aujourd’hui, avant frais et impôts : valeur moins prix de revient, dans la devise de valorisation."
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
@@ -90,7 +92,6 @@
           "investOnlyHelp": "Utilise les liquidités pour acheter ce qui est sous l’objectif. Ne vend rien.",
           "investAndSell": "Investir et vendre",
           "investAndSellHelp": "Peut aussi vendre, pour se rapprocher davantage de l’objectif. Estime frais et impôts : il faut l’étape Fiscalité.",
-          "comingSoon": "bientôt",
           "fidelityTitle": "Fidélité à la cible",
           "fidelityLead": "Ce que vaut, pour vous, la remise en place de ce qui s’écarte de l’objectif.",
           "fidelityHelp": "Pour remettre en place l’argent hors objectif, le plan dépense en frais au plus ce que le tableau ci-dessous accepte pour ce montant. Plus la fidélité est haute, plus il accepte de dépenser.",

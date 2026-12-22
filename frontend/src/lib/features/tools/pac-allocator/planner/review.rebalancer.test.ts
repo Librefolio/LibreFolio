@@ -287,16 +287,17 @@ function sellingScenario() {
 }
 
 describe('the Review of a plan that sells (F3b of project 67)', () => {
-    it('lists the average cost a sale carries, counts it, and names the tax choice', () => {
+    it('lists the average cost the request carries, counts it, and names the tax choice', () => {
         const draft = sellingScenario();
 
         const fact = snapshotFacts(draft).find((item) => item.kind === 'costBasis');
         expect(fact).toMatchObject({step: 'assets', origin: 'manual', modified: false, value: {kind: 'money', amount: '7', currency: 'EUR'}});
         expect(sectionCounts(draft).tax).toEqual({preset: 'none', brokers: 1, saleRoutes: 1});
+        // «Invest only» sells nothing: the cost still travels (the gains of the Assets step, PN-PL).
         const selling = draft.factCounts.manual;
         draft.data.policy = 'invest_only';
-        expect(selling - draft.factCounts.manual).toBe(1);
-        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(false);
+        expect(draft.factCounts.manual).toBe(selling);
+        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(true);
         expect(sectionCounts(draft).tax.saleRoutes).toBe(0);
     });
 
@@ -338,5 +339,14 @@ describe('the Review with no money to invest (PN §9.8)', () => {
         for (const button of gotos) await fireEvent.click(button);
         expect(ongoto.mock.calls).toEqual([['liquidity'], ['strategy']]);
         expect(screen.getByTestId('rebalancer-planner-calculate')).toBeDisabled();
+    });
+});
+
+describe('the Review and the average costs (PN-PL)', () => {
+    it('lists a known cost under «Invest only» too: the request carries it', () => {
+        const draft = scenario(REBALANCER_PLANNER_PROFILE);
+        draft.data.positions[0].typedCostBasis = {amount: '7', currency: 'EUR'};
+
+        expect(snapshotFacts(draft).filter((item) => item.kind === 'costBasis')).toHaveLength(1);
     });
 });

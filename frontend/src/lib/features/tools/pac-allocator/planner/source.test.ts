@@ -207,7 +207,6 @@ describe('fetchPlannerSource — positions (F3a of project 67, step 4)', () => {
             broker_id: 'broker:7',
             method: 'runtime_wac',
             unit_cost: unitCost,
-            fiscal_currency: null,
             target_currency: 'EUR',
             as_of: '2026-09-15',
             fx_evidence: [],

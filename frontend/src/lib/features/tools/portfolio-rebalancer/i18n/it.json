@@ -26,10 +26,12 @@
           "custodyHelp": "Le quote che il Broker custodisce sul conto, e la tua quota del conto quando è condiviso.",
           "share": "tua quota {share}",
           "costBasis": "Prezzo medio di carico",
-          "costBasisHelp": "Quanto ti è costata in media ogni quota, nella valuta di valutazione. «Auto» è il dato di LibreFolio, «Manuale» il tuo. Serve a «Investi e vendi» per stimare la tassa su una vendita.",
+          "costBasisHelp": "Quanto ti è costata in media ogni quota, nella valuta di valutazione. «Auto» è il dato di LibreFolio, «Manuale» il tuo. Serve a calcolare la plus latente e, con «Investi e vendi», a stimare la tassa su una vendita.",
           "costBasisLabel": "Prezzo medio di carico di {asset} su {broker}",
           "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita.",
-          "valueHelp": "Quantità × prezzo, nella valuta del prezzo."
+          "valueHelp": "Quantità × prezzo, nella valuta del prezzo.",
+          "gain": "Plus latente",
+          "gainHelp": "Quanto guadagneresti vendendo oggi, prima di commissioni e tasse: valore meno costo di carico, nella valuta di valutazione."
         },
         "brokers": {
           "cashOnly": "solo cassa",
@@ -90,7 +92,6 @@
           "investOnlyHelp": "Usa la cassa per comprare ciò che è sotto obiettivo. Non vende niente.",
           "investAndSell": "Investi e vendi",
           "investAndSellHelp": "Può anche vendere, per avvicinarsi di più all'obiettivo. Stima commissioni e tasse: serve il passo Fisco.",
-          "comingSoon": "in arrivo",
           "fidelityTitle": "Fedeltà al target",
           "fidelityLead": "Quanto vale, per te, rimettere a posto ciò che è fuori obiettivo.",
           "fidelityHelp": "Per rimettere a posto i soldi fuori obiettivo il piano spende in commissioni al massimo quanto la tabella sotto accetta per quella cifra. Più alta è la fedeltà, più accetta di spendere.",

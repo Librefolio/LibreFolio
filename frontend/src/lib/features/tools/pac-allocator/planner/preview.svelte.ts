@@ -39,6 +39,12 @@ export const PREVIEW_DELAY_MS = 600;
 export type PreviewNumber = PlannerExactNumber;
 export type PreviewMoney = PlannerExactMoney;
 
+/** A position of the Rebalancer's preview: its unrealized gain, or the code of why it has none (PN-PL of release 1.5). */
+export interface PreviewPosition {
+    holding_id: string;
+    unrealized_gain: {kind: 'available'; value: PreviewMoney} | {kind: 'unavailable'; reason: string};
+}
+
 /** The fields of a ready preview the planner reads (`RebalancerPreviewReadyResult`, `PacPreviewReadyResult`). */
 export interface PreviewReady {
     operation: 'preview';
@@ -53,6 +59,8 @@ export interface PreviewReady {
     items?: ({kind: 'asset'; asset_id: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'cash'; broker_id: string; currency: string; value: PreviewMoney; weight: PreviewNumber} | {kind: 'other_cash'; value: PreviewMoney; weight: PreviewNumber})[];
     /** Both Tools' (the PAC's since SLIP-C of project 67): the λ of the three fidelity levels, the table's columns. */
     fidelity_level_weights?: FidelityLevelWeights;
+    /** The Rebalancer's; its answers that cannot count carry them too. */
+    positions?: PreviewPosition[];
 }
 
 /** What one call answers: the service's result, or the Tools API's error for the item. */
@@ -84,6 +92,13 @@ export class PlannerPreview {
     reason = $state<string | null>(null);
     /** The numbers on screen belong to an earlier draft: the next answer is on its way. */
     readonly stale = $derived(this.state === 'waiting' && this.numbers !== null);
+    /**
+     * The positions of the last answer, kept apart from `numbers`: the server counts each row on its own, so an answer that
+     * cannot count the plan carries them too. `null` before the first one, and when no answer came.
+     */
+    positions = $state.raw<PreviewPosition[] | null>(null);
+    /** The positions on screen belong to an earlier draft: the next answer is on its way. */
+    readonly positionsStale = $derived(this.state === 'waiting' && this.positions !== null);
     /** A preview call is on its way to the server. */
     busy = $state(false);
 
@@ -192,10 +207,12 @@ export class PlannerPreview {
         if (result.result_state !== 'preview_ready') {
             const issues = (result.issues as {code: string}[] | undefined) ?? [];
             this.#fail(issues[0]?.code ?? String(result.result_state ?? 'unavailable'));
+            this.positions = (result.positions as PreviewPosition[] | undefined) ?? null;
             return;
         }
         const ready = result as unknown as PreviewReady;
         this.numbers = ready;
+        this.positions = ready.positions ?? null;
         this.reason = null;
         // A newer draft waits to be sent: these numbers are already stale.
         this.state = this.#pending ? 'waiting' : 'ready';
@@ -221,6 +238,7 @@ export class PlannerPreview {
 
     #fail(reason: string): void {
         this.numbers = null;
+        this.positions = null;
         this.reason = reason;
         this.state = this.#pending ? 'waiting' : 'error';
     }

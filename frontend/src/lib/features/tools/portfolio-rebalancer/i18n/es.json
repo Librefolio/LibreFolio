@@ -26,10 +26,12 @@
           "custodyHelp": "Las unidades que el bróker custodia en la cuenta, y tu parte de la cuenta cuando es compartida.",
           "share": "tu parte {share}",
           "costBasis": "Precio medio de compra",
-          "costBasisHelp": "Lo que te costó de media cada unidad, en la divisa de valoración. «Auto» es el dato de LibreFolio; «Manual», el tuyo. «Invertir y vender» lo usa para estimar el impuesto de una venta.",
+          "costBasisHelp": "Lo que te costó de media cada unidad, en la divisa de valoración. «Auto» es el dato de LibreFolio; «Manual», el tuyo. Sirve para calcular la plusvalía latente; «Invertir y vender» lo usa además para estimar el impuesto de una venta.",
           "costBasisLabel": "Precio medio de compra de {asset} en {broker}",
           "costBasisMissing": "LibreFolio no tiene el precio medio de compra en {broker}: escríbelo o el plan no podrá estimar el impuesto de una venta.",
-          "valueHelp": "Cantidad × precio, en la divisa del precio."
+          "valueHelp": "Cantidad × precio, en la divisa del precio.",
+          "gain": "Plusvalía latente",
+          "gainHelp": "Lo que ganarías vendiendo hoy, antes de comisiones e impuestos: valor menos precio de compra, en la divisa de valoración."
         },
         "brokers": {
           "cashOnly": "solo liquidez",
@@ -90,7 +92,6 @@
           "investOnlyHelp": "Usa la liquidez para comprar lo que está por debajo del objetivo. No vende nada.",
           "investAndSell": "Invertir y vender",
           "investAndSellHelp": "También puede vender, para acercarse más al objetivo. Estima comisiones e impuestos: necesita el paso Fiscalidad.",
-          "comingSoon": "próximamente",
           "fidelityTitle": "Fidelidad al objetivo",
           "fidelityLead": "Cuánto vale, para ti, recolocar lo que está fuera del objetivo.",
           "fidelityHelp": "Para recolocar el dinero fuera del objetivo, el plan gasta en comisiones como máximo lo que la tabla de abajo acepta para esa cifra. Cuanto más alta la fidelidad, más acepta gastar.",
