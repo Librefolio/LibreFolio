@@ -59,7 +59,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
 - **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
 - **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
-- **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`.
+- **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`. Il controllo di un ripristino inviato dal pannello dice anche se lo ferma il limite di spazio o il disco, e quanto spazio manca.
 
 ### 🔄 Modifiche
 
