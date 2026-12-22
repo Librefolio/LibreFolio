@@ -48,9 +48,9 @@ rejection is answered «no plan» instead: the plan the solver held for want of
 another, already refused by its own replay, when the cascade ends on it (R1-A
 of project 67, ``_refused_plan``; logged).
 
-Both functions are exported. The Rebalancer plans «Invest only» until C1:
-its request refuses «Invest and sell» and any sale route at the schema
-(S1), so a sale never reaches an engine that does not model it yet.
+Both functions are exported. What a plan may do is decided by its request:
+the schema refuses every route its Tool does not plan (S1), so an operation
+the engine does not model never reaches it.
 
 Tool registration (``ToolService``/``ToolOperationPolicy``) is **not** done
 here; this module ships service functions only, and

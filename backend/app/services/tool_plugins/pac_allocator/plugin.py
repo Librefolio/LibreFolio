@@ -10,8 +10,8 @@ every published number replayed in exact arithmetic.
 **The Rebalancer is the second service** (B3 of project 67):
 ``portfolio_rebalancer``, ``operation="plan"``, backed by ``plan_rebalancing``
 — the same engine, the same proof, the same replay, the same operation policy.
-Until C1 it plans «Invest only»: its request refuses «Invest and sell» and any
-sale route at the schema, which the platform answers ``invalid_parameters``.
+Its request schema says which operations it plans: any other route is refused
+there, which the platform answers ``invalid_parameters``.
 
 **Both services also answer ``operation="preview"``** (B4 of project 67): the
 numbers the screen shows before the calculation, read with the normalizer and
@@ -150,8 +150,9 @@ def turns_for(usable_cpus: int) -> int:
 
 
 # The scenario preview (B4 of project 67): the normalizer and one exact replay, no optimizer, so no engine window is
-# claimed and the platform's short defaults hold. Its answer has one row per target entry, smaller than the entry in the
-# request, so the plan's result cap holds it for any request the parameter cap admits.
+# claimed and the platform's short defaults hold. Its answer has one row per target entry and one per position (the
+# Rebalancer's), and stays smaller than the request, measured up to 120 positions: the plan's result cap holds it for any
+# request the parameter cap admits.
 _PREVIEW_POLICY = ToolOperationPolicy(
     operation="preview",
     pure=True,
