@@ -202,7 +202,8 @@ def _report(kind: str, execution_id: str, **details: Any) -> None:
 class FixtureInput(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    operation: Literal["exercise"]
+    #: The same scenarios under two policies: only «search» is resumable (lot PN-P2 of release 1.5).
+    operation: Literal["exercise", "search"]
     scenario: Literal[
         "echo",
         "hold",
@@ -222,10 +223,20 @@ class FixtureInput(BaseModel):
         "log_flood",
         "raise",
         "raise_reported",
+        "rounds",
     ]
     text: str = "private"
     size: int = Field(default=2_048, strict=True, le=1_000_000)
     ignore_term: bool = False
+    #: The rounds scenario: how many rounds are delivered before the calculation ends by itself, one round later.
+    rounds: int = Field(default=1, strict=True, ge=1, le=100)
+    #: The round whose work waits for a command (release, fail, crash); 0 for none.
+    hold_round: int = Field(default=0, strict=True, ge=0)
+    #: The round whose result the contract refuses, and how; 0 for none.
+    bad_round: int = Field(default=0, strict=True, ge=0)
+    bad: Literal["invalid_output", "oversize", "not_model"] = "invalid_output"
+    #: The calculation owns a live child and grandchild through all its rounds.
+    tree: bool = False
 
 
 class FixtureOutput(BaseModel):
@@ -299,7 +310,7 @@ def _end_without_a_result(scenario: str, execution_id: str) -> None:
         _close_response_and_linger(execution_id)
 
 
-# The phases the fixture's operation declares, in order (lot V1 of project 67).
+# The phases the fixture's operations declare, in order (lot V1 of project 67).
 FIXTURE_PROGRESS_PHASES = ("validate", "search", "report")
 
 
@@ -359,6 +370,41 @@ def _write_fixture_log_lines(scenario: str, context: ToolExecutionContext) -> No
             log.info("Flood line", index=index)
 
 
+def _round_result(parameters: FixtureInput, context: ToolExecutionContext, number: int) -> BaseModel:
+    """The whole result of one round, which says its number, or, in ``bad_round``, one the platform must refuse."""
+    result = FixtureOutput(status="ready", text=f"round {number}", pid=os.getpid(), execution_id=context.execution_id)
+    if number == parameters.bad_round:
+        if parameters.bad == "not_model":
+            return cast(BaseModel, result.model_dump())
+        result.text = "PRIVATE_OUTPUT_REJECTED" if parameters.bad == "invalid_output" else "x" * parameters.size
+    return result
+
+
+def _work_a_round(parameters: FixtureInput, context: ToolExecutionContext, number: int) -> None:
+    """One round's work, the same every time: the control frame ``round``, the search's two steps, and the scenario's waits."""
+    context.checkpoint()
+    _report("round", context.execution_id, number=number, can_pause=context.can_pause)
+    context.report_progress("search", 1, 2)
+    context.report_progress("search", 2, 2)
+    if number == parameters.hold_round:
+        _wait_for_release(parameters.text)
+
+
+def _compute_rounds(parameters: FixtureInput, context: ToolExecutionContext) -> BaseModel:
+    """The rounds scenario (lot PN-P2 of release 1.5), shaped as the planner: a round's work, then its result for whoever
+    asks to go on. Where nobody can answer it is one round, today's calculation."""
+    if parameters.tree:
+        _spawn_descendants(context, parameters.ignore_term)
+    for number in range(1, parameters.rounds + 1):
+        _work_a_round(parameters, context, number)
+        result = _round_result(parameters, context, number)
+        if not context.can_pause:
+            return result
+        context.deliver_round(result)
+    _work_a_round(parameters, context, parameters.rounds + 1)
+    return _round_result(parameters, context, parameters.rounds + 1)
+
+
 def _raise_fixture_failure(scenario: str) -> None:
     """The failure scenarios (H-60 follow-up of lot LOGS): a plugin failure nobody logged, and one the plugin logged itself
     before re-raising it, as the PAC's ``_log_engine_failure`` does. The message is private: it must never be logged."""
@@ -370,6 +416,27 @@ def _raise_fixture_failure(scenario: str) -> None:
         except _PrivateFixtureFailure:
             get_logger("tools.fixture").error("Fixture engine failure", error_type="_PrivateFixtureFailure")
             raise
+
+
+def _fixture_policy(operation: str, *, resumable: bool = False) -> ToolOperationPolicy:
+    """Deliberately long-lived for real spawn/teardown probes, while expressing every generic resource-policy budget
+    explicitly."""
+    return ToolOperationPolicy(
+        operation=operation,
+        deterministic=False,
+        resumable=resumable,
+        max_parameter_bytes=1_048_576,
+        max_result_bytes=1_048_576,
+        queue_timeout_ms=30_000,
+        engine_timeout_ms=30_000,
+        job_timeout_ms=60_000,
+        soft_timeout_ms=50_000,
+        cleanup_timeout_ms=5_000,
+        request_timeout_ms=120_000,
+        client_timeout_ms=130_000,
+        memory_limit_bytes=1_073_741_824,
+        progress_phases=FIXTURE_PROGRESS_PHASES,
+    )
 
 
 @register_plugin(FixtureRegistry)
@@ -393,23 +460,8 @@ class FixturePlugin(ToolPlugin):
                 version="1.0.0",
             ),
             operations=(
-                # Deliberately long-lived for real spawn/teardown probes, while
-                # expressing every generic resource-policy budget explicitly.
-                ToolOperationPolicy(
-                    operation="exercise",
-                    deterministic=False,
-                    max_parameter_bytes=1_048_576,
-                    max_result_bytes=1_048_576,
-                    queue_timeout_ms=30_000,
-                    engine_timeout_ms=30_000,
-                    job_timeout_ms=60_000,
-                    soft_timeout_ms=50_000,
-                    cleanup_timeout_ms=5_000,
-                    request_timeout_ms=120_000,
-                    client_timeout_ms=130_000,
-                    memory_limit_bytes=1_073_741_824,
-                    progress_phases=FIXTURE_PROGRESS_PHASES,
-                ),
+                _fixture_policy("exercise"),
+                _fixture_policy("search", resumable=True),
             ),
             input_type=FixtureInput,
             output_type=FixtureOutput,
@@ -430,6 +482,8 @@ class FixturePlugin(ToolPlugin):
         if parameters.ignore_term:
             signal.signal(signal.SIGTERM, signal.SIG_IGN)
         _report("compute", context.execution_id, tool_code=tool_code)
+        if parameters.scenario == "rounds":
+            return cast(FixtureOutput, _compute_rounds(parameters, context))
         _end_without_a_result(parameters.scenario, context.execution_id)
         if parameters.scenario == "descendants":
             if _CHILD_CONTROL is None:
