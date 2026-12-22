@@ -75,6 +75,7 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 }));
 vi.mock('$lib/stores/reference/assetStore', () => ({
     mergeAssets: vi.fn(),
+    ensureAssetsLoaded: vi.fn(async () => {}),
     invalidateAfterMutation: vi.fn(),
     loadAssetCatalogue: vi.fn(async () => []),
 }));

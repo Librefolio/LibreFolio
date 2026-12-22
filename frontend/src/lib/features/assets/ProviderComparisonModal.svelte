@@ -27,6 +27,7 @@
     import {assetTypeBadgeClass, assetTypeBadgeDotClass, getAssetTypeIconUrl, sectorI18nKey} from '$lib/utils/assetTypes';
     import IdentifierPrimaryChooser, {type IdentifierChoice} from './IdentifierPrimaryChooser.svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {originalIconUrl} from '$lib/utils/icons/servedIcon';
     import type {QuoteBaseSource} from './assetFormState';
 
     // =========================================================================
@@ -270,6 +271,11 @@
             }));
     }
 
+    /** An icon shows the address the user wrote, not the one the instance serves it at (PV-I4). */
+    function shownValue(field: string, value: any): any {
+        return field === 'icon_url' && typeof value === 'string' ? originalIconUrl(value) : value;
+    }
+
     function truncate(val: any, max: number = 50): string {
         if (val === null || val === undefined) return '—';
         const s = String(val);
@@ -373,7 +379,7 @@
                                 {:else if item.field === 'asset_type'}
                                     {@render typeBadge(item.currentValue)}
                                 {:else}
-                                    <div class="text-xs font-mono text-lf-secondary">{truncate(item.currentValue)}</div>
+                                    <div class="text-xs font-mono text-lf-secondary">{truncate(shownValue(item.field, item.currentValue))}</div>
                                 {/if}
                             </div>
 
@@ -399,7 +405,7 @@
                                 {:else if item.field === 'asset_type'}
                                     {@render typeBadge(item.providerValue)}
                                 {:else}
-                                    <div class="text-xs font-mono text-lf-success-on-soft">{truncate(item.providerValue)}</div>
+                                    <div class="text-xs font-mono text-lf-success-on-soft">{truncate(shownValue(item.field, item.providerValue))}</div>
                                 {/if}
                             </div>
                         </div>
