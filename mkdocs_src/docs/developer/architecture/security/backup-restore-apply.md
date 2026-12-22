@@ -1,27 +1,32 @@
 # 🔄 Applying a Restore at Start {: #backup-restore-apply }
 
-A confirmed restore waits in a state file until the next start of the server, which swaps the data directory's folders
-with the checked copy before any step reads the data. This page holds that half of
-[Restoring a Backup](backup-restore.md#backup-restore): the state, the swap and its journal, the commit, the rollback. The code is
-`apply.py` in `backend/app/services/platform/instance_backup/`.
+A confirmed restore waits in a state file until the next start of the server. Before any step reads the data, that
+start makes a safety backup of the data as it is, then replaces the data directory's folders with the checked copy.
+This page holds that half of [Restoring a Backup](backup-restore.md#backup-restore): the state, the safety backup, the
+replacement and its journal, the commit, the rollback. The code is `apply.py` and `replace.py` in
+`backend/app/services/platform/instance_backup/`.
 
 ## 📄 The Restore State {: #backup-restore-state }
 
 One file holds the restore of a data directory, `.restore/restore.json` (`RestoreState`). It records the stage, who
-confirmed it and when, the date and version of the backup, the journal of the swap, the boot that applied it, the reason
-of a rollback, why a start left it waiting (`waiting`), and the session version given at the commit.
+confirmed it and when, the date and version of the backup, the journal of the run (`swap`, `replaced`), the safety
+backup (`safety_backup`), the boot that applied it, the reason of a rollback, whether it put the data back from the
+safety backup (`safety_backup_restored`), why a start left it waiting (`waiting`), and the session version given at the
+commit.
 
 ```mermaid
 stateDiagram-v2
     [*] --> pending
     pending --> pending: waiting
-    pending --> applying
     pending --> rolled_back: stage_missing, swap_failed
+    pending --> applying: safety backup checked
     applying --> applied
     applied --> committed
     applying --> rolling_back
     applied --> rolling_back
-    rolling_back --> rolled_back
+    rolling_back --> rolled_back: from the safety backup
+    committed --> [*]: safety backup deleted
+    rolled_back --> [*]: safety backup deleted
 ```
 
 - **Written atomically.** A `.part` beside it, fsynced, then `os.replace` and an fsync of the folder: a reader, or the
@@ -32,11 +37,20 @@ stateDiagram-v2
 - **Private folders.** `.restore/` and the folders the restore makes in it are created `0700`
   (`paths.ensure_private_dir`).
 - **Checked strictly.** A state is used only in the shape this LibreFolio writes: the journal may name only the four
-  swapped folders, and the stage id must be 32 lowercase hexadecimal digits. So nothing read from a file of the data
-  directory becomes a path outside the swap. Any other state is ignored, with an error logged.
+  replaced folders, the stage id must be 32 lowercase hexadecimal digits, and the safety backup must be a kept folder
+  name of `backups/` with a plain `.zip` name and a SHA-256 (`SafetyBackupRef`). So nothing read from a file of the data
+  directory becomes a path outside the restore. Any other state is ignored, with an error logged.
 - **One at a time.** While a restore is not finished (`pending`, `applying`, `applied`, `rolling_back`), another one is
   refused (`restore_already_pending`). Its checked copy is never dropped nor pruned, however old
-  (`restore_jobs.remove_check`, `prune`).
+  (`restore_jobs.remove_check`, `prune`, `sweep_work_folder`), and its safety backup is never taken by the clean-up of
+  the kept backups (`protected_backup`, read by `retention.apply_cleanup`). When the state cannot be read, or
+  there is none, `protected_backup` answers `EVERY_SAFETY_BACKUP`, and no `pre-restore` backup is removed.
+- **A safety backup nobody names goes at the start.** A start killed between its safety backup and the journal, or a
+  restore settled without removing its own, leaves a `pre-restore` backup no state names. The start's sweep removes it
+  (`retention.remove_stray_safety_backups`), but only once the state says a restore was settled (`committed` or
+  `rolled_back`). A pending restore may be making its own in another process. With no state at all (a cancel, or an
+  unreadable state set aside by `--recover previous`), a safety backup may be the only copy of the data of before: it
+  stays a kept backup.
 - **The steps take turns** on an exclusive `flock` of `.restore/apply.lock`: the workers of one server run them one
   after the other. An ordinary start, with no restore, only finds that the state file does not exist: it creates no
   folder and no lock file.
@@ -56,7 +70,7 @@ of `.restore/`, `EIO`, a link swapped in as it is opened.
   (`protected_stage`); and the outcome route, which reads the state only for the ticket of a restart not expired, so
   no other caller makes LibreFolio read it nor log the error.
 
-## 🔄 The Swap, the Journal and the Rollback {: #backup-restore-swap }
+## 🔄 The Safety Backup and the Replacement {: #backup-restore-swap }
 
 The startup step `pending-restore` (`app_lifespan.STARTUP_STEPS`, after `tool-catalog`, `sqlite-tmp` and `work-folders`,
 before `data-directories` and `database`) applies a `pending` restore:
@@ -68,31 +82,62 @@ before `data-directories` and `database`) applies a `pending` restore:
       that cannot be read counts as blocked);
     - another server process serves the data directory (`server_running`, see below);
     - a backup holds its lock (`backup_running`).
-2. **It records it `rolled_back` without moving anything** when the checked copy is gone or changed (`stage_missing`),
+2. **It records it `rolled_back` without touching anything** when the checked copy is gone or changed (`stage_missing`),
    or when one of the four folders of the data directory is a link or a file (`swap_failed`).
-3. **It writes the journal**, fsynced, before the first move: `applying`, the boot, and for each folder of
+3. **It makes the safety backup** of the data as it is ([below](#backup-restore-safety-backup)). Without room for it the
+   restore waits (`no_space`); when a backup holds the lock, `backup_running`.
+4. **It writes the journal**, fsynced, before the first removal: `applying`, `mode: "replace"`, the boot, the safety
+   backup, the largest session version of the live database (`session_version_before`), and for each folder of
    `SWAPPED_FOLDERS` (`sqlite`, `custom-uploads`, `broker_reports`, `scenario_catalog`) whether the live one and the
-   copy's existed.
-4. **It moves**, by renames inside the data directory: each live folder to `.restore/previous/`, then the copy's in its
-   place, with the mode the live one had. Then `applied`.
+   copy's exist, and the live one's mode. A journal that cannot be written removes the safety backup; the restore
+   still waits.
+5. **It replaces each folder**, in that order (`replace.replace_folder`): the live one removed, then the copy's put in
+   its place with the mode the live one had. Each folder done is added to `replaced`, for the log. Then `applied`.
 
 `secrets/`, `logs/`, `scheduler_state.json`, `backups/` and anything else in the data directory are never touched.
+
+**Putting a folder in place** (`replace.place_folder`). The copy lives in the [work folder](restore-check.md#restore-copy):
+
+- **Same file system** as the data directory: an `os.rename`, instant whatever the size.
+- **Another file system**: a copy into `.restore/incoming/<name>`, folders `0700` and files `0600`, every file and
+  folder fsynced, a link or a special file refused (`OSError`); then an `os.rename` into place.
+
+An `OSError` during the run rolls back at once (`swap_failed`), and the start goes on with the data of before.
+
+### 🛟 The Safety Backup {: #backup-restore-safety-backup }
+
+`replace.make_safety_backup()` is the way back: nothing is removed until it holds.
+
+- **An ordinary kept backup.** `jobs.run_backup(origin="pre-restore", keep=True, clean_up=False)`: a `.zip` in
+  `backups/`, listed with its origin like any other, without a password (the disk holds the same data in clear, and a
+  restore never changes the instance key). It is made before anything serves, so no write falls between it and the run.
+- **Everything carried, or nothing done.** Before it is made, `_unprotected()` lists what a backup would not carry: a
+  folder that is a link or a file, a file of `sqlite/` that is not the database's own (`app.db*`), what `collect_files`
+  skips; files without a database count too. Any of them → `rolled_back`, `swap_failed`, nothing moved.
+- **Read back before the first removal.** The archive's SHA-256 must be the one its job recorded, every entry must
+  match its manifest (`archive.check_archive(verify=True)`), and the manifest must hold exactly the files of now. A
+  backup that does not hold is removed, and the restore is rolled back (`swap_failed`) with the data untouched.
+- **Nothing to protect, no backup** (`replace.nothing_to_protect()`): a data directory with no database and no file in
+  the four folders, or an instance awaiting its first restore (`LIBREFOLIO_AWAIT_RESTORE`) whose database holds no
+  account, or none at all. A value of the variable or a database that cannot be read protects.
+- **Deleted once settled** (`remove_safety_backup`, from `_remove_leftovers`): after the commit, and after a rollback
+  once the data is back. A removal that fails is a warning, and the backup stays in the list.
 
 **The commit.** The step `restore-commit` (after `global-settings`) completes a restore `applied` by this boot. In one
 transaction of the restored database it ends every session ([Session Revocation](sessions.md#session-revocation)) and
 revokes the live one-time links ([Revocation](account-tokens.md#account-token-revocation)). Then it records
-`committed` and removes `.restore/previous/` (the data of before only served to go back), the copy and its check
-state. What a finished restore, `committed` or `rolled_back`, leaves behind, a later start removes too.
+`committed` and removes the safety backup, `.restore/incoming/`, the copy and its check state. What a finished
+restore, `committed` or `rolled_back`, leaves behind, a later start removes too.
 
 ??? info "A restore waiting on a blocked instance"
 
-    The undo of a swap and the commit still run on a blocked instance: the first repairs the data directory, and the
-    block cannot change during one start. A restore can wait as long as the block lasts, and its copy keeps its disk
-    space (an active restore's copy is never pruned; `backup pending --cancel` frees it).
+    The rollback of a run cut short and the commit still run on a blocked instance: the first repairs the data
+    directory, and the block cannot change during one start. A restore can wait as long as the block lasts, and its
+    copy keeps its disk space (an active restore's copy is never pruned; `backup pending --cancel` frees it).
 
     If LibreFolio was updated meanwhile, the step `database` of the first start after the unblock migrates the
-    restored database, checked at the revision of then. The data of before stays in `.restore/previous/` until the
-    commit, and a failure rolls back (`first_start_failed`).
+    restored database, checked at the revision of then. The safety backup stays until the commit, and a failure rolls
+    back (`first_start_failed`).
 
 ### 🆔 The Boot {: #backup-restore-boot }
 
@@ -102,7 +147,11 @@ A start is known by the server's root process and by that process's creation tim
   it is alive, uvicorn's master with `--workers N` or its reloader, otherwise this process.
 - **Its creation time** is read with psutil once per process, so that a reused pid is never taken for it and a clock
   step during a start does not make it another boot (`apply.current_boot()`, `boot_alive()`).
-- **The workers of one server share the boot**: the first swaps, the others find the restore applied by their own boot.
+- **Its generation**, `LIBREFOLIO_BOOT_GENERATION`: how many times the [launcher](backup-restore.md#backup-restore-restart)
+  started the server again in its own process. A restart in place keeps the pid and its creation time, so a boot of
+  this server's own root process with another generation is not alive.
+- **The workers of one server share the boot**: the first applies the restore, the others find it applied by their own
+  boot.
 
 ### 🔒 Never Under a Running Server {: #backup-restore-serving-lock }
 
@@ -111,9 +160,9 @@ a shared `flock` on the data directory itself (`hold_serving_lock()`; no file is
 the process exits, however it ends.
 
 - **The exclusive take.** `pending-restore` runs before `serving-lock`. Before it moves anything it takes the same lock
-  exclusively, without waiting, until its last move (`_exclusive_serving_lock()`).
+  exclusively, without waiting, until the last folder is in place (`_exclusive_serving_lock()`).
 - **What it finds.** It cannot get the lock while another process serves. A process reaching `serving-lock` meanwhile
-  waits until the folders have moved, so nobody reads them half moved.
+  waits until the folders are in place, so nobody reads them half replaced.
 - **Who serves.** A worker that uvicorn starts again beside its running siblings (after a crash, or with `SIGHUP` or
   `SIGTTIN`), or a second server on the same data directory. A pending restore then waits (`server_running`), and a
   restore that a dead start applied is not undone under such a process.
@@ -122,14 +171,25 @@ the process exits, however it ends.
 
 ### ↩️ The Rollback {: #backup-restore-rollback }
 
-The rollback is driven by what the files say, in the reverse order of the journal, and can be cut and run again.
-Whatever stands in the data directory goes to `.restore/failed/`, and the folder in `.restore/previous/` comes back.
+The rollback puts the data back from the safety backup, whatever the run reached (`_undo_replace`,
+`replace.restore_from_safety_backup`):
+
+1. **The whole archive read back first**: its SHA-256, every entry against its manifest, only folders the data had. A
+   safety backup that does not hold leaves every folder as it is (one a killed run never reached still holds the data
+   of before).
+2. **Each folder removed**, the four of them and `.restore/incoming/`.
+3. **Each folder that existed unpacked** from the safety backup, every entry's size and SHA-256 compared with the
+   manifest, every file and folder fsynced, then the folder's mode given back.
+4. **`rolled_back`**, with `safety_backup_restored: true`. Without a safety backup (nothing was protected) the folders
+   are made again empty, as a new instance, and `safety_backup_restored` stays `false`.
+
+`rolling_back` is recorded before the first removal: a rollback cut short is run again from the start by the next one.
 
 | A start finds | Reason | Then |
 |---------------|--------|------|
-| `applying` or `rolling_back` | A start died during the swap or a rollback (`swap_interrupted`, or the reason already recorded) | Only the rollback makes the data directory whole: it runs whoever serves, with the lock held exclusively when it can be |
+| `applying` or `rolling_back` | A start died during the run or a rollback (`swap_interrupted`, or the reason already recorded) | Only the rollback makes the data directory whole: it runs whoever serves, with the lock held exclusively when it can be |
 | `applied` by a boot that is not running, no process serving | The first start on the restored data died before `restore-commit`, on a migration that fails or a damaged file (`first_start_failed`) | Rollback |
-| An `OSError` during its own moves | `swap_failed` | Rollback at once; the start goes on with the data as it was |
+| An `OSError` during its own run | `swap_failed` | Rollback at once; the start goes on with the data as it was |
 
 **Fail closed.** `RestoreInUseError` (`restore_in_use`) stops the start rather than serve data whose restore is not
 committed:
@@ -138,11 +198,51 @@ committed:
   server process serves the data directory;
 - in `restore-commit`, when it was `applied` by another boot.
 
-A rollback that fails raises `RestoreApplyError` (`restore_apply_failed`). The data directory is half restored, so the
-start stops, the state stays `rolling_back`, and every later start tries again.
+A safety backup that cannot be put back raises `RestoreApplyError` (`restore_apply_failed`), logged as critical: *The
+data could not be put back from the safety backup, and LibreFolio does not start on it*. The start stops, the state
+stays `rolling_back`, and every later start tries again: mixed data is never served.
+
+??? info "A restore an earlier version left half applied"
+
+    A state without `mode`, or with `mode: "swap"`, comes from an earlier LibreFolio, which renamed the live folders
+    into `.restore/previous/`. Its rollback still runs from the files: whatever stands in the data directory goes to
+    `.restore/failed/`, and the folder in `.restore/previous/` comes back. Its commit reads the session version of
+    before from `.restore/previous/sqlite/app.db`. `backup pending --recover previous`
+    ([`recover_unreadable_restore`](#backup-restore-state-unreadable)) reads only that folder too.
+
+## ⏱️ How Long, and How Much Room {: #backup-restore-measures }
+
+!!! example "About 850 MB of data, measured"
+
+    The backup of the instance takes about 18 s, the check about 2 s, the safety backup at the start about 20 s. The
+    critical window, folders removed and not all in place yet, lasts about 0.05 s with the copy on the data's file
+    system, about 1 s with the copy on another one.
+
+**The peak on the disk.** While the restore runs, the data's disk holds the live data, the safety backup and, when the
+work folder is on another file system, the restored data copied in. The check and the confirmation judge it in advance
+(`storage_limit.judge_restore`, from `problem_after_restore` and `problem_at_confirmation`):
+
+- **The space limit** against what stays afterwards: the restored data, the kept backups and the rest of the data
+  directory, without `.restore/` and the safety backup, both gone when the restore ends.
+- **The free disk** at the peak, keeping the reserve of 64 MiB: `restore_disk_growth()` adds the safety backup (the
+  database, uploads and broker reports as they are on disk, an upper bound since the zip is compressed; `0` when there
+  is nothing to protect) and, with the copy on another file system, the restored data beyond the live one.
+- A disk without room blocks the check with `storage_limit`, `storage_reason: "disk"`. The report carries the estimate
+  of the safety backup in `safety_backup_bytes`, which the confirmation dialog shows.
+
+!!! example "A volume of 1 GB"
+
+    Data restored over data of the same size: the peak is the live data plus its safety backup, twice the data, and
+    the 64 MiB reserve stays free on top. Past about 470 MB of data the two no longer fit: the restore is blocked at
+    the check, or waits with `no_space` at the start when the data grew since.
 
 ## 🧪 Tests {: #backup-restore-apply-tests }
 
-`./dev.py test services backup-apply` (`backend/test_scripts/test_services/test_backup_apply.py`): the state, the swap,
-every rollback, the commit, the sessions and the links. The other restore tests are in
-[Restoring a Backup](backup-restore.md#backup-restore-tests).
+- `./dev.py test services backup-apply` (`backend/test_scripts/test_services/test_backup_apply.py`): the state, every
+  rollback, the commit, the sessions and the links.
+- `./dev.py test services backup-replace` (`test_backup_replace.py`): the safety backup, the replacement killed after
+  any folder, the way back, `no_space`, nothing to protect, the clean-up that spares the safety backup, the boot's
+  generation, the work folder's sweep.
+- `./dev.py test services launcher` (`test_launcher.py`): the restart in place and the stops.
+
+The other restore tests are in [Restoring a Backup](backup-restore.md#backup-restore-tests).

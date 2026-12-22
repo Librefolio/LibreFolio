@@ -2,7 +2,7 @@
 
 The check of a restore runs on a copy of the uploaded archive ([Backup and Restore](backup-restore.md)). This page
 covers what it refuses beyond the manifest: a database that brings SQL able to run by itself, or that the server could
-not read, and an archive that unpacks to more than the instance accepts.
+not read, an archive that unpacks to more than the instance accepts, and where the copy lives.
 
 ---
 
@@ -232,6 +232,23 @@ an async engine:
 - guards: `foreign_keys`, WAL and `busy_timeout` unchanged; `lower()`, `length()` and `abs()` in the schema; `REGEXP`,
   `regexp_match` and `floor` in a statement's own SQL; the schema at head, migrated under the listener, taking a user
   through the async engine.
+
+## 📂 The Copy and Its Room {: #restore-copy }
+
+`_stage()` unpacks the archive into the [work folder](../database/data_directory.md#work-folder),
+`<work>/jobs/stage-<stage id>/` (`paths.stage_work_dir`). Only the report, `report.json`, stays in
+`.restore/stage/<stage id>/` on the data directory. `stage_data_dir()` names the copy: the work folder's, or `data/`
+inside the stage for a check an earlier version left there.
+
+- **Free space** on the copy's disk, before anything is unpacked (`_check_space`): every entry, twice the database for
+  the upgrade, and a margin (`space_needed`); otherwise `no_space`.
+- **The space limit and the disk at the restore's peak**, after the copy is up to date (`with_storage_limit`):
+  [How Much Room](backup-restore-apply.md#backup-restore-measures). The report also carries `safety_backup_bytes`.
+- **Not past a start.** The start's `sweep_work_folder()` keeps the copy of the restore not finished yet (every copy
+  when the restore's state cannot be read), and every copy while a check runs; any other goes, with its report and
+  check state ([Leftover Files](secure-backups-leftovers.md#backup-leftovers)).
+- **Removed together.** `remove_stage` removes the copy and its report; `drop_copy` the copy only, so a check the space
+  limit refused still says why.
 
 ## 📏 The Restore Limit {: #backup-restore-limit }
 

@@ -56,13 +56,15 @@ request, in this order.
 7. `work-folders`: checks and creates the [work and cache folders](../database/data_directory.md#outside-folders),
    outside the data directory (`ensure_work_dir()`, `ensure_cache_dir()`, in a thread): one that breaks the rules
    raises `WorkDirError` and stops the start, naming the folder and its variable. It runs before the restore's steps,
-   so a misconfigured folder stops a start before a pending restore is applied, never between the swap and its commit.
+   so a misconfigured folder stops a start before a pending restore is applied, never between its replacement and its
+   commit.
    Then `sweep_work_folder()` empties the work folder's `jobs/`, skipping what a running backup or check holds, and
    `remove_legacy_cache()` removes `cache/pdf-fonts/` from the data directory when it finds one.
 8. `pending-restore`: applies a [restore](../security/backup-restore.md#backup-restore) confirmed for the next start
    (`apply_pending_restore()`, in `backend/app/services/platform/instance_backup/apply.py`, in a thread), before any
-   step reads the data. It swaps the folders with the checked copy ([The Swap](../security/backup-restore-apply.md#backup-restore-swap)),
-   leaves the restore waiting with its reason, or undoes a swap that a killed start left half done.
+   step reads the data. It makes a safety backup of the data, then replaces the folders with the checked copy
+   ([The Safety Backup and the Replacement](../security/backup-restore-apply.md#backup-restore-swap)), leaves the
+   restore waiting with its reason, or puts back from the safety backup a restore that a killed start left half done.
 9. `restore-state`: asks whether the state of the restore can be read (`probe_restore_state()`, in
    `backend/app/services/platform/restore_guard.py`, in a thread). It never stops the start; see
    [A process that serves no data](#serving-no-data).
@@ -71,7 +73,7 @@ request, in this order.
 
 10. `data-directories`: creates the [data directories](../database/data_directory.md#data-directory) (`ensure_data_dirs()`).
 11. `serving-lock`: takes the shared serving lock on the data directory (`hold_serving_lock()`, in a thread), held until
-    the process exits. From here on no restore swaps or undoes the data under this process.
+    the process exits. From here on no restore replaces or puts back the data under this process.
 12. `risk-scenarios`: loads the [risk](../../backend/risk/architecture/index.md) scenario catalogue
     (`initialize_risk_scenario_catalog()`).
 13. `default-avatars`: seeds the default avatars (`seed_default_avatars()`).

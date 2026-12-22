@@ -113,11 +113,12 @@ directory: `.sqlite-tmp/`, `0700`. Two functions of `backend/app/config/work_dir
 
 | Folder | Variable | Default |
 |--------|----------|---------|
-| Work | `LIBREFOLIO_WORK_DIR` | `<tempfile.gettempdir()>/librefolio` |
-| Cache | `LIBREFOLIO_CACHE_DIR` | `<tempfile.gettempdir()>/librefolio-cache` |
+| Work | `LIBREFOLIO_WORK_DIR` | `<tempfile.gettempdir()>/librefolio-<euid>` |
+| Cache | `LIBREFOLIO_CACHE_DIR` | `<tempfile.gettempdir()>/librefolio-cache-<euid>` |
 
 Each gets one subfolder per instance, `instance_id()`: eight hex digits of the SHA-256 of the data directory's real path.
-Two instances on one machine, or two test lanes, never share one.
+Two instances on one machine, or two test lanes, never share one. The default base carries the process's effective user id (`_default_name()`): a base folder
+another user of the machine created first is never this process's, so it never stops the start; none on Windows.
 
 **The rules**, checked each time a folder is asked for (`ensure_work_dir()`, `ensure_cache_dir()` and their `_subdir`
 forms):
@@ -138,11 +139,13 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
 | `backup-<job id>/` (`backup_work_dir()`) | A backup's database copy, its zip, a secure one's `.lfbk`, a sealed one's `.tar` |
 | `upload/<upload id>` (`uploads_dir()`) | The archives uploaded for a restore check |
 | `check-<stage id>/` (`check_work_dir()`) | A secure archive decrypted for its check, removed with its folder when the check ends |
+| `stage-<stage id>/` (`stage_work_dir()`) | The unpacked copy of a checked archive, until the check is dropped or the restore ends ([The Copy and Its Room](../security/restore-check.md#restore-copy)) |
 | `inspect-<random>/` | The decrypted archive of `dev.py backup inspect` |
 
 - **At every start**, `sweep_work_folder()` (`instance_backup/leftovers.py`) empties `jobs/`. It skips the `backup-*`
-  folders while the backups' run lock is held, `upload/` and `check-*` while the lock of the checks is held, and an
-  `inspect-*` younger than an hour: the server and the command line share the folder.
+  folders while the backups' run lock is held, `upload/`, `check-*` and `stage-*` while the lock of the checks is held,
+  the copy of a restore not finished yet, and an `inspect-*` younger than an hour: the server and the command line
+  share the folder. So a check nobody confirmed does not survive a start.
 - **A kept backup** moves, once built, to `backups/.jobs/<id>/` (`jobs._place_on_volume()`, then `_keep()`).
   `move_durably()` (`utils/runtime/durable_files.py`) renames on one file system and copies through `.part` across two.
   Across two, the move is refused `BackupNoSpaceError` when the data disk would keep less than
@@ -164,7 +167,11 @@ their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../sec
 
 `.restore/` is never archived. It holds:
 
-- the copies being checked (`stage/<stage id>/`);
-- the state of each check (the uploaded archives are in the [work folder](#work-folder));
+- the report of each check (`stage/<stage id>/report.json`) and its state (the uploaded archives and the unpacked
+  copies are in the [work folder](#work-folder));
 - the restore confirmed for the next start (`restore.json`);
+- while a restore is applied, a folder copied from another file system before its rename (`incoming/<folder>`);
 - the hash of the outcome's one-time ticket (`outcome-ticket.json`).
+
+The safety backup a restore makes before it replaces the data is an ordinary kept backup in `backups/`, origin
+`pre-restore` ([The Safety Backup](../security/backup-restore-apply.md#backup-restore-safety-backup)).
