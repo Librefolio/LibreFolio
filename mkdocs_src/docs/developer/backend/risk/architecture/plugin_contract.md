@@ -81,6 +81,7 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `trajectory_positions` | `trajectory_positions` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
 | `trajectory_ratios` | `trajectory_ratios` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
 | `trajectory_benchmark` | `trajectory_benchmark` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_portfolio` | `trajectory_portfolio` | portfolio | historical | 20 per window | the tracks |
 
 "20" is `RISK_MIN_OBSERVATIONS`. `stress` covers two methods: `hypothetical` (bucket shocks along
 one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
@@ -106,14 +107,15 @@ first-order estimate with no convexity.
 ### 🛤️ The Trajectory {: #trajectory }
 
 Three analytics follow each asset through the period: on every *instant* it stands where its last
-`window_days` calendar days put it. They are the layers of one picture, joined by subject
+`window_days` calendar days put it. A fourth follows the portfolio. They are the layers of one picture, joined by subject
 (`asset:<id>`) and date, so a page asks again only for the one that changed.
 
 | Layer | Each point | Asked again when |
 |---|---|---|
 | `trajectory_positions` | `x` (annualized volatility), `y` (expected annual return), their standard errors `x_err` and `y_err`, `window_return` | the window changes |
 | `trajectory_ratios` | `sharpe`, `sortino`, `capital_market_line_slope` | the rate changes |
-| `trajectory_benchmark` | `beta`, `correlation`, `active_return`, `tracking_error`, `information_ratio` | the benchmark changes, together with the other two |
+| `trajectory_benchmark` | `beta`, `correlation`, `active_return`, `tracking_error`, `information_ratio` | the benchmark changes, together with the others |
+| `trajectory_portfolio` | the portfolio's own point, with every measure above, and the weights that made it | the rate, or what is held, changes |
 
 The calculation is in `risk/trajectory.py`; the plugins only lay out their layer.
 
@@ -138,6 +140,38 @@ The calculation is in `risk/trajectory.py`; the plugins only lay out their layer
 
 On the period's own window the last instant gives the numbers of `asset_set_risk_return` and
 `asset_set_comparison`, when every asset has a price before the period.
+
+#### The Portfolio's Own Track {: #trajectory-portfolio }
+
+`trajectory_portfolio` measures the portfolio, a broker or a slice on its own daily returns
+([`perimeter_returns()`](../../financial_math/returns.md#perimeter-returns)), never rebuilt from
+the assets and today's weights: a purchase from cash moves the weights, not the point. The
+calculation is in `risk/portfolio_track.py`.
+
+**Every point is the historical measures of the period its window covers**: the same first day,
+the same observation days and the same returns as `historical_kpi` on that period. `beta` and the
+other comparison measures equal `comparison` when every asset has a price before the period: that
+analytic starts where they all have one, the track does not wait.
+
+- **Its days are its own**: those on which something held was quoted (`observation_days()`), not
+  the union calendar. `calendar_id` is still that of the assets, so that the layers can be joined.
+- **Its window opens on the close of its first day**, as the portfolio's period does; an asset's
+  opens on the eve. When that day starts from zero, its return counts.
+- **Its points** exist from the first full window on. `appears_on` is that day, `first_day` the
+  portfolio's first, `longest_window_days` the longest window it fills on the last instant.
+- **The weights** are of the assets held at the end, under `subjects`. A date in neither `weights`
+  nor `unvalued` is one on which the asset was not held. `cash_weights` and `sold_weights` (assets
+  sold since) are the rest of the 100 %, `null` when there is nothing to take a share of.
+
+Beyond the two reasons of an asset, a point may be missing (`absent`) for three more:
+
+| Reason | What happened |
+|---|---|
+| `no_value` | the portfolio is worth nothing on that date |
+| `unknown_value` | a day of the window has a value nobody knows: only in a slice |
+| `total_loss` | a day of the window lost everything, and nothing compounds on zero |
+
+A day that lost everything, or is not known, costs only the windows that hold it.
 
 ### 📉 The Drawdown Episode {: #drawdown-episode }
 

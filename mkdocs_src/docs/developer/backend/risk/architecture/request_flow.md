@@ -105,7 +105,8 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
     ([Replay Coverage](data_quality.md#replay-coverage)), and so does the simulation
     ([The Simulation Window](quant_workers.md#simulation-window)). The trajectory layers get a
     context of their own from `TrajectoryContexts` (`risk/trajectory.py`), one preparation for all
-    the layers with the same window and assets. Then the observation gate refuses with
+    the layers with the same window and assets; the portfolio's own layer also reads what was held,
+    from one window before the period. Then the observation gate refuses with
     `insufficient_history` any analytic below its `min_observations`.
 11. **Execution.** `await analytic.execute(params, context)`: `compute()` in a worker thread, or
     a job in a spawn worker pool ([Compute or Execute](plugin_contract.md#compute-or-execute)).
