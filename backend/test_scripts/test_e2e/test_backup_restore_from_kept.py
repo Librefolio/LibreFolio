@@ -63,7 +63,8 @@ from typing import Any
 
 import pytest
 
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, job_dir, kept_dir, kept_folder_name
+from backend.app.config.work_dir import WORK_DIR_VARIABLE, instance_id
+from backend.app.services.platform.instance_backup.paths import BACKUP_WORK_PREFIX, DATABASE_ENTRY, WORK_JOBS_FOLDER, job_dir, kept_dir, kept_folder_name
 from backend.test_scripts.test_e2e import test_backup_roundtrip as b3
 from backend.test_scripts.test_e2e import test_backup_roundtrip_l3 as l3
 from backend.test_scripts.test_e2e import test_backup_roundtrip_owner as owner
@@ -122,6 +123,8 @@ class Server(owner.Server):
 
     def environment(self, variables: Mapping[str, str]) -> dict[str, str]:
         env = b3.child_env(self.data_dir)
+        # The work folder a folder of the test (CLD-3b), so the test finds the archive a panel's backup leaves there.
+        env[WORK_DIR_VARIABLE] = str(work_base(self.data_dir))
         env.update(LIBREFOLIO_NO_SCHEDULER="1", LIBREFOLIO_PANEL_PUBLIC_KEYS=l3.PANEL_KEYS_VALUE, LIBREFOLIO_PUBLIC_URL=l3.PUBLIC_URL, LIBREFOLIO_BACKUP_RECIPIENTS=l3.RECIPIENT)
         env.update(variables)
         return env
@@ -144,6 +147,11 @@ class Server(owner.Server):
 def panel_ticket() -> dict[str, str]:
     """The header of a new ``backup`` ticket of the panel (``test_backup_roundtrip_l3``'s test key)."""
     return {"Authorization": f"Bearer {l3.ticket(l3.SCOPE_BACKUP)}"}
+
+
+def work_base(data_dir: Path) -> Path:
+    """The work folder the servers of ``data_dir`` are given (``LIBREFOLIO_WORK_DIR``): a folder of the test, beside it."""
+    return data_dir.parent / f"{data_dir.name}-work"
 
 
 @contextlib.contextmanager
@@ -268,8 +276,13 @@ def kept(tmp_path_factory, socket_dir) -> Kept:
         before = found.call("GET", BACKUP_JOBS, cookie=cookie)
         assert before.status_code == 200 and sealed["job_id"] not in {item["job_id"] for item in before.json()["items"]}, f"a hosting panel's backup is not listed: {owner.shown(before)}"
         # A sealed backup kept on the server, as a release before 1.4 kept the panel's: its folder under its kept name.
+        # Its archive is in the work folder (CLD-3b: a backup not kept stays there): it goes into the kept folder too.
         created = datetime.fromisoformat(sealed["created_at"])
-        os.rename(job_dir(root, sealed["job_id"]), kept_dir(root, kept_folder_name(created, "panel", sealed["job_id"])))
+        folder = kept_dir(root, kept_folder_name(created, "panel", sealed["job_id"]))
+        os.rename(job_dir(root, sealed["job_id"]), folder)
+        built = work_base(root) / instance_id(root) / WORK_JOBS_FOLDER / f"{BACKUP_WORK_PREFIX}{sealed['job_id']}" / sealed["file_name"]
+        assert built.is_file(), f"precondition: the panel's archive is in the work folder: {built}"
+        shutil.move(built, folder / sealed["file_name"])
 
         listed = found.call("GET", BACKUP_JOBS, cookie=cookie)
         assert listed.status_code == 200, f"the kept backups: {owner.shown(listed)}"
