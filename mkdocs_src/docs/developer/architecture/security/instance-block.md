@@ -191,6 +191,7 @@ the data being restored, and nobody may register, set up an administrator or sig
 | `GET /system/health`, `GET /system/test-lane-health`, `GET /system/ready`, `GET /system/info` | `health.health_check`, `health.test_lane_health`, `ready.get_readiness`, `info.get_system_info` |
 | `GET /system/instance` | `instance.get_instance_config` |
 | `POST /system/wake-sync` | `wake.wake_sync`: `_wake_run()` answers `status: "awaiting_restore"` and runs no job |
+| `POST /auth/logout` | `auth.logout`: only removes the session cookie, and a refusal would leave it valid |
 | `GET /panel/status` | `panel.get_panel_status` |
 | `GET /panel/metrics` | `panel.get_panel_metrics` |
 | The four `/backup/panel/jobs…` routes | `backup_panel.start_panel_backup`, `get_panel_backup_job`, `download_panel_backup`, `delete_panel_backup_job` (1) |
