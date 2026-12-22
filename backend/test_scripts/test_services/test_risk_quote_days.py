@@ -1,0 +1,327 @@
+"""``quote_days``: the days several assets are quoted on, in one reading.
+
+THE JUDGE is what it replaced: the series preparation, asked for one asset at a time. An asset sold since takes no part in the
+scope of a risk request; only its quote days are needed, and they must mean there what they mean for the assets still held.
+
+Invented numbers. Isolation: PURE — a private SQLite file per test, no lane database, no server.
+Runs in ``./dev.py test services risk-quote-days``.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from backend.app.db.base import SQLModel  # imports every model
+from backend.app.db.models import Asset, AssetType, FxRate, PriceHistory
+from backend.app.schemas.common import DateRangeModel
+from backend.app.services.risk import eligibility
+from backend.app.services.risk.eligibility import load_price_window_facts
+from backend.app.services.risk.scope import load_held_history, prepare_asset_series
+from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
+from backend.test_scripts.test_services import test_portfolio_twrr_zero_start_and_free_costs as held_books
+from backend.test_scripts.test_services.test_portfolio_twrr_new_money import T, _Book, _buy, _day, _deposit, _Row, _stored
+
+_empty_caches, _no_holiday_build = books._empty_caches, books._no_holiday_build
+
+D = Decimal
+#: Monday 3 February to Sunday 30 March 2025; the rows go from ten days before it to a week after it.
+START, END = date(2025, 2, 3), date(2025, 3, 30)
+PERIOD = DateRangeModel(start=START, end=END)
+HOLIDAYS = frozenset({date(2025, 2, 3), date(2025, 2, 12), date(2025, 3, 4), date(2025, 3, 19)})
+#: The day, the close and the currency of a stored row.
+Row = tuple[date, str, str]
+
+
+@asynccontextmanager
+async def stored(tmp_path: Path, assets: Sequence[Sequence[Row]], rates: Mapping[str, Mapping[date, str]] | None = None) -> AsyncIterator[tuple[AsyncSession, list[int]]]:
+    """Assets with these rows, each in the currency of its first one, and the rates of each currency against the euro."""
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'quotes.sqlite'}", poolclass=NullPool)
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(SQLModel.metadata.create_all)
+        async with AsyncSession(engine, expire_on_commit=False) as db:
+            own = [Asset(display_name=f"asset {index}", currency=rows[0][2] if rows else "EUR", asset_type=AssetType.STOCK) for index, rows in enumerate(assets)]
+            db.add_all(own)
+            await db.flush()
+            db.add_all(PriceHistory(asset_id=item.id, date=day, close=D(close), currency=currency, source_plugin_key="test") for item, rows in zip(own, assets, strict=True) for day, close, currency in rows)
+            for currency, series in (rates or {}).items():
+                base, quote = sorted((currency, "EUR"))
+                db.add_all(FxRate(date=day, base=base, quote=quote, rate=D(rate), source="TEST") for day, rate in series.items())
+            await db.commit()
+            yield db, [item.id for item in own]
+    finally:
+        await engine.dispose()
+
+
+async def read(db: AsyncSession, asset_ids: Sequence[int], holidays: frozenset[date] = HOLIDAYS) -> dict[int, frozenset[date]]:
+    return await eligibility.quote_days(db, asset_ids=asset_ids, date_range=PERIOD, target_currency="EUR", market_holidays=holidays)
+
+
+async def judged(db: AsyncSession, asset_ids: Sequence[int], holidays: frozenset[date] = HOLIDAYS) -> dict[int, frozenset[date]]:
+    """The preparation of each asset alone; one it cannot use has no day."""
+    days: dict[int, frozenset[date]] = {}
+    for asset_id in asset_ids:
+        prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=PERIOD, target_currency="EUR", market_holidays=holidays)
+        days[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
+    return days
+
+
+def on(month: int, *days: int) -> set[date]:
+    return {date(2025, month, day) for day in days}
+
+
+# =============================================================================
+# 1. THE SAME DAYS AS THE PREPARATION
+# =============================================================================
+
+
+@dataclass(frozen=True)
+class Case:
+    rows: Sequence[Row]
+    days: set[date]
+    rates: Mapping[str, Mapping[date, str]] | None = None
+
+
+def euros(*rows: tuple[int, int, str]) -> list[Row]:
+    return [(date(2025, month, day), close, "EUR") for month, day, close in rows]
+
+
+FRIDAY, SATURDAY, SUNDAY, MONDAY = date(2025, 2, 7), date(2025, 2, 8), date(2025, 2, 9), date(2025, 2, 10)
+WEEK = [(day, "10", "USD") for day in (FRIDAY, MONDAY, date(2025, 2, 11))]
+
+CASES = {
+    "a-weekend-repeat-is-not-a-quote": Case(euros((2, 7, "10"), (2, 8, "10"), (2, 9, "11"), (2, 10, "11")), on(2, 7, 9, 10)),
+    # Wednesday 12 is a holiday, Tuesday 11 is not
+    "a-holiday-repeat-is-not-a-quote": Case(euros((2, 10, "10"), (2, 11, "10"), (2, 12, "10")), on(2, 10, 11)),
+    "a-move-on-a-holiday-is-one": Case(euros((2, 11, "10"), (2, 12, "10.5")), on(2, 11, 12)),
+    # Monday 3, the first day of the range and a holiday, repeats Friday 31 January: that row is out of the range, and read
+    "the-first-day-repeats-a-row-before-the-range": Case(euros((1, 31, "10"), (2, 3, "10"), (2, 4, "10")), on(2, 4)),
+    "nothing-before-the-first-row-to-repeat": Case(euros((2, 8, "10"), (2, 10, "10")), on(2, 8, 10)),
+    "the-same-close-in-another-currency-is-a-quote": Case([(FRIDAY, "10", "EUR"), (SATURDAY, "10", "USD"), (SUNDAY, "10", "USD")], {FRIDAY, SATURDAY}, {"USD": {START: "1.1"}}),
+    # Quoted only before and after the range
+    "no-row-in-the-range": Case(euros((1, 30, "10"), (4, 1, "11")), set()),
+    "no-row-at-all": Case([], set()),
+    # EUR/USD and CHF/EUR: the pair is stored in the order of the letters, so one rate multiplies and the other divides
+    "quoted-from-the-first-rate-in-dollars": Case(WEEK, {MONDAY, date(2025, 2, 11)}, {"USD": {MONDAY: "1.1"}}),
+    "quoted-from-the-first-rate-in-francs": Case([(day, close, "CHF") for day, close, _currency in WEEK], {MONDAY, date(2025, 2, 11)}, {"CHF": {MONDAY: "0.95"}}),
+    "a-rate-from-before-the-range-holds": Case(WEEK, {day for day, *_rest in WEEK}, {"USD": {date(2025, 1, 24): "1.1"}}),
+    "a-rate-of-zero-is-no-rate": Case(WEEK, {MONDAY, date(2025, 2, 11)}, {"USD": {FRIDAY: "0", MONDAY: "1.1"}}),
+    "a-rate-too-large-to-be-one-is-no-rate": Case(WEEK, {MONDAY, date(2025, 2, 11)}, {"USD": {FRIDAY: "1e19", MONDAY: "1.1"}}),
+    "a-first-rate-after-the-range": Case(WEEK, set(), {"USD": {END + timedelta(days=1): "1.1"}}),
+    "no-rate-at-all": Case(WEEK, set()),
+    # Nothing converts to a value: the asset has none that day
+    "a-close-of-zero-to-convert": Case([(FRIDAY, "10", "USD"), (MONDAY, "0", "USD"), (date(2025, 2, 11), "9", "USD")], {FRIDAY, date(2025, 2, 11)}, {"USD": {START: "1.1"}}),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", CASES)
+async def test_a_quote_day_is_what_the_preparation_says(tmp_path, name):
+    case = CASES[name]
+    async with stored(tmp_path, [case.rows], case.rates) as (db, ids):
+        assert await judged(db, ids) == {ids[0]: case.days}, "premise: the preparation reads these days"
+
+        assert await read(db, ids) == {ids[0]: case.days}
+
+
+#: A stranger's row now and then, and the days a rate starts: before the range, inside it, after it.
+CURRENCIES = ("EUR", "USD", "CHF", "GBP")
+RATES_FROM = (date(2025, 1, 10), START, date(2025, 2, 21), date(2025, 3, 1), END + timedelta(days=2), None)
+
+
+def random_rows(generator: random.Random) -> list[Row]:
+    """An asset quoted on some days, whose closed days mostly repeat the close before them."""
+    currency, density, close = generator.choice(CURRENCIES), generator.choice((0.15, 0.6, 1.0)), 100
+    rows: list[Row] = []
+    day = START - timedelta(days=generator.choice((-20, 0, 1, 10)))
+    last = END + timedelta(days=generator.choice((-15, 0, 7)))
+    while day <= last:
+        if generator.random() < density:
+            closed = day.weekday() >= 5 or day in HOLIDAYS
+            if generator.random() > (0.75 if closed else 0.1):
+                close = generator.choice((0, 100, 101, 102))
+            if generator.random() < 0.05:
+                currency = generator.choice(CURRENCIES)
+            if currency == "EUR" and close == 0:
+                close = 100  # the preparation cannot be asked: see the test on a close of zero
+            rows.append((day, str(close), currency))
+        day += timedelta(days=1)
+    return with_a_value_at_the_end(rows)
+
+
+def with_a_value_at_the_end(rows: list[Row]) -> list[Row]:
+    """The same rows, the last of the range one that converts if any does. Without a value on its last day the preparation
+    leaves the whole asset out, the days it was quoted before included: nothing to compare with (that case is pinned below)."""
+    last = max((index for index, row in enumerate(rows) if row[0] <= END), default=None)
+    if last is not None:
+        day, close, currency = rows[last]
+        rows[last] = (day, "100" if close == "0" else close, currency if len({row[2] for row in rows}) == 1 else "EUR")
+    return rows
+
+
+def random_rates(generator: random.Random) -> dict[str, dict[date, str]]:
+    rates: dict[str, dict[date, str]] = {}
+    for currency in CURRENCIES[1:]:
+        first = generator.choice(RATES_FROM)
+        series = {} if first is None else {first + timedelta(days=step): "1.25" for step in range(0, 40, generator.choice((1, 9)))}
+        if generator.random() < 0.5:
+            series[(first or END) - timedelta(days=5)] = generator.choice(("0", "1e19"))
+        rates[currency] = series
+    return rates
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seed", range(10))
+async def test_random_assets_have_the_days_of_the_preparation(tmp_path, seed):
+    generator = random.Random(seed)
+    async with stored(tmp_path, [random_rows(generator) for _asset in range(12)], random_rates(generator)) as (db, ids):
+        wanted = await judged(db, ids)
+        assert sum(map(bool, wanted.values())) >= 4, "premise: some of them are quoted in the range"
+
+        assert await read(db, ids) == wanted
+
+
+@pytest.mark.asyncio
+async def test_a_close_of_zero_is_a_quote_where_the_preparation_has_no_answer(tmp_path):
+    """The preparation refuses to build a value of zero, so one such row of an asset sold since stopped the whole request."""
+    async with stored(tmp_path, [euros((2, 7, "10"), (2, 10, "0"))]) as (db, ids):
+        with pytest.raises(ValidationError):
+            await judged(db, ids)
+
+        assert await read(db, ids) == {ids[0]: on(2, 7, 10)}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("last", [(MONDAY, "0", "USD"), (MONDAY, "9", "GBP")], ids=["a-close-of-zero", "a-currency-without-a-rate"])
+async def test_a_last_value_that_does_not_convert_keeps_the_days_before_it(tmp_path, last):
+    """DIFFERENT FROM THE PREPARATION ON PURPOSE: it leaves the whole asset out, since it has no value on the last day. The asset
+    was held and quoted on the days before, and what was held then is read on them."""
+    async with stored(tmp_path, [[(date(2025, 2, 6), "11", "USD"), (FRIDAY, "10", "USD"), last]], {"USD": {START: "1.1"}}) as (db, ids):
+        assert await judged(db, ids) == {ids[0]: frozenset()}, "premise: the preparation leaves it out"
+
+        assert await read(db, ids) == {ids[0]: on(2, 6, 7)}
+
+
+@pytest.mark.asyncio
+async def test_every_asset_asked_is_answered_and_no_other(tmp_path):
+    rows = euros((2, 7, "10"))
+    async with stored(tmp_path, [rows, rows, []]) as (db, (first, other, empty)):
+        nobody = other + 1000
+        assert await read(db, [empty, first, nobody, first]) == {first: on(2, 7), empty: frozenset(), nobody: frozenset()}
+        assert await read(db, []) == {}
+
+
+# =============================================================================
+# 2. THE FACTS OF A WINDOW, READ FROM THE SAME ROWS
+# =============================================================================
+
+
+def quotes_by_hand(rows: Sequence[Row]) -> list[date]:
+    """The rows that are not a repeat on a closed day; a holiday after the window is not one of its holidays."""
+    quotes = []
+    for index, (day, close, _currency) in enumerate(rows):
+        closed = day.weekday() >= 5 or (day in HOLIDAYS and day <= END)
+        if not (closed and index and D(rows[index - 1][1]) == D(close)):
+            quotes.append(day)
+    return quotes
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seed", range(4))
+async def test_the_facts_of_a_window_count_the_quotes_they_counted(tmp_path, seed):
+    """Counted by hand on the closes alone: a row in another currency changes nothing here."""
+    generator = random.Random(100 + seed)
+    assets = [random_rows(generator) for _asset in range(12)]
+    async with stored(tmp_path, assets) as (db, ids):
+        facts = await load_price_window_facts(db, asset_ids=ids, window_start=START, window_end=END, target_currency="EUR", market_holidays=HOLIDAYS)
+    for asset_id, rows in zip(ids, assets, strict=True):
+        quotes, found = quotes_by_hand(rows), facts[asset_id]
+        inside = [day for day in quotes if START <= day <= END]
+        up_to_end = [day for day in quotes if day <= END]
+        assert (found.first_quote, found.last_quote, found.quotes_in_window, found.first_quote_in_window) == (min(up_to_end, default=None), max(up_to_end, default=None), len(inside), min(inside, default=None))
+        assert (found.last_quote_before_start, found.first_quote_ever, found.last_quote_ever) == (max((day for day in quotes if day < START), default=None), min(quotes, default=None), max(quotes, default=None))
+
+
+@pytest.mark.asyncio
+async def test_the_same_close_in_another_currency_is_a_quote_day_and_a_repeat_for_the_facts(tmp_path):
+    """10 dollars on Saturday after 10 euros on Friday. ``quote_days`` compares the currency too, as the preparation does. The
+    facts of a window compare the close alone, and so does the eligibility that reads them: that rule is as it was."""
+    async with stored(tmp_path, [[(FRIDAY, "10", "EUR"), (SATURDAY, "10", "USD"), (SUNDAY, "10", "USD")]], {"USD": {START: "1.1"}}) as (db, ids):
+        found = (await load_price_window_facts(db, asset_ids=ids, window_start=START, window_end=END, target_currency="EUR", market_holidays=HOLIDAYS))[ids[0]]
+        assert (found.quotes_in_window, found.last_quote) == (1, FRIDAY)
+
+        assert await read(db, ids) == await judged(db, ids) == {ids[0]: {FRIDAY, SATURDAY}}
+
+
+# =============================================================================
+# 3. ONE READING HOWEVER MANY WERE SOLD
+# =============================================================================
+
+
+@pytest.fixture
+def statements() -> Iterator[list[str]]:
+    """The SELECTs sent to any database, in order."""
+    sent: list[str] = []
+
+    def record(_connection, _cursor, statement, *_rest) -> None:
+        if statement.lstrip().upper().startswith(("SELECT", "WITH")):
+            sent.append(statement)
+
+    event.listen(Engine, "before_cursor_execute", record)
+    yield sent
+    event.remove(Engine, "before_cursor_execute", record)
+
+
+async def _statements_of_a_history(tmp_path: Path, sold: int, statements: list[str]) -> int:
+    """What ``load_held_history`` asks for a portfolio that sold ``sold`` assets, once the engine has run."""
+    names = [f"S{index}" for index in range(sold)]
+    rows = [_deposit(0, "50000"), _buy(0, "A", "10", "1000", name="A"), *(_buy(0, name, "10", "1000", name=name) for name in names), *(_Row(T.SELL, 5, "-10", "1010", name) for name in names)]
+    tmp_path.mkdir()
+    async with _stored(tmp_path, _Book(rows, {name: {day: 100 + day % 3 for day in range(12)} for name in ("A", *names)})) as book:
+        await held_books._held_history(book, 0, 11, held_at_end=("A",))
+        statements.clear()
+        history = await held_books._held_history(book, 0, 11, held_at_end=("A",))
+        assert set(history.sold_quote_dates) == {book.assets[name] for name in names}
+        # Day 0 is a Monday: 5 and 6 are the weekend, and every close moves
+        assert {frozenset(days) for days in history.sold_quote_dates.values()} == {frozenset(_day(day) for day in range(12))}
+    return len(statements)
+
+
+@pytest.mark.asyncio
+async def test_the_history_of_a_portfolio_costs_the_same_however_many_assets_it_sold(tmp_path, monkeypatch, statements):
+    async def no_holidays() -> frozenset[date]:
+        return frozenset()
+
+    monkeypatch.setitem(load_held_history.__globals__, "ensure_market_holidays", no_holidays)
+    one = await _statements_of_a_history(tmp_path / "one", 1, statements)
+    six = await _statements_of_a_history(tmp_path / "six", 6, statements)
+
+    assert 0 < one == six
+
+
+@pytest.mark.asyncio
+async def test_the_history_of_a_sold_asset_skips_the_repeats_of_a_market_holiday(tmp_path, monkeypatch):
+    """SOLD repeats Tuesday's close on Wednesday 2, a holiday, and on Thursday 3, which is not one."""
+
+    async def holidays() -> frozenset[date]:
+        return frozenset({_day(2)})
+
+    monkeypatch.setitem(load_held_history.__globals__, "ensure_market_holidays", holidays)
+    rows = [_deposit(0, "5000"), *(_buy(0, name, "10", "1000", name=name) for name in ("A", "SOLD")), _Row(T.SELL, 4, "-10", "1030", "SOLD")]
+    async with _stored(tmp_path, _Book(rows, {"A": {0: 100, 7: 101}, "SOLD": {0: 100, 1: 102, 2: 102, 3: 102, 4: 103}})) as book:
+        history = await held_books._held_history(book, 0, 7, held_at_end=("A",))
+
+    assert history.sold_quote_dates == {book.assets["SOLD"]: frozenset(_day(day) for day in (0, 1, 3, 4))}
