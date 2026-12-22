@@ -42,7 +42,7 @@
     import AssetBulkSummary from './AssetBulkSummary.svelte';
     import {extractErrorMessage} from '$lib/utils/trySave';
     import {assetTypeBadgeClass, getAssetTypeIconUrl} from '$lib/utils/assetTypes';
-    import {FIELD_LABEL_KEYS, buildBulkPatch, hasChanges, summarizeChanges, summarizeCurrent, touchedFields, validateQuoteBase, type BulkAsset, type BulkDraft, type BulkFieldKey, type BulkPatchItem, type ChangeSummary, type ValueCounts} from './assetBulkEdit';
+    import {FIELD_LABEL_KEYS, buildBulkPatch, hasChanges, summarizeChanges, summarizeCurrent, touchedFields, validateQuoteBase, type BulkAsset, type BulkDraft, type BulkFieldKey, type ChangeSummary, type ValueCounts} from './assetBulkEdit';
     import {affectedIds, hasBlocks, organizeVerify, type VerifyGroup, type VerifyView} from './assetBulkVerify';
     import {patchIssueMessage, type AssetPatchAnswer} from '../assetPatchResult';
 
