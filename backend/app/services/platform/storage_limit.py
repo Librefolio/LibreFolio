@@ -181,15 +181,18 @@ def judge_restore(limit_mb: int | None, locked: bool, restored_bytes: int, data_
     ``limit_mb``, or ``None``. The limit judges what the data directory takes afterwards: the restored data, the backups and
     the rest of what stays (logs, state, keys), without what the restore itself leaves for a while (``.restore/``, the
     safety backup, both gone when the restore ends). The disk is judged without a limit too (CLD-3a), at the peak of the
-    restore (CLD-3c, ``restore_disk_growth``). Reads the disk only, never the database."""
+    restore (CLD-3c, ``restore_disk_growth``). Reads the disk, and the database only on an instance awaiting its first
+    restore (``LIBREFOLIO_AWAIT_RESTORE``), read-only, to tell whether it has accounts to protect (``nothing_to_protect``)."""
     usage = _usage(data_dir)
     kept = usage.backups_bytes + usage.other_bytes
     restored = max(0, restored_bytes)
-    problem = _judge_usage(limit_mb, usage, kept + restored, locked=locked)
-    if problem is not None:
-        return problem
+    # The limit alone on what stays; the disk only at the peak, which knows where the copy waits: a copy already on the
+    # volume takes its room in the free space now, and charging it again would refuse a restore that fits.
+    over = judge(limit_mb, usage.data_bytes, kept + restored, None, locked=locked)
     growth = restore_disk_growth(data_dir, usage, restored, restored_database_bytes=restored_database_bytes)
     peak = judge(None, usage.data_bytes, usage.data_bytes + growth, usage.volume_free_bytes, locked=locked)
+    if over is not None:
+        return replace(over, disk_missing_bytes=0 if peak is None else peak.disk_missing_bytes)
     return None if peak is None else replace(peak, limit_mb=limit_mb or None)
 
 
@@ -294,9 +297,10 @@ def problem_after_restore(restored_bytes: int, *, data_dir: Path | None = None, 
 def problem_at_confirmation(restored_bytes: int, recorded_limit_mb: int | None, recorded_locked: bool, *, data_dir: Path | None = None, restored_database_bytes: int | None = None) -> StorageLimitProblem | None:
     """The problem of confirming a restore whose check recorded ``recorded_limit_mb``: asked again with the data of now, for
     data that grew since the check, and with the limit its hosting provider fixes now (``LIBREFOLIO_STORAGE_LIMIT_MB``, read
-    from the environment); otherwise with the limit the check recorded. The database is never read here: a confirmation writes
-    nothing outside ``.restore/``, and opening the database creates files beside it. A limit lowered in the settings since the
-    check is seen at the next check, which an expired or outdated report makes anyway."""
+    from the environment); otherwise with the limit the check recorded. The setting of the limit is never read here: it lives in
+    the database, and opening it read-write creates files beside it. The database is opened read-only only on an instance
+    awaiting its first restore (``judge_restore``). A limit lowered in the settings since the check is seen at the next check,
+    which an expired or outdated report makes anyway."""
     try:
         pinned = storage_limit_override_mb()
     except BackupConfigError:
