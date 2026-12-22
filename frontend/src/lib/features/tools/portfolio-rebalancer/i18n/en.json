@@ -29,7 +29,9 @@
           "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. “Invest and sell” uses it to estimate the tax on a sale.",
           "costBasisLabel": "Average cost of {asset} at {broker}",
           "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale.",
-          "valueHelp": "Quantity × price, in the currency of the price."
+          "valueHelp": "Quantity × price, in the currency of the price.",
+          "gain": "Unrealized gain",
+          "gainHelp": "What selling today would gain, before fees and taxes: value less average cost, in the valuation currency."
         },
         "brokers": {
           "cashOnly": "cash only",
