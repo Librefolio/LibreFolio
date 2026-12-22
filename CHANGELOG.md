@@ -162,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups and restore checks now work in a folder outside the data directory (`LIBREFOLIO_WORK_DIR`, by default in the system's temporary folder), and the PDF fonts are cached outside it (`LIBREFOLIO_CACHE_DIR`). The data disk holds only your data and the backups you keep.
 - **A restore needs no second copy of your data on the disk.** The start that applies it first makes a safety backup of the current data, then puts the restored folders in place. If it is cut short, the next start puts your data back from that safety backup, and the safety backup goes once the restore is settled. The confirmation shows how much room it takes; without room the restore waits and says so.
 - **The Docker image starts LibreFolio again in place after a restore**, without stopping the container, also with several workers.
+- **Managed instances: the owner's confirmation and password links are never written to the log.** If the email does not go, `./dev.py user owner-link` sends a new link without a restart. `GET /api/v1/panel/status` gives `owner_link`: whether the link was sent and whether it expired, or `null`.
 
 ### 🐛 Fixed
 

@@ -162,6 +162,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - I backup e le verifiche di ripristino ora lavorano in una cartella fuori dalla cartella dei dati (`LIBREFOLIO_WORK_DIR`, di default nella cartella temporanea del sistema), e i font dei PDF stanno in una cache fuori da essa (`LIBREFOLIO_CACHE_DIR`). Il disco dei dati contiene solo i tuoi dati e i backup che conservi.
 - **Un ripristino non chiede più una seconda copia dei dati sul disco.** L'avvio che lo applica fa prima un backup di sicurezza dei dati di adesso, poi mette al loro posto le cartelle ripristinate. Se viene interrotto, l'avvio successivo rimette i tuoi dati da quel backup di sicurezza, che sparisce quando il ripristino è concluso. La conferma mostra quanto spazio occupa; senza spazio il ripristino aspetta e lo dice.
 - **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
+- **Istanze gestite: i link del proprietario, per la conferma dell'indirizzo e per la password, non finiscono mai nel log.** Se l'email non parte, `./dev.py user owner-link` manda un nuovo link senza riavvio. `GET /api/v1/panel/status` dà `owner_link`: se il link è stato inviato e se è scaduto, oppure `null`.
 
 ### 🐛 Corretto
 

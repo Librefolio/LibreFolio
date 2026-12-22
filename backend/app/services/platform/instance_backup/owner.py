@@ -17,8 +17,9 @@ owner (``owner_outcome`` ``none``) and the operator names one with ``./dev.py us
 The step ``restore-owner`` runs right after ``restore-commit``; it never raises. What it did (``sent``, ``link_only``, or
 ``error:<CODE>``) is kept in the state of the restore (``owner_outcome``). A does the whole treatment at every call and
 repeating it is harmless (it revokes the old link and sends a new one), so a start that dies after the call and before the
-record simply calls again. For ``link_only`` A writes the link in the instance log; it is never kept here, shown in the
-report or answered by the API: every administrator reads the report, the one who prepared the backup included. A restore
+record simply calls again. ``link_only`` means that the email did not go: ``./dev.py user owner-link`` sends a new link. The
+link is never kept here, logged, shown in the report or answered by the API: every administrator reads the report, the one
+who prepared the backup included. A restore
 confirmed by the hosting panel or on the command line names it through ``apply.pick_owner``.
 """
 

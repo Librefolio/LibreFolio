@@ -162,6 +162,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les sauvegardes et les vérifications de restauration travaillent désormais dans un dossier hors du dossier des données (`LIBREFOLIO_WORK_DIR`, par défaut dans le dossier temporaire du système), et les polices des PDF sont mises en cache hors de celui-ci (`LIBREFOLIO_CACHE_DIR`). Le disque des données ne contient que vos données et les sauvegardes que vous gardez.
 - **Une restauration ne demande plus une seconde copie de vos données sur le disque.** Le démarrage qui l'applique fait d'abord une sauvegarde de sécurité des données actuelles, puis met en place les dossiers restaurés. S'il est interrompu, le démarrage suivant remet vos données depuis cette sauvegarde de sécurité, supprimée une fois la restauration terminée. La confirmation indique la place qu'elle prend ; sans place, la restauration attend et le dit.
 - **L'image Docker relance LibreFolio sur place après une restauration**, sans arrêter le conteneur, y compris avec plusieurs workers.
+- **Instances gérées : les liens du propriétaire, pour confirmer son adresse et pour son mot de passe, ne sont jamais écrits dans le journal.** Si l'e-mail ne part pas, `./dev.py user owner-link` envoie un nouveau lien sans redémarrage. `GET /api/v1/panel/status` donne `owner_link` : si le lien a été envoyé et s'il a expiré, ou `null`.
 
 ### 🐛 Corrections
 

@@ -657,6 +657,15 @@ def utils_backup_cli_users_limit(verbose: bool = False, test_names: list = None)
     return run_command(cmd, "Backup CLI users limit tests", verbose=verbose)
 
 
+def utils_user_cli_owner_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test ``./dev.py user owner-link``, the owner's link sent again for a machine (OD-C6)."""
+    print_section("Utils: User CLI owner-link")
+    print_info("Testing: scripts/user_cli.py (cmd_owner_link), scripts/cli_base.py (text_to_stderr), the real dev.py in a child process")
+    print_info("Tests: exit 0, 1, 2, 3 and 5, exactly one JSON line on stdout (none for a usage error), the link received by a fake SMTP server and in neither stream, an unexpected error said by its type only")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_user_cli_owner_link.py", test_names)
+    return run_command(cmd, "User CLI owner-link tests", verbose=verbose)
+
+
 def utils_backup_cli_owner_kept(verbose: bool = False, test_names: list = None) -> bool:
     """Test the command line next to a restore from the hosting panel that kept the owner's password and sessions (lot B5-1l)."""
     print_section("Utils: Backup CLI owner kept")
@@ -1344,6 +1353,16 @@ Tests for utility modules and helper functions:
         # a database at the head made once by alembic in its own process, a pty or a pipe for stdin; restart.send_signal
         # and os.kill as restart sees them record and must stay unused: no lane DB, no server, no network, no writes
         # outside tmp_path.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "user-cli-owner-link",
+        utils_user_cli_owner_link,
+        name="User CLI Owner Link",
+        desc="./dev.py user owner-link (OD-C6, contract CLD-6 with the hosting panel): one JSON line on stdout and everything else on stderr; exit 0 sent, 3 no link touched, 5 the old link revoked and the new one not gone, 1 internal_error with its line, 2 usage without one; the link, its token and the addresses in neither stream; the emailed link is the live one of the database, marked sent",
+        # The real dev.py in child processes in test mode, on data directories under tmp_path; the email goes to
+        # FakeSmtpServer on 127.0.0.1: no lane DB, no LibreFolio server, no writes outside tmp_path.
         isolation="pure",
     )
     add_test(

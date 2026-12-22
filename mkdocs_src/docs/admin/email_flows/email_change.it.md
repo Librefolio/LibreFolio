@@ -64,6 +64,8 @@ Il rifiuto o il silenzio del server termina la richiesta: il link è revocato e 
 
 Invariato: non può cambiare il proprio indirizzo dal Profilo, e il cambio effettuato dall'host viene confermato con un link che riceve al nuovo indirizzo, senza bisogno di sessione ([Cambi di indirizzo email](#email-change-notice)).
 
+Se l'email con quel link non è partita, o il link è scaduto, chi gestisce il server ne invia uno nuovo con [`user owner-link`](../users/command_line/owner_link.md#owner-link). Il link non è mai nel log.
+
 ---
 
 ## 🔔 Cambi di indirizzo email {: #email-change-notice }

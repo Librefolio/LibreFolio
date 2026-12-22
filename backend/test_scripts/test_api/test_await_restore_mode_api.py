@@ -152,7 +152,8 @@ PANEL_ENVIRONMENT = tuple(name for variable in (STATUS_TOKEN_VARIABLE, WAKE_TOKE
 #: CL-9: and ``owner_language`` (``en``, ``it``, ``fr``, ``es`` or null: the owner's language): ten keys.
 #: CLD-14: and ``data_changed_at`` (a UTC datetime or null: when the data last changed): eleven keys.
 #: CLD-3d: and ``space_needed`` (the room each disk still needs for the jobs stopped for want of space, or null): twelve.
-PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed"})
+#: CLD-6: and ``owner_link`` (whether the owner's pending link was emailed and whether it expired, or null): thirteen.
+PANEL_STATUS_KEYS = frozenset({"admin_setup", "setup_expires_at", "mode", "restore", "users_used", "users_limit", "owner_email_change", "instance_key", "users_over_limit", "owner_language", "data_changed_at", "space_needed", "owner_link"})
 PANEL_RESTORE_KEYS = frozenset({"state", "reason", "waiting", "backup_created_at", "stage_id"})
 STAGE_ID = "0123456789abcdef0123456789abcdef"
 BACKUP_CREATED_AT = datetime(2026, 10, 23, 3, 0, 12, tzinfo=UTC)
