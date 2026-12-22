@@ -809,8 +809,13 @@
     function setAsset(v: number | null) {
         links.changeContext({asset_id: v}, () => applyAsset(v));
     }
+    /** A linked event belongs to an asset: when the draft leaves that asset, the link goes with it. */
+    function putAsset(v: number | null) {
+        const left = draft.asset_id != null && draft.asset_id !== v;
+        draft = {...draft, asset_id: v, asset_event_id: left ? null : draft.asset_event_id};
+    }
     function applyAsset(v: number | null) {
-        draft = {...draft, asset_id: v};
+        putAsset(v);
         // If the new asset has a known native currency, seed cash code when empty.
         if (v != null && draft.cash == null) {
             const a = getAssetInfo(v);
@@ -907,7 +912,7 @@
     }
     function handleAssetCreated(assetId: number) {
         createAssetOpen = false;
-        links.changeContext({asset_id: assetId}, () => (draft = {...draft, asset_id: assetId}));
+        links.changeContext({asset_id: assetId}, () => putAsset(assetId));
         // Show info toast: remind user to sync prices after completing transactions
         const info = getAssetInfo(assetId);
         const name = info?.display_name || `#${assetId}`;
