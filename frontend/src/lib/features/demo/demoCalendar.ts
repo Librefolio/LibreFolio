@@ -10,8 +10,15 @@
 
 import {addDays, daysBetween} from '$lib/utils/dateOnly';
 
-/** How far a period's first day may be from the recorded one and still be that period: a month has 28 to 31 days. */
+/**
+ * How far a period's first day may be from the recorded one when the app counts it from «today»: a month has 28 to 31 days.
+ * Only the SD-0 proof allows it (`DemoFrame.startTolerance`). In the demo a period starts on its recorded day, moved, and a
+ * start one day off is another question.
+ */
 export const PERIOD_DRIFT_DAYS = 3;
+
+/** Fields whose days are those of a past crisis: they do not move, neither in a question nor in an answer. */
+export const HISTORIC_FIELDS: ReadonlySet<string> = new Set(['replay_range', 'suggested_range']);
 
 /** A recorded period: its name and its first day, as recorded. Every period ends on the day of the recording. */
 export interface DemoPeriod {
@@ -53,16 +60,27 @@ export function shiftText(text: string, days: number): string {
     return day === null ? text : addDays(day, days) + text.slice(day.length);
 }
 
+/** First and last day of a past crisis. */
+export interface HistoricWindow {
+    start: string;
+    end: string;
+}
+
 /**
  * A copy of `value` with every date moved by `days`: values and keys, at any depth. A date inside a sentence stays: a
- * phrase is not a date, and `datesInsideText` lists those.
+ * phrase is not a date, and `datesInsideText` lists those. So do the days of the past crises the question named: those of
+ * `HISTORIC_FIELDS`, and any day inside `historic`.
  */
-export function shiftDates<T>(value: T, days: number): T {
+export function shiftDates<T>(value: T, days: number, historic: readonly HistoricWindow[] = []): T {
     if (days === 0) return value;
+    const text = (node: string): string => {
+        const day = historic.length === 0 ? null : dayOf(node);
+        return day !== null && historic.some(({start, end}) => day >= start && day <= end) ? node : shiftText(node, days);
+    };
     const move = (node: unknown): unknown => {
-        if (typeof node === 'string') return shiftText(node, days);
+        if (typeof node === 'string') return text(node);
         if (Array.isArray(node)) return node.map(move);
-        if (node !== null && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([key, entry]) => [shiftText(key, days), move(entry)]));
+        if (node !== null && typeof node === 'object') return Object.fromEntries(Object.entries(node).map(([key, entry]) => [text(key), HISTORIC_FIELDS.has(key) ? entry : move(entry)]));
         return node;
     };
     return move(value) as T;
@@ -103,22 +121,22 @@ export function numericCalendarFields(value: unknown): Record<string, number> {
     return found;
 }
 
-/** The recorded period a day is the start of, and how many days it is away from the recorded one; null for any other day. */
-export function periodDrift(day: string, shiftDays: number, recordedOn: string, periods: readonly DemoPeriod[]): {period: string; days: number} | null {
+/** The recorded period a day is the start of, and how many days it is away from the recorded one, `tolerance` at most; null for any other day. */
+export function periodDrift(day: string, shiftDays: number, recordedOn: string, periods: readonly DemoPeriod[], tolerance = 0): {period: string; days: number} | null {
     const recorded = addDays(day, -shiftDays);
     if (recorded === recordedOn) return null;
     const near = periods.map((period) => ({period: period.name, days: daysBetween(period.start, recorded)})).sort((a, b) => Math.abs(a.days) - Math.abs(b.days))[0];
-    return near && Math.abs(near.days) <= PERIOD_DRIFT_DAYS ? near : null;
+    return near && Math.abs(near.days) <= tolerance ? near : null;
 }
 
 /**
  * What a day asked by the app means in the recording: `end`, `start:<period>`, or the recorded day itself.
  * `shiftDays` is 0 while recording, so the two sides name a day the same way.
  */
-export function dayLabel(day: string, shiftDays: number, recordedOn: string, periods: readonly DemoPeriod[]): string {
+export function dayLabel(day: string, shiftDays: number, recordedOn: string, periods: readonly DemoPeriod[], tolerance = 0): string {
     const recorded = addDays(day, -shiftDays);
     if (recorded === recordedOn) return 'end';
-    const near = periodDrift(day, shiftDays, recordedOn, periods);
+    const near = periodDrift(day, shiftDays, recordedOn, periods, tolerance);
     return near ? `start:${near.period}` : recorded;
 }
 
