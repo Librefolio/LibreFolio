@@ -21,6 +21,7 @@
     import {uiLocaleStore} from '$lib/stores/app/uiLocale';
     import {sameEmail} from '$lib/features/auth/emailCase';
     import ProtectedEmailModal from '$lib/features/settings/ProtectedEmailModal.svelte';
+    import PersonalDataExport from '$lib/features/settings/PersonalDataExport.svelte';
     import PendingEmailChangeBox from '$lib/features/settings/PendingEmailChangeBox.svelte';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -731,6 +732,8 @@
                 </div>
                 <Button label={$_('settings.changePassword')} variant="primary" class="w-full sm:w-auto" onclick={() => (showPasswordModal = true)} data-testid="change-password-button" />
             </div>
+
+            <PersonalDataExport />
 
             <!-- Delete Account -->
             <div class="setting-row flex flex-col sm:flex-row sm:items-start sm:justify-between py-4 gap-3">

@@ -494,6 +494,15 @@
       "security": "Come questa istanza protegge gli accessi e le connessioni: i controlli che esegue e cosa sistemare quando uno fallisce."
     },
     "pluginSystemEnricher": "Arricchitori",
-    "enrichers": "Arricchitori"
+    "enrichers": "Arricchitori",
+    "myData": {
+      "title": "I tuoi dati",
+      "description": "Uno ZIP con le transazioni di ogni broker, i report, i prezzi, i cambi e i file che hai caricato, tutti reimportabili",
+      "action": "Scarica i miei dati",
+      "started": "Scaricamento avviato: con molti dati può durare qualche minuto.",
+      "running": "Uno scaricamento dei tuoi dati è già in corso.",
+      "recent": "Hai appena scaricato i tuoi dati. Puoi rifarlo tra {minutes} min.",
+      "failed": "Non è stato possibile avviare lo scaricamento. Riprova."
+    }
   }
 }

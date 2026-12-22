@@ -494,6 +494,15 @@
       "security": "Cómo esta instancia protege los accesos y las conexiones: las comprobaciones que hace y qué corregir cuando una falla."
     },
     "pluginSystemEnricher": "Enriquecedores",
-    "enrichers": "Enriquecedores"
+    "enrichers": "Enriquecedores",
+    "myData": {
+      "title": "Tus datos",
+      "description": "Un ZIP con las transacciones de cada bróker, los reportes, los precios, los tipos de cambio y los archivos que subiste, todos reimportables",
+      "action": "Descargar mis datos",
+      "started": "Descarga iniciada: con muchos datos puede tardar unos minutos.",
+      "running": "Ya hay una descarga de tus datos en curso.",
+      "recent": "Acabas de descargar tus datos. Podrás repetirlo dentro de {minutes} min.",
+      "failed": "No se pudo iniciar la descarga. Inténtalo de nuevo."
+    }
   }
 }
