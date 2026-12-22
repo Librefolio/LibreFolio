@@ -421,10 +421,6 @@
     "selectRow": "Seleziona la riga",
     "toggle": "Attiva o disattiva"
   },
-  "date": {
-    "today": "Oggi",
-    "yesterday": "Ieri"
-  },
   "header": {
     "privacy": {
       "hide": "Nascondi importi",

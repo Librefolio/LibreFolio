@@ -38,7 +38,7 @@ Algunas reglas agilizan la introducción:
 
     - Una fecha que no puede leer, o una en el futuro, permanece en pantalla en rojo; no se usa la fecha anterior en su lugar.
     - Las fechas de transacción pueden remontarse hasta el año 1 y llegar hasta mañana, pero el formulario en sí no pasa de hoy. Una fecha posterior a mañana se rechaza con un mensaje como *Fecha: No posterior a 2026-10-18*, cuando hoy es 17 de octubre de 2026.
-    - Una fecha anterior a 1900 casi siempre es un error tipográfico: un aviso ámbar lo pregunta y **Aplicar** espera hasta que pulses **Sí, la fecha es correcta**. Cambia la fecha y vuelve a preguntar; una vez confirmada, la fecha se guarda como cualquier otra.
+    - Una fecha anterior a 1900 casi siempre es un error tipográfico: el formulario la señala con un aviso ámbar, y el [espacio de trabajo masivo](bulk-workspace.md) pide una confirmación cuando pulsas **Guardar todo**.
 
 <div id="cost-basis"></div>
 

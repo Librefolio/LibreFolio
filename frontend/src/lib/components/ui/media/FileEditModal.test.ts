@@ -58,6 +58,7 @@ import frCatalogue from '$lib/i18n/fr.json';
 import itCatalogue from '$lib/i18n/it.json';
 import {currentLanguage} from '$lib/stores/app/language';
 import FileEditModal from './FileEditModal.svelte';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 
 type UiLanguage = 'en' | 'it' | 'fr';
 
@@ -293,5 +294,44 @@ describe('FileEditModal — closing over a changed name (FS-B1)', () => {
         await fireEvent.click(screen.getByTestId('file-edit-close'));
         await fireEvent.click(await screen.findByTestId('file-edit-discard-confirm'));
         expect(cancel).toHaveBeenCalledTimes(1);
+    });
+});
+
+// FM-13a. An upload's request body is the user's file, and an Axios error holds the request's body.
+describe('FileEditModal — the console never gets the file', () => {
+    const NAME = 'private-statement-7Q.pdf';
+
+    /** Mount on the file, confirm, and wait for the dialog to report the failure. */
+    async function uploadAndFail(): Promise<void> {
+        const failed = vi.fn();
+        render(FileEditModal, {props: {open: true, file: new File(['%PDF-1.4'], NAME, {type: 'application/pdf'}), onerror: failed}});
+        await fireEvent.click(screen.getByTestId('file-edit-confirm'));
+        await waitFor(() => expect(failed).toHaveBeenCalledTimes(1));
+    }
+
+    it.each<[string, (form: FormData) => Error]>([
+        ['a refused upload', (form) => axiosFailure(422, {detail: 'synthetic'}, form)],
+        ['the space limit, which wraps the failure', (form) => new Error('the sentence', {cause: axiosFailure(507, {detail: {code: 'storage_limit_exceeded'}}, form)})],
+    ])('%s: no console argument holds the file', async (_label, make) => {
+        const console_ = watchConsole();
+        uploads.uploadFile.mockReset().mockImplementationOnce(async (file: File) => {
+            const form = new FormData();
+            form.append('file', file);
+            throw make(form);
+        });
+
+        await uploadAndFail();
+
+        expect(console_.leaked([NAME])).toEqual([]);
+    });
+
+    it('a failure that is not the API’s is still logged as it is', async () => {
+        const console_ = watchConsole();
+        const defect = new Error('No URL in upload response');
+        uploads.uploadFile.mockReset().mockRejectedValueOnce(defect);
+
+        await uploadAndFail();
+
+        expect(console_.calls()).toEqual([['error', 'Upload failed:', defect]]);
     });
 });

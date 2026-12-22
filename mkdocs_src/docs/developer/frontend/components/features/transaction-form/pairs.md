@@ -96,8 +96,14 @@ The signs are applied on the decimal strings (`applySign`), never through a floa
 - `TransactionBulkModal` turns it into a visible row plus a hidden partner op that points to it through `pairedWith`;
   both keep the shared `link_uuid`.
 - **Save** (standalone) — a new pair is sent as `{creates: [from, to]}`.
-- An edited pair, once its partner is loaded, is sent as `{updates: …}`: `collectDualUpdates()` matches each leg to its
-  original by the sign of its cash and keeps only the legs that changed (`diffDualItem`).
+- **Save** (bulk workspace) — a saved pair is sent as one update per changed leg, which the workspace builds itself
+  (`resolveOps`, `bulk/bulkPayloads.ts`).
+- **Validation of a saved pair** — once its partner is loaded, the Form sends `{updates: …}`. `collectDualUpdates()`
+  matches each leg to its original by the sign of its cash, or of its quantity for a `TRANSFER`.
+- Each of those updates holds the leg's `id` and the fields that changed among `PATCHABLE_FIELDS` (`diffDualItem`), an
+  emptied note or tag list included. A leg with no change is left out.
+- A cost basis goes only with the receiving leg. In [Auto mode](cost-basis.md#auto-mode) that leg is in the list even
+  when nothing else changed.
 
 Opening an existing pair loads the partner (passed in `items[1]`, or read with `GET /transactions?ids=…`). It puts the
 spending leg on **From**, and merges diverging descriptions and tags of the two legs.

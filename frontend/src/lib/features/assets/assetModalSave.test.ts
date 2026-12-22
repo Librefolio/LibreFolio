@@ -601,18 +601,45 @@ describe('needsPriceResync', () => {
 });
 
 describe('resyncPrices', () => {
+    /** What the server answers for the one asset asked. */
+    const synced = (result: object | null) => answers('sync', {results: result ? [result] : []});
+
     it('syncs from «resume» to today', async () => {
         await resyncPrices(ASSET);
 
         expect(api.sync_prices_bulk_api_v1_assets_prices_sync_post).toHaveBeenCalledExactlyOnceWith([{asset_id: ASSET, date_range: {start: 'resume', end: TODAY}}]);
     });
 
-    it('swallows a failure: the save is not blocked', async () => {
+    it.each(['ok', 'partial', 'skipped', undefined])('answers that the prices were updated when the status is %s', async (status) => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(synced({asset_id: ASSET, status}));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(true);
+    });
+
+    it.each([
+        ['the source gave no prices: status «failed»', {asset_id: ASSET, status: 'failed'}],
+        ['no result comes back', null],
+    ])('answers that the prices could not be updated when %s', async (_name, result) => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(synced(result));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
+    });
+
+    it('swallows a failed request, and answers that the prices could not be updated', async () => {
         const error = new Error('source down');
         api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(fails('sync', error));
 
-        await expect(resyncPrices(ASSET)).resolves.toBeUndefined();
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
 
         expect(warn).toHaveBeenCalledWith(expect.any(String), error);
+    });
+
+    it('leaves an API error to the client, which writes its own line', async () => {
+        api.sync_prices_bulk_api_v1_assets_prices_sync_post.mockImplementation(fails('sync', Object.assign(new Error('refused'), {isAxiosError: true})));
+
+        await expect(resyncPrices(ASSET)).resolves.toBe(false);
+
+        expect(warn).not.toHaveBeenCalled();
+        expect(consoleError).not.toHaveBeenCalled();
     });
 });
