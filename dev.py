@@ -1042,6 +1042,11 @@ def cmd_mkdocs_serve(args):
     return run_pipenv(["mkdocs", "serve", "-f", "mkdocs_src/mkdocs.yml", "-a", "127.0.0.1:6042"])
 
 
+def cmd_mkdocs_logos(args):
+    """Download the guide's missing logos, all of them again (--update), or list what is missing or unused (--check)."""
+    return guide_logos(*(["--update"] if args.update else []), *(["--check"] if args.check else []))
+
+
 def cmd_mkdocs_clean(args):
     """Remove built site directory."""
     print(Colors.warning("Removing site directory..."))
@@ -2666,6 +2671,17 @@ def copy_docs_assets():
         update_js_cache()
     else:
         update_js_cache(only=["lf-emoji", "bmc-button"])
+    # The logos of banks and brokers are committed: this asks a site only for a logo no one has downloaded yet, and
+    # leaves the build alone when that fails.
+    guide_logos()
+
+
+def guide_logos(*options: str) -> int:
+    """The guide's own copies of the logos its pages show (scripts/guide_logos.py).
+
+    Without options it downloads only what is missing, and it never fails a build.
+    """
+    return run_command_live([*pipenv_prefix(), "python", "scripts/guide_logos.py", *options], cwd=PROJECT_ROOT)
 
 
 def update_js_cache(strict: bool = False, required_for: str | None = None, only: list[str] | None = None):
@@ -2912,6 +2928,12 @@ Examples:
 
     mk_p = mk_sub.add_parser("serve", help="Serve documentation locally (port 6042)")
     mk_p.set_defaults(func=cmd_mkdocs_serve)
+
+    mk_p = mk_sub.add_parser("logos", help="Download the guide's missing bank and broker logos")
+    mk_logos = mk_p.add_mutually_exclusive_group()
+    mk_logos.add_argument("--update", action="store_true", help="Download every logo again, the refused ones too")
+    mk_logos.add_argument("--check", action="store_true", help="List what is missing or unused, without the network")
+    mk_p.set_defaults(func=cmd_mkdocs_logos)
 
     mk_p = mk_sub.add_parser("clean", help="Remove built site/ directory")
     mk_p.set_defaults(func=cmd_mkdocs_clean)
