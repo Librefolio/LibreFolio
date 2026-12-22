@@ -190,7 +190,9 @@ describe('«Confermato da»: a source that repeats the value written by hand bef
 
 describe('«Scritto a mano il …» (PF-D13)', () => {
     const context = {translate: (key: string) => key, format: (_voice: ProfileVoice, value: unknown) => String(value), day: (iso: string) => iso, source: (code: string) => code};
-    const byHand = (fields: Partial<ProfileChange>) => change({source: 'user', created_at: '2026-11-08T12:00:00Z', read_on: '2026-11-08', ...fields});
+    // Noon by the local clock: the day it was written is 8 November in every time zone.
+    const WRITTEN_AT = new Date(2026, 10, 8, 12).toISOString();
+    const byHand = (fields: Partial<ProfileChange>) => change({source: 'user', created_at: WRITTEN_AT, read_on: '2026-11-08', ...fields});
 
     it('says when a value written by hand was written, if that is not the day it is true from', () => {
         expect(changeParts(byHand({read_on: '2026-10-01'}), TER, context).written).toBe('assets.profile.changes.writtenOn');
@@ -198,6 +200,6 @@ describe('«Scritto a mano il …» (PF-D13)', () => {
 
     it('says nothing when the two days are the same, nor for a source', () => {
         expect(changeParts(byHand({}), TER, context).written).toBeUndefined();
-        expect(changeParts(change({read_on: '2026-10-01', created_at: '2026-11-08T12:00:00Z'}), TER, context).written).toBeUndefined();
+        expect(changeParts(change({read_on: '2026-10-01', created_at: WRITTEN_AT}), TER, context).written).toBeUndefined();
     });
 });

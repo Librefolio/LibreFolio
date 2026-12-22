@@ -16,7 +16,13 @@
  */
 import {instanceBlockState} from '$lib/features/instance/instanceBlockState';
 
-export {INSTANCE_BLOCKED_CODE, INSTANCE_BLOCKED_STATUS, isInstanceBlockedError} from '$lib/features/instance/instanceBlockState';
+export {
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    INSTANCE_BLOCKED_CODE,
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    INSTANCE_BLOCKED_STATUS,
+    isInstanceBlockedError,
+} from '$lib/features/instance/instanceBlockState';
 
 let blocked = $state(instanceBlockState.blocked);
 
