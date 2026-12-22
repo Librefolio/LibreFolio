@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryRatios": {
+        "name": "Trajectoire : ratios",
+        "description": "Sharpe, Sortino et pente de la droite qui part du taux sans risque, pour chaque actif, à chaque date de la période."
+      }
+    }
+  }
+}

@@ -285,6 +285,10 @@ def test_registry_discovers_all_deterministic_analytics():
         "risk_contribution",
         "simulation",
         "stress",
+        # TJ-B3: the three layers of the trajectory, on one calendar and one list of instants.
+        "trajectory_benchmark",
+        "trajectory_positions",
+        "trajectory_ratios",
     ]
 
 
