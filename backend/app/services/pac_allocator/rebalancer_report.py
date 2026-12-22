@@ -16,6 +16,7 @@ from backend.app.schemas.pac_allocator.exact import AvailableExactNumber
 from backend.app.schemas.pac_allocator.request import RebalancerCustomFidelityInput, RebalancerFidelityInput, RebalancerLevelFidelityInput, RebalancerTargetFirstFidelityInput
 from backend.app.schemas.pac_allocator.results import PacScenarioBasis, RebalancerScenarioBasis
 from backend.app.schemas.pac_allocator.rows import (
+    PacCashEntryRow,
     PlannerTransfer,
     RebalancerAssetItemRef,
     RebalancerAssetPlanRow,
@@ -36,13 +37,14 @@ from backend.app.services.pac_allocator.evaluation.economics import final_cash_b
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits, zero_reference_share
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
-from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, ExactRoundingTopUp
+from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactCashEntry, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, ExactRoundingTopUp
 from backend.app.services.pac_allocator.numeric import ExactRatio
 from backend.app.services.pac_allocator.solver import SolverRunResult
 from backend.app.services.pac_allocator.wire_numbers import ratio_to_exact_number, ratio_to_fixed_decimal, ratio_to_money
 
 __all__ = [
     "build_cash_item_rows",
+    "build_pac_cash_rows",
     "build_rebalancer_asset_rows",
     "build_rebalancer_exposure_rows",
     "build_rebalancer_scenario_basis",
@@ -138,9 +140,10 @@ def _cash_values(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) ->
     return initial_cash_by_cell(index, evaluation.ledgers), final_cash_by_cell(index, evaluation.ledgers)
 
 
-def build_cash_item_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[RebalancerCashItemRow]:
-    """One row per cash entry of the scenario (a weight or a limit), before / target / after on ``F``. The values are the
-    cells' spendable cash as ``evaluation.economics`` reads it, the one reading the replay's distance and limits use."""
+def build_cash_item_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, *, entries: tuple[ExactCashEntry, ...] | None = None) -> list[RebalancerCashItemRow]:
+    """One row per cash entry of the scenario (a weight or a limit), or per each of ``entries``, before / target / after on
+    ``R`` (``F`` in the Rebalancer). The values are the cells' spendable cash as ``evaluation.economics`` reads it, the one
+    reading the replay's distance and limits use."""
     accounting = _accounting(evaluation)
     currency = scenario.valuation_currency
     # ``R`` (lot SLIP, ``plan_reference``): ``F`` in the Rebalancer.
@@ -148,7 +151,7 @@ def build_cash_item_rows(scenario: ExactPlannerScenario, evaluation: ExactEvalua
     before, final = _cash_values(scenario, evaluation)
     bounds = resolve_scenario_limits(scenario, plan_reference(scenario, accounting)).cash()
     rows = []
-    for entry in scenario.cash_entries:
+    for entry in scenario.cash_entries if entries is None else entries:
         cell = (entry.broker_id, entry.currency)
         before_value, final_value, target_value = before.get(cell, _ZERO), final.get(cell, _ZERO), entry.weight * wealth
         limit = bounds.get(cell)
@@ -165,6 +168,33 @@ def build_cash_item_rows(scenario: ExactPlannerScenario, evaluation: ExactEvalua
                 residual=ratio_to_money(final_value - target_value, currency),
                 minimum=ratio_to_money(limit.minimum, currency) if limit is not None and limit.minimum is not None else None,
                 maximum=ratio_to_money(limit.maximum, currency) if limit is not None and limit.maximum is not None else None,
+            )
+        )
+    return rows
+
+
+def build_pac_cash_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[RebalancerCashItemRow | PacCashEntryRow]:
+    """The PAC's cash rows, in the order of the scenario's entries: a cash with a weight is an item on ``R`` like the
+    Rebalancer's; a cash with limits alone shows its final value and its limits (SLIP-0 §5.2.2). The second has no share of
+    ``R``: its cash may lie outside the base, which is zero when no selected money has a road."""
+    currency = scenario.valuation_currency
+    _before, final = _cash_values(scenario, evaluation)
+    bounds = resolve_scenario_limits(scenario, plan_reference(scenario, _accounting(evaluation))).cash()
+    items = {(row.broker_id, row.currency): row for row in build_cash_item_rows(scenario, evaluation, entries=tuple(entry for entry in scenario.cash_entries if entry.weight != _ZERO))}
+    rows: list[RebalancerCashItemRow | PacCashEntryRow] = []
+    for entry in scenario.cash_entries:
+        cell = (entry.broker_id, entry.currency)
+        if cell in items:
+            rows.append(items[cell])
+            continue
+        limit = bounds[cell]
+        rows.append(
+            PacCashEntryRow(
+                broker_id=entry.broker_id,
+                currency=entry.currency,
+                final_value=ratio_to_money(final.get(cell, _ZERO), currency),
+                minimum=ratio_to_money(limit.minimum, currency) if limit.minimum is not None else None,
+                maximum=ratio_to_money(limit.maximum, currency) if limit.maximum is not None else None,
             )
         )
     return rows

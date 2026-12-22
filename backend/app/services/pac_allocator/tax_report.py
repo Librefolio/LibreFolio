@@ -56,27 +56,34 @@ def _scopes_with_a_sale(scenario: ExactPlannerScenario, evaluation: ExactEvaluat
     withholding = {row.broker_id for row in scenario.sell_context.broker_tax if row.tax_regime == "administered"}
     known = {scope.broker_id: scope for scope in evaluation.tax_scopes}
     sold = {order.broker_id if order.broker_id in withholding else None for order in _sales(evaluation)}
-    return [known.get(broker_id) or ExactTaxScopeEvaluation(broker_id=broker_id, baskets=(), loose_tax=_ZERO) for broker_id in sorted(sold, key=lambda item: (item is None, item or ""))]
+    return [known.get(broker_id) or ExactTaxScopeEvaluation(broker_id=broker_id, baskets=(), loose_gains=_ZERO, loose_tax=_ZERO) for broker_id in sorted(sold, key=lambda item: (item is None, item or ""))]
 
 
 def _basket_rows(scenario: ExactPlannerScenario, scopes: list[ExactTaxScopeEvaluation]) -> list[RebalancerTaxBasketRow]:
-    """One row per basket something is in: gains, losses or losses of earlier years."""
+    """Scope by scope, one row per basket something is in (gains, losses or losses of earlier years), then one for the gains no
+    basket takes. A loss outside every basket has no row: it offsets nothing and is left to no later year; its sale shows it."""
     currency = scenario.valuation_currency
-    return [
-        RebalancerTaxBasketRow(
-            scope=_wire_scope(scope),
-            basket_id=basket.basket_id,
-            weighted_gains=report._money(basket.result.gains, currency),
-            weighted_losses=report._money(basket.result.losses, currency),
-            carried_losses_used=report._money(basket.result.carried_used, currency),
-            taxable=report._money(basket.result.taxable, currency),
-            tax=report._money(basket.result.tax, currency),
-            loss_left=report._money(basket.result.loss_left, currency),
-        )
-        for scope in scopes
-        for basket in scope.baskets
-        if basket.result.gains + basket.result.losses + basket.result.loss_left > _ZERO
-    ]
+    nothing = report._money(_ZERO, currency)
+    rows = []
+    for scope in scopes:
+        rows += [
+            RebalancerTaxBasketRow(
+                scope=_wire_scope(scope),
+                basket_id=basket.basket_id,
+                weighted_gains=report._money(basket.result.gains, currency),
+                weighted_losses=report._money(basket.result.losses, currency),
+                carried_losses_used=report._money(basket.result.carried_used, currency),
+                taxable=report._money(basket.result.taxable, currency),
+                tax=report._money(basket.result.tax, currency),
+                loss_left=report._money(basket.result.loss_left, currency),
+            )
+            for basket in scope.baskets
+            if basket.result.gains + basket.result.losses + basket.result.loss_left > _ZERO
+        ]
+        if scope.loose_gains > _ZERO:
+            gains = report._money(scope.loose_gains, currency)
+            rows.append(RebalancerTaxBasketRow(scope=_wire_scope(scope), basket_id=None, weighted_gains=gains, weighted_losses=nothing, carried_losses_used=nothing, taxable=gains, tax=report._money(scope.loose_tax, currency), loss_left=nothing))
+    return rows
 
 
 def _reserve_rows(evaluation: ExactEvaluation) -> list[RebalancerTaxReserveRow]:

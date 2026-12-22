@@ -121,11 +121,11 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 
 | Field | PAC | Rebalancer |
 |---|---|---|
-| `total` | the cash the plan invests, `fixed_reference` | `F`, the plan's reference |
+| `total` | the money of the plan, `fixed_reference`: what can reach a purchase or a cash with a weight | `F`, the plan's reference |
 | `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
 | `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
 | `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
-| `limit_problems` | the limit checks that make the plan `invalid` | the same |
+| `limit_problems` | the limit checks that make the plan `invalid`. A cash weight the plan refuses is not among them: the preview is `invalid` too, because its total would count money the plan cannot place | the same |
 
 Two leniencies separate it from `plan`:
 

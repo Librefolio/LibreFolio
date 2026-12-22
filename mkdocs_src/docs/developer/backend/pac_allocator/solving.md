@@ -209,7 +209,7 @@ common solution form (`planner_composition._solution_parts`):
 
 - **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy and sale orders, ledger, rounding
   top-ups, accounting, costs, plan accounts, objectives, solver evidence, stop reason.
-- **The PAC's own rows**: `build_cash_rows` (its cash entries with a limit) and `build_exposure_rows` (exposures of the
+- **The PAC's own rows**: `rebalancer_report.build_pac_cash_rows` (an item on `R` for a cash with a weight, value and limits for the others) and `build_exposure_rows` (exposures of the
   invested value: the one arithmetic in the projection, aggregating quantities the solve already decided).
 - **`rebalancer_report.py`** builds the items on `R` (`build_rebalancer_asset_rows`, `build_uninvested_row`), the
   transfers and the score (`build_score`: `D`, `D/R`, `C`, `J`, the largest deviation before and after, the
