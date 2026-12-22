@@ -9,7 +9,7 @@
     import {catalogCurrencyDigits} from '../format';
     import {presentIssues} from '../issues';
     import {listIssue} from '../labels';
-    import type {RunOutcome} from '../run.svelte';
+    import type {RunClosed, RunOutcome, RunPause} from '../run.svelte';
     import type {PlannerOrderRow, PlannerStep} from '../types';
     import {CARD, SECTION_TITLE} from '../ui';
     import RebalancerAllocationTable from './RebalancerAllocationTable.svelte';
@@ -22,6 +22,8 @@
     import OutcomeHeader from './OutcomeHeader.svelte';
     import ProofPanel from './ProofPanel.svelte';
     import ResultSection from './ResultSection.svelte';
+    import SearchClosed from './SearchClosed.svelte';
+    import SearchPause from './SearchPause.svelte';
     import StaleBanner from './StaleBanner.svelte';
     import StateNotice from './StateNotice.svelte';
     import ToolErrorPanel from './ToolErrorPanel.svelte';
@@ -36,14 +38,22 @@
         draft: PlannerDraft;
         apiVersion: string;
         busy: boolean;
+        /** The search waits for an answer on this plan (lot PN-P3 of release 1.5). */
+        pause?: RunPause | null;
+        answering?: boolean;
+        /** Why the search ended with this plan still open to improvement. */
+        closed?: RunClosed | null;
+        round?: number;
         ongoto: (step: PlannerStep) => void;
         onedit: () => void;
         oncalculate: () => void;
         onretry: () => void;
         ondiscard: () => void;
+        oncontinue?: () => void;
+        onaccept?: () => void;
     }
 
-    let {outcome, draft, apiVersion, busy, ongoto, onedit, oncalculate, onretry, ondiscard}: Props = $props();
+    let {outcome, draft, apiVersion, busy, pause = null, answering = false, closed = null, round = 1, ongoto, onedit, oncalculate, onretry, ondiscard, oncontinue = () => {}, onaccept = () => {}}: Props = $props();
 
     const KEY = 'tools.pacAllocator.planner.result';
     const stale = $derived(outcome.built.fingerprint !== draft.fingerprint);
@@ -94,6 +104,14 @@
     const title = (id: string, fallback: string) => $t(`${KEY}.sections.${id}`, {default: fallback});
 
     let root = $state<HTMLDivElement>();
+    let strip = $state<HTMLDivElement>();
+
+    // A pause that ends takes its buttons away: whoever was on them goes to the plan, never back to the top of the page.
+    $effect.pre(() => {
+        if (pause !== null) return;
+        if (!untrack(() => strip?.contains(document.activeElement))) return;
+        void tick().then(() => document.getElementById(domId('result-title', profile))?.focus());
+    });
 
     /** R10.7: opens «Proof and solver» and brings it into view; focus goes to its toggle, so the keyboard lands there too. */
     async function gotoProof(): Promise<void> {
@@ -106,7 +124,10 @@
     }
 </script>
 
-<div bind:this={root} class="space-y-4" data-testid={testId('result', profile)} data-state={resultState} data-stale={stale ? 'true' : 'false'}>
+<div bind:this={root} class="space-y-4" data-testid={testId('result', profile)} data-state={resultState} data-stale={stale ? 'true' : 'false'} data-paused={pause ? 'true' : 'false'} data-round={round}>
+    {#if closed?.reason === 'configuration'}
+        <SearchClosed {closed} {stale} />
+    {/if}
     {#if stale}
         <StaleBanner resultRevision={outcome.built.revision} draftRevision={draft.revision} onreview={() => ongoto('review')} {ondiscard} />
     {/if}
@@ -118,7 +139,14 @@
         <h2 id={domId('result-title', profile)} tabindex="-1" class="text-lg font-semibold text-lf-primary focus:outline-none">{$t(`${KEY}.title`, {default: 'Calculation result'})}</h2>
         <FailurePanel result={failure} {draft} ids={outcome.built.ids} {ongoto} {onedit} />
     {:else if ready && names && lookup && outcome.kind === 'result'}
-        <OutcomeHeader result={ready} revision={outcome.built.revision} {apiVersion} {digits} disabled={busy} {onedit} {oncalculate} ongotoproof={gotoProof} />
+        <OutcomeHeader result={ready} revision={outcome.built.revision} {apiVersion} {digits} disabled={busy} paused={pause !== null} {onedit} {oncalculate} ongotoproof={gotoProof} />
+        {#if pause}
+            <div bind:this={strip}>
+                <SearchPause {pause} result={ready} {digits} {answering} {oncontinue} {onaccept} />
+            </div>
+        {:else if closed && closed.reason !== 'configuration'}
+            <SearchClosed {closed} {stale} />
+        {/if}
         <StateNotice result={ready} {names} {digits} {limits} {ongoto} {onedit} />
 
         {#if notes.length > 0}

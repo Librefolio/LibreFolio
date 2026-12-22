@@ -194,6 +194,7 @@
     }
 
     function editStep(target: PlannerStep): void {
+        run.leavePause();
         refreshFailure = null;
         view = 'wizard';
         go(target);
@@ -296,6 +297,20 @@
         if (!destroyed && view === 'result' && !run.running) void focusFirst(RESULT_TITLE_ID, STOPPED_TITLE_ID);
     }
 
+    /** «Keep searching» (lot PN-P3 of release 1.5): the same wait as a first calculation, until the round has a plan. */
+    async function keepSearching(): Promise<void> {
+        await run.continue();
+        if (destroyed || !run.running) return;
+        void focusFirst(BUSY_TITLE_ID);
+        await run.landed;
+        if (!destroyed && view === 'result' && !run.running) void focusFirst(RESULT_TITLE_ID);
+    }
+
+    // A paused search describes the draft it was asked for: a change of the draft closes it.
+    $effect(() => {
+        if (run.paused && run.outcome && run.outcome.built.fingerprint !== draft.fingerprint) untrack(() => run.leavePause());
+    });
+
     function retry(): void {
         const outcome = run.outcome;
         if (outcome && !run.running && !launching) void launch(outcome.built);
@@ -364,7 +379,7 @@
         {:else if refreshFailure}
             <RefreshFailedPanel error={refreshFailure} onretry={() => void calculate()} onproceed={() => void calculate({refresh: false})} onedit={() => editStep('review')} />
         {:else if run.busy}
-            <BusyPanel built={run.busy} {timeoutMs} progressPhases={planPhases} progressPhase={run.progress} onstop={() => run.stop()} />
+            <BusyPanel built={run.busy} {timeoutMs} progressPhases={planPhases} progressPhase={run.progress} progressSteps={run.steps} round={run.round} kept={run.kept} onstop={() => run.stop()} />
         {:else if launchingBuilt}
             <!-- The preview in flight ends first (one batch per user): the calculation is about to start. -->
             <BusyPanel built={launchingBuilt} {timeoutMs} progressPhases={planPhases} progressPhase={null} onstop={() => (launchStopped = true)} />
@@ -377,7 +392,23 @@
             {#if refreshNotice && refreshNotice.fingerprint === run.outcome.built.fingerprint}
                 <RefreshNotice summary={refreshNotice.summary} source={refreshNotice.source} {draft} asOf={draft.data.asOf} />
             {/if}
-            <ResultView outcome={run.outcome} {draft} {apiVersion} busy={run.running} ongoto={editStep} onedit={() => editStep('review')} oncalculate={() => void calculate()} onretry={retry} ondiscard={discard} />
+            <ResultView
+                outcome={run.outcome}
+                {draft}
+                {apiVersion}
+                busy={run.running}
+                pause={run.paused}
+                answering={run.answering}
+                closed={run.closed}
+                round={run.round}
+                ongoto={editStep}
+                onedit={() => editStep('review')}
+                oncalculate={() => void calculate()}
+                onretry={retry}
+                ondiscard={discard}
+                oncontinue={() => void keepSearching()}
+                onaccept={() => run.accept()}
+            />
         {:else}
             <section class={CARD} aria-labelledby={STOPPED_TITLE_ID} data-testid={testId('stopped', profile)}>
                 <h2 id={STOPPED_TITLE_ID} tabindex="-1" class="flex items-center gap-2 {SECTION_TITLE} focus:outline-none">
