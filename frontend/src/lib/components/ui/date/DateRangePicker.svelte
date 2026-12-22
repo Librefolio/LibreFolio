@@ -256,7 +256,8 @@
      * larger; the left edge on the fields', slid back to stay inside.
      *
      * Always all on screen (FM-5b), a phone on its side included: over the fields if it must, and scrolling inside on a
-     * screen shorter than itself (`placeOnScreen`).
+     * screen shorter than itself (`placeOnScreen`). On the layer of the app's other floating panels, so the list of its
+     * month select, later in the page, is drawn over it (FM-5c).
      */
     function updatePopoverPosition() {
         if (!triggerEl) return;
@@ -267,7 +268,7 @@
         // Determine if single-column layout is needed
         singleColumn = vw < DUAL_W + MARGIN * 2;
         const counted = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
-        popoverStyle = `${placeOnScreen(triggerEl, calendarPanelEl, counted, {gap: MARGIN, margin: MARGIN})} width: ${counted.width}px; z-index: 99999;`;
+        popoverStyle = `${placeOnScreen(triggerEl, calendarPanelEl, counted, {gap: MARGIN, margin: MARGIN})} width: ${counted.width}px; z-index: 9999;`;
     }
 
     function openCalendar() {
@@ -285,6 +286,11 @@
         pendingDate = null;
         hoveredDate = null;
         flushTypedRange();
+    }
+
+    /** The calendar, or the list of its month select, which is moved to the document body (`SimpleSelect`). */
+    function inCalendar(el: Element): boolean {
+        return !!el.closest('.drp-popover') || !!el.closest('[data-simpleselect-dropdown]');
     }
 
     // Follow the fields on scroll — embedded inside another fixed popover that repositions on scroll (e.g.
@@ -313,13 +319,10 @@
     // kept it from anything under it (a table row, a modal's backdrop). The same, without the backdrop (FS-P3).
     $effect(() => {
         if (!calendarOpen || !usePortal) return;
-        return dismissOnOutsideClick(
-            (el) => !!el.closest('.drp-popover'),
-            () => {
-                closeCalendar();
-                customEditing = false;
-            },
-        );
+        return dismissOnOutsideClick(inCalendar, () => {
+            closeCalendar();
+            customEditing = false;
+        });
     });
 
     let isSingleRow = $derived(!layoutMode || layoutMode === 'oneRow');
@@ -339,7 +342,7 @@
     function handleClickOutside(e: MouseEvent) {
         // The isConnected guard (target detached before the click — a nested
         // SimpleSelect option removed on mousedown) now lives in isOutsideClick.
-        if (isOutsideClick(e.target, (el) => !!el.closest('.drp-popover') || !!el.closest('.drp-trigger'))) {
+        if (isOutsideClick(e.target, (el) => inCalendar(el) || !!el.closest('.drp-trigger'))) {
             closeCalendar();
             customEditing = false;
         }
