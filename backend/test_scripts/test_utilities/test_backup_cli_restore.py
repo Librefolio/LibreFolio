@@ -211,7 +211,7 @@ RESTORE_LIMIT_VARIABLE = "LIBREFOLIO_BACKUP_MAX_RESTORE_MB"
 #: now; a confirmation on a blocked instance prints it after its usual lines. Pinned whole.
 INSTANCE_BLOCKED_LINE = "⚠️  The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)"
 #: Why a start left a restore pending (contract §2, §10, §11): each ``waiting`` line of ``pending`` ends with its code.
-WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked"]
+WAIT_REASONS = ["backup_running", "other_data_directory", "server_running", "instance_blocked", "no_space"]
 #: (§11) The block now, as a test sets it: the value of ``LIBREFOLIO_BLOCKED`` (``None``: unset), and how
 #: ``instance_blocked()`` reads it. A value that cannot be read counts as blocked.
 BLOCKED_NOW = [pytest.param("true", "blocked", id="blocked-now"), pytest.param("maybe", "unreadable", id="unreadable-now")]
@@ -969,7 +969,9 @@ def test_a_cancel_whose_copy_stays_says_the_restore_was_dropped_and_its_copy_was
             code = run("pending", "--cancel")
     out = capsys.readouterr().out
     assert (code, said(out)) == (0, [DROPPED, COPY_KEPT]), f"{fault}: exit 0 and exactly {[DROPPED, COPY_KEPT]}, never «with its copy»: exit {code}: {out}"
-    assert not state_path(root).exists() and os.path.lexists(stage_dir(root, stage)), f"{fault}: the restore dropped, its copy still there: {cli.stages_left(root)}"
+    # Its copy: the report's folder, or (``removal-leaves-it``) the unpacked data in the work folder (CLD-3c).
+    left = os.path.lexists(stage_dir(root, stage)) or os.path.lexists(stage_data_dir(root, stage))
+    assert not state_path(root).exists() and left, f"{fault}: the restore dropped, its copy still there: {cli.stages_left(root)}"
     print_success(f"{fault}: dropped, then ⚠️ its copy stays")
 
 
@@ -1558,6 +1560,7 @@ def checked_copies(root: Path, count: int) -> list[str]:
     ids = [f"{index:032x}" for index in range(1, count + 1)]
     for stage_id in ids:
         (stage_data_dir(root, stage_id) / "sqlite").mkdir(mode=0o700, parents=True)
+        stage_dir(root, stage_id).mkdir(mode=0o700, parents=True, exist_ok=True)
         (stage_dir(root, stage_id) / "report.json").write_text("{}\n", encoding="utf-8")
     return ids
 
@@ -2181,3 +2184,40 @@ def test_pending_json_of_a_restore_where_nobody_was_picked_holds_nothing_of_the_
     shown = [secret for secret in ("owner", NEW_OWNER_EMAIL, "reassign") if secret in both]
     assert shown == [], f"pending --json holds {shown}: {captured.out}"
     print_success(f"via {via}: nothing of the owner")
+
+
+# =============================================================================
+# The safety backup of a restore in place (CLD-3c)
+# =============================================================================
+
+
+def test_pending_says_a_rollback_put_the_data_back_from_the_safety_backup(tmp_path, monkeypatch, capsys):
+    """A restore rolled back from the safety backup the start made: ``pending`` says where the data of before came from."""
+    root = instance(tmp_path, monkeypatch)
+    write_state(root, "rolled_back", reason="swap_interrupted", finished_at=CONFIRMED_AT + timedelta(minutes=5), safety_backup_restored=True)
+    assert run("pending") == 0
+    out = capsys.readouterr().out
+    assert ends_a_line(out, "swap_interrupted") and "put back from the safety backup" in out, f"the rollback and the safety backup: {out}"
+    write_state(root, "rolled_back", reason="swap_failed", finished_at=CONFIRMED_AT + timedelta(minutes=5))
+    assert run("pending") == 0
+    out = capsys.readouterr().out
+    assert ends_a_line(out, "swap_failed") and "put back from the safety backup" not in out, f"a rollback without the safety backup names none: {out}"
+    print_success("rolled back from the safety backup: said")
+
+
+def test_an_unreadable_state_names_the_safety_backup_kept_and_how_to_restore_it(tmp_path, monkeypatch, capsys):
+    """The state cannot be read and nothing is in ``.restore/previous/``, but a safety backup is kept (a restore in place
+    cut short): ``pending`` names its folder, and the way back is ``--recover previous`` (a new restore is refused while
+    the state cannot be read), then a restore of it."""
+    from backend.app.services.platform.instance_backup import replace  # noqa: PLC0415
+
+    root = instance(tmp_path, monkeypatch)
+    safety = replace.make_safety_backup(root)
+    assert safety is not None, "precondition: a safety backup is kept"
+    unreadable_as(monkeypatch, root, "not_a_file")
+    run("pending")
+    out = capsys.readouterr().out
+    assert f"backups/{safety.folder}" in out, f"the safety backup is named: {out}"
+    # The unreadable state refuses a new restore: first --recover previous sets it aside, then the safety backup is restored.
+    assert out.index("--recover previous") < out.index("./dev.py backup restore backups/"), f"the way back: recover, then a restore of it: {out}"
+    print_success("unreadable state: the safety backup named")

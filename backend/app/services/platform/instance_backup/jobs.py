@@ -1,15 +1,20 @@
 """Background backups for the API, and the same run in the foreground for the CLI: one at a time, state on disk.
 
 A job runs in a thread of the worker that received the request; the next requests may reach any worker, so its state
-lives in a file, ``backups/.jobs/<id>/state.json``, written atomically. One backup runs at a time: the run holds an
+lives in a file, ``backups/.jobs/<id>/state.json``, written atomically. Its work files (the database's copy, the archive
+being written, a secure backup's clear zip) are in the work folder, outside the data directory (CLD-3b,
+``paths.backup_work_dir``), removed at its end whatever happens; a finished archive that is kept is moved into the job's
+folder on the data directory (``move_durably``: a copy when the two are on different disks), only when that disk keeps
+its reserve free after it (``storage_limit.disk_reserve_bytes``). One backup runs at a time: the run holds an
 exclusive ``flock`` on ``backups/.jobs/.lock`` from its start to its end, and a second start finds it taken and is
 refused. The lock is what says "running": a state that still says running while nobody holds the lock belongs to a run
 that died with its process (a restart, a crash), and reads as interrupted. The final state is written before the lock is
 released, so a finished run never reads as interrupted. A backup that ends ``done`` is **kept** (FB-24): its folder moves
 in one ``rename`` to ``backups/<kept name>/`` (``paths.kept_folder_name``), where it stays until it is deleted or the
 clean-up of ``retention.py`` removes it; the job id still finds it (``get_job``, ``job_archive``, ``delete_job``). A run
-that failed, or that was asked not to keep its backup, stays in ``.jobs/`` and keeps what it has for ``JOB_RETENTION``
-(an hour) after its end. Two kinds of backup are not kept: the command line's with ``--output`` (``keep=False``), and
+that failed, or that was asked not to keep its backup, stays in ``.jobs/`` for ``JOB_RETENTION`` (an hour) after its
+end; the archive of a backup not kept stays in the work folder, where a start of the server removes it sooner (the panel
+makes it again). Two kinds of backup are not kept: the command line's with ``--output`` (``keep=False``), and
 every backup of a hosting panel (lot 90 B2, ``TEMPORARY_ORIGINS``): the panel takes its archive away and deletes the
 job, and one whose answer it lost never stays on the volume, nor counts among the owner's backups and their clean-up.
 Past its hour such a job is removed by the first of: a read of it (which then answers that there is none), the next
@@ -51,12 +56,32 @@ except ImportError:  # pragma: no cover - not POSIX: runs are serialised per pro
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import sealed as sealed_backup
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.archive import BackupNoSpaceError, build_archive
 from backend.app.services.platform.instance_backup.envelope import FILE_SUFFIX, EncryptedFile, encrypt_file
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, BackupOrigin
-from backend.app.services.platform.instance_backup.paths import STAGE_LOCK_FILE, STATE_FILE, NotRegularFileError, backups_dir, ensure_private_dir, is_job_id, is_kept_name, is_plain_dir, job_dir, jobs_dir, kept_dir, kept_folder_name, lock_path, read_regular_file, stages_dir
+from backend.app.services.platform.instance_backup.paths import (
+    STAGE_LOCK_FILE,
+    STATE_FILE,
+    NotRegularFileError,
+    backup_work_dir,
+    backups_dir,
+    ensure_backup_work_dir,
+    ensure_private_dir,
+    is_job_id,
+    is_kept_name,
+    is_plain_dir,
+    job_dir,
+    jobs_dir,
+    kept_dir,
+    kept_folder_name,
+    lock_path,
+    read_regular_file,
+    stages_dir,
+)
 from backend.app.services.platform.instance_backup.secure import exportable_instance_key, generated_key_unusable
-from backend.app.utils.runtime.durable_files import write_private_atomic
+from backend.app.services.platform.storage_limit import disk_reserve_bytes
+from backend.app.utils.runtime.durable_files import move_durably, write_private_atomic
 
 logger = get_logger(__name__)
 
@@ -286,6 +311,7 @@ def _prepare(data_dir: Path, origin: BackupOrigin) -> tuple[_RunLock, BackupJob]
     try:
         job_id = secrets.token_hex(16)
         folder = ensure_private_dir(job_dir(data_dir, job_id), data_dir)
+        ensure_backup_work_dir(data_dir, job_id)
         job = BackupJob(job_id=job_id, origin=origin, status="running", phase="preparing", done_bytes=0, total_bytes=0, created_at=_now())
         _write_state(folder, job)
         lock.record(job_id)
@@ -303,6 +329,7 @@ def _run(
     password: str | None = None,
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
+    clean_up: bool = True,
 ) -> BackupJob:
     """Build the archive of a prepared job, keep its state up to date, and release the lock once the end is recorded.
 
@@ -316,6 +343,7 @@ def _run(
     if recipients:
         password = sealed_backup.new_password()
     folder = job_dir(data_dir, job.job_id)
+    work = backup_work_dir(data_dir, job.job_id)
     name = archive_name(job.created_at)
     current = job
     last_write = 0.0
@@ -331,24 +359,27 @@ def _run(
             _write_state(folder, current)
 
     started = time.monotonic()
+    # CLD-3d: the disk a failure for want of space concerns, and what it lacked (None: not measured), recorded once the
+    # work files are gone (``space_needed``).
+    writing_on: space_needed.Disk = "work_dir"
+    need: tuple[space_needed.Disk, int | None] | None = None
     try:
         # A sealed backup leaves for a hosting panel, which configured the instance key itself: never in it (decision 39).
         key = exportable_instance_key() if password is not None and not recipients else None
-        built = build_archive(data_dir, folder, folder / name, origin=job.origin, progress=on_progress, instance_key=key)
-        file_name, file_size, file_sha256, warnings = name, built.size, built.sha256, built.warnings
-        if password is not None:
-            # Only a secure backup of its maker's misses a generated key it cannot use: a sealed one never takes it.
-            if key is None and not recipients and generated_key_unusable():
-                warnings = (*warnings, "instance_key_unusable")
-            file_name, written = _protect(folder, name, job.created_at, password, recipients, built.manifest, on_progress)
-            file_size, file_sha256 = written.size, written.sha256
+        built = build_archive(data_dir, work, work / name, origin=job.origin, progress=on_progress, instance_key=key)
+        file_name, file_size, file_sha256, warnings = _protected(work, name, job, built, key, password, recipients, on_progress)
+        if keep:
+            writing_on = "volume"
+            _place_on_volume(work / file_name, folder / file_name, file_size)
     except BackupNoSpaceError as exc:
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code="backup_no_space")
-        logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free)
+        logger.warning("Instance backup refused: not enough free space", job_id=job.job_id, needed_bytes=exc.needed, free_bytes=exc.free, disk=exc.disk)
+        need = (exc.disk, exc.needed - exc.free)
     except Exception as exc:  # noqa: BLE001 — any failure ends the job as failed, with the cause in the log
         error_code: JobError = "backup_no_space" if out_of_space(exc) else "backup_failed"
         current = replace(current, status="failed", phase=None, finished_at=_now(), error_code=error_code)
         logger.error("Instance backup failed", job_id=job.job_id, error_code=error_code, error=f"{type(exc).__name__}: {exc}")
+        need = (writing_on, None) if error_code == "backup_no_space" else None
     else:
         current = replace(
             current,
@@ -382,22 +413,64 @@ def _run(
             warnings=list(warnings),
             skipped=list(built.skipped[:_SKIPPED_KEPT]),
         )
+        # A backup not kept never needed the volume's room: only the work folder's need goes with it.
+        space_needed.clear(data_dir, _need_kind(job.origin), space_needed.DISKS if keep else ("work_dir",))
     finally:
-        _end_run(data_dir, folder, current, keep, lock)
+        _end_run(data_dir, folder, work, current, keep, lock, clean_up=clean_up)
+    _record_need(data_dir, job.origin, need)
     return current
 
 
-def _end_run(data_dir: Path, folder: Path, current: BackupJob, keep: bool, lock: _RunLock) -> None:
-    """Record the end of a run: remove its work files, write its final state, move a finished backup to its kept folder
-    when it is to be kept, and release the lock whatever happens; then, for a backup that was kept, the clean-up."""
+def _record_need(data_dir: Path, origin: BackupOrigin, need: tuple[space_needed.Disk, int | None] | None) -> None:
+    if need is not None:
+        space_needed.record(data_dir, _need_kind(origin), need[0], need[1])
+
+
+def _need_kind(origin: BackupOrigin) -> space_needed.NeedKind:
+    """The kind of job a backup is for the room it needs (CLD-3d): a restore's safety backup is the restore's."""
+    return "restore_apply" if origin == "pre-restore" else "backup"
+
+
+def _protected(work: Path, name: str, job: BackupJob, built, key: str | None, password: str | None, recipients: tuple[str, ...] | None, on_progress) -> tuple[str, int, str, tuple[str, ...]]:
+    """The archive as the job keeps it: the zip as built, or, with ``password``, its envelope (and the sealed ``.tar``
+    with ``recipients``). Its name, size, sha256 and the job's warnings."""
+    if password is None:
+        return name, built.size, built.sha256, built.warnings
+    warnings = built.warnings
+    # Only a secure backup of its maker's misses a generated key it cannot use: a sealed one never takes it.
+    if key is None and not recipients and generated_key_unusable():
+        warnings = (*warnings, "instance_key_unusable")
+    file_name, written = _protect(work, name, job.created_at, password, recipients, built.manifest, on_progress)
+    return file_name, written.size, written.sha256, warnings
+
+
+def _place_on_volume(source: Path, target: Path, size: int) -> None:
+    """Move a finished archive from the work folder into the job's folder on the data directory, once that disk is sure
+    to keep its reserve free after it (CLD-3a): ``BackupNoSpaceError`` otherwise, nothing written. A copy that fails
+    leaves no partial file (``move_durably``)."""
+    needed = size + disk_reserve_bytes()
+    free = shutil.disk_usage(target.parent).free
+    if source.stat().st_dev != target.parent.stat().st_dev and free < needed:
+        raise BackupNoSpaceError(needed, free, disk="volume")
+    move_durably(source, target)
+
+
+def _end_run(data_dir: Path, folder: Path, work: Path, current: BackupJob, keep: bool, lock: _RunLock, *, clean_up: bool = True) -> None:
+    """Record the end of a run: remove its work files (the whole work folder, but the archive of a finished backup that is
+    not kept), write its final state, move a finished backup to its kept folder when it is to be kept, and release the
+    lock whatever happens; then, for a backup that was kept, the clean-up (unless ``clean_up`` is False)."""
     kept = False
     try:
+        if current.status == "done" and not keep:
+            _remove_work_files(work, keep=current.file_name)
+        else:
+            shutil.rmtree(work, ignore_errors=True)
         _remove_work_files(folder, keep=current.file_name)
         _write_state(folder, current)
         kept = keep and current.status == "done" and _keep(data_dir, folder, current)
     finally:
         lock.release()
-    if kept:
+    if kept and clean_up:
         _clean_up_kept(data_dir, current)
 
 
@@ -492,13 +565,38 @@ def _remove_work_files(folder: Path, keep: str | None) -> None:
             path.unlink(missing_ok=True)
 
 
-def _end_interrupted(folder: Path, job: BackupJob) -> BackupJob:
-    """A run that died with its process: failed, ``backup_interrupted``, and what it left in its folder removed (the
-    database's copy, a clear zip, a partial archive): only its state stays (lot B4b)."""
+def _end_interrupted(data_dir: Path, folder: Path, job: BackupJob) -> BackupJob:
+    """A run that died with its process: failed, ``backup_interrupted``, and what it left removed (the database's copy, a
+    clear zip, a partial archive), in its work folder and in its folder: only its state stays (lot B4b)."""
     job = replace(job, status="failed", phase=None, finished_at=_now(), error_code="backup_interrupted")
     _write_state(folder, job)
     _remove_work_files(folder, keep=None)
+    _remove_work_folder(data_dir, job.job_id)
     return job
+
+
+def _remove_work_folder(data_dir: Path, job_id: str) -> None:
+    """Remove the work folder of a job, with what it holds; nothing when there is none, or the work folder cannot be
+    named (``LIBREFOLIO_WORK_DIR`` unusable: the start refuses such a setting)."""
+    try:
+        work = backup_work_dir(data_dir, job_id)
+    except (ValueError, OSError, RuntimeError):
+        return
+    if is_plain_dir(work):
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def _archive_path(data_dir: Path, job: BackupJob) -> Path | None:
+    """Where the archive of a finished job is: its folder on the data directory (a kept backup, or one whose move to its
+    kept folder failed), else its work folder (a backup not kept). ``None`` when neither holds it."""
+    if job.file_name is None:
+        return None
+    candidates = [_locate(data_dir, job.job_id) / job.file_name]
+    try:
+        candidates.append(backup_work_dir(data_dir, job.job_id) / job.file_name)
+    except (ValueError, OSError, RuntimeError):
+        pass
+    return next((path for path in candidates if path.is_file() and not path.is_symlink()), None)
 
 
 def start_backup(*, origin: BackupOrigin = "ui", data_dir: Path | None = None, password: str | None = None, recipients: tuple[str, ...] | None = None) -> BackupJob:
@@ -529,18 +627,22 @@ def run_backup(
     password: str | None = None,
     recipients: tuple[str, ...] | None = None,
     keep: bool = True,
+    clean_up: bool = True,
 ) -> tuple[BackupJob, Path]:
     """Run a backup in this thread, holding the same lock as the API's jobs: the job's end state and the folder its
-    archive is in now (the kept folder; the job's own with ``keep=False``, or when it could not be kept).
+    archive is in now (the kept folder; the job's work folder with ``keep=False``; the job's own folder when it could not
+    be kept, or when it failed).
 
     ``password``: a secure backup. ``recipients``: a sealed backup (L3), never with a password. ``keep=False``: the caller
-    takes the archive away itself and removes the folder.
+    takes the archive away itself and removes the folder. ``clean_up=False``: the clean-up of the kept backups does not
+    run after it (the safety backup of a restore, made before the database is opened: ``replace.py``).
     """
     _one_protection(password, recipients)
     data_dir = data_dir or get_data_dir()
     lock, job = _prepare(data_dir, origin)
-    ended = _run(data_dir, job, lock, progress, password, recipients, keep)
-    return ended, _locate(data_dir, job.job_id)
+    ended = _run(data_dir, job, lock, progress, password, recipients, keep, clean_up)
+    archive = _archive_path(data_dir, ended) if ended.status == "done" else None
+    return ended, archive.parent if archive is not None else _locate(data_dir, job.job_id)
 
 
 def _one_protection(password: str | None, recipients: tuple[str, ...] | None) -> None:
@@ -597,11 +699,12 @@ def get_job(job_id: str, *, data_dir: Path | None = None) -> BackupJob:
         in_jobs = folder.parent == jobs_dir(data_dir)
         if in_jobs and job.finished_at is not None and _now() - job.finished_at > JOB_RETENTION:
             shutil.rmtree(folder, ignore_errors=True)
+            _remove_work_folder(data_dir, job_id)
             raise BackupJobNotFoundError("The backup job has expired")
         if in_jobs and job.status == "running" and not _run_lock_held(data_dir):
             job = _read_state(folder)
             if job.status == "running":
-                job = _end_interrupted(folder, job)
+                job = _end_interrupted(data_dir, folder, job)
     except BackupJobUnreadableError as exc:
         # Not found to the caller (a 404, never a 500); the folder stays until it expires by its date (B-50).
         logger.warning("A backup job's state cannot be read", job_id=job_id, error=exc.error)
@@ -615,8 +718,8 @@ def job_archive(job_id: str, *, data_dir: Path | None = None) -> tuple[Path, str
     job = get_job(job_id, data_dir=data_dir)
     if job.status != "done" or job.file_name is None:
         raise BackupJobStateError(job.status)
-    path = _locate(data_dir, job_id) / job.file_name
-    if not path.is_file():
+    path = _archive_path(data_dir, job)
+    if path is None:
         raise BackupJobNotFoundError("The backup archive is gone")
     return path, job.file_name
 
@@ -628,6 +731,7 @@ def delete_job(job_id: str, *, data_dir: Path | None = None) -> None:
     if job.status == "running":
         raise BackupJobStateError(job.status)
     shutil.rmtree(_locate(data_dir, job_id), ignore_errors=True)
+    _remove_work_folder(data_dir, job_id)
 
 
 def end_interrupted_jobs(data_dir: Path) -> int:
@@ -645,7 +749,7 @@ def end_interrupted_jobs(data_dir: Path) -> int:
         except (BackupJobNotFoundError, ValueError, TypeError, KeyError):
             continue
         if job.status == "running" and not _run_lock_held(data_dir):
-            _end_interrupted(path, job)
+            _end_interrupted(data_dir, path, job)
             ended += 1
     return ended
 
@@ -678,6 +782,7 @@ def remove_expired_jobs(data_dir: Path, *, now: datetime | None = None) -> int:
                 continue
         if ended is not None and now - ended > JOB_RETENTION:
             shutil.rmtree(path, ignore_errors=True)
+            _remove_work_folder(data_dir, path.name)
             removed += 1
     return removed
 

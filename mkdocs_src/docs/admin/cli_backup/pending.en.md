@@ -26,6 +26,7 @@ Result: `backup pending` changes nothing and exits with `0`, except when it cann
 | `⏳ A restore is being applied by the server` | A start applied it and has not completed yet. If that process ended abnormally, the next one puts the data back |
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completed |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Undone, for the reason in the table below |
+| `   The data of before was put back from the safety backup the start made before the restore` | Under the line above, when the data came back from the safety backup |
 
 When a start found a restore waiting without applying it, one more line says why, and the restore keeps waiting:
 
@@ -33,6 +34,7 @@ When a start found a restore waiting without applying it, one more line says why
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: the server found its data directory under a different path than the one of the confirmation, for example a copy of the data directory. Drop it with `--cancel`, then run `backup restore` where the server runs.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: a worker restarted while the others were serving (`--workers`), or another server on the same data directory. Restart the whole server.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: the instance is blocked by its hosting provider. The line also shows when the block is found by the command itself, not only at the last start.
+- No room on the disk for the [safety backup](restore.md#restore-next-start) ends its line with `(no_space)`, and `--json` gives `"waiting":"no_space"`. Free some space on the disk of the data, then restart LibreFolio.
 - On a managed instance, the owner's account of the restore has its own line: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, or `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - When it failed, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` tries again.
     - With no account to take, `⚠️ No owner was assigned at the restore` says to name one with `./dev.py user reassign-owner <username>`.
@@ -40,11 +42,11 @@ When a start found a restore waiting without applying it, one more line says why
 | Code | `<reason>` | What to do |
 | --- | --- | --- |
 | `first_start_failed` | `the first start after it did not complete` | The log of that start gives the cause |
-| `swap_interrupted` | `the start that applied it was interrupted` | Nothing: a start stopped during the swap, and the next one undid it |
-| `swap_failed` | `its folders could not be moved into place` | Make the four folders real folders of the data directory, neither links nor separate mounts |
-| `stage_missing` | `its checked copy was gone` | The copy in `.restore/stage/` was removed or changed: check the archive again |
+| `swap_interrupted` | `the start that applied it was interrupted` | Nothing: a start stopped while it replaced the data, and the next one put the data back from the safety backup |
+| `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | The safety backup could not be made, or a folder not put in place. Make the four folders real folders of the data directory, neither links nor separate mounts, with only LibreFolio's files; the log of that start has the cause |
+| `stage_missing` | `its checked copy was gone` | The copy in the [work folder](../filesystem.md#work-folder) was removed or changed, for example by a container recreated: check the archive again |
 
-A rollback also removes the restored data and the copy: to try again, run `backup restore` again. If even going back to the former data fails (disk, permissions), LibreFolio does not start: the log holds `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, and every start tries again.
+A rollback also removes the restored data, the copy and the safety backup: to try again, run `backup restore` again. If even going back to the former data fails (disk, permissions, a safety backup changed on disk), LibreFolio does not start: the log holds `The data could not be put back from the safety backup, and LibreFolio does not start on it`, and every start tries again.
 
 ---
 
@@ -98,6 +100,10 @@ The state of the restore, `.restore/restore.json`, can become unreadable: owner 
 While the state cannot be read, no checked copy is removed, neither by the server's clean-up nor by Settings › Administration › Backup, and no restore can be confirmed.
 
 **`--recover previous`**, with LibreFolio stopped, puts the data of before back from the folders: each folder kept in `.restore/previous/` returns to its place, and the one it replaces goes to `.restore/failed/`. A completed restore kept no former data: its data stays.
+
+!!! warning "A restore applied behind a safety backup keeps nothing in `.restore/previous/`"
+
+    Its data of before is in the safety backup, **Before a restore** in the [backups on the server](../backup_restore/kept.md#kept-backups) (`pre-restore` in its folder name). `backup pending` names its folder. `--recover previous` moves no folder: it only sets the state aside, since a new restore is refused while the state cannot be read. Then restore the safety backup with `backup restore` before you start LibreFolio. The safety backup is never deleted meanwhile.
 
 - 🔍 The unreadable state is kept as `.restore/restore.json.unreadable-<date>` for a look, and never read again.
 - ▶️ Then start LibreFolio on the data of before, or restore a backup again with `backup restore`.

@@ -17,6 +17,7 @@ export const WAITING_KEYS: Record<string, string> = {
     other_data_directory: 'backup.restore.waiting.other_data_directory',
     server_running: 'backup.restore.waiting.server_running',
     instance_blocked: 'backup.restore.waiting.instance_blocked',
+    no_space: 'backup.restore.waiting.no_space',
 };
 
 /** The warnings of a check's report, which let the restore go on. */
@@ -125,6 +126,11 @@ function keyFor(keys: Record<string, string>, code: string | null | undefined, f
 
 export function restoreErrorKey(code: string | null | undefined): string {
     return keyFor(ERROR_KEYS, code, ERROR_KEYS.unexpected);
+}
+
+/** The text of a failure, with the room the work folder lacked when a check ended `no_space` and measured it (`{missing}`). */
+export function restoreFailureKey(code: string | null | undefined, missingBytes: number | null | undefined): string {
+    return code === 'no_space' && typeof missingBytes === 'number' ? 'backup.restore.errors.no_space_missing' : restoreErrorKey(code);
 }
 
 export function restoreReasonKey(reason: string | null | undefined): string {

@@ -7,7 +7,7 @@
 pipenv run ./dev.py backup restore /mnt/nas/librefolio/librefolio-backup-20261015-121500.zip --dry-run
 ```
 
-Result: the archive is unpacked into a copy, `.restore/stage/<id>/` in the data directory, brought up to date and checked. Then the report says what a restore would do, and the copy is removed.
+Result: the archive is unpacked into a copy, `jobs/stage-<id>/` in the [work folder](../filesystem.md#work-folder), brought up to date and checked. Then the report says what a restore would do, and the copy is removed.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ The diagram's dotted arrows are the reason a dry run is safe: whatever stops the
 - ✅ It ends with `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.`, exit code `0`.
 - ❌ Exit code `1` when the archive is refused or the restore blocked: one line with a code in parentheses, such as `❌ The file is not a LibreFolio backup (not_a_backup)`. Nothing of the copy is left ([the codes](#dry-run-refusals)).
 - ♻️ Without `--dry-run`, the same check is the first half of a restore: [Restore an Archive](restore.md#backup-restore).
-- 🔐 A [secure archive](secure.md#backup-secure) asks the password first, as `inspect` does, and is decrypted into the copy as `.restore/stage/<id>/archive.zip`, removed once unpacked.
+- 🔐 A [secure archive](secure.md#backup-secure) asks the password first, as `inspect` does, and is decrypted into the work folder as `jobs/check-<id>/archive.zip`, removed once unpacked.
 - 🧹 A check interrupted abruptly leaves that archive, or its part `archive.zip.part`: the next start of LibreFolio removes it.
 
 ---
@@ -63,7 +63,7 @@ Seven steps, stopping at the first one that refuses the archive. The terminal sh
 
     The others are counted, to enter again after the restore. A copy without secrets does not even read this instance's key.
 
-7. **Space limit**: when the instance has a space limit and the data after the restore (the copy's database and files, plus what stays) would pass it, the restore is blocked. Raise the limit for the command with `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` for no limit), or in **Files › Advanced**.
+7. **Space limit**: when the instance has a space limit and the data after the restore (the copy's database and files, plus what stays) would pass it, the restore is blocked. Raise the limit for the command with `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` for no limit), or in **Files › Advanced**. With a limit or without one, the restore is also blocked when its start would leave less than 64 MB free on the disk of the data: that start writes the safety backup of the data of now and, with the work folder on another disk, the restored data copied in ([The Disk Reserve](../backup_restore/space.md#disk-reserve)).
 
 ---
 
@@ -113,14 +113,15 @@ This line only informs: `backup restore --yes` confirms and `--dry-run` exits wi
 The blockers stop the restore:
 
 - `❌ The backup has no active administrator: after a restore nobody could manage the instance`;
-- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, with `; the disk also needs at least <size> more free` when the disk is short too.
+- `❌ The data after the restore would take <size>, past the space limit of <n> MB: set LIBREFOLIO_STORAGE_LIMIT_MB to at least <m> for this command (0 for no limit), or raise the limit in Files › Advanced, and check again`, with `; the disk also needs at least <size> more free` when the disk is short too;
+- `❌ The restore would leave the disk with less free than the 64.0 MB LibreFolio always keeps: free at least <size> on it, and check again`, when only the disk is short.
 
 ---
 
 ## 💡 Good to Know {: #dry-run-good-to-know }
 
-- 💽 The copy needs free space on the disk of the data directory: the unpacked content of the archive, plus twice its database for the upgrade, plus 64 MB (`backup inspect` shows those sizes). The archive is read where it is, never copied.
-- 🔐 A secure archive also needs room for the decrypted archive, about its own size, until it is unpacked.
+- 💽 The copy needs free space on the disk of the work folder: the unpacked content of the archive, plus twice its database for the upgrade, plus 64 MB (`backup inspect` shows those sizes). The archive is read where it is, never copied.
+- 🔐 A secure archive also needs room for the decrypted archive, about its own size, in the same work folder, until it is unpacked.
 - ⛔ Not enough space → the check stops before unpacking, with the bytes needed (`no_space`); a disk that fills up during the check stops it too.
 - 📦 An archive that unpacks past `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` is refused with `unpacked_too_large`, before anything is unpacked: [Limit the Unpacked Size](../backup_restore/restore_limits.md#restore-size-limit). To lift the limit for one command, put `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` in front of it:
 
@@ -136,7 +137,7 @@ The blockers stop the restore:
 
 - 🚦 One archive at a time: with another check running, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 Only the data directory is needed, otherwise `❌ No data directory at <path>`. As with `-o`, a relative path starts at the project root.
-- 🔗 Keep `.restore/` and `.restore/stage/` real folders: a link, or a file, in their place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Keep `.restore/` and `.restore/stage/`, where the report of the check is kept, real folders: a link, or a file, in their place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
 
 ---
 

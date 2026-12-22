@@ -79,7 +79,7 @@ from backend.app.services.financial_math.ledger_totals import CONTROL_TOTALS_VER
 from backend.app.services.platform.instance_backup import jobs
 from backend.app.services.platform.instance_backup.archive import BuiltArchive
 from backend.app.services.platform.instance_backup.manifest import BackupManifest
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STAGE_DATA_FOLDER, STAGE_LOCK_FILE, restore_dir, stage_dir, stages_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STAGE_LOCK_FILE, restore_dir, stage_data_dir, stages_dir
 from backend.app.services.platform.instance_backup.staging import read_report
 from backend.app.utils.runtime.version import get_git_version
 from backend.test_scripts.test_services import test_backup_staging as cases
@@ -446,7 +446,7 @@ def test_a_backup_of_a_populated_instance_restored_on_an_empty_instance_gives_th
     assert confirmed.returncode == 0, f"restore --yes checks the archive on a copy and confirms it: {shown(confirmed)}"
     pending = restore_state(target)
     assert pending is not None and pending["status"] == "pending", f"the restore waits for the next start: {pending}"
-    assert (stage_dir(target, pending["stage_id"]) / STAGE_DATA_FOLDER / DATABASE_ENTRY).is_file(), "the checked copy is kept for the start"
+    assert (stage_data_dir(target, pending["stage_id"]) / DATABASE_ENTRY).is_file(), "the checked copy is kept for the start"
     assert cases.changed(before, cases.fingerprint(target)) == [], f"a confirmation writes nothing outside .restore: {cases.changed(before, cases.fingerprint(target))}"
     # Read now: the commit removes the copy and its report.
     checked = read_report(target, pending["stage_id"])
@@ -496,7 +496,7 @@ def test_an_older_backup_is_restored_through_the_check_and_the_confirmation(olde
     assert pending is not None and (pending["status"], pending["action"]) == ("pending", "upgrade"), f"an upgrade waits for the next start: {pending}"
     report = read_report(target, pending["stage_id"])
     assert (report.backup.alembic_revision, report.head_revision, report.action) == (cases.OLDER, cases.HEAD, "upgrade"), f"the check upgraded {report.backup.alembic_revision} to {report.head_revision}"
-    copy = stage_dir(target, pending["stage_id"]) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(target, pending["stage_id"]) / DATABASE_ENTRY
     checked_settings = set(cases.rows_of(copy, "SELECT key, value FROM global_settings"))
     started = start(target, RESTORE_START)
     assert started.returncode == 0, f"the start applies and commits the restore: {shown(started)}"

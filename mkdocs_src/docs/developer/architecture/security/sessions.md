@@ -136,7 +136,7 @@ restored database the same version, through `sqlite3`: `max(R, A + 1, B + 1)`.
 |------|---------|
 | `R` | The restore time, in milliseconds |
 | `A` | The largest version in the restored database |
-| `B` | The largest version in the database of before (`.restore/previous/sqlite/app.db`, opened read-only); `0` when it cannot be read or holds no account, as on a new installation |
+| `B` | The largest version in the database of before, read by the start that applied the restore before it removed that database (`session_version_before` of the state); `0` when it cannot be read or holds no account, as on a new installation |
 
 **Why a time.** `JWT_SECRET` is not in the backup and a restore does not change it, so where it is configured a cookie
 issued before the restore keeps a valid signature. In the restored database an account's id and version can match

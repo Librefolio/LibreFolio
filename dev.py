@@ -464,7 +464,8 @@ def cmd_server(args):
             *pipenv_prefix(),
             "python",
             "-c",
-            "import logging; logging.getLogger('watchfiles').setLevel(logging.WARNING); " "import uvicorn.main; uvicorn.main.main()",
+            # The launcher (CLD-3c) runs uvicorn in this process and can start it again in place for a restore.
+            "import logging, sys; logging.getLogger('watchfiles').setLevel(logging.WARNING); " "from backend.app.launcher import main; sys.exit(main())",
             "backend.app.main:app",
             "--host",
             host,

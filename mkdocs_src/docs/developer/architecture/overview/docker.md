@@ -75,7 +75,9 @@ The stages of the `Dockerfile`:
 1. `entrypoint.sh` starts as root, creates the data directory and hands it to the numeric
    `LIBREFOLIO_UID:LIBREFOLIO_GID` (the `UID`/`GID` build arguments, default `1000:1000`).
 2. `exec gosu` replaces it with the command. The default command is
-   `uvicorn backend.app.main:app --host 0.0.0.0 --port 6040`: one worker, PID 1 of the container.
+   `python -m backend.app.launcher backend.app.main:app --host 0.0.0.0 --port 6040`: one worker, run by the
+   [launcher](../security/backup-restore.md#backup-restore-launcher) as PID 1 of the container, which starts it again
+   in place to apply a restore.
 3. The server runs the same [startup steps](startup.md#startup-steps) as any server, so pending migrations and the
    post-migration fixes are applied before the first request: a container never needs a manual `db upgrade`.
 

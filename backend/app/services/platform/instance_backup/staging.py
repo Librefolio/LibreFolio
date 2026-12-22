@@ -3,9 +3,10 @@ app's schema on the copy, and described in a report. The live data directory is 
 
 The steps, each refusing with a stable ``code`` (``StagingError``):
 
-0. **A secure backup** (an ``.lfbk`` envelope, lot B4) is first decrypted beside the copy with the key its password
-   gave (``envelope.unlock``): without one, ``password_required``; a chunk that fails, ``envelope_damaged``. The
-   decrypted archive is removed once unpacked. A secure backup's archive carries the instance key when LibreFolio
+0. **A secure backup** (an ``.lfbk`` envelope, lot B4) is first decrypted in the work folder, outside the data
+   directory (``<work>/jobs/check-<stage id>/``, ``config/work_dir.py``), with the key its password gave
+   (``envelope.unlock``): without one, ``password_required``; a chunk that fails, ``envelope_damaged``. The decrypted
+   archive is removed with its folder once the check ends, whatever its end. A secure backup's archive carries the instance key when LibreFolio
    generated it, announced by its manifest: it is read, never unpacked, and ``secrets/`` is never part of the copy.
 1. **A LibreFolio backup.** The archive is a zip whose manifest LibreFolio wrote: a copy of a data directory made by
    hand is not restored from here (decision 42: it is put back by pointing the server at it). Every entry is checked
@@ -36,6 +37,7 @@ copy of an archive nobody confirms is removed after ``STAGE_LIFETIME``.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import re
@@ -58,7 +60,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from backend.app.config import PROJECT_ROOT, get_version
+from backend.app.config import PROJECT_ROOT, get_data_dir, get_version
 from backend.app.db.post_migration import run_post_migration_fixes
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup.archive import INSTANCE_KEY_MAX_BYTES, read_instance_key, read_manifest
@@ -75,17 +77,21 @@ from backend.app.services.platform.instance_backup.paths import (
     STAGE_REPORT_FILE,
     BackupPathError,
     NotRegularFileError,
+    check_work_dir,
+    ensure_check_work_dir,
     ensure_private_dir,
+    ensure_stage_work_dir,
     is_plain_dir,
     read_regular_file,
     restore_dir,
     stage_dir,
+    stage_work_dir,
     stages_dir,
 )
 from backend.app.services.platform.instance_backup.snapshot import DatabaseDescription, _identifier, describe_database
 from backend.app.services.platform.instance_backup.totals import TotalsComparison, TotalsDifference, TotalsStatus, compare_totals, ledger_totals_of
 from backend.app.services.platform.instance_key import INSTANCE_KEY_MIN_LENGTH, InstanceKeyError, derive_key_from
-from backend.app.services.platform.storage_limit import problem_after_restore
+from backend.app.services.platform.storage_limit import problem_after_restore, safety_backup_estimate
 from backend.app.services.platform.stored_currencies import find_stored_currency_findings
 from backend.app.services.plugin_settings.crypto import SUBKEY_LENGTH, SUBKEY_PURPOSE, count_unreadable_secrets, rekey_plugin_secrets, settings_subkey
 
@@ -114,11 +120,13 @@ RevisionAction = Literal["same", "upgrade"]
 
 
 class StagingError(RuntimeError):
-    """The archive cannot be restored, or not checked: ``code`` says why, in a stable word. The message holds no path."""
+    """The archive cannot be restored, or not checked: ``code`` says why, in a stable word. The message holds no path.
+    ``missing_bytes``: for ``no_space``, the room the work folder lacks when it was measured before writing (CLD-3d)."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, *, missing_bytes: int | None = None):
         super().__init__(message)
         self.code = code
+        self.missing_bytes = missing_bytes
 
 
 class StagingBusyError(RuntimeError):
@@ -253,6 +261,12 @@ class StagingReport(BaseModel):
     storage_limit_locked: bool = False
     storage_required_bytes: int | None = None
     storage_disk_missing_bytes: int = Field(default=0, ge=0)
+    #: CLD-3a: with the blocker ``storage_limit``, why: ``limit`` (the limit would be passed) or ``disk`` (only the disk would
+    #: keep less free than its reserve); ``None`` without the blocker, and in a report written before.
+    storage_reason: Literal["limit", "disk"] | None = None
+    #: CLD-3c: about how large the safety backup of the data of now will be (``storage_limit.safety_backup_estimate``); 0
+    #: when there is nothing to protect, and in a report written before.
+    safety_backup_bytes: int = Field(default=0, ge=0)
     warnings: list[str]
     blockers: list[str]
 
@@ -301,7 +315,11 @@ def stage_archive(archive_path: Path, data_dir: Path, *, stage_id: str | None = 
             report = _stage(archive_path, root, stage_id, progress if progress is not None else _no_progress, key, instance_key, max_unpacked, data_dir=data_dir)
         except BaseException:
             shutil.rmtree(root, ignore_errors=True)
+            _remove_work_copy(data_dir, stage_id)
             raise
+        finally:
+            # The decrypted archive holds the instance's data in clear: gone with its folder, under the lock
+            shutil.rmtree(check_work_dir(data_dir, stage_id), ignore_errors=True)
     finally:
         if owned:
             lock.release()
@@ -328,6 +346,7 @@ def remove_stage(data_dir: Path, stage_id: str) -> None:
     """Remove the copy of a checked archive and its report; nothing when there is none. A link is removed, never followed,
     and nothing is removed while ``.restore`` or its ``stage`` folder is not a plain folder."""
     root = stage_dir(data_dir, stage_id)
+    _remove_work_copy(data_dir, stage_id)
     if not (is_plain_dir(restore_dir(data_dir)) and is_plain_dir(stages_dir(data_dir))):
         return
     try:
@@ -340,6 +359,16 @@ def remove_stage(data_dir: Path, stage_id: str) -> None:
         root.unlink(missing_ok=True)
 
 
+def _remove_work_copy(data_dir: Path, stage_id: str) -> None:
+    """Remove the copy of a checked archive in the work folder (CLD-3c); a link is removed, never followed."""
+    copy = stage_work_dir(data_dir, stage_id)
+    if is_plain_dir(copy):
+        shutil.rmtree(copy, ignore_errors=True)
+    elif os.path.lexists(copy):
+        with contextlib.suppress(OSError):
+            copy.unlink()
+
+
 def drop_copy(data_dir: Path, stage_id: str) -> None:
     """Remove the copy of a checked archive but keep its report: a check the space limit refused (C9-5) gives its room back
     at once, and its report still says why, until the check is dropped or expires. Nothing is removed through a link, nor
@@ -347,6 +376,7 @@ def drop_copy(data_dir: Path, stage_id: str) -> None:
     root = stage_dir(data_dir, stage_id)
     if not (is_plain_dir(restore_dir(data_dir)) and is_plain_dir(stages_dir(data_dir)) and is_plain_dir(root)):
         return
+    _remove_work_copy(data_dir, stage_id)
     for entry in root.iterdir():
         if entry.name == STAGE_REPORT_FILE:
             continue
@@ -377,19 +407,21 @@ def _refuse_unusable_instance_key(instance_key: str | None) -> None:
 
 
 def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgress, key: EnvelopeKey | None = None, instance_key: str | None = None, max_unpacked: int | None = None, *, data_dir: Path | None = None) -> StagingReport:
-    data_root = root / STAGE_DATA_FOLDER
+    # CLD-3c: the copy is unpacked in the work folder, the report stays in ``root`` on the data directory.
+    data_root = ensure_stage_work_dir(data_dir, stage_id) if data_dir is not None else root / STAGE_DATA_FOLDER
     encrypted = is_envelope(archive_path)
     if encrypted:
-        archive_path = _decrypt(archive_path, root, key, progress)
+        work = ensure_check_work_dir(data_dir, stage_id) if data_dir is not None else root
+        archive_path = _decrypt(archive_path, work, key, progress)
     progress("checking", 0, 0)
     with _open_archive(archive_path) as archive:
         manifest = _read_manifest(archive)
         entries = _checked_entries(archive, manifest)
         _check_unpacked_limit(manifest, max_unpacked)
-        _check_space(root, manifest)
+        _check_space(data_root, manifest)
         # The archive's own key wins over one given for the restore (B-18, decision D1).
         archive_key = _archive_instance_key(archive, manifest) if INSTANCE_KEY_ENTRY in entries else instance_key
-        _unpack(archive, manifest, entries, root, data_root, progress)
+        _unpack(archive, manifest, entries, data_root if data_dir is not None else root, data_root, progress)
     if encrypted:
         archive_path.unlink(missing_ok=True)
 
@@ -448,12 +480,14 @@ def _stage(archive_path: Path, root: Path, stage_id: str, progress: StageProgres
 
 
 def _decrypt(envelope: Path, root: Path, key: EnvelopeKey | None, progress: StageProgress) -> Path:
-    """Decrypt a secure backup beside its copy, once the space for it is checked; the archive it holds."""
+    """Decrypt a secure backup into the folder ``root`` (the check's work folder), once the space for it is checked
+    there; the archive it holds."""
     if key is None:
         raise StagingError("password_required", "The backup is protected by a password")
     size = envelope.stat().st_size
-    if shutil.disk_usage(root).free < size + _SPACE_MARGIN:
-        raise StagingError("no_space", f"Not enough free space to check the archive: {size + _SPACE_MARGIN} bytes are needed")
+    free = shutil.disk_usage(root).free
+    if free < size + _SPACE_MARGIN:
+        raise StagingError("no_space", f"Not enough free space to check the archive: {size + _SPACE_MARGIN} bytes are needed", missing_bytes=size + _SPACE_MARGIN - free)
     target = root / STAGE_DECRYPTED_ARCHIVE
     progress("decrypting", 0, size)
     try:
@@ -592,8 +626,9 @@ def _check_unpacked_limit(manifest: BackupManifest, max_unpacked: int | None) ->
 
 def _check_space(root: Path, manifest: BackupManifest) -> None:
     needed = space_needed(manifest)
-    if shutil.disk_usage(root).free < needed:
-        raise StagingError("no_space", f"Not enough free space to check the archive: {needed} bytes are needed")
+    free = shutil.disk_usage(root).free
+    if free < needed:
+        raise StagingError("no_space", f"Not enough free space to check the archive: {needed} bytes are needed", missing_bytes=needed - free)
 
 
 def _unpack(archive: zipfile.ZipFile, manifest: BackupManifest, entries: dict[str, zipfile.ZipInfo], root: Path, data_root: Path, progress: StageProgress) -> None:
@@ -1067,16 +1102,25 @@ def _report(
 
 
 def with_storage_limit(report: StagingReport, data_dir: Path | None = None) -> StagingReport:
-    """``report`` with the space limit applied (C8). The limit in force is recorded (``storage_limit_mb``, and whether its
-    provider fixes it): the confirmation asks again from it, without the database. When the data after the restore (the
-    copy's database and files, and what stays) would pass it, the blocker ``storage_limit`` and the numbers for the message
-    are added. Without a limit, the report as it is. Never raises: a measure or a limit that cannot be read is no blocker."""
-    limit_mb, locked, problem = problem_after_restore(report.database_size + report.files_size, data_dir=data_dir)
-    if limit_mb is None:
-        return report
-    update: dict[str, object] = {"storage_limit_mb": limit_mb, "storage_limit_locked": locked}
+    """``report`` with the space limit applied (C8), and the room of the disk (CLD-3a). The limit in force, when there is
+    one, is recorded (``storage_limit_mb``, and whether its provider fixes it): the confirmation asks again from it, without
+    the database. When the data after the restore (the copy's database and files, and what stays) would pass it, or leave
+    the disk less free than its reserve, the blocker ``storage_limit``, its reason and the numbers for the message are
+    added. Without a limit and with room, the report as it is. Never raises: a measure or a limit that cannot be read is no
+    blocker."""
+    limit_mb, locked, problem = problem_after_restore(report.database_size + report.files_size, data_dir=data_dir, restored_database_bytes=report.database_size)
+    update: dict[str, object] = {"safety_backup_bytes": safety_backup_estimate(data_dir or get_data_dir())}
+    if limit_mb is not None:
+        update.update({"storage_limit_mb": limit_mb, "storage_limit_locked": locked})
     if problem is not None:
-        update.update({"blockers": [*report.blockers, "storage_limit"], "storage_required_bytes": problem.required_bytes, "storage_disk_missing_bytes": problem.disk_missing_bytes})
+        update.update(
+            {
+                "blockers": [*report.blockers, "storage_limit"],
+                "storage_required_bytes": problem.required_bytes,
+                "storage_disk_missing_bytes": problem.disk_missing_bytes,
+                "storage_reason": problem.reason,
+            }
+        )
     return report.model_copy(update=update)
 
 
