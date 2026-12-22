@@ -54,6 +54,15 @@ export type RebalancerResult = PlannerToolResult<'portfolio_rebalancer'>;
 export type RebalancerPlanResult = Extract<RebalancerResult, {result_state: 'ready_no_op' | 'ready_incumbent'}>;
 export type RebalancerSolution = RebalancerPlanResult['primary_solution'];
 export type RebalancerTransfer = RebalancerSolution['transfers'][number];
+/** The Rebalancer's order row is a purchase or a sale (contract §6.3); a purchase is the PAC's row. */
+export type RebalancerOrderRow = RebalancerSolution['order_rows'][number];
+export type RebalancerSellRow = Extract<RebalancerOrderRow, {kind: 'sell'}>;
+/** What the order detail and the instruction texts read: a purchase of either Tool, or a Rebalancer's sale. */
+export type PlannerAnyOrderRow = PlannerOrderRow | RebalancerSellRow;
+/** The tax parts of a plan that sells (contract §6.4). */
+export type RebalancerTaxBasketRow = RebalancerSolution['tax_basket_rows'][number];
+export type RebalancerTaxReserve = RebalancerSolution['tax_reserves'][number];
+export type RebalancerAssetTypeTaxRow = RebalancerSolution['asset_type_tax_rows'][number];
 export type RebalancerAssetRow = RebalancerSolution['asset_rows'][number];
 export type RebalancerCashRow = RebalancerSolution['cash_rows'][number];
 export type RebalancerUninvestedRow = RebalancerSolution['uninvested_row'];

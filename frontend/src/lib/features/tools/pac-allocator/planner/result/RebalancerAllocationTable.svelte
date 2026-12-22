@@ -20,7 +20,7 @@
     import type {PlannerExactMoney, PlannerExactNumber, PlannerNumberAvailability, PlannerSolution, RebalancerAssetRow, RebalancerCashRow, RebalancerSolution, RebalancerUninvestedRow} from '../types';
     import {HINT} from '../ui';
     import ResultCell, {type ResultCellContent} from './ResultCell.svelte';
-    import {allocationRows, isUninvestedPart, UNINVESTED_PARTS, weightScale, type AllocationRow, type ResultNames} from './model';
+    import {allocationRows, exactSign, isUninvestedPart, UNINVESTED_PARTS, weightScale, type AllocationRow, type ResultNames} from './model';
     import TableColumns from '../shared/TableColumns.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -43,6 +43,8 @@
     const R = 'tools.portfolioRebalancer.planner.result.allocation';
     const rows = $derived(allocationRows(solution));
     const limited = $derived(rows.some((entry) => !isUninvestedPart(entry) && (entry.row.minimum != null || entry.row.maximum != null)));
+    /** «Value sold» exists only when the plan sells (PN-F4b of release 1.5). */
+    const sells = $derived(rows.some((entry) => entry.kind === 'asset' && entry.row.sell_mid_value != null && exactSign(entry.row.sell_mid_value.value) !== 0));
     const scale = $derived(weightScale(rows.flatMap((entry) => (isUninvestedPart(entry) ? [entry.row.final_weight] : [fields(entry).target_weight, fields(entry).final_weight]))));
     /** The two parts' names and helps (TL-5 of project 67). */
     const PART_KEYS = {untargeted_cash: 'untargetedCash', costs: 'costs'} as const;
@@ -79,7 +81,7 @@
         const value = fields(entry)[field] as PlannerExactNumber | PlannerNumberAvailability | undefined;
         return value ? cell({type: 'weight', value}) : none(entry, field);
     };
-    const money = (entry: AllocationRow, field: 'before_value' | 'target_value' | 'final_value' | 'residual' | 'buy_mid_value' | 'minimum' | 'maximum', signed = false) => {
+    const money = (entry: AllocationRow, field: 'before_value' | 'target_value' | 'final_value' | 'residual' | 'buy_mid_value' | 'sell_mid_value' | 'minimum' | 'maximum', signed = false) => {
         const value = fields(entry)[field] as PlannerExactMoney | null | undefined;
         return value ? cell({type: 'exactMoney', money: value, digits, signed}) : none(entry, field);
     };
@@ -188,6 +190,17 @@
             // R11.5: in a PAC it repeats «Value at the end of the plan»; it comes back from the column menu.
             pac,
         ),
+        ...(sells
+            ? [
+                  numberColumn(
+                      'sold',
+                      () => $t(`${R}.sold`),
+                      () => $t(`${R}.soldHelp`),
+                      (entry) => (entry.kind === 'asset' ? money(entry, 'sell_mid_value') : EMPTY),
+                      150,
+                  ),
+              ]
+            : []),
         ...(limited
             ? [
                   numberColumn(

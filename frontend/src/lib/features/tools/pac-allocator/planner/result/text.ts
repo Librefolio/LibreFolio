@@ -9,23 +9,28 @@ import type {Readable} from 'svelte/store';
 import type {t} from '$lib/i18n';
 import {compareDecimal, decimalScale, fractionToPercent} from '$lib/utils/core/exactDecimal';
 import {exactQuantityCount, formatExactPricePlain, formatExactQuantity, formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerPlainDecimal, formatPlannerPricePlain, formatPlannerQuantity, plannerPlainDecimalCount, plannerQuantityCount, type CurrencyDigits} from '../format';
-import type {PlannerExactPrice, PlannerOrderRow, PlannerResolvedOrderRoute} from '../types';
+import type {PlannerAnyOrderRow, PlannerExactPrice, PlannerOrderRow, PlannerResolvedOrderRoute} from '../types';
 
 export type Translator = typeof t extends Readable<infer Formatter> ? Formatter : never;
 
 const KEY = 'tools.pacAllocator.planner.result.text';
 const DETAIL_KEY = 'tools.pacAllocator.planner.result.detail';
+const SELL_KEY = 'tools.portfolioRebalancer.planner.result.text';
 
-export function instructionText(order: PlannerOrderRow, translate: Translator, digits: CurrencyDigits): string {
+/** What to enter at the Broker: «buy …», or «sell …» for a Rebalancer's sale. The side is the row's `kind`. */
+export function instructionText(order: PlannerAnyOrderRow, translate: Translator, digits: CurrencyDigits): string {
     const instruction = order.instruction;
+    const sells = order.kind === 'sell';
     if (instruction.kind === 'whole_quantity') {
-        return translate(`${KEY}.buyUnits`, {default: 'buy {quantity} {count, plural, one {unit} other {units}}', values: {quantity: formatPlannerQuantity(instruction.quantity), count: plannerQuantityCount(instruction.quantity)}});
+        const values = {quantity: formatPlannerQuantity(instruction.quantity), count: plannerQuantityCount(instruction.quantity)};
+        return sells ? translate(`${SELL_KEY}.sellUnits`, {values}) : translate(`${KEY}.buyUnits`, {default: 'buy {quantity} {count, plural, one {unit} other {units}}', values});
     }
-    return translate(`${KEY}.buyAmount`, {default: 'buy for {amount}', values: {amount: formatPlannerMoneyPlain(instruction.amount.amount, instruction.amount.currency, {digits})}});
+    const values = {amount: formatPlannerMoneyPlain(instruction.amount.amount, instruction.amount.currency, {digits})};
+    return sells ? translate(`${SELL_KEY}.sellAmount`, {values}) : translate(`${KEY}.buyAmount`, {default: 'buy for {amount}', values});
 }
 
 /** The order step is a Broker parameter, not wealth. */
-export function instructionStepText(order: PlannerOrderRow, translate: Translator, digits: CurrencyDigits): string {
+export function instructionStepText(order: PlannerAnyOrderRow, translate: Translator, digits: CurrencyDigits): string {
     const instruction = order.instruction;
     if (instruction.kind === 'whole_quantity') {
         return translate(`${KEY}.stepUnits`, {default: 'step {step} {count, plural, one {unit} other {units}}', values: {step: formatPlannerPlainDecimal(instruction.quantity_step), count: plannerPlainDecimalCount(instruction.quantity_step)}});

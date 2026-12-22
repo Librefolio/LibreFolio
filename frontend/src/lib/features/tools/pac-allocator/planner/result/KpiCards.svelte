@@ -22,7 +22,7 @@
     import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
     import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, resultNames, solverSetting} from './model';
+    import {exactSign, planBuys, planSells, resultNames, solverSetting} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -117,6 +117,7 @@
         const brokers = new Set(rebalancer.order_rows.map((order) => order.broker_id)).size;
         const manualConversions = rebalancer.conversions.filter((action) => action.mode === 'manual').length;
         const automaticConversions = rebalancer.conversions.length - manualConversions;
+        const sells = planSells(rebalancer).length;
         const count = (id: string, key: string, fallback: string, value: number): Chip[] => (value > 0 ? [{id, label: $t(key, {default: fallback, values: {count: value}}), tone: 'neutral'}] : []);
         const tile = (kpi: Kpi, key: string, value: string, chips: Chip[]): Tile => ({kpi, label: $t(`${R}.${key}`), help: $t(`${R}.${key}Help`), value, chips});
         return [
@@ -131,6 +132,8 @@
                 help: text('help.orders', 'How many orders the plan asks you to place.'),
                 value: String(rebalancer.order_rows.length),
                 chips: [
+                    // Only a plan that sells tells its orders apart (PN-F4b of release 1.5).
+                    ...(sells > 0 ? [...count('sells', `${R}.sells`, '{count, plural, one {# sale} other {# sales}}', sells), ...count('buys', `${R}.buys`, '{count, plural, one {# purchase} other {# purchases}}', planBuys(rebalancer.order_rows).length)] : []),
                     ...count('brokers', `${KEY}.brokers`, 'at {count, plural, one {# Broker} other {# Brokers}}', brokers),
                     ...count('transfers', `${R}.transfers`, '{count, plural, one {# transfer} other {# transfers}}', rebalancer.transfers.length),
                     ...count('fx', `${KEY}.fxActions`, '{count, plural, one {# currency exchange} other {# currency exchanges}}', manualConversions),

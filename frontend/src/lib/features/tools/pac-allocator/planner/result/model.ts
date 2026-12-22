@@ -7,7 +7,9 @@
 import {canonicalDecimal, compareDecimal, decimalSign} from '$lib/utils/core/exactDecimal';
 import {exactDisplay, formatPlannerMoneyPlain, type CurrencyDigits} from '../format';
 import type {
+    PlannerAnyOrderRow,
     PlannerConversion,
+    PlannerExactMoney,
     PlannerExactNumber,
     PlannerExposureRow,
     PlannerFundingAction,
@@ -24,6 +26,7 @@ import type {
     RebalancerAssetRow,
     RebalancerCashRow,
     RebalancerSolution,
+    RebalancerSellRow,
     RebalancerTransfer,
     RebalancerUninvestedRow,
 } from '../types';
@@ -354,6 +357,8 @@ export interface PlanLookup {
     /** How many funding routes of the request reach one Broker in one currency: a priority matters only above one. */
     fundingChoices: (brokerId: string, currency: string) => number;
     quote: (assetId: string) => NonNullable<PlannerResolvedAsset['quote']> | null;
+    /** The name the user gave to a tax basket; the PAC's request has none. */
+    basket: (basketId: string) => string | null;
     provenance: (id: string) => PlannerProvenanceRow | null;
 }
 
@@ -365,6 +370,8 @@ export function planLookup(result: PlannerReadyResult, request: PlannerResolvedR
     const fundingRoutes = new Map((request.funding_routes ?? []).map((row) => [row.funding_route_id, row]));
     const assets = new Map(request.assets.map((row) => [row.asset_id, row]));
     const provenance = new Map(result.provenance.map((row) => [row.provenance_id, row]));
+    const {tax} = request as {tax?: {baskets?: readonly {basket_id: string; name: string}[]} | null};
+    const baskets = new Map((tax?.baskets ?? []).map((row) => [row.basket_id, row.name]));
     return {
         sourceLabel: (source) => {
             if (source.kind === 'existing_cash') {
@@ -387,6 +394,7 @@ export function planLookup(result: PlannerReadyResult, request: PlannerResolvedR
         // Defensive: called only once a funding route is found, which the Rebalancer never has.
         fundingChoices: (brokerId, currency) => (request.funding_routes ?? []).filter((row) => row.broker_id === brokerId && row.currency === currency).length,
         quote: (assetId) => assets.get(assetId)?.quote ?? null,
+        basket: (basketId) => baskets.get(basketId) ?? null,
         provenance: (id) => provenance.get(id) ?? null,
     };
 }
@@ -467,6 +475,53 @@ export function planTransfers(solution: object): readonly RebalancerTransfer[] {
     return 'transfers' in solution ? (solution.transfers as readonly RebalancerTransfer[]) : [];
 }
 
+/**
+ * The sales of a solution, in the backend's order (contract §6.3): the Rebalancer's with «Invest and sell», none elsewhere.
+ * Every reader of a purchase's fields takes `planBuys`: a sale has no `cash_debit`.
+ */
+export function planSells(solution: object): RebalancerSellRow[] {
+    const orders = 'order_rows' in solution ? (solution.order_rows as readonly PlannerAnyOrderRow[]) : [];
+    return orders.filter((order): order is RebalancerSellRow => order.kind === 'sell').sort((a, b) => a.sequence - b.sequence);
+}
+
+/** The purchases of a solution, in the backend's order. */
+export function planBuys(orders: readonly PlannerAnyOrderRow[]): PlannerOrderRow[] {
+    return orders.filter((order): order is PlannerOrderRow => order.kind !== 'sell').sort((a, b) => a.sequence - b.sequence);
+}
+
+/** The state a sale's gain is published in for the page and its tests: never a colour. */
+export function gainName(gain: PlannerExactMoney): 'plus' | 'minus' | 'zero' {
+    const sign = exactSign(gain.value);
+    return sign === 1 ? 'plus' : sign === -1 ? 'minus' : 'zero';
+}
+
+/** The explanation the backend gives a sale whose Broker offsets losses against gains in more than one currency (U10, K1). */
+export const TAX_OFFSET_CURRENCIES_KEY = 'portfolio_rebalancer.tax_offset_across_currencies';
+
+/** A stretch of the plan: numbered steps in a row, or the sales in a row of one Broker. */
+export type PlanBlock = {kind: 'steps'; id: string; steps: PlanStep[]} | {kind: 'sells'; id: string; brokerId: string; orders: RebalancerSellRow[]};
+
+/**
+ * Everything that comes before the purchases, as the backend numbered it (PN-F4b of release 1.5): the page follows
+ * `sequence` and nothing else, so a transfer that pays for a sale's fee stays before it. Without sales it is one list.
+ */
+export function planBlocks(solution: {funding_actions: readonly PlannerFundingAction[]; conversions: readonly PlannerConversion[]}): PlanBlock[] {
+    const steps = planSteps(solution.funding_actions, solution.conversions, planTransfers(solution));
+    const items = [...steps.map((step) => ({sequence: step.sequence, step, sale: null})), ...planSells(solution).map((sale) => ({sequence: sale.sequence, step: null, sale}))].sort((a, b) => a.sequence - b.sequence);
+    const blocks: PlanBlock[] = [];
+    for (const {sequence, step, sale} of items) {
+        const last = blocks.at(-1);
+        if (step) {
+            if (last?.kind === 'steps') last.steps.push(step);
+            else blocks.push({kind: 'steps', id: `steps:${sequence}`, steps: [step]});
+        } else if (sale) {
+            if (last?.kind === 'sells' && last.brokerId === sale.broker_id) last.orders.push(sale);
+            else blocks.push({kind: 'sells', id: `sells:${sequence}`, brokerId: sale.broker_id, orders: [sale]});
+        }
+    }
+    return blocks;
+}
+
 /** R4.9: the conversions a Broker makes by itself when the orders are placed; they carry no step number. */
 export function automaticConversions(conversions: readonly PlannerConversion[], brokerId: string): PlannerConversion[] {
     return conversions.filter((action) => action.mode === 'automatic' && action.broker_id === brokerId);
@@ -526,7 +581,8 @@ export const LEDGER_FIELDS = ['initial_selected', 'funding_in', 'funding_out', '
 
 /**
  * The Rebalancer's: the PAC's and its transfers between Brokers, after the funding (F4a of project 67, step 5; contract
- * §6.5). A PAC never posts a transfer, so its table keeps its fourteen columns.
+ * §6.5), and the foreign withholding on its sales (PN-F4b of release 1.5). A PAC never posts either, so its table keeps
+ * its fourteen columns.
  */
 export const REBALANCER_LEDGER_FIELDS = [
     'initial_selected',
@@ -541,6 +597,7 @@ export const REBALANCER_LEDGER_FIELDS = [
     'buy_fees',
     'sell_fees',
     'broker_withheld_tax',
+    'foreign_withholding_tax',
     'self_reserved_tax',
     'rounding_delta',
     'final_spendable',
@@ -560,20 +617,24 @@ export const LEDGER_PAC_ZERO_FIELDS: ReadonlySet<LedgerField> = new Set(['gross_
 const LEDGER_KEY = 'tools.pacAllocator.planner.result.ledger';
 const REBALANCER_LEDGER_KEY = 'tools.portfolioRebalancer.planner.result.ledger';
 
-/** The column's name: the transfers are the Rebalancer's own, every other name is shared. */
+/** The columns whose help is the Rebalancer's own: its deposits, its transfers, its sales and their taxes. */
+const REBALANCER_HELP_FIELDS: ReadonlySet<LedgerField> = new Set(['funding_in', 'funding_out', 'transfer_in', 'transfer_out', 'gross_sell_credit', 'sell_fees', 'broker_withheld_tax', 'foreign_withholding_tax', 'self_reserved_tax']);
+
+/** The column's name: the transfers and the foreign withholding are the Rebalancer's own, every other name is shared. */
 export function ledgerLabelKey(field: LedgerField): string {
+    if (field === 'foreign_withholding_tax') return 'tools.portfolioRebalancer.planner.result.kpi.foreignWithholding';
     return field === 'transfer_in' || field === 'transfer_out' ? `${REBALANCER_LEDGER_KEY}.fields.${field}` : `${LEDGER_KEY}.fields.${field}`;
 }
 
 /**
  * The column's help. The PAC's sale and tax columns are «always 0 in a PAC». The Rebalancer's funding is its deposits (it
- * declares no funding route, so nothing goes out as funding: money moves between Brokers as transfers), and with «Invest
- * only», the one strategy until C1, its sale and tax columns are 0 too. Every other help is shared.
+ * declares no funding route, so nothing goes out as funding: money moves between Brokers as transfers), and its sale and
+ * tax columns say what they hold: they are 0, and hidden, when the plan sells nothing. Every other help is shared.
  */
 export function ledgerHelpKey(field: LedgerField, text: 'pac' | 'rebalancer'): string {
     if (text === 'pac') return LEDGER_PAC_ZERO_FIELDS.has(field) ? `${LEDGER_KEY}.help.alwaysZero` : `${LEDGER_KEY}.help.${field}`;
-    if (LEDGER_PAC_ZERO_FIELDS.has(field)) return `${REBALANCER_LEDGER_KEY}.help.alwaysZeroInvestOnly`;
-    if (field === 'funding_in' || field === 'funding_out' || field === 'transfer_in' || field === 'transfer_out') return `${REBALANCER_LEDGER_KEY}.help.${field}`;
+    // Two templates, not one with a condition inside: the i18n audit reads each family on its own.
+    if (REBALANCER_HELP_FIELDS.has(field)) return `${REBALANCER_LEDGER_KEY}.help.${field}`;
     return `${LEDGER_KEY}.help.${field}`;
 }
 
