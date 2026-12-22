@@ -4,7 +4,7 @@ The **Profile** tab manages your **identity** in LibreFolio: who you are and how
 
 <div class="screenshot-container" style="max-width: 600px; margin: 1rem auto;">
     <img class="gallery-img" data-category="settings" data-name="profile"
-         alt="The Profile tab, locked: the pencil and book icons at the top right, the avatar, the Username and Email fields, the Account Created date, and the Security block with the Change Password and Delete Account buttons">
+         alt="The Profile tab, locked: the pencil and book icons at the top right, the avatar, the Username and Email fields, the Account Created date, and the Security block with the Change Password, Download my data and Delete Account buttons">
 </div>
 
 Display choices (language, currency, theme) live in **[Preferences](../preferences.md)**; instance-wide options
@@ -65,6 +65,34 @@ Spaces, accented letters and signs such as `.`, `_`, `-` or `+` are fine.
   LibreFolio emails
 - **[🔑 Change Password](password.md){: #change-password }** — always available, no unlock needed
 - **[🗑️ Delete Account](delete-account.md){: #delete-account }** — what goes with your account, and what stays
+
+---
+
+## 📦 Your Data {: #your-data }
+
+**Download my data** saves a ZIP with what is yours in this instance. No unlock is needed.
+
+1. Click **Download my data**: the browser starts saving the file at once.
+2. Open the ZIP and read its `README.md`, written in your language: it says how to import each file back.
+
+| In the ZIP | What it holds |
+|---|---|
+| `brokers/` | The transactions of every broker you can see, and the original reports of the brokers you own |
+| `assets/`, `fx/` | The prices and events of the assets in your transactions, and the exchange rates of your currencies |
+| `files/` | The files you uploaded |
+| `account/` | Your profile, settings and plugin settings, to read only. A plugin key is never there: only whether it is set |
+
+Each file goes back in on its own, here or on another instance. Transactions use the
+[Generic CSV](../../transactions/import/generic-csv.md) import; prices, events and rates use **Import CSV** in their
+[data editor](../../assets/detail/data-editor.md).
+
+You can start one download at a time, and another one five minutes after the last. With years of data and many reports
+it can take a few minutes.
+
+??? info "Transfers between two brokers"
+
+    Each broker has its own file, so a transfer comes back as two separate rows. Import both brokers, then link the two
+    rows with the suggestions of the [bulk workspace](../../transactions/bulk-workspace.md).
 
 ---
 

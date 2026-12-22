@@ -36,7 +36,6 @@
     import AssetModalIdentifiers from './AssetModalIdentifiers.svelte';
     import AssetModalProvider from './AssetModalProvider.svelte';
     import AssetModalSelectionPrompts from './AssetModalSelectionPrompts.svelte';
-    import ProviderAssignmentSection from './ProviderAssignmentSection.svelte';
     import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import ProviderComparisonModal from './ProviderComparisonModal.svelte';
     import AssetCurrencyChangeModal from './AssetCurrencyChangeModal.svelte';

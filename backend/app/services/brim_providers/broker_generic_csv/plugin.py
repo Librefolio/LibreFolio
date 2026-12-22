@@ -34,6 +34,7 @@ It uses header mapping to identify columns regardless of language or naming conv
 from __future__ import annotations
 
 import csv
+import re
 import uuid
 from bisect import bisect_left
 from collections import Counter
@@ -368,10 +369,20 @@ def parse_decimal(value: str) -> Optional[Decimal]:
 # =============================================================================
 
 
+#: A text an export of the app wrote with one apostrophe more, so that a spreadsheet does not run it as a formula
+#: (``platform/series_export.py``). The events import reads it the same way (``unescapeFormulaText`` of the frontend).
+_ESCAPED_FORMULA = re.compile(r"^'(?='*[=+\-@\t\r])")
+
+
+def _unescaped(text: str) -> str:
+    """``text`` without the one apostrophe an export puts before a formula-like text: ``'=1+1`` is ``=1+1``, ``'hello`` stays."""
+    return _ESCAPED_FORMULA.sub("", text)
+
+
 def _cell(row: Dict[str, str], column_map: Dict[str, str], name: str) -> str:
-    """The stripped text of the column ``name`` maps to; ``""`` when the file has no such column."""
+    """The stripped text of the column ``name`` maps to, without an export's apostrophe; ``""`` when the file has no such column."""
     column = column_map.get(name)
-    return (row.get(column) or "").strip() if column else ""
+    return _unescaped((row.get(column) or "").strip()) if column else ""
 
 
 def _cost_notice(code: str, message: str, **context: object) -> BRIMNotice:
@@ -587,6 +598,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         # or CASH_TRANSFER row is refused with a message that says what to do. The release of 1.5.0 is this one version: it has not been published before.
         # Lane K3b-L, inside 1.2.0 (one bump per release, P5a): no plain string is left: an empty date, an empty type, an unknown type and any other
         # row it cannot read are coded notices (``generic_*``), and so is «No valid transactions found in file». Not ``RowSkips``: the user writes this file.
+        # PV-X1, inside 1.2.0 too: the one apostrophe the app's own exports put before a formula-like text is taken away.
         # 1.1.0 — REWARD rows (reward, staking, airdrop…), each with a blocking «value on receipt» todo (project 79, STK-4a).
         return "1.2.0"
 
@@ -611,7 +623,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             return BRIMRefusal(code="csv_only", message="the Generic CSV reads only .csv files", context={"plugin_code": self.provider_code})
 
         try:
-            with self._open_text(file_path) as f:
+            with self._open_head(file_path) as f:
                 reader = csv.reader(f, delimiter=self.detect_csv_delimiter(file_path))
                 header = next(reader, None)
         except Exception:
@@ -887,7 +899,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
         def get_val(std_name: str, default: str = "") -> str:
             csv_col = column_map.get(std_name)
             if csv_col:
-                return row.get(csv_col, default).strip()
+                return _unescaped(row.get(csv_col, default).strip())
             return default
 
         # Parse date (required)

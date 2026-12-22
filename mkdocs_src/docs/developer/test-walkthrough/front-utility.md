@@ -134,7 +134,7 @@ The tab's rules without a browser are in the Vitest files listed in
 that every document goes through the spec's own routes.
 
 - **Read, never assumed**: the lane's profile (`GET /api/v1/system/instance`) and its frame protection
-  (`X-Frame-Options`). The same tests run on a self-hosted and on a managed lane, each held to its own half of the
+  (`X-Frame-Options`, or `frame-ancestors` with the listed origins). The same tests run on a self-hosted and on a managed lane, each held to its own half of the
   policy table.
 - **Computed by the spec itself**: the policy a page must carry, from its own reading of the build (the hashes of the
   inline scripts, with its own HTML reader and Node's `crypto`), nothing of the backend's computation.

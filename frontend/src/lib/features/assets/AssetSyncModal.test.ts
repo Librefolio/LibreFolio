@@ -218,6 +218,29 @@ describe('AssetSyncModal — the stored prices the sync would replace', () => {
         expect(screen.getByTestId('sync-modal-start')).toBeEnabled();
     });
 
+    it('a late answer of an earlier range is dropped, and closing forgets the count', async () => {
+        respondWith();
+        const answers: Array<(stored: number) => void> = [];
+        countStored.mockImplementation((() => new Promise((resolve) => answers.push((stored) => resolve({items: [{asset_id: 1, stored_count: stored, manual_count: 0}]})))) as never);
+        const warning = () => screen.queryByTestId('asset-sync-modal-overwrite-warning');
+        const flushed = () => new Promise((resolve) => setTimeout(resolve, 0));
+        const {rerender} = mount({assets: [asset(1)]});
+        await waitFor(() => expect(answers).toHaveLength(1));
+        await rerender({dateStart: '2024-01-01'});
+        await waitFor(() => expect(answers).toHaveLength(2));
+
+        answers[1](3);
+        await waitFor(() => expect(warning()).not.toBeNull());
+        answers[0](0); // the earlier range answers last: it says «nothing stored», and must not be heard
+        await flushed();
+        expect(warning()).not.toBeNull();
+
+        await rerender({open: false});
+        await rerender({open: true});
+        await waitFor(() => expect(answers).toHaveLength(3));
+        expect(warning(), 'the previous count is gone until the new one answers').toBeNull();
+    });
+
     it('closed, it counts nothing', () => {
         respondWith();
         mount({open: false, assets: [asset(1)]});

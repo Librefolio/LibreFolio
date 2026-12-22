@@ -624,12 +624,10 @@ describe('compact amounts (DF-8, Q2)', () => {
 
 /**
  * DF-8h-0 / DF-8h-4b: a compact amount takes its minimum decimals from `minFraction` (2 when absent, as before), so a
- * large amount of a profile can drop to the decimals of its column; and `exactAmountCopyText` gives the whole value an
- * animated cell (`TweenedCell`) puts in `data-copy-text` — null while privacy masks it.
+ * large amount of a profile can drop to the decimals of its column; and `compactAmountCopyText` gives the whole value an
+ * animated cell (`TweenedCell`) puts in `data-copy-text` when the drawn one drops digits — null while privacy masks it.
  */
 describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)', () => {
-    const copyText = (text: string, opts?: CurrencyAmountFormatOptions): string | null => (currencyModule as unknown as {exactAmountCopyText: (t: string, o?: CurrencyAmountFormatOptions) => string | null}).exactAmountCopyText(text, opts);
-
     it('a compact amount pads to minFraction, 2 when absent', () => {
         expect(formatCompactCurrencyAmountHtml('1234567890', 'USD')).toContain(`<span class="currency-amount">1,234,567,890.00</span>`);
         expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 0})).toContain(`<span class="currency-amount">1,234,567,890</span>`);
@@ -637,15 +635,16 @@ describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)
         expect(formatCompactCurrencyAmountPlain('12.5', 'USD', {minFraction: 0})).toBe(`12.5 $ 🇺🇸 USD`);
     });
 
-    it('the whole value to copy: every digit, signed, in the interface locale', () => {
-        expect(copyText('-0.02600996')).toBe('-0.02600996');
-        expect(copyText('1234.5', {showSign: true})).toBe('+1,234.50');
+    it('the whole value to copy: every digit, signed, in the interface locale; nothing when none is dropped', () => {
+        expect(compactAmountCopyText('-0.02600996')).toBe('-0.02600996');
+        expect(compactAmountCopyText('1234.567', {showSign: true})).toBe('+1,234.567');
+        expect(compactAmountCopyText('1234.5', {showSign: true})).toBeNull();
     });
 
     it('no copy text while privacy masks the amount; a public one keeps it', () => {
         setPrivacyEnabled(true);
-        expect(copyText('1234.5')).toBeNull();
-        expect(copyText('1234.5', {sensitivity: 'public'})).toBe('1,234.50');
+        expect(compactAmountCopyText('1234.567')).toBeNull();
+        expect(compactAmountCopyText('1234.567', {sensitivity: 'public'})).toBe('1,234.567');
     });
 });
 

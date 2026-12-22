@@ -22,7 +22,7 @@ The category holds 14 Playwright spec files, one action each, plus the `fx-unit`
 | `fx-destructive` | Pair delete, bulk refresh, manual rate delete, swap-while-editing confirm |
 | `fx-flag-font` | Which font draws a flag, read through CDP (desktop Chromium) |
 | `fx-provider-not-configured` | Route picker with a provider not configured, `PluginNotConfiguredModal` |
-| `fx-unit` | Vitest: `EditBuffer`, `TimeSeriesStore`, `fxStoreRegistry`, `countedQueue`, `currencyGraphStore`, the route-search worker and its pool, the flag font gate |
+| `fx-unit` | Vitest: `TimeSeriesStore`, `fxStoreRegistry`, `countedQueue`, `currencyGraphStore`, the route-search worker and its pool, the flag font gate |
 
 ## 🚀 Running
 

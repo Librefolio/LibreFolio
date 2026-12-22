@@ -42,7 +42,6 @@ import {
     formatAxisPercent,
     formatAxisCurrency,
     lotIdFromSeriesId,
-    isInternalSeriesId,
     seriesValue,
     parseTimeMs,
     tooltipXValue,
@@ -68,6 +67,10 @@ import {
     type LotValueSeriesPoint,
 } from './lotComparisonChartHelpers';
 import type {LotCostBasisKind} from './unifiedLotsTableHelpers';
+import {buildValueTooltip} from './lotComparisonTooltips';
+import {AXIS_TRIGGER_ANCHOR_ID, PER_LOT_HOVER_DOTS_ID} from './lotComparisonSeries';
+import {LOT_INCOME_MARKER_SERIES_ID} from './lotIncomeMarkers';
+import type {LotComparisonView} from './lotComparisonData';
 
 describe('safeValueSource', () => {
     it('accepts the two known provenances', () => {
@@ -275,17 +278,20 @@ describe('lotIdFromSeriesId', () => {
     });
 });
 
-describe('isInternalSeriesId', () => {
-    const internal = ['axis-trigger-anchor', 'per-lot-hover-dots'];
+describe('buildValueTooltip — the chart’s internal series never reach the tooltip', () => {
+    const view = {t: (key: string) => key, isDark: false, currency: 'EUR'} as unknown as LotComparisonView;
+    const point = (seriesId: string | null | undefined, seriesName: string) => ({seriesId, seriesName, value: ['2026-01-05', 100]});
+    const internal = [point(AXIS_TRIGGER_ANCHOR_ID, 'anchor-row'), point(PER_LOT_HOVER_DOTS_ID, 'dots-row'), point(LOT_INCOME_MARKER_SERIES_ID, 'income-row')];
 
-    it('is true for a member and false for a non-member', () => {
-        expect(isInternalSeriesId('per-lot-hover-dots', internal)).toBe(true);
-        expect(isInternalSeriesId('return-1', internal)).toBe(false);
+    it('gives a row to a series of the chart, one with no id included, and none to an internal one', () => {
+        const html = buildValueTooltip([point('value-1', 'first-row'), ...internal, point(undefined, 'no-id-row'), point(null, 'null-id-row')], view);
+
+        for (const name of ['first-row', 'no-id-row', 'null-id-row']) expect(html).toContain(name);
+        for (const {seriesName} of internal) expect(html).not.toContain(seriesName);
     });
 
-    it('coerces a nullish id to an empty string before testing', () => {
-        expect(isInternalSeriesId(null, internal)).toBe(false);
-        expect(isInternalSeriesId(undefined, [''])).toBe(true);
+    it('is empty when the point under the pointer has internal series only', () => {
+        expect(buildValueTooltip(internal, view)).toBe('');
     });
 });
 

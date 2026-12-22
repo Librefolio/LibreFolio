@@ -1,15 +1,16 @@
 /**
  * updateCheck.ts — unit tests (F14 update probe, shipped in the F12 batch).
  *
- * Pure client-side logic: version comparison, the 24h probe throttle, the
- * dismissed-version memory, and the never-throw probe. All storage is faked
- * with an in-memory map (the functions accept a Storage-like seam), all
- * fetching is a stub — nothing here touches the network or the clock's wall
+ * Pure client-side logic: version comparison, the one-hour probe throttle, the
+ * dismissed-version memory, and what the app makes of the server's answer
+ * (`GET /system/latest-release`, PV-U1: the server asks GitHub, the browser
+ * never does). All storage is faked with an in-memory map (the functions accept
+ * a Storage-like seam), every probe is a stub — nothing here touches the network or the clock's wall
  * time (timestamps are injected).
  *
  * The GHCR image gate (E9 — GHCR-auth round, see the `describe` block near the
- * bottom) is exercised the same way: through its typed `ImageProbe` seam, never
- * through `fetchFn`. The handshake itself is same-origin backend work — see the
+ * bottom) is exercised the same way: through its typed `ImageProbe` seam, apart from
+ * the release's `ReleaseProbe`. The handshake itself is same-origin backend work — see the
  * comment on that block for why, and for what is deliberately out of reach here.
  *
  * Node env: no DOM needed.
@@ -18,14 +19,16 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 const imageStatusApi = vi.hoisted(() => vi.fn());
+const latestReleaseApi = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/api', () => ({
     zodiosApi: {
         get_container_image_status_api_v1_system_container_image_status_get: imageStatusApi,
+        get_latest_release_api_v1_system_latest_release_get: latestReleaseApi,
     },
 }));
 
-import {CHECK_INTERVAL_MS, checkForUpdates, compareVersions, isProbeDue, probeLatestRelease, readCache, shouldPrompt, writeCache, type ImageProbeResult} from './updateCheck';
+import {CHECK_INTERVAL_MS, checkForUpdates, compareVersions, isProbeDue, readCache, shouldPrompt, writeCache, type ImageProbeResult, type ReleaseAnswer, type ReleaseProbe} from './updateCheck';
 
 /** An in-memory Storage seam. */
 function fakeStorage() {
@@ -38,10 +41,20 @@ function fakeStorage() {
     };
 }
 
-function jsonResponse(body: unknown, status = 200): Response {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {'content-type': 'application/json'},
+/** The server's answer for a published release. */
+function answer(tag: string, url: string, name: string): ReleaseAnswer {
+    return {status: 'released', version: tag.replace(/^v/, ''), tag, url, name};
+}
+
+/** `GET /system/latest-release`, in place of the server. */
+function serverAnswers(given: ReleaseAnswer) {
+    return vi.fn<ReleaseProbe>(async () => given);
+}
+
+/** A release probe that no path of the case may reach. */
+function mustNotAsk(why: string) {
+    return vi.fn<ReleaseProbe>(async () => {
+        throw new Error(why);
     });
 }
 
@@ -101,37 +114,6 @@ describe('isProbeDue', () => {
     });
 });
 
-describe('probeLatestRelease', () => {
-    it('maps a GitHub release payload, retaining the raw tag', async () => {
-        const fetcher = vi.fn(async () => jsonResponse({tag_name: 'v1.4.2', html_url: 'https://example.com/r', name: 'Release 1.4.2'}));
-        await expect(probeLatestRelease(fetcher as unknown as typeof fetch)).resolves.toEqual({
-            version: '1.4.2',
-            tag: 'v1.4.2',
-            url: 'https://example.com/r',
-            name: 'Release 1.4.2',
-        });
-    });
-
-    it('never throws: network failure, non-200 and malformed payloads all become null', async () => {
-        const rejecting = vi.fn(async () => {
-            throw new Error('offline install');
-        });
-        await expect(probeLatestRelease(rejecting as unknown as typeof fetch)).resolves.toBeNull();
-
-        const notFound = vi.fn(async () => new Response('nope', {status: 404}));
-        await expect(probeLatestRelease(notFound as unknown as typeof fetch)).resolves.toBeNull();
-
-        const malformed = vi.fn(async () => jsonResponse({tag_name: 'v1.0.0'}));
-        await expect(probeLatestRelease(malformed as unknown as typeof fetch)).resolves.toBeNull();
-
-        const prerelease = vi.fn(async () => jsonResponse({tag_name: 'v1.0.0', html_url: 'https://example.com/r', name: 'Draft', prerelease: true}));
-        await expect(probeLatestRelease(prerelease as unknown as typeof fetch)).resolves.toBeNull();
-
-        const notJson = vi.fn(async () => new Response('<html>rate limited</html>', {status: 200}));
-        await expect(probeLatestRelease(notJson as unknown as typeof fetch)).resolves.toBeNull();
-    });
-});
-
 describe('checkForUpdates', () => {
     let storage: ReturnType<typeof fakeStorage>;
 
@@ -139,6 +121,7 @@ describe('checkForUpdates', () => {
         storage = fakeStorage();
         vi.stubGlobal('localStorage', storage);
         imageStatusApi.mockReset();
+        latestReleaseApi.mockReset();
     });
 
     afterEach(() => {
@@ -146,18 +129,16 @@ describe('checkForUpdates', () => {
     });
 
     it('returns an error for malformed current versions without probing', async () => {
-        const fetcher = vi.fn(async () => {
-            throw new Error('should not fetch');
-        });
+        const releaseProbe = mustNotAsk('should not fetch');
 
-        await expect(checkForUpdates('not-a-version', {}, fetcher as unknown as typeof fetch)).resolves.toEqual({
+        await expect(checkForUpdates('not-a-version', {}, releaseProbe)).resolves.toEqual({
             status: 'error',
             latest: null,
             source: 'none',
             checkedAt: null,
             reason: 'invalid-current-version',
         });
-        expect(fetcher).not.toHaveBeenCalled();
+        expect(releaseProbe).not.toHaveBeenCalled();
     });
 
     it('serves a fresh cached release and preserves the cached shape', async () => {
@@ -173,10 +154,8 @@ describe('checkForUpdates', () => {
             storage,
         );
 
-        const fetcher = vi.fn(async () => {
-            throw new Error('cache should have short-circuited');
-        });
-        const result = await checkForUpdates('9.9.9', {}, fetcher as unknown as typeof fetch);
+        const releaseProbe = mustNotAsk('cache should have short-circuited');
+        const result = await checkForUpdates('9.9.9', {}, releaseProbe);
 
         expect(result).toEqual({
             status: 'up-to-date',
@@ -184,7 +163,7 @@ describe('checkForUpdates', () => {
             source: 'cache',
             checkedAt: now,
         });
-        expect(fetcher).not.toHaveBeenCalled();
+        expect(releaseProbe).not.toHaveBeenCalled();
         expect(readCache(storage)).toEqual({
             checkedAt: now,
             latest: {version: '9.9.9', tag: 'v9.9.9', url: 'https://example.com/r', name: 'Release 9.9.9'},
@@ -206,19 +185,14 @@ describe('checkForUpdates', () => {
             storage,
         );
 
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.2.4', html_url: 'https://example.com/r', name: 'Release 1.2.4'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.2.4', 'https://example.com/r', 'Release 1.2.4'));
         // The image gate is a separate seam (`imageProbe`), never `fetchFn`: GHCR's
         // public-token handshake is same-origin backend work (see the "GHCR public-
         // token image gate" block below), so `checkForUpdates` never fetches a
         // manifest URL itself.
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
 
-        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'update-available',
@@ -226,7 +200,7 @@ describe('checkForUpdates', () => {
             source: 'network',
             checkedAt: now,
         });
-        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(releaseProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).toHaveBeenCalledWith('1.2.4');
         expect(readCache(storage)?.dismissedVersion).toBe('1.2.3');
@@ -235,12 +209,9 @@ describe('checkForUpdates', () => {
     it('treats a missing release as no-release rather than up-to-date', async () => {
         const now = 1_700_000_000_002;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) return new Response('nope', {status: 404});
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers({status: 'none'});
 
-        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch);
+        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, releaseProbe);
 
         expect(result).toEqual({
             status: 'no-release',
@@ -254,12 +225,9 @@ describe('checkForUpdates', () => {
     it('treats a release-request failure as error with no latest', async () => {
         const now = 1_700_000_000_003;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) return new Response('nope', {status: 401});
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers({status: 'error'});
 
-        await expect(checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch)).resolves.toEqual({
+        await expect(checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, releaseProbe)).resolves.toEqual({
             status: 'error',
             latest: null,
             source: 'network',
@@ -271,16 +239,11 @@ describe('checkForUpdates', () => {
     it('maps a pending image probe to image-pending', async () => {
         const now = 1_700_000_000_004;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.2.4', html_url: 'https://example.com/r', name: 'Release 1.2.4'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.2.4', 'https://example.com/r', 'Release 1.2.4'));
         // The backend maps an authenticated manifest 404 to this pending result.
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'pending'}));
 
-        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'image-pending',
@@ -294,16 +257,11 @@ describe('checkForUpdates', () => {
     it('preserves a manifest-phase image failure distinctly from an auth-phase failure', async () => {
         const now = 1_700_000_000_005;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.2.4', html_url: 'https://example.com/r', name: 'Release 1.2.4'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.2.4', 'https://example.com/r', 'Release 1.2.4'));
         // The backend maps an authenticated manifest 401 to this reason.
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'error', reason: 'image-request-failed'}));
 
-        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.2.3', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'error',
@@ -332,17 +290,12 @@ describe('checkForUpdates', () => {
     it('preserves an auth-phase image failure distinctly from a manifest failure', async () => {
         const now = 1_700_000_000_006;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.3.0', html_url: 'https://example.com/r130', name: 'Release 1.3.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.3.0', 'https://example.com/r130', 'Release 1.3.0'));
         // Token failures and rejected challenges arrive from the backend with
         // this reason; the frontend must not collapse them into manifest errors.
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'error', reason: 'image-auth-request-failed'}));
 
-        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'error',
@@ -359,15 +312,10 @@ describe('checkForUpdates', () => {
     it('normalizes a real registry release tag for the image probe while preserving the display tag', async () => {
         const now = 1_700_000_000_009;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.1.0', html_url: 'https://example.com/r110', name: 'Release 1.1.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.1.0', 'https://example.com/r110', 'Release 1.1.0'));
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
 
-        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result.status).toBe('update-available');
         expect(result.latest).toEqual({version: '1.1.0', tag: 'v1.1.0', url: 'https://example.com/r110', name: 'Release 1.1.0'});
@@ -388,12 +336,10 @@ describe('checkForUpdates', () => {
             },
             storage,
         );
-        const fetcher = vi.fn(async () => {
-            throw new Error('cache is fresh — the automatic path must never re-probe');
-        });
+        const releaseProbe = mustNotAsk('cache is fresh — the automatic path must never re-probe');
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
 
-        const result = await checkForUpdates('1.0.0', {}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'dismissed',
@@ -401,7 +347,7 @@ describe('checkForUpdates', () => {
             source: 'cache',
             checkedAt: now,
         });
-        expect(fetcher).not.toHaveBeenCalled();
+        expect(releaseProbe).not.toHaveBeenCalled();
         // A dismissed release is never worth an image probe: nothing will be
         // shown regardless of whether the tag turns out to be pullable.
         expect(imageProbe).not.toHaveBeenCalled();
@@ -419,18 +365,13 @@ describe('checkForUpdates', () => {
             },
             storage,
         );
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v2.0.0', html_url: 'https://example.com/r200', name: 'Release 2.0.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v2.0.0', 'https://example.com/r200', 'Release 2.0.0'));
         const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
 
         // `force` alone refreshes the network probe; `ignoreDismissed` is
         // deliberately omitted, so the freshly-probed release must still be
         // suppressed — the two flags are independent, not a single switch.
-        const result = await checkForUpdates('1.0.0', {force: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'dismissed',
@@ -438,53 +379,83 @@ describe('checkForUpdates', () => {
             source: 'network',
             checkedAt: now,
         });
-        expect(fetcher).toHaveBeenCalledTimes(1);
+        expect(releaseProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).not.toHaveBeenCalled();
         expect(readCache(storage)?.dismissedVersion).toBe('2.0.0');
     });
 
-    it('never sends the injected GitHub fetch to GHCR — the image gate goes through imageProbe only', async () => {
-        const now = 1_700_000_000_012;
-        vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            // A call reaching a registry host directly from the browser fetch is
-            // exactly the defect this round fixed: GHCR's public-token handshake
-            // must stay same-origin backend work, never a client fetch (CORS
-            // rules it out — see the block comment above this describe).
-            if (/ghcr\.io/i.test(url)) {
-                throw new Error(`fetchFn must never reach GHCR directly, got: ${url}`);
-            }
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v3.0.0', html_url: 'https://example.com/r300', name: 'Release 3.0.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
+    it('reaches neither GitHub nor GHCR from the browser: both questions go to the server', async () => {
+        vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_012);
+        const browserFetch = vi.fn(async (url: unknown) => {
+            throw new Error(`the browser must fetch nothing for the update check, got: ${String(url)}`);
         });
-        const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
+        vi.stubGlobal('fetch', browserFetch);
+        latestReleaseApi.mockResolvedValue(answer('v3.0.0', 'https://example.com/r300', 'Release 3.0.0'));
+        imageStatusApi.mockResolvedValue({status: 'published'});
 
-        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true});
 
         expect(result.status).toBe('update-available');
-        expect(fetcher).toHaveBeenCalledTimes(1);
-        expect(fetcher.mock.calls.every(([url]) => !/ghcr\.io/i.test(String(url)))).toBe(true);
-        expect(imageProbe).toHaveBeenCalledTimes(1);
+        expect(latestReleaseApi).toHaveBeenCalledWith({queries: {manual: true}});
+        expect(browserFetch).not.toHaveBeenCalled();
+    });
+
+    it('asks the server as an automatic check unless the check is forced', async () => {
+        vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_016);
+        latestReleaseApi.mockResolvedValue({status: 'none'});
+
+        await checkForUpdates('1.0.0');
+
+        expect(latestReleaseApi).toHaveBeenCalledTimes(1);
+        expect(latestReleaseApi).toHaveBeenCalledWith({queries: {manual: false}});
+    });
+
+    it('says disabled when the server does, without touching the cache or the image gate', async () => {
+        const now = 1_700_000_000_017;
+        vi.spyOn(Date, 'now').mockReturnValue(now);
+        const stale = {checkedAt: now - CHECK_INTERVAL_MS - 1, latest: {version: '2.0.0', tag: 'v2.0.0', url: 'https://example.com/r200', name: 'Release 2.0.0'}, probeStatus: 'success' as const};
+        writeCache(stale, storage);
+        const releaseProbe = serverAnswers({status: 'disabled'});
+        const imageProbe = vi.fn(async (): Promise<ImageProbeResult> => ({status: 'published'}));
+
+        const result = await checkForUpdates('1.0.0', {}, releaseProbe, imageProbe);
+
+        expect(result).toEqual({status: 'disabled', latest: null, source: 'network', checkedAt: null});
+        expect(imageProbe).not.toHaveBeenCalled();
+        expect(readCache(storage)).toEqual(stale);
+    });
+
+    it('fails closed when the server cannot be asked', async () => {
+        vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_018);
+        const releaseProbe = mustNotAsk('server unreachable');
+
+        const result = await checkForUpdates('1.0.0', {force: true}, releaseProbe);
+
+        expect(result).toMatchObject({status: 'error', latest: null, reason: 'release-request-failed'});
+    });
+
+    it.each<[string, ReleaseAnswer]>([
+        ['no version', {status: 'released', url: 'https://example.com/r', name: 'Release'}],
+        ['a version that is not stable', answer('v1.6.0-rc1', 'https://example.com/r', 'Candidate')],
+        ['no page', {status: 'released', version: '1.6.0', tag: 'v1.6.0', name: 'Release'}],
+    ])('refuses a released answer with %s as invalid-release', async (_label, given) => {
+        vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_019);
+
+        const result = await checkForUpdates('1.0.0', {force: true}, serverAnswers(given));
+
+        expect(result).toMatchObject({status: 'error', latest: null, reason: 'invalid-release'});
     });
 
     it('uses the typed same-origin image endpoint when no image probe is injected', async () => {
         const now = 1_700_000_000_013;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v3.1.0', html_url: 'https://example.com/r310', name: 'Release 3.1.0'});
-            }
-            throw new Error(`unexpected URL outside the GitHub release probe: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v3.1.0', 'https://example.com/r310', 'Release 3.1.0'));
         imageStatusApi.mockResolvedValue({status: 'published'});
 
-        const result = await checkForUpdates('3.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch);
+        const result = await checkForUpdates('3.0.0', {force: true, ignoreDismissed: true}, releaseProbe);
 
         expect(result.status).toBe('update-available');
-        expect(fetcher).toHaveBeenCalledTimes(1);
-        expect(fetcher.mock.calls.every(([url]) => !/ghcr\.io/i.test(String(url)))).toBe(true);
+        expect(releaseProbe).toHaveBeenCalledTimes(1);
         expect(imageStatusApi).toHaveBeenCalledTimes(1);
         expect(imageStatusApi).toHaveBeenCalledWith({queries: {tag: '3.1.0'}});
     });
@@ -492,19 +463,14 @@ describe('checkForUpdates', () => {
     it('fails closed as image-request-failed when the default same-origin API call itself throws (no image probe injected)', async () => {
         const now = 1_700_000_000_007;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v3.2.0', html_url: 'https://example.com/r320', name: 'Release 3.2.0'});
-            }
-            throw new Error(`unexpected URL outside the GitHub release probe: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v3.2.0', 'https://example.com/r320', 'Release 3.2.0'));
         // No `imageProbe` argument: exercises the default `probeImageWithApi` path
         // (the same zodios call as the success case above), rejecting the way a
         // network/backend failure would. This must fail closed exactly like a
         // rejected injected probe — never reported as published.
         imageStatusApi.mockRejectedValue(new Error('backend unreachable'));
 
-        const result = await checkForUpdates('3.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch);
+        const result = await checkForUpdates('3.0.0', {force: true, ignoreDismissed: true}, releaseProbe);
 
         expect(result).toEqual({
             status: 'error',
@@ -521,12 +487,7 @@ describe('checkForUpdates', () => {
     it('fails closed when the injected image probe itself throws, never surfacing an available update', async () => {
         const now = 1_700_000_000_014;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.5.0', html_url: 'https://example.com/r150', name: 'Release 1.5.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.5.0', 'https://example.com/r150', 'Release 1.5.0'));
         // A rejected imageProbe (the same-origin backend unreachable, an aborted
         // request, …) must be swallowed exactly like a reported manifest error —
         // the admin is told the tag could not be verified, never that it is safe
@@ -535,7 +496,7 @@ describe('checkForUpdates', () => {
             throw new Error('backend unreachable');
         });
 
-        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result).toEqual({
             status: 'error',
@@ -555,18 +516,13 @@ describe('checkForUpdates', () => {
     ])('fails closed for a malformed image probe result (%s), never surfacing an available update', async (_label, malformed) => {
         const now = 1_700_000_000_015;
         vi.spyOn(Date, 'now').mockReturnValue(now);
-        const fetcher = vi.fn(async (url: string) => {
-            if (url.includes('/releases/latest')) {
-                return jsonResponse({tag_name: 'v1.6.0', html_url: 'https://example.com/r160', name: 'Release 1.6.0'});
-            }
-            throw new Error(`unexpected url: ${url}`);
-        });
+        const releaseProbe = serverAnswers(answer('v1.6.0', 'https://example.com/r160', 'Release 1.6.0'));
         // The seam is typed, but a probe implementation can still misbehave
         // (backend contract drift, a broken mock in a caller's own test, …) — the
         // consumer must not crash or silently treat that as a success.
         const imageProbe = vi.fn(async () => malformed as ImageProbeResult);
 
-        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, fetcher as unknown as typeof fetch, imageProbe);
+        const result = await checkForUpdates('1.0.0', {force: true, ignoreDismissed: true}, releaseProbe, imageProbe);
 
         expect(result.status).toBe('error');
         expect(result.reason).toBe('image-request-failed');
