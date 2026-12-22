@@ -114,6 +114,7 @@ class _Row:
     pair: str | None = None
     split: bool = False
     unit_cost: str | None = None
+    unit_cost_currency: str = "EUR"
 
 
 @dataclass(frozen=True)
@@ -179,7 +180,7 @@ async def _stored(tmp_path: Path, book: _Book) -> AsyncIterator[_Stored]:
                     currency=row.currency,
                     asset_event_id=events[row.asset].id if row.split else None,
                     cost_basis_override=D(row.unit_cost) if row.unit_cost else None,
-                    cost_basis_currency="EUR" if row.unit_cost else None,
+                    cost_basis_currency=row.unit_cost_currency if row.unit_cost else None,
                 )
                 db.add(transaction)
                 await db.flush()  # one by one: the ids follow the order of the book
