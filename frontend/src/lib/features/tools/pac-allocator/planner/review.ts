@@ -4,7 +4,7 @@
  * converted or compared here.
  */
 import {hasLimit} from './limits';
-import {brokerModesModified, daysBetween, positionIsCopied, priceIsCopied, rateIsCopied, samePrice, type DraftFidelity, type FactOrigin, type PlannerDraft} from './draft.svelte';
+import {brokerModesModified, costBasisIsManual, daysBetween, positionCostBasis, positionIsCopied, priceIsCopied, rateIsCopied, samePrice, type DraftFidelity, type FactOrigin, type PlannerDraft} from './draft.svelte';
 import {requestPositions} from './request.rebalancer';
 import type {PlannerStep} from './types';
 
@@ -23,6 +23,8 @@ export interface SectionCounts {
     targets: {entries: number; count: number; limited: number};
     /** R9.4: only the pairs the scenario needs; `pairs` of them have a rate (`missing` do not), `conversions` move cash. */
     fx: {needed: number; pairs: number; missing: number; stale: number; conversions: number; spreadPercent: string};
+    /** The sales the plan may make and their tax facts (F3b of project 67); zero sale routes when it sells nothing. */
+    tax: {preset: 'none' | 'custom'; brokers: number; saleRoutes: number};
     /** `fidelity`: the target fidelity of either Tool (the PAC's since SLIP-C of project 67). */
     strategy: {policy: string; fidelity: DraftFidelity};
 }
@@ -30,7 +32,7 @@ export interface SectionCounts {
 export type FactValue = {kind: 'money'; amount: string; currency: string; selected: string | null} | {kind: 'price'; amount: string; currency: string; units: string} | {kind: 'rate'; rate: string} | {kind: 'modes'; currencies: string[]; fundingOnly: boolean} | {kind: 'quantity'; quantity: string};
 
 /** R11.3: the composition for the maps is not a fact of the calculation, so it has no row here. */
-export type FactKind = 'broker' | 'cash' | 'contribution' | 'price' | 'position' | 'fx';
+export type FactKind = 'broker' | 'cash' | 'contribution' | 'price' | 'position' | 'costBasis' | 'fx';
 
 /** R9.7: what the fact is about, so the Review can draw the same icons as the steps. */
 export type FactSubject = {type: 'broker'; brokerKey: string} | {type: 'cash'; brokerKey: string; currency: string} | {type: 'contribution'; currency: string} | {type: 'asset'; assetKey: string} | {type: 'position'; assetKey: string; brokerKey: string} | {type: 'pair'; base: string; quote: string};
@@ -111,6 +113,7 @@ export function sectionCounts(draft: PlannerDraft): SectionCounts {
             conversions: draft.conversionPairs.length,
             spreadPercent: data.fxSpreadPercent,
         },
+        tax: {preset: data.tax.preset, brokers: draft.taxBrokers.length, saleRoutes: draft.saleRoutes.length},
         strategy: {policy: data.policy, fidelity: data.fidelity},
     };
 }
@@ -127,7 +130,7 @@ export function snapshotFacts(draft: PlannerDraft): SnapshotFact[] {
             entity: broker.name,
             subject: {type: 'broker', brokerKey: broker.key},
             origin: broker.origin,
-            modified: brokerModesModified(broker),
+            modified: brokerModesModified(broker, draft.profile.positions),
             referenceDate: null,
             stale: false,
             value: {kind: 'modes', currencies: [...new Set(broker.modes.map((mode) => mode.currency))], fundingOnly: broker.fundingOnly},
@@ -194,6 +197,25 @@ export function snapshotFacts(draft: PlannerDraft): SnapshotFact[] {
                 referenceDate: null,
                 stale: false,
                 value: {kind: 'quantity', quantity: position.quantity},
+            });
+        }
+        // The average cost travels only with a sale (F3b): the request's `cost_bases`, masked like any cash figure.
+        for (const {asset, broker, position} of draft.saleRoutes) {
+            const amount = positionCostBasis(position, data.valuationCurrency);
+            if (amount === '') continue;
+            const label = [asset.ticker, asset.name].filter((part) => part.trim() !== '').join(' ');
+            const manual = costBasisIsManual(position, data.valuationCurrency);
+            facts.push({
+                id: `costBasis|${position.key}`,
+                step: 'assets',
+                kind: 'costBasis',
+                entity: `${label} · ${broker.name}`,
+                subject: {type: 'position', assetKey: asset.key, brokerKey: broker.key},
+                origin: manual && !position.costBasisStamp ? 'manual' : 'copied',
+                modified: manual && position.costBasisStamp !== null,
+                referenceDate: null,
+                stale: false,
+                value: {kind: 'money', amount, currency: data.valuationCurrency, selected: null},
             });
         }
     }

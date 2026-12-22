@@ -273,3 +273,48 @@ describe('the Review and the side panel on screen', () => {
         expect(row().textContent).toContain('6');
     });
 });
+
+/** The scenario selling: «Invest and sell», the First Asset held at the operative Broker with a cost the user typed. */
+function sellingScenario() {
+    const draft = scenario(REBALANCER_PLANNER_PROFILE);
+    draft.data.policy = 'invest_and_sell';
+    const broker = draft.operativeBrokers[0].key;
+    const held = draft.data.positions[0];
+    draft.data.positions.push({...held, key: `holding:asset:first:${broker}`, assetKey: 'asset:first', brokerKey: broker, copiedCostBasis: null, typedCostBasis: {amount: '7', currency: 'EUR'}, costBasisStamp: null});
+    return draft;
+}
+
+describe('the Review of a plan that sells (F3b of project 67)', () => {
+    it('lists the average cost a sale carries, counts it, and names the tax choice', () => {
+        const draft = sellingScenario();
+
+        const fact = snapshotFacts(draft).find((item) => item.kind === 'costBasis');
+        expect(fact).toMatchObject({step: 'assets', origin: 'manual', modified: false, value: {kind: 'money', amount: '7', currency: 'EUR'}});
+        expect(sectionCounts(draft).tax).toEqual({preset: 'none', brokers: 1, saleRoutes: 1});
+        const selling = draft.factCounts.manual;
+        draft.data.policy = 'invest_only';
+        expect(selling - draft.factCounts.manual).toBe(1);
+        expect(snapshotFacts(draft).some((item) => item.kind === 'costBasis')).toBe(false);
+        expect(sectionCounts(draft).tax.saleRoutes).toBe(0);
+    });
+
+    it('the Review and the side panel show the sales; the cost is masked in privacy mode', async () => {
+        const draft = sellingScenario();
+        setPrivacyEnabled(true);
+        mountReview(REBALANCER_PLANNER_PROFILE, draft);
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-review-facts-toggle'));
+        flushSync();
+        const facts = screen.getByTestId('rebalancer-planner-review-facts').textContent;
+        expect(facts).toContain(PRIVACY_PLACEHOLDER);
+        expect(facts).not.toContain('7.00');
+        // Positive control: the same row shows the figure once privacy is off.
+        setPrivacyEnabled(false);
+        flushSync();
+        expect(screen.getByTestId('rebalancer-planner-review-facts').textContent).toContain('7.00');
+        cleanup();
+
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft: sellingScenario(), step: 'tax', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
+        flushSync();
+        expect(screen.getAllByTestId('rebalancer-planner-summary-row').map((row) => row.getAttribute('data-row'))).toEqual(['preset', 'brokers', 'sale-routes']);
+    });
+});
