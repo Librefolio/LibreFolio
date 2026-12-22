@@ -11,7 +11,9 @@
  *   - `rebalancer-browser.json`: the G5 browser scenario, transfers, a conversion and purchases. The engine stopped at its
  *     time limit there (`time_limit`, not proven): a new run need not give the same plan, so no test reads a literal of it.
  *   - `rebalancer-y-top-up.json`: the consultant's case Y (lot ZB-b), a plan of the wide model with a 0.01 EUR top-up and
- *     no cash left.
+ *     no cash left;
+ *   - `rebalancer-sales.json`: sales, transfers, a conversion and a purchase, with their taxes, on invented data (lot PN-F4b
+ *     of release 1.5). Also stopped at the time limit.
  * Each request is parsed by the Rebalancer's own codec, as the run does, and each result by its output codec. Every section
  * is opened («Expand all»): the exposures, the ledger and the proof render too. Nothing reads translated text.
  *
@@ -55,7 +57,7 @@ vi.mock('$lib/api', () => ({
     axiosInstance: {get: vi.fn(), post: vi.fn()},
 }));
 
-import {fireEvent, render, screen, setupI18n} from '$test/component';
+import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft} from '../draft.svelte';
@@ -65,6 +67,7 @@ import t5 from './__fixtures__/rebalancer-t5.json';
 import t4 from './__fixtures__/rebalancer-t4.json';
 import t4Deposit from './__fixtures__/rebalancer-t4-contribution.json';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import yTopUp from './__fixtures__/rebalancer-y-top-up.json';
 import {formatExactPercent} from '../format';
 import {categoryColor} from '$lib/theme/chartCategories';
@@ -138,6 +141,7 @@ describe('a ready Rebalancer result renders', () => {
         ['T4 with a contribution: a deposit, then the purchase', t4Deposit, 'ready_incumbent'],
         ['the browser scenario: transfers, a conversion, purchases', browser, 'ready_incumbent'],
         ['a wide plan that needs a top-up and leaves no cash (lot ZB-b, case Y)', yTopUp, 'ready_incumbent'],
+        ['a plan that sells, with its taxes (lot PN-F4b)', sales, 'ready_incumbent'],
     ])('%s', async (_name, fixture, state) => {
         expect(() => mounted(fixture)).not.toThrow();
         const root = screen.getByTestId('rebalancer-planner-result');
@@ -331,5 +335,57 @@ describe('a Rebalancer plan whose search is paused', () => {
         expect(screen.getByTestId('rebalancer-planner-allocation-table')).toBe(table);
         await vi.waitFor(() => expect(document.activeElement?.id).toBe('rebalancer-planner-result-title'));
         expect(document.querySelector('[data-testid^="pac-planner-"]')).toBeNull();
+    });
+});
+
+/**
+ * The taxes of a plan that sells (lot PN-F4b of release 1.5), and the whole view on its rows: a sale has no `cash_debit`, so
+ * any part that still reads its orders as purchases fails here.
+ */
+describe('a Rebalancer plan that sells', () => {
+    const P = 'rebalancer-planner';
+    const sectionIds = () => screen.getAllByTestId(`${P}-result-section`).map((section) => section.getAttribute('data-section'));
+    const section = (id: string) => screen.getAllByTestId(`${P}-result-section`).find((item) => item.getAttribute('data-section') === id) as HTMLElement;
+
+    it('has its taxes between the plan and the exposures, open from the start', () => {
+        mounted(sales);
+        expect(sectionIds()).toEqual(['allocation', 'plan', 'taxes', 'exposures', 'ledger', 'proof']);
+        expect(section('taxes').getAttribute('data-open')).toBe('true');
+        expect(within(section('taxes')).getByTestId(`${P}-taxes`)).toBeTruthy();
+        expect(section('exposures').getAttribute('data-open'), 'the others as before').toBe('false');
+    });
+
+    it('opens the detail of a sale from the plan', async () => {
+        mounted(sales);
+        const cell = within(section('plan'))
+            .getAllByTestId(`${P}-plan-order`)
+            .find((item) => item.getAttribute('data-order') === 'order:sell-stock-us-broker-x') as HTMLElement;
+        // jsdom has no layout: the menu closes on an anchor of no size.
+        const kebab = within(cell.closest('tr') as HTMLElement).getByTestId(/^row-actions-/);
+        vi.spyOn(kebab, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 10, 24, 24));
+        await fireEvent.click(kebab);
+        flushSync();
+        await fireEvent.click(await screen.findByTestId(`${P}-plan-order-detail`));
+        flushSync();
+        await tick();
+        expect(screen.getByTestId(`${P}-order-detail-facts`).getAttribute('data-kind')).toBe('sell');
+    });
+
+    // The section follows its rows, not the sales: an answer that publishes none has nothing to show there.
+    it('has no taxes section when the answer publishes no Asset type row', () => {
+        const variant = structuredClone(sales);
+        variant.result.primary_solution.asset_type_tax_rows = [];
+        mounted(variant);
+        expect(sectionIds()).toEqual(['allocation', 'plan', 'exposures', 'ledger', 'proof']);
+    });
+
+    it.each([
+        ['nothing to do', t5],
+        ['one purchase', t4],
+        ['transfers, a conversion, purchases', browser],
+    ])('a plan with no sale has no taxes: %s', (_name, fixture) => {
+        mounted(fixture);
+        expect(sectionIds()).toContain('allocation');
+        expect(sectionIds()).not.toContain('taxes');
     });
 });
