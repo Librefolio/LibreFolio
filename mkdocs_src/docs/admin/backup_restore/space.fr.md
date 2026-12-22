@@ -15,9 +15,11 @@ Dans **Fichiers**, au-dessus des onglets, les administrateurs voient la barre **
 | **Base de données** | La base de données et les fichiers qu'elle conserve à côté d'elle |
 | **Fichiers téléversés** | Les fichiers téléversés dans l'application, comme ceux de la page **Fichiers** |
 | **Relevés des courtiers** | Les relevés téléversés pour importer des transactions |
-| **Sauvegardes** | Tout ce qui se trouve dans `backups/` : les [sauvegardes conservées sur le serveur](kept.md#kept-backups), une sauvegarde en cours, une sauvegarde échouée et une sauvegarde d'un panneau d'hébergement pas encore supprimée |
-| **Restauration en cours** | Une [restauration](index.md#restore) pas encore terminée ni abandonnée : l'archive téléversée et sa version décompressée |
+| **Sauvegardes** | Tout ce qui se trouve dans `backups/` : les [sauvegardes conservées sur le serveur](kept.md#kept-backups) et l'état des dernières sauvegardes |
+| **Restauration en cours** | Une [restauration](index.md#restore) pas encore terminée ni abandonnée : le rapport de sa vérification et, pendant que le démarrage l'applique, un dossier copié depuis un autre disque |
 | **Autres fichiers de LibreFolio** | Le reste du répertoire de données : journaux, état et autres |
+
+Une sauvegarde en cours de construction, une sauvegarde d'un panneau d'hébergement, une archive téléversée pour une restauration et sa copie décompressée se trouvent dans le [dossier de travail](../filesystem.md#work-folder), en dehors du répertoire de données : la barre ne les compte pas. La sauvegarde de sécurité qu'une restauration fait à son démarrage est dans **Sauvegardes** jusqu'à ce que la restauration soit réglée.
 
 Ce que la barre représente :
 
@@ -52,3 +54,32 @@ LibreFolio refuse ce qui ajouterait des données : un fichier téléversé, un r
 - ⚙️ Un administrateur dispose de **Ouvrir les paramètres**, qui ouvre les **Paramètres globaux** avec la ligne **Espace total de LibreFolio (Mo)** visible et mise en évidence : déverrouillez l'onglet pour la modifier. Un utilisateur y lit combien d'espace libérer, ou qu'il doit s'adresser à un administrateur ; avec une limite définie par la personne qui héberge l'instance, le message indique de s'adresser à elle.
 - ⚠️ La barre signale que la limite est dépassée et se met alors à représenter vos données, afin qu'aucune partie ne soit omise : un repère *Limite 20 Mo* montre où tombe la limite, et les lignes rouges qui suivent indiquent de combien vous la dépassez.
 - 🧹 **Commencez par les sauvegardes.** Chaque sauvegarde supprimée dans **Paramètres › Administration › Sauvegarde** ou dans **Fichiers › Sauvegardes** raccourcit la partie **Sauvegardes** de la barre ; le [nettoyage automatique](kept.md#backup-cleanup) les maintient ensuite sous contrôle.
+
+## 💽 La réserve du disque {: #disk-reserve }
+
+LibreFolio garde toujours 64 Mo libres sur le disque de ses données, avec une limite ou sans. Il refuse les mêmes ajouts que ci-dessus lorsqu'ils laisseraient moins, même en dessous de la limite.
+
+- 💬 Le message dit combien libérer sur le disque. Il n'a pas de **Ouvrir les paramètres** : une limite plus haute n'aiderait pas.
+- 🧹 Libérez de la place en supprimant des sauvegardes ou des fichiers dans LibreFolio, ou d'autres fichiers du même disque.
+- ✅ Ce que la limite n'arrête jamais, la réserve ne l'arrête jamais non plus.
+
+!!! example "Un disque presque plein"
+
+    Le disque a 100 Mo libres et vous téléversez un fichier de 50 Mo. Après lui, il resterait 50 Mo, sous la réserve de 64 Mo : le téléversement est refusé, et le message vous demande de libérer au moins 14 Mo.
+
+---
+
+## 🛠️ L'espace nécessaire à une sauvegarde {: #backup-space }
+
+Une sauvegarde est construite dans le [dossier de travail](../filesystem.md#work-folder), en dehors du répertoire de données. Seule une sauvegarde conservée sur le serveur prend alors de la place sur le disque de vos données.
+
+1. **Sur le disque du dossier de travail**, avant toute écriture : environ deux fois la base de données, plus les fichiers téléversés et les relevés des courtiers, plus 64 Mo. Une sauvegarde sécurisée a besoin à nouveau de la taille du zip pour son `.lfbk` ; une sauvegarde scellée, à nouveau de la taille du `.lfbk` pour son `.tar`.
+2. **Sur le disque des données**, pour une sauvegarde conservée sur un autre disque : la taille de l'archive, et la réserve de 64 Mo encore libre après elle. Sinon la sauvegarde échoue avec *pas assez d'espace libre* et rien n'y est écrit.
+
+Une sauvegarde qui n'est pas conservée, comme `backup create -o` ou celle d'un panneau d'hébergement, ne prend aucune place sur le disque des données ; seul un `-o` qui ne peut pas recevoir l'archive la laisse dans `backups/` ([Créer une archive](../cli_backup/create.md#create-output)).
+
+!!! example "Une base de données de 300 Mo"
+
+    Avec 300 Mo de base de données et 100 Mo de fichiers, le dossier de travail a besoin d'environ 764 Mo libres : 600 + 100 + 64. Le zip terminé, disons 250 Mo, passe ensuite dans `backups/` : le disque des données a besoin de 314 Mo libres, le zip plus la réserve.
+
+Quand le dossier de travail est sur le même disque que les données, l'archive est déplacée sans copie : l'étape 2 ne demande aucune place en plus.

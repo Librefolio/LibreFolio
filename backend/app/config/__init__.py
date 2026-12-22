@@ -594,8 +594,11 @@ def validate_test_data_dir(  # noqa: C901 — ordered safety boundary: identity,
         Path(".restore"),
         # The registry of the hosting panel's used tickets (workstream H, H-61 L2: ticket_registry.REGISTRY_FILE)
         Path("panel_tickets.sqlite3"),
-        # The caches the app keeps on the volume: the PDF viewer's CJK fonts (workstream H, H-55: pdf_fonts.cache_dir)
+        # Where an earlier version kept the PDF viewer's CJK fonts (H-55); they are in the cache folder now (CLD-3b,
+        # pdf_fonts.remove_legacy_cache removes the old copies at the first start)
         Path("cache"),
+        # SQLite's temporary files (CLD-3b: config/work_dir.py, sqlite_tmp_dir)
+        Path(".sqlite-tmp"),
     )
     for relative in managed_paths:
         test_target = (candidate / relative).resolve()

@@ -26,21 +26,21 @@ Result: the zip archive, in the place chosen with the options below, and its che
 
 **The archive is copied there**, and nothing stays in `backups/`. An existing folder gets the archive with its default name; any other path, even with a trailing `/`, is the archive's file, which must not exist and is never renamed.
 
-**Default**: **the archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code). Nothing is copied or moved. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](../backup_restore/kept.md#kept-backups).
+**Default**: **the archive stays on the server**, in a folder of its own in `backups/`: `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (moment, origin `cli`, short code), moved there from the [work folder](../filesystem.md#work-folder) once built. It appears in **Settings › Administration › Backup** and in the automatic clean-up: [Backups Kept on the Server](../backup_restore/kept.md#kept-backups).
 
 The path is checked before the backup starts: the command must be able to write there.
 
 ```mermaid
 flowchart LR
-    B["Built in<br/>backups/.jobs/"] --> O{"-o given?"}
+    B["Built in<br/>the work folder"] --> O{"-o given?"}
     O -- no --> K["Kept in its folder<br/>of backups/"]
     O -- yes --> M{"-o receives it?"}
     M -- yes --> X["Moved there"]
     M -- no --> L["Loose file<br/>in backups/, exit 1"]
-    L -. backups/ refuses too .-> J["Stays in .jobs/:<br/>move it within the hour"]
+    L -. backups/ refuses too .-> J["Stays in the work folder:<br/>move it now"]
 ```
 
-Every archive is built inside `backups/` first, whatever `-o` says: that is why `backups/` must be a real folder with room, even when the archive goes to another disk.
+Every archive is built in the [work folder](../filesystem.md#work-folder) first, outside the data directory, whatever `-o` says; its state is written in `backups/.jobs/`, so `backups/` must be a real folder even with `-o`.
 
 ### `--encrypt` {: #create-encrypt }
 
@@ -72,11 +72,11 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 
 ??? info "💽 Space, and an `-o` that fails"
 
-    - **Space** is checked before writing, in the data directory's `backups/`, even with `-o`: about twice the database, plus the files, plus a small margin. Too little, or a disk or quota that fills up during the backup → `❌ Backup failed (backup_no_space): not enough free space`.
-    - With `-o` on another disk, the space there is checked once the archive is built and its size known. The missing folders of `-o` are created only at the move, so a failed backup leaves no empty folder behind.
+    - **Space** is checked before writing, in the work folder, and again before a kept archive moves to `backups/`: [The Space a Backup Needs](../backup_restore/space.md#backup-space). Too little, or a disk or quota that fills up during the backup → `❌ Backup failed (backup_no_space): not enough free space`.
+    - With `-o` on another disk than the work folder, the space there is checked once the archive is built and its size known. The missing folders of `-o` are created only at the move, so a failed backup leaves no empty folder behind.
     - **An `-o` that cannot receive the finished archive**: a file with that name appeared meanwhile, folders that cannot be created, the other disk full, a write error. The archive stays in `backups/` as a loose file, outside the list of kept backups and never removed by the automatic clean-up. Exit code `1`.
     - A move that fails half-way leaves no partial file behind.
-    - **`backups/` must be a real folder**, never a link to a NAS or another disk: every archive is built there, even with `-o`. A link, or a file, in its place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
+    - **`backups/` must be a real folder**, never a link to a NAS or another disk: every backup records its state there, even with `-o`. A link, or a file, in its place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
     - A secure archive ends with `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
 
 ??? note "⚠️ Warnings and errors — what the messages mean"
@@ -90,14 +90,15 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
     **Not where you asked**: the archive is written, exit code `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, then the usual lines: `-o` could not receive the archive, which is in `backups/` as a loose file, outside the list of kept backups. Move it where you want it.
-    - `❌ <reason>: the archive stays in <path>. Move it within the hour: the next backup after that removes it.`: `backups/` could not receive it either. It is in the work folder, inside `backups/.jobs/`, which the first backup or the first start of LibreFolio after that hour removes: move it out before then.
+    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.`: `backups/` could not receive it either. It is in the [work folder](../filesystem.md#work-folder): move it out before then.
 
     **Errors**: no archive written, exit code `1`.
 
     - `❌ No data directory at <path>` or `❌ No database at <path>: nothing to back up`: the command uses the [data directory](../filesystem.md) LibreFolio is configured with; check `LIBREFOLIO_DATA_DIR`.
     - `❌ <path> already exists: choose another name or folder`, `❌ <path> is not a folder: choose another path` (a file stands where the path needs a folder) or `❌ cannot write into <folder>: choose another folder, or run the command as a user who can`: `-o` cannot receive the archive. The backup has not started.
-    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: make `backups/` a real folder again. `❌ The backup could not run in <data dir>/backups: <reason>`: the work folder cannot be prepared there, for example because the data directory is not writable.
-    - `❌ Backup failed (backup_no_space): not enough free space`: not enough space at the start, or a disk or quota that filled up during the backup, even in the middle of a file. Free some space on the disk of the data directory.
+    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …`: make `backups/` a real folder again. `❌ The backup could not run in <data dir>/backups: <reason>`: the backup's folder cannot be made there, for example because the data directory is not writable.
+    - A `❌` line naming a folder of the work folder: it breaks one of the rules of [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (a link, a file, another user's, readable by others).
+    - `❌ Backup failed (backup_no_space): not enough free space`: not enough space at the start, or a disk or quota that filled up during the backup, even in the middle of a file. Free some space on the disk of the work folder, or, for a kept backup, on the disk of the data directory.
     - `❌ Backup failed (backup_failed): the cause is in the log above`: any other error, for example a read error half-way through a file being copied into the archive.
     - Part of a file cannot be taken out of a zip, so that whole backup stops; a file that fails before the copy is left out with the warning above instead.
 
@@ -105,7 +106,7 @@ A [sealed archive](sealed.md#backup-sealed) `.tar`, with no password to give.
 
 Command and app leave the finished backups in `backups/`, one folder each: `librefolio-backup-<date>-<time>-<origin>-<id>`, origin `cli` for the command and `ui` for the app.
 
-`backups/.jobs/` holds a backup in progress, one that failed, and a hosting panel's backup until the panel deletes it, about an hour after its end at most.
+`backups/.jobs/` holds the state of a backup in progress, of one that failed, and of a hosting panel's backup until the panel deletes it, about an hour after its end at most. Their files are in the [work folder](../filesystem.md#work-folder).
 
 | What to do with them | Where |
 | --- | --- |

@@ -178,6 +178,16 @@ def test_the_panel_status_still_says_how_the_restore_was_confirmed():
     assert "confirmed_by" not in panel
 
 
+def test_the_panel_status_shows_a_restore_waiting_for_space_and_one_put_back_from_its_safety_backup():
+    """CLD-3c, approved by the cloud on 21/12/2026: ``waiting`` ``no_space`` and ``safety_backup_restored`` reach the
+    panel as they are."""
+    waiting = PanelRestoreStatus.of(RestoreStatus(state="pending", stage_id="stage_a", waiting="no_space")).model_dump(mode="json")
+    assert (waiting["waiting"], waiting["safety_backup_restored"]) == ("no_space", False)
+    rolled_back = RestoreStatus(state="rolled_back", stage_id="stage_a", reason="swap_interrupted", safety_backup_restored=True)
+    panel = PanelRestoreStatus.of(rolled_back).model_dump(mode="json")
+    assert (panel["state"], panel["reason"], panel["safety_backup_restored"]) == ("rolled_back", "swap_interrupted", True)
+
+
 def test_the_scheduler_state_keeps_the_failures_in_a_row_and_drops_the_last_run_s_counts():
     job = {
         "last_run_at": CREATED.isoformat(),

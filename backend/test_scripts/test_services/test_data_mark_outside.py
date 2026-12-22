@@ -531,6 +531,8 @@ def test_p5_committing_a_restore_moves_the_mark_again(tmp_path, databases, check
 
 @pytest.mark.parametrize("reason", ["first_start_failed", "swap_failed", "swap_interrupted"])
 def test_p5_rolling_a_restore_back_moves_the_mark(tmp_path, databases, checked, reason) -> None:
+    """The way back from the safety backup (CLD-3c) rewrites the four folders: their data as ``data_of`` reads them,
+    the database by its rows, each file 0600 and each folder 0700 as the way back writes them."""
     apply, instance = _restore_world(tmp_path, databases, checked)
     first, second = restores.never_ran(apply), restores.never_ran(apply, 1)
     fails: frozenset[int] = frozenset()
@@ -541,16 +543,17 @@ def test_p5_rolling_a_restore_back_moves_the_mark(tmp_path, databases, checked, 
     else:
         fails = frozenset({3})
     with _moves_in(instance.root):
-        with restores.moving(apply, fail_at=fails) if fails else contextlib.nullcontext():
+        with restores.running(apply, fail_at=fails) if fails else contextlib.nullcontext():
             state = apply.apply_pending_restore(instance.root, boot=second, now=instance.applied_at)
         assert (state.status, state.reason) == ("rolled_back", reason), state
-        assert _swapped_folders(instance) == instance.live, "barrier: the data of before are back"
+        assert restores.data_of(instance.root) == instance.data_before, "barrier: the data of before are back"
 
 
 def test_p5_recovering_an_unreadable_restore_moves_the_mark(tmp_path, databases, checked) -> None:
-    apply = restores.apply_module()
-    instance = restores.build(tmp_path / "data", databases, checked)
-    restores.into_phase(apply, instance, "applied")
+    """The recovery moves folders back from ``.restore/previous/``, which only a swap of a release before CLD-3c
+    leaves: a restore applied in place keeps the data of before in its safety backup instead."""
+    apply, instance = _restore_world(tmp_path, databases, checked)
+    restores.as_an_earlier_release_left_it(apply, instance, status="applied")
     restores.state_file(instance.root).write_bytes(b"not json")
     with _moves_in(instance.root):
         recovered = apply.recover_unreadable_restore(instance.root)
@@ -596,9 +599,8 @@ def test_p5_the_swap_leaves_the_files_of_the_mark_where_they_are(tmp_path, datab
     assert apply.apply_pending_restore(instance.root, boot=restores.never_ran(apply), now=instance.applied_at).status == "applied"
     assert data_mark.read_mark(instance.root) is not None, "the mark stays at the root of the data directory"
     assert os.stat(instance.root / LOCK_FILE).st_ino == lock, "the lock file is the same file"
-    set_aside = [path.name for folder in (restores.previous_of(instance.root), restores.failed_of(instance.root)) if folder.is_dir() for path in folder.rglob("*")]
-    assert "app.db" in set_aside, "barrier: the swap set the data of before aside"
-    assert not {marks.MARK_FILE, LOCK_FILE} & set(set_aside), set_aside
+    assert _swapped_folders(instance) == instance.staged, "barrier: the restored data are live"
+    assert not [name for name in restores.SWAPPED if [path for path in (instance.root / name).rglob("*") if path.name in {marks.MARK_FILE, LOCK_FILE}]], "neither file of the mark is in a folder the restore replaced"
 
 
 def test_p5_an_archive_carries_neither_file_of_the_mark(tmp_path, databases, monkeypatch) -> None:

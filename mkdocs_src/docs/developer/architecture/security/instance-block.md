@@ -283,7 +283,9 @@ when the state can be read or there is none, and never raises.
   state's content: `The state of the restore cannot be read: LibreFolio serves no data until the administrator runs
   ./dev.py backup pending --recover previous`. It never stops the start.
 - A state made readable while the process runs counts only at the next start. The way out is
-  `./dev.py backup pending --recover previous` with LibreFolio stopped, then a restart.
+  `./dev.py backup pending --recover previous` with LibreFolio stopped, then a restart. For a restore applied behind a
+  [safety backup](backup-restore-apply.md#backup-restore-safety-backup) it moves no folder: the data of before is in
+  that backup.
 
 **The start.** While `restore_interrupted()`, `STARTUP_STEPS` skips what repairs, writes or warms up the data:
 `post-migration-fixes` and `lone-transfer-legs` (`skip_when=restore_interrupted`), and the seven steps of

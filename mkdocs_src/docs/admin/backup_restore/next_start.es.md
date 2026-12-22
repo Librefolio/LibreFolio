@@ -1,23 +1,34 @@
 # 🔄 El inicio tras una restauración {: #next-start }
 
-Una restauración confirmada espera al siguiente inicio de LibreFolio, tanto desde la app como desde la línea de comandos. Ese inicio intercambia los datos y solo conserva el intercambio si se completa: hasta entonces los datos anteriores siguen ahí.
+Una restauración confirmada espera al siguiente inicio de LibreFolio, tanto desde la app como desde la línea de comandos. Ese inicio primero hace una copia de seguridad previa de los datos tal como están, luego reemplaza los datos, y solo conserva la restauración si se completa: hasta entonces la copia de seguridad previa guarda los datos anteriores.
 
 ```mermaid
 flowchart LR
-    A[Restauración confirmada] --> B[Siguiente inicio: intercambio]
+    A[Restauración confirmada] --> S[Siguiente inicio: copia de seguridad previa]
+    S --> B[Datos reemplazados]
     B --> C{¿El primer inicio se completa?}
-    C -- sí --> D[Restauración conservada, datos anteriores eliminados]
-    C -- no --> E[El siguiente inicio devuelve los datos anteriores]
+    C -- sí --> D[Restauración conservada, copia de seguridad previa eliminada]
+    C -- no --> E[El siguiente inicio la devuelve]
 ```
 
 ---
 
 ## 🔀 Qué cambia {: #what-changes }
 
-- 🔀 **El intercambio.** La base de datos y las tres carpetas de archivos se intercambian con la copia comprobada, en un instante sea cual sea el tamaño. `secrets/`, `logs/`, `scheduler_state.json` y `backups/` se quedan como están: la instalación conserva su propia clave de instancia, y las claves de los proveedores de datos ya se volvieron a cifrar con ella en la copia.
+- 🛟 **Primero, una copia de seguridad previa.** Antes de eliminar nada, el inicio hace una copia de seguridad ordinaria de los datos tal como están, sin contraseña, y la comprueba. Aparece entre las [copias de seguridad del servidor](kept.md#kept-backups) como **Antes de una restauración**. Un directorio de datos que nunca tuvo datos, o una instancia que espera su primera restauración sin cuentas, no tiene nada que proteger: no hay copia de seguridad previa.
+- 🔀 **Los datos reemplazados.** La base de datos y las tres carpetas de archivos se reemplazan por la copia comprobada, una tras otra. `secrets/`, `logs/`, `scheduler_state.json` y `backups/` se quedan como están: la instalación conserva su propia clave de instancia, y las claves de los proveedores de datos ya se volvieron a cifrar con ella en la copia.
 - 🚪 **Todas las sesiones terminan.** Todos vuelven a iniciar sesión, en cada dispositivo, con una cuenta de la copia de seguridad y la contraseña que tenía entonces.
 - 🔗 **Los enlaces de un solo uso se revocan.** Ningún enlace de invitación, restablecimiento de contraseña o verificación de correo electrónico enviado antes funciona ya, ni siquiera los de la copia de seguridad: envía nuevos.
-- ✅ **El primer inicio debe completarse.** Si falla (migración fallida, archivo dañado), el siguiente inicio devuelve los datos anteriores por sí mismo, y `backup pending`, como la tarjeta en Configuración › Administración › Copia de seguridad, indica que se hizo la reversión, con el motivo.
+- ✅ **El primer inicio debe completarse.** Si falla (migración fallida, archivo dañado) o se interrumpe, el siguiente inicio devuelve los datos anteriores desde la copia de seguridad previa por sí mismo. `backup pending`, como la tarjeta en Configuración › Administración › Copia de seguridad, indica que se hizo la reversión, con el motivo.
+- 🗑️ **La copia de seguridad previa se elimina** cuando la restauración se resuelve: cuando se conserva, y tras una reversión una vez devueltos los datos. Para conservar los datos de antes, [haz una copia de seguridad](create_app.md#settings-backup) antes de confirmar.
+
+!!! example "El espacio que necesita una restauración"
+
+    Los datos ocupan 400 MB y, una vez comprobado el archivo, el disco tiene 600 MB libres. El inicio necesita espacio para la copia de seguridad previa, como máximo 400 MB, más los 64 MB que LibreFolio mantiene siempre libres: 464 MB, que caben. Con 400 MB libres no cabría, y la comprobación bloquea la restauración ([La reserva del disco](space.md#disk-reserve)).
+
+??? info "💽 Sin espacio para la copia de seguridad previa al empezar"
+
+    Si el disco se llenó desde la comprobación, el inicio deja los datos como están y la restauración espera: la tarjeta dice que no hay espacio libre suficiente para la copia de seguridad previa (`no_space` en `backup pending --json`). Libera espacio y reinicia LibreFolio.
 
 ??? info "👤 Una cuenta que espera la verificación de su correo electrónico"
 
@@ -27,17 +38,19 @@ flowchart LR
 
 ## 🔌 Quién vuelve a iniciar LibreFolio {: #supervisors }
 
-Tú inicias la restauración: con el reinicio de la línea de comandos, o con **Restaurar y reiniciar** en Configuración › Administración › Copia de seguridad, que detiene LibreFolio. Nada dentro de LibreFolio reinicia el servidor: lo hace lo que lo supervise, después de esa parada y después de un primer inicio que falle.
+**Restaurar y reiniciar**, en Configuración › Administración › Copia de seguridad, vuelve a iniciar LibreFolio por sí mismo en la imagen de Docker: el mismo proceso arranca de nuevo, y el contenedor no se reinicia. Tras una restauración confirmada en la línea de comandos, reinicias LibreFolio tú mismo ([Restaurar un archivo](../cli_backup/restore.md#backup-restore)).
 
-| Supervisor | Reinicia LibreFolio por sí mismo |
+Un primer inicio que falla termina LibreFolio: lo que lo supervise lo vuelve a iniciar, y ese inicio devuelve los datos anteriores.
+
+| Supervisor | Vuelve a iniciar LibreFolio tras un inicio fallido |
 | --- | --- |
-| Docker Compose | Con `restart: unless-stopped`, en ambos archivos compose que incluye LibreFolio |
+| Docker Compose | Sí, con `restart: unless-stopped`, en ambos archivos compose que incluye LibreFolio |
 | systemd | Con `Restart=always` |
-| Ninguno | No: inicia LibreFolio tú mismo, y la restauración, o la vuelta atrás, ocurre en ese inicio |
+| Ninguno | No: inicia LibreFolio tú mismo, y la vuelta atrás ocurre en ese inicio |
 
-!!! warning "🔁 Una política que solo reinicia tras un fallo"
+!!! warning "🔁 Un servidor iniciado directamente con uvicorn"
 
-    **Restaurar y reiniciar** detiene LibreFolio de forma limpia: una política como `on-failure` no lo inicia después de esa parada.
+    Un servidor que inicias tú mismo con `uvicorn`, sin pasar por la imagen, solo se detiene con **Restaurar y reiniciar**. Su supervisor debe iniciarlo también tras una parada limpia: `on-failure` no lo hace.
 
 ---
 

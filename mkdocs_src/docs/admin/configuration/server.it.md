@@ -20,6 +20,36 @@ Cartella del database, degli upload, dei report del broker e dei log; un percors
 
 **`LIBREFOLIO_DATA_DIR` con Docker**: fissata a `/app/backend/data/prod-docker`. Per spostare i dati sull'host, **in `docker-compose.yml`** modifica il lato sinistro del volume `./LibreFolio-data`.
 
+## `LIBREFOLIO_WORK_DIR` {: #librefolio-work-dir }
+
+Cartella dei file di cui un backup o una verifica di ripristino ha bisogno solo mentre è in corso: la copia del database, l'archivio in costruzione, un archivio caricato. Impostala quando la cartella predefinita è in RAM o su un disco con troppo poco spazio per un backup. Vedi [La cartella di lavoro](../filesystem.md#work-folder).
+
+**Predefinito**: `librefolio-<user id>/` nella cartella temporanea del sistema (`TMPDIR`, altrimenti `/tmp`), come `/tmp/librefolio-1000/`: ogni utente della macchina ha la propria.
+
+- 📁 LibreFolio aggiunge una sottocartella per istanza, otto caratteri calcolati dal percorso della directory dei dati: due istanze sulla stessa macchina non ne condividono mai una.
+- 🔒 Un percorso assoluto, mai dentro la directory dei dati né in una cartella che la contiene. Deve essere una cartella reale (non un link), di proprietà dell'utente con cui gira LibreFolio, con permessi `0700`; LibreFolio la crea così quando manca.
+- ⛔ Una cartella che infrange una regola ferma il server all'avvio. Il log nomina la cartella e la variabile da cambiare.
+
+!!! warning "🧠 Una cartella temporanea in RAM"
+
+    Su molti sistemi Linux `/tmp` è un disco RAM (`tmpfs`): esegui `findmnt /tmp` per vederlo. Lì un backup grande riempie la memoria della macchina. Punta `LIBREFOLIO_WORK_DIR` a una cartella su disco che l'utente di LibreFolio può creare, come `/home/librefolio/work`, oppure creala prima, di proprietà di quell'utente, con `chmod 700`.
+
+## `LIBREFOLIO_CACHE_DIR` {: #librefolio-cache-dir }
+
+Cartella delle copie che LibreFolio può scaricare di nuovo, come i font dell'anteprima PDF. Vedi [La cartella della cache](../filesystem.md#cache).
+
+**Predefinito**: `librefolio-cache-<user id>/` nella cartella temporanea del sistema (`TMPDIR`, altrimenti `/tmp`).
+
+La stessa sottocartella per istanza e le stesse regole di [`LIBREFOLIO_WORK_DIR`](#librefolio-work-dir). LibreFolio non la svuota mai.
+
+## `SQLITE_TMPDIR` {: #sqlite-tmpdir }
+
+Cartella dei file temporanei che SQLite scrive per le query grandi. Contengono i tuoi dati, quindi per impostazione predefinita restano nella directory dei dati. Lasciala non impostata. Vedi [`.sqlite-tmp/`](../filesystem.md#sqlite-tmp).
+
+**Predefinito**: _non impostata_: `.sqlite-tmp/` nella directory dei dati, svuotata a ogni avvio.
+
+Una cartella che imposti viene usata così com'è: LibreFolio non la svuota mai.
+
 ## `LOG_LEVEL` {: #log-level }
 
 Quanto registra il server nei log: `TRACE`, `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL`.

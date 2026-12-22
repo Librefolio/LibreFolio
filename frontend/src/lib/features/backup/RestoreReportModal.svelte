@@ -52,10 +52,13 @@
     const BYTES_PER_MB = 1024 * 1024;
 
     // C8: the data after the restore would pass the space limit: what to raise (or whom to ask) and, when the disk lacks room
-    // for it, how much more it needs free. The numbers come from the check's report, in the interface's language.
+    // for it, how much more it needs free. CLD-3a: only the disk lacks room (`storage_reason: 'disk'`), how much to free. The
+    // numbers come from the check's report, in the interface's language.
+    const storageReason = $derived(report.storage_reason === 'disk' ? 'disk' : 'limit');
     const storageLimitBlocker = $derived.by(() => {
         const required = formatBytes(Math.ceil((report.storage_required_bytes ?? 0) / BYTES_PER_MB) * BYTES_PER_MB, $_);
         const missing = formatBytes(report.storage_disk_missing_bytes ?? 0, $_);
+        if (storageReason === 'disk') return $_('backup.restore.blocker.storage_disk', {values: {missing}});
         const sentence = $_(report.storage_limit_locked ? 'backup.restore.blocker.storage_limit_locked' : 'backup.restore.blocker.storage_limit', {values: {required}});
         return (report.storage_disk_missing_bytes ?? 0) > 0 ? `${sentence} ${$_('backup.restore.blocker.storage_limit_disk', {values: {missing}})}` : sentence;
     });
@@ -342,7 +345,14 @@
         {/if}
 
         {#if report.blockers.includes('storage_limit')}
-            <p class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="restore-report-blocker" data-blocker="storage_limit" data-limit-locked={report.storage_limit_locked ? 'true' : 'false'}>
+            <p
+                class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft"
+                role="alert"
+                data-testid="restore-report-blocker"
+                data-blocker="storage_limit"
+                data-limit-locked={report.storage_limit_locked ? 'true' : 'false'}
+                data-reason={storageReason}
+            >
                 <HardDrive class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
                 <span>{storageLimitBlocker}</span>
             </p>
@@ -367,6 +377,13 @@
                     <CircleCheck class={confirmable ? 'mt-0.5 shrink-0 text-lf-success' : 'mt-0.5 shrink-0 text-lf-muted'} size={16} aria-hidden="true" />
                     <span>{$_('backup.restore.confirm.instruction')}</span>
                 </p>
+                {#if (report.safety_backup_bytes ?? 0) > 0}
+                    <!-- CLD-3c: the start makes a safety backup of the data of now before it replaces it, and deletes it once the restore is settled. -->
+                    <p class="flex items-start gap-2 text-sm text-lf-secondary" data-testid="restore-safety-backup">
+                        <HardDrive class="mt-0.5 shrink-0 text-lf-muted" size={16} aria-hidden="true" />
+                        <span>{$_('backup.restore.confirm.safetyBackup', {values: {size: formatBytes(report.safety_backup_bytes ?? 0, $_)}})}</span>
+                    </p>
+                {/if}
                 <p class="select-none text-center font-mono text-lg font-semibold tracking-widest text-lf-primary" data-testid="restore-confirm-word">{word}</p>
                 <input
                     class="w-full rounded-lg border border-lf-input bg-lf-field px-3 py-2 text-sm text-lf-primary placeholder:text-lf-placeholder hover:border-lf-input-hover focus:border-lf-focus focus:outline-none focus:ring-1 focus:ring-lf-focus disabled:cursor-not-allowed disabled:opacity-50"

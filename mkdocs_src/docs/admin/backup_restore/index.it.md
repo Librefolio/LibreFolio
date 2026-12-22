@@ -59,7 +59,7 @@ Un ripristino sostituisce i dati dell'installazione con quelli dell'archivio: da
 
 | Dove | Chi | Dopo la conferma | Pagina |
 | --- | --- | --- | --- |
-| **Impostazioni › Amministrazione › Backup**, nell'app | Amministratori | LibreFolio si arresta subito, per quell'avvio | [Ripristino dall'app](restore_app.md#restore-settings) |
+| **Impostazioni › Amministrazione › Backup**, nell'app | Amministratori | LibreFolio si riavvia subito, e quell'avvio lo applica | [Ripristino dall'app](restore_app.md#restore-settings) |
 | **Terminale sul server**: `backup restore` | Chi ha accesso al server | Lo riavvii quando preferisci | [Ripristino dalla riga di comando](restore_cli.md#restore-command) |
 
 Su un'istanza che qualcuno ospita per te, la riga di comando è sul loro server: usa Impostazioni › Amministrazione › Backup, o chiedi a loro.
@@ -103,7 +103,7 @@ Mai nell'archivio:
 
 - 🔑 `secrets/`, a parte la chiave generata di un backup protetto: mai una chiave impostata da te con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` e `scheduler_state.json` (l'ultima esecuzione delle sincronizzazioni pianificate);
-- 💾 `backups/`, dove LibreFolio [conserva i backup che crea](kept.md#kept-backups), e `.restore/`, la cartella di lavoro di un ripristino;
+- 💾 `backups/`, dove LibreFolio [conserva i backup che crea](kept.md#kept-backups), `.restore/`, che conserva lo stato di un ripristino, e `.sqlite-tmp/`, i file temporanei di SQLite;
 - ⚙️ la configurazione: `.env` e le variabili d'ambiente, incluse le impostazioni [email](../email/index.md).
 
 ### 🧭 Cosa comporta {: #what-follows }
@@ -121,6 +121,6 @@ Mai nell'archivio:
 - 📂 **[Struttura del filesystem](../filesystem.md)** — La directory dei dati, `secrets/` e una copia fatta a mano
 - 🐳 **[Installazione con Docker](../../user/installation.md)** — Installare LibreFolio e aggiornarlo
 - 📝 **[Variabili d'ambiente](../configuration/index.md)** — «La chiave dell'istanza» e ogni opzione di `.env`
-- 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — Lo scambio, il journal, il rollback e il riavvio
+- 🧑‍💻 Per gli sviluppatori: **[Ripristinare un backup](../../developer/architecture/security/backup-restore.md#backup-restore)** — Il backup di sicurezza, il journal, il rollback e il riavvio
 - 🧑‍💻 Per gli sviluppatori: **[Backup protetti (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'involucro, la password e la chiave dell'istanza che un backup protetto contiene
 - 🧑‍💻 Per gli sviluppatori: **[Backup sigillati (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — I tre membri, age tramite `pyrage` e il lettore rigoroso
