@@ -231,6 +231,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interest Schedule**: the «Delete Period» and «Split Period» windows keep the keyboard focus inside; Escape closes only that window, not the asset window under it, and Enter on a button presses that button instead of confirming.
 - **Asset page**: after a save in the data editor widens the period, the period buttons no longer keep the preset chosen before (for example «1M») lit, as on the exchange-rate page.
 - When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
+- **Prices are up to date after the computer sleeps.** A laptop, a NAS or a virtual machine that was suspended showed the prices of before the sleep for a while after waking, because the time asleep was not counted. They are now read again at the first request.
 
 #### 💱 Exchange rates
 
@@ -302,6 +303,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
 - A `dev.py` command typed as root inside the container (`docker exec`, `fly ssh console`) now runs as the owner of the data folder, so the files it creates stay writable by the app. `LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; `dev.py backup` keeps switching by itself after reading its secret files.
 - **Idle suspension on Fly.io works.** With `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` the machine never suspended itself: the server had no permission to use the socket on which it asks Fly to do it, and the log only said `connection`. The image now gives the server that permission at every start. If you already use this option, update the image and restart: nothing else to change, as long as the container starts as root, the default. Where the permission is missing, the log now says `permission_denied`. Keep one Fly app per instance.
+- The automatic clean-up of old backups also counts the hours the computer sleeps: an instance awake only for a few minutes a day no longer puts it off for weeks.
 
 ### ⚠️ Breaking changes
 
