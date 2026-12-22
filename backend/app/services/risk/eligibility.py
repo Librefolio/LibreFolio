@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import batched
 from typing import AbstractSet, Iterable, Mapping, Optional, Sequence
 
 from sqlalchemy import Subquery, and_, case, func, not_, or_, select
@@ -259,21 +260,27 @@ def _stored_quotes(asset_ids: Sequence[int], last_day: date, market_holidays: Ab
     return select(ordered.c.asset_id, ordered.c.date, ordered.c.close, ordered.c.currency).where(not_(carry)).subquery("quotes")
 
 
+# A block of ten years of daily rows is about 130 000 of them: enough assets to save the queries, few enough to hold at once.
+_QUOTE_DAYS_BLOCK = 50
+
+
 async def quote_days(session: AsyncSession, *, asset_ids: Sequence[int], date_range: DateRangeModel, target_currency: str, market_holidays: AbstractSet[date] = frozenset()) -> dict[int, frozenset[date]]:
-    """The days of ``date_range`` on which each asset has a quote that converts into ``target_currency``, all assets in one
-    reading: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value."""
-    ids = sorted(set(asset_ids))
-    if not ids:
-        return {}
+    """The days of ``date_range`` on which each asset has a quote that converts into ``target_currency``, the assets read
+    together, :data:`_QUOTE_DAYS_BLOCK` at a time: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value."""
     last_day = date_range.end or date_range.start
-    quotes = _stored_quotes(ids, last_day, market_holidays, same_currency=True)
-    rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency, quotes.c.close != 0).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
-    first_rate = await first_fx_rate_dates(session, currencies={currency for _id, _day, currency, _priced in rows}, target_currency=target_currency)
-    days: dict[int, set[date]] = {asset_id: set() for asset_id in ids}
-    for asset_id, day, currency, priced in rows:
-        if currency == target_currency or (priced and (first := first_rate.get(currency)) is not None and first <= day):
-            days[asset_id].add(day)
-    return {asset_id: frozenset(own) for asset_id, own in days.items()}
+    days: dict[int, frozenset[date]] = {}
+    first_rate: dict[str, Optional[date]] = {}
+    for ids in batched(sorted(set(asset_ids)), _QUOTE_DAYS_BLOCK, strict=False):
+        quotes = _stored_quotes(ids, last_day, market_holidays, same_currency=True)
+        rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency, quotes.c.close != 0).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
+        currencies = {currency for _id, _day, currency, _priced in rows} - first_rate.keys()
+        first_rate |= await first_fx_rate_dates(session, currencies=currencies, target_currency=target_currency)
+        own: dict[int, set[date]] = {asset_id: set() for asset_id in ids}
+        for asset_id, day, currency, priced in rows:
+            if currency == target_currency or (priced and (first := first_rate.get(currency)) is not None and first <= day):
+                own[asset_id].add(day)
+        days |= {asset_id: frozenset(found) for asset_id, found in own.items()}
+    return days
 
 
 async def load_price_window_facts(

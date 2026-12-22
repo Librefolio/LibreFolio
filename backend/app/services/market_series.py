@@ -342,8 +342,9 @@ def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, us
     requested_range: DateRangeModel,
     target_currency: str,
     market_holidays: AbstractSet[date],
+    other_days: AbstractSet[date] = frozenset(),
 ) -> _ReadingInputs:
-    """Each asset's points on the days a preparation needs, whichever calendar is built on them."""
+    """Each asset's points on the days a preparation needs, whichever calendar is built on them; ``other_days`` are more of them."""
     requested_end = requested_range.end or requested_range.start
     asset_ids = [reading.asset_id for reading in readings]
     if len(asset_ids) != len(set(asset_ids)):
@@ -393,7 +394,7 @@ def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, us
 
     # The days the preparation reads a point on, besides the stored rows: the baseline candidate (the day before the range),
     # every day some asset quotes, and the day each asset gets its first converted point (the first day all of them have one).
-    needed = {load_start}
+    needed = {load_start, *other_days}
     for reading in usable:
         needed.update(day for day, point in stored_by_asset[reading.asset_id].items() if requested_range.start <= day <= requested_end and _price_is_fresh(point))
     needed.update(max(requested_range.start, first_converted_by_asset[reading.asset_id]) for reading in usable)
@@ -670,6 +671,7 @@ def prepare_union_calendar_series(
     target_currency: str,
     market_holidays: AbstractSet[date] = frozenset(),
     reference_days: Sequence[date] = (),
+    quoted_days: AbstractSet[date] = frozenset(),
 ) -> UnionCalendarSeriesSet:
     """Prepare each asset from its own first price, on the union of the days some asset quotes.
 
@@ -680,6 +682,7 @@ def prepare_union_calendar_series(
 
     ``reference_days`` are days to value the assets on without making them observations: the baselines of the windows,
     which may be a holiday on which the exchange rate moved. They lie between the day before the range and its end.
+    ``quoted_days`` are days of the range on which an asset not in ``readings`` is quoted: they join the calendar.
     """
     target_currency = Currency.validate_code(target_currency)
     requested_end = requested_range.end or requested_range.start
@@ -688,11 +691,11 @@ def prepare_union_calendar_series(
     if asked_days and not (load_start <= asked_days[0] and asked_days[-1] <= requested_end):
         raise ValueError(f"reference days must lie between {load_start.isoformat()} and {requested_end.isoformat()}")
 
-    inputs = _inputs_from_readings(readings, requested_range=requested_range, target_currency=target_currency, market_holidays=market_holidays)
+    inputs = _inputs_from_readings(readings, requested_range=requested_range, target_currency=target_currency, market_holidays=market_holidays, other_days=quoted_days)
     first_days = {item.asset_id: min(item.target_points) for item in inputs.active}
-    quoted_days = sorted({day for item in inputs.active for day in item.quote_dates})
-    calendar = tuple(day for day in quoted_days if all(day in item.target_points or day < first_days[item.asset_id] for item in inputs.active))
-    dropped_days = sorted(set(quoted_days) - set(calendar))
+    observed_days = sorted(quoted_days.union(*(item.quote_dates for item in inputs.active)))
+    calendar = tuple(day for day in observed_days if all(day in item.target_points or day < first_days[item.asset_id] for item in inputs.active))
+    dropped_days = sorted(set(observed_days) - set(calendar))
 
     reading_by_asset = {reading.asset_id: reading for reading in readings}
     stale = _StaleCarries()
@@ -729,11 +732,52 @@ def prepare_union_calendar_series(
     )
 
 
+def starts_inside_the_range(prepared: PreparedAssetSeriesSet) -> bool:
+    """Whether the joint calendar has no day before the range to start from: some asset has no price yet by then."""
+    return bool(prepared.series) and (prepared.baseline_date is None or prepared.baseline_date >= prepared.requested_range.start)
+
+
+def days_before_the_joint_calendar(prepared: PreparedAssetSeriesSet) -> DateRangeModel:
+    """From the start of the range to the first day on which every asset has a price, or to its end when there is none."""
+    period = prepared.requested_range
+    return DateRangeModel(start=period.start, end=prepared.baseline_date or period.end or period.start)
+
+
+def series_from_the_beginning(
+    prepared: PreparedAssetSeriesSet,
+    readings: Sequence[AssetPriceReading],
+    *,
+    market_holidays: AbstractSet[date] = frozenset(),
+) -> tuple[dict[int, PreparedAssetSeries], DataQualityReport]:
+    """Some assets of a set whose joint calendar starts inside the range, on the days before it too.
+
+    ``readings`` cover :func:`days_before_the_joint_calendar`. There an asset is valued on every day some asset of the set is
+    quoted, from its own first price, as :func:`prepare_union_calendar_series` does; from the joint calendar on, its series is
+    the one of the set. The report speaks of the added days alone: :func:`prepare_asset_series_set` gave the others'.
+    """
+    before = days_before_the_joint_calendar(prepared)
+    joined_at = prepared.baseline_date
+    quoted_days = {day for item in prepared.series for day in item.quote_dates if day <= before.end} | ({joined_at} if joined_at is not None else set())
+    earlier = prepare_union_calendar_series(readings, requested_range=before, target_currency=prepared.target_currency, market_holidays=market_holidays, quoted_days=quoted_days)
+    joint = {item.returns.asset_id: item for item in prepared.series}
+    extended = {}
+    for item in earlier.series:
+        first, then = item.prepared, joint[item.asset_id]
+        extended[item.asset_id] = PreparedAssetSeries(
+            # Both hold the day they are joined at: the last of one, the first of the other
+            valuations=then.valuations.model_copy(update={"points": [*first.valuations.points, *then.valuations.points[1:]]}),
+            returns=then.returns.model_copy(update={"points": [*first.returns.points, *then.returns.points]}),
+            quote_dates=then.quote_dates,
+        )
+    return extended, earlier.data_quality
+
+
 __all__ = [
     "UnionAssetSeries",
     "UnionCalendarSeriesSet",
     "calendar_fingerprint",
     "date_is_within_range",
+    "days_before_the_joint_calendar",
     "distance_slots",
     "fx_content_fingerprint",
     "gap_slots",
@@ -741,4 +785,6 @@ __all__ = [
     "prepare_asset_series_set",
     "prepare_asset_series_set_from_readings",
     "prepare_union_calendar_series",
+    "series_from_the_beginning",
+    "starts_inside_the_range",
 ]

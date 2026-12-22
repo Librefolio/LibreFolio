@@ -94,7 +94,7 @@ bounds its window itself ([Replay Coverage](data_quality.md#replay-coverage)).
    scope), which converts them to the target currency and aligns them on one joint calendar.
    A request that asks for trajectory layers alone skips this reading: they never use it.
 7. **One set for all.** Every analytic reads that set, benchmark included, so their figures are
-   commensurable.
+   commensurable. One exception, [the benchmark of a portfolio's real history](#benchmark-from-the-beginning).
 8. **Execution context** (`build_execution_context()` in `risk/results.py`). A frozen, DB-free
    `RiskExecutionContext` carries the prepared set, the scope's *primary* series and its basis
    ([table below](#primary-series)), the observed annualization factor, coverage, data quality,
@@ -146,6 +146,21 @@ Each analytic declares the series it reads in `series_inputs`: `PRIMARY` (`histo
 `PRIMARY` on a portfolio in historical mode, where it publishes the whole alone. On the TWRR basis the first two lose nothing when a holding has no series of its
 own (the TWRR already values every holding). So they do not inherit the scope's exclusions, and
 their data-quality report is the one of the series they actually consumed.
+
+### 🏁 The Benchmark of a Portfolio's Real History {: #benchmark-from-the-beginning }
+
+The joint calendar starts on the first day every asset has a price. The TWRR does not wait for it, so
+`comparison` reads its benchmark on the days before that one too.
+
+Example: a period from 1 January to 30 June, and an ETF first quoted on 1 March. The comparison is
+measured from 1 January; `items`, one row per holding, from 1 March.
+
+- `series_from_the_beginning()` (`market_series.py`) values the benchmark on every day some asset of
+  the set is quoted, as the trajectory does. From the joint calendar on, the series is the set's own.
+- Only the benchmark is read again, and only when the joint calendar starts inside the period. The
+  report of those days is merged with the set's.
+- A holding with fewer pairs than `min_observations` has no row.
+- Every other scope and mode keeps the joint calendar, where the primary series lives too.
 
 ### 🚦 The Observation Gate {: #observation-gate }
 

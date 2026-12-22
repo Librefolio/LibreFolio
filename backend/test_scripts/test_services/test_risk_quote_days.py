@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import event
+from sqlalchemy import event, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -27,6 +27,7 @@ from sqlalchemy.pool import NullPool
 from backend.app.db.base import SQLModel  # imports every model
 from backend.app.db.models import Asset, AssetType, FxRate, PriceHistory
 from backend.app.schemas.common import DateRangeModel
+from backend.app.schemas.risk.vocabulary import RiskResultStatus
 from backend.app.services.risk import eligibility
 from backend.app.services.risk.eligibility import load_price_window_facts
 from backend.app.services.risk.scope import load_held_history, prepare_asset_series
@@ -313,6 +314,32 @@ async def test_the_history_of_a_portfolio_costs_the_same_however_many_assets_it_
 
 
 @pytest.mark.asyncio
+async def test_the_assets_read_in_blocks_have_the_days_of_the_preparation(tmp_path, monkeypatch):
+    """Nine assets, two at a time: dollars are met in the first block, the second and the last, which has one asset; pounds first in
+    the second, and again in the third; crowns have no rate, and one asset has no row. Each rate is read once."""
+    monkeypatch.setattr(eligibility, "_QUOTE_DAYS_BLOCK", 2)
+    asked: list[str] = []
+    first_rates = eligibility.first_fx_rate_dates
+
+    async def noted(session, *, currencies, target_currency):
+        asked.extend(set(currencies) - {target_currency})  # the target has no rate to read
+        return await first_rates(session, currencies=currencies, target_currency=target_currency)
+
+    monkeypatch.setattr(eligibility, "first_fx_rate_dates", noted)
+    days = (FRIDAY, MONDAY, date(2025, 2, 11), date(2025, 2, 13))
+    currencies = ("EUR", "USD", "USD", "GBP", "GBP", "SEK", None, "EUR", "USD")
+    assets = [[(day, str(10 + index + step), currency) for step, day in enumerate(days)] if currency else [] for index, currency in enumerate(currencies)]
+    rates = {"USD": {MONDAY: "1.1"}, "GBP": {date(2025, 2, 11): "0.8"}}
+    async with stored(tmp_path, assets, rates) as (db, ids):
+        found = await read(db, ids)
+        assert found == await judged(db, ids)
+
+    since = {"EUR": 0, "USD": 1, "GBP": 2, "SEK": len(days), None: len(days)}
+    assert found == {asset_id: frozenset(days[since[currency] :]) for asset_id, currency in zip(ids, currencies, strict=True)}
+    assert sorted(asked) == ["GBP", "SEK", "USD"]
+
+
+@pytest.mark.asyncio
 async def test_the_history_of_a_sold_asset_skips_the_repeats_of_a_market_holiday(tmp_path, monkeypatch):
     """SOLD repeats Tuesday's close on Wednesday 2, a holiday, and on Thursday 3, which is not one."""
 
@@ -325,3 +352,71 @@ async def test_the_history_of_a_sold_asset_skips_the_repeats_of_a_market_holiday
         history = await held_books._held_history(book, 0, 7, held_at_end=("A",))
 
     assert history.sold_quote_dates == {book.assets["SOLD"]: frozenset(_day(day) for day in (0, 1, 3, 4))}
+
+
+# =============================================================================
+# 4. WHAT AN ASSET SOLD SINCE DOES TO THE FIGURES OF THE PORTFOLIO
+# =============================================================================
+#
+# ETF, held to the end, is quoted on Mondays; STOCK on weekdays, and is sold on day 84. The period is days 0–175, both Mondays:
+# STOCK makes the days of the portfolio while it is held, 1–84, and ETF alone makes the others.
+
+ETF_CLOSES = {day: f"{50 + day / 60 + (day // 7) % 3:.3f}" for day in range(-7, 176, 7)}
+STOCK_CLOSES = {day: f"{100 + day / 30 + 3 * (day % 4):.3f}" for day in range(-7, 176) if day % 7 < 5}
+ETF_AND_STOCK = [_deposit(-9, "20000"), _buy(-7, "ETF", "100", "5000", name="etf"), _buy(-7, "STOCK", "100", "10000", name="stock"), _Row(T.SELL, 84, "-100", "10300", "STOCK")]
+OBSERVATIONS = 60 + 13  # the weekdays of twelve weeks, then thirteen Mondays
+
+
+async def _kpis_beside(tmp_path: Path, stock: Mapping[int, str], *, dollars_after: int | None = None) -> tuple[dict, frozenset[date]]:
+    """All that ``historical_kpi`` answers with these closes of STOCK, in dollars after a day, and the quote days of STOCK."""
+    tmp_path.mkdir()
+    _empty_the_process_caches()
+    async with _stored(tmp_path, _Book(ETF_AND_STOCK, {"ETF": ETF_CLOSES, "STOCK": stock})) as book:
+        if dollars_after is not None:
+            changed = await book.db.execute(update(PriceHistory).where(PriceHistory.asset_id == book.assets["STOCK"], PriceHistory.date > _day(dollars_after)).values(currency="USD"))
+            assert changed.rowcount > 0, "premise"
+            await book.db.commit()
+        result = (await book.risk(175, "historical_kpi"))["historical_kpi"]
+        period = DateRangeModel(start=_day(0), end=_day(175))
+        days = await eligibility.quote_days(book.db, asset_ids=[book.assets["STOCK"]], date_range=period, target_currency="EUR")
+    assert (result.status, result.error) == (RiskResultStatus.OK, None)
+    return result.model_dump(exclude={"metadata": {"computed_at"}}), days[book.assets["STOCK"]]
+
+
+def _empty_the_process_caches() -> None:
+    """Their keys are the row ids, which every private file starts from 1."""
+    for cache in (books.engine_module._portfolio_blob_cache, books.report_module._portfolio_l2_cache, books.wac_module._wac_cache):
+        cache.clear()
+
+
+@pytest.fixture
+def no_holidays(monkeypatch) -> None:
+    async def none() -> frozenset[date]:
+        return frozenset()
+
+    monkeypatch.setitem(load_held_history.__globals__, "ensure_market_holidays", none)
+
+
+@pytest.mark.asyncio
+async def test_a_sold_asset_later_quoted_in_a_currency_without_a_rate_leaves_the_figures_alone(tmp_path, no_holidays):
+    """From day 101 the closes of STOCK are in dollars, and no rate is stored: the days on which it was held are the same."""
+    plain, _ = await _kpis_beside(tmp_path / "plain", STOCK_CLOSES)
+    changed, days = await _kpis_beside(tmp_path / "changed", STOCK_CLOSES, dollars_after=100)
+
+    assert plain["metadata"]["n_observations"] == OBSERVATIONS
+    assert changed == plain
+    assert max(days) == _day(100), "STOCK keeps the days before the change, and has none after it"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("last", [175, 172], ids=["on-a-day-of-the-etf", "on-a-friday"])
+async def test_a_last_close_of_zero_of_a_sold_asset_leaves_the_figures_alone(tmp_path, no_holidays, last):
+    """A delisted asset's last row is a zero in its own currency. It is a quote day of STOCK, and no observation of the portfolio,
+    which does not hold it any more: the answer is the one without the row, whether or not the ETF is quoted that day."""
+    closes = {day: close for day, close in STOCK_CLOSES.items() if day < last}
+    without_it, days_without = await _kpis_beside(tmp_path / "without", closes)
+    with_it, days_with = await _kpis_beside(tmp_path / "with", closes | {last: "0"})
+
+    assert without_it["metadata"]["n_observations"] == OBSERVATIONS
+    assert with_it == without_it
+    assert days_with - days_without == {_day(last)}
