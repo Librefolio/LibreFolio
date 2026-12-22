@@ -14,7 +14,8 @@ the new event with `mode: "create"`. The field then holds the id the response na
 The amount is handled as a decimal string, never a float:
 
 - The suggestion (the form's cash) is prefilled whole: `0.2345` stays `0.2345`.
-- Blur pads it to two decimals at least and keeps the typed ones; the event is sent with that string.
+- Blur pads it to the currency's decimals at least (two for most, none for JPY) and keeps the typed ones; the event is
+  sent with that string.
 - An event value keeps every decimal place within 15 significant digits, and 12 digits before the decimal point
   (`EVENT_VALUE_INTEGER_DIGITS`), counted as the backend counts them. Past either limit
   `event-create-amount-digits-error` shows under the field, and the submit button (`event-create-submit`) is disabled.

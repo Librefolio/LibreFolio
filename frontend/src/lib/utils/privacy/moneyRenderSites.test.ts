@@ -193,15 +193,9 @@ function scan(): Hit[] {
 const REGISTRY: Site[] = [
     {
         file: 'lib/features/risk/riskAnalysisHelpers.ts',
-        snippet: "return maskCurrencyParts(new Intl.NumberFormat(locale, {style: 'currency', currency, maximumFractionDigits: 2}).formatToParts(amount));",
-        status: 'masked',
-        why: 'The fifth currency formatter. Masked in the same expression by maskCurrencyParts, which hides the digits and keeps the currency and the sign; the two em-dash absence checks run before it.',
-    },
-    {
-        file: 'lib/features/risk/riskAnalysisHelpers.ts',
         snippet: "return maskCurrencyParts(new Intl.NumberFormat(locale, {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).formatToParts(amount));",
         status: 'masked',
-        why: 'DF-8h-5: the compact amount of the tornado table and its whole value for Copy, written as the fifth formatter writes it with the digits the compact rule chose. Masked in the same expression by maskCurrencyParts; the copy text is null under privacy before it is reached.',
+        why: "The one Intl exit of the file: the fifth currency formatter (formatCurrencyAmount, with the currency's CLDR digits since FMT-1) and, since DF-8h-5, the compact amount of the tornado table and its whole value for Copy. Masked in the same expression by maskCurrencyParts, which hides the digits and keeps the currency and the sign; the copy text is null under privacy before it is reached.",
     },
     {
         file: 'lib/features/brokers/lots/lotComparisonChartHelpers.ts',
@@ -211,9 +205,9 @@ const REGISTRY: Site[] = [
     },
     {
         file: 'lib/utils/currency/currencyDigits.ts',
-        snippet: "return new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
+        snippet: "digits = new Intl.NumberFormat('en', {style: 'currency', currency: currencyCode}).resolvedOptions().maximumFractionDigits ?? 2;",
         status: 'not-money',
-        why: 'cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits and renders nothing — the arrow step of PAC planner money inputs and the minor unit of the AI Export renderer. The known false positive of form A, kept registered so the next reader does not re-derive it.',
+        why: "cldrCurrencyDigits: reads resolvedOptions().maximumFractionDigits and renders nothing — the one source of a currency's decimals (every written amount since FMT-1, the arrow step of PAC planner money inputs, the minor unit of the AI Export renderer). The known false positive of form A, kept registered so the next reader does not re-derive it.",
     },
     {
         file: 'lib/features/dashboard/growthChartTooltip.ts',
@@ -223,13 +217,13 @@ const REGISTRY: Site[] = [
     },
     {
         file: 'lib/features/transactions/events/EventCreateMiniModal.svelte',
-        snippet: '`${formatExactDecimal(amountText, {minFrac: 2, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}`',
+        snippet: '`${formatExactDecimal(amountText, {minFrac: digits, maxFrac: NO_DECIMAL_CAP})} ${assetCurrency}`',
         status: 'public',
         why: "The success toast for a created asset event. Asset events are asset-level, not the user's (backend/app/db/models.py, class AssetEvent: «Events are NOT transactions — they describe what happens to the asset globally, not what happens in a user's portfolio»), so the amount is public under the 2026-09-22 rule. It was registered as unmasked until that rule existed.",
     },
     {
         file: 'lib/features/transactions/events/AssetEventPicker.svelte',
-        snippet: "`${formatFixed(diff, 2, {signed: true})}${crossCurrency ? ' ≠' : ''}`",
+        snippet: "`${formatFixed(diff, digits, {signed: true})}${crossCurrency ? ' ≠' : ''}`",
         status: 'not-money',
         why: 'A cash delta rendered with no currency marker, used to rank candidate matches; it matches form B only through the crossCurrency flag, a boolean, beside the number. Judgement site in the class of MeasurePanel: catching it would mean chasing every decimal formatter (formatFixed, toFixed) over arbitrary numbers, and a gate that fires on arbitrary numbers is a gate someone switches off.',
     },
