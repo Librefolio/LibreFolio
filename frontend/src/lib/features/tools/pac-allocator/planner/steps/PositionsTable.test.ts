@@ -19,10 +19,10 @@ import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/compo
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
-import {PlannerDraft, type DraftPosition} from '../draft.svelte';
+import {PlannerDraft, type DraftAsset, type DraftPosition, type DraftPrice} from '../draft.svelte';
 import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import {fractionToPercent} from '$lib/utils/core/exactDecimal';
-import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
+import {formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
 import PositionsTable from './PositionsTable.svelte';
 
 beforeAll(async () => {
@@ -219,5 +219,104 @@ describe('PositionsTable: the missing average cost (F3b of project 67)', () => {
         mountSelling('invest_only');
 
         expect(missing()).toHaveLength(0);
+    });
+});
+
+/** A priced manual Asset, the one the positions below are of. */
+function pricedAsset(price: DraftPrice | null): DraftAsset {
+    return {
+        key: ASSET,
+        origin: 'manual',
+        sourceAssetId: null,
+        name: 'Probe',
+        ticker: '',
+        assetClass: 'etf',
+        iconUrl: null,
+        active: true,
+        price,
+        priceManual: false,
+        copiedPrice: null,
+        priceStamp: null,
+        priceSource: null,
+        exposures: [],
+        copiedExposures: null,
+        exposureStamp: null,
+        enteredAt: '2026-11-14T10:00:00.000Z',
+    };
+}
+
+describe('PositionsTable: the value of a position (F3b of project 67, D3)', () => {
+    const price = (amount: string, quoteBaseQuantity = '1'): DraftPrice => ({amount, currency: 'USD', quoteBaseQuantity, referenceDate: '2026-11-14'});
+    const value = () => screen.getByTestId('pac-planner-position-value');
+    const usd = (amount: string) => formatPlannerMoneyPlain(amount, 'USD', {minorUnit: true});
+
+    function mountPriced(assetPrice: DraftPrice | null, quantity = '20'): PlannerDraft {
+        const draft = new PlannerDraft('EUR', 'proportional');
+        draft.data.assets.push(pricedAsset(assetPrice));
+        draft.data.positions.push(position(7, quantity, '1', quantity));
+        render(PositionsTable, {draft, assetKey: ASSET, assetLabel: 'Apple'});
+        flushSync();
+        return draft;
+    }
+
+    it('is the quantity × the price, in the currency of the price, and follows both while they are typed', async () => {
+        const draft = mountPriced(price('316.16'));
+        expect(value().getAttribute('data-position-key')).toBe('holding:asset:11:broker:7');
+        expect(value().textContent).toContain(usd('6323.2'));
+        // Exact to the cent: no «≈».
+        expect(value().textContent).not.toContain('≈');
+
+        await fireEvent.input(screen.getByTestId('pac-planner-position-quantity'), {target: {value: '4'}});
+        flushSync();
+        expect(value().textContent).toContain(usd('1264.64'));
+
+        draft.asset(ASSET)!.price!.amount = '10';
+        flushSync();
+        expect(value().textContent).toContain(usd('40'));
+    });
+
+    it('is shown to the cent, and says «≈» when the product has more', () => {
+        mountPriced(price('316.165'), '3');
+
+        // 948.495: rounded half away from zero, as the planner shows its amounts.
+        expect(value().textContent).toContain(`≈${usd('948.5')}`);
+    });
+
+    it('reads the quote base: a price per 100 nominal, and a base that is not a whole number', () => {
+        mountPriced(price('99.5', '100'), '5000');
+        expect(value().textContent).toContain(usd('4975'));
+        cleanup();
+
+        mountPriced(price('2', '0.5'), '3');
+        expect(value().textContent).toContain(usd('12'));
+    });
+
+    it('is «—» without a price, or while the price, the base or the quantity is not a figure it can read', () => {
+        for (const [assetPrice, quantity] of [
+            [null, '20'],
+            [price(''), '20'],
+            [price('10', '0'), '20'],
+            [price('10'), ''],
+            [price('10'), '-1'],
+        ] as const) {
+            mountPriced(assetPrice, quantity);
+            expect(value().textContent?.trim()).toBe('—');
+            cleanup();
+        }
+    });
+
+    it('is masked in privacy mode, both ways', async () => {
+        mountPriced(price('316.16'));
+
+        setPrivacyEnabled(true);
+        flushSync();
+        await tick();
+        expect(value().textContent).toContain(PRIVACY_PLACEHOLDER);
+        expect(value().textContent).not.toContain('323');
+
+        setPrivacyEnabled(false);
+        flushSync();
+        await tick();
+        expect(value().textContent).toContain(usd('6323.2'));
     });
 });
