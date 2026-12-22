@@ -49,7 +49,7 @@
         /**
          * The whole value, for «Copy cell» and «Copy row» (DF-8h-0): the cell shows a frame of its animation, or the
          * end value as `format` rounds it, never every digit. On the number's span; null or absent writes nothing — the
-         * caller gives null while privacy masks the figure (`exactAmountCopyText`).
+         * caller gives null while privacy masks the figure (`compactAmountCopyText`).
          */
         copyText?: string | null;
         class?: string;
