@@ -52,7 +52,7 @@
     "last_translated": "2026-12-04T15:09:27.145861+00:00"
   },
   "user/fx/detail/data-editor.en.md": {
-    "md5": "6ba45f8fc80cb249863a82a0a7fb7be1",
+    "md5": "8e89122be20f65315c2df19957338d98",
     "langs_done": [
       "es",
       "fr",
@@ -70,7 +70,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 900.9,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -83,7 +83,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 728.9,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -96,7 +96,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 398.2,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       }
     },
