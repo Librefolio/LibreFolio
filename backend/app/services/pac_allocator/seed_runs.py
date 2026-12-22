@@ -150,17 +150,19 @@ def run_seeds(
     checkpoint: Checkpoint | None = None,
     progress: ProgressReporter | None = None,
     start_next_after: Callable[[Any], bool] | None = None,
+    settle_seconds: float | None = None,
 ) -> tuple[SeedRun, ...]:
     """Run ``task`` once per seed and return the runs in the order of ``seeds``.
 
     ``time_budget_seconds`` is one run's limit and ``window_seconds`` the whole window (None: the limit itself, lot SEEDS-c's
     rule). ``progress`` hears the furthest named search stage any run has started, each once, so the user sees the search
     advance as with one run. ``start_next_after`` tells a result after which the next run starts even with no time left (the
-    planner's «impossible»). With ``fork`` the task needs no pickling; with ``spawn`` it and its result must pickle.
+    planner's «impossible»). ``settle_seconds`` is how long past the limit the others may still answer once the first has
+    (None: ``_SETTLE_SECONDS``), for a task that works on after its limit. With ``fork`` the task needs no pickling; with ``spawn`` it and its result must pickle.
     """
     if mode == "in_process":
         return tuple(_run_here(task, seed, checkpoint, progress, time_budget_seconds) for seed in seeds)
-    return _run_in_processes(task, seeds, time_budget_seconds, time_budget_seconds if window_seconds is None else window_seconds, checkpoint, progress, start_next_after)
+    return _run_in_processes(task, seeds, time_budget_seconds, time_budget_seconds if window_seconds is None else window_seconds, checkpoint, progress, start_next_after, settle_seconds)
 
 
 def _run_here(task: SeedTask, seed: int, checkpoint: Checkpoint | None, progress: ProgressReporter | None, budget: float) -> SeedRun:
@@ -231,7 +233,7 @@ class _Runs:
     """The runs out and still to start, what came back, and the furthest stage reported (``_run_in_processes``,
     ``SeedRounds``)."""
 
-    def __init__(self, task: SeedTask, seeds: tuple[int, ...], budget: float, window: float, progress: ProgressReporter | None, start_next_after: Callable[[Any], bool] | None, *, pausable: bool = False) -> None:
+    def __init__(self, task: SeedTask, seeds: tuple[int, ...], budget: float, window: float, progress: ProgressReporter | None, start_next_after: Callable[[Any], bool] | None, *, pausable: bool = False, settle: float | None = None) -> None:
         self.context = multiprocessing.get_context("fork" if "fork" in multiprocessing.get_all_start_methods() else "spawn")
         self.task = task
         self.seeds = seeds
@@ -240,6 +242,8 @@ class _Runs:
         self.results: dict[int, SeedRun] = {}
         self.start_next_after = start_next_after
         self.pausable = pausable
+        #: What the others have past their limit once the first has answered.
+        self.settle = _SETTLE_SECONDS if settle is None else settle
         #: The runs that wait to go on, and those of them still to resume in this round.
         self.paused: dict[Connection, _Entry] = {}
         self.resumable: deque[Connection] = deque()
@@ -314,7 +318,7 @@ class _Runs:
         own = entry.started + entry.budget + (_SETTLE_SECONDS if entry.forced else _GRACE_SECONDS)
         if entry.forced or self.pausable or self.first_answered is None or entry.seed == self.seeds[0]:
             return own
-        return min(own, max(entry.limit, self.first_answered) + _SETTLE_SECONDS)
+        return min(own, max(entry.limit, self.first_answered) + self.settle)
 
     def finish(self, connection: Connection, run: SeedRun, *, stop: bool = False) -> None:
         entry = self.running.pop(connection)
@@ -405,9 +409,9 @@ def _release(connection: Connection, entry: _Entry, *, stop: bool) -> None:
     entry.process.join(timeout=1.0)
 
 
-def _run_in_processes(task: SeedTask, seeds: tuple[int, ...], time_budget_seconds: float, window_seconds: float, checkpoint: Checkpoint | None, progress: ProgressReporter | None, start_next_after: Callable[[Any], bool] | None) -> tuple[SeedRun, ...]:
+def _run_in_processes(task: SeedTask, seeds: tuple[int, ...], time_budget_seconds: float, window_seconds: float, checkpoint: Checkpoint | None, progress: ProgressReporter | None, start_next_after: Callable[[Any], bool] | None, settle: float | None = None) -> tuple[SeedRun, ...]:
     concurrency = max(1, min(len(seeds), usable_cpus()))
-    runs = _Runs(task, seeds, time_budget_seconds, window_seconds, progress, start_next_after)
+    runs = _Runs(task, seeds, time_budget_seconds, window_seconds, progress, start_next_after, settle=settle)
     try:
         return runs.work(concurrency, checkpoint)
     finally:

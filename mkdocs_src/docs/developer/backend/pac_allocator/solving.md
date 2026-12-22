@@ -15,7 +15,7 @@ from the remaining budget. Behaviours that matter:
   report vocabulary (`reported_infeasible`, never `infeasibility_proven`).
 - **A pin never sits below the exact value** of the best plan so far: a stage is frozen at the larger of SCIP's value
   and the exact value, plus a relative slack `STAGE_PIN_RELATIVE_SLACK = 1e-12`. An integral stage (`route_priority`,
-  `operation_count`, every `tie:*`) is pinned exactly.
+  `operation_count`, `reserve_outside_sales`, every `tie:*`) is pinned exactly.
 - **A tie-break never worsens what precedes it.** A plan found at a tie-break stage replaces the best one only if the
   stages before it are no worse in exact arithmetic.
 - **A limit does not end the search.** Stage 1 holds back a reserve (10 % of the budget, capped at 3 s). When a stage
@@ -100,6 +100,24 @@ published, equal to the earlier plan or better within SCIP's tolerance.
 
 From the second round on, the solver evidence carries the setting `rounds`, the number of rounds searched so far.
 
+### 🧹 Finishing a plan the limit cut {: #finishing }
+
+A search the limit stopped before its last tie-break may hold a plan with transfers and conversions nobody needs. Each run then finishes its own plan before it answers (`planner._finished`,
+`refinement.refine_plan`): the orders stay as they are, and the cascade settles only what serves them: deposits,
+conversions, transfers and the tax set aside.
+
+- **Never worse.** The new plan replaces the found one only if it improves on it stage by stage, in exact arithmetic, and
+  its published score is not worse either. Otherwise the found plan stays.
+- **The proof does not move.** The stages, their bounds and the margin are the search's own. A score that closed stays
+  proven: the proof is about the value, and the finished plan has it too, inside the bounds SCIP closed
+  (`solver.score_against_bounds`). A finished plan *below* those bounds refutes them: it is published, not proven.
+- **At most two seconds**, less for a short budget and none for a run already late (`planner._refinement_seconds`).
+- **In the run's own process**, on a model of its own: a cancellation ends it with the run, and a paused search is untouched.
+- **Before a round is shown.** The pause shows the finished plan, and the next round must beat it (`PausableSearch.show`).
+
+A search that closed every stage gets no pass. When the first run has answered, `run_seeds` waits for the others through
+their pass (`settle_seconds`), so none loses its vote.
+
 ---
 
 ## 7️⃣ Replay and rounding {: #replay }
@@ -167,7 +185,7 @@ read on the cell's cash once its rounding top-ups are added (`evaluator.cash_lim
 
 | Conclusion | When |
 |---|---|
-| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own; a tie-break left open does not downgrade it, and the witness names the stages that closed |
+| `optimal_proven` | every stage before the tie-breaks closed `optimal`, no anomaly, and the published candidate is SCIP's own, or that one [finished](#finishing) at the same score; a tie-break left open does not downgrade it, and the witness names the stages that closed |
 | `infeasibility_proven` | the first, still-global stage closed `infeasible`, and nothing is published; a prudent model's «infeasible» is never published as such, only the wide model's |
 | `not_proven` | everything else: a limit, an anomaly, a candidate that is not SCIP's, or any plan of the wide model |
 

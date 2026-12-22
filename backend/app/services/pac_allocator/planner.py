@@ -101,14 +101,22 @@ from backend.app.services.pac_allocator.planner_composition import _conclude, _f
 from backend.app.services.pac_allocator.planner_composition import _executable_steps as _executable_steps
 from backend.app.services.pac_allocator.planner_composition import _pac_solution_parts as _pac_solution_parts
 from backend.app.services.pac_allocator.planner_composition import _rebalancer_solution_parts as _rebalancer_solution_parts
+from backend.app.services.pac_allocator.planner_report import build_stop_reason
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, merge_seeded_runs, seeded_margin
+from backend.app.services.pac_allocator.refinement import REFINEMENT_SECONDS, refine_plan
 from backend.app.services.pac_allocator.seed_runs import PausedRun, SeedRounds, fresh_seeds, run_seeds
-from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, solve_policy_program
+from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, score_against_bounds, solve_policy_program
 
 __all__ = ["plan_pac_allocation", "plan_rebalancing"]
 
 logger = get_logger(__name__)
+
+#: How far past its limit a run may still be in the finishing pass: three of the five seconds of ``seed_runs``' grace. A run
+#: beside others is waited for half a second more, to replay and answer.
+_REFINEMENT_GRACE_SECONDS = 3.0
+#: Under this the pass is not worth its model: building it took 0.1 to 0.15 s on 8 Assets at 3 Brokers (22/12/2026).
+_REFINEMENT_MINIMUM_SECONDS = 0.2
 
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
@@ -275,7 +283,7 @@ def plan_exact_scenario(
         return _single_run(scenario, view, issues, None, run_budget, product, forward, seed=seed)
 
     # «Impossible» needs two runs: after one, the next starts even with no time left (lot SEEDS-c).
-    runs = run_seeds(one_run, seeds=run_seeds_of, time_budget_seconds=budget, window_seconds=solver_window_seconds, checkpoint=checkpoint, progress=progress, start_next_after=_answered_impossible)
+    runs = run_seeds(one_run, seeds=run_seeds_of, time_budget_seconds=budget, window_seconds=solver_window_seconds, checkpoint=checkpoint, progress=progress, start_next_after=_answered_impossible, settle_seconds=_REFINEMENT_GRACE_SECONDS + 0.5)
     report_phase(progress, "verify")
     check_budget(checkpoint)
     published = _merged_outcome(runs, scenario).report
@@ -326,6 +334,11 @@ def _run_round(scenario: ExactPlannerScenario, view: ExactPolicyView, issues: tu
     started = time.monotonic()
     solver = search.run_round(budget, progress=progress)
     found = _Search(candidate=solver.candidate, solver=solver, program=search.program)
+    finished = _finished(scenario, view, found, budget=budget, started=started, seed=seed)
+    if finished is not found:
+        # The plan to show, and the one the next round must beat.
+        search.show(finished.candidate)
+        found = finished
     outcome = _publish_run(scenario, view, issues, None, budget, product, progress, found, started=started, seed=seed)
     if not search.open:
         return outcome
@@ -429,7 +442,41 @@ def _single_run(
     result; with ``seed`` set on SCIP and published, or SCIP's own."""
     started = time.monotonic()
     search = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, progress=progress, seed=seed)
+    budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
+    search = _finished(scenario, view, search, budget=budget, started=started, seed=seed, checkpoint=checkpoint)
     return _publish_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, search, started=started, seed=seed)
+
+
+def _refinement_seconds(budget: float, elapsed: float) -> float:
+    """How long the finishing pass may work, ``elapsed`` seconds into a run of ``budget``: its own cap, a tenth of the run's
+    limit when that is short, and never past the first part of the grace a run has to come back, whose rest stays to the
+    replay and the report. Zero, no pass, when that leaves less than its model takes to build: a run forced after an
+    «impossible» has one second and half a one to answer, and losing it would turn that answer into a failure."""
+    seconds = min(REFINEMENT_SECONDS, budget / 10, budget + _REFINEMENT_GRACE_SECONDS - elapsed)
+    return seconds if seconds >= _REFINEMENT_MINIMUM_SECONDS else 0.0
+
+
+def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, *, budget: float, started: float, seed: int | None, checkpoint: Checkpoint | None = None) -> _Search:
+    """``search`` with its plan finished (``refinement.refine_plan``, plan §9.16 of release 1.5) when a limit stopped it before
+    its last tie-break; itself otherwise. Only the plan changes: the stages, their bounds and the margin stay the search's.
+
+    A score that closed stays proven (§9.17): the proof is about the value, which the finished plan has too. If exact
+    arithmetic puts that plan below the bounds SCIP closed, SCIP's «best» was not: the better plan is published, not proven.
+    """
+    if search.candidate is None or build_stop_reason(search.solver) == "completed":
+        return search
+    seconds = _refinement_seconds(budget, time.monotonic() - started)
+    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, checkpoint=checkpoint) if seconds > 0 else None
+    if refined is None:
+        return search
+    if any(stage.status != "finished" for stage in search.solver.stages if not stage.tie_break):
+        return replace(search, candidate=refined)
+    against = score_against_bounds(search.program, search.solver, refined)
+    if against == "above":
+        return search
+    if against == "below":
+        logger.warning("A finished plan is better than the best the search had proven; it is published as not proven", seed=seed)
+    return replace(search, candidate=refined, same_score=against == "inside")
 
 
 def _publish_run(

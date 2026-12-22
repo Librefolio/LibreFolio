@@ -586,6 +586,7 @@ def build_constraint_refs(
 
 def _objective_codes(
     scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
     purpose: ExactPolicyPurpose,
 ) -> tuple[ExactObjectiveCode, ...]:
     if purpose == "deployment":
@@ -607,7 +608,9 @@ def _objective_codes(
     # Both Tools (specifica §6.3; the PAC's ``proportional`` since SLIP of project 67): a weighted fidelity is one score,
     # «Target first» the distance then the money lost.
     # Then the tie-breaks of specifica §6.4, which choose only among plans equal on what precedes them.
-    tie_breaks: tuple[ExactObjectiveCode, ...] = ("operation_count", "route_priority")
+    # A declared tax with a choice of cells adds its own, before the priorities (plan §9.16 of release 1.5); no other plan has it.
+    placed: tuple[ExactObjectiveCode, ...] = ("reserve_outside_sales",) if any(charge.shares and not charge.withheld for charge in tax_lines(scenario, index).charges) else ()
+    tie_breaks: tuple[ExactObjectiveCode, ...] = ("operation_count", *placed, "route_priority")
     if scenario.target_fidelity is not None and scenario.target_fidelity.kind == "target_first":
         return ("target_distance", "wealth_loss", *tie_breaks)
     return ("plan_score", *tie_breaks)
@@ -638,6 +641,7 @@ def _objective_unit(
         "active_order_rows",
         "incremental_order_rows",
         "operation_count",
+        "reserve_outside_sales",
     }:
         return ExactUnit(kind="count")
     return ExactUnit(kind="ordinal_penalty")
@@ -645,11 +649,12 @@ def _objective_unit(
 
 def build_objective_refs(
     scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
     purpose: ExactPolicyPurpose,
 ) -> tuple[ObjectiveRef, ...]:
     result = []
     for ordinal, code in enumerate(
-        _objective_codes(scenario, purpose),
+        _objective_codes(scenario, index, purpose),
         start=1,
     ):
         result.append(

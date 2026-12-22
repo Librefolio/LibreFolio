@@ -158,6 +158,7 @@ PAC_PLANNER_TAXES_TEST_PATHS = (
     "backend/test_scripts/test_services/test_pac_planner_taxes.py",
     "backend/test_scripts/test_services/test_pac_planner_taxes_model.py",
     "backend/test_scripts/test_services/test_pac_planner_tax_rows.py",
+    "backend/test_scripts/test_services/test_pac_planner_refinement.py",
 )
 PAC_PLANNER_PROPERTIES_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_properties.py"
 PAC_PLANNER_PROOF_TEST_PATH = "backend/test_scripts/test_services/test_pac_planner_proof.py"
@@ -3428,7 +3429,7 @@ Note: No backend server required.
         "pac-planner-taxes",
         services_pac_planner_taxes,
         name="Rebalancer Taxes",
-        desc="Foreign withholding, offset by scope and basket, carried losses, the cells that pay: the replay on the hand-computed cases T3 and T7 to T10, the SCIP model against it and against the exhaustive oracle, the tax rows and the note on currencies of the published plan",
+        desc="Foreign withholding, offset by scope and basket, carried losses, the cells that pay: the replay on the hand-computed cases T3 and T7 to T10, the SCIP model against it and against the exhaustive oracle, the tax rows and the note on currencies of the published plan, where a declared tax is set aside and the finishing pass of a plan stopped on its limit",
         isolation="pure",
     )
     add_test(

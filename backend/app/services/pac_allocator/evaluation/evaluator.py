@@ -92,7 +92,7 @@ def build_exact_policy_view(
         baseline_quanta=baseline_quanta,
         checkpoint=checkpoint,
     )
-    objectives = build_objective_refs(scenario, purpose)
+    objectives = build_objective_refs(scenario, index, purpose)
     fingerprint = exact_scenario_fingerprint(scenario)
     result = ExactPolicyView(
         view_id=(
@@ -195,6 +195,7 @@ def _validate_policy_view(
         raise ExactPolicyContractError("policy view constraint refs do not match the exact catalogue")
     expected_objectives = build_objective_refs(
         scenario,
+        index,
         view.purpose,
     )
     if view.objectives != expected_objectives:

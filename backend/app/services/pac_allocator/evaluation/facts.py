@@ -13,7 +13,7 @@ from backend.app.services.pac_allocator.evaluation.limits import plan_reference,
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
-from backend.app.services.pac_allocator.evaluation.taxes import plan_taxes, share_limits, withheld_share_limit
+from backend.app.services.pac_allocator.evaluation.taxes import own_gains_limit, plan_taxes, reserve_outside_sales, share_limits
 from backend.app.services.pac_allocator.ledger import (
     rounded_money_posting,
 )
@@ -469,7 +469,7 @@ def _tax_constraint_facts(*, scenario: ExactPlannerScenario, index: ScenarioInde
         facts[_constraint_id("TAX_SHARES_COVER", charge.key)] = _ConstraintFact(value=total, lower_bound=least, upper_bound=most, satisfied=least <= total <= most)
         if charge.withheld:
             for share in charge.shares:
-                limit = withheld_share_limit(index, charge, share.currency, taxes)
+                limit = own_gains_limit(index, charge, share, taxes)
                 value = paid[share.decision_id]
                 facts[_constraint_id("TAX_SHARE_WITHIN_GAINS", share.decision_id)] = _ConstraintFact(value=value, lower_bound=_EXACT_ZERO, upper_bound=limit, satisfied=value <= limit)
     return facts
@@ -708,6 +708,8 @@ def objective_value_map(
         values |= rebalancer_score(scenario.target_fidelity, state.assets, state.cash_targets, state.accounting, reference=plan_reference(scenario, state.accounting))
         values["operation_count"] = _operation_count(view, quanta, state)
     expected = {item.code for item in view.objectives}
+    if "reserve_outside_sales" in expected:
+        values["reserve_outside_sales"] = ExactRatio(reserve_outside_sales(index, tax_lines(scenario, index), state.orders, quanta))
     if not expected.issubset(values):
         raise ExactPolicyContractError("policy view contains an unsupported exact objective")
     return values

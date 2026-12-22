@@ -244,7 +244,8 @@ depends on the fidelity; the tie-breaks follow, and choose only among plans no w
 flowchart LR
     A["plan_score<br/>(a level or a custom λ)"] --> C["operation_count"]
     B["target_distance → wealth_loss<br/>(«Target first»)"] --> C
-    C --> D["route_priority"] --> E["canonical tie-breaks"]
+    C --> R["reserve_outside_sales<br/>(a declared tax with a choice of cells)"] --> D["route_priority"] --> E["canonical tie-breaks"]
+    C --> D
 ```
 
 The terms, in exact arithmetic (`evaluation/facts.rebalancer_score_of`, `evaluation/economics.py`):
@@ -294,6 +295,7 @@ The tie-breaks:
 | Stage | Value |
 |---|---|
 | `operation_count` | orders, deposits and conversions with a non-zero amount, plus the transfers the cash rule's balances need (per currency, the moving cells less one) |
+| `reserve_outside_sales` | minor units of declared tax set aside in a cell beyond the full tax of the gains credited there, one unit per sale more (`evaluation/taxes.own_gains_limit`). The stage exists only when a declared tax can be set aside in more than one cell |
 | `route_priority` | sum of the `priority` of every active funding route and buy route (lower is preferred) |
 | `tie:<decision id>` | one integer stage per decision of the canonical vector, minimizing its quanta (a Rebalancer lane minimizes what its source cell sends) |
 
