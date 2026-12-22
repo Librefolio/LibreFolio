@@ -7,6 +7,10 @@ so a provider that says nothing gives the result it gave before. An icon must be
 this instance; anything else (another scheme, a blank, not a string) is dropped, quietly — it is decoration — and the
 result stays.
 
+The JSON a browser reads carries no address of another site (PV-I3, Privacy): the plain search's result item serves the icon
+through the instance, the stream, which writes its JSON by hand, does the same, and so does ``patch_data``, the metadata a
+provider's probe proposes to the asset form. The plugin's dict, which stays in the query cache, keeps the original.
+
 The providers are this file's own (``_QuoteBaseFake`` of ``test_quote_base_suggestion.py``): no network.
 """
 
@@ -15,10 +19,14 @@ from __future__ import annotations
 import pytest
 
 from backend.app.db.models import IdentifierType
-from backend.app.schemas.provider import FAProviderSearchResultItem
+from backend.app.schemas.provider import FAProviderSearchResultItem, ProbeOperation
+from backend.app.services.assets import core
 from backend.app.services.assets.search import AssetSearchService
-from backend.test_scripts.test_services.test_quote_base_suggestion import _code, _hand_out, _QuoteBaseFake, _sse, _unique, private_cooldowns  # noqa: F401 — the fixture is used by name
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
+from backend.test_scripts.test_services.test_quote_base_suggestion import _code, _hand_out, _patch, _probe, _QuoteBaseFake, _sse, _unique, private_cooldowns  # noqa: F401 — the fixture is used by name
 from backend.test_scripts.test_utils import print_section, print_success
+
+pytestmark = pytest.mark.usefixtures("icon_key_of_the_test")
 
 LOGO = "https://coin-images.coingecko.com/coins/images/29850/large/pepe-token.jpeg"
 LOCAL = "/api/v1/uploads/plugin/asset/cssscraper.png"
@@ -62,6 +70,8 @@ async def test_s3_the_search_carries_a_valid_icon_and_drops_another(monkeypatch:
     assert (response.providers_queried, response.providers_with_errors) == ([code], []), "the provider answered, an invalid icon is no error"
     got = {item.identifier: item.icon_url for item in response.results}
     assert got == EXPECTED, f"icons: {got}"
+    wire = {item["identifier"]: stored_icon(item["icon_url"]) for item in response.model_dump(mode="json")["results"]}
+    assert wire == EXPECTED, f"icons in the JSON: {wire}"
     print_success("http(s) and local paths kept, the rest dropped, every result kept")
 
 
@@ -69,11 +79,31 @@ async def test_s3_the_search_carries_a_valid_icon_and_drops_another(monkeypatch:
 async def test_s3_the_streamed_search_carries_the_same_icons(monkeypatch: pytest.MonkeyPatch):
     print_section("S3 3: the streamed search")
     code = _code()
-    _hand_out(monkeypatch, _QuoteBaseFake(code, items=ROWS))
+    provider = _QuoteBaseFake(code, items=ROWS)
+    _hand_out(monkeypatch, provider)
+    query = _unique("s3-stream")
 
-    events = await _sse(AssetSearchService.search_stream(_unique("s3-stream"), provider_codes=[code]))
+    events = await _sse(AssetSearchService.search_stream(query, provider_codes=[code]))
 
     (answer,) = [event for event in events if event.get("event") == "provider_results" and event.get("provider_code") == code]
-    got = {result["identifier"]: result.get("icon_url", "(missing)") for result in answer["results"]}
+    got = {result["identifier"]: stored_icon(result.get("icon_url", "(missing)")) for result in answer["results"]}
     assert got == EXPECTED, f"streamed icons: {got}"
+    kept, found = core._search_query_cache.get((code, query.lower().strip(), core.settings_cache_part(provider)))
+    assert found and kept == ROWS, "PV-I3: what the stream keeps for the next search is the plugin's answer, never a served address"
+    again = await _sse(AssetSearchService.search_stream(query, provider_codes=[code]))
+    assert again == events, "the answer kept gives the same results"
     print_success("the stream as the plain search")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("icon", "stored"), [(LOGO, LOGO), (LOCAL, LOCAL), (None, None)], ids=["remote", "local", "none"])
+async def test_the_icon_a_probe_proposes_is_served(monkeypatch: pytest.MonkeyPatch, icon: str | None, stored: str | None):
+    """PV-I3: ``ProbeMetadataResult.patch_data`` is a dictionary made for the browser: no model writes its JSON again."""
+    code = _code()
+    _hand_out(monkeypatch, _QuoteBaseFake(code, patch=_patch(icon_url=icon)))
+
+    response = await _probe(code, [ProbeOperation.METADATA])
+
+    assert response.metadata is not None and response.metadata.success, response
+    patch_data = response.model_dump(mode="json")["metadata"]["patch_data"]
+    assert stored_icon(patch_data["icon_url"]) == stored

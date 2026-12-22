@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from backend.app.db.models import AssetType
-from backend.app.schemas.common import StrictModel
+from backend.app.schemas.common import IconAddress, StrictModel
 from backend.app.utils.json_utils import ensure_json_safe
 
 #: An enricher code: the key of a binding in ``config``.
@@ -60,7 +60,7 @@ class FAEnricherInfo(StrictModel):
 
     code: str
     name: str
-    icon: Optional[str] = None
+    icon: Optional[IconAddress] = None
     help_url: Optional[str] = None
     accepted_identifier_types: List[str]
     params_schema: List[Dict[str, Any]] = Field(default_factory=list)

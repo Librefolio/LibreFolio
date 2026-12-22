@@ -18,6 +18,7 @@ from pydantic import Field, field_validator
 
 from backend.app.schemas.assets.enrichers import FAAssetEnrichers
 from backend.app.schemas.common import (
+    IconAddress,
     SafeDecimal,
     StrictModel,
 )
@@ -249,7 +250,7 @@ class FAAssetMetadataResponse(StrictModel):
     asset_id: int
     display_name: str
     currency: str
-    icon_url: Optional[str] = None
+    icon_url: Optional[IconAddress] = None
     asset_type: Optional[str] = None
     quote_base_quantity: Optional[int] = Field(1, description="How many units the raw market quote refers to")
     provider_code: Optional[str] = Field(None, description="Provider code if assigned (e.g. 'yfinance')")
