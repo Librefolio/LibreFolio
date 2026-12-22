@@ -22,7 +22,7 @@ delivered. Before documenting behavior, open the code and check.
 |---|---|
 | anything under `mkdocs_src/**` | skill `docs-style` (MANDATORY — how a page reads, when to split, admonitions, tabs, diagrams, i18n suffix strategy) |
 | build / serve / gallery / links / translations | skill `devpy-mkdocs` (command reference) |
-| a page about a domain with history (providers, FIFO, FX, async I/O, EditBuffer) | skill `wiki-search` first — the devWiki may already document why |
+| a page about a domain with history (providers, FIFO, FX, async I/O) | skill `wiki-search` first — the devWiki may already document why |
 | referencing source files | run `pipenv run python LibreFolio_devWiki/check_source_paths.py`-style discipline: every path you cite must exist |
 
 ## Hard rules
