@@ -54,6 +54,6 @@ The simple returns (`float_price_return()`) and the observed annualization facto
 | Source | Responsibility |
 |---|---|
 | `frontend/src/lib/features/risk/riskRequest.ts` | Request builders and canonicalization. |
-| `frontend/src/lib/features/risk/` | `riskStore` (session cache), `riskPanelController` (the plumbing behind every panel), `riskBenchmarkStore` (the shared benchmark); panels, levels, the lab, `BenchmarkSelect`, eligibility wording. |
+| `frontend/src/lib/features/risk/` | `riskStore` (session cache), `trajectoryStore` and `trajectoryLayers` (the memory of the tracks, layer by layer), `riskPanelController` (the plumbing behind every panel), `riskBenchmarkStore` (the shared benchmark); panels, levels, the lab, `BenchmarkSelect`, eligibility wording. |
 
 How they fit: [Frontend Contract](frontend.md#frontend).
