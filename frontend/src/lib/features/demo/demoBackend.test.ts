@@ -15,11 +15,11 @@ const RECORDING: DemoFrame = {
     shiftDays: 0,
 };
 /** What the recorder calls a request made on the day of the recording. */
-const recordedKey = (method: string, url: string, body: unknown = null) => readQuestion({method, url, body} satisfies DemoRequest, RECORDING).key;
+const recordedKey = (method: string, url: string, body: unknown = null) => readQuestion({method, url, body} satisfies DemoRequest, RECORDING).pieces[0].key;
 
 const REPORT_AT_RECORDING = {broker_ids: [1, 2], date_range: {start: '2027-01-11', end: '2027-02-11'}};
-/** The same card on 2027-03-31, when «today» in the demo is 2027-03-25: a month before it is 2027-02-25, three days off. */
-const REPORT_LATER = {broker_ids: [2, 1], date_range: {start: '2027-02-25', end: '2027-03-25'}, max_points: 300};
+/** The same card on 2027-03-31, when «today» in the demo is 2027-03-25: the month starts on its recorded day, moved. */
+const REPORT_LATER = {broker_ids: [2, 1], date_range: {start: '2027-02-22', end: '2027-03-25'}, max_points: 300};
 
 const CONTENT: Record<string, unknown> = {
     'report.json': {metadata: {as_of: '2027-02-11'}, range: {start: '2027-01-11', end: '2027-02-11'}, summary: {net: '100.00'}, history: [{date: '2027-02-11'}], mwrr_line: [], allocation_history: {}, cost_history: {}},
@@ -72,8 +72,7 @@ describe('a recorded read', () => {
             cost_history: null,
         });
         expect(nativeFetch.mock.calls).toEqual([[`${FILES}report.json`]]);
-        // The month's start is three days off after six weeks: the log says so.
-        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT, drifts: ['start: 1M +3']}]);
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
     });
 
     it('is not moved on the day of the recording', async () => {
@@ -96,8 +95,47 @@ describe('a recorded read', () => {
         const response = await fetch(new Request(ORIGIN + REPORT, sent('POST', {...REPORT_LATER, include_history: false})));
         expect(response.status).toBe(200);
         expect(await response.json()).toMatchObject({summary: {net: '100.00'}, history: null});
-        // The month's start is three days off after six weeks: the log says so.
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT}]);
+    });
+
+    it('does not depend on the width of the screen', async () => {
+        const {fetch} = demo();
+        const [phone, desktop, unsized] = await Promise.all([120, 1400, undefined].map(async (max_points) => (await fetch(REPORT, sent('POST', {...REPORT_LATER, max_points}))).json()));
+        expect(phone).toEqual(desktop);
+        expect(phone).toEqual(unsized);
+    });
+
+    it.each(['2027-02-21', '2027-02-23', '2027-02-25'])('of a month that starts on %s, not on its recorded day moved, is not available', async (start) => {
+        const {fetch} = demo();
+        const response = await fetch(REPORT, sent('POST', {...REPORT_LATER, date_range: {start, end: '2027-03-25'}}));
+        expect(await refusalCode(response)).toBe('demo_not_recorded');
+    });
+
+    it('takes a start counted from today only in the SD-0 proof, and says how far it was', async () => {
+        const {fetch, log} = demo({manifest: {...MANIFEST, startTolerance: 3}});
+        expect((await fetch(REPORT, sent('POST', {...REPORT_LATER, date_range: {start: '2027-02-25', end: '2027-03-25'}}))).status).toBe(200);
         expect(log).toEqual([{outcome: 'recorded', method: 'POST', url: REPORT, drifts: ['start: 1M +3']}]);
+    });
+
+    it('that the live app refused is refused in the same words, its days moved', async () => {
+        const url = '/api/v1/risk/eligibility';
+        const body = {detail: {code: 'TOO_SHORT', first_day: '2027-02-04'}};
+        const {fetch, log} = demo({manifest: {...MANIFEST, refusals: {[recordedKey('POST', url, {asset_ids: [1]})]: {status: 422, body}}}});
+        const response = await fetch(url, sent('POST', {asset_ids: [1]}));
+        expect(response.status).toBe(422);
+        expect(await response.json()).toEqual({detail: {code: 'TOO_SHORT', first_day: '2027-03-18'}});
+        expect(log).toEqual([{outcome: 'recorded', method: 'POST', url}]);
+    });
+
+    it("of a replayed crisis keeps the days of the crisis and moves the portfolio's", async () => {
+        const url = '/api/v1/risk/query';
+        const crisis = {start: '2020-02-19', end: '2020-03-23'};
+        const ask = (end: string) => ({date_range: {start: '2027-01-11', end}, analytics: [{parameters: {replay_range: crisis}}]});
+        const answer = {analyzed_range: crisis, params: {replay_range: crisis}, composition_as_of: '2027-02-11'};
+        const manifest = {...MANIFEST, answers: {[recordedKey('POST', url, ask('2027-02-11'))]: 'replay.json'}};
+        const {fetch} = createDemoBackend({manifest, visitorToday: '2027-03-31', origin: ORIGIN, nativeFetch: async () => Response.json(answer), filesPath: FILES});
+        const later = {...ask('2027-03-25'), date_range: {start: '2027-02-22', end: '2027-03-25'}};
+        expect(await (await fetch(url, sent('POST', later))).json()).toEqual({...answer, composition_as_of: '2027-03-25'});
     });
 
     it('keeps the days of the crises where they are', async () => {
@@ -145,6 +183,11 @@ describe('a write', () => {
         ['PUT', '/api/v1/settings/global'],
         ['PATCH', PREFERENCES],
         ['DELETE', '/api/v1/brokers'],
+        ['POST', '/api/v1/auth/logout'],
+        ['POST', '/api/v1/assets/prices/sync'],
+        ['POST', '/api/v1/brokers/import/upload'],
+        ['POST', '/api/v1/written/tomorrow'],
+        ['POST', '/api/v1/users/1/onboarding/reset'],
     ])('%s %s is refused', async (method, url) => {
         const {fetch, log, nativeFetch} = demo();
         const response = await fetch(url, sent(method, {name: 'invented'}));
@@ -185,13 +228,17 @@ describe('a write', () => {
     });
 });
 
-it('the poll for current prices hears that there is nothing new', async () => {
+it.each([
+    {method: 'POST', url: '/api/v1/assets/prices/current', body: {asset_ids: [1, 2]}, answer: {results: [], success_count: 0, errors: []}},
+    {method: 'POST', url: '/api/v1/assets/prices/current?range_start=2027-02-22', body: {asset_ids: [1]}, answer: {results: [], success_count: 0, errors: []}},
+    {method: 'GET', url: '/api/v1/system/price-refresh', answer: {state: 'idle', last_refreshed: false}},
+    {method: 'GET', url: '/api/v1/system/latest-release?manual=true', answer: {status: 'disabled', version: null, tag: null, url: null, name: null}},
+])('the poll $method $url hears that there is nothing new', async ({method, url, body, answer}) => {
     const {fetch, log, nativeFetch} = demo();
-    const url = '/api/v1/assets/prices/current';
-    const response = await fetch(url, sent('POST', {asset_ids: [1, 2]}));
+    const response = await fetch(url, sent(method, body));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({results: [], success_count: 0, errors: []});
-    expect(log).toEqual([{outcome: 'quiet', method: 'POST', url}]);
+    expect(await response.json()).toEqual(answer);
+    expect(log).toEqual([{outcome: 'quiet', method, url}]);
     expect(nativeFetch).not.toHaveBeenCalled();
 });
 
