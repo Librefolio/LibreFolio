@@ -289,9 +289,13 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
   within it.
 - Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
   back into products.
-- The Rebalancer sets `separating/aggregation/freq = -1`: on large amounts traded in cents, a cut of that SCIP separator
-  asked a yes/no variable for at least 1.001, and the first stage closed on a plan that was not the best. The PAC still
-  runs with the separator, so its first stage can close too early in the same way.
+- `separating/aggregation/freq = -1` switches off a SCIP separator. On large amounts traded in cents, one of its cuts asked a
+  yes/no variable for at least 1.001, and the first stage closed on a plan that was not the best.
+    - The Rebalancer always runs without it.
+    - The PAC runs without it only when its largest order can count 100 000 steps or more (`solver.LARGE_ORDER_STEPS`). A
+      step is a whole unit, or a cent when the order is placed by amount. Deposits and conversions do not count.
+    - The smallest PAC seen to close wrongly has an order of 472 000 steps, while small orders lose time without the
+      separator: five ETFs on two Brokers without fees went from 0.66 to 9.2 s.
 
 The tie-breaks:
 
