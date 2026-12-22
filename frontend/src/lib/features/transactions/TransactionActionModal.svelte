@@ -11,7 +11,7 @@
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import BrokerBadge from '$lib/components/ui/display/BrokerBadge.svelte';
-    import {getBrokerInfo, getAccessibleBrokers, getBrokerRole} from '$lib/stores/reference/brokerStore';
+    import {getBrokerInfo, getAccessibleBrokers} from '$lib/stores/reference/brokerStore';
     import {getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
     import {transactionTypeName} from '$lib/features/transactions/transactionTypeName';
     import {getStringBadgeStyle} from '$lib/utils/colors';
