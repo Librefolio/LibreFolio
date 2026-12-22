@@ -22,7 +22,7 @@
     import {onMount, tick} from 'svelte';
     import type {EChartsOption} from 'echarts';
     import {createEChartHost} from '$lib/components/charts/echartHost.svelte';
-    import {CHART_ANIMATION_CONFIG, CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
+    import {CHART_SET_OPTION_OPTS} from '$lib/components/charts/echartsAnimationConfig';
     import {tooltipPositionAboveFinger} from '$lib/components/charts/echartsTooltipHelpers';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {formatPercent} from '$lib/utils/core/formatPercent';
