@@ -67,7 +67,7 @@ from backend.app.schemas.tools import (
     ToolUIDescriptor,
 )
 from backend.app.services.pac_allocator.evaluation.errors import ExactReplayRejectedError
-from backend.app.services.pac_allocator.planner import SeededRunsFailedError, plan_pac_allocation, plan_rebalancing
+from backend.app.services.pac_allocator.planner import RoundBudget, SeededRunsFailedError, plan_pac_allocation, plan_rebalancing
 from backend.app.services.pac_allocator.preview import preview_pac_allocation, preview_rebalancing
 from backend.app.services.pac_allocator.progress import PLANNER_PHASES
 from backend.app.services.pac_allocator.seed_runs import RUN_COUNT, RUN_GRACE_SECONDS
@@ -128,6 +128,8 @@ def plan_policy(turns: int, *, run_limit_ms: int = RUN_LIMIT_MS, grace_ms: int =
         # developer's decision of 04/12/2026).
         deterministic=False,
         deduplication="none",
+        # Lot PN-P2 of release 1.5, both Tools: a plan not proven the best may go on for another round, with this row's limits.
+        resumable=True,
         max_parameter_bytes=262_144,
         max_result_bytes=_PLAN_RESULT_BYTES,
         queue_timeout_ms=_QUEUE_MS,
@@ -163,6 +165,13 @@ _OPERATION_POLICIES = (plan_policy(1), _PREVIEW_POLICY)
 #: Both Tools' rows by usable CPUs: three turns on one CPU, two on two, one from three up (TURNI of project 67; the PAC since
 #: SLIP).
 _PLANNER_OPERATIONS_BY_CPUS = tuple((cpus, (plan_policy(turns_for(cpus)), _PREVIEW_POLICY)) for cpus in range(1, RUN_COUNT + 1))
+
+
+def _round_budget(context: ToolExecutionContext) -> RoundBudget:
+    """The engine's window of the round that starts now. It holds the turns (TURNI of project 67): each search has its own
+    limit, the window the whole of them. Both Tools (the PAC since SLIP)."""
+    window = context.claim_engine_window(post_engine_reserve_ms=_POST_ENGINE_RESERVE_MS)
+    return RoundBudget(time_budget_seconds=min(RUN_LIMIT_MS, window.timeout_ms) / 1000, window_seconds=window.timeout_ms / 1000)
 
 
 def _log_engine_failure(exc: Exception, execution_id: str) -> None:
@@ -290,15 +299,21 @@ class PacAllocatorTool(ToolPlugin):
             # included) still holds 30 000 + 2 000 ms. The JSON encoding and the
             # strict output check run after this method returns, outside the
             # reserve: at most 2.8 ms for a 28.5 KB result.
-            window = context.claim_engine_window(post_engine_reserve_ms=_POST_ENGINE_RESERVE_MS)
-            # The window holds the turns (TURNI of project 67): each search has its own limit, the window the whole of them.
-            # Both Tools (the PAC since SLIP).
-            turned = {"solver_time_budget_seconds": min(RUN_LIMIT_MS, window.timeout_ms) / 1000, "solver_window_seconds": window.timeout_ms / 1000}
+            first = _round_budget(context)
+
+            def next_round(result: BaseModel) -> RoundBudget:
+                # The platform shows the plan and waits; it comes back here only to search on, with a round's whole limits
+                # again. Any other end of the pause is a platform code, raised through the engine, which frees the searches.
+                context.deliver_round(result)
+                return _round_budget(context)
+
             try:
                 return plan(
                     parameters,
                     checkpoint=context.checkpoint,
-                    **turned,
+                    solver_time_budget_seconds=first.time_budget_seconds,
+                    solver_window_seconds=first.window_seconds,
+                    between_rounds=next_round if context.can_pause else None,
                     # A pipe write per phase and per named stage of the search, never a datum of the scenario: no cost
                     # inside the engine window worth a reserve.
                     progress=context.report_progress,
