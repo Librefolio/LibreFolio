@@ -671,6 +671,15 @@ def api_backup_export_extras(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Backup export extras tests", verbose=verbose)
 
 
+def api_my_data(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the API tests of «Download my data»: GET /my-data/export and /my-data/export/status, in-process."""
+    print_section("My Data API Tests")
+    print_info("Testing GET /my-data/export and /my-data/export/status on a private SQLite; the lane's backend is never called")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_my_data_api.py", test_names)
+    return run_command(cmd, "My data API tests", verbose=verbose)
+
+
 def api_uploads_serve_file(verbose: bool = False, test_names: list = None) -> bool:
     """Run /uploads/file/{id} preview / download / MIME branch tests."""
     print_section("Uploads Serve-File API Tests (G-batch7)")
@@ -1689,6 +1698,13 @@ Tests for REST API endpoints (server auto-started):
         desc="PF-E1: POST /transactions/event-value-basis and the reconciliation rows give the quantity held at the broker at the start of the day (PF-D50) and the quote base; only brokers the caller can view",
     )
     add_test(api, "backup-export-extras", api_backup_export_extras, name="Backup Export Extras", desc="Events + FX rates export")
+    add_test(
+        api,
+        "my-data",
+        api_my_data,
+        name="My Data API",
+        desc="PV-X1, «Download my data», in-process: 401 signed out, the ZIP and its headers, 429 with the wait after a success and none after a failure, 403 as a script, no parameter names a user, a broker exported and imported back over HTTP, the README in the user's language",
+    )
     add_test(api, "uploads-serve-file", api_uploads_serve_file, name="Uploads Serve File", desc="Preview, download, MIME")
     add_test(api, "uploads-file-disposition", api_uploads_file_disposition, name="Uploads File Disposition", desc="H6-2: inline for safe types, attachment otherwise, nosniff, download flag")
     add_test(api, "brokers", api_brokers, name="Brokers API", desc="CRUD broker endpoints")

@@ -2937,6 +2937,22 @@ def services_series_export_csv(verbose: bool = False, test_names: list = None) -
     return run_command(cmd, "Series export CSV tests", verbose=verbose)
 
 
+def services_my_data_transactions(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the transactions.csv of «Download my data» (lot PV-X1): written, imported back by the generic CSV and saved, it gives the same transactions."""
+    print_section("Services: My Data, Transactions")
+    print_info("Testing: backend/app/services/my_data/transactions_csv.py, and the generic CSV plugin's leading apostrophe")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_transactions.py", test_names)
+    return run_command(cmd, "My data transactions tests", verbose=verbose)
+
+
+def services_my_data_export(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the ZIP of «Download my data» (lot PV-X1): its files, whose data, no secret, names, the stream, the README, the limit."""
+    print_section("Services: My Data, ZIP")
+    print_info("Testing: backend/app/services/my_data/, MyDataResponse (api/v1/my_data.py)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_my_data_export.py", test_names)
+    return run_command(cmd, "My data export tests", verbose=verbose)
+
+
 def services_logging_errors(verbose: bool = False, test_names: list = None) -> bool:
     """Test the error helpers and the log of a failure: one traceback per exception, the «reported» mark, uvicorn's duplicate dropped (H-60)."""
     print_section("Services: Errors in the Log")
@@ -5696,6 +5712,20 @@ Note: No backend server required.
         desc="Lot B-39, CSV formula injection in the series exports (series_export.stream_rows_as_csv): a cell whose text starts with =, +, -, @, a tab or a CR, behind any apostrophes ('*[=+-@\\t\\r]), written with one leading apostrophe ('=x becomes ''=x, so the round trip is exact; a CR alone too; a value that is no str written as one; in a row of the events' schema, only that cell); a plain number never escaped in any type (Decimal -1.5, text -1.5, +2, -1E+2, -0, int -3); dates, UTC datetimes, None, other text ('hello included), the header rows of the three schemas and the ; delimiter unchanged; the JSON export unchanged; every cell read back with csv.reader",
         # PURE: the two stream functions called directly. No database, no server, no network, no file.
         isolation="pure",
+    )
+    add_test(
+        cat,
+        "my-data-transactions",
+        services_my_data_transactions,
+        name="My Data Transactions",
+        desc="PV-X1, «Download my data»: the transactions.csv of a broker, written from saved rows, parsed by the generic CSV and saved again gives the same transactions (every type, linked charges by ref/parent_ref, FX pairs by link, transfers as single rows, costs with a zero kept and a missing one empty, tags, assets by ISIN, symbol or name); numbers never in exponent form; a formula-like text gets one leading apostrophe and the plugin takes exactly one away",
+    )
+    add_test(
+        cat,
+        "my-data-export",
+        services_my_data_export,
+        name="My Data Export",
+        desc="PV-X1, «Download my data», the ZIP on a private SQLite and data folder: every file at its place, the reports and uploads byte by byte; nothing of a broker the user cannot see, no report of one they do not own, no file of someone else, an administrator included; a plugin secret only «set» or not (text, ciphertext, key id, password hash and session counter looked for in every opened entry); hostile and twin names; the README before any read, no silence over 10 s on a fake clock, MISSING.txt, an error leaves no valid ZIP, files closed when the browser leaves, force_zip64 everywhere; the README in four languages with links to pages that exist; the golden prices, events and rates the frontend's import editors read; one download at a time and one every five minutes, the place given back however it ends",
     )
     add_test(
         cat,
