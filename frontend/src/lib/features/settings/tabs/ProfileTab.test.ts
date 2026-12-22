@@ -46,6 +46,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get, readable, writable} from 'svelte/store';
 import {fireEvent, render, screen, waitFor, within} from '$test/component';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 import type {SupportedLocale} from '$lib/i18n';
 
 // --- Mocks --------------------------------------------------------------
@@ -253,6 +254,43 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
+});
+
+describe('ProfileTab — a refused save keeps the current password out of the console', () => {
+    // The request's body travels on the Axios error: printing the error prints the password. Invented values only.
+    const refusal = () => axiosFailure(400, {detail: 'refused'}, JSON.stringify({email: 'new@example.com', current_password: CURRENT_PASSWORD}));
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    async function editEmail() {
+        await mountUnlocked();
+        await type(email(), 'new@example.com');
+        await typeEmailPassword(CURRENT_PASSWORD);
+    }
+
+    it('from the e-mail row', async () => {
+        const browserConsole = watchConsole();
+        profilePut().mockRejectedValue(refusal());
+        await editEmail();
+
+        await fireEvent.click(fieldButtons('profile-email', 'save')[0]);
+        await waitFor(() => expect(error()).not.toBeNull());
+
+        expect(browserConsole.leaked([CURRENT_PASSWORD])).toEqual([]);
+    });
+
+    it('from «Save all»', async () => {
+        const browserConsole = watchConsole();
+        profilePut().mockRejectedValue(refusal());
+        await editEmail();
+
+        await fireEvent.click(screen.getByTestId('profile-save-all'));
+        await waitFor(() => expect(error()).not.toBeNull());
+
+        expect(browserConsole.leaked([CURRENT_PASSWORD])).toEqual([]);
+    });
 });
 
 // =========================================================================
