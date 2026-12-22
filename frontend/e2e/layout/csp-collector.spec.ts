@@ -5,8 +5,8 @@
  * exactly, not under `/mkdocs`, not under `/api` — carries ONE `Content-Security-Policy` field with, beside the three
  * directives every document gets (`object-src 'none'; base-uri 'self'; form-action 'self'`), `script-src 'self'
  * 'wasm-unsafe-eval' 'report-sample'` and the `'sha256-…'` of every inline script of the build, `worker-src 'self' blob:`
- * and `connect-src 'self'` with, where they apply, the origin of `LIBREFOLIO_PUBLIC_URL` and, on a self-hosted instance,
- * `https://api.github.com`; `frame-ancestors 'self'` is added by frame protection, on by default (`X-Frame-Options:
+ * and `connect-src 'self'` with, where it applies, the origin of `LIBREFOLIO_PUBLIC_URL` (no instance names GitHub: the
+ * server asks it for the latest release); `frame-ancestors 'self'` is added by frame protection, on by default (`X-Frame-Options:
  * SAMEORIGIN` goes with it; a lane listing other origins in `LIBREFOLIO_FRAME_ANCESTORS` sends them after `'self'`, and no
  * `X-Frame-Options`). A document under `/mkdocs` gets the three directives and nothing
  * else of the web app's. Never `default-src`, `style-src`, `img-src`, `font-src` or `frame-src`: styles, images, fonts and
@@ -247,7 +247,7 @@ const SPA_ROUTE = '/dashboard';
 const DOCS_PAGE = '/mkdocs/financial-theory/fundamentals/day-count/';
 /** A JSON answer of the API: no document, whatever the profile. */
 const JSON_PATH = '/api/v1/system/health';
-/** What a self-hosted instance may always ask: the changelog's update check. */
+/** No policy names it, in any profile: the server asks GitHub for the latest release, the browser does not. */
 const GITHUB_ORIGIN = 'https://api.github.com';
 /** The directives the enforced policy never names: styles, images, fonts and frames stay free (embedding the app is a legitimate self-hosted use). */
 const NEVER_ENFORCED = ['default-src', 'style-src', 'img-src', 'font-src', 'frame-src'] as const;
@@ -663,24 +663,18 @@ function frameProtectionOf(fields: HeaderFields): boolean {
 
 /**
  * What is wrong with the `connect-src` of an enforced policy: it starts with `'self'`; then, at most one origin that is
- * `LIBREFOLIO_PUBLIC_URL`'s — the lane may or may not have one, this spec cannot know — written canonically; then, on a
- * self-hosted instance, `https://api.github.com`, last; on a managed one, never. Returns the problems and the sources after
- * `'self'`, GitHub included, which the report-only field must repeat: it carries the same connect sources.
+ * `LIBREFOLIO_PUBLIC_URL`'s — the lane may or may not have one, this spec cannot know — written canonically; never
+ * `https://api.github.com`. Returns the problems and the sources after `'self'`, which the report-only field must repeat:
+ * it carries the same connect sources.
  */
-function connectSourcesOf(value: string | undefined, profile: LaneFacts['profile']): {problems: string[]; sources: string[]} {
+function connectSourcesOf(value: string | undefined): {problems: string[]; sources: string[]} {
     if (value === undefined) return {problems: ['connect-src: missing'], sources: []};
     const problems: string[] = [];
     const [first, ...rest] = value.split(/\s+/).filter(Boolean);
     if (first !== "'self'") problems.push(`connect-src: starts with ${first ?? 'nothing'}, not 'self'`);
-    const github = rest.filter((source) => source === GITHUB_ORIGIN);
-    const extra = rest.filter((source) => source !== GITHUB_ORIGIN);
-    if (profile === 'selfhosted') {
-        if (github.length !== 1 || rest.at(-1) !== GITHUB_ORIGIN) problems.push(`connect-src: a self-hosted instance ends it with ${GITHUB_ORIGIN}, once (${value})`);
-    } else if (github.length > 0) {
-        problems.push(`connect-src: a managed instance never names ${GITHUB_ORIGIN} (${value})`);
-    }
-    if (extra.length > 1) problems.push(`connect-src: at most one origin besides 'self' and GitHub — LIBREFOLIO_PUBLIC_URL's (${value})`);
-    for (const source of extra) if (!CANONICAL_ORIGIN.test(source)) problems.push(`connect-src: ${source} is no canonical origin (scheme://host[:port], lower case, no path)`);
+    if (rest.includes(GITHUB_ORIGIN)) problems.push(`connect-src: no instance names ${GITHUB_ORIGIN} (${value})`);
+    if (rest.length > 1) problems.push(`connect-src: at most one origin besides 'self' — LIBREFOLIO_PUBLIC_URL's (${value})`);
+    for (const source of rest) if (!CANONICAL_ORIGIN.test(source)) problems.push(`connect-src: ${source} is no canonical origin (scheme://host[:port], lower case, no path)`);
     return {problems, sources: rest};
 }
 
@@ -704,7 +698,7 @@ function enforcedProblems(fields: HeaderFields, hashes: readonly string[], facts
     ]);
     if (facts.frameProtection) expected.set('frame-ancestors', facts.frameAncestors ?? "'self'");
     for (const [name, value] of expected) if (directives.get(name) !== value) problems.push(`${name}: ${JSON.stringify(directives.get(name) ?? null)}, expected ${JSON.stringify(value)}`);
-    problems.push(...connectSourcesOf(directives.get('connect-src'), facts.profile).problems);
+    problems.push(...connectSourcesOf(directives.get('connect-src')).problems);
     for (const name of directives.keys()) {
         if (!expected.has(name) && name !== 'connect-src') problems.push(`${name}: not a directive of the enforced policy${(NEVER_ENFORCED as readonly string[]).includes(name) ? ' (styles, images, fonts and frames stay free)' : ''}`);
     }
@@ -1035,7 +1029,7 @@ test.describe('H-55 v2, this spec’s own reading of a policy, on synthetic inpu
     const MANAGED: LaneFacts = {profile: 'managed', frameProtection: true};
     const SCRIPT_SRC = ["script-src 'self' 'wasm-unsafe-eval' 'report-sample'", ...HASHES].join(' ');
     /** The self-hosted lane's policy as the contract's table writes it, one directive per entry, in an order of the test's own. */
-    const SELF_HOSTED_DIRECTIVES = ["object-src 'none'", "base-uri 'self'", "form-action 'self'", SCRIPT_SRC, "worker-src 'self' blob:", `connect-src 'self' ${GITHUB_ORIGIN}`];
+    const SELF_HOSTED_DIRECTIVES = ["object-src 'none'", "base-uri 'self'", "form-action 'self'", SCRIPT_SRC, "worker-src 'self' blob:", "connect-src 'self'"];
     const MANAGED_DIRECTIVES = ["object-src 'none'", "base-uri 'self'", "form-action 'self'", SCRIPT_SRC, "worker-src 'self' blob:", "connect-src 'self'", "frame-ancestors 'self'"];
     const fields = (policies: string[], extra: Partial<HeaderFields> = {}): HeaderFields => ({csp: policies, reportOnly: [], frameOptions: null, ...extra});
     const swap = (directives: readonly string[], name: string, replacement: string | null): string => directives.flatMap((directive) => (directive.split(' ')[0] === name ? (replacement === null ? [] : [replacement]) : [directive])).join('; ');
@@ -1051,10 +1045,10 @@ test.describe('H-55 v2, this spec’s own reading of a policy, on synthetic inpu
         expect(duplicates, 'a name met twice is listed: the browser ignores the second').toEqual(['object-src']);
     });
 
-    test('enforcedProblems: accepts the table’s policy — self-hosted (GitHub last, a public origin before it, any order of directives) and managed (frame-ancestors, no GitHub)', () => {
+    test('enforcedProblems: accepts the table’s policy — self-hosted (with or without a public origin, any order of directives) and managed (frame-ancestors)', () => {
         expect(problemsOf(SELF_HOSTED_DIRECTIVES.join('; '), SELF_HOSTED), 'self-hosted, as the table writes it').toEqual([]);
         expect(problemsOf([...SELF_HOSTED_DIRECTIVES].reverse().join('; '), SELF_HOSTED), 'the same directives in another order: the contract fixes their content, not their order').toEqual([]);
-        expect(problemsOf(swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' https://folio.example.com:8443 ${GITHUB_ORIGIN}`), SELF_HOSTED), 'self-hosted with a LIBREFOLIO_PUBLIC_URL, before GitHub').toEqual([]);
+        expect(problemsOf(swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' https://folio.example.com:8443"), SELF_HOSTED), 'self-hosted with a LIBREFOLIO_PUBLIC_URL').toEqual([]);
         expect(problemsOf(MANAGED_DIRECTIVES.join('; '), MANAGED), 'managed, frame protection on').toEqual([]);
         expect(problemsOf(swap(MANAGED_DIRECTIVES, 'connect-src', "connect-src 'self' https://folio.example.com"), MANAGED), 'managed with a public origin').toEqual([]);
         expect(problemsOf(swap(MANAGED_DIRECTIVES, 'frame-ancestors', null), {...MANAGED, frameProtection: false}), 'managed, frame protection switched off: no frame-ancestors').toEqual([]);
@@ -1075,17 +1069,17 @@ test.describe('H-55 v2, this spec’s own reading of a policy, on synthetic inpu
         ['no frame-ancestors with frame protection on', swap(MANAGED_DIRECTIVES, 'frame-ancestors', null), MANAGED],
         ['a frame-ancestors with frame protection off', `${SELF_HOSTED_DIRECTIVES.join('; ')}; frame-ancestors 'self'`, SELF_HOSTED],
         ['GitHub on a managed instance', swap(MANAGED_DIRECTIVES, 'connect-src', `connect-src 'self' ${GITHUB_ORIGIN}`), MANAGED],
-        ['no GitHub on a self-hosted instance', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self'"), SELF_HOSTED],
-        ['a connect-src that does not start with self', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src https://folio.example.com ${GITHUB_ORIGIN}`), SELF_HOSTED],
-        ['an origin in capitals', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' https://Folio.Example.com ${GITHUB_ORIGIN}`), SELF_HOSTED],
-        ['an origin with a path', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' https://folio.example.com/app ${GITHUB_ORIGIN}`), SELF_HOSTED],
-        ['an origin with a trailing slash', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' https://folio.example.com/ ${GITHUB_ORIGIN}`), SELF_HOSTED],
-        ['two public origins', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' https://a.example https://b.example ${GITHUB_ORIGIN}`), SELF_HOSTED],
-        ['a wildcard', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' * ${GITHUB_ORIGIN}`), SELF_HOSTED],
+        ['GitHub on a self-hosted instance', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', `connect-src 'self' ${GITHUB_ORIGIN}`), SELF_HOSTED],
+        ['a connect-src that does not start with self', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', 'connect-src https://folio.example.com'), SELF_HOSTED],
+        ['an origin in capitals', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' https://Folio.Example.com"), SELF_HOSTED],
+        ['an origin with a path', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' https://folio.example.com/app"), SELF_HOSTED],
+        ['an origin with a trailing slash', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' https://folio.example.com/"), SELF_HOSTED],
+        ['two public origins', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' https://a.example https://b.example"), SELF_HOSTED],
+        ['a wildcard', swap(SELF_HOSTED_DIRECTIVES, 'connect-src', "connect-src 'self' *"), SELF_HOSTED],
         ['a directive named twice', `${SELF_HOSTED_DIRECTIVES.join('; ')}; object-src 'self'`, SELF_HOSTED],
     ];
 
-    test('enforcedProblems: refuses every policy that departs from the table — a hash missing, extra or out of order, unsafe-inline, a directive missing or one the policy never names, frame-ancestors out of step with frame protection, GitHub on the wrong profile, a connect-src that is not self then canonical origins', () => {
+    test('enforcedProblems: refuses every policy that departs from the table — a hash missing, extra or out of order, unsafe-inline, a directive missing or one the policy never names, frame-ancestors out of step with frame protection, GitHub in either profile, a connect-src that is not self then canonical origins', () => {
         expect(REFUSED.length, 'premise: the table of departures is not empty').toBeGreaterThan(0);
         const accepted = REFUSED.filter(([, policy, facts]) => problemsOf(policy, facts).length === 0).map(([label]) => label);
         expect(accepted, 'a departure the reading accepts is a check with no teeth').toEqual([]);
@@ -1223,7 +1217,7 @@ test.describe('H-55 v2, the enforced policy of the lane, as the server sends it:
         }
         const connect = new Set(all.map((page) => parsePolicy(page.csp[0] ?? '').directives.get('connect-src')));
         expect([...connect], 'every page of the instance has the same connect-src: the settings are read once, when the server starts').toHaveLength(1);
-        const {sources} = connectSourcesOf([...connect][0], facts.profile);
+        const {sources} = connectSourcesOf([...connect][0]);
         for (const page of all) {
             expect(reportOnlyProblems(page, hashes, sources), `${page.path}: the report-only field, where there is one`).toEqual([]);
         }

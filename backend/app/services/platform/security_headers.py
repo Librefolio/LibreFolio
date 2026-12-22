@@ -26,9 +26,8 @@ response:
 - a **page of the web app** (``text/html`` exactly, never ``/mkdocs`` or ``/api/``) gets in addition
   ``script-src 'self' 'wasm-unsafe-eval' 'report-sample'`` with the hashes of the build's inline scripts,
   ``worker-src 'self' blob:`` (the PDF viewer's workers) and ``connect-src 'self'`` with the origin of
-  ``LIBREFOLIO_PUBLIC_URL`` and, self-hosted, ``https://api.github.com`` (the update check, run in the administrator's
-  browser). A script the app did not send (a proxy's, a CDN's, an extension's) is blocked; the page reports it in the
-  console and in the Security tab (``app.html``, ``lib/features/security/cspNotice.ts``);
+  ``LIBREFOLIO_PUBLIC_URL``. A script the app did not send (a proxy's, a CDN's, an extension's) is blocked; the page
+  reports it in the console and in the Security tab (``app.html``, ``lib/features/security/cspNotice.ts``);
 - the API's **documentation pages** (debug instances only) get ``api_docs_policy()``: scripts of the instance and of the
   pinned jsDelivr files they load with Subresource Integrity (R5);
 - a **script of the build** (JavaScript under ``/_app/``) gets ``worker_policy()``: a browser applies it only to a worker
@@ -101,9 +100,6 @@ DOCUMENT_DIRECTIVES: tuple[str, ...] = ("object-src 'none'", "base-uri 'self'", 
 WEB_APP_SCRIPT_SRC = "script-src 'self' 'wasm-unsafe-eval' 'report-sample'"
 #: Without it the workers follow ``script-src``, which has no ``blob:``, and the PDF viewer's workers are blocked.
 WEB_APP_WORKER_SRC = "worker-src 'self' blob:"
-#: Where the self-hosted administrator's browser asks for the latest release (the update check).
-GITHUB_API_ORIGIN = "https://api.github.com"
-SELF_HOSTED_PROFILE = "selfhosted"
 
 #: The media types of a document (H-45); a type ending with ``DOCUMENT_MEDIA_TYPE_SUFFIX`` is one too
 #: (``application/atom+xml``, ``application/rss+xml``). A PDF is not.
@@ -182,25 +178,19 @@ def worker_policy(connect_sources: Iterable[str], frame_ancestors: str | None) -
     return _with_sources(directives, {"connect-src": tuple(connect_sources)})
 
 
-def connect_sources(profile: str) -> tuple[str, ...]:
+def connect_sources() -> tuple[str, ...]:
     """The sources a page of the web app may connect to beyond its own origin: the origin of ``LIBREFOLIO_PUBLIC_URL``
     (the address users reach the instance at, when the page was opened at another one: the design approved on 19/10;
-    the address check no longer needs it, being an image, an open question for the developer) and, self-hosted, the
-    GitHub API of the update check.
+    the address check no longer needs it, being an image, an open question for the developer).
 
     A ``LIBREFOLIO_PUBLIC_URL`` that cannot be used adds nothing: it is logged here, and the server keeps serving.
     """
-    sources: list[str] = []
     try:
         origin = canonical_origin(public_url())
     except ValueError as exc:
         logger.warning("LIBREFOLIO_PUBLIC_URL cannot be used: the Content-Security-Policy's connect-src gets no origin of it", error=str(exc))
-        origin = None
-    if origin:
-        sources.append(origin)
-    if profile == SELF_HOSTED_PROFILE:
-        sources.append(GITHUB_API_ORIGIN)
-    return tuple(sources)
+        return ()
+    return (origin,) if origin else ()
 
 
 def _build_signature(build_dir: Path) -> tuple[tuple[str, int, int], ...]:
@@ -323,7 +313,7 @@ class SecurityHeadersMiddleware:
         self.document_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, document_policy.encode()),)
         # A 304 carries no policy (H-45): the browser keeps the one of the response it cached
         self.not_modified_headers = ALWAYS_HEADERS + self.frame_options
-        self.connect_sources = connect_sources(settings.LIBREFOLIO_PROFILE)
+        self.connect_sources = connect_sources()
         self.api_docs_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, api_docs_policy(frame_ancestors).encode()),)
         self.script_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, worker_policy(self.connect_sources, frame_ancestors).encode()),)
         self.csp_report_only = settings.LIBREFOLIO_CSP_REPORT_ONLY
