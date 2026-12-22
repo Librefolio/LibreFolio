@@ -51,6 +51,7 @@ Thumbs.db
 frontend/node_modules/
 frontend/dist/
 frontend/build/
+frontend/build-demo/
 
 # Pipenv
 # Pipfile.lock
