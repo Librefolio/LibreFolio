@@ -37,7 +37,6 @@ from backend.app.schemas.pac_allocator.rows import (
     ExactEconomicQuantity,
     MonetaryAmountInstruction,
     ObjectiveStageResult,
-    PacCashEntryRow,
     PacExposurePlanRow,
     PlannerAccountingSummary,
     PlannerBuyOrderRow,
@@ -59,9 +58,7 @@ from backend.app.schemas.pac_allocator.rows import (
     WholeQuantityInstruction,
 )
 from backend.app.services.financial_math.weights import share_of
-from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell
-from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
+from backend.app.services.pac_allocator.evaluation.scenario import exact_scenario_fingerprint
 from backend.app.services.pac_allocator.models import (
     ExactAsset,
     ExactEvaluation,
@@ -274,13 +271,21 @@ def build_exposure_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluat
     that emits the residual alone at weight one. Suppressing the dimension
     exactly when the data is at its worst would invert the signal, and a
     special case is where this would rot first.
+
+    The targets stand on the invested value, as the final weights do (SLIP-0 §5.2.2): beside a cash with a weight the Assets'
+    weights sum to less than one, so each is read as its share of their sum, 60 % and 30 % as two thirds and one third. That
+    is the base of the table, not a repair of its rows. With no cash weight the sum is one and nothing changes. When every
+    weight is on cash nothing is to be invested: there is no exposure to show, and no row.
     """
     accounting = evaluation.accounting
     if accounting is None:
         raise ValueError("exposure projection requires an evaluation that produced accounting")
 
     final_value_by_asset = {row.asset_id: row.final_value for row in evaluation.assets}
-    target_weight_by_asset = {row.asset_id: row.target_weight for row in evaluation.assets}
+    targeted = sum((row.target_weight for row in evaluation.assets), _EXACT_ZERO)
+    target_weight_by_asset = {row.asset_id: share for row in evaluation.assets if (share := share_of(row.target_weight, targeted)) is not None}
+    if not target_weight_by_asset:
+        return []
     final_invested = accounting.final_invested
 
     rows: list[PacExposurePlanRow] = []
@@ -441,29 +446,6 @@ def _exact_of(value) -> ExactRatio:
 # --------------------------------------------------------------------------
 # Solution rows — pure projections of figures the evaluation already produced
 # --------------------------------------------------------------------------
-
-
-def build_cash_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> list[PacCashEntryRow]:
-    """One row per cash entry that carries a limit: the cell's final spendable cash in the valuation currency, and its limits.
-
-    The value is the one the replay checks the limit against (``ENTRY_VALUE_WITHIN_LIMITS``): the cell's ``final_spendable``,
-    valued with the scenario's own rates.
-    """
-    accounting = _require_accounting(evaluation)
-    currency = scenario.valuation_currency
-    index = build_scenario_index(scenario)
-    bounds = resolve_scenario_limits(scenario, plan_reference(scenario, accounting)).cash()
-    final_by_cell = final_cash_by_cell(index, evaluation.ledgers)
-    return [
-        PacCashEntryRow(
-            broker_id=broker_id,
-            currency=cell_currency,
-            final_value=_money(final_by_cell.get((broker_id, cell_currency), _EXACT_ZERO), currency),
-            minimum=_money(limit.minimum, currency) if limit.minimum is not None else None,
-            maximum=_money(limit.maximum, currency) if limit.maximum is not None else None,
-        )
-        for (broker_id, cell_currency), limit in sorted(bounds.items())
-    ]
 
 
 def build_funding_actions(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, sequence: _SequenceAllocator) -> list[PlannerFundingAction]:

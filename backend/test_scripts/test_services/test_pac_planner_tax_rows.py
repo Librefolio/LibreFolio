@@ -81,6 +81,33 @@ def test_the_summary_reconciles_by_scope_and_basket() -> None:
     assert _basket(row) == {"weighted_gains": 300, "weighted_losses": 300, "carried_losses_used": 100, "taxable": 0, "tax": 0, "loss_left": 100}
 
 
+def test_a_gain_no_basket_takes_has_a_row_of_its_own() -> None:
+    """«No offsetting», the starting choice: 300 gained outside every basket, 78 owed, one row that names no basket. With the
+    stock's loss of 300 in «other» beside it, that basket keeps its own row."""
+    alone = _rows(cases.t9(), {SELL_FUND: 10})[1]
+    (row,) = alone["tax_basket_rows"]
+    assert (row.scope.kind, row.scope.broker_id, row.basket_id) == ("broker", X, None)
+    assert _basket(row) == {"weighted_gains": 300, "weighted_losses": 0, "carried_losses_used": 0, "taxable": 300, "tax": 78, "loss_left": 0}
+    beside = _rows(cases.t9(), WHOLE)[1]["tax_basket_rows"]
+    assert [(row.basket_id, money_fraction(row.tax), money_fraction(row.loss_left)) for row in beside] == [(OTHER, 0, 300), (None, 78, 0)]
+
+
+def test_the_row_with_no_basket_counts_the_gain_the_foreign_source_left() -> None:
+    """As in a basket, the gain is the one the rate is applied to: T10 gains 1 000, 100 stay abroad, 26 % of 900 is 234."""
+    (row,) = _rows(cases.t10(), {SELL_STOCK: 10})[1]["tax_basket_rows"]
+    assert (row.basket_id, *(money_fraction(value) for value in (row.weighted_gains, row.taxable, row.tax))) == (None, 900, 900, 234)
+
+
+def test_with_no_basket_a_gain_at_rate_zero_has_a_row_and_a_loss_has_none() -> None:
+    """T9 with no basket anywhere: the fund gains 300 at 0 %, the stock loses 300. Only the gain is listed, and it owes nothing."""
+    outside = {"gain_basket_id": None, "loss_basket_id": None}
+    rules = {"asset:fund": {"tax_rate": ZERO} | outside, "asset:stock": {"tax_rate": RATE} | outside}
+    scenario = cases.with_taxes(cases.t9(), rules=rules, withholding=(X,))
+    (row,) = _rows(scenario, WHOLE)[1]["tax_basket_rows"]
+    assert (row.basket_id, money_fraction(row.taxable), money_fraction(row.tax), money_fraction(row.loss_left)) == (None, 300, 0, 0)
+    assert _rows(scenario, {SELL_STOCK: 10})[1]["tax_basket_rows"] == []
+
+
 def test_two_withholding_brokers_have_two_scopes_and_the_declared_income_one() -> None:
     apart = _rows(_both_brokers(withholding=(X, Y)), {SELL_A: 10, SELL_A_ON_Y: 10})[1]
     assert [(row.scope.broker_id, money_fraction(row.tax), money_fraction(row.loss_left)) for row in apart["tax_basket_rows"]] == [(X, 52, 0), (Y, 0, 200)]
@@ -198,5 +225,7 @@ def test_plan_rebalancing_invest_and_sell_t3() -> None:
     sale, _purchase = solution.order_rows
     assert (sale.tax.amount, sale.net_credit.amount, sale.tax_handling) == ("30.92", "377.08", "reserved")
     assert [(row.broker_id, row.amount.amount) for row in solution.tax_reserves] == [(reb.BROKER, "30.92")]
+    (row,) = solution.tax_basket_rows
+    assert (row.scope.kind, row.basket_id, money_fraction(row.taxable), money_fraction(row.tax)) == ("declared", None, Fraction("118.9"), Fraction("30.914"))
     (ledger,) = solution.ledger_rows
     assert Fraction(ledger.final_physical) - Fraction(ledger.final_spendable) == Fraction("30.92")

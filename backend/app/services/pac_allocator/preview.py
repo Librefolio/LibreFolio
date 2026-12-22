@@ -3,7 +3,7 @@
 ``preview_pac_allocation`` and ``preview_rebalancing`` read the request of ``plan`` with the engine's own normalizer and
 exact arithmetic, and return the numbers the screen shows before the calculation (N1: the frontend computes none of them):
 
-* the total of the plan: ``F`` for the Rebalancer, the cash the PAC invests (its fixed reference);
+* the total of the plan: ``F`` for the Rebalancer, the PAC's fixed reference, the cash that can reach a purchase or a cash with a weight;
 * the Rebalancer's target entries today, value and weight on ``F``;
 * the Rebalancer's positions, each with its unrealized gain or the reason it has none (PN-PL of release 1.5). They are counted
   from the request, one by one, so they are in the answers that cannot count the rest too: the Assets step shows them long
@@ -17,6 +17,7 @@ reading the planner publishes in a scenario basis. **No optimizer**: this module
 SCIP, so it answers in milliseconds and stays importable where SCIP is not. A request that cannot be counted answers like
 ``plan`` does, with the normalizer's issues. Limits that contradict each other or the portfolio (the normalizer's three
 cross checks) do not stop it: they make the plan ``invalid``, while the preview counts and names them in ``limit_problems``.
+A cash weight the PAC refuses (``limits.check_weighted_cash``) does stop it: the total would count money the plan cannot place.
 """
 
 from __future__ import annotations
