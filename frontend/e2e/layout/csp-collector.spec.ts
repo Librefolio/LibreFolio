@@ -6,8 +6,9 @@
  * directives every document gets (`object-src 'none'; base-uri 'self'; form-action 'self'`), `script-src 'self'
  * 'wasm-unsafe-eval' 'report-sample'` and the `'sha256-…'` of every inline script of the build, `worker-src 'self' blob:`
  * and `connect-src 'self'` with, where they apply, the origin of `LIBREFOLIO_PUBLIC_URL` and, on a self-hosted instance,
- * `https://api.github.com`; `frame-ancestors 'self'` is added by frame protection (`X-Frame-Options: SAMEORIGIN` goes
- * with it, on by default in the managed profile only). A document under `/mkdocs` gets the three directives and nothing
+ * `https://api.github.com`; `frame-ancestors 'self'` is added by frame protection, on by default (`X-Frame-Options:
+ * SAMEORIGIN` goes with it; a lane listing other origins in `LIBREFOLIO_FRAME_ANCESTORS` sends them after `'self'`, and no
+ * `X-Frame-Options`). A document under `/mkdocs` gets the three directives and nothing
  * else of the web app's. Never `default-src`, `style-src`, `img-src`, `font-src` or `frame-src`: styles, images, fonts and
  * frames stay free. The managed profile still adds `Content-Security-Policy-Report-Only` with the wider policy, to see what
  * a stricter one would break.
@@ -21,7 +22,7 @@
  *     the one enforced field of the table above, equal to what this spec computes from its own reading of the build (the
  *     hashes of the inline scripts, `scanHtml` and `scriptHash`, nothing of the backend's computation); a documentation
  *     page gets the trio and nothing more; a JSON answer gets no policy, or `frame-ancestors 'self'` alone when frame
- *     protection is on. The lane's profile (`GET /api/v1/system/instance`) and frame protection (`X-Frame-Options`) are
+ *     protection is on. The lane's profile (`GET /api/v1/system/instance`) and frame protection (`X-Frame-Options`, `frame-ancestors`) are
  *     READ, never assumed: the same tests run on a self-hosted lane and on a managed one (`front-utility cloud-smoke`), each
  *     held to its own half of the table. The directives are compared one by one, not as one string: the contract fixes
  *     their content, not their order.
@@ -185,10 +186,14 @@ interface BuildPage extends HeaderFields {
     html: string;
 }
 
-/** What the lane is, read from it: the profile of its instance and whether frame protection is on (`X-Frame-Options` is sent). */
+/**
+ * What the lane is, read from it: the profile of its instance and whether frame protection is on (`frameAncestorsOf`).
+ * `frameAncestors` is the directive's value on a lane that lists other origins (`LIBREFOLIO_FRAME_ANCESTORS`); unset, `'self'`.
+ */
 interface LaneFacts {
     profile: 'selfhosted' | 'managed';
     frameProtection: boolean;
+    frameAncestors?: string;
 }
 
 /** A policy read as the browser reads it: the first value of each directive; a name met twice is listed, its second value ignored. */
@@ -640,9 +645,20 @@ function parsePolicy(policy: string): ParsedPolicy {
     return {directives, duplicates};
 }
 
-/** Whether the response says frame protection is on: `X-Frame-Options: SAMEORIGIN`. */
+/**
+ * The `frame-ancestors` frame protection gives the response: `'self'`, sent with `X-Frame-Options: SAMEORIGIN`; `'self'`
+ * and the listed origins, without that option (it cannot express a list), on a lane that sets
+ * `LIBREFOLIO_FRAME_ANCESTORS`; undefined with the protection off.
+ */
+function frameAncestorsOf(fields: HeaderFields): string | undefined {
+    if (fields.frameOptions?.trim().toUpperCase() === 'SAMEORIGIN') return "'self'";
+    const sources = fields.csp.length === 1 ? parsePolicy(fields.csp[0]).directives.get('frame-ancestors') : undefined;
+    return fields.frameOptions === null && sources?.startsWith("'self' ") ? sources : undefined;
+}
+
+/** Whether the response says frame protection is on. */
 function frameProtectionOf(fields: HeaderFields): boolean {
-    return fields.frameOptions?.trim().toUpperCase() === 'SAMEORIGIN';
+    return frameAncestorsOf(fields) !== undefined;
 }
 
 /**
@@ -686,7 +702,7 @@ function enforcedProblems(fields: HeaderFields, hashes: readonly string[], facts
         ['script-src', ["'self'", "'wasm-unsafe-eval'", "'report-sample'", ...hashes].join(' ')],
         ['worker-src', "'self' blob:"],
     ]);
-    if (facts.frameProtection) expected.set('frame-ancestors', "'self'");
+    if (facts.frameProtection) expected.set('frame-ancestors', facts.frameAncestors ?? "'self'");
     for (const [name, value] of expected) if (directives.get(name) !== value) problems.push(`${name}: ${JSON.stringify(directives.get(name) ?? null)}, expected ${JSON.stringify(value)}`);
     problems.push(...connectSourcesOf(directives.get('connect-src'), facts.profile).problems);
     for (const name of directives.keys()) {
@@ -707,7 +723,8 @@ function trioProblems(fields: HeaderFields): string[] {
         ['base-uri', "'self'"],
         ['form-action', "'self'"],
     ]);
-    if (frameProtectionOf(fields)) expected.set('frame-ancestors', "'self'");
+    const ancestors = frameAncestorsOf(fields);
+    if (ancestors !== undefined) expected.set('frame-ancestors', ancestors);
     const problems = duplicates.map((name) => `${name}: named twice`);
     for (const [name, value] of expected) if (directives.get(name) !== value) problems.push(`${name}: ${JSON.stringify(directives.get(name) ?? null)}, expected ${JSON.stringify(value)}`);
     for (const name of directives.keys()) if (!expected.has(name)) problems.push(`${name}: a document that is no page of the web app gets the trio only`);
@@ -719,8 +736,9 @@ function trioProblems(fields: HeaderFields): string[] {
 function nonDocumentProblems(fields: HeaderFields): string[] {
     const problems: string[] = [];
     if (fields.reportOnly.length > 0) problems.push(`a ${REPORT_ONLY_HEADER} field`);
-    if (frameProtectionOf(fields)) {
-        if (fields.csp.length !== 1 || fields.csp[0].trim() !== "frame-ancestors 'self'") problems.push(`frame protection is on: the policy is ${JSON.stringify(fields.csp)}, expected ["frame-ancestors 'self'"]`);
+    const ancestors = frameAncestorsOf(fields);
+    if (ancestors !== undefined) {
+        if (fields.csp.length !== 1 || fields.csp[0].trim() !== `frame-ancestors ${ancestors}`) problems.push(`frame protection is on: the policy is ${JSON.stringify(fields.csp)}, expected ["frame-ancestors ${ancestors}"]`);
     } else if (fields.csp.length > 0) {
         problems.push(`frame protection is off and the answer is no document: no policy expected, got ${JSON.stringify(fields.csp)}`);
     }
@@ -743,7 +761,8 @@ function withConnectSources(policy: string, sources: readonly string[]): string 
 function reportOnlyProblems(fields: HeaderFields, hashes: readonly string[], extraConnect: readonly string[]): string[] {
     if (fields.reportOnly.length === 0) return [];
     if (fields.reportOnly.length > 1) return [`${fields.reportOnly.length} ${REPORT_ONLY_HEADER} fields, at most one is sent`];
-    const expected = withConnectSources(withHashes(CSP_REPORT_ONLY_POLICY, hashes), extraConnect);
+    const ancestors = frameAncestorsOf(fields) ?? "'self'";
+    const expected = withConnectSources(withHashes(CSP_REPORT_ONLY_POLICY, hashes), extraConnect).replace("frame-ancestors 'self'", `frame-ancestors ${ancestors}`);
     return fields.reportOnly[0] === expected ? [] : [`${REPORT_ONLY_HEADER}: ${fields.reportOnly[0]}\n    expected: ${expected}`];
 }
 
@@ -757,10 +776,10 @@ async function laneFacts(request: APIRequestContext, pages: readonly BuildPage[]
     const response = await request.get(INSTANCE_PATH);
     const body = (await response.json()) as {profile?: unknown};
     expect({status: response.status(), profile: body.profile}, `precondition: the lane answers GET ${INSTANCE_PATH} with the profile of its instance, 'selfhosted' or 'managed'`).toEqual({status: 200, profile: expect.stringMatching(/^(selfhosted|managed)$/)});
-    const frame = pages.map((page) => frameProtectionOf(page));
-    expect(new Set(frame).size, `frame protection is a setting of the whole instance: X-Frame-Options is sent on every page of the build or on none (${pages.map((page, index) => `${page.path}: ${frame[index]}`).join(', ')})`).toBe(1);
-    test.info().annotations.push({type: 'lane-profile', description: `${body.profile as string}, frame protection ${frame[0] ? 'on' : 'off'}`});
-    return {profile: body.profile as LaneFacts['profile'], frameProtection: frame[0]};
+    const frame = pages.map((page) => frameAncestorsOf(page));
+    expect(new Set(frame).size, `frame protection is a setting of the whole instance: the same frame-ancestors on every page of the build or on none (${pages.map((page, index) => `${page.path}: ${frame[index]}`).join(', ')})`).toBe(1);
+    test.info().annotations.push({type: 'lane-profile', description: `${body.profile as string}, frame protection ${frame[0] === undefined ? 'off' : `on (${frame[0]})`}`});
+    return {profile: body.profile as LaneFacts['profile'], frameProtection: frame[0] !== undefined, frameAncestors: frame[0]};
 }
 
 /** The pages of the build and the SPA route as the lane serves them, each with the policy it came with. */
