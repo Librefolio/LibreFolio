@@ -67,7 +67,7 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `drawdown_summary` | `drawdown` | asset, portfolio | historical | 2 | primary |
 | `correlation` | `matrix` | asset_set, portfolio | historical, current_composition | per pair, 20 by default | scope assets |
 | `risk_contribution` | `contribution` | portfolio | current_composition | 20 | scope assets |
-| `asset_risk_return` | `risk_return` | asset, portfolio | historical, current_composition | 20 | scope assets |
+| `asset_risk_return` | `risk_return` | asset, portfolio | historical, current_composition | 20 | scope assets; a portfolio in `historical`: primary |
 | `comparison` | `comparison` | asset, portfolio | historical, current_composition | 20 | primary + benchmark |
 | `stress` | `stress` | asset, asset_set, portfolio | current_composition | 1 | scope assets |
 | `simulation` | `simulation` | asset, portfolio | current_composition | 30 | scope assets |
@@ -165,6 +165,8 @@ analytic starts where they all have one, the track does not wait.
 - **The weights** are of the assets held at the end, under `subjects`. A date in neither `weights`
   nor `unvalued` is one on which the asset was not held. `cash_weights` and `sold_weights` (assets
   sold since) are the rest of the 100 %, `null` when there is nothing to take a share of.
+- **A slice** names in `sliced_asset_ids` the assets its windows read, the ones sold since included;
+  `slice_assets_not_held` is only for one never held in them.
 
 Beyond the two reasons of an asset, a point may be missing (`absent`) for three more:
 
