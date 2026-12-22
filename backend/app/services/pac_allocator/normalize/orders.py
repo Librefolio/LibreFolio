@@ -57,6 +57,9 @@ class _OrderRules(_BrokerRules):
         if quote_currency is not None:
             self.currency(quote_currency, entity_path("routing", "order_route", route.route_id))
         self.validate_order_route_fee_schedule(route, quote_currency)
+        if route.side == "sell" and not any(holding.asset_id == route.asset_id and holding.broker_id == route.broker_id for holding in self.request.holdings):
+            # Nothing of the Asset is held at this Broker: there is nothing the route could sell.
+            self.issue("allocation.reference_not_found", field_path("routing", "order_route", route.route_id, "asset_id"))
         return capability, quote_currency
 
     def validate_order_route_fee_schedule(self, route: PlannerOrderRouteInput, quote_currency: str | None) -> None:
