@@ -100,7 +100,7 @@
                         onclick={() => toggleBroker(broker.id)}
                         data-testid="broker-filter-item-{broker.id}"
                     >
-                        <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalUrl={broker.portal_url} pluginCode={broker.default_import_plugin} altText={broker.name} size={16} />
+                        <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalIconUrl={broker.portal_icon_url} pluginCode={broker.default_import_plugin} altText={broker.name} size={16} />
                         <span class="flex-1 truncate">{broker.name}</span>
                         {#if RoleIcon}
                             <RoleIcon size={14} class={getRoleIconColor(role)} />
