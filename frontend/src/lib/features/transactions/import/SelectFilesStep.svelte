@@ -126,7 +126,7 @@
                     <div class="bg-lf-panel">
                         <Button label={broker.name} variant="ghost" size="lg" spread wrap class="w-full" expanded={expandedBrokers.has(broker.id)} onclick={() => toggleBrokerExpand(broker.id)} data-testid={`import-wizard-broker-toggle-${broker.id}`}>
                             {#snippet leading()}
-                                <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalUrl={broker.portal_url} pluginCode={broker.default_import_plugin} altText="" size="sm" />
+                                <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url} portalIconUrl={broker.portal_icon_url} pluginCode={broker.default_import_plugin} altText="" size="sm" />
                             {/snippet}
                             <span class="flex w-full flex-wrap items-center gap-x-2">
                                 <span class="font-medium text-sm text-lf-primary">{broker.name}</span>
