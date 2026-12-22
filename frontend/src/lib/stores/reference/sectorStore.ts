@@ -14,6 +14,7 @@
  */
 import {createSubscriber} from 'svelte/reactivity';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 // ============================================================================
 // INTERNAL STATE
@@ -63,7 +64,7 @@ export async function ensureSectorsLoaded(): Promise<void> {
             version += 1;
             announce?.();
         } catch (e) {
-            console.error('Failed to load sectors:', e);
+            logLocalError('Failed to load sectors:', e);
         } finally {
             loadPromise = null;
         }
