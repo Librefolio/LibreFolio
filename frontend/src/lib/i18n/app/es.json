@@ -21,7 +21,8 @@
     "guideLink": "Cómo actualizar",
     "releaseLink": "Notas de la versión en GitHub",
     "laterButton": "Recordármelo más tarde",
-    "skipVersion": "Omitir esta versión"
+    "skipVersion": "Omitir esta versión",
+    "settingLocked": "Lo decide quien aloja esta instancia."
   },
   "changelog": {
     "title": "Registro de cambios",

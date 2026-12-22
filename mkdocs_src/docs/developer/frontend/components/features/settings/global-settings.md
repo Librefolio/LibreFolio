@@ -18,7 +18,7 @@ System-wide configuration with a lock toggle, by category (each with its own ent
 |---|---|
 | `session` | `session_ttl_hours` |
 | `security` | `registration_mode`, `require_email_verification` |
-| `sync` | `scheduler_enabled` (the scheduler's other keys through `SchedulerConfigModal`) |
+| `sync` | `scheduler_enabled` (the scheduler's other keys through `SchedulerConfigModal`), `update_check_enabled` |
 | `memory` | `max_file_upload_mb`, `storage_limit_mb`; the [cache panel](#cachepanel) |
 | `defaults` | The new-user defaults: `default_currency`, `default_language`, `default_theme`, `default_chart_line_shape` |
 | `other` | Any other app-wide setting |
@@ -60,6 +60,18 @@ bar, `limit_locked` of `GET /backup/instance/storage` (`getInstanceStorage`). Th
   (`data-highlighted="true"`), once per value.
 - The lock stays closed: the administrator opens it by hand.
 - A key the tab hides, or no row, changes nothing.
+
+### 🔔 Update check {: #update-check-switch }
+
+`update_check_enabled`, in the *Update Job* category, is a `SettingToggle` (default on) for the
+[update check](../../../../architecture/security/deployment.md#update-check-gate). On a managed instance
+(`managedConfirmed()`):
+
+- the switch is disabled, the hint becomes `updateCheck.settingLocked`, and **Reset All to Defaults** skips it;
+- its card `global-setting-update_check_enabled` carries `data-locked="true"` (`"false"` otherwise).
+
+After a save that includes it, the tab calls `instanceConfig.load({force: true})`, so the changelog's button
+follows on this page load.
 
 ### 🚪 Registration mode {: #registration-mode }
 

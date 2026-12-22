@@ -16,7 +16,7 @@
  * platform, in its order — `CONFIG_CHECKS` of `backend/app/services/platform/config_audit.py`, then
  * `platform.plugin_secrets`, which `backend/app/api/v1/security.py` appends —, each on the branch the backend takes for a
  * well-configured self-hosted instance, with that branch's own message key. Those branches are the self-hosted profile's
- * defaults — frame protection and the report-only CSP off, a generated instance key, no hosting panel's tokens (the
+ * defaults — frame protection on and the report-only CSP off, a generated instance key, no hosting panel's tokens (the
  * wake-up and status ones of `platform.hosting_panel`, nor the backup one), no size limit on a backup's upload or
  * restore, test mode off —, the login limit on, and email configured, as
  * galleryEmail.ts simulates it for the Email tab. A check the backend adds later is missing here until it is written in:
@@ -53,7 +53,7 @@ const GALLERY_SECURITY_CHECKS = {
         {check_id: 'platform.instance_key', severity: 'ok', i18n_key: 'instance.checks.instanceKey.ok', detail: {source: 'generated'}},
         {check_id: 'platform.session_cookie', severity: 'ok', i18n_key: 'instance.checks.sessionCookie.ok', detail: {}},
         {check_id: 'platform.client_address', severity: 'ok', i18n_key: 'instance.checks.clientAddress.ok', detail: {}},
-        {check_id: 'platform.frame_protection', severity: 'ok', i18n_key: 'instance.checks.frameProtection.offSelfHosted', detail: {}},
+        {check_id: 'platform.frame_protection', severity: 'ok', i18n_key: 'instance.checks.frameProtection.on', detail: {}},
         {check_id: 'platform.csp_report_only', severity: 'ok', i18n_key: 'instance.checks.cspReportOnly.offSelfHosted', detail: {}},
         {check_id: 'platform.log_level', severity: 'ok', i18n_key: 'instance.checks.logLevel.ok', detail: {}},
         {check_id: 'platform.hosting_panel', severity: 'ok', i18n_key: 'instance.checks.hostingPanel.off', detail: {}},
