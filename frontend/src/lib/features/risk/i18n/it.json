@@ -504,7 +504,8 @@
             "expectedWarning": "su un asset molto volatile, quello vissuto davvero è più basso.",
             "lineBenchmark": "La retta parte dal tasso senza rischio e passa per il benchmark: la sua pendenza è lo Sharpe del benchmark.",
             "priceOnly": "Il rendimento di ogni asset viene dai soli prezzi: cedole e dividendi non sono ancora inclusi.",
-            "lineDocs": "Da dove nasce la retta, e quale benchmark scegliere"
+            "lineDocs": "Da dove nasce la retta, e quale benchmark scegliere",
+            "outsideSold": "asset poi venduti {share}"
           },
           "tooltip": {
             "weight": "Peso nel portafoglio: {share}",
@@ -534,6 +535,61 @@
           "note": "Ogni gruppo è un anno solare; un anno segnato * non è intero (comincia più tardi, o arriva a oggi). Le barre del portafoglio seguono il portafoglio come l'hai avuto davvero, e composte danno la differenza qui sopra. I benchmark sono gli asset marcati «benchmark»; quello scelto in alto è il primo.",
           "partial": "dal {start} al {end}",
           "unavailable": "Non misurabile su questo periodo"
+        },
+        "trajectory": {
+          "weightsToday": "pesi di oggi",
+          "weightsOn": "pesi del {date}",
+          "window": "Finestra",
+          "windowHelp": "Quanti giorni di storia misurano ogni punto. Corta: reagisce subito, ma il rendimento medio è in gran parte caso.",
+          "period": "Periodo",
+          "periodHelp": "La finestra è lunga quanto il periodo della pagina.",
+          "custom": "Personalizzato",
+          "customAmount": "Lunghezza della finestra",
+          "customUnit": "Unità della finestra",
+          "customLimits": "Da 3 mesi a 3 anni.",
+          "span": {
+            "months3": "3 mesi",
+            "months6": "6 mesi",
+            "year1": "1 anno",
+            "days": "{days} giorni"
+          },
+          "measuredOn": "Misurato al {date} · finestra {window} ({start} → {date})",
+          "notToday": "· non è oggi: sposta lo slider a destra per i numeri di oggi",
+          "centre": {
+            "label": "Centro quadranti",
+            "benchmark": "Benchmark",
+            "portfolio": "Portafoglio",
+            "fixed": "Fisso (benchmark di oggi)"
+          },
+          "quadrant": {
+            "efficient": "Efficienza",
+            "volatile": "Crescita volatile",
+            "defensive": "Difensivo",
+            "stress": "Stress / Inefficiente",
+            "stressShort": "Stress"
+          },
+          "points": "punti",
+          "windowReturn": "Nella finestra ha reso",
+          "showAll": "Vedi tutto",
+          "tooltip": {
+            "portfolio": "Come è andato davvero, giorno per giorno",
+            "notHeld": "Non in portafoglio quel giorno"
+          },
+          "notHeld": "Non in portafoglio il {date}",
+          "weightUnknown": "In portafoglio il {date}, ma senza un valore",
+          "absent": {
+            "appears": "{name} non ha ancora {span} di prezzi: compare dal {date}.",
+            "never": "{name} non ha ancora {span} di prezzi: con questa finestra non compare.",
+            "too_few_observations": "{name}: troppo poche quotazioni in questa finestra.",
+            "unknown_value": "In questa finestra c'è un giorno di cui non si conosce il valore.",
+            "total_loss": "In questa finestra il portafoglio ha perso tutto il suo valore in un giorno.",
+            "no_value": "In questa data il portafoglio non aveva valore."
+          },
+          "stillCounted": "Nel Portafoglio conta lo stesso, dai giorni in cui lo avevi.",
+          "shortWindow": "Finestra corta: lo spostamento in verticale è in gran parte caso. Le due barrette dicono quanto.",
+          "lineBenchmark": "La retta parte dal tasso privo di rischio e passa per il benchmark del giorno; quella più chiara è la stessa retta tre mesi prima.",
+          "linePortfolio": "La retta parte dal tasso privo di rischio e passa per il portafoglio del giorno; quella più chiara è la stessa retta tre mesi prima.",
+          "unavailable": "La traiettoria non è arrivata: questi sono i numeri dell'intero periodo."
         }
       },
       "l4": {

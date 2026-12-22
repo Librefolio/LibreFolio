@@ -2,7 +2,7 @@
     import {SIGN_TEXT, signTone} from '$lib/theme/toneClasses';
     import {_ as t} from '$lib/i18n';
     import type {RiskPanelController} from '$lib/features/risk/riskPanelController.svelte';
-    import type {RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
+    import {riskBenchmark, type RiskBenchmarkState} from '$lib/features/risk/riskBenchmarkStore.svelte';
 
     import BenchmarkSelect from '../BenchmarkSelect.svelte';
     import RiskFreeRateField from '../RiskFreeRateField.svelte';
@@ -47,9 +47,14 @@
          */
         period: {start: string; end: string};
         currency: string;
+        /**
+         * The benchmark confirmed by the picker, for whatever else L3 asks with it (release 1.5, Trajectory): its id,
+         * null when there is none to measure, undefined while the picker is still confirming the stored one.
+         */
+        confirmed?: number | null;
     }
 
-    let {controller, riskFreePercent, period, currency}: Props = $props();
+    let {controller, riskFreePercent, period, currency, confirmed = $bindable()}: Props = $props();
 
     /** The choice in force, resolved by the picker: an id the asset list does not hold reads as null. */
     let selected = $state<number | null>(null);
@@ -78,6 +83,10 @@
      * below drops the comparison when it is not.
      */
     let measures = $derived(benchmarkState === 'set' ? buildActiveMeasures(controller.comparisonResult) : null);
+    $effect(() => {
+        if (riskBenchmark.assetId === null || benchmarkState === 'blocked' || benchmarkState === 'unknown') confirmed = null;
+        else confirmed = benchmarkState === 'set' ? selected : undefined;
+    });
     $effect(() => {
         controller.registerLauncher('comparison', run);
     });

@@ -504,7 +504,8 @@
             "expectedWarning": "en un activo muy volátil, la realmente vivida es más baja.",
             "lineBenchmark": "La recta parte del tipo sin riesgo y pasa por el índice de referencia: su pendiente es el ratio de Sharpe del índice.",
             "priceOnly": "La rentabilidad de cada activo proviene solo de los precios: los cupones y los dividendos aún no están incluidos.",
-            "lineDocs": "De dónde sale la recta, y qué índice de referencia elegir"
+            "lineDocs": "De dónde sale la recta, y qué índice de referencia elegir",
+            "outsideSold": "activos vendidos después {share}"
           },
           "tooltip": {
             "weight": "Peso en la cartera: {share}",
@@ -534,6 +535,61 @@
           "note": "Cada grupo es un año natural; un año marcado con * no está completo (empieza más tarde o llega hasta hoy). Las barras de la cartera siguen la cartera tal como la tuviste de verdad, y compuestas dan la diferencia de arriba. Las referencias son los activos marcados como «Referencia»; la elegida arriba va primero.",
           "partial": "del {start} al {end}",
           "unavailable": "No medible en este periodo"
+        },
+        "trajectory": {
+          "weightsToday": "pesos de hoy",
+          "weightsOn": "pesos del {date}",
+          "window": "Ventana",
+          "windowHelp": "Cuántos días de historia miden cada punto. Corta: reacciona enseguida, pero el rendimiento medio es en gran parte azar.",
+          "period": "Periodo",
+          "periodHelp": "La ventana dura lo mismo que el periodo de la página.",
+          "custom": "Personalizado",
+          "customAmount": "Duración de la ventana",
+          "customUnit": "Unidad de la ventana",
+          "customLimits": "De 3 meses a 3 años.",
+          "span": {
+            "months3": "3 meses",
+            "months6": "6 meses",
+            "year1": "1 año",
+            "days": "{days} días"
+          },
+          "measuredOn": "Medido a {date} · ventana {window} ({start} → {date})",
+          "notToday": "· no es hoy: mueve el control a la derecha para las cifras de hoy",
+          "centre": {
+            "label": "Centro de los cuadrantes",
+            "benchmark": "Índice de referencia",
+            "portfolio": "Cartera",
+            "fixed": "Fijo (índice de hoy)"
+          },
+          "quadrant": {
+            "efficient": "Eficiencia",
+            "volatile": "Crecimiento volátil",
+            "defensive": "Defensivo",
+            "stress": "Estrés / Ineficiente",
+            "stressShort": "Estrés"
+          },
+          "points": "puntos",
+          "windowReturn": "En la ventana rindió",
+          "showAll": "Ver todo",
+          "tooltip": {
+            "portfolio": "Como fue de verdad, día a día",
+            "notHeld": "No estaba en la cartera ese día"
+          },
+          "notHeld": "No estaba en la cartera el {date}",
+          "weightUnknown": "En la cartera el {date}, pero sin valor",
+          "absent": {
+            "appears": "{name} aún no tiene {span} de precios: aparece desde el {date}.",
+            "never": "{name} no tiene {span} de precios: no aparece con esta ventana.",
+            "too_few_observations": "{name}: muy pocas cotizaciones en esta ventana.",
+            "unknown_value": "En esta ventana hay un día cuyo valor se desconoce.",
+            "total_loss": "En esta ventana la cartera perdió todo su valor en un día.",
+            "no_value": "En esta fecha la cartera no tenía valor."
+          },
+          "stillCounted": "En la cartera cuenta igualmente, desde los días en que lo tenías.",
+          "shortWindow": "Ventana corta: el movimiento vertical es en gran parte azar. Las dos barras dicen cuánto.",
+          "lineBenchmark": "La recta parte de la tasa sin riesgo y pasa por el índice de referencia del día; la más tenue es la misma recta tres meses antes.",
+          "linePortfolio": "La recta parte de la tasa sin riesgo y pasa por la cartera del día; la más tenue es la misma recta tres meses antes.",
+          "unavailable": "La trayectoria no ha llegado: estas son las cifras de todo el periodo."
         }
       },
       "l4": {
