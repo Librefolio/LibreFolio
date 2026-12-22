@@ -151,6 +151,12 @@
                                     />
                                 </dt>
                                 <dd class="tabular-nums text-lf-primary" data-testid={testId('broker-mode-fee', profile)}>{modeFeeText($t, mode)}</dd>
+                                {#if profile.positions}
+                                    <dt class="flex items-center gap-0.5 text-lf-muted">
+                                        <ExplainLabel text={$t('brokers.operatingProfile.sellFee', {default: 'Sale fee'})} help={$t('tools.portfolioRebalancer.planner.brokers.saleFeeHelp', {default: 'What the Broker charges on each sale. No sale, no fee. It is used by “Invest and sell”.'})} />
+                                    </dt>
+                                    <dd class="tabular-nums text-lf-primary" data-testid={testId('broker-mode-sale-fee', profile)}>{modeFeeText($t, mode, 'sell')}</dd>
+                                {/if}
                             </dl>
                         </div>
                     {/each}
