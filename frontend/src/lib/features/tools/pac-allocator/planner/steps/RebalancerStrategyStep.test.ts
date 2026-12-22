@@ -2,8 +2,7 @@
 /**
  * The Rebalancer's Strategy step (F3a of project 67, step 10b; M29–M33, decisioni-REB §7.3).
  *
- * Two strategies as cards: «Invest only» chosen, «Invest and sell» visible but off, «coming soon» (S1: no draft produces
- * `invest_and_sell` before F3b). The target fidelity as five cards (M29): the three levels («Balanced» the default, with
+ * Two strategies as cards: «Invest only» chosen by default, «Invest and sell» to choose (F3b). The target fidelity as five cards (M29): the three levels («Balanced» the default, with
  * its badge), «Target first», «Custom». «Custom» has one field, in euros, inside its card: the most the user accepts to
  * spend for the reference row; the preview class turns them into the draft's λ on the preview's total, at once on current
  * numbers (R1-F (b) of project 67; the draft keeps λ, never the euros). Empty, zero or negative: an error on the field and
@@ -29,6 +28,7 @@ import {defaultPolicy} from '../policies';
 import {PlannerPreview, type PreviewReady} from '../preview.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import {localProblems} from '../request';
+import {rebalancerStrategyName} from '../strategyText';
 import RebalancerStrategyStep from './RebalancerStrategyStep.svelte';
 
 beforeAll(async () => {
@@ -86,19 +86,48 @@ function chooseCustom(): Promise<boolean> {
 }
 
 describe('the Rebalancer Strategy step', () => {
-    it('«Invest only» is the strategy; «Invest and sell» is shown, off, coming soon', async () => {
+    it('«Invest only» is the strategy by default; «Invest and sell» can be chosen, and left again (F3b)', async () => {
         const {draft} = setup();
         const cards = screen.getAllByTestId('rebalancer-planner-strategy-card');
-        expect(cards.map((card) => [card.getAttribute('data-strategy'), card.getAttribute('data-selected')])).toEqual([
+        const chosen = () => cards.map((card) => [card.getAttribute('data-strategy'), card.getAttribute('data-selected')]);
+        const radio = (card: HTMLElement) => within(card).getByTestId('rebalancer-planner-strategy-radio') as HTMLInputElement;
+        expect(chosen()).toEqual([
             ['invest_only', 'true'],
             ['invest_and_sell', 'false'],
         ]);
-        const sell = within(cards[1]).getByTestId('rebalancer-planner-strategy-radio') as HTMLInputElement;
-        expect(sell.disabled).toBe(true);
-        expect(cards[1].getAttribute('data-disabled')).toBe('true');
-        expect(within(cards[1]).getByTestId('rebalancer-planner-strategies-badge')).toBeTruthy();
-        await fireEvent.click(sell);
+        expect(radio(cards[1]).disabled).toBe(false);
+        expect(cards[1].getAttribute('data-disabled')).toBe('false');
+        expect(screen.queryByTestId('rebalancer-planner-strategies-badge'), 'nothing is «coming soon»').toBeNull();
+
+        await fireEvent.click(radio(cards[1]));
+        flushSync();
+        expect(draft.data.policy).toBe('invest_and_sell');
+        expect(draft.selling).toBe(true);
+        expect(chosen()).toEqual([
+            ['invest_only', 'false'],
+            ['invest_and_sell', 'true'],
+        ]);
+
+        await fireEvent.click(radio(cards[0]));
+        flushSync();
         expect(draft.data.policy).toBe('invest_only');
+        expect(draft.selling).toBe(false);
+    });
+
+    it('the Review and the side panel name both strategies: never the contract code', () => {
+        const named = (policy: string) => rebalancerStrategyName((key) => key, policy);
+        expect(['invest_only', 'invest_and_sell'].map(named)).toEqual(['tools.portfolioRebalancer.planner.strategy.investOnly', 'tools.portfolioRebalancer.planner.strategy.investAndSell']);
+    });
+
+    it('with no money, choosing «Invest and sell» answers the step: it can sell in order to buy (PN §9.8)', async () => {
+        const {draft} = setup();
+        const stops = () => localProblems(draft).filter((problem) => problem.key.endsWith('noLiquidityInvestOnly'));
+        expect(stops()).toHaveLength(1);
+
+        await fireEvent.click(within(screen.getAllByTestId('rebalancer-planner-strategy-card')[1]).getByTestId('rebalancer-planner-strategy-radio'));
+        flushSync();
+
+        expect(stops()).toHaveLength(0);
     });
 
     it('five fidelity choices, «Balanced» the default with its badge; a choice goes to the draft', async () => {
