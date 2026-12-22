@@ -28,7 +28,8 @@
           "costBasis": "Prix de revient moyen",
           "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. « Investir et vendre » s'en sert pour estimer l'impôt d'une vente.",
           "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}",
-          "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente."
+          "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente.",
+          "valueHelp": "Quantité × prix, dans la devise du prix."
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
