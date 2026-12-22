@@ -71,8 +71,8 @@ Un ultimo controllo prima del calcolo:
 </div>
 
 ## ⏳ Mentre calcola {: #while-it-calculates }
-Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi attesa** ferma solo l'attesa: il
-server può comunque finire, e quella risposta viene scartata.
+Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi attesa** ferma il
+calcolo; la configurazione resta com'è.
 
 Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
 che turno è.

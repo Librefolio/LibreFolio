@@ -63,7 +63,7 @@ Une dernière vérification avant le calcul :
 </div>
 
 ## ⏳ Pendant le calcul {: #while-it-calculates }
-Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** arrête seulement l’attente : le serveur peut quand même terminer, et cette réponse est écartée.
+Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** met fin au calcul ; la configuration reste telle quelle.
 
 Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
 
