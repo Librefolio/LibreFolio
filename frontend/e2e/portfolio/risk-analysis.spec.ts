@@ -3907,3 +3907,55 @@ test.describe('Risk analysis — the reader’s risk-free rate (RN-21)', () => {
         });
     }
 });
+
+test.describe('Risk analysis — L3 over time (release 1.5, Trajectory)', () => {
+    // A budget, not a wait: ▶ runs for seconds before it stops by itself.
+    test.describe.configure({timeout: 90_000});
+
+    test.beforeEach(async ({page}) => {
+        await login(page, TEST_USER);
+    });
+
+    test('the time bar moves the figures, ▶ runs to the end, and a new window is one request', async ({page}) => {
+        const requests = await installRiskMocks(page, {trajectory: true});
+        const panel = await openDashboardRisk(page);
+        const tracks = () => requests.filter((request) => request.analytics.some((analytic) => analytic.analytic_code.startsWith('trajectory_')));
+        const overTime = panel.getByTestId('risk-l3');
+        await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 20_000});
+        await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 20_000});
+
+        // It opens on the last instant, where every asset has a point.
+        const timeBar = panel.getByTestId('risk-l3-time');
+        const slider = panel.getByTestId('risk-l3-time-slider');
+        const volatility = l3PortfolioCell(panel, 'volatility');
+        const blanked = l3Table(panel).locator('[data-testid="risk-l3-row-volatility"][data-absent="true"]');
+        await expect(timeBar).toHaveAttribute('data-position', '2');
+        await expect(blanked).toHaveCount(0);
+        const latest = await volatility.innerText();
+
+        // The bar moves the table's figures; an asset too young that day keeps its row, blanked.
+        await slider.press('Home');
+        await expect(timeBar).toHaveAttribute('data-position', '0');
+        await expect(volatility).not.toHaveText(latest);
+        await expect(blanked).toHaveCount(1);
+
+        // ▶ runs from there to the last instant and stops.
+        await slider.press('ArrowRight');
+        await panel.getByTestId('risk-l3-time-play').click();
+        await expect(timeBar).toHaveAttribute('data-playing', 'true');
+        await expect(timeBar).toHaveAttribute('data-playing', 'false', {timeout: 30_000});
+        await expect(timeBar).toHaveAttribute('data-position', '2');
+        await expect(volatility).toHaveText(latest);
+
+        // A new window asks every layer in one request.
+        await expect(overTime).not.toHaveAttribute('data-window-days', '91');
+        const before = tracks().length;
+        await panel.getByTestId('risk-l3-window-3m').click();
+        await expect(overTime).toHaveAttribute('data-window-days', '91', {timeout: 15_000});
+        await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 15_000});
+        const answered = tracks().slice(before);
+        expect(answered, 'one window change, one request').toHaveLength(1);
+        expect(answered[0].analytics.map((analytic) => analytic.analytic_code)).toEqual(expect.arrayContaining(['trajectory_positions', 'trajectory_ratios', 'trajectory_portfolio']));
+        expect(answered[0].analytics.map((analytic) => analytic.parameters?.window_days)).toEqual(answered[0].analytics.map(() => 91));
+    });
+});

@@ -40,6 +40,7 @@ import {t as catalogueText} from '../fixtures/i18n-data';
 import {TEST_USER} from '../fixtures/test-users';
 import {schemas} from '../../src/lib/api/generated';
 import {OVERFLOW_MARQUEE_SELECTOR} from '../../src/lib/actions/scrollOnOverflow';
+import {TRAJECTORY_DEFINITIONS, trajectoryAnswer} from './risk-mocks';
 
 type RiskScope = {kind: 'asset'; asset_id: number} | {kind: 'asset_set'; asset_ids: number[]} | {kind: 'portfolio'; broker_ids?: number[] | null};
 
@@ -381,6 +382,9 @@ const CATALOG = {
         // needs it is precisely the drift that guard exists to catch. Nothing
         // requests it: `buildBaseAnalytics` never adds the code.
         definition('portfolio_optimization', [ASSET_SET_SCOPE, 'portfolio'], ['historical']),
+        // The tracks over time (release 1.5, Trajectory). The stub publishes them only to a test that asks
+        // (`trajectory`), so the tests of the whole period's figures keep the view they read.
+        ...TRAJECTORY_DEFINITIONS,
     ],
 };
 
@@ -478,6 +482,8 @@ function isHistoricalReplay(analytic: RiskAnalyticRequest): boolean {
  * the data-quality banner's issues.
  */
 interface RiskStubOptions {
+    /** Publish and answer the tracks over time (`trajectoryAnswer`, `risk-mocks.ts`): L3° then draws the moving view. */
+    trajectory?: boolean;
     /**
      * Answer for one fewer asset than the scope asked about.
      *
@@ -1122,6 +1128,8 @@ function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, options:
         warnings: [],
     };
 
+    if (analytic.analytic_code.startsWith('trajectory_')) return trajectoryAnswer(base, request, analytic, preparedAssetIds(request, options).covered, options.trajectory === true);
+
     // A window below this analytic's own `min_observations` never reaches the
     // plugin: the observation gate of `RiskService.execute` answers `unavailable` with the count it had
     // and the count it needed, carrying metadata and data quality but **no
@@ -1608,7 +1616,8 @@ async function installRiskMocks(page: Page, options: RiskStubOptions = {}): Prom
     await answerEligibility(page);
 
     await page.route('**/api/v1/risk/catalog', async (route) => {
-        await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(CATALOG)});
+        const items = options.trajectory ? CATALOG.items : CATALOG.items.filter((item) => !item.analytic_code.startsWith('trajectory_'));
+        await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({items})});
     });
 
     await page.route('**/api/v1/risk/scenario-catalog', async (route) => {
@@ -1617,7 +1626,8 @@ async function installRiskMocks(page: Page, options: RiskStubOptions = {}): Prom
 
     await page.route('**/api/v1/risk/query', async (route) => {
         const request = route.request().postDataJSON() as RiskRequest;
-        requests.push(request);
+        // The tracks travel in a request of their own, which no count of the levels' questions is about.
+        if (!request.analytics.every((analytic) => analytic.analytic_code.startsWith('trajectory_'))) requests.push(request);
         await route.fulfill({
             status: 200,
             contentType: 'application/json',
@@ -7505,6 +7515,44 @@ test.describe('Asset Global risk laboratory', () => {
         };
         const scopes = Object.fromEntries(Object.entries(sections).map(([name, sent]) => [name, sent.map((request) => (request.scope.kind === ASSET_SET_SCOPE ? scopeKey(request.scope.asset_ids) : request.scope.kind))]));
         expect(scopes, `each section must ask once, about the admitted assets (${admitted}): a section that did not wait for the verdicts asked first about the whole selection`).toEqual({correlation: [admitted], loss: [admitted], paid: [admitted]});
+    });
+
+    test('L3° over time draws the selection: the time bar moves the figures, and an asset too young that day keeps its row, blanked', async ({page}) => {
+        const asked: RiskRequest[] = [];
+        page.on('request', (request) => {
+            if (request.method() !== 'POST' || !new URL(request.url()).pathname.endsWith('/risk/query')) return;
+            const body = request.postDataJSON() as RiskRequest;
+            if (body.analytics.some((analytic) => analytic.analytic_code.startsWith('trajectory_'))) asked.push(body);
+        });
+        await installRiskMocks(page, {trajectory: true});
+        await openAssetGlobalRisk(page);
+        await ensureSelectionAtLeast(page, 3);
+        await waitForRiskCatalog(page);
+        await waitForPaidTable(page);
+
+        const overTime = page.getByTestId('risk-asset-set-l3');
+        await expect(overTime).toHaveAttribute('data-trajectory', 'true');
+        await expect(overTime).toHaveAttribute('data-state', 'ready');
+        // The question is about the selection, and no line states a period: the calendar is the tracks' own.
+        const selection = scopeKey(await chipIds(page));
+        await expect.poll(() => asked.map((request) => (request.scope.kind === ASSET_SET_SCOPE ? scopeKey(request.scope.asset_ids) : request.scope.kind)).at(-1)).toBe(selection);
+        await expect(page.getByTestId('risk-asset-set-l3-period')).toHaveCount(0);
+        await expect(page.getByTestId('risk-asset-set-l3-period-annualized')).toBeVisible();
+
+        const timeBar = page.getByTestId('risk-asset-set-l3-time');
+        const figures = paidTable(page).locator('[data-testid="risk-asset-set-l3-volatility"]');
+        const blanked = paidTable(page).locator('[data-testid="risk-asset-set-l3-volatility"][data-absent="true"]');
+        await expect(timeBar).toHaveAttribute('data-position', '2');
+        await expect(blanked).toHaveCount(0);
+        const latest = await figures.allInnerTexts();
+
+        await page.getByTestId('risk-asset-set-l3-time-slider').press('Home');
+        await expect(timeBar).toHaveAttribute('data-position', '0');
+        await expect.poll(() => figures.allInnerTexts()).not.toEqual(latest);
+        // One asset is younger than the window on the first instant: its row stays, with no figure.
+        await expect(figures).toHaveCount(latest.length);
+        await expect(blanked).toHaveCount(1);
+        await expect(page.getByTestId('risk-asset-set-l3-absent-note')).toHaveCount(1);
     });
 });
 
