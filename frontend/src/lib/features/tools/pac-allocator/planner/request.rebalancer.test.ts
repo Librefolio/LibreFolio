@@ -31,7 +31,7 @@ import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import {applyOwnedPositions, newCopyRecord, ownedAssets} from './copies';
 import {PlannerDraft, cashEntryKey, routeKey, type DraftAsset} from './draft.svelte';
 import {defaultPolicy} from './policies';
-import {REBALANCER_PLANNER_PROFILE} from './profile';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from './profile';
 import {buildRequest, localProblems, stepOfWirePath} from './request';
 import type {PlannerSource} from './source';
 
@@ -431,6 +431,32 @@ describe('the Rebalancer request, «Invest and sell»', () => {
 
         expect(draft.assetTax(first.key).gainBasket).toBeNull();
         expect(draft.data.tax.carried).toEqual({});
+    });
+
+    it('with no money to invest, only «Invest only» stops, and at the Strategy step, never at Cash (PN §9.8)', () => {
+        const {draft} = selling();
+        draft.data.cash = [];
+        draft.data.contributions = [];
+        const noMoney = () => localProblems(draft).filter((problem) => problem.key.startsWith('noLiquidity'));
+
+        expect(noMoney()).toEqual([]);
+        expect(build(draft).policy).toBe('invest_and_sell');
+
+        draft.data.policy = 'invest_only';
+        expect(noMoney()).toMatchObject([{key: 'noLiquidityInvestOnly', step: 'strategy', otherSteps: ['liquidity']}]);
+        // The Targets step's preview still goes: the strategy is chosen after it.
+        expect(buildRequest(draft, NOW, {operation: 'preview'}).ok).toBe(true);
+        expect(buildRequest(draft, NOW).ok).toBe(false);
+
+        // With no policy chosen, only «policyMissing» speaks.
+        draft.data.policy = '';
+        expect(noMoney()).toEqual([]);
+    });
+
+    it('the PAC still asks for money at the Cash step', () => {
+        const draft = new PlannerDraft('EUR', 'proportional', PAC_PLANNER_PROFILE);
+
+        expect(localProblems(draft)).toContainEqual(expect.objectContaining({key: 'noLiquidity', step: 'liquidity'}));
     });
 
     it('a sale leaves its money at that Broker: the buys there need its currency converted', () => {
