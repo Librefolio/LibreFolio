@@ -230,3 +230,6 @@ class AccountToken(SQLModel, table=True):
         default=None,
         sa_column=Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
     )
+    #: When the link was emailed, written after the email went. Only the links of a managed instance's owner write it
+    #: (``services/accounts/instance_owner.py``): empty on any other link says nothing of how it was handed over.
+    sent_at: Optional[datetime] = Field(default=None, nullable=True, sa_type=UtcDateTime)
