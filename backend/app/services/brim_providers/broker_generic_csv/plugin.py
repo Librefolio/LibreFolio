@@ -611,7 +611,7 @@ class GenericCSVBrokerProvider(BRIMProvider):
             return BRIMRefusal(code="csv_only", message="the Generic CSV reads only .csv files", context={"plugin_code": self.provider_code})
 
         try:
-            with self._open_text(file_path) as f:
+            with self._open_head(file_path) as f:
                 reader = csv.reader(f, delimiter=self.detect_csv_delimiter(file_path))
                 header = next(reader, None)
         except Exception:

@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from itertools import islice
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Literal, Mapping, Optional, Sequence, Union
 
@@ -84,6 +85,18 @@ def read_rows(file_path: Path, *, delimiter: Optional[str] = None) -> List[List[
     if is_xlsx(file_path):
         return _read_xlsx_rows(file_path)
     return _read_csv_rows(file_path, delimiter=delimiter)
+
+
+def read_head_rows(file_path: Path, limit: int) -> List[List[Any]]:
+    """The first ``limit`` rows ``read_rows`` gives, without reading the whole file: for ``can_parse``.
+
+    A CSV gives fewer rows when they do not fit in ``HEAD_SIZE``. An Excel file is read one row at a time, from the same
+    sheet as ``read_rows``.
+    """
+    if is_xlsx(file_path):
+        return core.xlsx_rows(file_path, limit)
+    with BRIMProvider._open_head(file_path, newline="") as f:
+        return [list(row) for row in islice(csv.reader(f, delimiter=detect_delimiter(file_path)), limit)]
 
 
 def _read_csv_rows(file_path: Path, *, delimiter: Optional[str]) -> List[List[Any]]:

@@ -195,7 +195,8 @@ Rules every plugin family shares (folder, imports, registry, labels, settings, f
 1. Create the folder `backend/app/services/brim_providers/broker_<name>/`: `__init__.py`
    (docstring only, no re-export) and `plugin.py`, which extends `BRIMProvider` and is decorated
    with `@register_provider(BRIMProviderRegistry)`. Import and patch from `….broker_<name>.plugin`.
-2. Implement `can_parse` (quick header/extension sniff) and `parse` (full parsing →
+2. Implement `can_parse` (quick header/extension sniff, only the beginning of the file: `_read_file_head`, `_open_head`,
+   `_brim_io.read_head_rows`) and `parse` (full parsing →
    `BRIMParseOutput`). Use the base-class helpers instead of re-implementing them.
 3. Map the broker's operation labels to `TransactionType`, applying the sign rules above.
 4. Add a sample export under the plugin's own `sample_reports/`, set `test_file_pattern`, and add a
