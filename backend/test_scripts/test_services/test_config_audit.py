@@ -1120,6 +1120,8 @@ def test_a_forwarding_note_left_by_another_test_does_not_reach_the_audit(monkeyp
 # =============================================================================
 
 
+#: (g) PV-F1: the protection is off while LIBREFOLIO_FRAME_ANCESTORS names origins: the list has no effect (any profile).
+FRAME_PROTECTION_OFF_WITH_LIST = "LIBREFOLIO_FRAME_PROTECTION is off: LIBREFOLIO_FRAME_ANCESTORS has no effect, and any site can show LibreFolio in a frame"
 #: (g) The summary of each check with its switch off in the managed profile, word for word.
 FRAME_PROTECTION_OFF_MANAGED = "LIBREFOLIO_FRAME_PROTECTION is off in the managed profile: any site can show LibreFolio in a frame; the managed profile turns it on"
 CSP_REPORT_ONLY_OFF_MANAGED = "LIBREFOLIO_CSP_REPORT_ONLY is off in the managed profile: browsers list no Content-Security-Policy violation; the managed profile turns it on"
@@ -1134,12 +1136,16 @@ class Switch:
     stem: str
     severity: str
     summary: str
+    #: What the switch is when nobody sets it, outside the managed profile.
+    on_by_default: bool
+    #: The severity of the switch off in the self-hosted profile.
+    selfhosted_off_severity: str
 
 
 #: (g) The switch of each check.
 SWITCHES: dict[Callable[[], ConfigCheck], Switch] = {
-    check_frame_protection: Switch("LIBREFOLIO_FRAME_PROTECTION", "frameProtection", "warning", FRAME_PROTECTION_OFF_MANAGED),
-    check_csp_report_only: Switch("LIBREFOLIO_CSP_REPORT_ONLY", "cspReportOnly", "info", CSP_REPORT_ONLY_OFF_MANAGED),
+    check_frame_protection: Switch("LIBREFOLIO_FRAME_PROTECTION", "frameProtection", "warning", FRAME_PROTECTION_OFF_MANAGED, True, "info"),
+    check_csp_report_only: Switch("LIBREFOLIO_CSP_REPORT_ONLY", "cspReportOnly", "info", CSP_REPORT_ONLY_OFF_MANAGED, False, "ok"),
 }
 #: (g) The two checks, one case each.
 SWITCH_CHECKS = [pytest.param(check_frame_protection, id="frame-protection"), pytest.param(check_csp_report_only, id="csp-report-only")]
@@ -1156,10 +1162,10 @@ def _profile(configuration: Configuration, profile: str | None) -> None:
 @pytest.mark.parametrize(
     ("profile", "value", "state"),
     [
-        pytest.param(None, None, "offSelfHosted", id="profile-unset-switch-unset"),
+        pytest.param(None, None, "default", id="profile-unset-switch-unset"),
         pytest.param(None, "true", "on", id="profile-unset-true"),
         pytest.param(None, "false", "offSelfHosted", id="profile-unset-false"),
-        pytest.param("selfhosted", None, "offSelfHosted", id="selfhosted-switch-unset"),
+        pytest.param("selfhosted", None, "default", id="selfhosted-switch-unset"),
         pytest.param("selfhosted", "true", "on", id="selfhosted-true"),
         pytest.param("selfhosted", "YES", "on", id="selfhosted-yes-in-any-case"),
         pytest.param("selfhosted", "false", "offSelfHosted", id="selfhosted-false"),
@@ -1180,8 +1186,11 @@ def _profile(configuration: Configuration, profile: str | None) -> None:
 @pytest.mark.parametrize("check", SWITCH_CHECKS)
 def test_the_switch_checks_in_each_of_their_states(configuration, check, profile, value, state):
     """(g) On is ok whatever the profile; off is the switch's severity in the managed profile, with its summary word for
-    word, and ok otherwise; unset takes the profile's default, on in managed, off elsewhere. No detail in any state."""
+    word, and its self-hosted severity otherwise; unset takes the profile's default, on in managed, elsewhere the code
+    default (PV-F1: frame protection on, the report-only policy off). No detail in any state."""
     switch = SWITCHES[check]
+    if state == "default":
+        state = "on" if switch.on_by_default else "offSelfHosted"
     _profile(configuration, profile)
     if value is not None:
         configuration.set(**{switch.variable: value})
@@ -1190,18 +1199,18 @@ def test_the_switch_checks_in_each_of_their_states(configuration, check, profile
 
     result = check()
 
-    severity = switch.severity if state == "offManaged" else "ok"
+    severity = {"on": "ok", "offManaged": switch.severity, "offSelfHosted": switch.selfhosted_off_severity}[state]
     _assert_check(result, check, severity, f"{switch.stem}.{state}", {})
-    if severity != "ok":
+    if state == "offManaged":
         assert result.summary == switch.summary, f"{check.__name__}() is {severity}: its summary must be, word for word:\n  expected {switch.summary!r}\n  got      {result.summary!r}"
     print_success(f"LIBREFOLIO_PROFILE={profile!r}, {switch.variable}={value!r}: {severity} {result.i18n_key}")
 
 
-@pytest.mark.parametrize("check", SWITCH_CHECKS)
+@pytest.mark.parametrize("check", [pytest.param(check_csp_report_only, id="csp-report-only")])
 def test_a_switch_lost_from_the_managed_profile_defaults_is_still_reported(configuration, monkeypatch, check):
     """(g) The managed expectation is the check's own: with its entry lost from ``PROFILE_DEFAULTS``, a managed instance
     that leaves the switch unset falls back to the code default, off, and the check reports it instead of following the
-    table that lost it."""
+    table that lost it. Frame protection is on in the code since PV-F1, so losing its entry cannot turn it off."""
     switch = SWITCHES[check]
     monkeypatch.delitem(PROFILE_DEFAULTS["managed"], switch.variable, raising=False)
     configuration.set(LIBREFOLIO_PROFILE="managed")
@@ -1212,6 +1221,31 @@ def test_a_switch_lost_from_the_managed_profile_defaults_is_still_reported(confi
     _assert_check(result, check, switch.severity, f"{switch.stem}.offManaged", {})
     assert result.summary == switch.summary, f"{check.__name__}() is {switch.severity}: its summary must be, word for word:\n  expected {switch.summary!r}\n  got      {result.summary!r}"
     print_success(f"{switch.variable} lost from the managed defaults: {result.severity} {result.i18n_key}")
+
+
+@pytest.mark.parametrize(
+    ("profile", "value", "severity", "state"),
+    [
+        pytest.param("selfhosted", "false", "warning", "offWithList", id="selfhosted-off-with-a-list"),
+        pytest.param("managed", "false", "warning", "offWithList", id="managed-off-with-a-list"),
+        pytest.param("selfhosted", None, "ok", "on", id="selfhosted-on-with-a-list"),
+        pytest.param("managed", None, "ok", "on", id="managed-on-with-a-list"),
+    ],
+)
+def test_the_frame_protection_check_says_a_list_has_no_effect_with_the_protection_off(configuration, profile, value, severity, state):
+    """(g) PV-F1: a list of origins with the protection off is a warning in every profile; with it on, the list is how it
+    works, and the check is ok."""
+    _profile(configuration, profile)
+    configuration.set(LIBREFOLIO_FRAME_ANCESTORS="https://ha.casa.lan:8123")
+    if value is not None:
+        configuration.set(LIBREFOLIO_FRAME_PROTECTION=value)
+
+    result = check_frame_protection()
+
+    _assert_check(result, check_frame_protection, severity, f"frameProtection.{state}", {})
+    if state == "offWithList":
+        assert result.summary == FRAME_PROTECTION_OFF_WITH_LIST
+    print_success(f"LIBREFOLIO_PROFILE={profile!r}, protection {value!r}, one origin: {severity} {result.i18n_key}")
 
 
 @pytest.mark.parametrize(
@@ -1276,28 +1310,30 @@ def test_startup_logs_the_switches_off_in_the_managed_profile_and_goes_on(config
 
 
 @pytest.mark.parametrize(
-    ("profile", "variables"),
+    ("profile", "variables", "frame"),
     [
-        pytest.param("selfhosted", {}, id="selfhosted-both-unset-the-default"),
-        pytest.param("selfhosted", {"LIBREFOLIO_FRAME_PROTECTION": "false", "LIBREFOLIO_CSP_REPORT_ONLY": "false"}, id="selfhosted-both-false"),
-        pytest.param(None, {"LIBREFOLIO_FRAME_PROTECTION": "off", "LIBREFOLIO_CSP_REPORT_ONLY": "0"}, id="profile-unset-both-off"),
+        pytest.param("selfhosted", {}, ("ok", "on"), id="selfhosted-both-unset-the-default"),
+        pytest.param("selfhosted", {"LIBREFOLIO_FRAME_PROTECTION": "false", "LIBREFOLIO_CSP_REPORT_ONLY": "false"}, ("info", "offSelfHosted"), id="selfhosted-both-false"),
+        pytest.param(None, {"LIBREFOLIO_FRAME_PROTECTION": "off", "LIBREFOLIO_CSP_REPORT_ONLY": "0"}, ("info", "offSelfHosted"), id="profile-unset-both-off"),
     ],
 )
-def test_startup_logs_neither_switch_off_in_the_selfhosted_profile(configuration, logged, monkeypatch, profile, variables):
-    """(g)(d) Self-hosted, both switches off, as by default: both checks are ok, and neither is logged. Barriers: the
-    audit runs both checks, and its record of the unset JWT secret reaches the recorder, so the silence about the
-    switches is heard, not assumed."""
+def test_startup_logs_only_frame_protection_off_in_the_selfhosted_profile(configuration, logged, monkeypatch, profile, variables, frame):
+    """(g)(d) Self-hosted: frame protection is on by default and ok; switched off it is info, so it is logged (PV-F1). The
+    report-only policy off is the default there and is never logged. Barriers: the audit runs both checks, and its record
+    of the unset JWT secret reaches the recorder, so the silence about the switches is heard, not assumed."""
     _noted(monkeypatch, set(), set())
     _profile(configuration, profile)
     configuration.set(**variables)
     states = {result.check_id: (result.severity, result.i18n_key) for result in run_config_checks() if result.check_id in ("platform.frame_protection", "platform.csp_report_only")}
-    expected_states = {"platform.frame_protection": ("ok", "instance.checks.frameProtection.offSelfHosted"), "platform.csp_report_only": ("ok", "instance.checks.cspReportOnly.offSelfHosted")}
-    assert states == expected_states, f"Precondition: the audit runs both checks, ok since off is the self-hosted default: {states}"
+    severity, state = frame
+    expected_states = {"platform.frame_protection": (severity, f"instance.checks.frameProtection.{state}"), "platform.csp_report_only": ("ok", "instance.checks.cspReportOnly.offSelfHosted")}
+    assert states == expected_states, f"Precondition: the audit runs both checks: {states}"
 
     log_configuration_audit()
 
     flagged = [(level, fields.get("check")) for level, _, fields in logged]
-    assert flagged == [("info", "platform.jwt_secret")], f"self-hosted with both switches off: neither check is logged, only the unset JWT secret's info: {logged}"
+    expected = [("info", "platform.jwt_secret")] + ([("info", "platform.frame_protection")] if severity == "info" else [])
+    assert sorted(flagged) == sorted(expected), f"self-hosted: the unset JWT secret, and frame protection only when it is off: {logged}"
     print_success(f"LIBREFOLIO_PROFILE={profile!r}, {variables or 'both unset'}: neither switch logged")
 
 

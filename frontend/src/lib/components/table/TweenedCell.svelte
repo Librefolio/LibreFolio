@@ -51,7 +51,7 @@
         /**
          * The whole value, for «Copy cell» and «Copy row» (DF-8h-0): `format` rounds the figure, so what is on screen
          * never has every digit. On the number's span; null or absent leaves the copy to what `format` draws — the
-         * caller gives null while privacy masks the figure (`exactAmountCopyText`).
+         * caller gives null while privacy masks the figure (`compactAmountCopyText`).
          */
         copyText?: string | null;
         class?: string;

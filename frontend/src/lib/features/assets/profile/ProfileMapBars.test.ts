@@ -6,10 +6,12 @@
  * Pinned on the bars' `data-*` (percent text) and the counts on the root, never on a translated text.
  */
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {get} from 'svelte/store';
 vi.mock('$lib/stores/reference/countryStore', () => ({ensureCountriesLoaded: vi.fn(async () => undefined), getCountryInfo: (iso3: string) => ({iso3, name: iso3, flag_emoji: ''})}));
 vi.mock('$lib/stores/reference/sectorStore', () => ({ensureSectorsLoaded: vi.fn(async () => undefined), getSectorEmoji: () => ''}));
 
 import {cleanup, fireEvent, render, screen, setupI18n} from '$test/component';
+import {_} from '$lib/i18n';
 import ProfileMapBars from './ProfileMapBars.svelte';
 import {countryColors} from '$lib/theme/chartCategories';
 import {shadePoles} from '$lib/theme/chartShades';
@@ -70,5 +72,21 @@ describe('ProfileMapBars', () => {
         render(ProfileMapBars, {props: {voice: GEOGRAPHY, previous: {USA: '0.5', DEU: '0.5'}, value: {USA: '0.6', GBR: '0.4'}, colorOrder: ['USA', 'GBR']}});
         const colours = countryColors(['USA', 'GBR', 'DEU'], false, shadePoles(false, '#ffffff'), screen.getByTestId('profile-map-bars'));
         expect(screen.getByTestId('profile-map-bars-bar-DEU')).toHaveAttribute('data-color', colours.get('DEU'));
+    });
+});
+
+describe('ProfileMapBars — the arrow says the direction, the difference has no sign (FM-1b)', () => {
+    it('a weight that rose and one that fell read the same difference, each with its direction in words', () => {
+        render(ProfileMapBars, {props: {voice: GEOGRAPHY, previous: {USA: '0.5', DEU: '0.5'}, value: {USA: '0.55', DEU: '0.45'}, colorOrder: ['USA', 'DEU']}});
+        for (const [key, direction, word] of [
+            ['USA', 'up', 'trend.up'],
+            ['DEU', 'down', 'trend.down'],
+        ]) {
+            const bar = screen.getByTestId(`profile-map-bars-bar-${key}`);
+            const shown = bar.querySelector<HTMLElement>('[data-direction]');
+            expect(shown, `${key} publishes its direction`).toHaveAttribute('data-direction', direction);
+            expect((shown?.textContent ?? '').trim()).toBe('5');
+            expect((bar.textContent ?? '').replace(/\s+/g, ' ')).toContain(`5 ${get(_)(word)}`);
+        }
     });
 });

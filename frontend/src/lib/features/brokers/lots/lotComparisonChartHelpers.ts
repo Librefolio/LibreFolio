@@ -261,11 +261,6 @@ export function lotIdFromSeriesId(param: CallbackParam, prefix: string): number 
     return Number.isInteger(lotId) ? lotId : null;
 }
 
-/** Whether a series id belongs to one of the chart's internal (non-tooltip) series. */
-export function isInternalSeriesId(seriesId: unknown, internalIds: ReadonlyArray<string>): boolean {
-    return internalIds.includes(String(seriesId ?? ''));
-}
-
 // ---------------------------------------------------------------------------
 // Tooltip payload extraction
 // ---------------------------------------------------------------------------

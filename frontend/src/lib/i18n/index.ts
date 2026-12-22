@@ -13,6 +13,7 @@
  */
 import {browser} from '$app/environment';
 import {getLocaleFromNavigator, init, register} from 'svelte-i18n';
+import {readStorage, writeStorage} from '$lib/utils/storedValue';
 
 // Register language files
 register('en', () => import('./en.json'));
@@ -66,7 +67,7 @@ function getInitialLocale(): SupportedLocale {
     if (!browser) return DEFAULT_LOCALE;
 
     // Try localStorage first
-    const stored = localStorage.getItem('librefolio-locale');
+    const stored = readStorage('librefolio-locale');
     if (stored && SUPPORTED_LOCALES.includes(stored as SupportedLocale)) {
         return stored as SupportedLocale;
     }
@@ -100,7 +101,7 @@ export function initI18n() {
  */
 export function saveLocalePreference(locale: SupportedLocale) {
     if (browser) {
-        localStorage.setItem('librefolio-locale', locale);
+        writeStorage('librefolio-locale', locale);
     }
 }
 
