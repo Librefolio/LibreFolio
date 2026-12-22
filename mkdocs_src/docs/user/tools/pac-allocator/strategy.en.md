@@ -78,8 +78,8 @@ A last check before the calculation:
 </div>
 
 ## ⏳ While it calculates {: #while-it-calculates }
-The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** ends the
-calculation; the configuration stays as it is.
+The planner shows **Calculation in progress** and locks the configuration. **Stop the calculation**
+ends it; the configuration stays as it is.
 
 The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
 panel says which turn it is on.
@@ -96,7 +96,7 @@ When the search stops at its time limit with a plan it could not prove the best,
 what to do. When it is known, it also says how far at most the plan is from the best possible.
 
 - **Keep searching** runs one more round, from where the last one stopped and with the whole time again.
-- **This is fine** keeps the plan. During a further round this button takes the place of **Stop waiting**, and keeps
+- **This is fine** keeps the plan. During a further round this button takes the place of **Stop the calculation**, and keeps
   the plan already found.
 
 With no answer in 2 minutes, the search is closed and the plan stays. A further round can only improve the plan: you
