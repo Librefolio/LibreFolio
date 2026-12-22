@@ -17,17 +17,18 @@ Ciò comprende:
 
 - correlazione, contributo al rischio, rischio/rendimento e la simulazione;
 - i KPI, il Value at Risk e il confronto rieseguiti sulla composizione attuale — i pesi odierni vengono applicati a quelle serie;
-- le analisi di un insieme di asset scelti direttamente;
-- le analisi di una *fetta* di un portafoglio, una selezione delle sue posizioni. Una fetta non può essere ritagliata dalla storia del portafoglio stesso, quindi anche in modalità storica viene rieseguita a partire dalle serie delle posizioni selezionate.
+- le analisi di un insieme di asset scelti direttamente.
 
-### 📜 La modalità storica di un intero portafoglio {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 La modalità storica di un portafoglio {: #the-historical-mode-of-a-whole-portfolio }
 
-L’eccezione è la modalità storica di un portafoglio nel suo complesso — tutti i suoi broker o una selezione di essi, non una fetta delle sue posizioni. In questo caso, quattro analisi leggono il [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) del portafoglio stesso nei suoi [giorni di osservazione](alignment.md#coverage), invece delle serie per asset:
+L’eccezione è la modalità storica di un portafoglio: tutti i suoi broker, una selezione di essi, oppure una *fetta*, cioè una selezione dei suoi asset. In questo caso, quattro analisi leggono il [rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) del portafoglio stesso nei suoi [giorni di osservazione](alignment.md#coverage), invece delle serie per asset:
 
 - i KPI (volatilità, Sharpe, Sortino, …);
 - il [Value at Risk](../value-at-risk/index.md) storico e il [VaR condizionale](../conditional-value-at-risk.md);
 - il drawdown;
 - il confronto con un benchmark, che aggiunge solo la serie del benchmark stesso.
+
+Per una fetta quella storia contiene solo gli asset selezionati, giorno per giorno, compresi quelli venduti durante il periodo. Quando in un giorno il valore della fetta non è noto, per esempio perché manca un tasso di cambio, le quattro analisi non vengono calcolate.
 
 Quella storia valuta già ogni posizione — una senza quotazioni di mercato al prezzo del suo ultimo acquisto o della sua ultima vendita, oppure al suo costo quando non dispone di nessuno dei due.
 

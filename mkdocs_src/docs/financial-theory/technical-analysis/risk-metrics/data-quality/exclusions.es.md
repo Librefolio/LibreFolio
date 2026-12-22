@@ -17,17 +17,18 @@ Esto abarca:
 
 - la correlación, la contribución al riesgo, riesgo/rendimiento y la simulación;
 - los KPI, el valor en riesgo y la comparación reproducida sobre la composición actual —los pesos actuales se aplican a esas series—;
-- los análisis de un conjunto de activos elegidos directamente;
-- los análisis de una *porción* de una cartera, una selección de sus posiciones. Una porción no se puede recortar del historial propio de la cartera, así que incluso en el modo histórico se reproduce a partir de las series de las posiciones seleccionadas.
+- los análisis de un conjunto de activos elegidos directamente.
 
-### 📜 El modo histórico de una cartera completa {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 El modo histórico de una cartera {: #the-historical-mode-of-a-whole-portfolio }
 
-La excepción es el modo histórico de una cartera en su conjunto —todos sus brókeres o una selección de ellos, no una porción de sus posiciones—. Ahí, cuatro análisis leen el [rendimiento ponderado por tiempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propio de la cartera en sus [días de observación](alignment.md#coverage), en lugar de las series por activo:
+La excepción es el modo histórico de una cartera: todos sus brókeres, una selección de ellos o una *porción*, es decir, una selección de sus activos. Ahí, cuatro análisis leen el [rendimiento ponderado por tiempo](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propio de la cartera en sus [días de observación](alignment.md#coverage), en lugar de las series por activo:
 
 - los KPI (volatilidad, Sharpe, Sortino, …);
 - el [valor en riesgo](../value-at-risk/index.md) histórico y el [VaR condicional](../conditional-value-at-risk.md);
 - la caída;
 - la comparación con un índice de referencia, que solo añade la propia serie del índice de referencia.
+
+Para una porción, ese historial contiene solo los activos seleccionados, día a día, incluidos los vendidos durante el periodo. Cuando algún día no se conoce el valor de la porción, por ejemplo porque falta un tipo de cambio, estos cuatro análisis no se calculan.
 
 Ese historial ya valora cada posición —una sin cotizaciones de mercado, al precio de su última compra o venta, o a su coste cuando no tiene ninguna de las dos—.
 
