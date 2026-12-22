@@ -519,13 +519,11 @@ const test = testBase.extend<{jsCoverage: void; txHygiene: void; cspFailOnUnknow
     ],
 
     /**
-     * Whether the context keeps the update check out of the test. After login an administrator's browser asks GitHub for
-     * the latest release (`updateCheck.ts`) and, when it is newer than the build under test, opens `update-available-modal`
-     * over the page: every click of an admin spec is then intercepted, on the day a release is published and not before.
-     * The answer is a third party's, so the test blocks the request (the probe fails closed and says nothing) and the
-     * modal depends only on the spec that wants it, which turns this off for itself (`test.use({updateCheckBlocked: false})`)
-     * and answers the request with its own release. The image probe goes through the backend and is reached only after
-     * GitHub answers, so blocking GitHub is enough.
+     * Whether the context keeps GitHub out of the test. The update check goes through the server
+     * (`GET /system/latest-release`), which in test mode answers `none` without asking anyone, so no release published by a
+     * third party can open `update-available-modal` over an admin spec; a spec that wants the modal mocks that route or
+     * seeds the check's cache. The user guide's pages still ask `api.github.com` from the browser: those requests are
+     * aborted.
      */
     updateCheckBlocked: [true, {option: true}],
 

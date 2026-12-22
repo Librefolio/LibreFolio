@@ -22,6 +22,7 @@
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
     import type {DropdownPlacementOptions} from '$lib/components/ui/select/assetPicker';
     import {formatExactDecimal, formatFixed} from '$lib/utils/core/formatFixed';
+    import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {addDays} from '$lib/utils/dateOnly';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
@@ -190,10 +191,12 @@
         const diff = txAmt - evtAmt;
         const crossCurrency = txCash.code !== eventCode;
         const close = Math.abs(diff) < 0.05;
+        // The delta is in the cash's currency; across currencies it only ranks, and says so with ≠.
+        const digits = cldrCurrencyDigits(txCash.code);
 
         return {
             value: diff,
-            label: `${formatFixed(diff, 2, {signed: true})}${crossCurrency ? ' ≠' : ''}`,
+            label: `${formatFixed(diff, digits, {signed: true})}${crossCurrency ? ' ≠' : ''}`,
             color: crossCurrency ? 'text-lf-muted' : close ? 'text-lf-success' : 'text-lf-warning',
             crossCurrency,
         };

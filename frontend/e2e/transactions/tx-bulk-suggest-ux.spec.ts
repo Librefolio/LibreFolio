@@ -459,7 +459,7 @@ test.describe('NR-D — Promote false-positive guard (Bug D)', () => {
         // a DB-sourced WITHDRAWAL to a magnitude (the form shows a magnitude, the type carries
         // the sign). +11 and +11 never sum to zero, so two saved transactions could never be
         // paired — while the very same pair worked during an import, where the amounts arrive
-        // already signed. The comparison now goes through `signedCashAmount`, so both
+        // already signed. The comparison now goes through `buildSignedCash`, so both
         // representations give the same answer.
         //
         // Both promote surfaces are asserted because they are fed by different code paths:

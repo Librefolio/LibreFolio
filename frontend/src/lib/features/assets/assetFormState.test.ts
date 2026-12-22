@@ -3,8 +3,7 @@
  *
  * The quote base ladder (Z-32 d) replaces the bond seed (`shouldSeedBondQuoteBase`): the plugin's explicit suggestion
  * for the line, else the asset type's default — 100 for a BOND, 1 for every other type — and the note that says where
- * the proposal comes from, as an i18n key with its values (never the text). RED until the three functions and the
- * defaults table exist: today the imports below are undefined and each case throws «is not a function».
+ * the proposal comes from, as an i18n key with its values (never the text).
  */
 import {describe, expect, it} from 'vitest';
 import {ASSET_TYPES} from '$lib/utils/assetTypes';

@@ -40,6 +40,7 @@
     import ScatterChart from '$lib/components/charts/ScatterChart.svelte';
     import {capitalMarketLineAnchor, type RiskReturnPoint} from '$lib/components/charts/scatterChartHelpers';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import {RISK_PAGE_SIZE, RISK_PAGE_SIZES} from './riskTablePaging';
     import type {ColumnDef} from '$lib/components/table/types';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -55,7 +56,6 @@
     import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
     import {withRateKey} from './riskFreeRate';
-    import RiskFigureCell from './RiskFigureCell.svelte';
 
     interface Props {
         /** One per asset, in the order the page opens them in. */
@@ -246,7 +246,7 @@
                 }
                 const value = raw ?? null;
                 // D-24: a measured figure moves from its old value to the new one; a blank stays the dash that explains itself
-                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}`, testId, class: VALUE_CLASS}};
+                if (value !== null) return {type: 'custom', component: TweenedCell, props: {value, format: text, jumpKey: `${rowIdOf(row)}|${id}`, testId, class: VALUE_CLASS, attributes: {'data-measured': 'true'}}};
                 return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="${value !== null}">${value === null ? '\u2014' : text(value)}</span>`, value !== null, () => $t('risk.assetSet.levels.blankNote'));
             },
         };

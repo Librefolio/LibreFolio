@@ -318,6 +318,8 @@ Server side:
   must not be in `BLOCKED_EXTENSIONS` (`.exe`, `.dll`, `.sh`, `.py`, `.js`, `.jar`, …). When
   `python-magic` (libmagic) loads, the content's detected type must not be in
   `BLOCKED_MIME_TYPES`; otherwise the type is guessed from the extension (`mimetypes`).
+- The type is read from the first MiB (`TYPE_HEAD_BYTES`). libmagic recognises a JSON only when it reads all of it, so a
+  longer `.json` whose text starts like a JSON counts as `application/json`.
 - A declared type that differs from the detected one is only logged. A refused file returns `400`.
 - **Static delete and scope change** — `DELETE` and `PATCH /uploads/{id}` belong to the uploader or a superuser.
   Another user gets `403` on a common file (*Cannot delete files uploaded by other users*, *Cannot change files

@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
     import {TrendingUp, TrendingDown} from 'lucide-svelte';
+    import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import {_ as t} from '$lib/i18n';
     import {formatPrice} from '$lib/utils/core/formatFixed';
@@ -44,10 +45,7 @@
 
         <!-- Right half: the backend's Δ over the range (X-R59) -->
         {#if deltaPercent !== null}
-            <span class="flex items-center gap-0.5 text-xs font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-price-summary-range-delta">
-                {#if deltaPercent >= 0}<TrendingUp size={12} />{:else}<TrendingDown size={12} />{/if}
-                {formatPercent(deltaPercent)}
-            </span>
+            <TrendFigure value={deltaPercent} text={formatPercent(Math.abs(deltaPercent), {signed: false})} icons={{up: TrendingUp, down: TrendingDown}} class="flex items-center gap-0.5 text-xs font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-price-summary-range-delta" />
         {/if}
     </div>
 {:else}

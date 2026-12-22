@@ -20,6 +20,7 @@ import {goto} from '$app/navigation';
 import {browser} from '$app/environment';
 import {debug} from '$lib/debug';
 import {loginUrl} from '$lib/utils/internalPath';
+import {readStorage} from '$lib/utils/storedValue';
 import {isSignOutRequested} from '$lib/stores/app/signOutIntent';
 import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 import {priceRefresh} from '$lib/features/price-refresh/priceRefresh';
@@ -40,7 +41,7 @@ const DEFAULT_TIMEOUT = 30000;
 // Get current language from localStorage or default to 'en'
 function getCurrentLanguage(): string {
     if (!browser) return 'en';
-    return localStorage.getItem('librefolio-locale') || 'en';
+    return readStorage('librefolio-locale') || 'en';
 }
 
 // =============================================================================
@@ -233,12 +234,8 @@ export function apiRequestHeaders(): Record<string, string> {
  *   params: { broker_id: 1 }
  * });
  *
- * // Create a broker
- * const newBroker = await zodiosApi.create_broker_api_v1_brokers_post({
- *   name: "My Broker",
- *   allow_cash_overdraft: false,
- *   allow_asset_shorting: false
- * });
+ * // Create brokers
+ * const created = await zodiosApi.create_brokers_api_v1_brokers_post([{name: 'My Broker'}]);
  * ```
  */
 export const zodiosApi = createApiClient(API_BASE, {

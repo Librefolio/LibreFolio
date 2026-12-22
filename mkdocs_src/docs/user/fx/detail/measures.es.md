@@ -13,7 +13,7 @@ variación en % y la tasa anual.
 
 ### 📏 Paso 1: Activa el modo de medición
 
-Haz clic en 📏 (**Añadir medición**) en la esquina superior derecha del gráfico. El panel **Medidas**
+Haz clic en 📏 (**Añadir medida**) en la esquina superior derecha del gráfico. El panel **Medidas**
 situado debajo del gráfico se abre y muestra **Activa — haz clic en el gráfico**; sobre el gráfico, el
 puntero se convierte en una cruz.
 
@@ -30,8 +30,8 @@ se ordenan automáticamente.
 
 ??? tip "➕ Todo el periodo en un solo clic — práctico en el móvil"
 
-    El botón **+** de la barra **Medidas** mide el periodo seleccionado desde su primer tipo de cambio
-    hasta el último, sin hacer clic en el gráfico.
+    **+ Añadir medida** en la barra **Medidas** (en el móvil solo **+**) mide el periodo seleccionado
+    desde su primer tipo de cambio hasta el último, sin hacer clic en el gráfico.
 
 ---
 

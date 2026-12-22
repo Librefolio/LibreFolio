@@ -66,6 +66,7 @@ import * as currencyStore from '$lib/stores/reference/currencyStore';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 
 import {
+    compactAmountCopyText,
     compactAmountText,
     formatCompactCurrencyAmountHtml,
     formatCompactCurrencyAmountPlain,
@@ -81,6 +82,7 @@ import {
     formatPairSlugPlain,
     type CurrencyAmountFormatOptions,
 } from './currencyFormat';
+import {cldrCurrencyDigits} from './currencyDigits';
 import * as currencyModule from './currencyFormat';
 
 const AMOUNT = 1234.5;
@@ -622,12 +624,10 @@ describe('compact amounts (DF-8, Q2)', () => {
 
 /**
  * DF-8h-0 / DF-8h-4b: a compact amount takes its minimum decimals from `minFraction` (2 when absent, as before), so a
- * large amount of a profile can drop to the decimals of its column; and `exactAmountCopyText` gives the whole value an
- * animated cell (`TweenedCell`) puts in `data-copy-text` — null while privacy masks it.
+ * large amount of a profile can drop to the decimals of its column; and `compactAmountCopyText` gives the whole value an
+ * animated cell (`TweenedCell`) puts in `data-copy-text` when the drawn one drops digits — null while privacy masks it.
  */
 describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)', () => {
-    const copyText = (text: string, opts?: CurrencyAmountFormatOptions): string | null => (currencyModule as unknown as {exactAmountCopyText: (t: string, o?: CurrencyAmountFormatOptions) => string | null}).exactAmountCopyText(text, opts);
-
     it('a compact amount pads to minFraction, 2 when absent', () => {
         expect(formatCompactCurrencyAmountHtml('1234567890', 'USD')).toContain(`<span class="currency-amount">1,234,567,890.00</span>`);
         expect(formatCompactCurrencyAmountHtml('1234567890', 'USD', {minFraction: 0})).toContain(`<span class="currency-amount">1,234,567,890</span>`);
@@ -635,15 +635,16 @@ describe('compact amounts — minFraction, and the whole value to copy (DF-8h-0)
         expect(formatCompactCurrencyAmountPlain('12.5', 'USD', {minFraction: 0})).toBe(`12.5 $ 🇺🇸 USD`);
     });
 
-    it('the whole value to copy: every digit, signed, in the interface locale', () => {
-        expect(copyText('-0.02600996')).toBe('-0.02600996');
-        expect(copyText('1234.5', {showSign: true})).toBe('+1,234.50');
+    it('the whole value to copy: every digit, signed, in the interface locale; nothing when none is dropped', () => {
+        expect(compactAmountCopyText('-0.02600996')).toBe('-0.02600996');
+        expect(compactAmountCopyText('1234.567', {showSign: true})).toBe('+1,234.567');
+        expect(compactAmountCopyText('1234.5', {showSign: true})).toBeNull();
     });
 
     it('no copy text while privacy masks the amount; a public one keeps it', () => {
         setPrivacyEnabled(true);
-        expect(copyText('1234.5')).toBeNull();
-        expect(copyText('1234.5', {sensitivity: 'public'})).toBe('1,234.50');
+        expect(compactAmountCopyText('1234.567')).toBeNull();
+        expect(compactAmountCopyText('1234.567', {sensitivity: 'public'})).toBe('1,234.567');
     });
 });
 
@@ -675,5 +676,80 @@ describe('formatExactCurrencyAmountPlainOf — a double written with every digit
         } finally {
             setPrivacyEnabled(false);
         }
+    });
+});
+
+/**
+ * FMT-1: the decimals of a currency are CLDR's, asked to the browser's `Intl` (`cldrCurrencyDigits`), for every
+ * amount: two only where CLDR says two, or for a code `Intl` does not take. Only JPY (0) and KWD (3) are typed here:
+ * the digits of other currencies follow the ICU version of whoever runs the test.
+ */
+describe('the currency’s own decimals (FMT-1)', () => {
+    it('a fixed amount: none for JPY, three for KWD, two for EUR', () => {
+        expect(formatCurrencyAmountPlain(1234.56, 'JPY')).toBe(`${localAmount(1235, 0)} JPY`);
+        expect(formatCurrencyAmountPlain(-12.3, 'KWD')).toBe(`-${localAmount(12.3, 3)} KWD`);
+        expect(formatCurrencyAmountPlain(AMOUNT, 'EUR')).toBe(`${localAmount(AMOUNT)} € 🇪🇺 EUR`);
+    });
+
+    it('two for a code Intl does not take', () => {
+        expect(formatCurrencyAmountPlain(AMOUNT, 'USDT')).toBe(`${localAmount(AMOUNT)} USDT`);
+        expect(formatCurrencyAmountPlain(AMOUNT, '978')).toBe(`${localAmount(AMOUNT)} 978`);
+    });
+
+    it.each([false, true])('privacy %s: the number alone, with its currency, is exactly the HTML form', (privacy) => {
+        setPrivacyEnabled(privacy);
+        for (const code of ['JPY', 'KWD']) {
+            expect(`<span class="currency-amount">${formatCurrencyAmountNumber(AMOUNT, {currency: code})}</span> ${formatCurrencyCodeHtml(code)}`, code).toBe(formatCurrencyAmountHtml(AMOUNT, code));
+        }
+    });
+
+    it('a caller’s own bound holds: the other one follows it, never a RangeError', () => {
+        expect(formatCurrencyAmountPlain(1.5, 'KWD', {maxFraction: 2})).toBe(`${localAmount(1.5)} KWD`);
+        expect(formatCurrencyAmountPlain(1.5, 'JPY', {minFraction: 2})).toBe(`${localAmount(1.5)} JPY`);
+        expect(formatCurrencyAmountPlain(1.5, 'EUR', {minFraction: 0, maxFraction: 0})).toContain(localAmount(2, 0));
+    });
+
+    it('exact: every digit, padded to the currency’s decimals', () => {
+        expect(formatExactCurrencyAmountPlain('1000', 'JPY')).toBe(`${localAmount(1000, 0)} JPY`);
+        expect(formatExactCurrencyAmountPlain('1000.25', 'JPY')).toBe(`${localAmount(1000.25)} JPY`);
+        expect(formatExactCurrencyAmountPlain('1.5', 'KWD')).toBe(`${localAmount(1.5, 3)} KWD`);
+    });
+
+    it('compact: from one unit up it rounds to the currency’s decimals', () => {
+        expect(formatCompactCurrencyAmountPlain('1000', 'JPY')).toBe(`${localAmount(1000, 0)} JPY`);
+        expect(formatCompactCurrencyAmountPlain('1234.56', 'JPY')).toBe(`${localAmount(1235, 0)} JPY`);
+        expect(formatCompactCurrencyAmountPlain('-2345.5', 'JPY')).toBe(`-${localAmount(2346, 0)} JPY`);
+        // Three decimals are never rounded at two and padded back: 12.345 is not 12.350.
+        expect(formatCompactCurrencyAmountPlain('12.3456', 'KWD')).toBe(`${localAmount(12.346, 3)} KWD`);
+        expect(formatCompactCurrencyAmountPlain('12.5', 'KWD')).toBe(`${localAmount(12.5, 3)} KWD`);
+        expect(formatCompactCurrencyAmountPlain('12.345', 'EUR')).toContain(localAmount(12.35));
+    });
+
+    it('compact: under one unit a small amount still shows its first two significant digits (DF-8 Q2)', () => {
+        expect(formatCompactCurrencyAmountPlain('0.45', 'JPY')).toBe(`${localAmount(0.45)} JPY`);
+        expect(formatCompactCurrencyAmountPlain('0.02600996', 'JPY')).toBe(`${localAmount(0.026, 3)} JPY`);
+        expect(formatCompactCurrencyAmountPlain('0.0995', 'KWD')).toBe(`${localAmount(0.1, 3)} KWD`);
+    });
+
+    // A column that lines up its numbers asks for a minimum: it never brings back a digit the rounding dropped.
+    it('compact: a minimum above the currency’s decimals pads nothing', () => {
+        expect(formatCompactCurrencyAmountPlain('1234.56', 'JPY', {minFraction: 2})).toBe(`${localAmount(1235, 0)} JPY`);
+    });
+
+    // Display only: what «Copy» takes and the exact form keep the stored digits, never the rounded text.
+    it.each(['JPY', 'HUF'])('%s: the copy and the exact form keep the decimals the compact one rounds away', (code) => {
+        const digits = cldrCurrencyDigits(code);
+        const html = formatCompactCurrencyAmountHtml('1234.56', code);
+        expect(html).toContain(`>${localAmount(Number((1234.56).toFixed(digits)), digits)}</span>`);
+        expect(html).toContain(`data-copy-text="${localAmount(1234.56)}"`);
+        expect(compactAmountCopyText('1234.56', {currency: code})).toBe(localAmount(1234.56));
+        expect(formatExactCurrencyAmountPlain('1234.56', code)).toContain(localAmount(1234.56));
+    });
+
+    it('compact: a dropped digit rides in the copy, never while privacy masks', () => {
+        expect(formatCompactCurrencyAmountHtml('1234.5678', 'JPY')).toContain(`data-copy-text="${localAmount(1234.5678, 4)}"`);
+        expect(formatCompactCurrencyAmountHtml('1000', 'JPY')).not.toContain('data-copy-text');
+        setPrivacyEnabled(true);
+        expect(formatCompactCurrencyAmountHtml('1234.5678', 'JPY')).not.toContain('data-copy-text');
     });
 });
