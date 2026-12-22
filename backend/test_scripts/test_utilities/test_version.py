@@ -27,6 +27,7 @@ from types import SimpleNamespace
 import pytest
 
 import backend.app.config.platform as platform_config
+import backend.app.utils.runtime.origins as origins_utils
 import backend.app.utils.runtime.version as version_utils
 import backend.app.utils.switch as switch_utils
 from backend.app.utils.runtime.version import get_git_version, get_version_info
@@ -407,9 +408,11 @@ class TestProjectRoot:
         # (COPY backend/ ./backend/), so this tree has it too. The child's environment below does not set it.
         config_package = platform_config.__name__.rpartition(".")[0]
         shutil.copytree(Path(platform_config.__file__).parent, app_root.joinpath(*config_package.split(".")), ignore=shutil.ignore_patterns("__pycache__"))
-        # The config package reads its on/off variables through utils/switch.py, a leaf module the image has too.
-        *switch_packages, switch_module = switch_utils.__name__.split(".")
-        shutil.copy(switch_utils.__file__, app_root.joinpath(*switch_packages, f"{switch_module}.py"))
+        # The config package reads its on/off variables through utils/switch.py and the frame list through
+        # utils/runtime/origins.py, two leaf modules the image has too.
+        for leaf in (switch_utils, origins_utils):
+            *leaf_packages, leaf_module = leaf.__name__.split(".")
+            shutil.copy(leaf.__file__, app_root.joinpath(*leaf_packages, f"{leaf_module}.py"))
         (app_root / "VERSION").write_text("v9.9.9-test\n")
         no_git_bin = tmp_path / "no-git-bin"
         no_git_bin.mkdir()
