@@ -35,7 +35,7 @@ from typing import Any
 
 import pytest
 
-from backend.app.services.platform.instance_backup.paths import STAGE_REPORT_FILE, stage_dir
+from backend.app.services.platform.instance_backup.paths import STAGE_REPORT_FILE, stage_dir, stage_work_dir
 from backend.app.services.platform.instance_backup.staging import StagingReport, read_report, stage_archive
 from backend.test_scripts.test_services import test_backup_apply as applied
 from backend.test_scripts.test_services import test_backup_staging as cases
@@ -228,8 +228,9 @@ def test_the_new_keys_of_report_json_are_three_numbers_and_name_nobody(instance,
     text = path.read_text(encoding="utf-8")
     written = json.loads(text)
     assert [written.get(name, "<missing>") for name in USERS_FIELDS] == [5, 3, 2], f"[new] B5-1k2: report.json: {[written.get(name, '<missing>') for name in USERS_FIELDS]}"
-    # B5-1l added ``owner_marks`` (a count), C8 the storage numbers and C9B the parts sizes after this lot: not the keys this test is about.
-    assert set(written) - FIELDS_BEFORE - {"owner_marks"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
+    # B5-1l added ``owner_marks`` (a count), C8 the storage numbers, C9B the parts sizes and CLD-3c the estimate of the
+    # safety backup after this lot: not the keys this test is about.
+    assert set(written) - FIELDS_BEFORE - {"owner_marks", "safety_backup_bytes"} - set(STORAGE_FIELDS) - set(PARTS_FIELDS) == set(USERS_FIELDS), f"the only new keys are the three numbers: {sorted(set(written) - FIELDS_BEFORE)}"
     # The owner's candidates (B5-1, any active administrator, with the address it holds) and the owner's address the check
     # used were in the file before this lot; what B5-1k2 adds names nobody.
     rest = json.dumps({key: value for key, value in written.items() if key not in {"owner_candidates", "owner_email_checked"}})
@@ -286,7 +287,7 @@ def _checked_example(databases, tmp_path_factory, name: str, *, profile: str, ow
         finally:
             cases.get_git_version.cache_clear()
     assert report.restorable, f"precondition: the example is restorable: {report.blockers}"
-    return Example(checked=applied.Checked(stage=stage_dir(live, report.stage_id), report=report), ids={user: entry["user_id"] for user, entry in described.items()})
+    return Example(checked=applied.Checked(stage=stage_dir(live, report.stage_id), copy=stage_work_dir(live, report.stage_id), report=report), ids={user: entry["user_id"] for user, entry in described.items()})
 
 
 @pytest.fixture(scope="module")
