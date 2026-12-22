@@ -8,7 +8,7 @@
 | FX pair missing between two currencies the scenario needs | `allocation.fx_rate_missing` → `needs_input` |
 | Triangle that would create money | `allocation.fx_rate_inconsistent` → `invalid` |
 | Targets not summing to one, or missing | `allocation.target_total_not_one`, `target_weight_missing`; the preview still counts on neutral weights |
-| A cash weight in the PAC beside selected cash that no road takes to a purchase | `pac_allocator.cash_weight_trapped` → `invalid`: that cash would fill the cell over its share and the plan would buy less to make up |
+| A cash weight in the PAC beside selected cash that no road takes to a purchase, with at least one Asset that has a weight | `pac_allocator.cash_weight_trapped` → `invalid`: that cash would fill the cell over its share and the plan would buy less to make up. With weights on cash alone the plan runs: it buys nothing, and the table shows the gap of a cell it cannot empty |
 | A cash weight in the PAC that no selected money can reach, conversions included | `pac_allocator.cash_weight_unreachable` → `invalid`: the plan would buy more to make up |
 | The whole weight on cash in the PAC | the plan deposits and buys nothing; no exposure rows |
 | A SELL route under `invest_only` | refused at the schema: the platform answers `invalid_parameters` |

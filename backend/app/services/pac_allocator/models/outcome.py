@@ -184,11 +184,12 @@ class ExactTaxBasketEvaluation:
 
 @dataclass(frozen=True, slots=True)
 class ExactTaxScopeEvaluation:
-    """The taxes of one scope on a plan: a Broker that withholds, or ``None``, the declared income. ``loose_tax`` is the tax of
-    the gains no basket takes."""
+    """The taxes of one scope on a plan: a Broker that withholds, or ``None``, the declared income. ``loose_gains`` are
+    the gains no basket takes, less what a foreign source kept of them, and ``loose_tax`` their tax."""
 
     broker_id: str | None
     baskets: tuple[ExactTaxBasketEvaluation, ...]
+    loose_gains: ExactRatio
     loose_tax: ExactRatio
 
 

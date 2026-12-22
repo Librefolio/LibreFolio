@@ -115,6 +115,7 @@ def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeigh
 
     * ``cash_weight_trapped``: beside the cell, in its currency or in one a conversion can bring into it, lies selected cash
       that no road takes to a purchase. It would fill the cell well over its share, and the plan would buy less to make up.
+      Only where an Asset has a weight: with weights on cash alone there is no purchase to falsify, and the table shows the gap.
     * ``cash_weight_unreachable``: no selected money can get into the cell. The plan would buy more to make up for it.
 
     The first reads the purchases alone (``buys_only``): for the base that same cash is money of the plan, because it already
@@ -131,6 +132,8 @@ def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeigh
     if not selected:
         return ()
 
+    buys = any(entry.weight > ExactRatio(0) for entry in scenario.target_weights)
+
     def no_road(cash) -> bool:
         _, trapped = source_reachability(scenario, index, {}, source_kind="existing_cash", source_id=cash.cash_id, source_broker_id=cash.broker_id, source_currency=cash.selected.currency, remaining=cash.selected.amount, checkpoint=None, buys_only=True)
         return trapped > ExactRatio(0)
@@ -139,7 +142,7 @@ def check_weighted_cash(scenario: ExactPlannerScenario) -> tuple[tuple[CashWeigh
     for entry in weighted:
         beside = [cash for cash in held if cash.broker_id == entry.broker_id and converts_into(index, cash.selected.currency, entry.currency)]
         arrives = any(route.broker_id == entry.broker_id and route.transfer_cap.amount > ExactRatio(0) and (route.source_kind, route.source_id) in selected and converts_into(index, route.currency, entry.currency) for route in scenario.funding_routes)
-        if any(no_road(cash) for cash in beside):
+        if buys and any(no_road(cash) for cash in beside):
             problems.append(("cash_weight_trapped", entry))
         elif not beside and not arrives:
             problems.append(("cash_weight_unreachable", entry))

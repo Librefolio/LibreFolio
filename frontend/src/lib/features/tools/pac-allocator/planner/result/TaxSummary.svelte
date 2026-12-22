@@ -5,7 +5,8 @@
   currency. They are cautious estimates, not a tax calculation (M28 of project 67), and the section says so.
 
   Nothing is added up here: the totals are the backend's, and a type's gains and losses stay apart because no net is
-  published. A gain without a basket has no row in the table (the backend publishes none): a line says where its tax is.
+  published. The gains of a scope that go to no basket have a row of their own (`basket_id` null): they meet no loss, so its
+  three loss columns show «—», not the zeros published there.
 -->
 <script lang="ts">
     import {t} from '$lib/i18n';
@@ -50,12 +51,25 @@
     const money = (value: PlannerExactMoney) => formatExactMoneyPlain(value, {digits});
     const cell = (content: ResultCellContent) => ({type: 'custom' as const, component: ResultCell, props: {cell: content}});
     const scopeId = (row: RebalancerTaxBasketRow) => (row.scope.kind === 'broker' ? row.scope.broker_id : 'declared');
+    const basketName = (row: RebalancerTaxBasketRow) => (row.basket_id === null ? $t(`${R}.noBasket`) : (lookup.basket(row.basket_id) ?? row.basket_id));
     const scopeName = (row: RebalancerTaxBasketRow) => (row.scope.kind === 'broker' ? names.broker(row.scope.broker_id) : $t('tools.portfolioRebalancer.planner.tax.carriedDeclared'));
     const typeName = (assetClass: string | null) => (assetClass === null ? $t(`${R}.noType`) : exposureCategoryLabel($t, 'asset_type', assetClass));
 
     type Amount = 'weighted_gains' | 'weighted_losses' | 'carried_losses_used' | 'taxable' | 'tax' | 'loss_left';
+    /** The columns that mean something only where gains meet losses: in a basket. */
+    const LOSS_FIELDS: ReadonlySet<Amount> = new Set(['weighted_losses', 'carried_losses_used', 'loss_left']);
     function amountColumn(field: Amount, header: () => string, help: () => string, testid: string): ColumnDef<RebalancerTaxBasketRow> {
-        return {id: field, header, headerTooltip: help, type: 'number', sortable: false, filterable: false, align: 'right', minWidth: 120, cell: (row) => cell({type: 'exactMoney', money: row[field], digits, testid})};
+        return {
+            id: field,
+            header,
+            headerTooltip: help,
+            type: 'number',
+            sortable: false,
+            filterable: false,
+            align: 'right',
+            minWidth: 120,
+            cell: (row) => cell(row.basket_id === null && LOSS_FIELDS.has(field) ? {type: 'money', amount: null, currency: row[field].currency, digits, testid} : {type: 'exactMoney', money: row[field], digits, testid}),
+        };
     }
 
     const columns = $derived.by((): ColumnDef<RebalancerTaxBasketRow>[] => [
@@ -67,7 +81,7 @@
             filterable: false,
             pinned: 'left',
             minWidth: 180,
-            cell: (row) => cell({type: 'label', text: `${scopeName(row)} · ${lookup.basket(row.basket_id) ?? row.basket_id}`, testid: testId('taxes-basket', profile), attrs: {'data-scope': scopeId(row), 'data-basket': row.basket_id}}),
+            cell: (row) => cell({type: 'label', text: `${scopeName(row)} · ${basketName(row)}`, testid: testId('taxes-basket', profile), attrs: {'data-scope': scopeId(row), 'data-basket': row.basket_id ?? ''}}),
         },
         amountColumn(
             'weighted_gains',
@@ -123,14 +137,14 @@
         {/each}
     </dl>
 
-    <div class="space-y-2">
-        {#if solution.tax_basket_rows.length > 0}
+    {#if solution.tax_basket_rows.length > 0}
+        <div class="space-y-2">
             <TableColumns {table} testid={testId('taxes-columns', profile)} />
             <DataTable
                 bind:this={table}
                 data={solution.tax_basket_rows}
                 {columns}
-                getRowId={(row) => `${scopeId(row)}|${row.basket_id}`}
+                getRowId={(row) => `${scopeId(row)}|${row.basket_id ?? ''}`}
                 storageKey={storageKey('result-taxes', profile)}
                 enableSorting={false}
                 enableSelection={false}
@@ -143,9 +157,8 @@
                 enableContextMenu={false}
                 tableLayout="auto"
             />
-        {/if}
-        <p class={HINT} data-testid={testId('taxes-no-basket-note', profile)}>{$t(`${R}.noBasketNote`)}</p>
-    </div>
+        </div>
+    {/if}
 
     <section class="space-y-2">
         <h4 class="font-semibold"><ExplainLabel text={$t(`${R}.byType`)} help={$t(`${R}.byTypeHelp`)} /></h4>

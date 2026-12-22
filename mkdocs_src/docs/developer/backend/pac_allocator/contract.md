@@ -63,7 +63,7 @@ The tax lists are empty for a plan that sells nothing; otherwise:
 
 | List | One row per | What it holds |
 |---|---|---|
-| `tax_basket_rows` | scope and basket with something in it | gains, losses, carried losses used, taxable, tax, loss left; amounts at the basket's reference rate |
+| `tax_basket_rows` | scope and basket with something in it, and scope with gains outside every basket (`basket_id: null`) | gains, losses, carried losses used, taxable, tax, loss left; amounts at the basket's reference rate. With no basket: the gains less the foreign withholding, taxed whole, and no loss (a loss outside every basket is only on its sale's row) |
 | `tax_scope_rows` | scope with a sale | `nets_across_currencies`: a loss was used while the gains came in several currencies |
 | `tax_reserves` | Broker and currency | the money the plan sets aside there |
 | `asset_type_tax_rows` | type of Asset with a sale | gains, losses and domestic tax, split by the composition of each Asset; `null` for the part without a type |

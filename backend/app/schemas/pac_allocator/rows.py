@@ -775,10 +775,11 @@ class RebalancerScoreSummary(AllocationStrictModel):
 
 class RebalancerTaxBasketRow(AllocationStrictModel):
     """One tax scope (a Broker that withholds, or the declared income) and one basket: gains and losses weighted by the
-    basket's rules, the carried losses used, the taxable base, the tax and the loss left for later (contract §6.4)."""
+    basket's rules, the carried losses used, the taxable base, the tax and the loss left for later (contract §6.4). With no
+    basket, the gains that offset nothing: what they gained, less what a foreign source kept, is taxed whole."""
 
     scope: RebalancerLossScopeInput
-    basket_id: PlannerId
+    basket_id: PlannerId | None = Field(description="The basket; null for the gains outside every basket, whose three loss amounts are zero.")
     weighted_gains: ExactMoney
     weighted_losses: ExactMoney
     carried_losses_used: ExactMoney
@@ -790,6 +791,8 @@ class RebalancerTaxBasketRow(AllocationStrictModel):
     def validate_basket(self) -> RebalancerTaxBasketRow:
         if any(money_fraction(getattr(self, name)) < 0 for name in ("weighted_gains", "weighted_losses", "carried_losses_used", "taxable", "tax", "loss_left")):
             raise ValueError("Tax basket amounts are magnitudes and cannot be negative")
+        if self.basket_id is None and (any(money_fraction(getattr(self, name)) != 0 for name in ("weighted_losses", "carried_losses_used", "loss_left")) or money_fraction(self.taxable) != money_fraction(self.weighted_gains)):
+            raise ValueError("Gains outside every basket offset nothing")
         return self
 
 
