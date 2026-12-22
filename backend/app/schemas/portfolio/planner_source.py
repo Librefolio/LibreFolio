@@ -287,7 +287,6 @@ class PortfolioPlannerWacContext(StrictModel):
     broker_id: PlannerSourceEntityId
     method: Literal["runtime_wac"]
     unit_cost: Optional[SafeDecimal]
-    fiscal_currency: Optional[CurrencyCode]
     target_currency: CurrencyCode
     as_of: date_type
     fx_evidence: List[PortfolioPlannerSourceWacFxEvidence]
@@ -451,7 +450,6 @@ PortfolioPlannerSourceIssueCode = Literal[
     "allocation.classification_invalid",
     "allocation.wac_missing",
     "allocation.wac_fx_missing",
-    "allocation.fiscal_currency_missing",
     "allocation.saved_fx_missing",
     "allocation.saved_fx_invalid",
     "allocation.saved_fx_skipped",
