@@ -21,7 +21,7 @@ from backend.app.config import get_data_dir
 from backend.app.config.platform import awaiting_restore
 from backend.app.db.models import User, UserSettings
 from backend.app.db.session import get_session_generator
-from backend.app.schemas.hosting_panel import PanelMetricsResponse, PanelRestoreSummary, PanelStatusResponse
+from backend.app.schemas.hosting_panel import PanelMetricsResponse, PanelRestoreSummary, PanelSpaceNeeded, PanelStatusResponse
 from backend.app.services.accounts import instance_owner, user_limit_service
 from backend.app.services.accounts.bootstrap_admin_service import AdminSetupState, admin_setup_status
 from backend.app.services.accounts.registration_service import user_usage
@@ -30,6 +30,7 @@ from backend.app.services.platform import data_mark
 from backend.app.services.platform.hosting_panel import metrics
 from backend.app.services.platform.hosting_panel.access import PanelCaller, PanelScope, panel_access
 from backend.app.services.platform.instance_backup import apply as restore_apply
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_key_check import instance_key_state
 from backend.app.utils.datetime_utils import utcnow
 
@@ -71,7 +72,16 @@ async def get_panel_status(
         users_over_limit=await user_limit_service.over_limit_state(session) is not None,
         owner_language=await _owner_language(session),
         data_changed_at=await asyncio.to_thread(data_mark.read_mark),
+        space_needed=await _space_needed(),
     )
+
+
+async def _space_needed() -> PanelSpaceNeeded | None:
+    """The room the jobs stopped for want of space need, per disk (CLD-3d); None when none is stopped."""
+    need = await asyncio.to_thread(space_needed.read, get_data_dir())
+    if need is None:
+        return None
+    return PanelSpaceNeeded(volume_bytes=need.volume_bytes, work_dir_bytes=need.work_dir_bytes, measured_at=need.measured_at)
 
 
 async def _owner_language(session: AsyncSession) -> Literal["en", "it", "fr", "es"] | None:

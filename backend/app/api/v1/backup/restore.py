@@ -284,6 +284,7 @@ def _stage_view(check: restore_jobs.RestoreCheck, *, reader: str | None = None) 
         created_at=check.created_at,
         finished_at=check.finished_at,
         error_code=check.error_code,
+        missing_bytes=check.missing_bytes,
         report=report,
     )
 

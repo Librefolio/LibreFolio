@@ -222,7 +222,7 @@ REPORT_FIELDS = frozenset(
         "administrators_count",
     }
 )
-STAGE_FIELDS = frozenset({"stage_id", "status", "phase", "done_bytes", "total_bytes", "created_at", "finished_at", "error_code", "report"})
+STAGE_FIELDS = frozenset({"stage_id", "status", "phase", "done_bytes", "total_bytes", "created_at", "finished_at", "error_code", "missing_bytes", "report"})  # CLD-3d: missing_bytes
 STATUS_FIELDS = frozenset({"state", "stage_id", "confirmed_at", "confirmed_via", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "safety_backup_restored", "upload_limit_mb"})
 UPLOAD_FIELDS = frozenset({"upload_id", "size", "kind"})
 

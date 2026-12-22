@@ -391,6 +391,9 @@ class RestoreStage(BaseModel):
     created_at: datetime
     finished_at: datetime | None = None
     error_code: RestoreErrorCode | None = None
+    #: CLD-3d: with ``no_space``, the room the work folder lacked to decrypt or unpack the archive, measured before a
+    #: byte was written; null when the disk filled up while writing.
+    missing_bytes: int | None = Field(None, ge=0)
     report: RestoreStageReport | None = None
 
 
