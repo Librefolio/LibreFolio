@@ -38,6 +38,13 @@ web app's), plus ``frame-ancestors 'self'`` with frame protection, in one field;
 not FastAPI's, which ``main.py`` no longer builds; where (a), (b), (g) and (k) say «Swagger UI and ReDoc under ``/api/v1``» with the
 trio alone, read this paragraph: ``expected_enforced`` (``api_docs_page=True``) is the table.
 
+PV-F1 (release 1.5, decision D5 of the Privacy theme) changes the frame protection: it is **on in every profile** unless
+``LIBREFOLIO_FRAME_PROTECTION=false``, and ``LIBREFOLIO_FRAME_ANCESTORS`` names the other origins that may frame the app.
+With a list, every policy that holds ``frame-ancestors`` says ``'self'`` and then those origins, normalized and in the
+order given, and no response carries ``X-Frame-Options``, which cannot express a list. With the protection off the list
+has no effect. Where the text below says that the protection is off in self-hosted, read this paragraph: ``Mode`` is the
+table (``frame_options``, ``ancestor_sources``).
+
 Under test: ``SecurityHeadersMiddleware`` (``backend/app/services/platform/security_headers.py``, CP7b-1), which reads the
 settings ``LIBREFOLIO_FRAME_PROTECTION`` and ``LIBREFOLIO_CSP_REPORT_ONLY`` (``PROFILE_DEFAULTS``: off in self-hosted, on
 in managed) once, when it is built: ``SecurityHeadersMiddleware(app)`` calls ``get_settings()`` in ``__init__``. The
@@ -192,6 +199,11 @@ STACK_ENTRIES = (ENTRY_NAME, "gzip", "cors")
 PROFILE = "LIBREFOLIO_PROFILE"
 FRAME_PROTECTION = "LIBREFOLIO_FRAME_PROTECTION"
 CSP_REPORT_ONLY = "LIBREFOLIO_CSP_REPORT_ONLY"
+#: PV-F1: the other origins that may frame the app, comma-separated.
+FRAME_ALLOW_LIST = "LIBREFOLIO_FRAME_ANCESTORS"
+#: A list as an operator may write it (spaces, capitals, a default port, a repeated item), and what it means.
+ALLOW_LIST_WRITTEN = "https://HA.casa.lan:8123, http://panel.casa.lan:80,https://ha.casa.lan:8123"
+ALLOW_LIST_ORIGINS = ("https://ha.casa.lan:8123", "http://panel.casa.lan")
 #: H-55 v2: the address users reach the instance at (``backend.app.config.accounts.public_url()``), whose origin the
 #: ``connect-src`` of a web app page holds when it is valid.
 PUBLIC_URL = "LIBREFOLIO_PUBLIC_URL"
@@ -362,6 +374,18 @@ class Mode:
     frame_protection: bool
     csp_report_only: bool
     public_origin: str | None = None
+    #: PV-F1: the origins ``frame-ancestors`` adds to ``'self'``; none with the protection off, whatever the list says.
+    frame_ancestors: tuple[str, ...] = ()
+
+    @property
+    def frame_options(self) -> list[str]:
+        """The ``X-Frame-Options`` values of every response: one with the protection on and no list, else none."""
+        return [FRAME_OPTIONS] if self.frame_protection and not self.frame_ancestors else []
+
+    @property
+    def ancestor_sources(self) -> tuple[str, ...]:
+        """The sources of ``frame-ancestors`` where a policy holds it."""
+        return FRAME_ANCESTORS + self.frame_ancestors
 
     def describe(self) -> str:
         return ", ".join(f"{name}={value}" for name, value in self.env) or "nothing set"
@@ -380,12 +404,16 @@ class Mode:
 
 
 MODES: dict[str, Mode] = {
-    "selfhosted-nothing-set": Mode((), frame_protection=False, csp_report_only=False),
-    "selfhosted": Mode(((PROFILE, "selfhosted"),), frame_protection=False, csp_report_only=False),
+    "selfhosted-nothing-set": Mode((), frame_protection=True, csp_report_only=False),
+    "selfhosted": Mode(((PROFILE, "selfhosted"),), frame_protection=True, csp_report_only=False),
     "managed": Mode(((PROFILE, "managed"),), frame_protection=True, csp_report_only=True),
     "selfhosted-frame-protection-true": Mode(((FRAME_PROTECTION, "true"),), frame_protection=True, csp_report_only=False),
-    "selfhosted-csp-report-only-true": Mode(((CSP_REPORT_ONLY, "true"),), frame_protection=False, csp_report_only=True),
+    "selfhosted-frame-protection-false": Mode(((FRAME_PROTECTION, "false"),), frame_protection=False, csp_report_only=False),
+    "selfhosted-csp-report-only-true": Mode(((CSP_REPORT_ONLY, "true"),), frame_protection=True, csp_report_only=True),
     "managed-both-switches-false": Mode(((PROFILE, "managed"), (FRAME_PROTECTION, "false"), (CSP_REPORT_ONLY, "false")), frame_protection=False, csp_report_only=False),
+    "selfhosted-frame-ancestors": Mode(((FRAME_ALLOW_LIST, ALLOW_LIST_WRITTEN),), frame_protection=True, csp_report_only=False, frame_ancestors=ALLOW_LIST_ORIGINS),
+    "managed-frame-ancestors": Mode(((PROFILE, "managed"), (FRAME_ALLOW_LIST, ALLOW_LIST_WRITTEN)), frame_protection=True, csp_report_only=True, frame_ancestors=ALLOW_LIST_ORIGINS),
+    "selfhosted-protection-false-with-ancestors": Mode(((FRAME_PROTECTION, "false"), (FRAME_ALLOW_LIST, ALLOW_LIST_WRITTEN), (CSP_REPORT_ONLY, "true")), frame_protection=False, csp_report_only=True),
 }
 REPORT_ONLY_MODES = {name: mode for name, mode in MODES.items() if mode.csp_report_only}
 REPORT_ONLY_OFF_MODES = {name: mode for name, mode in MODES.items() if not mode.csp_report_only}
@@ -400,7 +428,7 @@ def configure(monkeypatch: pytest.MonkeyPatch, mode: Mode, tmp_path: Path) -> No
     afterwards hashes (H-52) is a missing folder under ``tmp_path``, never the checkout's: a case wanting one names it after."""
     monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")  # get_settings() reads no .env in test mode: only this environment
     monkeypatch.setenv("LIBREFOLIO_TEST_DATA_DIR", str(tmp_path / "data"))  # get_settings() never looks at the lane's data
-    for name in (PROFILE, FRAME_PROTECTION, CSP_REPORT_ONLY, PUBLIC_URL):  # H-55 v2: no lane's public address reaches a case
+    for name in (PROFILE, FRAME_PROTECTION, CSP_REPORT_ONLY, FRAME_ALLOW_LIST, PUBLIC_URL):  # H-55 v2: no lane's public address reaches a case
         monkeypatch.delenv(name, raising=False)
     for name, value in mode.env:
         monkeypatch.setenv(name, value)
@@ -414,6 +442,8 @@ def configure(monkeypatch: pytest.MonkeyPatch, mode: Mode, tmp_path: Path) -> No
 
     missing = [name for name in (FRAME_PROTECTION, CSP_REPORT_ONLY) if name not in type(settings).model_fields]
     assert not missing, f"barrier: Settings has no field {missing}: without the switches of D5 (CP7b-2) no configuration can be told from another"
+    if FRAME_ALLOW_LIST in dict(mode.env):
+        assert getattr(settings, FRAME_ALLOW_LIST, ""), f"barrier: with {mode.describe()}, get_settings() reads no {FRAME_ALLOW_LIST} (PV-F1)"
     resolved = (getattr(settings, FRAME_PROTECTION), getattr(settings, CSP_REPORT_ONLY))
     assert resolved[0] is mode.frame_protection and resolved[1] is mode.csp_report_only, f"barrier: with {mode.describe()}, get_settings() resolves {FRAME_PROTECTION}={resolved[0]!r} and {CSP_REPORT_ONLY}={resolved[1]!r}, not {mode.frame_protection} and {mode.csp_report_only}"
 
@@ -794,7 +824,7 @@ def expected_enforced(mode: Mode, *, document: bool, web_app_page: bool, script_
         return expected_worker_policy(mode)
     expected: dict[str, tuple[str, ...]] = {}
     if mode.frame_protection:
-        expected["frame-ancestors"] = FRAME_ANCESTORS
+        expected["frame-ancestors"] = mode.ancestor_sources
     if document:
         expected.update(DOCUMENT_TRIO)
     if web_app_page:
@@ -813,7 +843,7 @@ def assert_frame_protection(reply: Reply, mode: Mode, document: bool, what: str,
     is on; at most one ``Content-Security-Policy`` field (never two), whose directives and the sources of each are
     exactly ``expected_enforced`` (the order between directives is free). Returns what it saw, for the log."""
     frame_options, policies = reply.values("x-frame-options"), reply.values("content-security-policy")
-    assert frame_options == ([FRAME_OPTIONS] if mode.frame_protection else []), f"{what}: X-Frame-Options is {frame_options}, wanted {[FRAME_OPTIONS] if mode.frame_protection else []}: frame protection is {'on' if mode.frame_protection else 'off'}"
+    assert frame_options == mode.frame_options, f"{what}: X-Frame-Options is {frame_options}, wanted {mode.frame_options}: with {mode.describe()}"
     expected = expected_enforced(mode, document=document, web_app_page=web_app_page, script_hashes=script_hashes, worker_script=worker_script, api_docs_page=api_docs_page)
     if expected is None:
         assert policies == [], f"{what}: a response that is no document, with frame protection off, carries no Content-Security-Policy, yet it is {policies}"
@@ -884,8 +914,9 @@ async def test_the_report_only_policy_has_the_key_directives_and_reports_nowhere
     policies = reply.values("content-security-policy-report-only")
     assert len(policies) == 1, f"barrier: {what} carries {len(policies)} Content-Security-Policy-Report-Only: {policies}"
     policy = directives(policies[0], what)
-    wrong = {name: policy.get(name) for name, sources in REPORT_ONLY_EXACT.items() if sorted(policy.get(name, ())) != sorted(sources)}
-    assert not wrong, f"{what}: in {policies[0]!r} these directives are not as decided, {REPORT_ONLY_EXACT} ({{directive: sources found}}): {wrong}"
+    decided = {**REPORT_ONLY_EXACT, "frame-ancestors": mode.ancestor_sources}
+    wrong = {name: policy.get(name) for name, sources in decided.items() if sorted(policy.get(name, ())) != sorted(sources)}
+    assert not wrong, f"{what}: in {policies[0]!r} these directives are not as decided, {decided} ({{directive: sources found}}): {wrong}"
     script_src, expected_script_src = written_directives(policies[0], what).get("script-src"), SCRIPT_SRC + FAKE_BUILD_SOURCES
     assert script_src == expected_script_src, f"{what}: script-src is {script_src} in {policies[0]!r}, not {expected_script_src}: H-52, {SCRIPT_SRC}, then the hash of every inline script of the fake build's pages, each once, sorted"
     reporting = [name for name in NO_REPORT_DIRECTIVES if name in policy]
@@ -1104,7 +1135,7 @@ async def test_an_html_page_keeps_the_policy_its_route_set(mode: Mode, tmp_path:
 
     policies = reply.values("content-security-policy")
     assert policies == [value], f"{what}: Content-Security-Policy is {policies}; the route's {value!r} must stay, alone, on an HTML page too: never replaced by the middleware's policy, never joined by a second policy"
-    expected_frame_options = [FRAME_OPTIONS] if mode.frame_protection else []  # H-55 v2: the policy is enforced in every profile, X-Frame-Options follows the frame protection
+    expected_frame_options = mode.frame_options  # H-55 v2: the policy is enforced in every profile, X-Frame-Options follows the frame protection and its list
     assert reply.values("x-frame-options") == expected_frame_options, f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {expected_frame_options}"
     print_success(f"✓ the route's {value!r} kept alone; X-Frame-Options {expected_frame_options}")
 
@@ -1266,7 +1297,7 @@ async def test_a_304_gets_no_policy_from_the_middleware(mode: Mode, revalidated:
         own = revalidated.own(name)
         why = "the route's own, kept as written, alone" if own else "the middleware adds no policy to a 304"
         assert reply.values(name) == own, f"{what}: {name} is {reply.values(name)}, wanted {own}, {why}; H-45: a browser freshens its cached response with the header fields of a 304 (RFC 9111, 3.2), so a policy on a 304 replaces the cached page's PAGE_POLICY"
-    frame_options = [FRAME_OPTIONS] if mode.frame_protection else []
+    frame_options = mode.frame_options
     assert reply.values("x-frame-options") == frame_options, f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {frame_options}: frame protection is {'on' if mode.frame_protection else 'off'}, and a 304 gets X-Frame-Options as any answer does"
     print_success(f"✓ the policies {[reply.values(name) for name in POLICY_HEADERS]}; X-Frame-Options {frame_options}; nosniff and Referrer-Policy")
 
@@ -1697,7 +1728,8 @@ async def test_a_build_without_an_inline_script_gives_the_policy_without_a_hash(
     files = SCRIPTLESS_BUILDS[build]
     build_dir = tmp_path / "build" if files is None else _write_tree(tmp_path / "build", files)
     constant = written_directives(csp_report_only_policy(), CSP_REPORT_ONLY_POLICY_NAME)
-    expected = {name: CONNECT_SRC + mode.connect_sources if name == "connect-src" else sources for name, sources in constant.items()}
+    configured = {"connect-src": CONNECT_SRC + mode.connect_sources, "frame-ancestors": mode.ancestor_sources}  # PV-F1: the list too
+    expected = {name: configured.get(name, sources) for name, sources in constant.items()}
 
     middleware = built_on(build_dir, monkeypatch)  # the server starts all the same
     reply = await call(middleware, "/")
@@ -2091,9 +2123,9 @@ INVALID_PUBLIC_URLS: dict[str, str] = {
 
 def connect_mode(profile: str, public_url: str | None, origin: str | None) -> Mode:
     """The configuration of a connect-sources case: ``profile``, the report-only switch on (both policies are read),
-    LIBREFOLIO_PUBLIC_URL as written when ``public_url`` is given; frame protection as the profile gives it."""
+    LIBREFOLIO_PUBLIC_URL as written when ``public_url`` is given; frame protection on, as in every profile (PV-F1)."""
     env = ((PROFILE, profile), (CSP_REPORT_ONLY, "true"), *(((PUBLIC_URL, public_url),) if public_url is not None else ()))
-    return Mode(env, frame_protection=profile == "managed", csp_report_only=True, public_origin=origin)
+    return Mode(env, frame_protection=True, csp_report_only=True, public_origin=origin)
 
 
 async def assert_connect_sources(middleware: Callable, mode: Mode, what: str) -> None:
@@ -2421,7 +2453,7 @@ def script_answer(path: str, content_type: str, body: bytes = WORKER_SCRIPT) -> 
 def expected_worker_policy(mode: Mode) -> dict[str, tuple[str, ...]]:
     """R4: the directives of the policy of a JavaScript response under ``/_app/`` under ``mode``, ``{directive: sources}``,
     written here: ``frame-ancestors 'self'`` only with frame protection on, ``connect-src`` as the web app's page has it."""
-    expected: dict[str, tuple[str, ...]] = {"frame-ancestors": FRAME_ANCESTORS} if mode.frame_protection else {}
+    expected: dict[str, tuple[str, ...]] = {"frame-ancestors": mode.ancestor_sources} if mode.frame_protection else {}
     expected.update(WORKER_FIXED)
     expected["connect-src"] = CONNECT_SRC + mode.connect_sources
     return expected
@@ -2436,7 +2468,7 @@ def assert_worker_policy(reply: Reply, mode: Mode, what: str) -> dict[str, tuple
     found = written_directives(policies[0], what)
     expected = expected_worker_policy(mode)
     assert found == expected, f"{what}: the policy {policies[0]!r} is not, directive by directive and source by source, {expected} (R4; the order between directives is free)"
-    assert reply.values("x-frame-options") == ([FRAME_OPTIONS] if mode.frame_protection else []), f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {[FRAME_OPTIONS] if mode.frame_protection else []}: frame protection is {'on' if mode.frame_protection else 'off'}"
+    assert reply.values("x-frame-options") == mode.frame_options, f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {mode.frame_options}: with {mode.describe()}"
     assert reply.values("content-security-policy-report-only") == [], f"{what}: Content-Security-Policy-Report-Only is {reply.values('content-security-policy-report-only')}, wanted none: it is the web app's pages' alone"
     return found
 
@@ -2534,7 +2566,7 @@ async def test_r4_a_304_of_a_script_gets_no_policy_while_its_200_carries_the_wor
     assert_always_on(reply, what)
     for name in POLICY_HEADERS:
         assert reply.values(name) == [], f"{what}: {name} is {reply.values(name)}, wanted none; H-45: a browser freshens its cached copy with the header fields of a 304, so a policy there replaces the worker's"
-    frame_options = [FRAME_OPTIONS] if mode.frame_protection else []
+    frame_options = mode.frame_options
     assert reply.values("x-frame-options") == frame_options, f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {frame_options}"
     print_success("✓ the 200 carries the workers' policy, the 304 none")
 
@@ -2646,7 +2678,7 @@ async def test_r4_a_policy_the_route_set_on_a_script_is_kept_alone(mode: Mode, t
     assert reply.raised is None and reply.status == 200 and reply.body == WORKER_SCRIPT, f"barrier: {what}: not the bare app's answer: {reply.status} {reply.body[:120]!r}, raised {reply.raised!r}"
     assert_always_on(reply, what)
     assert reply.values("content-security-policy") == [ROUTE_CSP], f"{what}: Content-Security-Policy is {reply.values('content-security-policy')}; the route's {ROUTE_CSP!r} must stay, alone: never replaced by the worker's policy, never joined by a second field"
-    frame_options = [FRAME_OPTIONS] if mode.frame_protection else []
+    frame_options = mode.frame_options
     assert reply.values("x-frame-options") == frame_options, f"{what}: X-Frame-Options is {reply.values('x-frame-options')}, wanted {frame_options}"
     print_success(f"✓ the route's {ROUTE_CSP!r} kept alone; X-Frame-Options {frame_options}")
 
@@ -2678,7 +2710,7 @@ def docs_page_answer(path: str, content_type: str = "text/html") -> TypedAnswer:
 def literal_docs_policy(mode: Mode) -> dict[str, tuple[str, ...]]:
     """The contract's policy of an API docs page, written out: the trio, ``script-src 'self' https://cdn.jsdelivr.net``, ``worker-src 'self' blob:``,
     ``connect-src 'self'``, and ``frame-ancestors 'self'`` exactly with frame protection."""
-    policy: dict[str, tuple[str, ...]] = {"frame-ancestors": ("'self'",)} if mode.frame_protection else {}
+    policy: dict[str, tuple[str, ...]] = {"frame-ancestors": mode.ancestor_sources} if mode.frame_protection else {}
     policy |= {
         "object-src": ("'none'",),
         "base-uri": ("'self'",),
