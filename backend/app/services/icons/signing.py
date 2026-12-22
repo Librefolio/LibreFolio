@@ -4,8 +4,9 @@
 a key of this use derived from the instance key) is what stops a caller of the route from choosing an address: only one
 the API handed out is fetched. Without a table: the address is read back from the token itself.
 
-**A served address is never stored**: it dies with the instance key, which a restore can replace. ``original_icon_url``
-gives back what to store. It does not check the signature: who sends a value to the API may write any address anyway.
+**A served address is never stored**: it works on this instance only, so a backup would take dead ones to another.
+``original_icon_url`` gives back what to store. It does not check the signature: who sends a value to the API may write
+any address anyway.
 """
 
 from __future__ import annotations
@@ -17,9 +18,8 @@ import hmac
 import re
 import secrets
 from functools import lru_cache
-from pathlib import Path
 
-from backend.app.config import API_V1_PREFIX, get_data_dir
+from backend.app.config import API_V1_PREFIX
 from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_key import InstanceKeyError, derive_key
 
@@ -30,8 +30,9 @@ _KEY_PURPOSE = "icons.v1"
 
 #: A path of this instance, as a browser reads it: for a browser ``//site``, ``/\site`` and ``/<tab>/site`` are other sites.
 _OWN_PATH = re.compile(r"/(?![/\\])[^\x00-\x1f\x7f]*")
-#: A served address, also with the instance's origin before it, as a browser's «copy image address» gives it.
-_SERVED_ADDRESS = re.compile(rf"(?:https?://[^/?#\\]+)?{re.escape(SERVED_ICON_PREFIX)}([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+", re.IGNORECASE)
+#: A served address, also as a browser's «copy image address» gives it: the instance's origin before it, and after it the
+#: query the page asked the picture with.
+_SERVED_ADDRESS = re.compile(rf"(?:https?://[^/?#\\]+)?{re.escape(SERVED_ICON_PREFIX)}([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+(?:[?#].*)?", re.IGNORECASE)
 
 #: Signs when the instance key cannot be used: the icons work until the process ends, and no read of the API fails for one.
 _PROCESS_KEY = secrets.token_bytes(32)
@@ -50,10 +51,17 @@ def served_icon_url(url: str | None) -> str | None:
 
 
 def original_icon_url(value: str | None) -> str | None:
-    """The address ``value`` was made from when it is a served address, whoever signed it; ``value`` otherwise."""
-    served = _SERVED_ADDRESS.fullmatch(value) if value else None
-    address = _decode(served.group(1)) if served is not None else None
-    return value if address is None else _text(address, value)
+    """The address ``value`` was made from when it is a served address, whoever signed it; ``value`` otherwise.
+
+    A served address made from another one is followed to the end: what comes out is never a served address.
+    """
+    while value and (served := _SERVED_ADDRESS.fullmatch(value)):
+        address = _decode(served.group(1))
+        original = _text(address, None) if address is not None else None
+        if original is None:
+            break
+        value = original
+    return value
 
 
 def address_of_token(token: str) -> str | None:
@@ -66,12 +74,14 @@ def address_of_token(token: str) -> str | None:
 
 
 def _signature(address: bytes) -> bytes:
-    return hmac.digest(signing_key(get_data_dir()), address, hashlib.sha256)
+    return hmac.digest(signing_key(), address, hashlib.sha256)
 
 
-@lru_cache(maxsize=4)
-def signing_key(data_dir: Path) -> bytes:
-    """The key of the instance of ``data_dir``, the current one, kept in memory: a list signs an address per row."""
+@lru_cache(maxsize=1)
+def signing_key() -> bytes:
+    """The key of the instance, read once and kept until the process ends: a list signs an address per row, and in test
+    mode finding the data directory alone takes milliseconds. The data directory and the key of a process never change.
+    """
     try:
         return derive_key(_KEY_PURPOSE)
     except InstanceKeyError as exc:
