@@ -124,30 +124,16 @@
     });
 
     async function run(): Promise<void> {
-        // `current_composition`, not `historical`, and the reason is measured rather
-        // than stylistic. In `historical` the primary series is the portfolio's real
-        // TWRR, which on a portfolio built recently is dominated by deposits and by a
-        // cash share rather than by markets — against a stock benchmark its
-        // correlation collapses towards zero. That is not a weak relationship but the
-        // absence of one, so a beta computed there is not an imprecise estimate:
-        // there is nothing present to estimate. The same portfolio, the same
-        // benchmark and the same days correlate strongly under today's composition.
-        //
-        // L3 asks "am I being paid for this risk" in the present tense, about the risk
-        // held now — so the series has to be the composition held now. The answer is a
-        // backtest and says so: the result carries `current_composition_backtest`, and
-        // the card declares the perimeter it read rather than assuming one.
-        //
-        // The measurement that settled it, with its fixture and date, is in the
-        // journal under `implementation_2/progress/S3-esecuzione.md`; the figures are
-        // not repeated here because the mock dataset moves under them.
+        // The portfolio's own series (release 1.5, Trajectory): L3 measures what the portfolio really held, day by day,
+        // never today's holdings replayed over the past. On a portfolio with a lot of cash, or with many movements that
+        // are not market ones, beta and correlation can sit near zero: that is the right figure, and the guide says so.
         // The controller may call this launcher by itself (a re-run on a new period), so the
         // guard is here and not only in the effect: nothing but a confirmed choice is asked.
         //
         // The two rates are `historical_kpi`'s (`riskAnalysisHelpers`), so the benchmark's Sharpe
         // and Sortino stand beside the portfolio's on one footing: two parameters, one value, the
         // reader's risk-free rate (RN-21, Q9 bis: one threshold for every «excess» measure).
-        await controller.runGuarded('comparison', () => (benchmarkState !== 'set' || selected === null ? null : {code: 'comparison', mode: 'current_composition', parameters: {comparison_asset_id: selected, ...riskFreeParameters(riskFreePercent)}}));
+        await controller.runGuarded('comparison', () => (benchmarkState !== 'set' || selected === null ? null : {code: 'comparison', mode: 'historical', parameters: {comparison_asset_id: selected, ...riskFreeParameters(riskFreePercent)}}));
     }
 
     /**

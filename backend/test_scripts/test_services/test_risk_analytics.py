@@ -627,14 +627,14 @@ def test_asset_risk_return_registers_canonical_capabilities():
     assert AssetRiskReturnAnalytic.output_kind.value == "risk_return"
     # RN-17 (consultant, 17/11): the Asset Detail reads the same pair on one asset — its own risk and return.
     assert AssetRiskReturnAnalytic.supported_scopes == (RiskScopeKind.ASSET, RiskScopeKind.PORTFOLIO)
-    # A per-asset point is a statement about the mix held now. `historical` has one
-    # TWRR curve and no composition to decompose, so offering it there would have to
-    # invent weights — and the invented ones would be today's, which is this mode.
-    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION,)
+    # Both modes (release 1.5, Trajectory). A point per holding speaks of the mix held now, so a portfolio has them
+    # in `current_composition` only; in `historical` it gets the whole alone, on its real series. No weight is made up
+    # for that answer. On one asset the two modes give the same numbers.
+    assert AssetRiskReturnAnalytic.supported_modes == (RiskMode.CURRENT_COMPOSITION, RiskMode.HISTORICAL)
     assert AssetRiskReturnAnalytic.min_observations == 20
     # 1.2.0 (k6, 06/10/2026): every point also states its own Sharpe and Sortino, charged at the
     # request's risk-free rate and target. 1.3.0 (F-6 of 1.5): the payload adds `held_cash_weight`.
-    assert AssetRiskReturnAnalytic.algorithm_version == "1.5.0"  # F-6 of 1.5: 1.3.0 held cash, 1.4.0 and 1.5.0 the line's slope
+    assert AssetRiskReturnAnalytic.algorithm_version == "1.6.0"  # 1.6.0 the historical mode; before, F-6 of 1.5: held cash and the line's slope
     assert AssetRiskReturnAnalytic.name_i18n_key == "risk.analytics.assetRiskReturn.name"
 
 

@@ -24,7 +24,12 @@ Il rischio vale la pena solo se ripaga. Questo blocco confronta il rendimento de
 - **Il tasso privo di rischio** accanto a **Confronta con** disegna l'inizio della linea tratteggiata ed entra in Sharpe e Sortino → [Il tasso privo di rischio](index.md#risk-free-rate)
 - **Sopra la linea tratteggiata**, un punto è stato pagato meglio per il suo rischio rispetto al benchmark — o, senza benchmark, rispetto al tuo portafoglio.
 - **Fai clic** sul titolo di una colonna per ordinare la tabella, o su una riga per trovare il suo punto nel grafico. Passa il mouse su un titolo (su un telefono, tieni premuto) per sapere cosa misura.
-- **La riga Portafoglio** (*Portafoglio, posizioni di oggi*) riproduce le posizioni di oggi, ai pesi di oggi, nel periodo — il titolo dice *sulla composizione attuale* — quindi non è lo storico delle tue operazioni. I rendimenti provengono solo dai prezzi, senza dividendi o cedole per ora.
+- **La riga Portafoglio** segue il portafoglio come l'hai avuto davvero, giorno per giorno, con i tuoi acquisti e le tue vendite: i suoi numeri sono *sullo storico reale*. Dividendi e interessi vi sono compresi.
+- **La riga di una posizione** legge il prezzo di quell'asset nel periodo: dividendi e cedole non sono ancora contati.
+
+??? info "Beta e correlazione del portafoglio vicini a zero"
+
+    Un portafoglio con molta liquidità si muove poco con il mercato. Lo stesso vale per uno con molti movimenti che non sono movimenti di mercato: trasferimenti fra broker che possiedi in quote diverse, rettifiche, acquisti lontani dal prezzo di mercato. Beta e correlazione restano allora vicini a zero, ed è il numero giusto.
 
 ---
 

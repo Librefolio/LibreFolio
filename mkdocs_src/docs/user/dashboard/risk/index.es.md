@@ -89,6 +89,7 @@ Una cifra de riesgo es tan buena como los precios que la respaldan. Cuando falta
 
 - **La pestaña del Panel cubre tu cartera** —todos los brókeres en los que tienes una participación superior al 0 %, con tu porcentaje— durante el rango de fechas y la moneda del Panel. Un filtro de bróker la acota igual que acota las demás pestañas: entonces el riesgo es el de los brókeres que conserva el filtro, y un subtítulo lo indica.
 - **En la página de un bróker**, la pestaña muestra los mismos bloques solo para ese bróker.
+- **Pasado y presente.** Las pérdidas, los movimientos y la fila Cartera de **¿Me pagan por este riesgo?** siguen la cartera que tuviste de verdad. La contribución al riesgo y **¿Y si…?** trabajan con las posiciones que tienes hoy.
 - **Cambiar el periodo o la moneda** recalcula todos los bloques y borra los resultados de ¿Y si…?: vuelve a ejecutar las herramientas.
 - La sección **Detalles del cálculo**, plegada al final de cada bloque, muestra en cuántos datos se basan las cifras.
 

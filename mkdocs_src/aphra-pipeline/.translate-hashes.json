@@ -17340,7 +17340,7 @@
     }
   },
   "user/dashboard/risk/paid.en.md": {
-    "md5": "aa87f3c3cd195aa26982afa07823e87e",
+    "md5": "d6fd413e4e1e771cb549af70ce6ebaf2",
     "langs_done": [
       "es",
       "fr",
@@ -17349,15 +17349,15 @@
     "last_translated": "2026-12-11T11:59:49.079181+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:24:58.837713+00:00",
+        "stamped_at": "2026-12-22T19:00:36.368845+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:24:58.837713+00:00",
+        "stamped_at": "2026-12-22T19:00:36.368845+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:24:58.837713+00:00",
+        "stamped_at": "2026-12-22T19:00:36.368845+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19042,7 +19042,7 @@
     }
   },
   "user/dashboard/risk/index.en.md": {
-    "md5": "a708d53e82a8bb0e8afe2c74cfbdd21a",
+    "md5": "3204afc0eeed8d43c9856de2abc99874",
     "langs_done": [
       "es",
       "fr",
@@ -19051,21 +19051,21 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:30.285526+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:30.285526+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:30.285526+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/dashboard/risk/move.en.md": {
-    "md5": "56e72b400b492035e9dfe50b76d9f3c4",
+    "md5": "37ef50450dfa90ac9948d4e4201f82a3",
     "langs_done": [
       "es",
       "fr",
@@ -19074,15 +19074,15 @@
     "last_translated": "2026-12-11T12:03:54.426688+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:33.232520+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:33.232520+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:03:54.426688+00:00",
+        "stamped_at": "2026-12-22T19:00:33.232520+00:00",
         "stamped_by": "translate-stamp"
       }
     }
