@@ -473,9 +473,9 @@ class TestCleanDaysShareNoContainer:
         computed: list[date] = []
         original = DailyStateBuilder._compute_in_transit
 
-        def counting(self, dt, missing_fx, it_by_broker=None):
+        def counting(self, dt, *args, **kwargs):
             computed.append(dt)
-            return original(self, dt, missing_fx, it_by_broker)
+            return original(self, dt, *args, **kwargs)
 
         monkeypatch.setattr(DailyStateBuilder, "_compute_in_transit", counting)
         txs = [_tx(id=1, dt=D0, amount="1000"), _tx(id=2, type="BUY", dt=D0, amount="-500", quantity="5", asset_id=X)]

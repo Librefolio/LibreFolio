@@ -43,8 +43,10 @@ class DayPurchases:
         # The part of each purchase that opened units, and of each sale that sold them again; the fees and taxes linked to
         # some parent are matched to it at the end, whatever the order the day's rows were read in
         self._counted_part: dict[int, tuple[Decimal, Decimal]] = {}
-        self._linked_charges: list[tuple[int, Decimal]] = []
+        self._linked_charges: list[tuple[int, Decimal, tuple[int, int] | None]] = []
         self._free_charges = _ZERO
+        # Of those, the ones that name their position
+        self._own_charges: dict[tuple[int, int], Decimal] = {}
         # The legs of the day's conversions, by pair: both at the day's rate, their sum is what the conversion cost
         self._conversions: dict[tuple[int, int], list[Decimal]] = {}
 
@@ -75,16 +77,18 @@ class DayPurchases:
             bought.units = bought.units * held_after / held_before
             bought.sold = bought.sold * held_after / held_before
 
-    def charge(self, tx: Transaction, amount: Decimal) -> None:
-        """A movement of cash alone. A fee or a tax follows the movement it is linked to, so it counts here with a purchase or
+    def charge(self, tx: Transaction, amount: Decimal, position: tuple[int, int] | None = None) -> None:
+        """A movement of cash alone, of ``position`` when it belongs to one. A fee or a tax follows the movement it is linked to, so it counts here with a purchase or
         a deposit of the day, or with the sale of what was bought that day, and stays out with any other; linked to nothing,
         it counts: spread over all the day's money, a cost is never magnified. So does what a conversion lost or gained
         against the day's rate, when its two legs are of the day."""
         cost = amount if tx.amount < 0 else -amount
         if tx.type in _CHARGE_TYPES and tx.parent_transaction_id is None:
             self._free_charges += cost
+            if position is not None:
+                self._own_charges[position] = self._own_charges.get(position, _ZERO) + cost
         elif tx.type in _CHARGE_TYPES:
-            self._linked_charges.append((tx.parent_transaction_id, cost))
+            self._linked_charges.append((tx.parent_transaction_id, cost, position))
         elif tx.type == TransactionType.DEPOSIT:
             self._counted_part[tx.id] = (_ONE, _ONE)
         elif tx.type == TransactionType.FX_CONVERSION and tx.related_transaction_id is not None:
@@ -95,10 +99,25 @@ class DayPurchases:
         """The day's gain, given what some units of a position are worth at its end; without a price they count at cost."""
         total = sum((sum(legs) for legs in self._conversions.values() if len(legs) == 2), _ZERO) - self._free_charges
         for key, bought in self._bought.items():
-            left = bought.units - bought.sold
-            value = value_of(key, left) if left > 0 else _ZERO
-            total += bought.proceeds + (value if value is not None else _part(bought.cost, left, bought.units)) - bought.cost
-        for parent_id, amount in self._linked_charges:
+            total += self._bought_gain(key, bought, value_of)
+        for parent_id, amount, _position in self._linked_charges:
             if (part := self._counted_part.get(parent_id)) is not None:
                 total -= _part(amount, *part)
         return total
+
+    def gains_by_position(self, value_of: Callable[[tuple[int, int], Decimal], Decimal | None]) -> dict[tuple[int, int], Decimal]:
+        """The part of :meth:`gain` that belongs to each position: its purchases and the costs counted with them. What is of
+        no position stays out: a cost that names none, a cost linked to a deposit, what a conversion lost."""
+        gains = {key: self._bought_gain(key, bought, value_of) for key, bought in self._bought.items()}
+        for key, amount in self._own_charges.items():
+            gains[key] = gains.get(key, _ZERO) - amount
+        for parent_id, amount, position in self._linked_charges:
+            if position is not None and (part := self._counted_part.get(parent_id)) is not None:
+                gains[position] = gains.get(position, _ZERO) - _part(amount, *part)
+        return gains
+
+    @staticmethod
+    def _bought_gain(key: tuple[int, int], bought: _Bought, value_of: Callable[[tuple[int, int], Decimal], Decimal | None]) -> Decimal:
+        left = bought.units - bought.sold
+        value = value_of(key, left) if left > 0 else _ZERO
+        return bought.proceeds + (value if value is not None else _part(bought.cost, left, bought.units)) - bought.cost
