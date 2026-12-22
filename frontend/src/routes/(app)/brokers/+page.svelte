@@ -3,6 +3,7 @@
     import {goto} from '$app/navigation';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {fetchReport} from '$lib/stores/portfolio/portfolioStore.svelte';
     import {requestPortfolioRefresh} from '$lib/stores/portfolio/portfolioMutation';
     import {defaultDisplayCurrency} from '$lib/stores/app/settings';
@@ -185,7 +186,7 @@
                 return acc;
             }, {});
         } catch (e) {
-            console.error('Failed to load brokers:', e);
+            logLocalError('Failed to load brokers:', e);
             error = 'Failed to load brokers';
         } finally {
             loading = false;

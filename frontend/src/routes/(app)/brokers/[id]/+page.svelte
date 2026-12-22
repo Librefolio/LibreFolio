@@ -11,6 +11,7 @@
     import {page} from '$app/stores';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {goBack} from '$lib/stores/app/navigationStore';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {ArrowLeft, Briefcase, ExternalLink, Pencil, RefreshCw, Share2, Users} from 'lucide-svelte';
@@ -82,7 +83,7 @@
             // The broker itself and the caller's role on it: the cash and the positions are the portfolio report's
             broker = (await zodiosApi.get_broker_api_v1_brokers__broker_id__get({params: {broker_id: data.brokerId}})) as Broker;
         } catch (e) {
-            console.error('Failed to load broker:', e);
+            logLocalError('Failed to load broker:', e);
             error = $_('brokers.loadFailed');
         } finally {
             loading = false;
