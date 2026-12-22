@@ -26,12 +26,11 @@
     import L4Simulation from './l4/L4Simulation.svelte';
     import RiskLevelSection from './RiskLevelSection.svelte';
     import RiskPanelHeader from './RiskPanelHeader.svelte';
-    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, levelMetadata, backtestDeclared, comparedAssetId} from './levelHelpers';
+    import {leadDivergence, buildDivergenceRows, degradedResults, resultReasons, resultErrorCodes, levelMetadata, comparedAssetId} from './levelHelpers';
     import {levelErrorHealth, partialNotice} from './partialNotice';
     import RiskPartialNotice from './RiskPartialNotice.svelte';
-    import {selectKpiWave} from './l3Helpers';
     import {resultByCode, resultByInstance, DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
-    import {buildMoveFigures, moveLead, semiDeviationPerimeterDiffers} from '../moveFigures';
+    import {buildMoveFigures, moveLead} from '../moveFigures';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {riskFreeRate} from '../riskFreeRateStore.svelte';
     import {goto} from '$app/navigation';
@@ -103,25 +102,11 @@
         // turning them on here cannot change what any other surface requests.
         includeDrawdownSummary: true,
         includeMonthlyVar: true,
-        // L3's own perimeter, and the scatter it draws.
-        //
-        // This was the outage. `L3RiskAdjusted` is built to read the *current
-        // composition* wave — its docstring argues the case at length — but
-        // nothing ever asked for that wave, so `selectKpiWave` fell through to
-        // the historical one on every visit and `asset_risk_return` was never
-        // requested at all. Two failures in series, both silent: the request did
-        // not ask, and the answer was not passed on.
-        //
-        // ⚠️ Turning this on is not cosmetic. It adds `historical_kpi` on the
-        // current-composition wave, which `selectKpiWave` then *prefers*, so
-        // Sortino, Sharpe, volatility and beta are computed over today's weights
-        // replayed on past returns rather than over the portfolio's own history.
-        // The two perimeters can disagree by more than half their own value —
-        // which is exactly why the card reads the perimeter from the payload and
-        // prints it, instead of anyone assuming which one is on screen.
+        // L3's risk/return pair, asked in both waves: the holdings are read from today's composition, the portfolio's own
+        // dot, row and line from its real series, like its Sortino, Sharpe and beta (release 1.5, Trajectory).
         // One asset draws no L3 (81 U29), so it does not ask for what only L3 reads. The kind of scope never changes while
         // the panel is mounted (the page remounts it), so reading it once is the intent.
-        includeCurrentCompositionRiskReturn: untrack(() => scope.kind !== 'asset'),
+        includeRiskReturn: untrack(() => scope.kind !== 'asset'),
         // RN-25: the asset's rates scenario rides in the same wave; the catalogue offers it on one asset only.
         includeRateShock: true,
     });
@@ -160,23 +145,18 @@
     // and asks nothing of its own; so it declares nothing either: what failed is said once, in L1's frame.
     let moveFigures = $derived(buildMoveFigures(resultByCode(historicalResults, 'historical_kpi'), resultByInstance(historicalResults, MONTHLY_VAR_INSTANCE), resultByCode(historicalResults, 'drawdown_summary')));
     let moveHeadline = $derived(moveLead(moveFigures, $t));
-    // L3 declares what it draws (F2b): the benchmark comparison, the KPI of the wave
-    // `L3RiskAdjusted` picks — the current composition's when it came back, through
-    // the same `selectKpiWave` — and the current composition's risk/return scatter.
-    // It used to declare the *historical* KPI while drawing the other one, so the
-    // notice missed two measurements that had lost the same holdings.
-    let l3Kpi = $derived(resultByCode(selectKpiWave(currentResults, historicalResults).results, 'historical_kpi'));
+    // L3 declares what it draws (F2b): the benchmark comparison, the portfolio's KPI and the two risk/return answers,
+    // the holdings' and the portfolio's. The KPI is the one L1 reads too: it is named once, under the level that shows it
+    // first. The portfolio's answer is named by its row, so it is not read as the holdings' one.
+    const L3_LABELS = {...L1_LABELS, 'base-historical-asset_risk_return': 'risk.levels.l3.scatter.portfolioName'};
+    let l3Kpi = $derived(resultByCode(historicalResults, 'historical_kpi'));
     // One asset draws no L3 (81 U29): nothing of it is declared there.
-    let l3Results = $derived(oneAsset ? [] : [controller.comparisonResult, l3Kpi, resultByCode(currentResults, 'asset_risk_return')]);
-    // L3's own KPI is named for what L3 shows from it: in L3, "historical risk
-    // metrics" — its catalogue name — would be false. Not when it is L1's
-    // historical one, drawn by L3 only as a fallback: that keeps L1's name.
-    let labels = $derived<Record<string, string>>(l3Kpi && !l1Results.includes(l3Kpi) ? {...L1_LABELS, [l3Kpi.instance_id]: 'risk.levels.l3.rows.kpi'} : L1_LABELS);
+    let l3Results = $derived(oneAsset ? [] : [controller.comparisonResult, l3Kpi, resultByCode(historicalResults, 'asset_risk_return'), resultByCode(currentResults, 'asset_risk_return')]);
 
     let l1Health = $derived(degradedResults(l1Results, L1_LABELS));
     // Already resolved by code, so it needs no filter.
     let l2Health = $derived(degradedResults([contributionResult, correlationResult]));
-    let l3Health = $derived(degradedResults(l3Results, labels));
+    let l3Health = $derived(degradedResults(l3Results, L3_LABELS));
 
     // What is partial, and why, said once above the levels (developer's decision of
     // 24/09/2026): the same carried-over price or excluded asset used to be repeated
@@ -184,12 +164,23 @@
     // the same slices the levels render — never the whole wave, so an analytic no level
     // shows is not reported — and each level keeps only what did not come back at all,
     // named where it is missing. L4, asked on demand, keeps its own disclosure.
-    let notice = $derived(partialNotice([...l1Results, contributionResult, correlationResult, ...l3Results], $t, labels));
+    // The two risk/return answers are asked for the same holdings, so a holding's problem can mark both partial: the
+    // holdings' answer names it. The portfolio's is named beside it only when it says something the other does not.
+    let holdingsPair = $derived(resultByCode(currentResults, 'asset_risk_return'));
+    let portfolioPairAddsNothing = $derived.by(() => {
+        if (holdingsPair?.status !== 'partial') return false;
+        const said = new Set(resultReasons([holdingsPair], $t).map((reason) => reason.message));
+        return resultReasons([resultByCode(historicalResults, 'asset_risk_return')], $t).every((reason) => said.has(reason.message));
+    });
+    let notice = $derived.by(() => {
+        const all = partialNotice([...l1Results, contributionResult, correlationResult, ...l3Results], $t, L3_LABELS);
+        return portfolioPairAddsNothing ? {...all, partial: all.partial.filter((entry) => entry.instanceId !== 'base-historical-asset_risk_return')} : all;
+    });
     /**
      * The level that renders each measurement, claimed in page order, so the notice
      * groups what a cause cost under the questions the reader sees below it
      * (developer's decision of 30/09/2026). The first claim wins: a measurement two
-     * levels read — L1's historical KPI, when L3 falls back to it — is named once,
+     * levels read — the historical KPI, which L1 and L3 both show — is named once,
      * where the page shows it first, as `uniqueByInstance` counts it once.
      */
     let levelOf = $derived.by(() => {
@@ -275,16 +266,6 @@
     let l4Metadata = $derived(levelMetadata(l4Results));
 
     /**
-     * K4. Declared once, above every level, because the basis is a property of
-     * the *series* all the historical analytics consumed — not of any one of
-     * them. Announcing it inside L1 would leave L3's Sharpe reading as if it
-     * came from what actually happened.
-     */
-    let backtest = $derived(backtestDeclared(historicalResults));
-    // RN-18b: the semi-deviation's swing and L3's volatility differ only when they read two series.
-    let moveSwingDiffers = $derived(semiDeviationPerimeterDiffers({oneAsset, backtest, l3Perimeter: selectKpiWave(currentResults, historicalResults).perimeter}));
-
-    /**
      * The benchmark's name, resolved where every other name already is.
      *
      * Read from the comparison *answer* rather than from the picker, so the label
@@ -357,12 +338,6 @@
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
 
-    {#if backtest}
-        <p class="rounded-lg border border-lf-warning-line bg-lf-warning-soft px-3 py-2 text-xs text-lf-warning-on-soft" data-testid="risk-backtest-notice">
-            {$t('risk.levels.backtestNotice')}
-        </p>
-    {/if}
-
     {#if !loadError}
         <RiskPartialNotice partial={notice.partial} reasons={notice.reasons} {levelOf} />
 
@@ -376,7 +351,7 @@
         <!-- RN-18 (Q21 c, Q22 a): the positive twin of L1, the same block on every surface. No health of its own: its answers
              are L1's, and a second amber frame would repeat L1's word for word. -->
         <RiskLevelSection level="move" title={$t('risk.levels.move.title')} lead={moveHeadline} testId="risk-level-move" docsPath="financial-theory/technical-analysis/risk-metrics/">
-            <HowItMoves figures={moveFigures} {scopeValue} currency={targetCurrency} loading={initialLoading} perimeterDiffers={moveSwingDiffers} />
+            <HowItMoves figures={moveFigures} {scopeValue} currency={targetCurrency} loading={initialLoading} />
         </RiskLevelSection>
 
         <!-- One asset (RN-17): nothing to diversify — correlation and risk contribution do not declare the asset scope. -->
@@ -409,6 +384,7 @@
         <RiskLevelSection
             level={4}
             title={$t('risk.levels.l4.title')}
+            lead={oneAsset ? '' : $t('risk.levels.l4.lead')}
             collapsible
             testId="risk-level-4"
             docsPath="financial-theory/technical-analysis/risk-metrics/"

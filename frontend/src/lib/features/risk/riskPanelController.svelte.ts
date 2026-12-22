@@ -132,13 +132,11 @@ export interface RiskControllerOptions {
      */
     includeMonthlyVar?: boolean;
     /**
-     * Adds the current-composition KPI wave and the per-asset risk/return points.
+     * Adds L3's risk/return pair to both waves: see `BaseAnalyticsContext`.
      *
-     * Opt-in like the two above: L3 is the only surface that reads either, and the
-     * pair travels together because the scatter's portfolio dot and the card's
-     * Sharpe have to come from the same series or the chart contradicts the cards.
+     * Opt-in like the two above: L3 is the only surface that reads it.
      */
-    includeCurrentCompositionRiskReturn?: boolean;
+    includeRiskReturn?: boolean;
     /** Adds the asset's rates scenario to the current-composition wave (RN-25): see `BaseAnalyticsContext`. */
     includeRateShock?: boolean;
     /**
@@ -460,7 +458,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
                 hasCapability: (code: string, mode: RiskMode) => hasRiskCapability(catalog, code, scope.kind, mode),
                 includeDrawdownSummary: options.includeDrawdownSummary === true,
                 includeMonthlyVar: options.includeMonthlyVar === true,
-                includeCurrentCompositionRiskReturn: options.includeCurrentCompositionRiskReturn === true,
+                includeRiskReturn: options.includeRiskReturn === true,
                 includeRateShock: options.includeRateShock === true,
                 includeAssetSetLevels: options.includeAssetSetLevels === true,
                 includeAssetSetLossLevels: options.includeAssetSetLossLevels === true,

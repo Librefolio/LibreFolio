@@ -467,7 +467,7 @@
           "allUnpriced": "All in holdings without prices",
           "allCash": "All in cash"
         },
-        "rowsCaption": "The bar shows the gap between weight and risk: right means more risk than weight, left means less. Weights are shares of the whole portfolio.",
+        "rowsCaption": "The bar shows the gap between weight and risk: right means more risk than weight, left means less. Weights are today's shares of the whole portfolio.",
         "correlation": {
           "title": "Which of these are the same bet?",
           "basis": "Measured over the historical window; the weights above are today's.",
@@ -486,12 +486,10 @@
         "activeDocs": "What the difference, the tracking error and the information ratio measure",
         "benchmark": "Compared with",
         "perimeter": {
-          "current_composition": "on the current composition",
           "historical": "on the real history"
         },
         "scatter": {
           "title": "Risk against return, asset by asset",
-          "portfolio": "Portfolio, today's holdings",
           "axisVolatility": "Annualised volatility",
           "axisReturn": "Average annual return",
           "line": "Risk-return line",
@@ -505,7 +503,7 @@
             "outsideUnpriced": "holdings without prices {share}",
             "expectedWarning": "on a very volatile asset, the return actually lived through is lower.",
             "lineBenchmark": "The line starts at the risk-free rate and runs through the benchmark: its slope is the benchmark's Sharpe ratio.",
-            "priceOnly": "The return comes from prices alone: coupons and dividends are not included yet.",
+            "priceOnly": "Each asset's return comes from prices alone: coupons and dividends are not included yet.",
             "lineDocs": "Where the line comes from, and which benchmark to choose"
           },
           "tooltip": {
@@ -514,9 +512,6 @@
             "heldBenchmark": "Benchmark · in the portfolio, weight {share}"
           },
           "portfolioName": "Portfolio"
-        },
-        "rows": {
-          "kpi": "Sortino, Sharpe and volatility"
         },
         "table": {
           "weight": "Weight",
@@ -530,13 +525,13 @@
           "trackingHint": "the yearly gap from the benchmark usually swings by about {spread}",
           "paid": "straying from the benchmark has paid off",
           "notPaid": "straying from the benchmark has not paid off",
-          "caption": "From {start} to {end}, on the current composition"
+          "caption": "From {start} to {end}, on the real history"
         },
         "bars": {
           "title": "Return by year: the portfolio and the benchmarks",
           "legend": "Series of the chart",
           "portfolio": "Portfolio",
-          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars use the current composition, like the rest of this section, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
+          "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars follow the portfolio as you really held it, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
           "partial": "from {start} to {end}",
           "unavailable": "Cannot be measured over this period"
         }
@@ -637,9 +632,9 @@
         "ratesMissingLink": "Open the Profile",
         "ratesPointsUnit": "points",
         "ratesStale": "Duration confirmed on {date}, not up to date.",
-        "ratesStep": "Size of the rate move"
+        "ratesStep": "Size of the rate move",
+        "lead": "Replay, shock and simulation all work on the holdings you have today."
       },
-      "backtestNotice": "With a slice active, these figures are rebuilt from today’s composition: they say how it *would* have gone, not how it actually went.",
       "notice": {
         "partialTitle": "Some results are partial",
         "notesTitle": "Worth knowing about these results",
@@ -676,7 +671,6 @@
           "averageDrawdown": "Below the peak, on average",
           "extremeDaysValue": "{value}× a bell curve",
           "semiDeviationValue": "{down} downward · out of a {swing} swing over the period",
-          "semiDeviationPerimeter": "Measured on the portfolio as you held it over the period. The \"Am I being paid for this risk?\" table measures today's holdings, so its volatility can differ.",
           "semiDeviationValueWithRate": "{down} below the rate · out of a {swing} swing over the period",
           "semiDeviationBelowRate": "The semi-deviation counts only the days below the risk-free rate."
         },

@@ -59,7 +59,7 @@ panel; it has no markup.
   code is gated on the capabilities the catalogue advertises for the scope and mode, so an
   analytic the scope does not support is simply not asked.
 - **Options** opt a surface into more codes: `includeDrawdownSummary`, `includeMonthlyVar`,
-  `includeCurrentCompositionRiskReturn`, `includeRateShock`, `includeAssetSetLevels`,
+  `includeRiskReturn`, `includeRateShock`, `includeAssetSetLevels`,
   `includeAssetSetLossLevels`, `includeAssetSetPaidLevels`.
 - **On-demand runs.** `comparison`, `stress`, `replay` and `simulation` run through
   `runGuarded()`, each under its own generation counter, so a stale answer can never overwrite a

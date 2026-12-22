@@ -117,12 +117,9 @@ export interface RiskMockOptions {
     /**
      * Gives the results carrying one of these instance ids the status named here.
      *
-     * Keyed by instance, unlike every sibling above, because one code now answers
-     * for two levels: `historical_kpi` travels in both waves — the historical one
-     * is L1's (`base-historical-historical_kpi`), the current composition's is the
-     * one L3 draws (`base-current_composition-historical_kpi`). An option keyed by
-     * code would degrade both at once, and a test asking *under which level* a
-     * measurement is disclosed could not tell the two claims apart.
+     * Keyed by instance, unlike every sibling above, because an instance id names one request of
+     * one wave (`base-<mode>-<code>`): a test asking *under which level* a measurement is disclosed
+     * degrades exactly that one.
      *
      * Each status keeps a shape that
      * `RiskAnalyticResult.validate_status_payload` (`schemas/risk/results.py`)
@@ -222,7 +219,7 @@ export const CATALOG = {
         // declarations (`risk_plugins/drawdown_summary/plugin.py`, `risk_plugins/asset_risk_return/plugin.py`): a
         // catalogue wider than the backend's would let the panel ask what the engine refuses.
         definition('drawdown_summary', ['asset', 'portfolio'], ['historical']),
-        definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition']),
+        definition('asset_risk_return', ['asset', 'portfolio'], ['current_composition', 'historical']),
     ],
 };
 
@@ -596,10 +593,14 @@ export function resultFor(request: RiskRequest, analytic: RiskAnalyticRequest, o
                     capital_market_line_slope: 0.6,
                     cash_weight: 0.05,
                     ...residualFields(options),
-                    items: [
-                        {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
-                        {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
-                    ],
+                    // As the backend: in historical mode a portfolio gets the whole only, the points are today's.
+                    items:
+                        request.mode === 'historical'
+                            ? []
+                            : [
+                                  {asset_id: 1, weight: 0.6, volatility: 0.152, expected_annual_return: 0.094, capital_market_line_slope: 0.62},
+                                  {asset_id: 2, weight: 0.35, volatility: 0.087, expected_annual_return: 0.041, capital_market_line_slope: 0.47},
+                              ],
                 },
             };
         case 'historical_var': {
