@@ -229,6 +229,11 @@ Voici les colonnes que LibreFolio reconnaît dans un fichier Generic CSV. Les no
 | **`cost_basis_mode`** | Facultatif | — | `auto`, `auto-detail` ou `manual` |
 | **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Facultatif | — | Les identifiants de l'actif, [lus tels quels](#asset-columns) |
 
+??? info "Un texte qui commence par `=`, `+`, `-` ou `@`"
+
+    Écrivez une apostrophe devant, pour qu'un tableur ne l'exécute pas comme une formule : `'=note`. L'import retire
+    une apostrophe. Les fichiers de [Télécharger mes données](../../settings/profile/index.md#your-data) l'ont déjà.
+
 ### 🏷️ Valeurs valides de `type`
 
 `BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`

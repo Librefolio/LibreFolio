@@ -61,7 +61,7 @@ It is the `platform.frame_protection` check of the [startup checks](startup_chec
 | Protection | List | The check |
 | --- | --- | --- |
 | On | with or without | Passed, among the [passed checks](../settings/security_tab.md#security-passed). |
-| Off | none | An information: any site can show LibreFolio in a frame. |
+| Off | none | An information finding: any site can show LibreFolio in a frame. |
 | Off | with addresses | A warning: the list has no effect. |
 
 The rules that [LibreFolio enforces on its pages](csp.md#csp) (`object-src`, `base-uri`, `form-action`) do not depend

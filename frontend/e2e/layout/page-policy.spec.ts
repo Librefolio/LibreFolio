@@ -28,10 +28,13 @@
  * with the protection off.
  *
  * PV-F1, framing from another origin (the guide's Home Assistant example): a page on another port of the lane's host
- * name (`PARENT_PORT`, answered by the spec itself, nothing listens there) frames the app. It draws the sign-in page and
- * signs in when the lane allows that origin — listed, or protection off —, and the browser refuses the frame otherwise.
- * The same test covers both: run it on a plain lane (refused) and with
- * `--lane-setting LIBREFOLIO_FRAME_ANCESTORS=http://localhost:8123` (framed, signed in).
+ * name, served by a small server of the spec's own, frames the app. It draws the sign-in page and signs in when the lane
+ * allows that origin — listed, or protection off —, and the browser refuses the frame otherwise. The same test covers
+ * both: run it on a plain lane (refused) and with `--lane-setting LIBREFOLIO_FRAME_ANCESTORS=http://localhost:8123`
+ * (framed, signed in). The server listens on the listed origin's port when the lane lists one, on any free port
+ * otherwise. It is a real listener on purpose: Chromium does not let a page answered by `page.route` load a frame from
+ * the loopback lane (`net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`, its Local Network Access checks), so no request
+ * leaves, whatever the lane's headers say. Each branch therefore checks that the lane did answer the frame's request.
  *
  * How, before the first navigation of every test:
  *   - service workers are blocked: the spec reads the policy of the document the lane sent over the network, and the
@@ -80,7 +83,9 @@
  * Needs: the documentation built (`./dev.py mkdocs build`; the lane's server builds a missing site). An unbuilt site
  * answers «Documentation not generated» on every `/mkdocs/` path: a red precondition here, never a skip.
  */
-import {expect, test, type BrowserContext, type Page, type Response} from '../fixtures/playwright';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
+import {expect, test, type BrowserContext, type Page, type Request, type Response} from '../fixtures/playwright';
 import {navigateTo} from '../fixtures/auth-helpers';
 import {waitForSettled} from '../fixtures/app-events';
 import {TEST_USER} from '../fixtures/test-users';
@@ -564,29 +569,59 @@ test.describe('The page policy of H-42, as the lane itself sends it: the app and
     });
 });
 
-/** The port of the page that frames the app: Home Assistant's default. Nothing listens there: the spec answers it. */
-const PARENT_PORT = '8123';
+/** A server answering every request with `html`: the page that frames the app, an origin of its own. */
+async function serveParent(host: string, port: number, html: string): Promise<Server> {
+    const server = createServer((_request, response) => response.writeHead(200, {'content-type': 'text/html; charset=utf-8'}).end(html));
+    await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(port, host, resolve);
+    });
+    return server;
+}
 
 test.describe('LibreFolio framed by a page of another origin (PV-F1)', () => {
+    let parentServer: Server | undefined;
+
+    test.afterEach(async () => {
+        const server = parentServer;
+        parentServer = undefined;
+        if (!server) return;
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    });
+
     test('a page on another port of the same name frames the app and signs in when the lane allows it; otherwise the browser refuses the frame', async ({page, baseURL}) => {
         const lane = laneOrigin(baseURL);
-        const parent = new URL(lane);
-        expect(parent.port, `precondition: the lane is not on the parent's port ${PARENT_PORT}`).not.toBe(PARENT_PORT);
-        parent.port = PARENT_PORT;
-        const parentPage = new URL('/lf-frame-parent.html', parent).href;
-        await page.route(parentPage, (route) => route.fulfill({contentType: 'text/html', body: `<!doctype html><title>dashboard</title><iframe data-testid="lf-frame" src="${lane}/" style="width:100%;height:700px"></iframe>`}));
+        const {hostname} = new URL(lane);
 
-        // What the lane allows, read from its own answer: its list names the parent's origin, or it sends no frame-ancestors.
+        // What the lane allows, read from its own answer: its list names another port of its host name, or it sends no frame-ancestors.
         const answer = await page.request.get(`${lane}/`);
         const ancestors = parsePolicy(answer.headers()['content-security-policy'] ?? '').get('frame-ancestors');
-        const allowed = ancestors === undefined || ancestors.split(' ').includes(parent.origin);
-        test.info().annotations.push({type: 'frame', description: allowed ? `${parent.origin} may frame the app` : `${parent.origin} may not (frame-ancestors ${ancestors})`});
+        const listed = ancestors?.split(' ').find((source) => source.startsWith(`http://${hostname}:`) && source !== lane);
+        const allowed = ancestors === undefined || listed !== undefined;
 
-        await page.goto(parentPage, {timeout: PAGE_TIMEOUT_MS});
+        // The listed origin's port, or any free one (0).
+        parentServer = await serveParent(hostname, listed ? Number(new URL(listed).port) : 0, `<!doctype html><title>dashboard</title><iframe data-testid="lf-frame" src="${lane}/" style="width:100%;height:700px"></iframe>`);
+        const parent = `http://${hostname}:${(parentServer.address() as AddressInfo).port}`;
+        test.info().annotations.push({type: 'frame', description: allowed ? `${parent} may frame the app` : `${parent} may not (frame-ancestors ${ancestors})`});
+
+        // What became of the frame's request for the app, as the browser saw it.
+        const frameRequest: string[] = [];
+        const ofTheFrame = (request: Request) => request.url() === `${lane}/` && request.frame() !== page.mainFrame();
+        page.on('response', (response) => {
+            if (ofTheFrame(response.request())) frameRequest.push(`response ${response.status()}`);
+        });
+        page.on('requestfailed', (request) => {
+            if (ofTheFrame(request)) frameRequest.push(`failed ${request.failure()?.errorText}`);
+        });
+
+        await page.goto(`${parent}/`, {timeout: PAGE_TIMEOUT_MS});
 
         const app = page.frameLocator('[data-testid="lf-frame"]');
         if (!allowed) {
-            // Chromium replaces a refused frame with its error page: the lane answered, the browser would not show it.
+            // The lane answered and the browser would not show the answer: a frame stopped for any other reason is not this refusal.
+            await expect.poll(() => frameRequest, {message: 'the lane answered the frame', timeout: PAGE_TIMEOUT_MS}).toContainEqual(expect.stringMatching(/^(response 200|failed net::ERR_BLOCKED_BY_RESPONSE)$/));
+            // Chromium replaces a refused frame with its error page.
             await expect
                 .poll(
                     () =>
@@ -600,6 +635,7 @@ test.describe('LibreFolio framed by a page of another origin (PV-F1)', () => {
             await expect(app.getByTestId('login-page')).toHaveCount(0);
             return;
         }
+        await expect.poll(() => frameRequest, {message: 'the lane answered the frame', timeout: PAGE_TIMEOUT_MS}).toContain('response 200');
         await expect(app.getByTestId('login-page'), 'the framed app drew its sign-in page').toBeVisible({timeout: PAGE_TIMEOUT_MS});
         await app.getByTestId('login-username').fill(TEST_USER.username);
         await app.getByTestId('login-password').fill(TEST_USER.password);
