@@ -112,5 +112,9 @@
     "disclaimerShort": "Ceci n'est pas un conseil financier.",
     "terms": "Conditions d'utilisation",
     "privacy": "Politique de confidentialité"
+  },
+  "trend": {
+    "up": "en hausse",
+    "down": "en baisse"
   }
 }

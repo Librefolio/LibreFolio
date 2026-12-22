@@ -112,5 +112,9 @@
     "disclaimerShort": "Not financial advice.",
     "terms": "Terms of service",
     "privacy": "Privacy policy"
+  },
+  "trend": {
+    "up": "rising",
+    "down": "falling"
   }
 }

@@ -864,6 +864,16 @@ def services_linked_cash_pair(verbose: bool = False, test_names: list = None) ->
     return run_command(cmd, "Linked cash pair tests", verbose=verbose)
 
 
+def services_transaction_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that an update sending an empty description or empty tags clears them (1.5, FM-14)."""
+    print_section("Services: Transaction Clear Notes")
+    print_info("Testing: backend/app/services/transactions/batch_edits.py (_apply_update_values, validate_updated_pairs)")
+    print_info("Tests: null, [], an empty text and spaces only clear; a field left out stays; one row of a pair emptied alone is refused, both rows go")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_transaction_clear_notes.py", test_names)
+    return run_command(cmd, "Transaction clear notes tests", verbose=verbose)
+
+
 def services_generic_csv_cost_todo(verbose: bool = False, test_names: list = None) -> bool:
     """Test that the generic CSV asks for an inherited cost only where it is missing: a typed 0 is a cost (W6-5)."""
     print_section("Services: Generic CSV Cost Todo")
@@ -3731,6 +3741,13 @@ Note: No backend server required.
         services_linked_cash_pair,
         name="Linked Cash Pair",
         desc="W6-7: a CASH_TRANSFER pair in two currencies or with amounts that are not opposite, and an FX_CONVERSION in one currency, are refused on the first create (pairCurrencyMismatch, pairAmountMismatch, pairCurrencySame; commit and validate); coherent and stored pairs are not touched; the rule follows TX_TYPE_METADATA; the messages exist in EN/IT/FR/ES",
+    )
+    add_test(
+        cat,
+        "transaction-clear-notes",
+        services_transaction_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update sending description or tags empty (null, [], an empty text, spaces only) clears them, stored as NULL; a field left out stays; one row of a linked pair emptied alone is refused (pairDescriptionMismatch, pairTagsMismatch), both rows together go",
     )
     add_test(
         cat,

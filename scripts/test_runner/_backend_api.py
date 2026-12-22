@@ -508,6 +508,16 @@ def api_transactions_charges(verbose: bool = False, test_names: list = None) -> 
     return run_command(cmd, "Linked charges API tests", verbose=verbose)
 
 
+def api_transactions_clear_notes(verbose: bool = False, test_names: list = None) -> bool:
+    """Run the tests of a note and tags emptied by an update (1.5, FM-14)."""
+    print_section("Transaction Clear Notes API Tests")
+    print_info("Testing POST /transactions/commit updates with description null and tags [], read back with GET /transactions")
+    print_info("Tests: null and [] clear, a missing key does not; a pair is emptied on both rows or not at all")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_api/test_transactions_clear_notes_api.py", test_names)
+    return run_command(cmd, "Transaction clear notes API tests", verbose=verbose)
+
+
 def api_transactions_wac_inline(verbose: bool = False, test_names: list = None) -> bool:
     """Run WAC inline validate/commit tests (P16-P28)."""
     print_section("WAC Inline Validate/Commit Tests")
@@ -1629,6 +1639,13 @@ Tests for REST API endpoints (server auto-started):
         api_transactions_charges,
         name="Linked Charges",
         desc="Project 66 R3: charges linked to their parent in a batch (ref, parent_ref, parent_transaction_id), read back with parent_transaction_id and charges_count, the parent_ids and without_parent filters, /validate, another user's parent not found, charge_role in /transactions/types",
+    )
+    add_test(
+        api,
+        "transactions-clear-notes",
+        api_transactions_clear_notes,
+        name="Transaction Clear Notes",
+        desc="FM-14: an update with description null and tags [] clears them, a missing key does not; one row of a linked pair emptied alone is refused, both rows together go",
     )
     add_test(api, "transactions-wac", api_transactions_wac_inline, name="WAC Cost Basis", desc="WAC inline validate/commit (P16-P28)")
     add_test(api, "assets-patch-fields", api_assets_patch_fields, name="Assets Patch Fields", desc="PATCH /assets field-level updates, all or nothing batches, assetNameTaken; POST/PATCH write the profile in the authenticated user's name")

@@ -307,3 +307,34 @@ describe('AssetCard — its footer', () => {
         expect(within(card).getByTestId('asset-card-sync-btn')).toHaveAttribute('aria-busy', 'true');
     });
 });
+
+describe('AssetCard — the arrow says the direction, the figure has no sign (FM-1)', () => {
+    /** The Δ as a sighted reader sees it, whitespace collapsed. */
+    function deltaOf(card: HTMLElement) {
+        const delta = within(card).getByTestId('asset-range-delta');
+        return {text: (delta.textContent ?? '').replace(/\s+/g, ' ').trim(), direction: delta.getAttribute('data-direction')};
+    }
+
+    it.each([
+        {what: 'a rise in percent', view: 'percentage', delta: 5, text: '▲ 5.00%', direction: 'up', spoken: /5\.00%\s+WORD/, word: 'trend.up'},
+        {what: 'a fall in percent', view: 'percentage', delta: -5, text: '▼ 5.00%', direction: 'down', spoken: /5\.00%\s+WORD/, word: 'trend.down'},
+        {what: 'a rise in money', view: 'absolute', delta: 4.76, text: '▲ 4.76 EUR', direction: 'up', spoken: /4\.76\s+EUR\s+WORD/, word: 'trend.up'},
+        {what: 'a fall in money', view: 'absolute', delta: -4.76, text: '▼ 4.76 EUR', direction: 'down', spoken: /4\.76\s+EUR\s+WORD/, word: 'trend.down'},
+    ])('$what reads $text, and the name of the card says the direction in words', ({view, delta, text, direction, spoken, word}) => {
+        // With the day it is measured from: the word stays inside what the tooltip explains.
+        const {card} = mount({primaryView: view, deltaPercent: delta, deltaAbs: delta, deltaSince: '2024-06-28'});
+        const said = get(t)(word);
+        expect(said, 'premise: the word is translated').not.toBe(word);
+
+        expect(deltaOf(card)).toEqual({text, direction});
+        expect(card).toHaveAccessibleName(new RegExp(spoken.source.replace('WORD', said)));
+        expect(card, 'the arrow is not read out').not.toHaveAccessibleName(/[▲▼]/);
+        expect(within(card).getByTestId('asset-range-delta').closest('.tooltip-wrapper')).toHaveTextContent(said);
+    });
+
+    it.each(['percentage', 'absolute'])('no change, %s: the arrow of today and no word', (view) => {
+        const {card} = mount({primaryView: view, deltaPercent: 0, deltaAbs: 0});
+        expect(deltaOf(card)).toEqual({text: view === 'percentage' ? '▲ 0.00%' : '▲ 0.00 EUR', direction: 'flat'});
+        for (const word of ['trend.up', 'trend.down']) expect(card.textContent).not.toContain(get(t)(word));
+    });
+});
