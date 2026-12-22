@@ -35,6 +35,64 @@ $$
 
 ---
 
+## 🛒 Un giorno con nuovo denaro e un acquisto {: #new-money-day }
+
+LibreFolio conosce un solo valore al giorno, quello di chiusura. Quando depositi e compri nello stesso giorno, il prezzo
+può muoversi tra il tuo acquisto e la chiusura. Quel movimento riguarda tutto il denaro in gioco dopo l'acquisto, nuovo
+denaro compreso.
+
+Perciò il giorno viene tagliato in due all'acquisto, e i due rendimenti vengono moltiplicati:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = il valore del portafoglio alla chiusura di ieri e di oggi.
+* $F$ = il deposito netto del giorno.
+* $G$ = quanto hanno guadagnato gli acquisti del giorno dal prezzo che hai pagato alla chiusura, meno i costi del giorno:
+  commissioni e imposte collegate a quegli acquisti, a un deposito o a nulla, e quanto un cambio di valuta ha perso rispetto al tasso
+  del giorno.
+
+!!! example "Un deposito grande accanto a un saldo piccolo"
+
+    Hai €50 in contanti. Oggi depositi €5.000, compri 50 quote a €100, e chiudono a €98: una perdita di €100
+    su €5.050. Allora $V_1 = 4.950$, $G = -100$, e il rendimento del giorno è $4.950 / 5.050 - 1 = -1.98\%$. Dividere la
+    perdita per i €50 del giorno prima darebbe -200%.
+
+In un giorno senza deposito netto, o in cui gli acquisti non hanno guadagnato nulla entro la chiusura, $r$ è il semplice
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Cosa un solo valore al giorno non può dire"
+
+    - **Quale denaro ha pagato.** Con un deposito e un acquisto nello stesso giorno, la regola legge l'acquisto come fatto
+      dopo il deposito, anche se l'ha pagato liquidità più vecchia.
+    - **Il percorso della giornata.** Ciò che già detenevi è misurato da chiusura a chiusura, prima che l'acquisto venga
+      contato. Se compri altre quote di un'azione al prezzo di ieri e chiude in calo del 2%, il calo conta in entrambe le
+      metà.
+    - **Un costo vecchio.** Una commissione senza [collegamento](../../../../user/transactions/linked-charges/index.md) conta su tutto il denaro, anche
+      quando era del denaro vecchio. Hai €1.000, depositi €10.000 e paghi €10 di custodia: il giorno segna -0,09%. Senza
+      il deposito segna -1%.
+    - **Un costo collegato a una vendita o a un dividendo** conta con quell'operazione, sul denaro che c'era prima del
+      deposito.
+
+### 🌱 Un giorno che parte da zero {: #zero-start-day }
+
+Il primo giorno di un portafoglio, o il giorno in cui ne riempi uno svuotato, non ha un «prima». Conta solo la seconda
+metà:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "Il primo giorno"
+
+    Depositi €5.000 e compri 50 quote a €100; chiudono a €98. Il rendimento del giorno è $4.900 / 5.000 - 1 = -2\%$, e la
+    linea del TWRR parte da lì, non da 0.
+
+Un giorno che parte sotto zero, con un portafoglio in debito, rende 0: una percentuale di un debito non ha significato.
+
+---
+
 ??? note "Esempio di scomposizione del TWRR"
 
     ### 🧾 1. Lo scenario

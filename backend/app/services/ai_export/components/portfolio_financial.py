@@ -669,7 +669,7 @@ PORTFOLIO_PROVENANCE_COMPONENT = ComponentSpec(
 
 PORTFOLIO_PERFORMANCE_COMPONENT = ComponentSpec(
     component_id="portfolio.performance",
-    version=1,
+    version=2,  # v2 (TJ-P0b): the index and the return start from the period's opening, 0, not from its first point
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioPerformancePayload,
     builder=_build_portfolio_performance,

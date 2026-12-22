@@ -688,6 +688,7 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
         return report
 
     monkeypatch.setattr(PortfolioService, "get_report", fake_get_report)
+    held_history = install_held_history(monkeypatch)
     db = object()
 
     async def fake_accessible_broker_ids(_db, _user_id):
@@ -720,6 +721,9 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
     baseline, dates, returns, calendar_days, annualization, coverage = portfolio_twrr_returns(report)
 
     assert calls["report"] == 1
+    # What was held is asked once, with the report's own arguments.
+    assert held_history == [{"user_id": 7, "broker_ids": None, "apply_ownership_share": request.scope.apply_ownership_share, "held_at_end": (1, 2)}]
+    assert inputs.held_history.spans == {1: ((date(2026, 1, 1), date(2026, 1, 3)),), 2: ((date(2026, 1, 1), date(2026, 1, 3)),)}
     assert inputs.weights == pytest.approx({1: 0.5, 2: 0.25})
     assert inputs.cash_weight == pytest.approx(0.25)
     assert inputs.broker_ids == (3, 5)
@@ -827,7 +831,9 @@ class ForbiddenDb:
     the portfolio report, never by querying ``Asset``: the report is what the
     broker-access check already filtered. A direct asset lookup would hand back
     rows no broker of the user holds, so any DB access here is a contract
-    violation rather than an implementation detail.
+    violation rather than an implementation detail. What the portfolio held over the
+    period (historical mode) does read the engine and the prices of the assets sold
+    since: it is stubbed beside the report (`install_held_history`).
     """
 
     def __getattr__(self, name: str):
@@ -877,14 +883,29 @@ def twrr_history(
     return points
 
 
+def install_held_history(monkeypatch) -> list[dict[str, object]]:
+    """The portfolio's past these tests tell: each asset of the report held for the whole period, none sold since.
+
+    Returns the calls, each with what was asked. Only an unsliced historical scope asks.
+    """
+    calls: list[dict[str, object]] = []
+
+    async def fake_load_held_history(_db, *, request, **asked):
+        calls.append(asked)
+        return risk_scope_module.HeldHistory(spans=dict.fromkeys(asked["held_at_end"], ((request.date_range.start, request.date_range.end),)))
+
+    monkeypatch.setattr(risk_scope_module, "load_held_history", fake_load_held_history)
+    return calls
+
+
 def install_portfolio_report(
     monkeypatch,
     report: PortfolioReportResponse,
     *,
     accessible_broker_ids: tuple[int, ...] = (3, 5),
 ) -> dict[str, object]:
-    """Serve one fixed report and record how the scope asked for it."""
-    calls: dict[str, object] = {"report": 0, "broker_ids": []}
+    """Serve one fixed report, its holdings held for the whole period, and record how the scope asked for them."""
+    calls: dict[str, object] = {"report": 0, "broker_ids": [], "held_history": install_held_history(monkeypatch)}
 
     async def fake_get_report(_self, *, user_id, query):
         calls["report"] = int(calls["report"]) + 1
@@ -980,7 +1001,7 @@ async def test_portfolio_slice_renormalizes_weights_and_scope_value_to_the_slice
 @pytest.mark.asyncio
 async def test_unsliced_portfolio_scope_keeps_net_worth_denominator_and_cash_residual(monkeypatch):
     db = ForbiddenDb()
-    install_portfolio_report(
+    calls = install_portfolio_report(
         monkeypatch,
         slice_report(
             holdings={1: "100", 2: "300", 3: "100"},
@@ -994,6 +1015,9 @@ async def test_unsliced_portfolio_scope_keeps_net_worth_denominator_and_cash_res
         request=slice_request(),
     )
 
+    # Today's composition needs no past.
+    assert calls["held_history"] == []
+    assert inputs.held_history is None
     assert inputs.slice_asset_ids == ()
     assert inputs.requested_asset_ids == (1, 2, 3)
     assert inputs.scope_value == Decimal("600")
@@ -1206,7 +1230,7 @@ async def test_sliced_historical_context_replays_the_slice_instead_of_portfolio_
         twrr=twrr_history([0.004, -0.002, 0.006]),
     )
     db = ForbiddenDb()
-    install_portfolio_report(monkeypatch, report)
+    calls = install_portfolio_report(monkeypatch, report)
     prepared = make_prepared_set(asset_returns)
 
     whole_request = slice_request(mode="historical")
@@ -1229,6 +1253,8 @@ async def test_sliced_historical_context_replays_the_slice_instead_of_portfolio_
     )
     twrr_returns = portfolio_twrr_returns(report)[2]
 
+    # Only the whole portfolio is read on the days it held something: a slice asks no history.
+    assert [asked["held_at_end"] for asked in calls["held_history"]] == [(1, 2)]
     assert whole_context.primary_return_basis == RiskReturnBasis.TWRR
     assert whole_context.primary_returns == pytest.approx(twrr_returns)
     assert sliced_context.primary_return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
@@ -2473,13 +2499,16 @@ async def test_only_a_missing_price_can_become_a_missing_price_source(monkeypatc
 
 
 # ---------------------------------------------------------------------------
-# The portfolio TWRR is read on observation days (developer's decision of 30/09/2026)
+# The portfolio TWRR is read on observation days (decisions of 30/09/2026 and 22/12/2026)
 #
-# The TWRR has a point every calendar day by construction. It is read only on the days at least one
-# held scope asset has a genuine quote — the union of their `quote_dates` — and the return between two
-# consecutive observation days is chain-linked from the cumulative TWRR, so none of it is lost. A
-# benchmark's quotes do not count. Without any held quote date (only unpriced holdings, or synthetic
-# series built without quote dates) the TWRR keeps every calendar day, as before.
+# The TWRR has a point every calendar day by construction. It is read only on the days an asset held
+# that day has a genuine quote and, on a day in cash alone, on the days an asset held at some time in the
+# period has one; the return between two consecutive observation days is chain-linked from the cumulative
+# TWRR, so none of it is lost. In these tests every holding is held for the whole period
+# (`install_held_history`), so the days are the union of the holdings' `quote_dates`; purchases, sales and
+# cash days are in `test_portfolio_twrr_new_money.py`. A benchmark's quotes do not count. Without any held
+# quote date (only unpriced holdings, or synthetic series built without quote dates) the TWRR keeps every
+# calendar day, as before.
 # ---------------------------------------------------------------------------
 
 OBSERVATION_START = date(2026, 1, 5)  # a Monday: the TWRR baseline, and itself a quote date
@@ -2517,7 +2546,7 @@ async def observe_the_portfolio_twrr(
     prepared: PreparedAssetSeriesSet,
     analytics: tuple[dict[str, object], ...] = (SPY,),
 ) -> tuple[RiskExecutionContext, dict[str, RiskAnalyticResult]]:
-    """One historical request on the whole portfolio: the context the spy saw, and the results by instance."""
+    """One historical request on the whole portfolio, its holdings held for the whole period: the context the spy saw, and the results by instance."""
     seen = install_context_spy(monkeypatch)
 
     async def no_holiday_table() -> frozenset[date]:
