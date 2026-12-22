@@ -224,6 +224,14 @@ def suggested_replay_range(
     return (start, end), tuple(edge)
 
 
+def first_useful_day(first_quote: Optional[date], first_rate: Optional[date]) -> Optional[date]:
+    """A holding's first day a calculation can use (RN-16b, point 1): the later of its first price and its first rate
+    into the page's currency, when it needs one. None for a holding never quoted."""
+    if first_quote is None:
+        return None
+    return first_quote if first_rate is None else max(first_quote, first_rate)
+
+
 async def load_price_window_facts(
     session: AsyncSession,
     *,
