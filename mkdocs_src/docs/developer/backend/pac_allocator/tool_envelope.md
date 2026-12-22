@@ -101,6 +101,9 @@ that order. The planner calls `context.report_progress` before each phase (`repo
   counted (`solver._run_cascade`).
 - **Several runs.** `seed_runs` forwards the furthest named stage any run has started, as a step of the whole
   (turn × stages + stage).
+- **The turn on the page.** `searchTurn` (`planner/policies.ts`) divides `total` by the number of named stages it knows,
+  and the waiting panel says which turn of two or three it is. With one turn it says nothing. A change to the named
+  stages must be made there too.
 - **Several rounds.** A later round reports `search`, `verify` and `report` again, from the start.
 - **Content.** A message carries a phase name and at most two counts, never a datum of the scenario.
 
@@ -121,6 +124,7 @@ arithmetic (`evaluate_do_nothing`). No compiler, no solver, no SCIP import. A re
 | `total` | the cash the plan invests, `fixed_reference` | `F`, the plan's reference |
 | `items` | — | every target entry today, value and weight on `F` (Assets, every cash entry of the request, and an «other cash» item for what no entry holds); they cover `F` whole |
 | `fidelity_level_weights` | the `λ` of the three levels, from `FIDELITY_LEVEL_WEIGHTS` | the same |
+| `positions` | — | every holding, by ID, with its unrealized gain in the valuation currency, before fees and taxes, or the code that says why it has none; in the answers that are not ready too |
 | `limit_problems` | the limit checks that make the plan `invalid` | the same |
 
 Two leniencies separate it from `plan`:

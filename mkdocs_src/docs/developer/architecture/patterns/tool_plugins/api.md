@@ -133,11 +133,11 @@ The GZip middleware excludes the media type (`MIDDLEWARE_STACK`, `platform/middl
 
 ### 🖥️ Frontend
 
-- `runTool` (`client.ts`) uses the streaming route only when the caller passes `onProgress`, and `/compute` through Axios otherwise.
+- `runTool` (`client.ts`) uses the streaming route when the caller passes `onProgress` or `onRound`, and `/compute` through Axios otherwise.
 - `postComputeStream` (`computeStream.ts`) reads the body with `fetch` and its `ReadableStream`. It skips a progress line that fails validation and a line of an unknown kind, returns at the result line, and treats a stream that ends without one as `invalid_response`.
-- It never sends `pausable`, so a calculation started from the page has one round.
+- It sends `?pausable=true` only when the caller passes `onRound`, as the planner does ([On the page](#rounds-frontend)). Without it, the calculation has one round.
 - It does not retry on `/compute`. If a proxy still buffers the answer, every line arrives together at the end: the result is the same and only the progress comes late.
-- Until a phase arrives, the planner's waiting panel (`BusyPanel.svelte`) keeps its generic wait message beside its elapsed-time bar. When phases arrive, it shows the latest declared phase and its position in the declared list, not the `step`/`total` counts.
+- Until a phase arrives, the planner's waiting panel (`BusyPanel.svelte`) keeps its generic wait message beside its elapsed-time bar. When phases arrive, it shows the latest declared phase and its position in the declared list. The `step`/`total` counts are not shown: they only tell [which turn the searches are in](../../../backend/pac_allocator/tool_envelope.md#progress).
 
 ## ⏸️ Rounds and pause {: #rounds }
 
@@ -198,6 +198,26 @@ When each one applies is in [The paused state](isolated_execution.md#paused-stat
 `409` with the code `not_paused` is the one answer when nothing can be done: an unknown calculation, another user's, one that is not paused, or one already decided. It changes nothing, and the plan on the page stays valid.
 
 **The open stream keeps the calculation alive.** When the client closes it, the calculation ends.
+
+### 🖥️ On the page {: #rounds-frontend }
+
+`runTool` (`client.ts`) takes three listeners and resolves once, with the last result:
+
+| Option | Receives |
+|--------|----------|
+| `onProgress` | Each progress message of the item. |
+| `onRound` | Each paused round: its `result`, checked and decoded like a final one, `metrics`, `executionId`, `answerWithinMs`, and `answer()`. Passing it is what asks for the pause. |
+| `onClosed` | The server's `reason`, before the result. |
+
+- **`answer('continue' | 'enough')`** posts the answer. It resolves to `false` on a `409`; any other failure rejects.
+- **The client timeout follows the calculation** (`postComputeStream`). Every round has the whole `client_timeout_ms`: it restarts when `continue` is accepted, or at the next round's first progress line.
+- **During a pause** the client waits `answer_within_ms` plus 15 s (`ROUND_ANSWER_MARGIN_MS`), so that the server, which closes an unanswered pause itself, speaks first.
+
+In the planner, `PlannerRun` (`pac-allocator/planner/run.svelte.ts`) puts each round's plan on screen at once, and nothing that ends the search later removes it. `SearchPause.svelte` asks, and `SearchClosed.svelte` says why the search ended:
+
+- it has one reason of its own, `configuration`: the user went back to the draft or changed it, and the page closes the stream;
+- a lost connection after a shown plan reads as `failed`;
+- `accepted` shows no line. «This is fine» during a further round has no pause to answer, so it closes the stream.
 
 ## 🔬 Process-local diagnostics
 
