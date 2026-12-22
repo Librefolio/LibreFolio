@@ -397,6 +397,14 @@ def services_ai_export_performance_steps(verbose: bool = False, test_names: list
     return run_command(cmd, "AI Export performance steps tests", verbose=verbose)
 
 
+def services_release_check(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the update check the server makes: its switch, the GitHub lookup and its two routes (PV-U1)."""
+    print_section("Services: Release Check")
+    print_info("Testing: backend/app/services/platform/release_check.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_release_check.py", test_names)
+    return run_command(cmd, "Release check tests", verbose=verbose)
+
+
 def services_provider_registry(verbose: bool = False, test_names: list = None) -> bool:
     """Test registry dei provider (asset & fx)."""
     print_section("Services: Provider Registry")
@@ -3239,6 +3247,15 @@ Note: No backend server required.
         desc="Currency conversion algorithms",
         prereq="Database created",
         exclusive_because="its assertions are about the oldest and newest EUR/USD row in the whole fx_rates table (backward fill, missing-rate boundary), and the service under test queries that table without a source filter, so a neighbour inserting any EUR/USD rate moves the boundary this unit measures",
+    )
+    add_test(
+        cat,
+        "release-check",
+        services_release_check,
+        name="Release Check (PV-U1)",
+        desc="The update check the server makes: the update_check_enabled switch (off and locked in the managed profile), the GitHub lookup (fixed address, nothing about the instance, only stable releases, kept one hour, nothing in test mode), GET /system/latest-release and the 404 of both update routes when managed",
+        # PURE: a private SQLite file per test, a mock transport in place of GitHub, no server.
+        isolation="pure",
     )
     add_test(
         cat,
