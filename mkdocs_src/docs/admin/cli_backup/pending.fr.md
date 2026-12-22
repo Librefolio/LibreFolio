@@ -36,6 +36,7 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)` : l’instance est bloquée par son hébergeur. La ligne s’affiche aussi lorsque le blocage est constaté par la commande elle-même, pas seulement au dernier démarrage.
 - Pas de place sur le disque pour la [sauvegarde de sécurité](restore.md#restore-next-start) : la ligne se termine par `(no_space)`, et `--json` donne `"waiting":"no_space"`. Libérez de l’espace sur le disque des données, puis redémarrez LibreFolio.
 - Sur une instance gérée, le compte du propriétaire de la restauration a sa propre ligne : `✉️ The owner's account is set: a link to choose its password went to the owner's address`, ou `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
+    - Lorsque l’e-mail n’a pas pu partir, `⚠️ The owner's account is set, but no email could be sent` : réparez l’e-mail, puis lancez [`user owner-link`](../users/command_line/owner_link.md#owner-link).
     - En cas d’échec, `❌ The owner's account could not be set (<cause>)` : `backup pending --recover owner` réessaie.
     - Sans compte à reprendre, `⚠️ No owner was assigned at the restore` indique d’en nommer un avec `./dev.py user reassign-owner <username>`.
 
