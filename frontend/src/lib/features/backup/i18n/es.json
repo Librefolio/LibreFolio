@@ -67,7 +67,8 @@
       "replaceNotice": "Una restauración sustituye los datos de todos los usuarios por los del archivo. Si podrías volver a necesitar los datos actuales, haz antes una copia de seguridad de la instancia.",
       "loading": "Leyendo el estado de la restauración…",
       "last": {
-        "rolledBack": "La última restauración se deshizo el {date} y los datos están como antes: {reason}."
+        "rolledBack": "La última restauración se deshizo el {date} y los datos están como antes: {reason}.",
+        "rolledBackFromSafety": "La última restauración se deshizo el {date}, y los datos se repusieron desde la copia de seguridad hecha antes: {reason}."
       },
       "uploading": "Enviando el archivo…",
       "progress": "{done} de {total}",
@@ -96,7 +97,7 @@
       "reason": {
         "first_start_failed": "el primer inicio posterior no se completó",
         "swap_interrupted": "el inicio que la aplicaba se interrumpió",
-        "swap_failed": "sus carpetas no se pudieron colocar en su sitio",
+        "swap_failed": "no se pudo hacer la copia de seguridad previa, o sus carpetas no se pudieron colocar en su sitio",
         "stage_missing": "su archivo subido ya no estaba",
         "unknown": "el motivo está en el registro del servidor"
       },
@@ -105,13 +106,15 @@
         "other_data_directory": "Se confirmó para otra carpeta de datos: este LibreFolio no la aplica. Cancélala y vuelve a restaurar el archivo.",
         "server_running": "En el último inicio otro proceso de LibreFolio estaba sirviendo los datos: reinicia el servidor completo para aplicarla.",
         "unknown": "Un inicio no la aplicó.",
-        "instance_blocked": "El proveedor de alojamiento bloqueó esta instancia: la restauración espera a que se desbloquee."
+        "instance_blocked": "El proveedor de alojamiento bloqueó esta instancia: la restauración espera a que se desbloquee.",
+        "no_space": "No hay suficiente espacio libre en el servidor para la copia de seguridad de los datos actuales, hecha antes de sustituirlos: libera algo de espacio y reinicia LibreFolio para aplicarla."
       },
       "blocker": {
         "no_administrator": "La copia de seguridad no tiene ningún administrador activo: después de una restauración nadie podría gestionar LibreFolio. No se puede restaurar.",
         "storage_limit": "Restaurar esta copia de seguridad haría que LibreFolio superara su espacio total. Sube el espacio total a al menos {required} en Configuración › Administración › Configuración Global y vuelve a comprobar la copia.",
         "storage_limit_locked": "Restaurar esta copia de seguridad haría que LibreFolio superara su espacio total. Pide a quien aloja esta instancia que suba el límite a al menos {required} y vuelve a comprobar la copia.",
-        "storage_limit_disk": "El disco también necesita al menos {missing} más libres."
+        "storage_limit_disk": "El disco también necesita al menos {missing} más libres.",
+        "storage_disk": "Restaurar esta copia de seguridad dejaría muy poco espacio libre en el disco, donde LibreFolio siempre mantiene una reserva. Libera al menos {missing} y vuelve a comprobar la copia."
       },
       "report": {
         "title": "Lo que haría esta restauración",
@@ -158,6 +161,7 @@
       "confirm": {
         "word": "restaurar",
         "instruction": "Para restaurar este archivo, escribe esta palabra. Luego LibreFolio se reinicia y su inicio aplica la restauración:",
+        "safetyBackup": "Antes de sustituir los datos, el arranque hace una copia de seguridad de los datos actuales (como mucho {size}): si la restauración no sale bien, los datos se reponen desde ella. Se borra cuando la restauración termina; para conservar los datos actuales, haz antes una copia de seguridad.",
         "label": "Palabra de confirmación",
         "button": "Restaurar y reiniciar",
         "words": "ventana naranja planeta puente velero bosque cocina escalera mercado espejo pimienta bolsillo conejo escuela sombra primavera verano billete tomate viajero pueblo invierno amarillo canasta castillo guitarra chaqueta cohete atardecer trueno cartera mariposa paraguas cuaderno estrella camino sonrisa cereza chocolate caballo botella pincel manzana ciudad camisa zapato"
@@ -168,6 +172,7 @@
         "slow": "LibreFolio aún no ha vuelto. Si nada lo reinicia por sí solo, inícialo tú: la restauración se aplica en ese inicio.",
         "notStopped": "LibreFolio no se ha detenido. Si no se reinicia por sí solo, reinícialo tú: la restauración se aplica en ese inicio.",
         "rolledBack": "Los datos están como antes: {reason}.",
+        "rolledBackFromSafety": "Los datos están como antes, repuestos desde la copia de seguridad hecha antes de la restauración: {reason}.",
         "stillPending": "LibreFolio se reinició, pero la restauración no se aplicó. {waiting}",
         "back": "Volver a la copia de seguridad",
         "failedTitle": "La restauración no se completó",
@@ -203,6 +208,7 @@
         "checksum_mismatch": "Un elemento del archivo difiere de su descripción: el archivo está dañado o se modificó.",
         "missing_entry": "Faltan elementos del archivo.",
         "no_space": "No hay espacio libre suficiente en el servidor para comprobar el archivo.",
+        "no_space_missing": "No hay espacio libre suficiente en el servidor para comprobar el archivo: faltan {missing}. Libera al menos ese espacio y vuelve a comprobar el archivo.",
         "stage_failed": "La copia no se pudo escribir: el registro del servidor tiene la causa.",
         "database_damaged": "La base de datos de la copia de seguridad está dañada: no se puede restaurar.",
         "database_foreign_objects": "La base de datos de la copia de seguridad contiene disparadores, vistas u otros objetos que LibreFolio nunca crea: no procede de LibreFolio, o ha sido modificada, y no se puede restaurar.",
@@ -320,7 +326,8 @@
       "origin": {
         "ui": "Aplicación",
         "cli": "Línea de comandos",
-        "panel": "Panel de alojamiento"
+        "panel": "Panel de alojamiento",
+        "pre-restore": "Antes de una restauración"
       },
       "kind": {
         "clear": "Simple",

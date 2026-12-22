@@ -51,7 +51,7 @@ export type InstanceBackupContentParts = z.infer<typeof schemas.InstanceBackupCo
 /** A backup the instance keeps: its job, where it came from, and the space it takes once restored (`null`: made before it
  * was recorded). (Built from the job's own type: the client's explicit type of the entry widens every nullable field, a
  * branch its schema never lets through.) */
-export type InstanceBackupEntry = InstanceBackupJob & {origin: 'ui' | 'cli' | 'panel'; content_bytes?: number | null; content_parts?: InstanceBackupContentParts | null};
+export type InstanceBackupEntry = InstanceBackupJob & {origin: 'ui' | 'cli' | 'panel' | 'pre-restore'; content_bytes?: number | null; content_parts?: InstanceBackupContentParts | null};
 export type BackupKind = 'clear' | 'password' | 'sealed';
 
 /** The backups the instance keeps, the newest first as the server sends them (`GET /backup/instance/jobs`). */
@@ -376,8 +376,8 @@ export async function restoreOutcome(ticket: string | null = null): Promise<Rest
             if (response.status === 200) {
                 const parsed = schemas.RestoreOutcome.safeParse(await response.json());
                 if (!parsed.success) return {kind: 'down'};
-                const {state, reason, waiting} = parsed.data;
-                return {kind: 'status', status: {state, reason: reason ?? null, waiting: waiting ?? null}};
+                const {state, reason, waiting, safety_backup_restored} = parsed.data;
+                return {kind: 'status', status: {state, reason: reason ?? null, waiting: waiting ?? null, safety_backup_restored: safety_backup_restored ?? false}};
             }
             if (response.status !== 404 && response.status !== 401 && response.status !== 423) return {kind: 'down'};
         } catch {

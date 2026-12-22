@@ -25,11 +25,15 @@
        ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
     ```
 
-    Nothing has changed yet: the server keeps running on its data, and the checked copy waits in `.restore/stage/<id>/`, however long it takes.
+    Nothing has changed yet: the server keeps running on its data, and the checked copy waits in the [work folder](../filesystem.md#work-folder), `jobs/stage-<id>/`, however long it takes, as long as the work folder keeps it.
 
 3. **Restart LibreFolio** when it suits you: stop the whole server, then [start it again](../cli_tools/server.md#start-the-server); with Docker, `docker compose restart librefolio` ([Back Up with Docker](docker.md#backup-docker)). If the server is stopped, its next start applies the restore.
 
     Result: that start applies the restore before it reads any data (below).
+
+    !!! warning "A restart that empties the work folder loses the copy"
+
+        A container recreated (`docker compose down`, an `up -d` after an update) or a reboot with the work folder in RAM removes the checked copy: the start leaves the data as it is and records the rollback with `stage_missing`. Run `backup restore` again.
 
 ---
 
@@ -76,22 +80,25 @@ stateDiagram-v2
     Checked --> [*]: not confirmed, copy removed
     Checked --> Waiting: restore
     Waiting --> [*]: backup pending --cancel
-    Waiting --> Swapped: start of the whole server
-    Swapped --> Completed: the first start completes
-    Swapped --> RolledBack: the first start fails
+    Waiting --> Replaced: start of the whole server, after its safety backup
+    Replaced --> Completed: the first start completes
+    Replaced --> RolledBack: the first start fails
     RolledBack --> [*]: data as before
     Completed --> [*]
 ```
 
-Until the first start on the restored data completes, the data of before waits in `.restore/previous/`: that is why a failed start can always go back.
+Until the first start on the restored data completes, the data of before waits in a safety backup, made by the start before it removes anything: that is why a failed start can always go back.
 
 1. 🛑 **Only a start of the whole server.** Every server process holds a lock on the data directory from the beginning of its start until it exits. A start that finds it held by another process leaves the restore waiting (`server_running`): restart the whole server, never one worker.
     - The other process is a worker that uvicorn starts again beside its siblings, with `--workers`, or a second server on the same directory.
     - A start that finds the restore applied by another server still running, or by another start, stops instead of serving data whose restore is not completed.
-2. 🔀 **The swap.** The instance's `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` swap places with those of the copy: renames inside the data directory, instant whatever the size. The instance's folders go to `.restore/previous/`.
-3. 🔒 **What stays.** `secrets/`, `logs/`, `scheduler_state.json` and `backups/` are not touched: the instance keeps its [instance key](../configuration_secrets/instance_key.md#instance-key), its logs and its archives.
-4. ✅ **The first start must complete.** It goes on, on the restored data, already at this LibreFolio's revision. Once through, before it answers anyone, it ends every session, revokes the one-time links of the backup and removes the former data and the copy: the restore is completed.
-5. ↩️ **Otherwise, back as before.** If that first start fails (a migration, a damaged file), the next start puts the data back as it was by itself and records the rollback with the reason ([Follow or Cancel a Restore](pending.md#backup-pending)). With Docker the container restarts by itself; if nothing restarts the server, start it yourself.
+2. 🛟 **The safety backup.** A backup of the data as it is, in `backups/` (**Before a restore** in the list, `pre-restore` in its folder name), without a password, read back and checked before anything is removed.
+    - Without room for it on the disk, the restore waits (`no_space`): free space, then restart.
+    - A data directory that never held data has nothing to protect, and gets none.
+3. 🔀 **The data replaced.** The instance's `sqlite/`, `custom-uploads/`, `broker_reports/` and `scenario_catalog/` are removed one by one and replaced by those of the copy: a rename when the copy is on the same disk, otherwise a copy written and synced to disk first, then renamed.
+4. 🔒 **What stays.** `secrets/`, `logs/`, `scheduler_state.json` and `backups/` are not touched: the instance keeps its [instance key](../configuration_secrets/instance_key.md#instance-key), its logs and its archives.
+5. ✅ **The first start must complete.** It goes on, on the restored data, already at this LibreFolio's revision. Once through, before it answers anyone, it ends every session, revokes the one-time links of the backup and deletes the safety backup and the copy: the restore is completed.
+6. ↩️ **Otherwise, back as before.** If that first start fails (a migration, a damaged file) or is interrupted, the next start puts the data back from the safety backup by itself, deletes it, and records the rollback with the reason ([Follow or Cancel a Restore](pending.md#backup-pending)). With Docker the container restarts by itself; if nothing restarts the server, start it yourself.
 
 ---
 
@@ -110,8 +117,9 @@ Until the first start on the restored data completes, the data of before waits i
 - 🚦 One restore at a time: while one waits or is being applied, `backup restore` stops before the check with `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, exit code `1`. `--dry-run` still works.
 - ❓ It stops there too when it cannot read the state of the restore, because it cannot tell whether one waits: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, exit code `1`, nothing checked.
 - ❌ If the confirmation is refused, the command prints one line with a code, removes the copy and exits with `1`: `restore_stage_outdated` (LibreFolio updated between the check and the confirmation), `restore_stage_expired` (question waiting more than 24 hours), `restore_already_pending` (another restore confirmed meanwhile). Run the command again; after `restore_stage_outdated`, check the archive again.
-- 🔗 Keep the four folders real folders of the data directory: one that is a link, or mounted on its own, cannot be swapped. The start leaves the data as it is and records the rollback with `swap_failed`.
-- 💽 The swap needs no space of its own: the copy of the check becomes the instance's data, and the former data is removed once the first start completes.
+- 🔗 Keep the four folders real folders of the data directory, neither links nor mounted on their own, holding only LibreFolio's files. A folder that is a link, a link inside one, or a file in `sqlite/` that is not the database's own cannot go in the safety backup: the start leaves the data as it is and records the rollback with `swap_failed`.
+- 💽 The start needs room for the safety backup, at most the size of the database and the files; with the work folder on another disk, also for the restored data copied in. The check blocks a restore that would not fit ([The Disk Reserve](../backup_restore/space.md#disk-reserve)).
+- 🗃️ To keep the data of before, make a backup before you confirm: the safety backup is deleted once the restore is settled.
 - 🗝️ The restore keeps this installation's instance key. The check re-encrypts with it the saved secrets of an archive of another installation, when it knows their key:
     - the archive holds it: a [secure archive](secure.md#backup-secure), with a key LibreFolio generated;
     - you give it with `--instance-key-file` ([The Instance Key of Another Installation](instance_key.md#backup-restore-instance-key)).

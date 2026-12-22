@@ -31,9 +31,9 @@ Under test: ``backend/app/services/platform/instance_backup/leftovers.py`` (new:
     named by a job id, a stage that is a link; anything, while ``.restore`` or ``.restore/stage`` is a link (its target
     as it was). While the lock is held (a check runs), nothing in ``.restore/`` changes: names, bytes, modes,
     modification times.
-(b) The decrypt folders of ``inspect``, the cases of the command line's own sweep (``test_backup_cli_secure.py`` (j),
-    imported, so that the two stay the same cases): ``DECRYPT_FOLDER_PREFIX`` ``.decrypt-``, ``DECRYPT_FOLDER_LIFETIME``
-    one hour. Two stale real folders, two hours old (one with ``archive.zip``, one with ``archive.zip.part``), removed;
+(b) The decrypt folders an earlier version's ``inspect`` left in ``backups/`` (today it works in the work folder,
+    ``inspect-*``, section (m) and ``test_backup_cli_secure.py`` (j), whose age and kinds of entry these cases share):
+    ``DECRYPT_FOLDER_PREFIX`` ``.decrypt-``, ``DECRYPT_FOLDER_LIFETIME`` one hour. Two stale real folders, two hours old (one with ``archive.zip``, one with ``archive.zip.part``), removed;
     two younger ones (just made, 50 minutes old) kept; a link ``.decrypt-link`` to a folder two hours old kept, with
     its folder; a file ``.decrypt-file`` two hours old kept; nothing else in ``backups/`` changes (a job, the earlier
     backups). Through ``remove_stale_decrypt_folders`` (it answers 2) and through the sweep. The age is read against
@@ -121,6 +121,13 @@ Under test: ``backend/app/services/platform/instance_backup/leftovers.py`` (new:
     after it (the removal of the replaced uploads, made to raise ``OSError``) — leaves neither the partial nor the
     final file of that upload, the other uploads as they were; a second ``abort()`` is harmless. After a ``finish()``
     that returned, ``abort()`` removes nothing.
+(m) CLD-3b, the work folder outside the data directory (``config/work_dir.py``): ``sweep_work_folder`` empties
+    ``<work>/jobs/`` at every start (the step ``work-folders``) and answers how many entries it removed: the folders of
+    the backup jobs (``backup-<id>``), the uploads (``upload``), a check's decrypted archive (``check-<id>``), an
+    ``inspect`` folder older than ``DECRYPT_FOLDER_LIFETIME`` against the ``now`` given, a stray file, a link (the link
+    alone, never what it leads to). Skipped: the ``backup-*`` folders while the run lock is held, ``upload`` and the
+    ``check-*`` folders while the lock of the checks is held, an ``inspect-*`` folder younger than an hour. The work
+    folder itself and its ``jobs/`` stay; without a work folder there is nothing to do (0).
 
 How. Every data directory is a folder of ``tmp_path`` built file by file: the sweep never opens a database nor reads
 an archive, and none is made. A check's state is written as ``restore_jobs`` writes it (a ``RestoreCheck`` as JSON in
@@ -202,11 +209,15 @@ from types import ModuleType, SimpleNamespace
 from typing import Any, get_args
 
 import pytest
+from structlog.testing import capture_logs
 
+from backend.app.config.work_dir import ensure_work_subdir, work_dir
+from backend.app.logging_config import get_logger
 from backend.app.services.platform.instance_backup import jobs, restore_jobs
 from backend.app.services.platform.instance_backup.apply import RestoreState, protected_stage
 from backend.app.services.platform.instance_backup.jobs import BackupJob, get_job
 from backend.app.services.platform.instance_backup.paths import (
+    INSPECT_WORK_PREFIX,
     STAGE_DATA_FOLDER,
     STAGE_DECRYPTED_ARCHIVE,
     STAGE_REPORT_FILE,
@@ -215,6 +226,7 @@ from backend.app.services.platform.instance_backup.paths import (
     check_state_path,
     checks_dir,
     ensure_private_dir,
+    ensure_uploads_dir,
     is_plain_dir,
     job_dir,
     jobs_dir,
@@ -224,6 +236,7 @@ from backend.app.services.platform.instance_backup.paths import (
     stages_dir,
     upload_path,
     uploads_dir,
+    work_jobs_dir,
 )
 from backend.app.services.platform.instance_backup.restore_jobs import RestoreCheck
 from backend.app.services.platform.instance_backup.staging import STAGE_LIFETIME, new_stage_id
@@ -373,8 +386,9 @@ def without_names(snapshot: dict[str, tuple[Any, ...]], names: set[str]) -> dict
 
 def restore_folders(root: Path) -> None:
     """``.restore`` with its three folders, and the lock of the checks as a check that ended leaves it: there, free."""
-    for folder in (stages_dir(root), checks_dir(root), uploads_dir(root)):
+    for folder in (stages_dir(root), checks_dir(root)):
         ensure_private_dir(folder, root)
+    ensure_uploads_dir(root)
     cases.hold_the_lock(root).release()
 
 
@@ -504,15 +518,22 @@ class DecryptFolders:
     job: Path
 
 
+#: The folders two killed ``inspect`` runs of an earlier version left in ``backups/``, and the clear file in each.
+STALE = {".decrypt-old": "archive.zip", ".decrypt-killed": "archive.zip.part"}
+#: Younger ones and their age in seconds, just made or 50 minutes old: never removed.
+YOUNG = {".decrypt-new": 0, ".decrypt-recent": 50 * 60}
+
+
 def decrypt_leftovers(root: Path, tmp_path: Path) -> DecryptFolders:
-    """``backups/`` with every case of the command line's (j): two stale folders two hours old (``STALE``, a clear file
+    """``backups/`` with every case of the command line's (j), named as an earlier version named them: two stale folders
+    two hours old (``STALE``, a clear file
     in each), two younger ones (``YOUNG``), a link ``.decrypt-link`` to a folder outside and a file ``.decrypt-file``,
     two hours old; a job that finished ten minutes ago, its files and folders two hours old, beside the run lock its
     backup left, free; the earlier backups, two hours old."""
     backups = ensure_private_dir(backups_dir(root), root)
-    for name, entry in cli_secure.STALE.items():
+    for name, entry in STALE.items():
         cli_secure.folder_holding(backups / name, entry, CLEAR, cli_secure.OLD)
-    for name, age in cli_secure.YOUNG.items():
+    for name, age in YOUNG.items():
         cli_secure.folder_holding(backups / name, STAGE_DECRYPTED_ARCHIVE, CLEAR, age)
     target = cli_secure.folder_holding(tmp_path / "outside" / "linked", "kept.txt", cli_secure.KEPT, cli_secure.OLD)
     link = backups / ".decrypt-link"
@@ -527,15 +548,15 @@ def decrypt_leftovers(root: Path, tmp_path: Path) -> DecryptFolders:
     for name in EARLIER_BACKUPS:
         (backups / name).write_bytes(CLEAR)
         cli_secure.aged(backups / name, cli_secure.OLD)
-    ages = {name: round(time.time() - (backups / name).lstat().st_mtime) for name in [*cli_secure.STALE, *cli_secure.YOUNG]}
-    assert all(ages[name] > cli_secure.SWEEP_AGE for name in cli_secure.STALE) and all(ages[name] < cli_secure.SWEEP_AGE for name in cli_secure.YOUNG), f"precondition: the stale folders older than an hour, the young ones younger (seconds): {ages}"
+    ages = {name: round(time.time() - (backups / name).lstat().st_mtime) for name in [*STALE, *YOUNG]}
+    assert all(ages[name] > cli_secure.SWEEP_AGE for name in STALE) and all(ages[name] < cli_secure.SWEEP_AGE for name in YOUNG), f"precondition: the stale folders older than an hour, the young ones younger (seconds): {ages}"
     assert link.is_symlink() and link.is_dir(), "precondition: .decrypt-link is a link to a folder"
     return DecryptFolders(backups=backups, target=target, job=folder)
 
 
 def stale_left(backups: Path) -> list[str]:
     """The stale decrypt folders still in ``backups/``."""
-    return sorted(name for name in cli_secure.STALE if os.path.lexists(backups / name))
+    return sorted(name for name in STALE if os.path.lexists(backups / name))
 
 
 # -----------------------------------------------------------------------------
@@ -638,7 +659,7 @@ def work_untouched(world: Leftovers) -> dict[str, bool]:
     """Whether each part left its whole work undone."""
     restore_untouched = all(still_running(world.root, check) for check in world.checks) and world.stray.is_file()
     jobs_untouched = all(status_of(folder) == "running" and sorted(os.listdir(folder)) == sorted([STATE_FILE, *WORK_FILES]) for _job, folder in world.interrupted) and all(folder.is_dir() for folder in world.expired)
-    return {"restore": restore_untouched, "decrypt_folders": stale_left(world.backups) == sorted(cli_secure.STALE), "jobs": jobs_untouched}
+    return {"restore": restore_untouched, "decrypt_folders": stale_left(world.backups) == sorted(STALE), "jobs": jobs_untouched}
 
 
 # -----------------------------------------------------------------------------
@@ -884,12 +905,13 @@ def test_no_decrypted_archive_is_removed_through_a_link_in_place_of_a_restore_fo
 
 
 def test_the_decrypt_folders_are_named_and_aged_as_the_command_line_names_and_ages_them():
-    """(b) One rule, one home: ``.decrypt-`` folders, removed once older than an hour — the age the command line's (j)
-    sweeps at, its folders the ones it names."""
+    """(b) One rule, one home: ``.decrypt-`` folders of an earlier version, removed once older than an hour — the age the
+    command line's (j) sweeps its ``inspect-*`` folders at, with the same prefix rule (``remove_stale_decrypt_folders``)."""
     leftovers = leftovers_module()
     assert (leftovers.DECRYPT_FOLDER_PREFIX, leftovers.DECRYPT_FOLDER_LIFETIME) == (".decrypt-", timedelta(hours=1)), f"the rule: {leftovers.DECRYPT_FOLDER_PREFIX!r}, {leftovers.DECRYPT_FOLDER_LIFETIME}"
     assert leftovers.DECRYPT_FOLDER_LIFETIME.total_seconds() == cli_secure.SWEEP_AGE, "the age the command line's (j) sweeps at"
-    assert all(name.startswith(leftovers.DECRYPT_FOLDER_PREFIX) for name in [*cli_secure.STALE, *cli_secure.YOUNG]), "the folders the command line's (j) names"
+    assert all(name.startswith(leftovers.DECRYPT_FOLDER_PREFIX) for name in [*STALE, *YOUNG]), "the folders an earlier version named"
+    assert all(name.startswith(INSPECT_WORK_PREFIX) for name in [*cli_secure.STALE, *cli_secure.YOUNG]), "the command line's (j) folders, in the work folder"
     print_success(".decrypt-*, one hour")
 
 
@@ -904,14 +926,14 @@ def test_a_decrypt_folder_a_killed_inspect_left_is_removed_an_hour_on_and_nothin
     before, outside = cli_secure.entries(folders.backups), cli_secure.entries(folders.target.parent)
     if through == "function":
         removed = leftovers_module().remove_stale_decrypt_folders(folders.backups)
-        assert removed == len(cli_secure.STALE), f"remove_stale_decrypt_folders answers how many it removed: {len(cli_secure.STALE)}, not {removed}"
+        assert removed == len(STALE), f"remove_stale_decrypt_folders answers how many it removed: {len(STALE)}, not {removed}"
     else:
         sweep(root)
     assert stale_left(folders.backups) == [], f"the .decrypt-* folders older than an hour are removed, with the clear file in each: {stale_left(folders.backups)} still there"
-    changed = cli_secure.differences(cli_secure.without(before, set(cli_secure.STALE)), cli_secure.entries(folders.backups))
+    changed = cli_secure.differences(cli_secure.without(before, set(STALE)), cli_secure.entries(folders.backups))
     assert changed == {}, f"nothing else in backups/ changes — the younger folders, the link, the file, the job, the earlier backups: {changed}"
     assert cli_secure.entries(folders.target.parent) == outside, "the folder the link points to, outside the data directory, is untouched"
-    print_success(f"{sorted(cli_secure.STALE)} removed, nothing else")
+    print_success(f"{sorted(STALE)} removed, nothing else")
 
 
 def test_the_age_of_a_decrypt_folder_is_read_against_the_now_given(tmp_path):
@@ -920,7 +942,7 @@ def test_the_age_of_a_decrypt_folder_is_read_against_the_now_given(tmp_path):
     root = data_root(tmp_path)
     folders = decrypt_leftovers(root, tmp_path)
     remove = leftovers_module().remove_stale_decrypt_folders
-    real_folders = {*cli_secure.STALE, *cli_secure.YOUNG}
+    real_folders = {*STALE, *YOUNG}
     before = cli_secure.entries(folders.backups)
     earlier = remove(folders.backups, now=datetime.now(UTC) - timedelta(hours=3))
     assert (earlier, cli_secure.entries(folders.backups) == before) == (0, True), f"three hours earlier nothing is an hour old: {earlier} removed, {cli_secure.differences(before, cli_secure.entries(folders.backups))}"
@@ -1201,7 +1223,7 @@ def test_what_the_sweep_removed_and_ended_is_said_once_with_its_counts(tmp_path,
     with apply_cases.logs(LEFTOVERS) as events:
         sweep()
     counts = summary_counts(events)
-    expected = {"checks_interrupted": INTERRUPTED_CHECKS, "decrypted_archives": 1, "decrypt_folders": len(cli_secure.STALE), "jobs_interrupted": len(INTERRUPTED_STARTS), "jobs_expired": EXPIRED_JOBS}
+    expected = {"checks_interrupted": INTERRUPTED_CHECKS, "decrypted_archives": 1, "decrypt_folders": len(STALE), "jobs_interrupted": len(INTERRUPTED_STARTS), "jobs_expired": EXPIRED_JOBS}
     assert len(set(expected.values())) == len(expected), f"precondition: five distinct counts: {expected}"
     assert counts == expected, f"the counts of what was removed and ended: {counts}, not {expected}"
     assert work_done(world) == dict.fromkeys(PARTS, True), f"every part did its work: {work_done(world)}"
@@ -2871,3 +2893,124 @@ def test_an_abort_after_an_end_that_returned_removes_nothing(tmp_path):
     writer.abort()
     assert upload_path(root, received.upload_id).read_bytes() == CLEAR and uploads_left(root) == [received.upload_id], f"the upload kept: {uploads_left(root)}"
     print_success("abort after a finish that returned: the upload kept")
+
+
+# =============================================================================
+# (m) CLD-3b: the work folder's jobs, emptied at startup
+# =============================================================================
+
+#: The entries a stopped process may leave in ``<work>/jobs/``, by kind. ``inspect-young`` is younger than an hour.
+WORK_BACKUP = "backup-" + "1" * 32
+WORK_CHECK = "check-" + "2" * 32
+WORK_UPLOAD = "upload"
+WORK_INSPECT_OLD = "inspect-0ld0ld"
+WORK_INSPECT_YOUNG = "inspect-y0ung0"
+WORK_STRAY = "stray.part"
+WORK_LINK = "a-link"
+
+
+@dataclass
+class WorkJobs:
+    folder: Path
+    #: What the link leads to, outside the work folder: never touched.
+    linked: Path
+
+
+def work_jobs(root: Path, tmp_path: Path, now: datetime) -> WorkJobs:
+    """``<work>/jobs/`` as a stopped server and command line leave it: a backup's folder, a check's decrypted archive, the
+    uploads, two ``inspect`` folders (one two hours old against ``now``, one ten minutes old), a stray file, a link to a
+    folder elsewhere. Every folder created as the product creates them (``ensure_work_subdir``: 0700)."""
+    for name, content in ((WORK_BACKUP, "app.db"), (WORK_CHECK, STAGE_DECRYPTED_ARCHIVE), (WORK_UPLOAD, "0" * 32), (WORK_INSPECT_OLD, "archive.zip"), (WORK_INSPECT_YOUNG, "archive.zip")):
+        (ensure_work_subdir(root, "jobs", name) / content).write_bytes(CLEAR)
+    folder = work_jobs_dir(root)
+    (folder / WORK_STRAY).write_bytes(CLEAR[:10])
+    linked = tmp_path / "elsewhere"
+    linked.mkdir()
+    (linked / "kept.txt").write_bytes(b"not the work folder's")
+    (folder / WORK_LINK).symlink_to(linked, target_is_directory=True)
+    for name, age in ((WORK_INSPECT_OLD, timedelta(hours=2)), (WORK_INSPECT_YOUNG, timedelta(minutes=10))):
+        when = (now - age).timestamp()
+        os.utime(folder / name, (when, when))
+    return WorkJobs(folder=folder, linked=linked)
+
+
+def left_in(folder: Path) -> list[str]:
+    return sorted(entry.name for entry in folder.iterdir())
+
+
+def test_the_work_folder_jobs_a_stopped_process_left_are_removed_but_a_young_inspect(tmp_path):
+    """(m) Nothing runs: every entry of ``<work>/jobs/`` goes, the link as a link (what it leads to stays), but the
+    ``inspect`` folder younger than an hour; the count is the entries removed, said in one INFO line; the work folder and
+    its ``jobs/`` stay."""
+    print_section("CLD-3b: the work folder emptied at startup")
+    leftovers = leftovers_module()
+    sweep_work = new_function(leftovers, "sweep_work_folder")
+    root = data_root(tmp_path)
+    now = datetime.now(UTC)
+    world = work_jobs(root, tmp_path, now)
+    assert len(left_in(world.folder)) == 7, f"precondition: seven entries: {left_in(world.folder)}"
+    with capture_logs() as events:
+        removed = sweep_work(root, now=now)
+    assert left_in(world.folder) == [WORK_INSPECT_YOUNG], f"only the young inspect folder stays: {left_in(world.folder)}"
+    assert removed == 6, f"the count is the entries removed: {removed}"
+    assert (world.linked / "kept.txt").read_bytes() == b"not the work folder's", "what the link led to is untouched"
+    assert world.folder.is_dir() and work_dir(root).is_dir(), "the work folder and its jobs/ stay"
+    said = [event for event in events if event.get("removed") is not None]
+    assert [(event.get("log_level"), event.get("removed")) for event in said] == [("info", 6)], f"one INFO line with the count: {said}"
+    assert sweep_work(root, now=now) == 0, "a second sweep has nothing to do"
+    print_success("6 removed, the young inspect kept, the link's target untouched")
+
+
+def test_the_work_folder_backups_stay_while_a_backup_runs(tmp_path):
+    """(m) The run lock held (a backup of the command line, or of another worker): its ``backup-*`` folder stays; the
+    rest goes."""
+    leftovers = leftovers_module()
+    sweep_work = new_function(leftovers, "sweep_work_folder")
+    root = data_root(tmp_path)
+    now = datetime.now(UTC)
+    world = work_jobs(root, tmp_path, now)
+    with jobs_cases.lock_held(root):
+        removed = sweep_work(root, now=now)
+    assert left_in(world.folder) == sorted([WORK_BACKUP, WORK_INSPECT_YOUNG]), f"the running backup's folder stays: {left_in(world.folder)}"
+    assert removed == 5 and (world.folder / WORK_BACKUP / "app.db").read_bytes() == CLEAR, f"with what it holds: {removed} removed"
+
+
+def test_the_work_folder_uploads_and_checks_stay_while_a_check_runs(tmp_path):
+    """(m) The lock of the checks held: the uploads and the ``check-*`` folders stay; the rest goes, a backup's folder
+    included."""
+    leftovers = leftovers_module()
+    sweep_work = new_function(leftovers, "sweep_work_folder")
+    root = data_root(tmp_path)
+    now = datetime.now(UTC)
+    world = work_jobs(root, tmp_path, now)
+    holder = cases.hold_the_lock(root)
+    try:
+        removed = sweep_work(root, now=now)
+    finally:
+        holder.release()
+    assert left_in(world.folder) == sorted([WORK_CHECK, WORK_UPLOAD, WORK_INSPECT_YOUNG]), f"the check's folders stay: {left_in(world.folder)}"
+    assert removed == 4, f"the rest is removed: {removed}"
+    assert (world.folder / WORK_CHECK / STAGE_DECRYPTED_ARCHIVE).read_bytes() == CLEAR and (world.folder / WORK_UPLOAD / ("0" * 32)).read_bytes() == CLEAR, "with what they hold"
+
+
+def test_the_age_of_an_inspect_folder_in_the_work_folder_is_read_against_the_now_given(tmp_path):
+    """(m) The young ``inspect`` folder, ten minutes old, goes when the ``now`` given is two hours later."""
+    leftovers = leftovers_module()
+    sweep_work = new_function(leftovers, "sweep_work_folder")
+    root = data_root(tmp_path)
+    now = datetime.now(UTC)
+    world = work_jobs(root, tmp_path, now)
+    assert sweep_work(root, now=now + timedelta(hours=2)) == 7 and left_in(world.folder) == [], f"every entry goes: {left_in(world.folder)}"
+
+
+def test_without_a_work_folder_the_sweep_has_nothing_to_do(tmp_path):
+    """(m) A new instance (no work folder yet) or one whose ``jobs/`` is gone: 0, nothing created."""
+    leftovers = leftovers_module()
+    sweep_work = new_function(leftovers, "sweep_work_folder")
+    root = data_root(tmp_path)
+    assert not work_jobs_dir(root).exists(), "precondition: no jobs/ in the work folder"
+    with capture_logs() as events:
+        get_logger(LEFTOVERS).info("cld-3b barrier", removed=-1)
+        assert sweep_work(root) == 0, "nothing to do"
+    assert [event.get("event") for event in events if event.get("removed") == -1] == ["cld-3b barrier"], f"barrier: a line of the module reaches the capture: {events}"
+    assert not work_jobs_dir(root).exists() and [event for event in events if event.get("removed") not in (None, -1)] == [], "nothing created, nothing said"

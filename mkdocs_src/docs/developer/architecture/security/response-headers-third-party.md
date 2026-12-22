@@ -90,13 +90,16 @@ flowchart LR
 
 **The fetch** is `cached_font()` in `backend/app/services/files/pdf_fonts.py`:
 
-- The file is `<data dir>/cache/pdf-fonts/<package>/<file>` when it exists with the entry's size.
+- The file is `<cache>/pdf-fonts/<package>/<file>` when it exists with the entry's size: the instance's
+  [cache folder](../database/data_directory.md#pdf-font-cache), outside the data directory (`cache_dir()`, through
+  `ensure_cache_subdir()`, which checks the folder's owner and permissions).
 - Otherwise `fetch_font_bytes()`, the one network call (httpx, no redirects, at most the entry's size), gets it. The
   sha256 is checked **before** anything is written; the file is written under a temporary name in the same folder,
   then renamed.
 - One fetch at a time per file: two concurrent requests fetch once.
-- `cache/` is a managed path of `validate_test_data_dir()` and is not in the backup (`ARCHIVED_FOLDERS`). Deleting it
-  only means the fonts are fetched again.
+- The cache folder is not in the backup and LibreFolio never empties it; deleting it only means the fonts are fetched
+  again. At every start `remove_legacy_cache()` removes `cache/pdf-fonts/` from the data directory when it finds one,
+  and `cache/` when left empty; `cache/` stays a managed path of `validate_test_data_dir()`.
 
 **The failures:**
 

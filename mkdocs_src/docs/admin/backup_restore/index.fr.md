@@ -59,7 +59,7 @@ Une restauration remplace les données de l'installation par celles de l'archive
 
 | Où | Qui | Après confirmation | Page |
 | --- | --- | --- | --- |
-| **Paramètres › Administration › Sauvegarde**, dans l'application | Administrateurs | LibreFolio s'arrête aussitôt, pour ce démarrage | [Restaurer depuis l'application](restore_app.md#restore-settings) |
+| **Paramètres › Administration › Sauvegarde**, dans l'application | Administrateurs | LibreFolio redémarre aussitôt, et ce démarrage l'applique | [Restaurer depuis l'application](restore_app.md#restore-settings) |
 | **Terminal sur le serveur** : `backup restore` | Quiconque a accès au serveur | Vous le redémarrez quand cela vous convient | [Restaurer depuis la ligne de commande](restore_cli.md#restore-command) |
 
 Sur une instance hébergée par quelqu'un d'autre, la ligne de commande se trouve sur son serveur : utilisez Paramètres › Administration › Sauvegarde, ou demandez-lui.
@@ -103,7 +103,7 @@ Jamais dans l'archive :
 
 - 🔑 `secrets/`, hormis la clé générée d'une sauvegarde sécurisée : jamais une clé que vous avez définie vous-même avec `LIBREFOLIO_INSTANCE_KEY` ou `LIBREFOLIO_INSTANCE_KEY_FILE` ;
 - 📝 `logs/` et `scheduler_state.json` (la dernière exécution des synchronisations planifiées) ;
-- 💾 `backups/`, où LibreFolio [conserve les sauvegardes qu'il produit](kept.md#kept-backups), et `.restore/`, le dossier de travail d'une restauration ;
+- 💾 `backups/`, où LibreFolio [conserve les sauvegardes qu'il produit](kept.md#kept-backups), `.restore/`, qui garde l'état d'une restauration, et `.sqlite-tmp/`, les fichiers temporaires de SQLite ;
 - ⚙️ la configuration : `.env` et les variables d'environnement, y compris les paramètres [e-mail](../email/index.md).
 
 ### 🧭 Ce qui suit {: #what-follows }
@@ -121,6 +121,6 @@ Jamais dans l'archive :
 - 📂 **[Structure du système de fichiers](../filesystem.md)** — Le répertoire de données, `secrets/` et une copie faite à la main
 - 🐳 **[Installation avec Docker](../../user/installation.md)** — Installer LibreFolio et le mettre à jour
 - 📝 **[Variables d'environnement](../configuration/index.md)** — « La clé d'instance » et toutes les options de `.env`
-- 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../../developer/architecture/security/backup-restore.md#backup-restore)** — L'échange, le journal, le retour en arrière et le redémarrage
+- 🧑‍💻 Pour les développeurs : **[Restaurer une sauvegarde](../../developer/architecture/security/backup-restore.md#backup-restore)** — La sauvegarde de sécurité, le journal, le retour en arrière et le redémarrage
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes sécurisées (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — L'enveloppe, le mot de passe et la clé d'instance qu'une sauvegarde sécurisée transporte
 - 🧑‍💻 Pour les développeurs : **[Sauvegardes scellées (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — Les trois membres, age via `pyrage` et le lecteur strict

@@ -61,7 +61,7 @@
  *     `rolled_back {reason}`; a `pending` status → `still_pending`, `outcomeStatus` with its `waiting`, nothing
  *     announced (§0.3); `blocked` — the hosting provider blocked the instance, and the status route answers 423 with
  *     every restore route — → `still_pending` as well (P8: the failure on the same screen, with the reason),
- *     `outcomeStatus` exactly `{state: 'pending', waiting: 'instance_blocked'}`, built by the page because the server
+ *     `outcomeStatus` exactly `{state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false}`, built by the page because the server
  *     cannot be read (a blocked instance leaves the restore waiting for the unblock, P7), nothing announced, no sign-in.
  *     Up all along → the outcome is not read before `fastRestartMs`, then read anyway: `signed_out` → `restored`,
  *     `pending` → keep waiting and probing, `rolled_back` → `rolled_back`, `blocked` → `still_pending` at once (no start
@@ -129,7 +129,7 @@ import {afterEach, beforeAll, beforeEach, describe, expect, it, vi, type MockIns
 import type {z} from 'zod';
 import type {schemas} from '$lib/api';
 import {assertEffectsRun} from '$test/runes.svelte';
-import {restoreErrorKey} from './restoreText';
+import {restoreErrorKey, restoreFailureKey} from './restoreText';
 
 const zodios = vi.hoisted(() => ({
     get_restore_status_api_v1_backup_restore_status_get: vi.fn(),
@@ -209,6 +209,7 @@ interface RestoreFlowController {
     readonly errorCode: string | null;
     readonly failure: RestoreFailure | null;
     readonly errorLimitMb: number | null;
+    readonly errorMissingBytes: number | null;
     readonly uploadedBytes: number;
     readonly totalBytes: number;
     readonly limitMb: number | null;
@@ -1166,6 +1167,47 @@ describe('B-35 — an archive too large once unpacked; a restore limit the serve
     });
 });
 
+/*
+ * CLD-3d: a check that ends `no_space` carries `missing_bytes`, the room its work folder lacked, when the server measured
+ * it before writing. The card says how much with `backup.restore.errors.no_space_missing`; without the figure (the disk
+ * filled while writing) it keeps the sentence of `no_space`. A later failure without a figure never shows an old one.
+ */
+describe('CLD-3d — a check without room says how much it lacks', () => {
+    it('no_space with missing_bytes: errorMissingBytes the figure, worded by backup.restore.errors.no_space_missing', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('no_space'), missing_bytes: 12_582_912});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.state).toBe('failed');
+        expect(controller.errorCode).toBe('no_space');
+        expect(controller.errorMissingBytes).toBe(12_582_912);
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes), 'the sentence the card shows').toBe('backup.restore.errors.no_space_missing');
+    });
+
+    it('no_space without a figure: errorMissingBytes null, worded by backup.restore.errors.no_space', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('no_space'), missing_bytes: null});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.errorCode).toBe('no_space');
+        expect(controller.errorMissingBytes).toBeNull();
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes)).toBe('backup.restore.errors.no_space');
+    });
+
+    it('another failure never carries a figure, even with missing_bytes in the answer', async () => {
+        const {controller, api} = await checking();
+        api.getCheck.mockResolvedValueOnce({...failedStage('archive_damaged'), missing_bytes: 4096});
+
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+
+        expect(controller.errorCode).toBe('archive_damaged');
+        expect(controller.errorMissingBytes).toBeNull();
+        expect(restoreFailureKey(controller.errorCode, controller.errorMissingBytes)).toBe(restoreErrorKey('archive_damaged'));
+    });
+});
+
 // =====================================================================================================================
 describe('checking: the stage read every pollMs until it ends', () => {
     it('remembered, read every pollMs and not before, through its phases and bytes; done → the report, announced once, never read again', async () => {
@@ -1985,7 +2027,7 @@ describe('the restart: the server probed until the outcome is known (§0.2, §0.
 
         expect(api.restoreOutcome).toHaveBeenCalledTimes(1);
         expect(controller.outcome, 'a restart that came back on a blocked instance is a failure on the same screen').toBe('still_pending');
-        expect(controller.outcomeStatus, 'the status route is refused too: the page builds the status, and only that').toStrictEqual({state: 'pending', waiting: 'instance_blocked'});
+        expect(controller.outcomeStatus, 'the status route is refused too: the page builds the status, and only that').toStrictEqual({state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false});
         expect(toSignIn, 'a restore that did not go through stays on the same screen').not.toHaveBeenCalled();
         expect(events(), 'still_pending is announced by nobody (§0.3)').toEqual([]);
 
@@ -2054,7 +2096,7 @@ describe('the restart: the server probed until the outcome is known (§0.2, §0.
 
         expect(api.restoreOutcome).toHaveBeenCalledTimes(1);
         expect(controller.outcome, 'blocked at the fast read is already the outcome: no start applies a restore while the instance is blocked (P7)').toBe('still_pending');
-        expect(controller.outcomeStatus).toStrictEqual({state: 'pending', waiting: 'instance_blocked'});
+        expect(controller.outcomeStatus).toStrictEqual({state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false});
         expect(toSignIn).not.toHaveBeenCalled();
         expect(events()).toEqual([]);
 

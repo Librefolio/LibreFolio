@@ -64,7 +64,7 @@ Ouvre un `.tar` pour `inspect`, `restore` et `decrypt` : un fichier de clé tel 
 
 - 🔑 **Aucun mot de passe à fournir** : `--sealed` et `--recipient` s’utilisent sans `--encrypt`, `--password-file` et `--password-stdin`, sinon la commande s’arrête avant que quoi que ce soit ne soit écrit. Elle n’a pas besoin de terminal : elle s’exécute depuis cron telle quelle.
 - 🗝️ **Jamais la clé d’instance**, même pas une clé générée par LibreFolio : contrairement à une [archive sécurisée](secure.md#backup-secure), une archive scellée exclut `secrets/instance.key`.
-- 💽 **Espace** : le scellement écrit le `.tar` à côté du `.lfbk`, donc le dossier de travail dans `backups/` a de nouveau besoin de la taille du `.lfbk`, plus 64 Mo, sinon `backup_no_space`.
+- 💽 **Espace** : le scellement écrit le `.tar` à côté du `.lfbk`, donc le [dossier de travail](../filesystem.md#work-folder) a de nouveau besoin de la taille du `.lfbk`, plus 64 Mo, sinon `backup_no_space`.
 - 🔓 **Comment elle s’ouvre** : la commande vérifie le `.tar` et son manifeste, ouvre le mot de passe avec la clé, le vérifie par rapport à `backup.lfbk`, puis copie `backup.lfbk` dans un dossier privé du dossier temporaire du système, supprimé à la fin.
 - ❌ Un `.tar` sans `--identity-file` s’arrête avec `sealed_backup_needs_key` ; `--identity-file` avec toute autre archive avec `❌ --identity-file opens a sealed backup (.tar) only: <path> is not one`.
 - 🧾 **Les refus**, à la fin du message. Chaque message, avec quoi faire : [Créer ou ouvrir une sauvegarde scellée](../backup_moving.md#sealed-problems).

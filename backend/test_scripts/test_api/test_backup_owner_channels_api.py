@@ -32,7 +32,7 @@ import json
 import pytest
 
 from backend.app.services.platform.instance_backup import apply as apply_module
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_DATA_FOLDER, STAGE_REPORT_FILE, stage_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_REPORT_FILE, stage_data_dir, stage_dir
 from backend.test_scripts.test_api import test_panel_restore_api as panel_cases
 from backend.test_scripts.test_api import test_restore_owner_guard_api as guard_cases
 from backend.test_scripts.test_api.test_await_restore_mode_api import instance as instance_fixture
@@ -72,14 +72,14 @@ def managed(panel: panel_cases.Panel, owner_email: str | None) -> None:
 
 def staged_id_of(panel: panel_cases.Panel, stage_id: str, username: str) -> int:
     """The id of ``username`` in the checked copy of ``stage_id``."""
-    database = stage_dir(panel.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    database = stage_data_dir(panel.root, stage_id) / DATABASE_ENTRY
     return cases.rows_of(database, f"SELECT id FROM users WHERE username = '{username}'")[0][0]
 
 
 def give_the_address_to_the_holder(panel: panel_cases.Panel, stage_id: str) -> None:
     """The checked copy as if the owner's address had been the backup's own: ``HOLDER`` holds ``HOLDER_ADDRESS`` in the copy's
     database and in the candidates of its report (the check ran with the address set, so it listed the active administrators)."""
-    database = stage_dir(panel.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    database = stage_data_dir(panel.root, stage_id) / DATABASE_ENTRY
     cases.execute(database, f"UPDATE users SET email = '{HOLDER_ADDRESS}' WHERE username = '{HOLDER}'")
     path = stage_dir(panel.root, stage_id) / STAGE_REPORT_FILE
     record = json.loads(path.read_text(encoding="utf-8"))

@@ -26,6 +26,7 @@ Risultato: `backup pending` non cambia nulla ed esce con `0`, tranne quando non 
 | `⏳ A restore is being applied by the server` | Un avvio lo ha applicato e non è ancora completato. Se quel processo è terminato in modo anomalo, il successivo riporta i dati indietro |
 | `✅ The last restore was applied on <date> UTC: backup made by LibreFolio <version> on <date> UTC` | Completato |
 | `⚠️ The last restore was rolled back on <date> UTC, the data is as it was before: <reason> (<code>)` | Annullato, per la motivazione nella tabella sotto |
+| `   The data of before was put back from the safety backup the start made before the restore` | Sotto la riga precedente, quando i dati sono tornati dal backup di sicurezza |
 
 Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in più ne dice il motivo, e il ripristino continua ad attendere:
 
@@ -33,6 +34,7 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 - `⚠️ It was confirmed for another data directory (<path>): this one does not apply it (other_data_directory)`: il server ha trovato la propria directory dei dati sotto un percorso diverso da quello della conferma, ad esempio una copia della directory dei dati. Annullalo con `--cancel`, poi esegui `backup restore` dove viene eseguito il server.
 - `⚠️ At the last start another server process was serving the data directory: restart the whole server to apply it (server_running)`: un worker è stato riavviato mentre gli altri servivano (`--workers`), oppure un altro server sulla stessa directory dei dati. Riavvia l'intero server.
 - `⚠️ The hosting provider blocked this instance: the restore waits until it is unblocked (instance_blocked)`: l'istanza è bloccata dal suo provider di hosting. La riga compare anche quando il blocco viene rilevato dal comando stesso, non solo all'ultimo avvio.
+- Nessuno spazio sul disco per il [backup di sicurezza](restore.md#restore-next-start) termina la sua riga con `(no_space)`, e `--json` dà `"waiting":"no_space"`. Libera spazio sul disco dei dati, poi riavvia LibreFolio.
 - Su un'istanza gestita, l'account del proprietario del ripristino ha la sua riga: `✉️ The owner's account is set: a link to choose its password went to the owner's address`, oppure `🔑 The owner's account kept its password and its open sessions (restore from the hosting panel)`.
     - Quando è fallito, `❌ The owner's account could not be set (<cause>)`: `backup pending --recover owner` riprova.
     - Senza alcun account da prendere, `⚠️ No owner was assigned at the restore` dice di nominarne uno con `./dev.py user reassign-owner <username>`.
@@ -40,11 +42,11 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 | Codice | `<reason>` | Cosa fare |
 | --- | --- | --- |
 | `first_start_failed` | `the first start after it did not complete` | Il log di quell'avvio ne indica la causa |
-| `swap_interrupted` | `the start that applied it was interrupted` | Nulla: un avvio si è fermato durante lo scambio, e il successivo lo ha annullato |
-| `swap_failed` | `its folders could not be moved into place` | Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati |
-| `stage_missing` | `its checked copy was gone` | La copia in `.restore/stage/` è stata rimossa o modificata: verifica di nuovo l'archivio |
+| `swap_interrupted` | `the start that applied it was interrupted` | Nulla: un avvio si è fermato mentre sostituiva i dati, e il successivo li ha rimessi dal backup di sicurezza |
+| `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | Il backup di sicurezza non ha potuto essere creato, oppure una cartella non è stata messa al suo posto. Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati, con soli file di LibreFolio; il log di quell'avvio contiene la causa |
+| `stage_missing` | `its checked copy was gone` | La copia nella [cartella di lavoro](../filesystem.md#work-folder) è stata rimossa o modificata, per esempio da un container ricreato: verifica di nuovo l'archivio |
 
-Un rollback rimuove anche i dati ripristinati e la copia: per riprovare, esegui di nuovo `backup restore`. Se anche il ritorno ai dati precedenti fallisce (disco, permessi), LibreFolio non si avvia: il log contiene `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, e ogni avvio riprova.
+Un rollback rimuove anche i dati ripristinati, la copia e il backup di sicurezza: per riprovare, esegui di nuovo `backup restore`. Se anche il ritorno ai dati precedenti fallisce (disco, permessi, un backup di sicurezza cambiato sul disco), LibreFolio non si avvia: il log contiene `The data could not be put back from the safety backup, and LibreFolio does not start on it`, e ogni avvio riprova.
 
 ---
 
@@ -98,6 +100,10 @@ Lo stato del ripristino, `.restore/restore.json`, può diventare illeggibile: pr
 Finché lo stato non può essere letto, nessuna copia verificata viene rimossa, né dalla pulizia del server né da Impostazioni › Amministrazione › Backup, e nessun ripristino può essere confermato.
 
 **`--recover previous`**, con LibreFolio fermo, riporta indietro i dati precedenti dalle cartelle: ogni cartella conservata in `.restore/previous/` torna al suo posto, e quella che sostituisce va in `.restore/failed/`. Un ripristino completato non ha conservato dati precedenti: i suoi dati restano.
+
+!!! warning "Un ripristino applicato dietro un backup di sicurezza non conserva nulla in `.restore/previous/`"
+
+    I suoi dati di prima sono nel backup di sicurezza, **Prima di un ripristino** nei [backup sul server](../backup_restore/kept.md#kept-backups) (`pre-restore` nel nome della sua cartella). `backup pending` ne indica la cartella. `--recover previous` non sposta alcuna cartella: mette solo da parte lo stato, poiché un nuovo ripristino viene rifiutato finché lo stato non può essere letto. Poi ripristina il backup di sicurezza con `backup restore` prima di avviare LibreFolio. Nel frattempo il backup di sicurezza non viene mai eliminato.
 
 - 🔍 Lo stato illeggibile viene conservato come `.restore/restore.json.unreadable-<date>` per uno sguardo, e mai più letto.
 - ▶️ Poi avvia LibreFolio sui dati precedenti, oppure ripristina di nuovo un backup con `backup restore`.

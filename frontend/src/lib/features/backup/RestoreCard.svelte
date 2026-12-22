@@ -23,7 +23,8 @@
     import {verifyRestorePassword} from './backupApi';
     import {restoreSignal} from './restoreSignal.svelte';
     import RestoreStepsModal from './RestoreStepsModal.svelte';
-    import {restoreErrorKey, restoreReasonKey, restoreWaitingKey} from './restoreText';
+    import {formatBytes} from '$lib/utils/files/upload';
+    import {restoreErrorKey, restoreFailureKey, restoreReasonKey, restoreWaitingKey} from './restoreText';
 
     const controller = new RestoreFlowController({
         onEvent: (name, detail) =>
@@ -127,7 +128,7 @@
     {#if lastResult}
         <div class="flex items-start gap-2 rounded-lg border border-lf-warning-line bg-lf-warning-soft p-3 text-sm text-lf-warning-on-soft" data-testid="restore-last-result" data-result={lastResult.state} data-reason={lastResult.reason ?? ''}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-            <span>{$_('backup.restore.last.rolledBack', {values: {date: formatDateTime(lastResult.finished_at ?? ''), reason: $_(restoreReasonKey(lastResult.reason))}})}</span>
+            <span>{$_(lastResult.safety_backup_restored ? 'backup.restore.last.rolledBackFromSafety' : 'backup.restore.last.rolledBack', {values: {date: formatDateTime(lastResult.finished_at ?? ''), reason: $_(restoreReasonKey(lastResult.reason))}})}</span>
         </div>
     {/if}
 
@@ -170,7 +171,7 @@
     {#if (controller.state === 'failed' || controller.state === 'pending') && controller.errorCode !== null}
         <div class="flex items-start gap-2 rounded-lg border border-lf-danger-line bg-lf-danger-soft p-3 text-sm text-lf-danger-on-soft" role="alert" data-testid="restore-error" data-error-code={controller.errorCode}>
             <TriangleAlert class="mt-0.5 shrink-0" size={16} aria-hidden="true" />
-            <span>{$_(restoreErrorKey(controller.errorCode), {values: {limit: controller.errorLimitMb ?? ''}})}</span>
+            <span>{$_(restoreFailureKey(controller.errorCode, controller.errorMissingBytes), {values: {limit: controller.errorLimitMb ?? '', missing: controller.errorMissingBytes !== null ? formatBytes(controller.errorMissingBytes) : ''}})}</span>
         </div>
     {/if}
 

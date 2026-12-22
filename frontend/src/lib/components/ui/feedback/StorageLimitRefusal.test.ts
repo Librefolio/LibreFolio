@@ -6,6 +6,9 @@
  * settings», a link to Global Settings with the limit's row in view (lot B10); a member reads how much to free or to ask an administrator,
  * with no link; a limit the hosting provider fixes reads «ask whoever hosts it» for both, with no link. The translator
  * echoes its key, so the sentence asserted is the key the component chose.
+ *
+ * CLD-3a (release 1.5): a refusal of the disk (`reason: 'disk'`, published as `data-reason`) has no «Open the settings»,
+ * even for an administrator with a limit they could raise: raising it would not make room on the disk.
  */
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {readable, writable} from 'svelte/store';
@@ -19,7 +22,7 @@ import StorageLimitRefusal from './StorageLimitRefusal.svelte';
 
 afterEach(cleanup);
 
-const numbers = (extra = {}) => ({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 20 * 1024 * 1024, ...extra});
+const numbers = (extra = {}) => ({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 20 * 1024 * 1024, reason: 'limit' as const, ...extra});
 const box = () => screen.getByTestId('storage-limit-refusal');
 
 describe('StorageLimitRefusal', () => {
@@ -48,6 +51,33 @@ describe('StorageLimitRefusal', () => {
 
         expect(box()).toHaveAttribute('data-limit-locked', 'true');
         expect(box()).toHaveTextContent('storage.limit.exceeded.locked');
+        expect(screen.queryByTestId('storage-limit-open-settings')).toBeNull();
+    });
+
+    it('a refusal of the limit publishes data-reason="limit"', () => {
+        user.isAdmin = true;
+        render(StorageLimitRefusal, {numbers: numbers()});
+
+        expect(box()).toHaveAttribute('data-reason', 'limit');
+    });
+
+    it('CLD-3a — a refusal of the disk, for an administrator with a limit they could raise: the disk sentence, no link', () => {
+        user.isAdmin = true;
+        render(StorageLimitRefusal, {numbers: numbers({reason: 'disk', diskMissingBytes: 5 * 1024 * 1024})});
+
+        expect(box()).toHaveAttribute('data-reason', 'disk');
+        expect(box()).toHaveAttribute('data-viewer', 'admin');
+        expect(box()).toHaveAttribute('data-limit-locked', 'false');
+        expect(box()).toHaveTextContent(/^storage\.limit\.exceeded\.diskFull$/);
+        expect(screen.queryByTestId('storage-limit-open-settings')).toBeNull();
+    });
+
+    it('CLD-3a — a refusal of the disk, for a member: the member disk sentence, no link', () => {
+        user.isAdmin = false;
+        render(StorageLimitRefusal, {numbers: numbers({reason: 'disk', diskMissingBytes: 5 * 1024 * 1024})});
+
+        expect(box()).toHaveAttribute('data-reason', 'disk');
+        expect(box()).toHaveTextContent(/^storage\.limit\.exceeded\.diskFullMember$/);
         expect(screen.queryByTestId('storage-limit-open-settings')).toBeNull();
     });
 });

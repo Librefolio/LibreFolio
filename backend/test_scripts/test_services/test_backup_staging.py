@@ -217,6 +217,7 @@ from backend.app.config import get_data_dir
 from backend.app.db import post_migration
 from backend.app.db.post_migration.base import PostMigrationReport
 from backend.app.services.financial_math.ledger_totals import CONTROL_TOTALS_VERSION, ControlTotals, control_totals
+from backend.app.config.work_dir import work_dir
 from backend.app.services.platform.instance_backup import envelope, snapshot, staging
 from backend.app.services.platform.instance_backup.archive import BuiltArchive, build_archive
 from backend.app.services.platform.instance_backup.jobs import _RunLock
@@ -233,7 +234,9 @@ from backend.app.services.platform.instance_backup.paths import (
     checks_dir,
     ensure_private_dir,
     restore_dir,
+    stage_data_dir,
     stage_dir,
+    stage_work_dir,
     stages_dir,
 )
 from backend.app.services.platform.instance_backup.snapshot import DatabaseDescription, file_digest
@@ -995,7 +998,7 @@ def test_a_backup_at_the_head_is_restored_as_it_is(instance, head_archive):
     assert report.tables == {name: TableRows(before=rows, after=rows) for name, rows in manifest.database.tables.items()}, f"every table, its rows as the manifest counts them, unchanged: {report.tables}"
     assert (report.foreign_key_violations_before, report.foreign_key_violations_after) == (0, 0), "no broken reference"
     assert (report.files, report.files_size, report.instance_key_included) == (len(FILES), sum(map(len, FILES.values())), False), f"the files besides the database: {report.files}, {report.files_size}"
-    copy = stage_dir(instance.root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(instance.root, report.stage_id) / DATABASE_ENTRY
     assert report.database_size == copy.stat().st_size == manifest.files[0].size, f"the size of the copy's database: {report.database_size}"
     assert report.administrators == ADMINISTRATORS, f"the active administrators of the backup, in order, not the inactive one nor the user: {report.administrators}"
     assert rows_of(copy, "SELECT username FROM users ORDER BY id") == [(name,) for name, _active, _admin in ACCOUNTS], "the copy holds the backup's accounts, not the live instance's"
@@ -1005,13 +1008,14 @@ def test_a_backup_at_the_head_is_restored_as_it_is(instance, head_archive):
 
 @needs_posix_modes
 def test_the_copy_holds_the_archive_byte_for_byte_beside_its_report(instance, head_archive):
-    """(b) ``data/`` is the data directory the archive rebuilds; ``report.json`` beside it, both readable by their owner
-    only: they hold every user's data."""
+    """(b) The copy is the data directory the archive rebuilds, in the work folder (CLD-3c); ``report.json`` in its stage
+    on the data directory, alone; both readable by their owner only: they hold every user's data."""
     manifest = head_archive.manifest
     report = stage_archive(head_archive.path, instance.root)
     root = stage_dir(instance.root, report.stage_id)
-    assert sorted(path.name for path in root.iterdir()) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"a stage holds data/ and report.json: {listing(root)[:10]}"
-    data = root / STAGE_DATA_FOLDER
+    assert sorted(path.name for path in root.iterdir()) == [STAGE_REPORT_FILE], f"a stage holds report.json, the copy is in the work folder: {listing(root)[:10]}"
+    data = stage_data_dir(instance.root, report.stage_id)
+    assert data == stage_work_dir(instance.root, report.stage_id), f"the copy is in the work folder: {data}"
     found = {nfc(path.relative_to(data).as_posix()) for path in data.rglob("*") if path.is_file()}
     beside = {name for name in found if name.startswith(DATABASE_ENTRY) and name != DATABASE_ENTRY}
     assert beside <= {DATABASE_ENTRY + suffix for suffix in SQLITE_SIDE_FILES}, f"only SQLite's files beside the database: {sorted(beside)}"
@@ -1175,7 +1179,7 @@ def test_an_older_backup_is_upgraded_on_the_copy(upgraded):
     report = upgraded.report
     assert (report.action, report.backup.alembic_revision, report.head_revision) == ("upgrade", OLDER, HEAD), f"a backup at {OLDER} is upgraded to {HEAD}: {report.action}"
     assert report.migrations == AFTER_OLDER, f"the migrations after {OLDER} up to the head, oldest first, each with its first line: {report.migrations}"
-    copy = stage_dir(upgraded.instance, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(upgraded.instance, report.stage_id) / DATABASE_ENTRY
     assert revisions_of(copy) == [HEAD], f"the copy is at the head: {revisions_of(copy)}"
     assert rows_of(copy, "SELECT key, value FROM global_settings ORDER BY key") == [("registration_mode", "open")], f"{CONVERSION} ran on the copy: enable_registration became registration_mode"
     manifest_tables = upgraded.archive.manifest.database.tables
@@ -1649,12 +1653,13 @@ def test_the_space_needed_is_every_entry_the_database_twice_more_and_a_margin(he
 
 
 def test_without_the_space_needed_nothing_is_written(instance, head_archive, monkeypatch):
+    """The copy is unpacked in the work folder (CLD-3c): its disk is the one that must hold it."""
     needed = space_needed(head_archive.manifest)
-    monkeypatch.setattr(staging, "shutil", LittleRoom(instance.root, needed - 1))
+    monkeypatch.setattr(staging, "shutil", LittleRoom(work_dir(instance.root), needed - 1))
     error, progress = refused(head_archive.path, instance)
     assert (error.code, progress.phases) == ("no_space", ["checking"]), f"one byte short: no_space before anything is written: {error.code}, {progress.phases}"
     assert str(needed) in str(error), f"the message says how many bytes are needed: {error}"
-    monkeypatch.setattr(staging, "shutil", LittleRoom(instance.root, needed))
+    monkeypatch.setattr(staging, "shutil", LittleRoom(work_dir(instance.root), needed))
     assert stage_archive(head_archive.path, instance.root).restorable, "with exactly the space needed, the archive is checked"
     print_success(f"{needed - 1} bytes free: no_space; {needed}: checked")
 
@@ -1751,7 +1756,7 @@ def test_the_upgrade_is_alembic_on_the_copy_in_a_process_of_its_own(instance, ol
     monkeypatch.setattr(staging, "subprocess", alembic)
     stage_id = new_stage_id()
     error, progress = refused(older_archive.path, instance, stage_id=stage_id)
-    copy = (stage_dir(instance.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY).resolve()
+    copy = (stage_data_dir(instance.root, stage_id) / DATABASE_ENTRY).resolve()
     assert len(alembic.calls) == 1, f"one alembic process: {alembic.calls}"
     command, kwargs = alembic.calls[0]
     assert command == [sys.executable, "-m", "alembic", "-c", str(ALEMBIC_INI), "-x", f"sqlalchemy.url=sqlite:///{copy}", "upgrade", "head"], f"the upgrade of the copy: {command}"
@@ -1838,7 +1843,7 @@ def test_a_post_migration_fix_that_fails_on_the_copy_refuses_the_archive(instanc
     monkeypatch.setattr(staging, "run_post_migration_fixes", failing_fixes)
     stage_id = new_stage_id()
     error, _progress = refused(head_archive.path, instance, stage_id=stage_id)
-    data = stage_dir(instance.root, stage_id) / STAGE_DATA_FOLDER
+    data = stage_data_dir(instance.root, stage_id)
     assert error.code == "post_migration_failed", f"{failure}: post_migration_failed, not {error.code}"
     assert calls == [(data / DATABASE_ENTRY, data)], f"the fixes ran once, on the copy and its data directory: {calls}"
     print_success(f"{failure}: post_migration_failed")
@@ -2295,7 +2300,7 @@ def test_totals_that_cannot_be_read_on_the_copy_are_unreadable_and_warned(instan
     replace_ledger_totals(monkeypatch, unreadable)
     stage_id = new_stage_id()
     report = stage_archive(head_archive.path, instance.root, stage_id=stage_id)
-    copy = (stage_dir(instance.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY).resolve()
+    copy = (stage_data_dir(instance.root, stage_id) / DATABASE_ENTRY).resolve()
     assert asked == [copy], f"read once, on the copy (never {instance.root / DATABASE_ENTRY}): {asked}"
     assert totals_in(report) == ("unreadable", [], 0), f"unreadable: {totals_in(report)}"
     assert (report.warnings, report.blockers, report.restorable) == (warned("control_totals_unreadable"), [], True), f"warned, not blocked: {report.warnings}"
@@ -2395,7 +2400,7 @@ def test_a_fix_that_reclassifies_lone_pair_halves_changes_no_total(instance, dat
     built = ledger_archive(tmp_path / "source", databases.head, rows=rows)
     stage_id = new_stage_id()
     report = stage_archive(built.path, instance.root, stage_id=stage_id)
-    copy = stage_dir(instance.root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(instance.root, stage_id) / DATABASE_ENTRY
     assert report.post_migration_fixes == ["orphan_pair_halves"], f"precondition: the fix ran on the copy: {report.post_migration_fixes}"
     assert rows_of(copy, "SELECT type FROM transactions ORDER BY id DESC LIMIT 2") == [("WITHDRAWAL",), ("ADJUSTMENT",)], "precondition: both halves reclassified on the copy"
     assert totals_in(report) == ("same", [], 0), f"reclassified rows change no total: {totals_in(report)}"
@@ -2720,7 +2725,7 @@ def recorded_connections(patch: pytest.MonkeyPatch) -> list[Opened]:
 
 def on_the_copy(opened: list[Opened], root: Path, stage_id: str) -> list[Opened]:
     """The connections opened on the database of the copy of stage ``stage_id``, in their order."""
-    copy = (stage_dir(root, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY).resolve()
+    copy = (stage_data_dir(root, stage_id) / DATABASE_ENTRY).resolve()
     return [record for record in opened if record.path == copy]
 
 
@@ -3255,7 +3260,7 @@ def test_a_check_calling_a_built_in_function_is_checked_as_usual(instance, datab
     archive = archive_calling(tmp_path, databases.head, BUILT_IN_CHECK)
     monkeypatch.setattr(staging, "_upgrade", never_upgrade)
     report = stage_archive(archive, instance.root)
-    copy = stage_dir(instance.root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(instance.root, report.stage_id) / DATABASE_ENTRY
     kept = rows_of(copy, f"SELECT sql FROM sqlite_master WHERE name = '{BUILT_IN_CHECK.table}'")
     assert kept and "CHECK (abs(x) >= 0)" in kept[0][0], f"precondition: the copy keeps the CHECK: {kept}"
     assert (report.action, report.migrations, report.post_migration_fixes) == ("same", [], []), f"at the head: nothing to upgrade, nothing to fix: {report.action}, {report.migrations}, {report.post_migration_fixes}"
@@ -3742,7 +3747,7 @@ def test_valid_utf8_beyond_ascii_in_the_same_places_is_checked_as_usual_and_kept
     found = (report.action, report.post_migration_fixes, report.warnings, report.blockers, report.restorable)
     assert found == ("same", [], warned(), [], True), f"checked as any backup at the head: {found}"
     assert not [event for event in events if event.get("event") == UNDECODABLE_EVENT], "no warning of text that is not UTF-8"
-    copy = stage_dir(instance.root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(instance.root, report.stage_id) / DATABASE_ENTRY
     kept = {place.name: rows_of(copy, place.read) for place in places}
     assert kept == {place.name: [("text", VALID_TEXT)] * place.rows for place in places}, f"the copy keeps every value as TEXT, read back intact: {kept}"
     print_success(f"{[place.name for place in places]}: valid UTF-8 kept, restorable")
@@ -3758,7 +3763,7 @@ def test_the_same_bytes_stored_as_a_blob_are_no_text_and_are_checked_as_usual(in
     found = (report.action, report.warnings, report.blockers, report.restorable)
     assert found == ("same", warned(), [], True), f"checked as any backup at the head: {found}"
     assert not [event for event in events if event.get("event") == UNDECODABLE_EVENT], "no warning of text that is not UTF-8"
-    copy = stage_dir(instance.root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    copy = stage_data_dir(instance.root, report.stage_id) / DATABASE_ENTRY
     kept = {place.name: stored_bytes(copy, place.read) for place in ALL_TEXT_PLACES}
     assert kept == {place.name: [(b"blob", NOT_UTF8)] * place.rows for place in ALL_TEXT_PLACES}, f"the copy keeps every BLOB as it is: {kept}"
     print_success("the same bytes as BLOBs: restorable")

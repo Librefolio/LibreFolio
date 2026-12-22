@@ -1115,10 +1115,10 @@ def test_a_manifest_reads_back_as_it_was_written(tmp_path):
     print_success("written, read back, equal; 12:15+02:00 kept as 10:15 UTC")
 
 
-@pytest.mark.parametrize("origin", ["ui", "cli", "panel"])
+@pytest.mark.parametrize("origin", ["ui", "cli", "panel", "pre-restore"])
 def test_a_manifest_of_every_origin_a_backup_was_ever_written_with_is_read(origin):
-    """(c) The origins a LibreFolio ever wrote (the Settings tab, the command line, a hosting panel) read back as they are;
-    ``pre-restore``, never written by any release, is gone (lot 90 B1) and refused as any unknown origin."""
+    """(c) The origins a LibreFolio writes (the Settings tab, the command line, a hosting panel, the safety backup a
+    restore makes before it replaces the data) read back as they are."""
     assert BackupManifest.from_bytes(encoded(manifest_document(origin=origin))).origin == origin, f"a manifest of origin {origin} is read"
     print_success(f"origin {origin} read")
 
@@ -1180,7 +1180,6 @@ def test_the_database_comes_first_and_no_entry_is_listed_twice(files):
         pytest.param(encoded(manifest_document(format_version=2, files=[], origin="unknown")), "manifest_newer_format", id="version-2-before-fields"),
         pytest.param(encoded(manifest_document(format="another-backup", format_version="x")), "manifest_unknown_format", id="format-before-version"),
         pytest.param(encoded(manifest_document(origin="cron")), "manifest_invalid", id="unknown-origin"),
-        pytest.param(encoded(manifest_document(origin="pre-restore")), "manifest_invalid", id="removed-origin-pre-restore"),
         pytest.param(encoded(manifest_document(files=[{"path": "sqlite/app.db", "size": -1, "sha256": "a" * 64}])), "manifest_invalid", id="negative-size"),
         pytest.param(encoded(manifest_document(files=[{"path": "sqlite/app.db", "size": 1, "sha256": "A" * 64}])), "manifest_invalid", id="uppercase-sha256"),
         pytest.param(encoded(manifest_document(database={"path": "sqlite/other.db", "integrity_check": "ok", "foreign_key_violations": 0, "tables": {}})), "manifest_invalid", id="database-elsewhere"),

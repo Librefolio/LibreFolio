@@ -534,6 +534,14 @@ describe('RestoreCard — loading and idle', () => {
         expect(screen.getByTestId('restore-choose')).toBeInTheDocument();
     });
 
+    it('CLD-3c: after a restore rolled back from the safety backup, the last result says so', async () => {
+        await mount(restoreStatus({...rolledBack('swap_interrupted'), safety_backup_restored: true}));
+
+        expect(screen.getByTestId('restore-last-result')).toHaveAttribute('data-result', 'rolled_back');
+        expect(i18n.asked).toContain('backup.restore.last.rolledBackFromSafety');
+        expect(i18n.asked).not.toContain('backup.restore.last.rolledBack');
+    });
+
     it('a restore being applied: in_progress, not busy, nothing offered', async () => {
         await mount(restoreStatus({state: 'in_progress', ...confirmedFields}));
 
@@ -791,8 +799,8 @@ describe('RestoreCard — the restart and its outcome (§0.2, §0.3)', () => {
     });
 
     it.each<[string, RestoreStatus, string, number]>([
-        ['rolled back: the overlay says why, no sign-in', {state: 'rolled_back', reason: 'swap_failed', waiting: null}, 'rolled_back', 0],
-        ['committed: restored, on to the sign-in page', {state: 'committed', reason: null, waiting: null}, 'restored', 1],
+        ['rolled back: the overlay says why, no sign-in', {state: 'rolled_back', reason: 'swap_failed', waiting: null, safety_backup_restored: false}, 'rolled_back', 0],
+        ['committed: restored, on to the sign-in page', {state: 'committed', reason: null, waiting: null, safety_backup_restored: false}, 'restored', 1],
     ])('confirmed, restarted with the outcome ticket the restart answered, the server down then up: restoreOutcome(ticket), without a session (B5c) — %s', async (_case, answered, outcome, signIns) => {
         // Owned by the case, before the card exists: a write to localStorage lands where it is read back below.
         const local = memoryStorage();
@@ -801,7 +809,7 @@ describe('RestoreCard — the restart and its outcome (§0.2, §0.3)', () => {
         const server = serve('down');
         api.confirmRestore.mockResolvedValueOnce(pending());
         api.requestRestart.mockResolvedValueOnce(accepted(TICKET));
-        // What the outcome route answers: its three fields, nothing else.
+        // What the outcome route answers: its four fields, nothing else.
         api.restoreOutcome.mockResolvedValueOnce({kind: 'status', status: answered});
 
         await typeAndConfirm();

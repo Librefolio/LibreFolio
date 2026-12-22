@@ -6,6 +6,11 @@
  * are usable; the message is built from them in the translator's language, with the limit to raise (or whom to ask, when the
  * hosting provider fixes it) and, only when the disk lacks room, how much more it needs free.
  *
+ * CLD-3a (release 1.5): the backend also refuses a write that would leave the disk below its reserve, also under the limit or
+ * without one. `reason` (`detail.reason`: `'disk'`, anything else `'limit'`) says which: a refusal of the disk is worded by
+ * `storage.limit.exceeded.diskFull` (an administrator) or `diskFullMember` (a member), with the room missing, never with the
+ * limit to raise and never with the `.disk` sentence added.
+ *
  * `translate` is a stub that echoes the key it is asked for with its values, so the sentence asserted is the key and the
  * numbers the function passed, never a phrase from a catalogue.
  */
@@ -24,7 +29,7 @@ const refused = (extra: Record<string, unknown> = {}) => ({isAxiosError: true, r
 
 describe('storageLimitNumbersOf — only a refusal of the space limit with usable numbers', () => {
     it('reads the numbers of a refusal', () => {
-        expect(storageLimitNumbersOf(detail({required_mb: 120, disk_missing_bytes: 5, limit_locked: true, limit_mb: 100, required_bytes: 120 * 1024 * 1024}))).toEqual({requiredMb: 120, diskMissingBytes: 5, limitLocked: true, excessBytes: 20 * 1024 * 1024});
+        expect(storageLimitNumbersOf(detail({required_mb: 120, disk_missing_bytes: 5, limit_locked: true, limit_mb: 100, required_bytes: 120 * 1024 * 1024}))).toEqual({requiredMb: 120, diskMissingBytes: 5, limitLocked: true, excessBytes: 20 * 1024 * 1024, reason: 'limit'});
     });
 
     it.each([
@@ -40,7 +45,7 @@ describe('storageLimitNumbersOf — only a refusal of the space limit with usabl
     });
 
     it('a missing disk_missing_bytes is 0, a missing limit_locked is false', () => {
-        expect(storageLimitNumbersOf({code: STORAGE_LIMIT_CODE, required_mb: 7})).toEqual({requiredMb: 7, diskMissingBytes: 0, limitLocked: false, excessBytes: 0});
+        expect(storageLimitNumbersOf({code: STORAGE_LIMIT_CODE, required_mb: 7})).toEqual({requiredMb: 7, diskMissingBytes: 0, limitLocked: false, excessBytes: 0, reason: 'limit'});
     });
 
     it('reads an error the way axios carries it, and nothing else', () => {
@@ -53,18 +58,18 @@ describe('storageLimitNumbersOf — only a refusal of the space limit with usabl
 
 describe('storageLimitMessage — what to raise, whom to ask, how much room to free', () => {
     it('an administrator who can raise the limit: the sentence of the raise, the limit written as a size', () => {
-        expect(storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 0}, translate)).toBe('storage.limit.exceeded.raise(required=120.0 [[common.megabytes]],missing=0 [[common.bytes]],free=0 [[common.bytes]])');
+        expect(storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 0, reason: 'limit'}, translate)).toBe('storage.limit.exceeded.raise(required=120.0 [[common.megabytes]],missing=0 [[common.bytes]],free=0 [[common.bytes]])');
     });
 
     it('a limit fixed by the hosting provider: the sentence that asks whoever hosts it, never «raise it here»', () => {
-        const message = storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: true, excessBytes: 0}, translate);
+        const message = storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: true, excessBytes: 0, reason: 'limit'}, translate);
         expect(message.startsWith('storage.limit.exceeded.locked(')).toBe(true);
         expect(message).not.toContain('exceeded.raise');
     });
 
     it('the room the disk lacks is added only when it lacks some', () => {
-        const without = storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 0}, translate);
-        const withDisk = storageLimitMessage({requiredMb: 120, diskMissingBytes: 5 * 1024 * 1024, limitLocked: false, excessBytes: 0}, translate);
+        const without = storageLimitMessage({requiredMb: 120, diskMissingBytes: 0, limitLocked: false, excessBytes: 0, reason: 'limit'}, translate);
+        const withDisk = storageLimitMessage({requiredMb: 120, diskMissingBytes: 5 * 1024 * 1024, limitLocked: false, excessBytes: 0, reason: 'limit'}, translate);
         expect(without).not.toContain('exceeded.disk');
         expect(withDisk.startsWith(without.replace('missing=0 [[common.bytes]]', 'missing=5.0 [[common.megabytes]]'))).toBe(true);
         expect(withDisk).toContain('storage.limit.exceeded.disk(required=120.0 [[common.megabytes]],missing=5.0 [[common.megabytes]],free=0 [[common.bytes]])');
@@ -77,7 +82,7 @@ describe('storageLimitMessage — what to raise, whom to ask, how much room to f
 });
 
 describe('C9-1 — the member, and the refusal wrapped by uploadFile', () => {
-    const member = (extra = {}) => ({requiredMb: 120, diskMissingBytes: 5 * 1024 * 1024, limitLocked: false, excessBytes: 20 * 1024 * 1024, ...extra});
+    const member = (extra = {}) => ({requiredMb: 120, diskMissingBytes: 5 * 1024 * 1024, limitLocked: false, excessBytes: 20 * 1024 * 1024, reason: 'limit' as const, ...extra});
 
     it('a member reads how much to free, never the limit to raise nor the disk', () => {
         expect(storageLimitMessage(member(), translate, 'member')).toBe('storage.limit.exceeded.member(required=120.0 [[common.megabytes]],missing=5.0 [[common.megabytes]],free=20.0 [[common.megabytes]])');
@@ -97,5 +102,49 @@ describe('C9-1 — the member, and the refusal wrapped by uploadFile', () => {
         const wrapped = new Error('the sentence', {cause: refused({required_mb: 9})});
         expect(storageLimitNumbersOfError(wrapped)?.requiredMb).toBe(9);
         expect(storageLimitNumbersOfError(new Error('other', {cause: new Error('deeper')}))).toBeNull();
+    });
+});
+
+describe('CLD-3a — a refusal of the disk, under the limit or without one', () => {
+    const MIB = 1024 * 1024;
+    const disk = (extra = {}) => ({requiredMb: 120, diskMissingBytes: 5 * MIB, limitLocked: false, excessBytes: 0, reason: 'disk' as const, ...extra});
+
+    it('reads the reason: disk when the detail says so, limit otherwise', () => {
+        expect(storageLimitNumbersOf(detail({reason: 'disk'}))?.reason).toBe('disk');
+        expect(storageLimitNumbersOf(detail({reason: 'limit'}))?.reason).toBe('limit');
+        expect(storageLimitNumbersOf(detail())?.reason, 'a detail without a reason is a refusal of the limit').toBe('limit');
+        expect(storageLimitNumbersOf(detail({reason: 'quota'}))?.reason, 'an unknown reason is the limit').toBe('limit');
+    });
+
+    it('a refusal of the disk without a limit (limit_mb null) still reads, nothing past a limit', () => {
+        expect(storageLimitNumbersOf(detail({reason: 'disk', limit_mb: null, required_bytes: 120 * MIB, disk_missing_bytes: 5 * MIB}))).toEqual({requiredMb: 120, diskMissingBytes: 5 * MIB, limitLocked: false, excessBytes: 0, reason: 'disk'});
+    });
+
+    it('an administrator reads the disk sentence with the room missing, never the limit to raise nor the .disk sentence added', () => {
+        const message = storageLimitMessage(disk(), translate);
+        expect(message.startsWith('storage.limit.exceeded.diskFull(')).toBe(true);
+        expect(message).toContain('missing=5.0 [[common.megabytes]]');
+        expect(message).not.toContain('exceeded.raise');
+        expect(message).not.toContain('exceeded.disk(');
+        expect(message).not.toContain('diskFullMember');
+    });
+
+    it('a member reads the disk sentence of a member, with the room missing', () => {
+        const message = storageLimitMessage(disk(), translate, 'member');
+        expect(message.startsWith('storage.limit.exceeded.diskFullMember(')).toBe(true);
+        expect(message).toContain('missing=5.0 [[common.megabytes]]');
+        expect(message).not.toContain('exceeded.member(');
+        expect(message).not.toContain('exceeded.disk(');
+    });
+
+    it('of an error: a refusal of the disk is worded as one', () => {
+        expect(storageLimitMessageOfError(refused({reason: 'disk', limit_mb: null, disk_missing_bytes: 5 * MIB}), translate)?.startsWith('storage.limit.exceeded.diskFull(')).toBe(true);
+    });
+
+    it('a refusal of the limit reads as before, the disk sentence added when the disk lacks room too', () => {
+        const message = storageLimitMessage(disk({reason: 'limit'}), translate);
+        expect(message.startsWith('storage.limit.exceeded.raise(')).toBe(true);
+        expect(message).toContain('storage.limit.exceeded.disk(');
+        expect(message).not.toContain('diskFull');
     });
 });
