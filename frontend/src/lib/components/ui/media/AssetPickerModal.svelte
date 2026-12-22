@@ -19,6 +19,7 @@
     import {get} from 'svelte/store';
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {currentUser} from '$lib/stores/app/auth';
     import {notify} from '$lib/stores/app/notify.svelte';
     import {setUploadScope} from '$lib/utils/files/upload';
@@ -126,7 +127,7 @@
             }
             existingFiles = files;
         } catch (e) {
-            console.error('Failed to load files:', e);
+            logLocalError('Failed to load files:', e);
         } finally {
             loadingFiles = false;
         }
