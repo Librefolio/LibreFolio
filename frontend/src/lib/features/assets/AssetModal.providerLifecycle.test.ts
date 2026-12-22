@@ -79,6 +79,7 @@ import type {CountryInfo} from '$lib/stores/reference/countryStore';
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import AssetModal from './AssetModal.svelte';
+import {trySave} from '$lib/utils/trySave';
 import type AssetSearchAutocomplete from './AssetSearchAutocomplete.svelte';
 import {formatResumeTime, resumesToday} from './resolveProviderError';
 import {assetProviderCatalogue} from '$lib/stores/reference/pluginCatalogues';
@@ -160,6 +161,12 @@ const mocks = vi.hoisted(() => ({
 const searchSelection = vi.hoisted(() => ({result: null as SearchSelection | null}));
 
 vi.mock('$lib/api', () => ({zodiosApi: mocks.api, axiosInstance: mocks.axios}));
+// The real `trySave`, watched: its result is where a case reads that the very error reached it, the console never getting
+// an API failure (FM-13a).
+vi.mock('$lib/utils/trySave', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('$lib/utils/trySave')>();
+    return {...actual, trySave: vi.fn(actual.trySave)};
+});
 vi.mock('./AssetSearchAutocomplete.svelte', async () => {
     const Harness = (await import('$test/AssetSearchSelectionHarness.svelte')).default;
     // The same harness and the same real onselect; only the RESULT may differ.
@@ -2102,8 +2109,14 @@ function scheduledAssignment(): AssignmentItem[] {
 }
 
 /** An HTTP failure as a zodios (axios) call rejects with it: the axios error, its answer's `detail` as sent. */
-function apiError(status: number, detail: unknown): Error & {response: {status: number; data: {detail: unknown}}} {
-    return Object.assign(new Error(`Request failed with status code ${status}`), {response: {status, data: {detail}}});
+function apiError(status: number, detail: unknown): Error & {isAxiosError: true; response: {status: number; data: {detail: unknown}}} {
+    return Object.assign(new Error(`Request failed with status code ${status}`), {isAxiosError: true as const, response: {status, data: {detail}}});
+}
+
+/** The errors the `trySave` calls of a save ended with. */
+async function errorsReachedTrySave(): Promise<unknown[]> {
+    const results = await Promise.all(vi.mocked(trySave).mock.results.map((call) => call.value));
+    return results.flatMap((result) => (result.status === 'error' ? [result.error] : []));
 }
 
 /** The assignment's X-R49 refusal: 409, a structured detail, the server's English (totals only), the splits in its params. */
@@ -2653,24 +2666,28 @@ describe('AssetModal: removing the provider asks the dry run, then one dialog (X
     });
 
     it('guard — a 500 with no dialog: as today, thrown on to trySave, whose reading of it, the server detail, is the banner; the save stops', async () => {
+        vi.mocked(trySave).mockClear();
         const failure = removalServerError();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure), nothingLost(ATLAS_ASSET_ID, 'remove'), 'plain');
 
         expect(screen.getByTestId('asset-modal-form-error').textContent?.trim(), "trySave's reading of a detail it can show, kept: the error is thrown on, as before").toBe(REMOVAL_FAILURE_DETAIL);
-        expect(consoleError.mock.calls.flat(), 'the very error reached trySave').toContain(failure);
+        expect(await errorsReachedTrySave(), 'the very error reached trySave').toContain(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error, 'inline, as today: no toast').not.toHaveBeenCalled();
         expectRemovalStopped(view);
         assertTraffic();
     });
 
     it('guard — a 409 the module does not word, with no dialog: as today, the banner reads it as «duplicate name»', async () => {
+        vi.mocked(trySave).mockClear();
         const failure = otherConflict();
         const view = await saveWithoutProvider((expectedArgs) => planRejection('failed removal', routes.remove, expectedArgs, failure), nothingLost(ATLAS_ASSET_ID, 'remove'), 'plain');
 
         const duplicateName = get(_)('assets.modal.duplicateName');
         expect(duplicateName, 'premise: the catalogue has assets.modal.duplicateName').not.toBe('assets.modal.duplicateName');
         expect(screen.getByTestId('asset-modal-form-error').textContent?.trim(), "trySave's reading of a 409, kept: the error is thrown on, as before").toBe(duplicateName);
-        expect(consoleError.mock.calls.flat(), 'the very error reached trySave').toContain(failure);
+        expect(await errorsReachedTrySave(), 'the very error reached trySave').toContain(failure);
+        expect(consoleError.mock.calls.flat(), 'an API failure is not printed: it holds the request').not.toContain(failure);
         expect(mocks.toasts.error, 'inline, as today: no toast').not.toHaveBeenCalled();
         expectRemovalStopped(view);
         assertTraffic();
