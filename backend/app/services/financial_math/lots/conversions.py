@@ -331,54 +331,6 @@ def needs_market_series(analyses: Sequence[LotAnalysisType]) -> bool:
     )
 
 
-def _need_cost_rates(fx_resolver: FxRateResolver, lots_by_id: dict[int, FifoLot], at_cost_until: date_type | None) -> None:
-    """When some day is valued at cost, each LONG lot's currency at its opening date: the rate that day reads the lot's
-    cost at (J-33)."""
-    if at_cost_until is None:
-        return
-    for lot in lots_by_id.values():
-        if lot.direction == "LONG":
-            fx_resolver.need(lot.currency, lot.opening_date)
-
-
-def _need_short_proceeds_rates(fx_resolver: FxRateResolver, lots_by_id: dict[int, FifoLot]) -> None:
-    """Each SHORT lot's currency at its opening date: its sale's proceeds are a flow at that day's rate (MF-E2); the
-    purchase that closes it converts at its own date, a rate the purchase already asks."""
-    for lot in lots_by_id.values():
-        if lot.direction == "SHORT":
-            fx_resolver.need(lot.currency, lot.opening_date)
-
-
-def collect_performance_fx_needs(
-    *,
-    fx_resolver: FxRateResolver,
-    transactions: Sequence[Transaction | FifoInputTransaction],
-    closures: Sequence[LotClosure],
-    lots_by_id: dict[int, FifoLot],
-    asset_currency: str,
-    at_cost_until: date_type | None = None,
-) -> None:
-    """The rates ``histories.build_performance_history`` converts at. Kept with it for TJ-P1 (03_trajectory TJ-01 §8);
-    remove if TJ-P1 does not use it."""
-    _need_cost_rates(fx_resolver, lots_by_id, at_cost_until)
-    _need_short_proceeds_rates(fx_resolver, lots_by_id)
-    for tx in transactions:
-        tx_type = str(getattr(tx.type, "value", tx.type))
-        if tx_type == "BUY":
-            fx_resolver.need(tx.currency or asset_currency, tx.date)
-            continue
-        # A REWARD opens its lot at its cost basis, as a priced ADJUSTMENT-in does (project 79)
-        if tx_type in ("ADJUSTMENT", "REWARD") and tx.quantity > 0:
-            if tx.cost_basis_override not in (None, Decimal("0")):
-                fx_resolver.need(tx.cost_basis_currency or asset_currency, tx.date)
-            elif tx.amount != Decimal("0"):
-                fx_resolver.need(tx.currency or asset_currency, tx.date)
-    for closure in closures:
-        lot = lots_by_id.get(closure.lot_id)
-        if lot is not None and lot.direction == "LONG" and closure.close_reason == "SELL":
-            need_closure_rates(fx_resolver, closure, lot)
-
-
 def unconvertible_ids(transactions: Sequence[Transaction], fx_resolver: FxRateResolver, asset_currency: str) -> set[int]:
     """Ids of the transactions whose amount has no rate to the target currency on their date.
 

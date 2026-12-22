@@ -49,6 +49,10 @@ export type TrajectoryResults = Partial<Record<TrajectoryLayer, RiskAnalyticResu
 
 type PublishedSubject = z.infer<typeof schemas.RiskTrajectoryPositionsOutput>['subjects'][string];
 type PublishedPoint = PublishedSubject['points'][string];
+type PortfolioOutput = z.infer<typeof schemas.RiskTrajectoryPortfolioOutput>;
+
+/** The figures a portfolio point writes besides its position, each null when not defined. */
+const PORTFOLIO_FIGURES = ['sharpe', 'sortino', 'beta', 'correlation', 'active_return', 'tracking_error', 'information_ratio'] as const;
 
 /** A subject on one instant. A figure is null when it is not defined, and absent while its layer is not there. */
 export interface TrajectoryPoint extends PublishedPoint {
@@ -72,6 +76,33 @@ export interface TrajectoryTrack {
     absent: PublishedSubject['absent'];
 }
 
+/** What one asset held at the end of the period weighed: an instant in neither list, it was not held that day. */
+export interface TrajectoryHolding {
+    assetId: number;
+    label: string;
+    /** Share of the portfolio by instant. */
+    weights: Readonly<Record<string, number>>;
+    /** Instants it was held on without a value, at one broker at least: the weight, if any, is of the rest. */
+    unvalued: readonly string[];
+}
+
+/** The portfolio's own track (`trajectory_portfolio`) and what it was made of. It stands alone without the positions. */
+export interface TrajectoryPortfolio {
+    /** The first day it was worth something, also before the period; null when it never was. */
+    firstDay: string | null;
+    /** The first day its window is full, which may be in the future. */
+    appearsOn: string | null;
+    /** The longest window it fills on the last instant; null under the shortest one. */
+    longestWindowDays: number | null;
+    points: Readonly<Record<string, TrajectoryPoint>>;
+    absent: PublishedSubject['absent'];
+    /** By `asset:<id>`. */
+    holdings: Readonly<Record<string, TrajectoryHolding>>;
+    /** Cash and value in transit, and assets sold since, by instant; null when the portfolio was worth nothing. */
+    cash: Readonly<Record<string, number | null>>;
+    sold: Readonly<Record<string, number | null>>;
+}
+
 export interface TrajectoryTracks {
     windowDays: number;
     stepWeeks: number;
@@ -79,6 +110,8 @@ export interface TrajectoryTracks {
     /** Every instant of the time bar, also those a subject is missing from. */
     instants: readonly string[];
     subjects: Readonly<Record<string, TrajectoryTrack>>;
+    /** Absent while its layer is not there. */
+    portfolio?: TrajectoryPortfolio;
 }
 
 /** The layers a scope can ask: those the catalog publishes for it, and the comparison only with a benchmark. */
@@ -141,20 +174,47 @@ export function portfolioAssets(result: RiskAnalyticResult | undefined): string 
     return subjects && Object.keys(subjects).sort().join(',');
 }
 
+/** A portfolio point carries every measure itself: its line is charged the rate of its own answer. */
+function portfolioPoint(published: PortfolioOutput['portfolio']['points'][string], result: RiskAnalyticResult | undefined): TrajectoryPoint {
+    const {x, y, x_err, y_err, window_return, capital_market_line_slope} = published;
+    const point: TrajectoryPoint = {x, y, x_err, y_err, window_return};
+    for (const figure of PORTFOLIO_FIGURES) point[figure] = finiteNumber(published[figure]);
+    const line = publishedLine(capital_market_line_slope, result);
+    if (line) point.line = line;
+    return point;
+}
+
+function portfolioTrack(output: PortfolioOutput, result: RiskAnalyticResult | undefined): TrajectoryPortfolio {
+    const {first_day, appears_on, longest_window_days, points, absent} = output.portfolio;
+    return {
+        firstDay: first_day ?? null,
+        appearsOn: appears_on ?? null,
+        longestWindowDays: longest_window_days ?? null,
+        points: Object.fromEntries(Object.entries(points).map(([instant, point]) => [instant, portfolioPoint(point, result)])),
+        absent,
+        holdings: Object.fromEntries(Object.entries(output.subjects).map(([key, {asset_id, label, weights, unvalued}]) => [key, {assetId: asset_id, label, weights, unvalued}])),
+        cash: output.cash_weights,
+        sold: output.sold_weights,
+    };
+}
+
 /**
- * The tracks: the positions, with the figures of the other layers on the same subject and instant. Null without positions.
- * A layer measured on other days (another head) is left out, never mixed in. The portfolio's own layer is not folded in yet.
+ * The tracks: the positions, with the figures of the other layers on the same subject and instant, and the portfolio's own
+ * track beside them. A layer measured on other days (another head) is left out, never mixed in. The portfolio's layer
+ * answers on its own, so it stands alone when the positions are refused; null when neither is there.
  */
 export function joinTracks(results: TrajectoryResults): TrajectoryTracks | null {
     const positions = riskOutput(results.positions, schemas.RiskTrajectoryPositionsOutput);
-    if (!positions) return null;
-    const head = trajectoryHead(results.positions);
+    const head = trajectoryHead(positions ? results.positions : results.portfolio);
     const joinable = (result: RiskAnalyticResult | undefined) => (trajectoryHead(result) === head ? result : undefined);
+    const portfolio = riskOutput(joinable(results.portfolio), schemas.RiskTrajectoryPortfolioOutput);
+    const measured = positions ?? portfolio;
+    if (!measured) return null;
     const ratios = riskOutput(joinable(results.ratios), schemas.RiskTrajectoryRatiosOutput);
     const comparisons = riskOutput(joinable(results.benchmark), schemas.RiskTrajectoryBenchmarkOutput);
 
     const subjects: Record<string, TrajectoryTrack> = {};
-    for (const [key, subject] of Object.entries(positions.subjects)) {
+    for (const [key, subject] of Object.entries(positions?.subjects ?? {})) {
         const points: Record<string, TrajectoryPoint> = {};
         for (const [instant, published] of Object.entries(subject.points)) {
             const point: TrajectoryPoint = {...published};
@@ -177,5 +237,7 @@ export function joinTracks(results: TrajectoryResults): TrajectoryTracks | null 
         }
         subjects[key] = {assetId: subject.asset_id, label: subject.label, role: subject.role, points, absent: subject.absent};
     }
-    return {windowDays: positions.window_days, stepWeeks: positions.step_weeks, calendarId: positions.calendar_id, instants: positions.instants, subjects};
+    const tracks: TrajectoryTracks = {windowDays: measured.window_days, stepWeeks: measured.step_weeks, calendarId: measured.calendar_id, instants: measured.instants, subjects};
+    if (portfolio) tracks.portfolio = portfolioTrack(portfolio, results.portfolio);
+    return tracks;
 }

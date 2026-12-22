@@ -17,17 +17,18 @@ Cela couvre :
 
 - la corrélation, la contribution au risque, le couple risque/rendement et la simulation ;
 - les KPI, la valeur à risque et la comparaison rejouée sur la composition actuelle — les poids du jour sont appliqués à ces séries ;
-- les analyses d'un ensemble d'actifs choisis directement ;
-- les analyses d'un *sous-ensemble* d'un portefeuille, une sélection de ses positions. Un sous-ensemble ne peut pas être découpé dans l'historique propre du portefeuille ; c'est pourquoi, même en mode historique, il est rejoué à partir des séries des positions sélectionnées.
+- les analyses d'un ensemble d'actifs choisis directement.
 
-### 📜 Le mode historique d'un portefeuille entier {: #the-historical-mode-of-a-whole-portfolio }
+### 📜 Le mode historique d'un portefeuille {: #the-historical-mode-of-a-whole-portfolio }
 
-L'exception est le mode historique d'un portefeuille dans son ensemble — tous ses courtiers ou une sélection de ceux-ci, et non un sous-ensemble de ses positions. Là, quatre analyses lisent le [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propre au portefeuille sur ses [jours d'observation](alignment.md#coverage), au lieu des séries par actif :
+L'exception est le mode historique d'un portefeuille : tous ses courtiers, une sélection de ceux-ci, ou un *sous-ensemble*, c'est-à-dire une sélection de ses actifs. Là, quatre analyses lisent le [rendement pondéré par le temps](../../performance-metrics/portfolio-engine/twrr.md) (TWRR) propre au portefeuille sur ses [jours d'observation](alignment.md#coverage), au lieu des séries par actif :
 
 - les KPI (volatilité, Sharpe, Sortino, …) ;
 - la [valeur à risque](../value-at-risk/index.md) historique et la [VaR conditionnelle](../conditional-value-at-risk.md) historique ;
 - le repli ;
 - la comparaison à un indice de référence, qui n'ajoute que la propre série de l'indice.
+
+Pour un sous-ensemble, cet historique ne contient que les actifs sélectionnés, jour par jour, y compris ceux vendus pendant la période. Lorsque la valeur du sous-ensemble n'est pas connue un jour donné, par exemple parce qu'un taux de change manque, ces quatre analyses ne sont pas calculées.
 
 Cet historique valorise déjà chaque position — une position sans cotation de marché est valorisée au prix de son dernier achat ou de sa dernière vente, ou à son coût lorsqu'elle n'a ni l'un ni l'autre.
 

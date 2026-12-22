@@ -55,13 +55,8 @@ The rows of a read leg keep the adjustment `kind`, which every figure reads, and
 named. The lot views show such a row as a transfer (see
 [Lots Analysis](../../../frontend/components/features/lots-analysis/table-and-modal.md#scope-edge-transfers)).
 
-### 📈 Performance and yield on cost
+### 📈 Yield on cost
 
-- **Performance.** `build_performance_history()`, which no analysis calls (see
-  [Performance history](histories.md#performance-history)), moves a read leg's market value across the scope — money
-  in for a leg that arrives, out for one that leaves — through `PerformanceSourceContext.boundary_legs`. It counts it
-  exactly as a transfer whose two legs a replay over more brokers holds. On a day valued at cost a leg moves the cost
-  of its units instead (see [Estimated-at-Cost Fallback](estimated-at-cost.md)).
 - **Yield on cost.** `financial_math/yield_on_cost.py` reads the arrivals alone (`read_arrivals_at_scope_boundary()`):
   an arrival whose partner is at a broker the user cannot see becomes an `ADJUSTMENT` in, and its partner leaves the
   replay, where it would join a broker with no history and fail. A departure keeps its partner, because the yield on cost counts units in transit for the broker they left.

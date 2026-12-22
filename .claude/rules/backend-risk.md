@@ -18,7 +18,8 @@ paths:
 - **Runtime**: `risk/service.py` (`RiskService`) orchestrates a request. `risk/scope.py` resolves the scope and prepares
   the series, `risk/replay.py` prepares a historical replay, `risk/results.py` applies the observation gate and builds
   the results, and `risk/data_quality.py` builds their data quality; `risk/plan.py` holds the plan and its predicates.
-  `risk/trajectory.py` prepares the trajectory layers, on their own calendar from one window before the period.
+  `risk/trajectory.py` prepares the trajectory layers, on their own calendar from one window before the period, and
+  `risk/portfolio_track.py` the portfolio's own one, from its daily returns (`perimeter_returns`).
   `risk/eligibility.py` reads each asset's quotes; `risk/analytic_helpers.py` reads the prepared context; `risk/metrics.py`
   holds the series statistics; `risk/quant/` holds the simulation and optimization workers.
 - **API**: `api/v1/risk.py` (`GET /catalog` and the bulk query). The frontend asks for analytics through

@@ -101,6 +101,9 @@ draws it with the same `DataTable`, the same `figureCell()` and the same title-w
 
 ## ⚖️ Risk and Return (L3°) {: #risk-return }
 
+- **Over time.** When the catalog offers the `trajectory_*` layers, `AssetSetComparisonLevels.svelte` draws
+  `levels/L3Trajectory.svelte` for the selection, with no portfolio and the test-id prefix `risk-asset-set-l3`. The
+  bullets below describe the whole-period section, which it keeps for a failed request, under a warning line.
 - **Shared level.** `RiskReturnLevel.svelte` also renders the portfolio's L3. The lab declares
   `capabilities={{ratios: true, benchmark: benchmarkApplies}}` and no weight (`AssetSetRiskReturnSection.svelte`), so
   Beta and Correlation exist only with a measured benchmark.

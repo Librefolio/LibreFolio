@@ -13,12 +13,10 @@ from backend.app.services.risk.base import RiskAnalytic, RiskComputation, RiskEx
 from backend.app.services.risk.metrics import drawdown_episodes
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 
-#: The label of the series the drawdown was measured on. A sliced portfolio in historical mode reads today's weights
-#: replayed over past returns (`risk/results.py`, Q-C1): neither one asset's closes nor the portfolio's TWRR, so it is
-#: named as `historical_kpi` names it. An asset's closes keep `price_only_close`, the label AI Export reads.
+#: The label of the series the drawdown was measured on, as `historical_kpi` names it: the TWRR of what was held, for a
+#: portfolio, a broker or a slice of its assets. An asset's closes keep `price_only_close`, the label AI Export reads.
 _CALCULATION_BASIS: dict[RiskReturnBasis | None, str] = {
     RiskReturnBasis.TWRR: "historical_twrr",
-    RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST: "current_composition_backtest",
     RiskReturnBasis.PRICE_ONLY: "price_only_close",
 }
 

@@ -132,7 +132,7 @@ class MyAnalytic(RiskAnalytic):
 | Eligibility and exclusions | `test_services/test_risk_eligibility.py`, `test_services/test_risk_exclusion_reasons.py` | `services risk-all` |
 | Calendar and series | `test_services/test_market_calendar.py`, `test_services/test_series_preparation.py` | `services risk-all` |
 | Simulation, optimization, workers | `test_services/test_risk_simulation.py`, `test_services/test_risk_optimization.py`, `test_services/test_risk_spawn_worker.py` | `services risk-simulation`, `services risk-optimization`, `services risk-workers` |
-| The trajectory | `test_services/test_risk_trajectory.py`, `test_services/test_risk_trajectory_service.py`, `test_services/test_risk_rolling_windows.py` | `services risk-trajectory`, `services risk-rolling-windows` |
+| The trajectory | `test_services/test_risk_trajectory.py`, `test_services/test_risk_trajectory_portfolio.py`, `test_services/test_risk_trajectory_service.py`, `test_services/test_risk_rolling_windows.py` | `services risk-trajectory`, `services risk-rolling-windows` |
 | Metrics against references | `test_services/test_risk_metrics.py`, `test_services/test_risk_metrics_oracle.py` | `services risk-all`, `services risk-oracle` |
 | Thresholds and warning wording | `test_services/test_data_quality_thresholds.py`, `test_services/test_risk_warnings_i18n.py` | `services risk-all` |
 | Plugin folders and their translations | `test_utilities/test_plugin_layout_gate.py`, `test_utilities/test_plugin_i18n_ownership_gate.py` | `utils gate-plugin-layout`, `utils gate-plugin-i18n-ownership` |

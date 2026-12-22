@@ -138,6 +138,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
 - La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
 
+#### 📉 Analisi del rischio
+
+- «Confrontato con» nella scheda Rischio, portafoglio e broker: la differenza, il tracking error, l'information ratio e il rendimento per anno ora coprono tutto il periodo anche quando possiedi un asset il cui primo prezzo cade al suo interno. Prima partivano dal giorno in cui tutti i tuoi asset avevano un prezzo. Esempio: da gennaio a giugno, con un ETF quotato per la prima volta il 1° marzo, ora partono dal 1° gennaio. Beta e Correlazione di ogni asset partono ancora da quel giorno successivo.
+
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.

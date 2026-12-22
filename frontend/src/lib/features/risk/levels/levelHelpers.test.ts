@@ -13,8 +13,6 @@ import type {RiskAnalyticResult} from '$lib/features/risk/riskStore.svelte';
 import {DAILY_VAR_INSTANCE, MONTHLY_VAR_INSTANCE} from '../riskAnalysisHelpers';
 import * as levelHelpers from './levelHelpers';
 import {
-    BACKTEST_RETURN_BASIS,
-    backtestDeclared,
     buildActiveMeasures,
     buildConcentration,
     buildCurrentDrawdown,
@@ -628,43 +626,6 @@ describe('okOutput and degradedResults', () => {
 
     it('says nothing about a wave that came back whole', () => {
         expect(degradedResults([ok('risk_kpi', {kind: 'kpi'}), ok('risk_contribution', {kind: 'contribution'})])).toEqual([]);
-    });
-});
-
-describe('backtestDeclared', () => {
-    /** A result carrying only the metadata the declaration reads. */
-    function withBasis(basis: string | undefined, analyticCode = 'historical_kpi'): RiskAnalyticResult {
-        return {analytic_code: analyticCode, instance_id: `base-historical-${analyticCode}`, status: 'ok', output: {kind: 'kpi'}, metadata: basis === undefined ? {} : {return_basis: basis}} as unknown as RiskAnalyticResult;
-    }
-
-    it('says nothing while the backend still reports what happened', () => {
-        expect(backtestDeclared([withBasis('twrr'), withBasis('price_only', 'historical_var')])).toBe(false);
-    });
-
-    it('declares the backtest as soon as any analytic in the wave was rebuilt', () => {
-        expect(backtestDeclared([withBasis('twrr'), withBasis(BACKTEST_RETURN_BASIS, 'historical_var')])).toBe(true);
-    });
-
-    // The value is compared as a literal because C's enum member does not exist
-    // in this tree. A near-miss must therefore stay silent rather than trigger:
-    // a declaration that fires on the wrong string would accuse a TWRR series of
-    // being a backtest, which is the same lie in the opposite direction.
-    it('does not fire on a value that merely looks like it', () => {
-        expect(backtestDeclared([withBasis('composition_backtest')])).toBe(false);
-        expect(backtestDeclared([withBasis('current_composition')])).toBe(false);
-        expect(backtestDeclared([withBasis(BACKTEST_RETURN_BASIS.toUpperCase())])).toBe(false);
-    });
-
-    it('survives a wave with holes in it, since a missing result declares nothing', () => {
-        expect(backtestDeclared([null, undefined, withBasis(undefined)])).toBe(false);
-        expect(backtestDeclared([])).toBe(false);
-    });
-
-    // Guards the exact string against a well-meaning rename: it is the one value
-    // shared with the two backend ternaries, and a fourth name for the same thing
-    // was the outcome the contract exists to prevent.
-    it('pins the wire value the whole system agreed on', () => {
-        expect(BACKTEST_RETURN_BASIS).toBe('current_composition_backtest');
     });
 });
 

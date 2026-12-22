@@ -34,14 +34,9 @@
         scopeValue?: number | null;
         currency: string;
         loading?: boolean;
-        /**
-         * The block's swing and L3's volatility read two series (`semiDeviationPerimeterDiffers`): the semi-deviation's
-         * tooltip then says the perimeter of each (RN-18b); otherwise it is the usual help.
-         */
-        perimeterDiffers?: boolean;
     }
 
-    let {figures, scopeValue = null, currency, loading = false, perimeterDiffers = false}: Props = $props();
+    let {figures, scopeValue = null, currency, loading = false}: Props = $props();
 
     type Sentiment = 'positive' | 'negative' | 'neutral';
 
@@ -98,11 +93,9 @@
         return swing === null ? figurePercent(down) : $t(withRateKey('risk.levels.move.rows.semiDeviationValue', rate), {values: {down: figurePercent(down), swing: figurePercent(swing)}});
     }
 
-    /** The row's help: its perimeter when the two series differ (RN-18b), with the rate's sentence after it (RN-21); otherwise what a semi-deviation is. */
+    /** The row's help: what a semi-deviation is, counted below the risk-free rate when there is one (RN-21). */
     function semiDeviationHelp(rate: number | null): string {
-        if (!perimeterDiffers) return $t(withRateKey('risk.assetSet.levels.move.columnHelp.downsideDeviation', rate));
-        const perimeter = $t('risk.levels.move.rows.semiDeviationPerimeter');
-        return rate ? `${perimeter} ${$t('risk.levels.move.rows.semiDeviationBelowRate')}` : perimeter;
+        return $t(withRateKey('risk.assetSet.levels.move.columnHelp.downsideDeviation', rate));
     }
 
     /** The semi-deviation is the Sortino's denominator: its page explains it (as the lab's column links it). */
@@ -114,7 +107,7 @@
     <div class="flex items-baseline justify-between gap-2 text-xs" data-testid={testId} data-from={period?.from} data-to={period?.to}>
         <span class="flex min-w-0 flex-1 items-center gap-1">
             {#if help}
-                <!-- RN-18b: the figure's perimeter, said where it is read (the consultant, 17/11/2026). -->
+                <!-- The figure's help, said where it is read. -->
                 <Tooltip text={help} position="top" testId="{testId}-help"><span class="text-lf-muted underline decoration-dotted underline-offset-2">{label}</span></Tooltip>
             {:else}
                 <span use:scrollOnOverflow class="{overflowScrollTextClass} text-lf-muted">{label}</span>

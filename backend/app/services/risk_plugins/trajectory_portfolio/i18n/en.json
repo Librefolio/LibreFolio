@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryPortfolio": {
+        "name": "Trajectory: portfolio",
+        "description": "Where the portfolio itself stood on every date of the period, with the weight of each asset, of the cash and of what was sold since."
+      }
+    }
+  }
+}

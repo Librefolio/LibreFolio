@@ -138,6 +138,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 - La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
 
+#### 📉 Análisis de riesgos
+
+- «Comparado con» en la pestaña Riesgo, cartera y brókeres: la diferencia, el tracking error, el ratio de información y el rendimiento por año ahora cubren todo el periodo aunque tengas un activo cuyo primer precio cae dentro de él. Antes empezaban el día en que todos tus activos tenían un precio. Ejemplo: de enero a junio, con un ETF cotizado por primera vez el 1 de marzo, ahora empiezan el 1 de enero. La Beta y la Correlación de cada activo siguen empezando ese día posterior.
+
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.

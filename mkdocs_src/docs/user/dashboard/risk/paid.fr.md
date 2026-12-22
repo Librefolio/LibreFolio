@@ -14,7 +14,7 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Sharpe** — le rendement obtenu pour chaque unité de variation, à la hausse ou à la baisse → [Ratio de Sharpe](../../../financial-theory/technical-analysis/risk-metrics/sharpe-ratio.md)
 - **Bêta** — l'ampleur du mouvement d'une position lorsque l'indice de référence bouge → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md)
 - **Corrélation** — à quel point une position évolue avec l'indice de référence → [Corrélation](../../../financial-theory/technical-analysis/risk-metrics/correlation.md)
-- **Écart**, **Tracking error** et **Ratio d'information** — avec un indice de référence, dans les trois encadrés sous **Comparé à**, chacun avec une phrase qui le lit et la période qu'il couvre : de combien votre portefeuille a fini au-dessus ou en dessous sur la période, en points de pourcentage ; à quel point les deux se sont éloignés, sur un an ; et à quel point cet écart a été régulier → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
+- **Écart**, **Tracking error** et **Ratio d'information** — avec un indice de référence, dans les trois encadrés sous **Comparé à**, chacun avec une phrase qui le lit et la période qu'il couvre : de combien votre portefeuille a fini au-dessus ou en dessous sur la période, en points de pourcentage ; à quel point les deux se sont éloignés, sur un an ; et à quel point cet écart a été régulier. Si une position a son premier prix à l'intérieur de la période, les encadrés la couvrent quand même en entier, tandis que le **Bêta** et la **Corrélation** de chaque position partent du jour où toutes ont un prix. → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Rendement par année** — avec un indice de référence, les barres sous le tableau : le rendement de votre portefeuille pour chaque année civile à côté de celui de l'indice de référence et des autres actifs marqués « Référence ». Les trois premiers sont allumés, un badge au-dessus du graphique affiche ou masque une série, et une année marquée \* n'est pas entière → [Bêta et rendement actif](../../../financial-theory/technical-analysis/risk-metrics/beta-active-return.md#interpretation)
 - **Comparé à** et la ligne pointillée — votre indice de référence, et la ligne entre une meilleure et une moins bonne rémunération → [Sélection de l'indice de référence](../../../financial-theory/technical-analysis/risk-metrics/benchmark-selection.md#the-risk-return-line)
 
@@ -24,7 +24,12 @@ Le risque ne vaut la peine d'être pris que s'il rapporte. Ce bloc compare le re
 - **Le taux sans risque** à côté de **Comparer avec** trace le début de la ligne pointillée et entre dans Sharpe et Sortino → [Le taux sans risque](index.md#risk-free-rate)
 - **Au-dessus de la ligne pointillée**, un point était mieux rémunéré pour son risque que l'indice de référence — ou, sans indice de référence, que votre portefeuille.
 - **Cliquez** sur le titre d'une colonne pour trier le tableau, ou sur une ligne pour trouver son point dans le graphique. Survolez un titre (sur un téléphone, maintenez-le enfoncé) pour savoir ce qu'il mesure.
-- **La ligne Portefeuille** (*Portefeuille, positions actuelles*) rejoue les positions actuelles, aux poids actuels, sur la période — le titre indique *sur la composition actuelle* — elle ne correspond donc pas à l'historique de vos transactions. Les rendements proviennent uniquement des prix, sans dividendes ni coupons pour l'instant.
+- **La ligne Portefeuille** suit le portefeuille tel que vous l'avez réellement détenu, jour après jour, avec vos achats et vos ventes : ses chiffres sont *sur l'historique réel*. Les dividendes et les intérêts y sont compris.
+- **La ligne d'une position** lit le cours de cet actif sur la période : les dividendes et les coupons ne sont pas encore comptés.
+
+??? info "Bêta et corrélation du portefeuille proches de zéro"
+
+    Un portefeuille avec beaucoup de liquidités bouge peu avec le marché. Il en va de même avec de nombreux mouvements qui ne sont pas des mouvements de marché : transferts entre des courtiers que vous détenez avec des parts différentes, ajustements, achats éloignés du prix du marché. Son bêta et sa corrélation restent alors proches de zéro, et c'est le bon chiffre.
 
 ---
 

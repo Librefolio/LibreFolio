@@ -1198,7 +1198,7 @@ class RiskTrajectorySubject(StrictModel):
 
 
 class RiskTrajectoryHead(StrictModel):
-    """What the three layers of a trajectory share: two answers with the same head can be joined by subject and instant.
+    """What the layers of a trajectory share: two answers with the same head can be joined by subject and instant.
 
     The layers are separate answers so that a page asks again only for the one that changed: the rate moves the ratios alone.
     A subject without a point on an instant has no key there; a measure that is not defined is null. Numbers have six decimals.
@@ -1206,7 +1206,7 @@ class RiskTrajectoryHead(StrictModel):
 
     window_days: PositiveInt = Field(..., description="The window in calendar days, the period's own length when the request names none")
     step_weeks: PositiveInt = Field(..., description="Weeks between two Fridays: more than one on a long period")
-    calendar_id: str = Field(..., min_length=1, description="Fingerprint of the days the returns are measured on")
+    calendar_id: str = Field(..., min_length=1, description="Fingerprint of the days the assets are measured on: the portfolio's own layer repeats it, on days of its own")
     instants: List[date] = Field(..., description="Every instant of the bar, also those a subject is missing from")
 
 
@@ -1258,6 +1258,57 @@ class RiskTrajectoryBenchmarkOutput(RiskTrajectoryHead):
     subjects: Dict[str, RiskTrajectoryComparisons]
 
 
+class RiskTrajectoryPortfolioPoint(RiskTrajectoryPosition):
+    """The portfolio on one instant: the historical measures of the period its window covers, null where not defined.
+
+    The last five are null without a benchmark, or on a window it does not fill.
+    """
+
+    x_err: FiniteFloat = Field(..., ge=0, description="Standard error of x, on the days something held was quoted")
+    window_return: FiniteFloat = Field(..., description="What the portfolio returned over the window")
+    sharpe: Optional[FiniteFloat] = None
+    sortino: Optional[FiniteFloat] = None
+    capital_market_line_slope: Optional[FiniteFloat] = None
+    beta: Optional[FiniteFloat] = None
+    correlation: Optional[FiniteFloat] = Field(None, ge=-1, le=1)
+    active_return: Optional[FiniteFloat] = None
+    tracking_error: Optional[FiniteFloat] = Field(None, ge=0)
+    information_ratio: Optional[FiniteFloat] = None
+
+
+class RiskTrajectoryPortfolioTrack(StrictModel):
+    """The portfolio's points by instant, the instants it is missing from, and which windows it can fill."""
+
+    first_day: Optional[date] = Field(None, description="The first day it was worth something, also before the period; null when it never was")
+    appears_on: Optional[date] = Field(None, description="The first day its window is full, which may be in the future")
+    longest_window_days: Optional[PositiveInt] = Field(None, description="The longest window it fills on the last instant; null under the shortest one allowed")
+    points: Dict[date, RiskTrajectoryPortfolioPoint]
+    absent: List[RiskTrajectoryAbsence]
+
+
+class RiskTrajectoryHolding(StrictModel):
+    """What an asset weighed on each instant. An instant in neither ``weights`` nor ``unvalued``: it was not held."""
+
+    asset_id: PositiveInt
+    label: str
+    weights: Dict[date, FiniteFloat]
+    unvalued: List[date] = Field(..., description="Instants it was held on without a value, at one broker at least; its weight, if any, is of the rest")
+
+
+class RiskTrajectoryPortfolioOutput(RiskTrajectoryHead):
+    """The portfolio's own point on every instant, and what it was made of.
+
+    ``subjects`` are the assets held at the end of the period. On an instant their weights, the cash and what was in assets
+    sold since add up to 1, unless the account was overdrawn. Cash and sold are null when the portfolio is worth nothing: there is no share of it.
+    """
+
+    kind: Literal[RiskOutputKind.TRAJECTORY_PORTFOLIO] = Field(default=RiskOutputKind.TRAJECTORY_PORTFOLIO, json_schema_extra={"enum": ["trajectory_portfolio"]})
+    portfolio: RiskTrajectoryPortfolioTrack
+    subjects: Dict[str, RiskTrajectoryHolding]
+    cash_weights: Dict[date, Optional[FiniteFloat]] = Field(..., description="Cash and value in transit; 0 for a slice and on an overdrawn account")
+    sold_weights: Dict[date, Optional[FiniteFloat]] = Field(..., description="Assets held that day and not at the end of the period")
+
+
 RiskAnalyticOutput = Annotated[
     Union[
         RiskKpiOutput,
@@ -1279,6 +1330,7 @@ RiskAnalyticOutput = Annotated[
         RiskTrajectoryPositionsOutput,
         RiskTrajectoryRatiosOutput,
         RiskTrajectoryBenchmarkOutput,
+        RiskTrajectoryPortfolioOutput,
     ],
     Field(discriminator="kind"),
 ]

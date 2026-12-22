@@ -18,21 +18,22 @@ analysis, the span where every chosen asset is quoted; for a replay, the part of
 where the assets its edges exclude are priced. Both are proposals, verified on a second reading of
 the facts before they are offered, and never applied on their own.
 
-The rules are pure; `load_price_window_facts` is the only function that touches the database.
+The rules are pure; `load_price_window_facts` and `quote_days` read the prices.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from itertools import batched
 from typing import AbstractSet, Iterable, Mapping, Optional, Sequence
 
-from sqlalchemy import and_, case, func, not_, or_, select
+from sqlalchemy import Subquery, and_, case, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.db.models import Asset, FxRate, PriceHistory
 from backend.app.db.precision import usable_fx_rate_bounds
-from backend.app.schemas.common import Currency
+from backend.app.schemas.common import Currency, DateRangeModel
 from backend.app.schemas.risk.vocabulary import RiskEligibilityLevel, RiskEligibilityReason, RiskHistoricalReplayExclusionReason
 from backend.app.services.fx.conversion import convert_bulk
 from backend.app.services.platform.data_quality_thresholds import RISK_MIN_OBSERVATIONS, STALE_PRICE_THRESHOLD_DAYS
@@ -224,6 +225,64 @@ def suggested_replay_range(
     return (start, end), tuple(edge)
 
 
+def first_useful_day(first_quote: Optional[date], first_rate: Optional[date]) -> Optional[date]:
+    """A holding's first day a calculation can use (RN-16b, point 1): the later of its first price and its first rate
+    into the page's currency, when it needs one. None for a holding never quoted."""
+    if first_quote is None:
+        return None
+    return first_quote if first_rate is None else max(first_quote, first_rate)
+
+
+def _stored_quotes(asset_ids: Sequence[int], last_day: date, market_holidays: AbstractSet[date], *, same_currency: bool = False) -> Subquery:
+    """The stored rows of ``asset_ids`` that are quotes: a row on a weekend or one of the ``market_holidays`` up to
+    ``last_day`` that repeats the close before it is a carry (`market_calendar.is_market_closed_repeat`). With
+    ``same_currency`` only a close in the currency of the one before repeats it, as in the series preparation."""
+    in_order = {"partition_by": PriceHistory.asset_id, "order_by": PriceHistory.date}
+    ordered = (
+        select(
+            PriceHistory.asset_id.label("asset_id"),
+            PriceHistory.date.label("date"),
+            PriceHistory.close.label("close"),
+            PriceHistory.currency.label("currency"),
+            func.lag(PriceHistory.close).over(**in_order).label("previous_close"),
+            func.lag(PriceHistory.currency).over(**in_order).label("previous_currency"),
+        )
+        .where(PriceHistory.asset_id.in_(asset_ids))
+        .subquery("ordered")
+    )
+    closed_day = func.strftime("%w", ordered.c.date).in_(("0", "6"))
+    holidays = sorted(day for day in market_holidays if day <= last_day)
+    if holidays:
+        closed_day = or_(closed_day, ordered.c.date.in_(holidays))
+    carry = and_(closed_day, ordered.c.previous_close.is_not(None), ordered.c.close == ordered.c.previous_close)
+    if same_currency:
+        carry = and_(carry, ordered.c.currency == ordered.c.previous_currency)
+    return select(ordered.c.asset_id, ordered.c.date, ordered.c.close, ordered.c.currency).where(not_(carry)).subquery("quotes")
+
+
+# A block of ten years of daily rows is about 130 000 of them: enough assets to save the queries, few enough to hold at once.
+_QUOTE_DAYS_BLOCK = 50
+
+
+async def quote_days(session: AsyncSession, *, asset_ids: Sequence[int], date_range: DateRangeModel, target_currency: str, market_holidays: AbstractSet[date] = frozenset()) -> dict[int, frozenset[date]]:
+    """The days of ``date_range`` on which each asset has a quote that converts into ``target_currency``, the assets read
+    together, :data:`_QUOTE_DAYS_BLOCK` at a time: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value."""
+    last_day = date_range.end or date_range.start
+    days: dict[int, frozenset[date]] = {}
+    first_rate: dict[str, Optional[date]] = {}
+    for ids in batched(sorted(set(asset_ids)), _QUOTE_DAYS_BLOCK, strict=False):
+        quotes = _stored_quotes(ids, last_day, market_holidays, same_currency=True)
+        rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency, quotes.c.close != 0).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
+        currencies = {currency for _id, _day, currency, _priced in rows} - first_rate.keys()
+        first_rate |= await first_fx_rate_dates(session, currencies=currencies, target_currency=target_currency)
+        own: dict[int, set[date]] = {asset_id: set() for asset_id in ids}
+        for asset_id, day, currency, priced in rows:
+            if currency == target_currency or (priced and (first := first_rate.get(currency)) is not None and first <= day):
+                own[asset_id].add(day)
+        days |= {asset_id: frozenset(found) for asset_id, found in own.items()}
+    return days
+
+
 async def load_price_window_facts(
     session: AsyncSession,
     *,
@@ -242,14 +301,7 @@ async def load_price_window_facts(
     if not ids:
         return {}
 
-    previous_close = func.lag(PriceHistory.close).over(partition_by=PriceHistory.asset_id, order_by=PriceHistory.date)
-    ordered = select(PriceHistory.asset_id.label("asset_id"), PriceHistory.date.label("date"), PriceHistory.close.label("close"), previous_close.label("previous_close")).where(PriceHistory.asset_id.in_(ids)).subquery("ordered")
-    closed_day = func.strftime("%w", ordered.c.date).in_(("0", "6"))
-    holidays = sorted(day for day in market_holidays if day <= window_end)
-    if holidays:
-        closed_day = or_(closed_day, ordered.c.date.in_(holidays))
-    carry = and_(closed_day, ordered.c.previous_close.is_not(None), ordered.c.close == ordered.c.previous_close)
-    quotes = select(ordered.c.asset_id, ordered.c.date).where(not_(carry)).subquery("quotes")
+    quotes = _stored_quotes(ids, window_end, market_holidays)
 
     up_to_end = quotes.c.date <= window_end
     in_window = and_(quotes.c.date >= window_start, up_to_end)

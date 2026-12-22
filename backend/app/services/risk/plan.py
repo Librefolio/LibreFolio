@@ -7,12 +7,16 @@ from dataclasses import dataclass
 from pydantic import BaseModel
 
 from backend.app.schemas.risk.scope import RiskAnalyticRequest
-from backend.app.schemas.risk.vocabulary import RiskReturnBasis, RiskStressMethod
+from backend.app.schemas.risk.vocabulary import RiskOutputKind, RiskReturnBasis, RiskStressMethod
 from backend.app.services.risk.base import (
     RiskAnalytic,
     RiskExecutionContext,
     RiskSeriesInputs,
 )
+
+PORTFOLIO_TRACK = "trajectory_portfolio"
+# The layers of the trajectory: none reads the portfolio's history of the period (the portfolio's own reads a longer one)
+TRAJECTORY_ANALYTICS = frozenset({"trajectory_positions", "trajectory_ratios", "trajectory_benchmark", PORTFOLIO_TRACK})
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,7 +38,7 @@ def is_simulation_plan(plan: AnalyticPlan) -> bool:
 
 def is_trajectory_plan(plan: AnalyticPlan) -> bool:
     """One layer of the trajectory: it reads the prices from one window before the period, on a calendar of its own."""
-    return plan.request.analytic_code in {"trajectory_positions", "trajectory_ratios", "trajectory_benchmark"}
+    return plan.request.analytic_code in TRAJECTORY_ANALYTICS
 
 
 def is_hypothetical_plan(plan: AnalyticPlan) -> bool:
@@ -58,10 +62,23 @@ def is_geography_hypothetical_plan(plan: AnalyticPlan) -> bool:
     return is_hypothetical_plan(plan) and getattr(getattr(plan, "params", None), "dimension", None).value == "geography"
 
 
+def series_inputs_of(plan: AnalyticPlan, context: RiskExecutionContext) -> RiskSeriesInputs:
+    """The series this request reads: what the analytic declares, but for the risk/return of a portfolio on its real history.
+    There it publishes the whole and no holding, so it reads the TWRR alone, where the other mode reads each asset too."""
+    if plan.analytic_class.output_kind == RiskOutputKind.RISK_RETURN and context.primary_return_basis == RiskReturnBasis.TWRR:
+        return RiskSeriesInputs.PRIMARY
+    return plan.analytic_class.series_inputs
+
+
+def reads_a_benchmark_beside_the_twrr(plan: AnalyticPlan, context: RiskExecutionContext) -> bool:
+    """Whether the analytic compares the portfolio TWRR with an asset over the period; the trajectory reads days of its own."""
+    return context.primary_return_basis == RiskReturnBasis.TWRR and not is_trajectory_plan(plan) and series_inputs_of(plan, context) == RiskSeriesInputs.PRIMARY_AND_BENCHMARK
+
+
 def reads_the_twrr_alone(plan: AnalyticPlan, context: RiskExecutionContext) -> bool:
     """Whether the analytic reads the portfolio TWRR and no scope asset series (developer's decision of 29/09/2026).
 
     The TWRR already values every holding, so such a result loses nothing when a scope asset has no
     series of its own, and does not inherit the scope's exclusions.
     """
-    return context.primary_return_basis == RiskReturnBasis.TWRR and plan.analytic_class.series_inputs != RiskSeriesInputs.SCOPE_ASSETS
+    return context.primary_return_basis == RiskReturnBasis.TWRR and series_inputs_of(plan, context) != RiskSeriesInputs.SCOPE_ASSETS

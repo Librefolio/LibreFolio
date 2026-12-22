@@ -25,16 +25,16 @@ part. The panels are in [Risk UI](../../../frontend/components/features/risk-lab
 
 ### The Memory of the Tracks {: #trajectory-store }
 
-The three trajectory layers have a memory of their own, `trajectoryStore.svelte.ts`, because a page asks them again one by
+The four trajectory layers have a memory of their own, `trajectoryStore.svelte.ts`, because a page asks them again one by
 one. What a layer reads, and how the layers are joined, is in `trajectoryLayers.ts`, pure functions.
 
 | What happens | What is asked |
 |:-------------|:--------------|
 | The time bar moves, or a window already seen comes back | nothing |
-| Another risk-free rate | the ratios |
+| Another risk-free rate | the ratios, and the portfolio's own layer |
 | Another window, benchmark, period or currency | every layer |
 | A write on prices or exchange rates, a refresh | every layer |
-| A transaction | every layer on a portfolio, nothing on a set of assets |
+| A transaction | the portfolio's own layer, and the others when its assets changed; nothing on a set of assets |
 
 - **One request** goes out for a question: `queryTrajectory()` puts every layer it lacks in it, and waits for the ones
   already on their way. A second one follows only when the answer shows other days or other assets.
@@ -59,7 +59,7 @@ panel; it has no markup.
   code is gated on the capabilities the catalogue advertises for the scope and mode, so an
   analytic the scope does not support is simply not asked.
 - **Options** opt a surface into more codes: `includeDrawdownSummary`, `includeMonthlyVar`,
-  `includeCurrentCompositionRiskReturn`, `includeRateShock`, `includeAssetSetLevels`,
+  `includeRiskReturn`, `includeRateShock`, `includeAssetSetLevels`,
   `includeAssetSetLossLevels`, `includeAssetSetPaidLevels`.
 - **On-demand runs.** `comparison`, `stress`, `replay` and `simulation` run through
   `runGuarded()`, each under its own generation counter, so a stale answer can never overwrite a
