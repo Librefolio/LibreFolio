@@ -279,7 +279,7 @@
             "taxable": "Imponibile",
             "taxableHelp": "Quanto resta da tassare dopo le minus.",
             "tax": "Tassa",
-            "taxHelp": "L’imponibile all’aliquota del paniere. Senza paniere, ogni plus all’aliquota del suo Asset.",
+            "taxHelp": "L’imponibile all’aliquota del paniere. Senza paniere, ogni plus paga l’aliquota del suo Asset.",
             "left": "Minus rimasta",
             "leftHelp": "Le minus che il piano ti lascia da compensare più avanti.",
             "noBasket": "nessun paniere",
