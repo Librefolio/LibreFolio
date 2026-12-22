@@ -63,7 +63,7 @@ each imported and saved on its own.
 
 ---
 
-## 📤 Export rates
+## 📤 Export rates {: #export-rates }
 
 1. In the editor, click **Export**.
 2. In **Export rates**, choose **CSV** or **JSON**, then click **Export**.
@@ -105,6 +105,9 @@ date;EUR>USD
 | **Dates** | `YYYY-MM-DD` |
 | **Rates** | Positive numbers; `.` or `,` as decimal mark, optional `_` for thousands (`1_000.50`) |
 
+The CSV file that [Export](#export-rates) writes can be imported as it is: its `base` and `quote` columns give the
+direction, so ⇄ is off, and the other columns are ignored.
+
 ### ↔️ Direction
 
 - `EUR>USD` means **1 EUR = X USD**; `EUR<USD` is the other way round, **1 USD = X EUR**.
@@ -138,7 +141,7 @@ The import window marks each wrong line; only the valid lines are imported.
 
 | Message | Cause | Fix |
 |---------|-------|-----|
-| **Header currencies don't match** | Other currencies in the header, e.g. `GBP>JPY` on the EUR/USD page | Use this pair's currencies |
+| **Header currencies don't match** | Other currencies in the header, e.g. `GBP>JPY` on the EUR/USD page, or in an exported file | Use this pair's currencies |
 | **Expected header** or **Missing required columns** | No header row, or a column is missing | Start with a line such as `date;EUR>USD` |
 | **Invalid date format** | The date is not `YYYY-MM-DD` | Fix the date |
 | **Invalid number** | The rate is not a number | Fix the value |

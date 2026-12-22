@@ -35,6 +35,7 @@ Usage:
 """
 
 import contextlib
+import io
 import json
 import mimetypes
 import os
@@ -42,7 +43,7 @@ import tempfile
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import BinaryIO, List, Optional, Tuple
 
 import structlog
 
@@ -57,6 +58,7 @@ from backend.app.config import get_data_dir
 from backend.app.schemas.uploads import UploadFileInfo, UploadScope
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.cache import get_ttl_cache
+from backend.app.utils.runtime.upload_files import store_stream
 from backend.app.utils.runtime.upload_names import stored_suffix
 
 logger = structlog.get_logger(__name__)
@@ -67,6 +69,10 @@ _upload_meta_cache = get_ttl_cache("upload_metadata", maxsize=500, ttl=3600)
 
 #: The uploader id of the files the application seeds itself (default avatars).
 SYSTEM_USER_ID = 0
+
+#: How much of a file its real type is read from (UP-1). libmagic tells every type from the beginning of a file, except a
+#: JSON, which it reads whole: see ``validate_upload_security``.
+TYPE_HEAD_BYTES = 1024 * 1024
 
 
 def get_uploads_dir() -> Path:
@@ -263,6 +269,8 @@ def validate_upload_security(
     content: bytes,
     original_filename: str,
     declared_mime_type: Optional[str] = None,
+    *,
+    truncated: bool = False,
 ) -> str:
     """
     Validate file upload for security.
@@ -273,9 +281,10 @@ def validate_upload_security(
     3. If declared MIME type provided, it must match detected (prevent masquerading)
 
     Args:
-        content: File content bytes
+        content: File content bytes, or the first ``TYPE_HEAD_BYTES`` of a longer file
         original_filename: Original filename
         declared_mime_type: MIME type declared by client (optional)
+        truncated: ``content`` is only the beginning of the file
 
     Returns:
         Validated/detected MIME type
@@ -291,6 +300,9 @@ def validate_upload_security(
 
     # Detect actual MIME type
     actual_mime = _detect_actual_mime_type(content)
+    if truncated and actual_mime == "text/plain" and ext == ".json" and content.lstrip()[:1] in (b"{", b"["):
+        # libmagic calls a JSON only what it can read to its end: the beginning of a long one is plain text to it
+        actual_mime = "application/json"
 
     if actual_mime:
         # Check MIME type blocklist
@@ -337,7 +349,7 @@ def validate_upload_security(
 
 
 def save_upload(
-    content: bytes,
+    content: bytes | BinaryIO,
     original_filename: str,
     user_id: int,
     description: Optional[str] = None,
@@ -347,10 +359,11 @@ def save_upload(
     """
     Save an uploaded file.
 
-    Performs security validation before saving.
+    Performs security validation before saving. The file goes to the disk in blocks, never whole in memory (UP-1), and a
+    failure at any point leaves nothing in the folder.
 
     Args:
-        content: File content as bytes
+        content: The open file received, or its content as bytes
         original_filename: Original filename from upload
         user_id: ID of uploading user
         description: Optional description
@@ -366,7 +379,10 @@ def save_upload(
     _ensure_dir()
 
     # Security validation (also detects actual MIME type)
-    validated_mime = validate_upload_security(content, original_filename, mime_type)
+    source = io.BytesIO(content) if isinstance(content, bytes) else content
+    source.seek(0)
+    head = source.read(TYPE_HEAD_BYTES)
+    validated_mime = validate_upload_security(head, original_filename, mime_type, truncated=len(head) == TYPE_HEAD_BYTES)
 
     # Generate UUID and determine extension
     file_id = str(uuid.uuid4())
@@ -374,7 +390,7 @@ def save_upload(
 
     # Write file
     file_path = get_uploads_dir() / f"{file_id}{ext}"
-    file_path.write_bytes(content)
+    size_bytes = store_stream(source, file_path)
 
     # Create metadata (use validated MIME type)
     now = utcnow()
@@ -383,19 +399,24 @@ def save_upload(
         "original_name": original_filename,
         "extension": ext,
         "mime_type": validated_mime,
-        "size_bytes": len(content),
+        "size_bytes": size_bytes,
         "uploaded_at": now.isoformat(),
         "uploaded_by_user_id": user_id,
         "description": description,
     }
     metadata["scope"] = UploadScope(scope).value if scope is not None else effective_scope(metadata).value
-    _save_metadata(file_id, metadata)
+    try:
+        _save_metadata(file_id, metadata)
+    except BaseException:
+        # Without its sidecar nobody could find the file, nor delete it
+        file_path.unlink(missing_ok=True)
+        raise
 
     logger.info(
         "File uploaded",
         file_id=file_id,
         original_name=original_filename,
-        size_bytes=len(content),
+        size_bytes=size_bytes,
         user_id=user_id,
         scope=metadata["scope"],
     )

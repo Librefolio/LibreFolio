@@ -10,13 +10,28 @@
  * Usage: node scripts/branch-arms.mjs <coverage-final.json> [more.json ...] [--only=substr,substr]
  *
  * `--only` selects which files to report by path suffix; it defaults to the sync
- * modal family, which is what the tool was first written for.
+ * modal family (the dialogs, the parts they share and their helpers), which is
+ * what the tool was first written for.
  */
 import {readFileSync} from 'node:fs';
 
 const args = process.argv.slice(2);
 const only = args.find((a) => a.startsWith('--only='));
-const TARGETS = only ? only.slice('--only='.length).split(',').filter(Boolean) : ['ui/modals/SyncModalBase.svelte', 'ui/modals/PageSyncModal.svelte', 'assets/AssetSyncModal.svelte', 'fx/FxSyncModal.svelte'];
+const TARGETS = only
+    ? only.slice('--only='.length).split(',').filter(Boolean)
+    : [
+          'ui/modals/SyncModalBase.svelte',
+          'ui/modals/PageSyncModal.svelte',
+          'assets/AssetSyncModal.svelte',
+          'fx/FxSyncModal.svelte',
+          'ui/modals/SyncResultRow.svelte',
+          'ui/modals/SyncTimeoutField.svelte',
+          'ui/modals/SyncFxProviderChain.svelte',
+          'ui/modals/SyncPairIdentity.svelte',
+          'ui/modals/SyncProviderBadge.svelte',
+          'utils/sync/syncRequests.ts',
+          'utils/sync/storedPriceCountsLoader.svelte.ts',
+      ];
 
 const union = new Map();
 for (const path of args.filter((a) => !a.startsWith('--'))) {

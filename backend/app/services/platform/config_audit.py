@@ -158,16 +158,23 @@ MANAGED_PROFILE = "managed"
 
 
 def check_frame_protection() -> ConfigCheck:
-    """``LIBREFOLIO_FRAME_PROTECTION`` off in the managed profile, which turns it on (D5): any site can frame the app.
+    """``LIBREFOLIO_FRAME_PROTECTION`` off: any site can frame the app (D5, on by default since PV-F1).
 
-    Self-hosted, off is the default (dashboards at another address may embed the app), so it is ok either way. In the
-    managed profile, off means its ``PROFILE_DEFAULTS`` entry was lost or a hosting panel switched it off (H-39): a
-    warning, at startup and in the admin's security checks.
+    Self-hosted, switching it off is the owner's choice: info. In the managed profile, off means its ``PROFILE_DEFAULTS``
+    entry was lost or a hosting panel switched it off (H-39): a warning. Off while ``LIBREFOLIO_FRAME_ANCESTORS`` names
+    origins, the list has no effect: a warning in every profile. On, with or without a list, it is ok.
     """
     check_id = "platform.frame_protection"
     settings = get_settings()
     if settings.LIBREFOLIO_FRAME_PROTECTION:
         return ConfigCheck(check_id, "ok", "instance.checks.frameProtection.on")
+    if settings.frame_ancestor_origins:
+        return ConfigCheck(
+            check_id,
+            "warning",
+            "instance.checks.frameProtection.offWithList",
+            summary="LIBREFOLIO_FRAME_PROTECTION is off: LIBREFOLIO_FRAME_ANCESTORS has no effect, and any site can show LibreFolio in a frame",
+        )
     if settings.LIBREFOLIO_PROFILE == MANAGED_PROFILE:
         return ConfigCheck(
             check_id,
@@ -175,7 +182,12 @@ def check_frame_protection() -> ConfigCheck:
             "instance.checks.frameProtection.offManaged",
             summary="LIBREFOLIO_FRAME_PROTECTION is off in the managed profile: any site can show LibreFolio in a frame; the managed profile turns it on",
         )
-    return ConfigCheck(check_id, "ok", "instance.checks.frameProtection.offSelfHosted")
+    return ConfigCheck(
+        check_id,
+        "info",
+        "instance.checks.frameProtection.offSelfHosted",
+        summary="LIBREFOLIO_FRAME_PROTECTION is off: any site can show LibreFolio in a frame",
+    )
 
 
 def check_csp_report_only() -> ConfigCheck:

@@ -62,8 +62,8 @@ def build_exact_policy_view(
 ) -> ExactPolicyView:
     """Build the canonical solver-neutral exact view for one purpose.
 
-    ``primary`` serves every policy and starts from the zero vector; its sells stay disabled until the sale lot (C1 of
-    project 67) opens them. ``deployment`` freezes all primary funding, FX, transfer and SELL decisions and exposes BUY
+    ``primary`` serves every policy and starts from the zero vector; it may sell only for ``invest_and_sell``.
+    ``deployment`` freezes all primary funding, FX, transfer and SELL decisions and exposes BUY
     decisions as additive-only; its caller supplies the already exact-verified primary candidate.
     """
     check_budget(checkpoint)
@@ -85,6 +85,7 @@ def build_exact_policy_view(
     validate_primary_baseline(purpose=purpose, baseline_quanta=baseline_quanta)
     decision_tuple = build_decision_accesses(
         purpose=purpose,
+        policy=scenario.policy,
         rows=rows,
         upper_bounds=upper_bounds,
         baseline_quanta=baseline_quanta,
@@ -153,6 +154,7 @@ def _validated_policy_decisions(
     )
     expected_decisions = build_decision_accesses(
         purpose=view.purpose,
+        policy=scenario.policy,
         rows=expected_rows,
         upper_bounds=upper_bounds,
         baseline_quanta=baseline_quanta,

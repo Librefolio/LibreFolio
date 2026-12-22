@@ -153,10 +153,10 @@ class IntesaSanpaoloBrokerProvider(BRIMProvider):
         if file_path.suffix.lower() not in (".csv", ".xlsx"):
             return False
         try:
-            rows = io.read_rows(file_path)
+            rows = io.read_head_rows(file_path, 40)
         except Exception:
             return False
-        blob = " \n ".join(io.cell_str(c).lower() for row in rows[:40] for c in row)
+        blob = " \n ".join(io.cell_str(c).lower() for row in rows for c in row)
         # Patrimonio snapshot marker.
         if _SNAPSHOT_MARKER in blob:
             return True

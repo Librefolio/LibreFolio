@@ -359,34 +359,20 @@ def _order_constraint_refs(
                 public_issue_code="allocation.price_order_invalid",
             )
         )
-        if route.side == "sell":
-            refs.append(
-                _constraint_ref(
-                    code="SELL_NET_POSITIVE",
-                    key=route.route_id,
-                    scope="order_route",
-                    entity_refs=route_refs,
-                    unit=ExactUnit(
-                        kind="native_money",
-                        currency_code=quote_currency,
-                    ),
-                    bound_source="posted gross less posted fee and tax reserve",
-                )
+        buying = route.side == "buy"
+        refs.append(
+            _constraint_ref(
+                code="BUY_DEBIT_POSITIVE" if buying else "SELL_CREDIT_POSITIVE",
+                key=route.route_id,
+                scope="order_route",
+                entity_refs=route_refs,
+                unit=ExactUnit(
+                    kind="native_money",
+                    currency_code=quote_currency,
+                ),
+                bound_source="posted BUY cash debit" if buying else "posted SELL cash credit",
             )
-        else:
-            refs.append(
-                _constraint_ref(
-                    code="BUY_DEBIT_POSITIVE",
-                    key=route.route_id,
-                    scope="order_route",
-                    entity_refs=route_refs,
-                    unit=ExactUnit(
-                        kind="native_money",
-                        currency_code=quote_currency,
-                    ),
-                    bound_source="posted BUY cash debit",
-                )
-            )
+        )
     return refs
 
 

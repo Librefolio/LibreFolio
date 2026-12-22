@@ -32,8 +32,10 @@ Environment Variables (see .env):
     RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS: Optimization worker idle reap (default: 600; managed: 60)
     LIBREFOLIO_PROFILE: Instance profile: selfhosted | managed (default: selfhosted); a profile's defaults: PROFILE_DEFAULTS
         for Settings fields, ENVIRONMENT_PROFILE_DEFAULTS (profile_default()) for the variables of the section modules
-    LIBREFOLIO_FRAME_PROTECTION: X-Frame-Options and frame-ancestors on every response, plus object-src, base-uri and
-        form-action on documents: HTML, XHTML, SVG, XML (default: off; managed: on)
+    LIBREFOLIO_FRAME_PROTECTION: only the app's own pages may frame it: X-Frame-Options and frame-ancestors on every
+        response (default: on; managed: on)
+    LIBREFOLIO_FRAME_ANCESTORS: the other origins that may frame the app, comma-separated, http(s)://name[:port]
+        (default: none; managed: none)
     LIBREFOLIO_CSP_REPORT_ONLY: Report-only Content-Security-Policy on the web app's pages (default: off; managed: on)
     LIBREFOLIO_CLIENT_IP_HEADER: The header a trusted reverse proxy passes the visitor's address in, such as Fly-Client-IP
         (default: unset, the connection's address; no profile sets it)
@@ -54,6 +56,7 @@ from urllib.parse import urlsplit
 from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
+from backend.app.utils.runtime.origins import canonical_origin
 from backend.app.utils.runtime.version import get_git_version
 from backend.app.utils.switch import switch_on
 
@@ -82,6 +85,8 @@ PROFILE_DEFAULTS: dict[str, dict[str, object]] = {
         "RISK_SIMULATION_IDLE_TIMEOUT_SECONDS": 60.0,
         "RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS": 60.0,
         "LIBREFOLIO_FRAME_PROTECTION": True,
+        # H-39: stated, though it is the code default: a hosting provider's instance is framed by nobody else
+        "LIBREFOLIO_FRAME_ANCESTORS": "",
         "LIBREFOLIO_CSP_REPORT_ONLY": True,
     },
 }
@@ -103,6 +108,9 @@ ENVIRONMENT_PROFILE_DEFAULTS: dict[str, dict[str, object]] = {
 _HEADER_TOKEN = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 #: Headers holding a list of addresses, whose first value the client chooses: never ``LIBREFOLIO_CLIENT_IP_HEADER``.
 _LIST_HEADERS = frozenset({"x-forwarded-for", "forwarded"})
+#: An item of ``LIBREFOLIO_FRAME_ANCESTORS`` as it may be written: scheme, name and port, nothing after. The letters,
+#: digits, ``-`` and ``.`` of a name are all a Content-Security-Policy source can express (no ``_``, no IPv6 address).
+_FRAME_ANCESTOR = re.compile(r"https?://[a-z0-9.-]+(?::[1-9][0-9]*)?", re.ASCII | re.IGNORECASE)
 
 #: The secrets that make an instance trust a session or decrypt its data, in every form. A test runtime never inherits
 #: them (``configure_test_runtime`` in ``scripts/cli_base.py``): a test lane signs and derives with secrets of its own.
@@ -376,11 +384,33 @@ class Settings(BaseSettings):
     def _instance_profile(cls, value: object) -> object:
         return value.strip().lower() if isinstance(value, str) else value
 
-    # Frame protection (D5): X-Frame-Options: SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self' on every
-    # response, and on documents (HTML, XHTML, SVG, XML) object-src 'none', base-uri 'self' and form-action 'self' too
-    # (H-42, H-45). Off by default: a self-hosted install may be embedded by its owner's dashboards (Home Assistant
-    # panels)
-    LIBREFOLIO_FRAME_PROTECTION: bool = False
+    # Frame protection (D5, on by default since PV-F1): only the app's own pages may frame it (X-Frame-Options:
+    # SAMEORIGIN and Content-Security-Policy: frame-ancestors 'self'), so no other site can show it in a hidden frame and
+    # have its user click there
+    LIBREFOLIO_FRAME_PROTECTION: bool = True
+    # The other origins that may frame it, such as a dashboard of the owner (a Home Assistant web page): comma-separated
+    # http(s)://name[:port]. With one, X-Frame-Options is not sent (it cannot express a list). Kept in canonical form
+    LIBREFOLIO_FRAME_ANCESTORS: str = ""
+
+    @field_validator("LIBREFOLIO_FRAME_ANCESTORS", mode="after")
+    @classmethod
+    def _frame_ancestors(cls, value: str) -> str:
+        if not value.strip():
+            return ""
+        origins: list[str] = []
+        for position, item in enumerate((part.strip() for part in value.split(",")), start=1):
+            origin = canonical_origin(item) if _FRAME_ANCESTOR.fullmatch(item) else None
+            if origin is None:
+                raise ValueError(f"LIBREFOLIO_FRAME_ANCESTORS: item {position} ({item!r}) is not an origin that may frame the app: expected http(s)://name[:port] with nothing after it, not even a /, the name made of letters, digits, '-' and '.'")
+            if origin not in origins:
+                origins.append(origin)
+        return ",".join(origins)
+
+    @property
+    def frame_ancestor_origins(self) -> tuple[str, ...]:
+        """The origins of ``LIBREFOLIO_FRAME_ANCESTORS``, in the order given."""
+        return tuple(self.LIBREFOLIO_FRAME_ANCESTORS.split(",")) if self.LIBREFOLIO_FRAME_ANCESTORS else ()
+
     # Report-only Content-Security-Policy on the web app's pages (D5): violations show in the browser console, nothing
     # is blocked. Off by default
     LIBREFOLIO_CSP_REPORT_ONLY: bool = False

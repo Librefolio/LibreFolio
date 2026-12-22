@@ -73,12 +73,13 @@ lower bound of the runs, posted up to the currency's minor unit.
 `evaluate_exact_candidate` is **always on the path** and its verdict is final. SCIP's incumbent is a floating proposal,
 and nothing is published until exact arithmetic has re-derived it. The replay walks the decision vector and posts the
 movements to Broker × currency ledgers (`ledger.py`): funding in/out, transfers in/out, FX debit/credit, buy debit, buy
-fee. Per order:
+fee, gross sale credit, sale fee. Per order:
 
 - the measure is `order_step × quanta`; for a whole-quantity capability that is the quantity and the cash is
   `quantity × execution price`; for an amount capability the cash is the amount and the quantity is
   `amount / execution price`;
-- the execution price is `mid · (1 + execution_margin_rate)` for a buy (`evaluation/scenario.order_prices`);
+- the execution price is `mid · (1 + execution_margin_rate)` for a buy and `mid · (1 − execution_margin_rate)` for a sale
+  (`evaluation/scenario.order_prices`);
 - the fee is `financial_math.fees.calculate_fee(notional=cash, …)`; cash and fee are posted rounded.
 
 <span id="rounding"></span>
@@ -172,7 +173,7 @@ production never reaches it.
 The projection computes no economics: every figure already exists, exact, on the evaluation. Both Tools assemble one
 common solution form (`planner_composition._solution_parts`):
 
-- **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy orders, ledger, rounding
+- **`planner_report.py`** builds the rows both Tools share: deposits, conversions, buy and sale orders, ledger, rounding
   top-ups, accounting, costs, plan accounts, objectives, solver evidence, stop reason.
 - **The PAC's own rows**: `build_cash_rows` (its cash entries with a limit) and `build_exposure_rows` (exposures of the
   invested value: the one arithmetic in the projection, aggregating quantities the solve already decided).
@@ -182,7 +183,8 @@ common solution form (`planner_composition._solution_parts`):
   cash. Since both Tools share the form, the PAC's solution uses these builders too.
 - **`plan_sequence.py`** renumbers the steps in an order the balances can follow (`_executable_steps`). A plan replayed
   in its numbers never takes a balance below zero and ends at the ledger's final balances, or
-  `PlanNotExecutableError` is raised.
-- **The tax lists are empty**: no plan sells.
+  `PlanNotExecutableError` is raised. Kinds go deposits, sales, conversions, transfers, purchases; a sale moves one
+  amount, its `net_credit`.
+- **The tax lists are empty**: a taxed sale is not modelled yet.
 - **`wire_numbers.py`** turns an `ExactRatio` into a `finite_decimal` when it terminates in base 10 and keeps an
   `exact_ratio` otherwise: never lossy, one spelling per value.

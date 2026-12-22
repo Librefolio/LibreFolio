@@ -25,6 +25,7 @@
     import {chartRoles} from '$lib/theme/roleColors';
     import {isDarkTheme, onChartColorsChange, onThemeClassChange} from '$lib/theme/themeMode';
     import {BARS_SHOWN, mapDiff, shownPart} from './profileMapDiff';
+    import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
     import {mapEntryDelta, mapEntryName, mapEntryWeight} from './profileMapEntry';
     import type {ProfileVoice} from './profileStore';
 
@@ -77,7 +78,6 @@
     <ul class="grid grid-cols-[minmax(6rem,11rem)_1fr_auto] items-center gap-x-3 gap-y-2">
         {#each part.shown as entry (entry.key)}
             {@const name = mapEntryName(voice, entry.key, (key) => $t(key))}
-            {@const rising = !entry.delta.startsWith('-')}
             <li class="contents" data-testid="{testId}-bar-{entry.key}" data-before={entry.before ?? ''} data-after={entry.after ?? ''} data-delta={entry.delta} data-color={colors.get(entry.key) ?? ''}>
                 <span class="min-w-0 truncate text-sm">{name.emoji ? `${name.emoji} ` : ''}{name.name}</span>
                 <span class="flex min-w-0 flex-col gap-0.5">
@@ -90,9 +90,8 @@
                         <span class="text-xs font-semibold whitespace-nowrap">{mapEntryWeight(entry.after, uiLocale())}</span>
                     </span>
                 </span>
-                <span class="inline-flex items-center gap-0.5 font-mono text-xs whitespace-nowrap text-lf-secondary">
-                    {#if rising}<ArrowUp size={12} aria-hidden="true" />{:else}<ArrowDown size={12} aria-hidden="true" />{/if}
-                    {mapEntryDelta(entry.delta, uiLocale())}
+                <span class="inline-flex">
+                    <TrendFigure value={Number(entry.delta)} text={mapEntryDelta(entry.delta, uiLocale())} icons={{up: ArrowUp, down: ArrowDown}} class="inline-flex items-center gap-0.5 font-mono text-xs whitespace-nowrap text-lf-secondary" />
                 </span>
             </li>
         {/each}

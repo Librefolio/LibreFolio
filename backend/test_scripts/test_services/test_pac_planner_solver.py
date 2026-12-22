@@ -47,6 +47,7 @@ module imports its own primitives from `test_pac_planner_evaluator.py`.
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
 from collections.abc import Callable
@@ -62,7 +63,6 @@ from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator import planner_report as PR
 from backend.app.services.pac_allocator import solver as solver_module
 from backend.app.services.pac_allocator.compiler import compile_policy_program
-from backend.app.services.pac_allocator.constraints import LedgerPostingScopeError
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
@@ -80,7 +80,7 @@ from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services._pac_exhaustive_oracle import run_exhaustive_oracle
 from backend.test_scripts.test_services._pac_fx_decisions import fx_id
 from backend.test_scripts.test_services._pac_synthetic_requests import V, make, scenario_of
-from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _invest_and_sell_scenario, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
+from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
 from backend.test_scripts.test_services.test_pac_planner_oracle import _coarse_funding_fx_scenario, _credit_tie_fx_scenario, _two_asset_pac_scenario
 
 # --------------------------------------------------------------------------
@@ -1090,14 +1090,6 @@ def _by_id_value(rows, asset_id: str):
     return next(row.final_value for row in rows if row.asset_id == asset_id)
 
 
-def test_invest_and_sell_fails_closed_at_compile_until_sales_are_modelled() -> None:
-    """The model posts no sale yet (C1): an ``invest_and_sell`` scenario, whose sell routes would post rounded sale families,
-    is refused at compile time by the ledger guard, never silently modelled without them."""
-    scenario = _invest_and_sell_scenario()
-    with pytest.raises(LedgerPostingScopeError, match="sell_fee|gross_sell_credit"):
-        compile_policy_program(scenario, build_exact_policy_view(scenario))
-
-
 def test_a_rejected_tie_break_is_reported_unfinished_and_keeps_the_best_plan(monkeypatch: pytest.MonkeyPatch) -> None:
     """D4 (the B2 review of project 67): a tie-break whose plan is worse in exact arithmetic on what precedes it keeps the
     best plan, and its stage is reported ``unfinished`` and ``rejected``; the stop is still «completed»."""
@@ -1289,3 +1281,337 @@ def test_a_pinned_objective_never_slips(fixture: str) -> None:
     result = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=30.0)
     assert result.outcome == "incumbent" and result.candidate is not None, (result.outcome, result.anomaly)
     assert result.anomaly is None, result.anomaly
+
+
+# ---------------------------------------------------------------------------
+# PN-P1 of release 1.5: a search that works a round at a time (``PausableSearch``)
+#
+# A limit of nodes stops a round, never the clock, so every machine stops at the same place. ``5x2`` and ``3x2`` stay
+# open for several such rounds, ``2x2`` closes in its second, ``5x1`` and ``1x2`` in their first.
+# ---------------------------------------------------------------------------
+
+_ROUND_SECONDS = 20.0  # far more than any of these rounds needs: the nodes stop them
+_FIRST_NODES, _MORE_NODES = 1, 20
+
+
+class _RoundsModel(ScipModel):
+    """A model that writes down who was asked what, and stops a pin built on another model's variables.
+
+    ``calls`` holds ``(model, name, detail)`` for every model the compiler builds: a round works on two of them, the search's
+    own and the copy, and a test tells them apart by identity. SCIP does not check whose variables a row holds: a foreign one
+    corrupts memory, and may still answer. Here it is an assertion, before SCIP sees it.
+    """
+
+    calls: list[tuple[ScipModel, str, object]]
+    #: Seconds added to the solving clock this model reports, set by a test on one instance.
+    extra_seconds: float = 0.0
+
+    def setObjective(self, *args: object, **kwargs: object) -> object:
+        self.calls.append((self, "setObjective", None))
+        return super().setObjective(*args, **kwargs)
+
+    def optimize(self, *args: object, **kwargs: object) -> object:
+        self.calls.append((self, "optimize", None))
+        return super().optimize(*args, **kwargs)
+
+    def freeTransform(self, *args: object, **kwargs: object) -> object:
+        self.calls.append((self, "freeTransform", None))
+        return super().freeTransform(*args, **kwargs)
+
+    def setParam(self, *args: object, **kwargs: object) -> object:
+        name = _argument(args, kwargs, 0, "name")
+        if name == "limits/time":
+            self.calls.append((self, name, _argument(args, kwargs, 1, "value")))
+        return super().setParam(*args, **kwargs)
+
+    def addCons(self, *args: object, **kwargs: object) -> object:
+        name = str(_argument(args, kwargs, 1, "name", ""))
+        if name.startswith("pin:"):
+            row = _argument(args, kwargs, 0, "cons")
+            own = {variable.ptr() for variable in self.getVars()}
+            assert {variable.ptr() for term in row.expr.terms for variable in term} <= own, f"{name} is built on another model's variables"
+            self.calls.append((self, name, row._rhs))
+        return super().addCons(*args, **kwargs)
+
+    def addSol(self, *args: object, **kwargs: object) -> object:
+        solution = _argument(args, kwargs, 0, "solution")
+        plan = {variable.name: self.getSolVal(solution, variable) for variable in self.getVars()}
+        stored = super().addSol(*args, **kwargs)
+        self.calls.append((self, "addSol", (plan, stored)))
+        return stored
+
+    def getSolvingTime(self, *args: object, **kwargs: object) -> float:
+        return super().getSolvingTime(*args, **kwargs) + self.extra_seconds
+
+
+def _pausable(monkeypatch: pytest.MonkeyPatch, scenario: ExactPlannerScenario, *, node_limit: int | None = _FIRST_NODES) -> tuple[ExactPolicyView, solver_module.PausableSearch, list[tuple[ScipModel, str, object]]]:
+    """A search over ``scenario`` that has not started, and the calls of every model built from here on."""
+    calls: list[tuple[ScipModel, str, object]] = []
+    monkeypatch.setattr(compiler_module, "Model", type("RoundsModel", (_RoundsModel,), {"calls": calls}))
+    view = build_exact_policy_view(scenario)
+    search = solver_module.PausableSearch(compile_policy_program(scenario, view), node_limit=node_limit, seed=3)
+    assert isinstance(search.program.model, _RoundsModel), "PREMISE: the search runs on a recorded model"
+    return view, search, calls
+
+
+def _asked(calls: list[tuple[ScipModel, str, object]], model: ScipModel) -> list[str]:
+    """What ``model`` was asked, by name and in order, its time limits left out."""
+    return [name for owner, name, _detail in calls if owner is model and name != "limits/time"]
+
+
+def _copies(calls: list[tuple[ScipModel, str, object]], search: solver_module.PausableSearch) -> list[ScipModel]:
+    """The other models that searched in ``calls``, each once."""
+    found: list[ScipModel] = []
+    for owner, name, _detail in calls:
+        if name == "optimize" and owner is not search.program.model and not any(owner is known for known in found):
+            found.append(owner)
+    return found
+
+
+def _solver_key(scenario: ExactPlannerScenario, view: ExactPolicyView, result: SolverRunResult) -> tuple[Fraction, ...]:
+    """The plan of ``result`` in the order the cascade compares plans: every objective in exact arithmetic, as the solver
+    sees it, then the fixed order."""
+    assert result.outcome == "incumbent" and result.candidate is not None, (result.outcome, result.anomaly)
+    evaluation = evaluate_exact_candidate(scenario, view, result.candidate)
+    assert (evaluation.candidate_valid, evaluation.feasible) == (True, True)
+    seen = solver_view_objectives(scenario, view, evaluation)
+    return (*(Fraction(seen[code].numerator, seen[code].denominator) for code in _objective_codes(view)), *(Fraction(quanta) for quanta in evaluation.canonical_tie_quanta))
+
+
+def _rounds_setting(result: SolverRunResult) -> list[str]:
+    return [setting.value for setting in result.settings if setting.name == "rounds"]
+
+
+def _target_first(scenario: ExactPlannerScenario) -> ExactPlannerScenario:
+    return replace(scenario, target_fidelity=pac_models.ExactTargetFidelity(kind="target_first", distance_weight=None))
+
+
+def test_a_stopped_first_stage_resumes_the_same_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three rounds of one search: each goes on from where the last one stopped. The nodes and the seconds add up, the
+    bound never falls, the plan never gets worse, and the paused model is only ever asked to go on: a new objective or a
+    freed problem would start it again."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    view, search, calls = _pausable(monkeypatch, scenario)
+    results = [search.run_round(_ROUND_SECONDS)]
+    search.node_limit = _MORE_NODES
+    results += [search.run_round(_ROUND_SECONDS) for _ in range(2)]
+    first_stages = [result.stages[0] for result in results]
+    assert search.open and [stage.scip_status for stage in first_stages] == ["nodelimit"] * 3, f"PREMISE: the nodes stop every round: {first_stages}"
+
+    nodes, seconds, bounds = ([getattr(stage, name) for stage in first_stages] for name in ("nodes", "solving_seconds", "dual"))
+    assert nodes[0] < nodes[1] < nodes[2] and seconds[0] < seconds[1] < seconds[2], (nodes, seconds)
+    assert bounds == sorted(bounds), f"the lower bound fell: {bounds}"
+    keys = [_solver_key(scenario, view, result) for result in results]
+    assert keys[0] >= keys[1] >= keys[2], "a round made the plan worse"
+    assert _asked(calls, search.program.model) == ["setObjective", "optimize", "optimize", "optimize"], "the same search, asked to go on"
+    assert [_rounds_setting(result) for result in results] == [[], ["2"], ["3"]], "named only from the second round"
+
+
+def test_the_tail_on_a_copy_leaves_the_search_resumable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The stages after the paused one run, on a second model of their own: the paused one keeps its nodes and its plans,
+    takes no pin, and searches on in the next round."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    _view, search, calls = _pausable(monkeypatch, scenario)
+    result = search.run_round(_ROUND_SECONDS)
+    paused = search.program.model
+
+    assert (result.stages[0].status, result.stages[0].scip_status) == ("unfinished", "nodelimit"), result.stages[0]
+    later = [(stage.stage, stage.status, stage.scope, stage.primal is not None) for stage in result.stages[1:]]
+    assert later and all(facts[1:] == ("unfinished", "incumbent_face", True) for facts in later), f"the tail did not run: {later}"
+    assert result.anomaly is None
+
+    assert len(_copies(calls, search)) == 1, "one copy a round"
+    assert _asked(calls, paused) == ["setObjective", "optimize"], "the tail touched the paused search"
+    assert (paused.getStatus(), paused.getNNodes()) == ("nodelimit", result.stages[0].nodes) and paused.getNSols() > 0
+
+    search.node_limit = _MORE_NODES
+    assert search.run_round(_ROUND_SECONDS).stages[0].nodes > result.stages[0].nodes
+
+
+def test_the_tail_on_a_copy_starts_from_the_stored_plans(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The copy is given the plans SCIP would have kept had the paused search been freed: its ten best, value by value,
+    before it searches. Without them the tail would start from nothing."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    _view, search, calls = _pausable(monkeypatch, scenario)
+    search.run_round(_ROUND_SECONDS)
+    paused = search.program.model
+    kept = paused.getSols()[: paused.getParam("limits/maxorigsol")]
+    assert len(kept) > 1, "PREMISE: the paused search holds several plans"
+
+    (copy,) = _copies(calls, search)
+    asked = _asked(calls, copy)
+    assert "addSol" not in asked[asked.index("optimize") :], "every plan is given before the search"
+    offered = [detail for owner, name, detail in calls if owner is copy and name == "addSol"]
+    assert [plan for plan, _stored in offered] == [{variable.name: paused.getSolVal(plan, variable) for variable in paused.getVars()} for plan in kept]
+    assert offered[0][1], "SCIP keeps the best plan it is given"
+
+
+@pytest.mark.parametrize("name", ["5x1", "1x2"])
+def test_a_search_that_closes_in_its_first_round_is_todays(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    """A search that needs no second round is the one-round search: same plan, same stages, same settings, on its own
+    model alone."""
+    scenario, view = scenario_of(make(**V[name]))
+    today = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=_ROUND_SECONDS, seed=3)
+    _view, search, calls = _pausable(monkeypatch, scenario, node_limit=None)
+    result = search.run_round(_ROUND_SECONDS)
+
+    assert not search.open
+    assert _copies(calls, search) == []
+    assert result.candidate == today.candidate
+    assert [replace(stage, solving_seconds=0.0) for stage in result.stages] == [replace(stage, solving_seconds=0.0) for stage in today.stages]
+    assert (result.outcome, result.anomaly, result.settings, result.tolerances, result.finished_stage_count) == (today.outcome, today.anomaly, today.settings, today.tolerances, today.finished_stage_count)
+
+
+def test_a_search_that_closes_later_proves_its_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stopped, then closed: the round that closes the score runs the rest of the cascade on the search's own model and its
+    answer is a proof, the very optimum of a search that was never stopped."""
+    scenario, _view = scenario_of(make(**V["2x2"]))
+    whole = solve_policy_program(compile_policy_program(scenario, build_exact_policy_view(scenario)), time_budget_seconds=_ROUND_SECONDS, seed=3)
+    view, search, calls = _pausable(monkeypatch, scenario)
+    codes = list(_objective_codes(view))
+
+    first = search.run_round(_ROUND_SECONDS)
+    assert search.open, "PREMISE: one node does not close it"
+    assert not isinstance(conclude_with_solver(first, objective_codes=codes, published=first.candidate), OptimalProvenConclusion)
+
+    search.node_limit = 10_000
+    calls.clear()
+    last = search.run_round(_ROUND_SECONDS)
+    assert not search.open
+    assert (last.anomaly, {stage.status for stage in last.stages}) == (None, {"finished"}), [(stage.stage, stage.status) for stage in last.stages]
+    assert isinstance(conclude_with_solver(last, objective_codes=codes, published=last.candidate), OptimalProvenConclusion)
+    assert _copies(calls, search) == [], "the last round needs no copy"
+    assert _solver_key(scenario, view, last) == _solver_key(scenario, view, whole)
+    assert _rounds_setting(last) == ["2"]
+
+
+def test_target_first_goes_on_from_its_second_objective(monkeypatch: pytest.MonkeyPatch) -> None:
+    """«Target first» has two objectives. One node a round closes the distance first, then stops on the money lost: the
+    search goes on from there, the distance stays closed, and the copy of each round holds the distance's pin."""
+    scenario = _target_first(scenario_of(make(**V["5x2_disjoint"]))[0])
+    view, search, calls = _pausable(monkeypatch, scenario)
+    assert _objective_codes(view)[:2] == ("target_distance", "wealth_loss")
+    for _round in range(20):
+        calls.clear()
+        result = search.run_round(_ROUND_SECONDS)
+        if result.stages[0].status == "finished":
+            break
+    distance, money = result.stages[:2]
+    assert (distance.status, money.status, money.scip_status) == ("finished", "unfinished", "nodelimit"), f"PREMISE: the round closes the first objective and stops on the second: {result.stages[:2]}"
+    assert search.open, "the first objective closed, the second did not: the search goes on"
+
+    paused = search.program.model
+    (pin,) = [detail for owner, name, detail in calls if owner is paused and name == "pin:target_distance"]
+
+    def pins_of_the_copy() -> dict[str, object]:
+        (copy,) = _copies(calls, search)
+        return {name: detail for owner, name, detail in calls if owner is copy and name.startswith("pin:")}
+
+    assert pins_of_the_copy()["pin:target_distance"] == pin
+
+    calls.clear()
+    following = search.run_round(_ROUND_SECONDS)
+    assert _asked(calls, paused) == ["optimize"], "the second objective goes on; the first is not searched again"
+    assert following.stages[0] == distance, "the closed stage keeps its report"
+    assert following.stages[1].nodes > money.nodes
+    assert pins_of_the_copy()["pin:target_distance"] == pin
+    assert _solver_key(scenario, view, following) <= _solver_key(scenario, view, result)
+
+
+def test_resumed_time_limit_adds_to_the_time_spent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SCIP's clock runs from the start of the search, so a round's share goes on top of what the earlier ones spent. The
+    paused model says it has worked a thousand seconds: a limit of the round alone would stop it before its first node."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    _view, search, calls = _pausable(monkeypatch, scenario)
+    paused = search.program.model
+    paused.extra_seconds = 1000.0
+    spent = search.run_round(_ROUND_SECONDS).stages[0].solving_seconds
+    assert spent > 1000.0, "PREMISE: the clock is the bent one"
+
+    calls.clear()
+    search.run_round(_ROUND_SECONDS)
+    (limit,) = [detail for owner, name, detail in calls if owner is paused and name == "limits/time"]
+    share = _ROUND_SECONDS - solver_module.stage_one_reserve_seconds(_ROUND_SECONDS)
+    # A little less than the share, by the moments between the start of the round and this call.
+    assert spent + share / 2 < limit <= spent + share, (spent, limit)
+
+
+def _cut_with_no_plan(*_args: object, **_options: object) -> solver_module._StageObservation:
+    """A stage the clock stopped before it found a plan."""
+    return solver_module._StageObservation(scip_status="timelimit", has_solution=False, primal=None, dual=None, absolute_gap=None, relative_gap=None, solving_seconds=1.0, nodes=0)
+
+
+def test_a_round_that_finds_only_a_worse_plan_keeps_the_one_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The user has seen a plan: a later round, its search still open, never takes it back for a worse one. Here the second
+    round finds only «do nothing»."""
+    scenario, _view = scenario_of(make(**V["5x2"]))
+    view, search, _calls = _pausable(monkeypatch, scenario)
+    shown = search.run_round(_ROUND_SECONDS)
+    assert shown.candidate is not None and any(_quanta(shown.candidate).values()), "PREMISE: the plan shown does something"
+    real = solver_module._extract_candidate
+    idle: list[CandidateActionVector] = []
+
+    def do_nothing(*args: object) -> CandidateActionVector:
+        found = real(*args)
+        idle.append(replace(found, decisions=tuple(replace(decision, quanta=0) for decision in found.decisions)))
+        return idle[-1]
+
+    monkeypatch.setattr(solver_module, "_extract_candidate", do_nothing)
+    result = search.run_round(_ROUND_SECONDS)
+    assert search.open and idle, "PREMISE: the second round found its plans and stays open"
+    assert _solver_key(scenario, view, replace(result, candidate=idle[0])) > _solver_key(scenario, view, shown), "PREMISE: doing nothing is worse"
+    assert result.candidate == shown.candidate
+
+
+def test_a_last_round_cut_in_its_tie_breaks_keeps_the_better_plan_already_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The second round closes the score, then the clock leaves nothing to the stages after it. SCIP's own optimum has the
+    same score and one operation more than the plan already shown, whose tail had time: the user keeps the one shown."""
+    scenario, _view = scenario_of(make(**V["5x2_nofee"]))
+    view, search, _calls = _pausable(monkeypatch, scenario)
+    shown = search.run_round(_ROUND_SECONDS)
+    assert search.open, "PREMISE: one node does not close it"
+
+    search.node_limit = 10_000
+    monkeypatch.setattr(solver_module, "_run_stage", _cut_with_no_plan)  # the resumed score does not pass here
+    own: list[SolverRunResult] = []
+    keep = solver_module.PausableSearch._keep_a_better_shown_plan
+
+    def note_and_keep(self: solver_module.PausableSearch) -> None:
+        own.append(replace(shown, candidate=self._cascade.best))
+        keep(self)
+
+    monkeypatch.setattr(solver_module.PausableSearch, "_keep_a_better_shown_plan", note_and_keep)
+    last = search.run_round(_ROUND_SECONDS)
+    assert not search.open and [stage.status for stage in last.stages[:2]] == ["finished", "unfinished"], "PREMISE: the score closed, the next stage was cut"
+    assert _solver_key(scenario, view, own[0]) > _solver_key(scenario, view, shown), "PREMISE: the round's own plan is worse"
+    assert last.candidate == shown.candidate
+
+
+def test_a_resumed_stage_with_no_plan_yet_spends_the_reserve_too(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As stage 1 of a single round: stopped by the clock with no plan, it takes the time kept for the stages after it,
+    since without a plan they have nothing to do. Both limits count from the seconds already spent."""
+    limits: list[float] = []
+
+    class Recorder:
+        def setParam(self, _name: str, value: float) -> None:
+            limits.append(value)
+
+    nothing = _cut_with_no_plan()
+    answers = iter([nothing, replace(nothing, has_solution=True)])
+    monkeypatch.setattr(solver_module, "_optimize", lambda _model, _stage: True)
+    monkeypatch.setattr(solver_module, "_observe", lambda _model: next(answers))
+    observation = solver_module._resume_stage(Recorder(), None, replace(nothing, solving_seconds=100.0), 5.0, 8.0, None, None)
+    assert observation.has_solution
+    assert limits == [105.0, 108.0]
+
+
+def test_a_stage_started_at_the_last_moment_never_gets_a_limit_below_zero(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The time left is read once a stage, before its pin frees the model: read again after it, it could be below zero, and
+    SCIP refuses that limit with an error that would lose the plan in hand."""
+    scenario, view = scenario_of(make(**V["5x1"]))
+    left = itertools.chain([_ROUND_SECONDS, 0.001], itertools.repeat(-1.0))
+    monkeypatch.setattr(solver_module._Clock, "remaining", lambda _clock: next(left))
+    result = solve_policy_program(compile_policy_program(scenario, view), time_budget_seconds=_ROUND_SECONDS, seed=3)
+    assert result.candidate is not None
+    assert result.stages[0].status == "finished"
+    assert {stage.scip_status for stage in result.stages[2:]} == {"budget_exhausted"}

@@ -270,8 +270,9 @@ def timing_effect(mwrr_cumulative: Decimal | None, twrr: Decimal | None) -> Deci
     return mwrr_cumulative - twrr
 
 
-def realized_gain(proceeds: Decimal | None, cost: Decimal | None) -> Decimal | None:
-    """The gain or loss a disposal realizes: ``proceeds - cost``, both already in one currency.
+def realized_gain[N](proceeds: N | None, cost: N | None) -> N | None:
+    """The gain or loss a disposal realizes: ``proceeds - cost``, both already in one currency, in the caller's number type
+    (``Decimal`` in the reports, the planner's ``ExactRatio``).
 
     Decision 26: each leg is converted at its own date — the proceeds at the sale's rate, the cost at the
     purchase's — so a foreign holding's FX move between the two belongs to the realized result. None when
@@ -281,6 +282,18 @@ def realized_gain(proceeds: Decimal | None, cost: Decimal | None) -> Decimal | N
     if proceeds is None or cost is None:
         return None
     return proceeds - cost
+
+
+def unrealized_gain[N](value: N | None, cost: N | None) -> N | None:
+    """The gain or loss of selling today at the value, before fees and taxes: ``value - cost``, both already in one currency,
+    in the caller's number type (the planner's ``ExactRatio``).
+
+    The value is the quantity held at today's price and rate, the cost the same quantity at its average cost, so a foreign
+    holding's FX move since the purchase belongs to the gain. None when either is unknown: never the known one read alone.
+    """
+    if value is None or cost is None:
+        return None
+    return value - cost
 
 
 def price_return(start: Decimal | None, end: Decimal | None) -> Decimal | None:

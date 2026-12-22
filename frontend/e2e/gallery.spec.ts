@@ -729,7 +729,7 @@ test.describe('Gallery Screenshots', () => {
 
             // Deterministic mock: seed the 1h-throttled update-check cache with a fake
             // newer release BEFORE the app boots. The admin layout probe
-            // (checkForNewerRelease) then reads the fresh cache instead of fetching GitHub,
+            // (checkForNewerRelease) then reads the fresh cache instead of asking the server,
             // and prompts. addInitScript re-runs on every full page load, so each reload
             // re-seeds a fresh cache and the modal reappears. The shape is the one
             // updateCheck.ts writes today (tag + probeStatus), which readCache() accepts.
@@ -748,7 +748,7 @@ test.describe('Gallery Screenshots', () => {
                     }),
                 );
             });
-            // The prompt is double-gated: the GitHub release (mocked via the seeded cache
+            // The prompt is double-gated: the release (mocked via the seeded cache
             // above) AND the container image of its tag. The image gate is the same-origin
             // backend GET /api/v1/system/container-image-status?tag=99.9.0 (updateCheck.ts
             // probeImageWithApi), which answers `pending` for the fake tag and silences the

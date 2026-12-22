@@ -141,8 +141,7 @@ function colourOffences(root: Element): string[] {
 }
 
 /**
- * A local-storage stand-in: jsdom under this Node build exposes no usable `localStorage`, and the tab reads the stored
- * locale from it on mount (as in `AboutTab.test.ts`).
+ * A local-storage stand-in: jsdom under this Node build exposes no usable `localStorage` (as in `AboutTab.test.ts`).
  */
 const stored = new Map<string, string>();
 const localStorageStub = {

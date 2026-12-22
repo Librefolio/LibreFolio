@@ -98,6 +98,8 @@ W1_NORMALIZER_ISSUE_DEFINITIONS: dict[PlannerIssueCode, IssueDefinition] = {
     "portfolio_rebalancer.holdings_missing": _normalizer_definition("portfolio_rebalancer.holdings_missing", "missing"),
     "portfolio_rebalancer.nonpositive_current_portfolio": _normalizer_definition("portfolio_rebalancer.nonpositive_current_portfolio", "missing"),
     "portfolio_rebalancer.sell_fee_missing": _normalizer_definition("portfolio_rebalancer.sell_fee_missing", "missing"),
+    "portfolio_rebalancer.tax_basket_unknown": _normalizer_definition("portfolio_rebalancer.tax_basket_unknown", "missing"),
+    "portfolio_rebalancer.tax_data_missing": _normalizer_definition("portfolio_rebalancer.tax_data_missing", "missing"),
     "portfolio_rebalancer.tax_rate_missing": _normalizer_definition("portfolio_rebalancer.tax_rate_missing", "missing"),
     "portfolio_rebalancer.tax_rate_out_of_range": _normalizer_definition("portfolio_rebalancer.tax_rate_out_of_range", "invalid"),
     "portfolio_rebalancer.withholding_missing": _normalizer_definition("portfolio_rebalancer.withholding_missing", "missing"),

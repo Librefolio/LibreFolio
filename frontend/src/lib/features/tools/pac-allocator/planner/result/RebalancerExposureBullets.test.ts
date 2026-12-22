@@ -200,6 +200,16 @@ describe('the Rebalancer exposure bullets (F4a step 8)', () => {
         expect(series('now').itemStyle.color).toBe(themed(PAC_EXPOSURE_COLORS.ideal, false));
     });
 
+    it('a provider’s «Other» takes the Unknown colour and no rank of the sequence (GR5)', async () => {
+        const country = (code: string, target: string): BulletRow => ({id: code, key: code, label: code, kind: 'category', before: available('0.1'), target: exact(target), final: available('0.1')});
+        await mounted([country('ITA', '0.5'), country('Other', '0.3'), country('USA', '0.2')], 'geography');
+        const poles = shadePoles(false, ROLES.light.card);
+        const ranked = (rank: number) => sequenceColor(COUNTRY_SEQUENCE, rank, false, poles);
+
+        expect(shownLabels()).toEqual(['ITA', 'Other', 'USA']);
+        expect(afterColours()).toEqual([ranked(0), categoryColor('sector', 'Unknown', false), ranked(1)]);
+    });
+
     it('the countries take the country sequence by rank, and «Show all» keeps every colour', async () => {
         const codes = ['USA', 'ITA', 'DEU', 'FRA', 'GBR', 'JPN', 'CHN', 'ESP', 'NLD', 'CHE', 'SWE', 'CAN', 'AUS', 'IND'];
         const rows: BulletRow[] = [

@@ -553,8 +553,8 @@ class TXUpdateItem(StrictModel):
     # Cash update using Currency class
     cash: Optional[IsoCurrencyAmount] = Field(default=None, description="New cash (code + amount)")
 
-    tags: Optional[List[str]] = Field(default=None, description="New tags (replaces existing)")
-    description: Optional[str] = Field(default=None, max_length=500, description="New description")
+    tags: Optional[List[str]] = Field(default=None, description="New tags (replaces existing). Omitted: unchanged. null or an empty list: clears the tags.")
+    description: Optional[str] = Field(default=None, max_length=500, description="New description. Omitted: unchanged. null or a text of spaces only: clears the description.")
 
     # Frozen cost basis override (for TRANSFER_IN) — object {code, amount}
     cost_basis_override: Optional[IsoCurrencyAmount] = Field(

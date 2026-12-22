@@ -14,10 +14,11 @@ from backend.app.services.pac_allocator.normalize.holdings import _HoldingRules
 from backend.app.services.pac_allocator.normalize.orders import _OrderRules
 from backend.app.services.pac_allocator.normalize.rebalancer import _rebalancer_lanes
 from backend.app.services.pac_allocator.normalize.targets import _TargetRules, exact_fidelity
+from backend.app.services.pac_allocator.normalize.taxes import _TaxRules
 from backend.app.services.pac_allocator.numeric import ExactRatio
 
 
-class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, _TargetRules):
+class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, _TargetRules, _TaxRules):
     """Puts the exact records of every rule group into one scenario."""
 
     def build_scenario(self, *, neutral_weights: bool = False) -> ExactPlannerScenario:
@@ -114,8 +115,7 @@ class _ScenarioAssembly(_AssetRules, _OrderRules, _HoldingRules, _FundingRules, 
             funding_routes=funding_routes,
             order_routes=order_routes,
             target_weights=tuple(ExactTargetWeight(asset_id=item.asset_id, weight=weight_of(item), minimum=self.build_limit(item.minimum), maximum=self.build_limit(item.maximum)) for item in asset_entries),
-            # Sales and their tax facts enter with C1 and C2 (project 67): the request carries no sale before then.
-            sell_context=None,
+            sell_context=self.build_sell_context(),
             # Transfers between Brokers: none in the PAC, whose funding routes stay as the user declares them; the Rebalancer
             # moves cash between every pair of its Brokers (specification §15 n. 2, B3 of project 67).
             transfer_lanes=_rebalancer_lanes(self.request) if isinstance(self.request, RebalancerPlannerRequest) else (),

@@ -30,22 +30,17 @@
     import {onDestroy, tick, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {currentLanguage} from '$lib/stores/app/language';
-    import {X, Plus, Check, Save, Upload, ChevronDown, ChevronRight, Zap} from 'lucide-svelte';
+    import {X, Check, Save, Zap} from 'lucide-svelte';
 
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
-    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
-    import BrimEvidenceTable from '$lib/features/transactions/import/BrimEvidenceTable.svelte';
     import {initialCostBasisMode, remainingTodos, withoutPossibleSplit, possibleSplitEntries as buildSplitEntries, rewardFillCandidates, applyRewardFill, type PossibleSplitEntry, type RewardFillAnswer, type RewardFillCounts} from './bulkTodos';
     import {fetchRewardValues} from '$lib/features/transactions/form/rewardValue';
     import {isPreFloorDateTodo, preFloorEntries as buildPreFloorEntries} from '$lib/features/transactions/preFloorDate';
     import EventCreateMiniModal from '../events/EventCreateMiniModal.svelte';
     import {resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
-    import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
-    import TransactionResultBanner from './TransactionResultBanner.svelte';
     import DataTable from '$lib/components/table/DataTable.svelte';
-    import ColumnVisibilityToggle from '$lib/components/table/ColumnVisibilityToggle.svelte';
 
     import type {ColumnDef, CellContent} from '$lib/components/table/types';
     import {zodiosApi} from '$lib/api';
@@ -53,20 +48,18 @@
     import {ensureBrokersLoaded, getAccessibleBrokers, getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
     import {getBrokerIconHtmlById} from '$lib/utils/broker/brokerHelpers';
     import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
-    import {type TransactionTypeCode, getTypeRule, ensureTypesLoaded, isTypesLoaded, getTransactionTypeIconUrl} from '$lib/features/transactions/transactionTypeStore';
+    import {type TransactionTypeCode, getTypeRule, ensureTypesLoaded, isTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
     import PromoteMergeModal from './PromoteMergeModal.svelte';
     import {commitTransactions} from '$lib/features/transactions/txCommitApi';
-    import {buildCreatePayload, buildBatchPayload, diffDualItem, applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
+    import {buildCreatePayload, buildBatchPayload, applySignRules, type ImportTodo} from '$lib/features/transactions/txPayloadHelpers';
     import {buildBulkRowLabels, createBulkDateComparator, firstAutoCostRefusalRowId, isBulkBalanceIssue, resolveBulkIssueRows, type BulkIssueRow, type BulkOperationIndex} from '$lib/features/transactions/bulk/bulkDisplay';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
-    import {resolveIssueMessage, type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
-    import {sanitizeHtml} from '$lib/utils/core/sanitizeHtml';
+    import type {ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {generateUUID} from '$lib/utils/core/uuid';
-    import {formatCurrencyCodeHtml} from '$lib/utils/currency/currencyFormat';
     import TransactionFormModal from '../form/TransactionFormModal.svelte';
     import TransactionPickerModal from './TransactionPickerModal.svelte';
     import ImportWizardModal from '../import/ImportWizardModal.svelte';
-    import {txStoreGet, txStoreCount, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
+    import {txStoreGet, txStoreAddExtras} from '$lib/features/transactions/txStore.svelte';
     import {adoptCharges, foldBulkCharges, isUnderParent, rowAnchor, linkedChargesOf, bulkLinkSelection, bulkChargeCandidates, bulkParentCandidates, type BulkChargeProbe, newGroupOf, lostCharges, savedGroupInBulk} from './bulkCharges';
     import {postSplitType} from './splitTypes';
     import {txRowRef} from '../chargeLinkRules';
