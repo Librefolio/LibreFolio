@@ -23,7 +23,7 @@ import {notify} from '$lib/stores/app/notify.svelte';
 import {_} from '$lib/i18n';
 
 // Re-export types for backward compatibility
-export type {AuthUser, AuthState} from '$lib/types';
+export type {AuthState} from '$lib/types';
 
 /** The answer of `auth.checkAuth()`: only `unauthenticated` (a 401) means signed out. */
 export type AuthCheckResult = 'authenticated' | 'unauthenticated' | 'unreachable' | 'superseded';
