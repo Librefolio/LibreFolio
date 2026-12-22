@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import statistics
 from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import date, timedelta
@@ -708,7 +709,7 @@ async def test_portfolio_scope_reuses_one_report_for_weights_and_twrr(monkeypatc
 
     assert calls["report"] == 1
     # What was held is asked once, with the report's own arguments.
-    assert held_history == [{"user_id": 7, "broker_ids": None, "apply_ownership_share": request.scope.apply_ownership_share, "held_at_end": (1, 2)}]
+    assert held_history == [{"user_id": 7, "broker_ids": None, "apply_ownership_share": request.scope.apply_ownership_share, "held_at_end": (1, 2), "slice_asset_ids": ()}]
     assert inputs.held_history.spans == {1: ((date(2026, 1, 1), date(2026, 1, 3)),), 2: ((date(2026, 1, 1), date(2026, 1, 3)),)}
     assert inputs.weights == pytest.approx({1: 0.5, 2: 0.25})
     assert inputs.cash_weight == pytest.approx(0.25)
@@ -884,11 +885,12 @@ def twrr_series(points: list[tuple[date, Decimal]]) -> tuple[PerimeterStep, ...]
     return twrr_steps(*((day, day, value) for day, value in points))
 
 
-def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = ()) -> list[dict[str, object]]:
-    """The portfolio's past these tests tell: each asset of the report held for the whole period, none sold since, and the
-    portfolio's own returns. Each is quoted from one end of the period to the other, as the prepared series these tests serve.
+def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = (), slice_series: tuple[PerimeterStep, ...] | None = None) -> list[dict[str, object]]:
+    """The past these tests tell: each asset asked held for the whole period, none sold since, and the returns of `series`, or
+    of `slice_series` for a slice when it has its own. Each is quoted from one end of the period to the other, as the prepared
+    series these tests serve.
 
-    Returns the calls, each with what was asked. Only an unsliced historical scope asks.
+    Returns the calls, each with what was asked. Every historical portfolio scope asks, but one of trajectory layers alone.
     """
     calls: list[dict[str, object]] = []
 
@@ -896,7 +898,8 @@ def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = ()) ->
         calls.append(asked)
         period = (request.date_range.start, request.date_range.end)
         held = asked["held_at_end"]
-        return risk_scope_module.HeldHistory(spans=dict.fromkeys(held, (period,)), quoted_spans=dict.fromkeys(held, period), opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)
+        own = slice_series if asked["slice_asset_ids"] and slice_series is not None else series
+        return risk_scope_module.HeldHistory(spans=dict.fromkeys(held, (period,)), held_in_range=tuple(sorted(held)), quoted_spans=dict.fromkeys(held, period), opens_from_zero=bool(own) and own[0].opens_from_zero, series=own)
 
     monkeypatch.setattr(risk_scope_module, "load_held_history", fake_load_held_history)
     return calls
@@ -908,9 +911,10 @@ def install_portfolio_report(
     *,
     accessible_broker_ids: tuple[int, ...] = (3, 5),
     series: tuple[PerimeterStep, ...] = (),
+    slice_series: tuple[PerimeterStep, ...] | None = None,
 ) -> dict[str, object]:
-    """Serve one fixed report, its holdings held for the whole period with the returns of `series`, and record how the scope asked for them."""
-    calls: dict[str, object] = {"report": 0, "broker_ids": [], "held_history": install_held_history(monkeypatch, series)}
+    """Serve one fixed report, its holdings held for the whole period with the returns of `series` (a slice's: `slice_series`), and record how the scope asked for them."""
+    calls: dict[str, object] = {"report": 0, "broker_ids": [], "held_history": install_held_history(monkeypatch, series, slice_series)}
 
     async def fake_get_report(_self, *, user_id, query):
         calls["report"] = int(calls["report"]) + 1
@@ -1176,8 +1180,9 @@ async def test_portfolio_slice_changes_the_current_composition_result(monkeypatc
 
 
 @pytest.mark.asyncio
-async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(monkeypatch):
+async def test_a_portfolio_slice_has_a_historical_result_of_its_own(monkeypatch):
     service = RiskService(db=ForbiddenDb())
+    slice_returns = [0.011, -0.003, 0.002, -0.009] * 5
     install_portfolio_report(
         monkeypatch,
         slice_report(
@@ -1185,6 +1190,7 @@ async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(mon
             cash="100",
         ),
         series=twrr_series(twrr_history([0.004, -0.002, 0.006, -0.005] * 5)),
+        slice_series=twrr_series(twrr_history(slice_returns)),
     )
     install_prepared_series(
         monkeypatch,
@@ -1206,16 +1212,12 @@ async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(mon
 
     assert whole.status == RiskResultStatus.OK
     assert sliced.status == RiskResultStatus.OK
-    # Unsliced keeps the portfolio TWRR; a slice cannot be filtered out of it.
-    assert whole.metadata.return_basis == RiskReturnBasis.TWRR
-    assert whole.metadata.method == "historical_twrr"
-    assert sliced.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    # `method` names the series, not the requested mode. A slice asked for in
-    # `historical` cannot be filtered out of the report's TWRR, so the backend rebuilds
-    # it from today's weights — the basis above has always said so, and the method now
-    # agrees instead of calling a backtest "close returns". Two identical series may not
-    # carry different method names just because they were reached through different modes.
-    assert sliced.metadata.method == "current_composition_backtest"
+    # Both are what was really held, day by day, and `method` and the basis name the same series.
+    for result in (whole, sliced):
+        assert result.metadata.return_basis == RiskReturnBasis.TWRR
+        assert result.metadata.method == "historical_twrr"
+    # Twenty daily returns over twenty days: the factor is 365. Asset 1 alone, on its prices, would give another figure.
+    assert sliced.output.volatility == pytest.approx(statistics.stdev(slice_returns) * math.sqrt(365), rel=1e-9)
     assert sliced.output.volatility != pytest.approx(whole.output.volatility)
     assert sliced.metadata.sliced_asset_ids == [1]
     assert whole.metadata.sliced_asset_ids is None
@@ -1224,57 +1226,35 @@ async def test_portfolio_slice_changes_the_historical_result_and_leaves_twrr(mon
 
 
 @pytest.mark.asyncio
-async def test_sliced_historical_context_replays_the_slice_instead_of_portfolio_twrr(monkeypatch):
+async def test_a_sliced_historical_context_reads_the_returns_of_the_slice(monkeypatch):
+    """The scope asks for the past of every asset picked, 77 included, which the report does not hold; its weights stay on
+    the ones it holds."""
     asset_returns = {
         1: [0.012, -0.004, 0.003],
         2: [-0.006, 0.009, -0.002],
     }
-    report = slice_report(
-        holdings={1: "100", 2: "300"},
-        cash="100",
-    )
-    series = twrr_series(twrr_history([0.004, -0.002, 0.006]))
+    portfolio_returns, slice_returns = [0.004, -0.002, 0.006], [0.011, -0.003, 0.002]
     db = ForbiddenDb()
-    calls = install_portfolio_report(monkeypatch, report, series=series)
+    calls = install_portfolio_report(monkeypatch, slice_report(holdings={1: "100", 2: "300"}, cash="100"), series=twrr_series(twrr_history(portfolio_returns)), slice_series=twrr_series(twrr_history(slice_returns)))
     prepared = make_prepared_set(asset_returns)
 
-    whole_request = slice_request(mode="historical")
-    sliced_request = slice_request(mode="historical", asset_ids=[1])
-    full_slice_request = slice_request(mode="historical", asset_ids=[1, 2])
-    whole_context = build_execution_context(
-        request=whole_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=whole_request),
-        prepared=prepared,
-    )
-    sliced_context = build_execution_context(
-        request=sliced_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=sliced_request),
-        prepared=prepared,
-    )
-    full_slice_context = build_execution_context(
-        request=full_slice_request,
-        scope_inputs=await load_scope_inputs(db, user_id=7, request=full_slice_request),
-        prepared=prepared,
-    )
-    twrr_returns = portfolio_twrr_returns(series)[2]
+    contexts = {}
+    for name, asset_ids in (("whole", None), ("one", [1, 77]), ("every", [1, 2])):
+        request = slice_request(mode="historical", asset_ids=asset_ids)
+        contexts[name] = build_execution_context(request=request, scope_inputs=await load_scope_inputs(db, user_id=7, request=request), prepared=prepared)
 
-    # Only the whole portfolio is read on the days it held something: a slice asks no history.
-    assert [asked["held_at_end"] for asked in calls["held_history"]] == [(1, 2)]
-    assert whole_context.primary_return_basis == RiskReturnBasis.TWRR
-    assert whole_context.primary_returns == pytest.approx(twrr_returns)
-    assert sliced_context.primary_return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert sliced_context.primary_returns == pytest.approx(tuple(asset_returns[1]))
-    assert sliced_context.primary_returns != pytest.approx(twrr_returns)
-    assert sliced_context.sliced_asset_ids == (1,)
-    assert whole_context.sliced_asset_ids == ()
-    # Even a slice that names every held asset stays off TWRR: it renormalizes cash
-    # away, so the portfolio's own TWRR no longer describes what it holds. The basis
-    # names the series it did consume, so the UI never has to infer the backtest.
-    assert full_slice_context.primary_return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert full_slice_context.primary_returns != pytest.approx(twrr_returns)
+    assert [(asked["held_at_end"], asked["slice_asset_ids"]) for asked in calls["held_history"]] == [((1, 2), ()), ((1,), (1, 77)), ((1, 2), (1, 2))]
+    assert {context.primary_return_basis for context in contexts.values()} == {RiskReturnBasis.TWRR}
+    assert contexts["whole"].primary_returns == pytest.approx(portfolio_returns)
+    # Naming every asset held is still a slice: the cash is not in it.
+    assert contexts["one"].primary_returns == contexts["every"].primary_returns == pytest.approx(slice_returns)
+    assert {name: context.sliced_asset_ids for name, context in contexts.items()} == {"whole": (), "one": (1,), "every": (1, 2)}
+    assert {name: context.series_sliced_asset_ids for name, context in contexts.items()} == {"whole": (), "one": (1,), "every": (1, 2)}
+    assert contexts["one"].weights == {1: 1.0}
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("asset_ids", [None, [1]], ids=["whole", "slice"])
 @pytest.mark.parametrize(
     ("analytics", "asked"),
     [
@@ -1284,13 +1264,13 @@ async def test_sliced_historical_context_replays_the_slice_instead_of_portfolio_
         pytest.param(["drawdown_summary"], 1, id="a-reader-of-the-twrr"),
     ],
 )
-async def test_a_request_of_trajectory_layers_alone_does_not_ask_what_was_held(monkeypatch, analytics, asked):
-    """The layers read the prices of the assets, never the portfolio's own returns: the engine is not run for them."""
+async def test_a_request_of_trajectory_layers_alone_does_not_ask_what_was_held(monkeypatch, analytics, asked, asset_ids):
+    """The layers read the prices of the assets, never the returns of what was held: the engine is not run for them."""
     calls = install_portfolio_report(monkeypatch, slice_report(holdings={1: "100", 2: "300"}), series=twrr_series(twrr_history([0.004, -0.002])))
 
-    inputs = await load_scope_inputs(ForbiddenDb(), user_id=7, request=slice_request(mode="historical", analytics=[{"instance_id": code, "analytic_code": code} for code in analytics]))
+    inputs = await load_scope_inputs(ForbiddenDb(), user_id=7, request=slice_request(mode="historical", asset_ids=asset_ids, analytics=[{"instance_id": code, "analytic_code": code} for code in analytics]))
 
-    assert (calls["report"], inputs.requested_asset_ids) == (1, (1, 2)), "precondition: the scope is loaded all the same"
+    assert (calls["report"], inputs.requested_asset_ids) == (1, (1, 2) if asset_ids is None else (1,)), "precondition: the scope is loaded all the same"
     assert len(calls["held_history"]) == asked
     assert (inputs.held_history is not None) == bool(asked)
 
@@ -1777,13 +1757,13 @@ async def test_warning_names_issue_no_query_when_no_warning_needs_them():
 # «Partial» only where the number lost something (developer's decision of 29/09/2026)
 #
 # A holding that nothing prices is excluded from the per-asset series. In portfolio historical mode
-# the primary series is the portfolio TWRR, which already values that holding at its last trade
-# price. Each analytic declares the series it reads (`RiskAnalytic.series_inputs`):
+# the primary series is the TWRR of the portfolio, or of its slice, which already values that holding
+# at its last trade price. Each analytic declares the series it reads (`RiskAnalytic.series_inputs`):
 #   PRIMARY (KPI, VaR, drawdown) reads the TWRR alone — it inherits no exclusion of the scope and is
 #     judged on the portfolio's own data quality;
 #   PRIMARY_AND_BENCHMARK (comparison) inherits no exclusion either, but its benchmark is prepared on
 #     the joint calendar of the scope, so the per-asset data quality stays its own;
-#   SCOPE_ASSETS (correlation, the current-composition backtest, a slice…) keeps everything.
+#   SCOPE_ASSETS (correlation, and every reader in the current-composition backtest) keeps everything.
 # ---------------------------------------------------------------------------
 
 UNPRICED_ASSET_ID = 3
@@ -2119,33 +2099,36 @@ async def test_on_the_current_composition_every_result_keeps_the_exclusion(monke
 
 
 @pytest.mark.asyncio
-async def test_a_sliced_portfolio_keeps_the_exclusion_in_historical_mode(monkeypatch):
-    """A slice cannot be cut out of the TWRR (K4), so historical mode replays it from the per-asset series."""
-    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=list(TWRR_READERS.values()))
+async def test_a_sliced_portfolio_does_not_inherit_the_exclusion_in_historical_mode(monkeypatch):
+    """The slice's own series values the holding nothing prices, as the portfolio's does."""
+    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=[*TWRR_READERS.values(), CORRELATION])
+    assert_the_exclusion_is_real(results.pop("correlation"))
 
     assert set(results) == set(TWRR_READERS)
     for instance_id, result in results.items():
         assert result.output is not None, (instance_id, result.error)
-        assert result.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST, instance_id
-        assert result.status == RiskResultStatus.PARTIAL, instance_id
-        assert exclusion_ids(result) == [UNPRICED_ASSET_ID], instance_id
-        assert "assets_excluded" in warning_codes(result), instance_id
+        assert result.metadata.return_basis == RiskReturnBasis.TWRR, instance_id
+        assert result.status == RiskResultStatus.OK, (instance_id, warning_codes(result))
+        assert exclusion_ids(result) == [], instance_id
+        assert result.metadata.sliced_asset_ids == [1, UNPRICED_ASSET_ID], instance_id
 
 
 @pytest.mark.parametrize("instance_id", list(TWRR_READERS))
 @pytest.mark.asyncio
 async def test_a_sliced_historical_result_is_judged_on_the_series_it_consumed(monkeypatch, instance_id):
-    """The other half of the generalized rule: the portfolio's data quality follows the basis, not the mode.
+    """The data quality follows the basis, not the mode: the same slice on its own series does not carry the entry of the
+    holding without prices, and replayed at today's weights it does."""
+    analytics = [reader for name, reader in TWRR_READERS.items() if name != "drawdown"]
+    unusable = {}
+    for mode, asked in (("historical", list(TWRR_READERS.values())), ("current_composition", analytics)):
+        results = await query_unpriced_holding(monkeypatch, mode=mode, asset_ids=[1, UNPRICED_ASSET_ID], analytics=asked)
+        if instance_id in results:
+            result = results[instance_id]
+            unusable[result.metadata.return_basis] = {item.asset_id for item in result.data_quality.unusable_assets}
 
-    KPI and VaR used to take the portfolio's report whenever the mode was historical, sliced or not.
-    A slice is replayed from the per-asset series, so that report alone hides the holding the replay
-    lost.
-    """
-    results = await query_unpriced_holding(monkeypatch, asset_ids=[1, UNPRICED_ASSET_ID], analytics=list(TWRR_READERS.values()))
-
-    result = results[instance_id]
-    assert result.metadata.return_basis == RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST
-    assert UNPRICED_ASSET_ID in {item.asset_id for item in result.data_quality.unusable_assets}
+    # The drawdown is a measure of the historical mode alone
+    replayed = {} if instance_id == "drawdown" else {RiskReturnBasis.CURRENT_COMPOSITION_BACKTEST: {UNPRICED_ASSET_ID}}
+    assert unusable == {RiskReturnBasis.TWRR: set(), **replayed}
 
 
 # `excluded_weight`: Σ weights of the scope assets left without a series. `cash_weight` keeps its
