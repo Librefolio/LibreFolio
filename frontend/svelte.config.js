@@ -3,6 +3,19 @@ import {vitePreprocess} from '@sveltejs/vite-plugin-svelte';
 
 console.log('[DEBUG] loaded svelte.config.js', import.meta.url);
 
+// The static demo (`./dev.py front build --demo`): its own folder, its script in the pages. Any other build is untouched.
+const demo = process.env.LF_DEMO === '1' ? await import('./scripts/demo/build.mjs') : null;
+const output = demo ? 'build-demo' : 'build';
+
+// Use static adapter to generate static files that FastAPI can serve
+const staticAdapter = adapter({
+    pages: output,
+    assets: output,
+    fallback: '200.html', // SPA fallback for dynamic routes
+    precompress: false,
+    strict: false, // Allow pages that cannot be prerendered
+});
+
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
     // Consult https://svelte.dev/docs/kit/integrations
@@ -10,14 +23,7 @@ const config = {
     preprocess: vitePreprocess({script: true}),
 
     kit: {
-        // Use static adapter to generate static files that FastAPI can serve
-        adapter: adapter({
-            pages: 'build',
-            assets: 'build',
-            fallback: '200.html', // SPA fallback for dynamic routes
-            precompress: false,
-            strict: false, // Allow pages that cannot be prerendered
-        }),
+        adapter: demo ? demo.demoAdapter(staticAdapter, output) : staticAdapter,
         alias: {
             // Test-only harness (see src/__tests__/component.ts). Declared here
             // rather than in tsconfig because SvelteKit regenerates

@@ -87,7 +87,9 @@ export async function record(browser, demo, recordedOn) {
         {name: '3M', start: demo.addMonths(recordedOn, -3)},
         {name: '1Y', start: demo.addMonths(recordedOn, -12)},
     ];
-    const frame = {recordedOn, periods, shiftDays: 0};
+    // The app still counts a period's start from «today»: SD-3 brings the selector that does not.
+    const startTolerance = demo.PERIOD_DRIFT_DAYS;
+    const frame = {recordedOn, periods, startTolerance, shiftDays: 0};
     const captured = [];
     const notes = {external: [], providerCalls: [], problems: [], consoleErrors: []};
     const shown = {};
@@ -126,20 +128,22 @@ export async function record(browser, demo, recordedOn) {
     const reads = captured.filter((one) => one.status < 400 && one.json !== undefined && (one.method === 'GET' || demo.READS_BY_POST.has(one.path)));
     const questions = new Map();
     for (const one of reads) {
-        const {key} = demo.readQuestion(one, frame);
-        questions.set(key, [...(questions.get(key) ?? []), one]);
+        for (const piece of demo.readQuestion(one, frame).pieces) questions.set(piece.key, {piece, asked: [...(questions.get(piece.key)?.asked ?? []), one]});
     }
-    say(`  ${captured.length} answers seen, ${questions.size} different questions: asking whole the ones the demo cuts`);
+    say(`  ${captured.length} answers seen, ${questions.size} different questions: asking apart the ones the demo cuts`);
     const answers = {};
-    for (const [key, asked] of questions) {
+    for (const [key, {piece, asked}] of questions) {
         const [first] = asked;
-        if (first.path === demo.REPORT) {
-            answers[key] = await ask('POST', demo.REPORT, demo.wholeReportBody(first.body));
-        } else if (first.path === demo.POSITIONS) {
+        if (first.path === demo.POSITIONS) {
             const all = [...new Map(asked.flatMap((one) => one.body.positions).map((position) => [`${position.asset_id}@${position.broker_id ?? null}`, position])).values()];
             answers[key] = await askPositions(ask, demo, first.body, all);
-        } else if (key === demo.readQuestion({method: 'GET', url: demo.TRANSACTIONS, body: null}, frame).key) {
-            answers[key] = await ask('GET', demo.TRANSACTIONS);
+        } else if (!asked.includes(piece.ask)) {
+            // One refusal does not cost the recording: the comparison below then finds the answer missing.
+            try {
+                answers[key] = piece.keep(await ask(piece.ask.method, piece.ask.url, piece.ask.body));
+            } catch (error) {
+                notes.problems.push(`asked apart: ${error.message}`);
+            }
         } else {
             // The same question at two widths comes back with more or fewer points: the richer one stays.
             answers[key] = asked.map((one) => one.json).sort((a, b) => JSON.stringify(b).length - JSON.stringify(a).length)[0];
@@ -157,9 +161,14 @@ export async function record(browser, demo, recordedOn) {
         const body = {...page.body, include_breakdown: true};
         breakdowns.push({step: `by broker, ${name} (asked by the check)`, method: 'POST', url: demo.REPORT, path: demo.REPORT, body, json: await ask('POST', demo.REPORT, body), whole: await ask('POST', demo.REPORT, demo.wholeReportBody(body))});
     }
+    // What the live app refused, the demo refuses in the same words: a missing session or right apart.
+    const refused = captured.filter((one) => one.status >= 400 && one.status < 500 && ![401, 403].includes(one.status) && one.json !== undefined && (one.method === 'GET' || demo.READS_BY_POST.has(one.path)));
+    const refusals = Object.fromEntries(refused.map((one) => [demo.readQuestion(one, frame), one]).flatMap(([{pieces}, {status, json}]) => (pieces.length === 1 && !(pieces[0].key in answers) ? [[pieces[0].key, {status, body: json}]] : [])));
     return {
         recordedOn,
         periods,
+        startTolerance,
+        refusals,
         answers,
         asset,
         shown,
@@ -169,7 +178,7 @@ export async function record(browser, demo, recordedOn) {
         close: () => context.close(),
         checks: {
             ...notes,
-            ...compareWithLive(demo, frame, [...reads, ...breakdowns], answers),
+            ...(await compareWithLive(demo, frame, [...reads, ...breakdowns], answers)),
             ...readDays(demo, frame, reads),
             numericCalendar: Object.entries(answers).flatMap(([key, answer]) => Object.entries(demo.numericCalendarFields(answer)).map(([path, count]) => ({question: key.split(' ').slice(0, 2).join(' '), path, count}))),
             refusedLive: captured.filter((one) => one.status >= 400).map((one) => `${one.step}: ${one.method} ${one.url} → ${one.status}`),
@@ -182,18 +191,19 @@ export async function record(browser, demo, recordedOn) {
 const pointsOf = (body) => JSON.stringify(body, (name, value) => (name === 'max_points' ? undefined : value));
 
 /** The data, not the text: what the demo would hand out, field by field, against what the page received live. */
-function compareWithLive(demo, frame, asked, answers) {
+async function compareWithLive(demo, frame, asked, answers) {
     const mismatches = [];
     const compared = {};
     for (const one of asked) {
-        const {key, cut} = demo.readQuestion(one, frame);
+        const answer = await demo.answerQuestion(demo.readQuestion(one, frame), async (key) => one.whole ?? answers[key]);
         const route = `${one.method} ${one.path}`;
         const row = (compared[route] ??= {answers: 0, values: 0, byBroker: 0, otherPoints: 0, different: 0});
-        const handed = cut(one.whole ?? answers[key]);
-        const found = differences(handed, one.json, {limit: 50, route});
+        const found = 'missing' in answer ? [`nothing to hand out for ${answer.missing}`] : differences(answer.body, one.json, {limit: 50, route});
         // The same question at another width has fewer points: the demo hands out the richer answer, on purpose.
         const twin = asked.some((other) => other !== one && other.path === one.path && JSON.stringify(other.body) !== JSON.stringify(one.body) && pointsOf(other.body) === pointsOf(one.body));
-        if (found.length > 0 && twin) {
+        // A sampled series is handed out day by day: the chart groups it (`demoBatch.ts`).
+        const sampled = [one.json?.items, one.json?.samples].some((rows) => Array.isArray(rows) && rows.some((entry) => entry?.resolution !== undefined && entry.resolution !== 'daily'));
+        if (found.length > 0 && (twin || sampled)) {
             row.otherPoints += 1;
             continue;
         }
@@ -213,11 +223,11 @@ function readDays(demo, frame, reads) {
     const drifts = new Set();
     const daysOf = new Map();
     for (const one of reads) {
-        const {key, drifts: found} = demo.readQuestion(one, frame);
+        const {pieces, drifts: found} = demo.readQuestion(one, frame);
         for (const drift of found) drifts.add(`${one.step}: ${one.method} ${one.path}, ${drift}`);
         // With no period known, a day is only itself: two keys here are two questions.
-        const exact = demo.readQuestion(one, {...frame, periods: []}).key;
-        daysOf.set(key, new Set([...(daysOf.get(key) ?? []), exact]));
+        const exact = demo.readQuestion(one, {...frame, periods: []}).pieces;
+        pieces.forEach(({key}, index) => daysOf.set(key, new Set([...(daysOf.get(key) ?? []), exact[index].key])));
     }
     return {drifts: [...drifts], joined: [...daysOf.values()].filter((exact) => exact.size > 1).map((exact) => [...exact].map((key) => key.slice(0, 300)).join('  ≠  '))};
 }

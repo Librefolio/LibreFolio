@@ -1,6 +1,7 @@
 /** demoQuestion: which recorded answer a request asks for (its key), and what of that answer the page asked (its cut). */
 import {describe, expect, it} from 'vitest';
 import {addDays} from '$lib/utils/dateOnly';
+import {PERIOD_DRIFT_DAYS} from './demoCalendar';
 import {POSITIONS, readQuestion, REPORT, TRANSACTIONS, wholeReportBody, type DemoFrame, type DemoRequest} from './demoQuestion';
 
 type Json = Record<string, unknown>;
@@ -13,30 +14,44 @@ const RECORDING: DemoFrame = {
     ],
     shiftDays: 0,
 };
-/** Seven weeks later «today» is 2027-04-01, and three months before it is 2027-01-01: two days off the recorded start. */
+/** Seven weeks later «today» is 2027-04-01, and the three months start on 2026-12-30: the recorded day, moved. */
 const LATER: DemoFrame = {...RECORDING, shiftDays: 49};
+/** The SD-0 proof, whose app still counts three months back from «today»: 2027-01-01, two days off. */
+const tolerant = (frame: DemoFrame): DemoFrame => ({...frame, startTolerance: PERIOD_DRIFT_DAYS});
 
 const post = (url: string, body: unknown): DemoRequest => ({method: 'POST', url, body});
 const get = (url: string): DemoRequest => ({method: 'GET', url, body: null});
-const keyOf = (request: DemoRequest, frame = RECORDING) => readQuestion(request, frame).key;
-const cutOf = (request: DemoRequest, recorded: unknown, frame = RECORDING) => readQuestion(request, frame).cut(recorded);
+/** These routes have one recorded answer; the ones read entry by entry are in `demoBatch.test.ts`. */
+const onlyPiece = (request: DemoRequest, frame: DemoFrame) => {
+    const {pieces} = readQuestion(request, frame);
+    expect(pieces).toHaveLength(1);
+    return pieces[0];
+};
+const keyOf = (request: DemoRequest, frame = RECORDING) => onlyPiece(request, frame).key;
+const cutOf = (request: DemoRequest, recorded: unknown, frame = RECORDING) => onlyPiece(request, frame).cut(recorded);
 
 const REPORT_BODY: Json = {broker_ids: [3, 1, 2], date_range: {start: '2026-11-11', end: '2027-02-11'}, target_currency: 'EUR'};
 const reportKey = (change: Json = {}, frame = RECORDING) => keyOf(post(REPORT, {...REPORT_BODY, ...change}), frame);
 
 describe('the key of a question', () => {
     it.each([
-        {route: 'the report', recorded: post(REPORT, REPORT_BODY), later: post(REPORT, {...REPORT_BODY, date_range: {start: '2027-01-01', end: '2027-04-01'}})},
+        {route: 'the report', recorded: post(REPORT, REPORT_BODY), later: post(REPORT, {...REPORT_BODY, date_range: {start: '2026-12-30', end: '2027-04-01'}})},
         {
             route: 'a read in the generic list',
-            recorded: post('/api/v1/assets/prices/query', [{asset_id: 5, date_range: {start: '2027-01-11', end: '2027-02-11'}}]),
-            later: post('/api/v1/assets/prices/query', [{asset_id: 5, date_range: {start: '2027-03-01', end: '2027-04-01'}}]),
+            recorded: post('/api/v1/risk/query', {date_range: {start: '2027-01-11', end: '2027-02-11'}}),
+            later: post('/api/v1/risk/query', {date_range: {start: '2027-03-01', end: '2027-04-01'}}),
         },
         {route: 'an address with days', recorded: get('/api/v1/fx/rates?from=2027-01-11&to=2027-02-11'), later: get('/api/v1/fx/rates?from=2027-03-01&to=2027-04-01')},
         {route: 'an ordinary day', recorded: get('/api/v1/fx/rates?on=2026-12-20'), later: get(`/api/v1/fx/rates?on=${addDays('2026-12-20', 49)}`)},
     ])('$route has the same key at the recording and seven weeks later', ({recorded, later}) => {
         expect(keyOf(later, LATER)).toBe(keyOf(recorded));
         expect(keyOf(later), 'the same words, unmoved, are another question').not.toBe(keyOf(recorded));
+    });
+
+    it.each([-1, 1])('a start %i day off the period is another question', (days) => {
+        const starting = (start: string, end: string, frame: DemoFrame) => reportKey({date_range: {start, end}}, frame);
+        expect(starting(addDays('2026-11-11', days), '2027-02-11', RECORDING)).not.toBe(reportKey());
+        expect(starting(addDays('2026-12-30', days), '2027-04-01', LATER)).not.toBe(reportKey());
     });
 
     it('does not depend on how the page draws', () => {
@@ -226,8 +241,10 @@ describe('the transactions', () => {
     });
 
     it('reads a period of seven weeks later on the recorded days', () => {
-        // Three months before 2027-04-01: the period's recorded first day, not two days after it.
-        expect(idsOf('?date_start=2027-01-01&date_end=2027-04-01', LATER)).toEqual([7, 6, 5, 4, 3, 2]);
+        expect(idsOf('?date_start=2026-12-30&date_end=2027-04-01', LATER)).toEqual([7, 6, 5, 4, 3, 2]);
+        // Two days later the first one is out; the SD-0 proof still takes it for the period.
+        expect(idsOf('?date_start=2027-01-01&date_end=2027-04-01', LATER)).toEqual([7, 6, 5, 4, 3]);
+        expect(idsOf('?date_start=2027-01-01&date_end=2027-04-01', tolerant(LATER))).toEqual([7, 6, 5, 4, 3, 2]);
         expect(idsOf(`?date_start=${addDays('2027-01-20', 49)}&date_end=${addDays('2027-01-20', 49)}`, LATER)).toEqual([6]);
     });
 
@@ -271,16 +288,35 @@ describe('a field outside the written list', () => {
     });
 });
 
-describe('the drift of the days', () => {
-    const driftsOf = (start: string, frame = RECORDING) => readQuestion(post(REPORT, {...REPORT_BODY, date_range: {start, end: '2027-02-11'}}), frame).drifts;
+describe('the drift of the days, in the SD-0 proof', () => {
+    const driftsOf = (start: string, frame = tolerant(RECORDING)) => readQuestion(post(REPORT, {...REPORT_BODY, date_range: {start, end: '2027-02-11'}}), frame).drifts;
 
     it('is none for the recorded start, and for the same start moved with the demo', () => {
         expect(driftsOf('2026-11-11')).toEqual([]);
-        expect(readQuestion(post(REPORT, {...REPORT_BODY, date_range: {start: '2026-12-30', end: '2027-04-01'}}), LATER).drifts).toEqual([]);
+        expect(readQuestion(post(REPORT, {...REPORT_BODY, date_range: {start: '2026-12-30', end: '2027-04-01'}}), tolerant(LATER)).drifts).toEqual([]);
+    });
+
+    it('is none without a tolerance: the day is another question', () => {
+        expect(driftsOf('2026-11-12', RECORDING)).toEqual([]);
     });
 
     it('names the field, the period and the days, in a body and in an address', () => {
         expect(driftsOf('2026-11-12')).toEqual(['start: 3M +1']);
-        expect(readQuestion(get(`${TRANSACTIONS}?broker_id=1&date_start=2026-11-09`), RECORDING).drifts).toEqual(['date_start: 3M -2']);
+        expect(readQuestion(get(`${TRANSACTIONS}?broker_id=1&date_start=2026-11-09`), tolerant(RECORDING)).drifts).toEqual(['date_start: 3M -2']);
+    });
+});
+
+describe('the replay of a past crisis', () => {
+    const CRISIS = {start: '2020-02-19', end: '2020-03-23'};
+    const replay = (start: string, end: string, crisis = CRISIS) => post('/api/v1/risk/query', {date_range: {start, end}, analytics: [{analytic_code: 'stress', parameters: {method: 'historical_replay', replay_range: crisis}}]});
+
+    it('is the same question after the demo moved: the crisis keeps its days, the portfolio its period', () => {
+        expect(keyOf(replay('2027-03-01', '2027-04-01'), LATER)).toBe(keyOf(replay('2027-01-11', '2027-02-11')));
+        expect(keyOf(replay('2027-01-11', '2027-02-11', {start: '2008-09-15', end: '2009-03-09'}))).not.toBe(keyOf(replay('2027-01-11', '2027-02-11')));
+    });
+
+    it('names the crisis, for the days of its answer', () => {
+        expect(readQuestion(replay('2027-03-01', '2027-04-01'), LATER).historic).toEqual([CRISIS]);
+        expect(readQuestion(post(REPORT, REPORT_BODY), RECORDING).historic).toEqual([]);
     });
 });
