@@ -85,7 +85,9 @@ def _stored(data_dir: Path, value: str | None) -> None:
 
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch) -> Path:
-    """A data directory of 10 MB: 4 of database (a real one), 3 of uploads, 1 of reports, 2 of backups. Plenty of disk."""
+    """A data directory of 10 MB: 4 of database (a real one), 3 of uploads, 1 of reports, 2 of backups. Plenty of disk.
+    A check's copy waits on another disk (the work folder on the machine's disk, the data on a volume), whatever disk
+    this machine's temporary folder is on; a test of a copy on the volume says so."""
     root = tmp_path / "data"
     _database(root / "sqlite" / "app.db", 4 * MB)
     database = (root / "sqlite" / "app.db").stat().st_size
@@ -94,6 +96,7 @@ def data_dir(tmp_path, monkeypatch) -> Path:
     _write(root / "backups" / "b" / "b.zip", 2 * MB)
     monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 100 * MB, 900 * MB))
     monkeypatch.delenv(STORAGE_LIMIT_VARIABLE, raising=False)
+    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: False)
     return root
 
 
@@ -276,8 +279,9 @@ def test_an_addition_on_the_volumes_of_the_hosting_service(data_dir, monkeypatch
 
 def test_without_a_limit_a_total_and_a_restore_are_judged_on_the_disk(data_dir, monkeypatch):
     """(b) CLD-3a: no early return without a limit. ``problem_for_total``: 10 MB used, 900 free; 500 MB in all is fine,
-    10 000 MB lacks 9990 + 64 − 900 = 9154 MB. ``judge_restore`` with no limit: the 2 MB of backups stay, so 900 MB restored
-    is 902 MB in all, 892 of growth: 892 + 64 − 900 = 56 MB missing; 500 MB restored is fine."""
+    10 000 MB lacks 9990 + 64 − 900 = 9154 MB. ``judge_restore`` with no limit, judged at the peak: the 8 MB safety
+    backup of the live data, then 900 MB restored in place of those 8 (the copy on another disk), 900 MB of growth:
+    900 + 64 − 900 = 64 MB missing, 910 MB at the peak; 500 MB restored is fine."""
     print_section("problem_for_total, judge_restore: no limit, the disk")
     _limit(monkeypatch, None)
     assert storage_limit.problem_for_total(500 * MB, data_dir=data_dir) is None
@@ -287,7 +291,7 @@ def test_without_a_limit_a_total_and_a_restore_are_judged_on_the_disk(data_dir, 
     assert storage_limit.judge_restore(None, False, 500 * MB, data_dir) is None
     restore = storage_limit.judge_restore(None, False, 900 * MB, data_dir)
     assert restore is not None
-    assert (restore.reason, restore.limit_mb, restore.used_bytes, restore.required_bytes, restore.disk_missing_bytes) == ("disk", None, 10 * MB, 902 * MB, 56 * MB)
+    assert (restore.reason, restore.limit_mb, restore.used_bytes, restore.required_bytes, restore.disk_missing_bytes) == ("disk", None, 10 * MB, 910 * MB, 64 * MB)
     assert storage_limit.judge_restore(0, False, 900 * MB, data_dir) == restore, "0 is no limit: the disk alone speaks"
     print_success("no limit: totals and restores judged on the disk")
 
@@ -321,6 +325,23 @@ def test_a_restore_is_judged_on_the_disk_at_its_peak_with_its_safety_backup(data
     monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: True)
     assert storage_limit.judge_restore(None, False, 8 * MB, data_dir) is None, "nothing to protect: no safety backup to hold"
     print_success("peak: 2 MB missing for the safety backup; nothing to protect, it fits")
+
+
+def test_a_copy_already_on_the_volume_is_not_charged_twice(data_dir, monkeypatch):
+    """(b) The copy of a 40 MB restore waits on the volume: its room is already out of the 80 MB free. The peak is the
+    8 MB safety backup alone (80 − 8 = 72 MB, above the 64 MB reserve): it fits, though the data grows by 32 MB. A
+    limit passed still names how much the disk lacks at the peak."""
+    print_section("judge_restore: a copy on the volume")
+    _limit(monkeypatch, None)
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 920 * MB, 80 * MB))
+    monkeypatch.setattr(storage_limit, "_copy_on_volume", lambda _data_dir: True)
+    assert storage_limit.judge_restore(None, False, 40 * MB, data_dir) is None, "the copy's room is not charged again"
+    over = storage_limit.judge_restore(30, False, 40 * MB, data_dir)
+    assert over is not None and (over.reason, over.limit_mb, over.disk_missing_bytes) == ("limit", 30, 0), f"the limit, the disk fits: {over}"
+    monkeypatch.setattr(shutil, "disk_usage", lambda _path: DiskUsage(1000 * MB, 930 * MB, 70 * MB))
+    both = storage_limit.judge_restore(30, False, 40 * MB, data_dir)
+    assert both is not None and (both.reason, both.disk_missing_bytes) == ("limit", 2 * MB), f"the limit, and the 2 MB the peak lacks: {both}"
+    print_success("copy on the volume: the peak only; a limit names the disk's lack too")
 
 
 def test_an_addition_that_passes_the_limit_is_a_problem_with_the_space_used_now(data_dir, monkeypatch):
@@ -382,9 +403,10 @@ def test_the_confirmation_asks_again_without_the_database(data_dir, monkeypatch)
     assert storage_limit.problem_at_confirmation(8 * MB, 10, False, data_dir=data_dir) is None
     assert storage_limit.problem_at_confirmation(8 * MB, 9, False, data_dir=data_dir) is not None, "data grew, or the limit is lower than recorded"
     assert storage_limit.problem_at_confirmation(500 * MB, None, False, data_dir=data_dir) is None, "no limit was recorded: none applies, and the disk has room"
-    # CLD-3a: no limit, still the disk. 2 MB stay, 900 restored: 902 in all, 892 of growth on 900 free: 56 MB missing
+    # CLD-3a: no limit, still the disk, at the peak: 8 of safety backup, 900 restored in place of 8, 900 of growth on 900
+    # free: 64 MB missing
     disk = storage_limit.problem_at_confirmation(900 * MB, None, False, data_dir=data_dir)
-    assert disk is not None and (disk.reason, disk.limit_mb, disk.disk_missing_bytes) == ("disk", None, 56 * MB), f"no limit recorded: the disk still speaks: {disk}"
+    assert disk is not None and (disk.reason, disk.limit_mb, disk.disk_missing_bytes) == ("disk", None, 64 * MB), f"no limit recorded: the disk still speaks: {disk}"
     monkeypatch.setenv(STORAGE_LIMIT_VARIABLE, "5")
     pinned = storage_limit.problem_at_confirmation(8 * MB, None, False, data_dir=data_dir)
     assert pinned is not None and pinned.limit_locked is True and pinned.limit_mb == 5, "a limit the provider fixes now wins"
@@ -479,9 +501,10 @@ def _report(database_size: int, files_size: int):
 
 
 def test_the_check_report_is_blocked_by_a_disk_without_room_also_without_a_limit(data_dir):
-    """(b) CLD-3a, ``with_storage_limit``: no limit, a copy of 900 MB (2 MB of backups stay: 902 MB in all, 892 of growth on
-    900 free): the blocker ``storage_limit`` with the numbers, 56 MB missing, and no limit recorded (``storage_limit_mb``
-    ``None``, not locked). A copy the disk holds, without a limit, leaves the report as it is."""
+    """(b) CLD-3a, ``with_storage_limit``: no limit, a copy of a 900 MB database on another disk, judged at the peak: the
+    8 MB safety backup, then the database's growth past the live one (the live files stay while it is placed) on 900
+    free: the blocker ``storage_limit`` with the numbers, and no limit recorded (``storage_limit_mb`` ``None``, not
+    locked). A copy the disk holds, without a limit, leaves the report as it is."""
     from backend.app.services.platform.instance_backup.staging import with_storage_limit  # noqa: PLC0415
 
     print_section("with_storage_limit: no limit, the disk")
@@ -490,7 +513,8 @@ def test_the_check_report_is_blocked_by_a_disk_without_room_also_without_a_limit
     assert with_storage_limit(small, data_dir) == small.model_copy(update={"safety_backup_bytes": 8 * MB})
     blocked = with_storage_limit(_report(900 * MB, 0), data_dir)
     assert blocked.blockers == ["no_administrator", "storage_limit"]
-    assert (blocked.storage_limit_mb, blocked.storage_limit_locked, blocked.storage_required_bytes, blocked.storage_disk_missing_bytes) == (None, False, 902 * MB, 56 * MB)
+    growth = 8 * MB + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size
+    assert (blocked.storage_limit_mb, blocked.storage_limit_locked, blocked.storage_required_bytes, blocked.storage_disk_missing_bytes) == (None, False, 10 * MB + growth, growth + 64 * MB - 900 * MB)
     print_success("the disk blocks without a limit")
 
 
@@ -509,7 +533,8 @@ def test_the_check_report_says_why_the_space_blocks_it(data_dir):
     assert (over.blockers, over.storage_reason, over.storage_limit_mb) == (["no_administrator", "storage_limit"], "limit", 5)
     _stored(data_dir, "5000")
     disk_within = with_storage_limit(_report(900 * MB, 0), data_dir)
-    assert (disk_within.blockers, disk_within.storage_reason, disk_within.storage_limit_mb, disk_within.storage_disk_missing_bytes) == (["no_administrator", "storage_limit"], "disk", 5000, 56 * MB)
+    missing = 8 * MB + 900 * MB - (data_dir / "sqlite" / "app.db").stat().st_size + 64 * MB - 900 * MB
+    assert (disk_within.blockers, disk_within.storage_reason, disk_within.storage_limit_mb, disk_within.storage_disk_missing_bytes) == (["no_administrator", "storage_limit"], "disk", 5000, missing)
     _stored(data_dir, None)
     disk_alone = with_storage_limit(_report(900 * MB, 0), data_dir)
     assert (disk_alone.storage_reason, disk_alone.storage_limit_mb) == ("disk", None)
@@ -690,7 +715,7 @@ def test_a_check_refused_by_the_space_limit_drops_its_copy_at_once(data_dir, mon
     stage_id = "c" * 32
     root, report = _check_world(data_dir, stage_id)
     calls: list[str] = []
-    monkeypatch.setattr(restore_jobs, "stage_archive", lambda *_args, **_kwargs: type("Report", (), {"blockers": blockers})())
+    monkeypatch.setattr(restore_jobs, "stage_archive", lambda *_args, **_kwargs: type("Report", (), {"blockers": blockers, "storage_disk_missing_bytes": 0})())
     monkeypatch.setattr(restore_jobs, "drop_copy", lambda _data_dir, dropped_id: calls.append(dropped_id))
     lock = _RunLock(stages_dir(data_dir) / STAGE_LOCK_FILE)
     assert lock.try_acquire()
