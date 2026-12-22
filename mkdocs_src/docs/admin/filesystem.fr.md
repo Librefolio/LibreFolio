@@ -170,9 +170,12 @@ Chaque démarrage de LibreFolio vide `jobs/`, sauf ce qu'une sauvegarde ou une v
 
 ### 🗄️ Le dossier de cache {: #cache }
 
-Par défaut `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` contient les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
+Par défaut `/tmp/librefolio-cache-<user id>/<instance>/`.
 
-LibreFolio ne le vide jamais. Le supprimer ne fait rien perdre : les polices sont téléchargées à nouveau lorsqu'un PDF en a besoin. Il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
+- 🔤 `pdf-fonts/` : les polices chinoises, japonaises et coréennes que l'aperçu PDF télécharge à la première utilisation, voir [La Content-Security-Policy](configuration_security/csp.md#csp).
+- 🖼️ `icons/` : les copies des icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars), que l'application affiche depuis ce dossier. LibreFolio le maintient sous 20 Mo.
+
+Supprimer le dossier ne fait rien perdre : les polices et les icônes sont téléchargées à nouveau lorsqu'une page en a besoin. Il ne fait pas partie d'une [sauvegarde](backup_restore/index.md).
 
 !!! info "🐳 Avec Docker"
 

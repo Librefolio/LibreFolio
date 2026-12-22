@@ -281,7 +281,7 @@
                     <p class="mt-1 text-xs text-lf-danger" data-testid="tx-form-cash-significant-error">{$t('transactions.errors.significantDigitsExceeded', {values: {max: REAL_SIGNIFICANT_DIGITS}})}</p>
                 {/if}
                 {#if showTradePrice && derivedCash}
-                    <TxCashDerived mode={derivedCash.mode} value={derivedCash.value} base={derivedCash.base} />
+                    <TxCashDerived mode={derivedCash.mode} value={derivedCash.value} base={derivedCash.base} currency={cashCellValue?.code} />
                 {:else if cashHint}
                     <span class="text-[10px] text-lf-muted" data-testid="tx-form-cash-hint">{cashHint}</span>
                 {/if}
@@ -375,7 +375,7 @@
             <!-- Bugfix-4 §U19: readonly broker also shows the icon
                  (parity with the editable BrokerSearchSelect). -->
             <div class="flex items-center gap-2 px-3 py-2 bg-lf-panel border border-lf-subtle rounded-lg text-sm text-lf-secondary" data-testid="tx-form-broker-readonly">
-                <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalUrl={b?.portal_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
+                <BrokerIcon brokerId={b?.id ?? null} iconUrl={b?.icon_url ?? null} portalIconUrl={b?.portal_icon_url ?? null} pluginCode={b?.default_import_plugin ?? null} altText={b?.name ?? ''} size="sm" />
                 <span class="font-medium">{b?.name ?? `#${draft.broker_id}`}</span>
             </div>
         {:else}

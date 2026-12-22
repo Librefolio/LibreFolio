@@ -46,7 +46,7 @@ graph LR
 
 | Prop | Type | Description |
 |------|------|-------------|
-| `broker` | object | `id`, `name`, `description`, `portal_url`, `icon_url`, `default_import_plugin`, `allow_cash_overdraft`, `allow_asset_shorting`, `is_active`, `user_role`, `user_share_percentage` |
+| `broker` | object | `id`, `name`, `description`, `portal_url`, `portal_icon_url`, `icon_url`, `default_import_plugin`, `allow_cash_overdraft`, `allow_asset_shorting`, `is_active`, `user_role`, `user_share_percentage` |
 | `summary` | `BrokerBreakdownCard \| null` | The broker's row of the portfolio report's `summary.by_broker`: `net_worth`, `gain_loss`, `gain_loss_percent`, `cash_balances`. Default `null` |
 | `assetCount` | `number` | The broker's rows in the report's `summary.holdings`. Default `0` |
 | `targetCurrency` | `string` | The page's **Currency** choice, used for the gain/loss amount. Default `'EUR'` |

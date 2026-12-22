@@ -76,17 +76,6 @@ async function selectRow(page: Page, rowId: string) {
     await checkbox.click();
 }
 
-/** Hover a BulkModal row and click its action via the kebab menu (row-actions-{id} → context-menu-action-{actionId}). */
-async function clickBulkRowAction(page: Page, rowLocator: ReturnType<Page['locator']>, actionId: string) {
-    await rowLocator.hover();
-    const kebabBtn = rowLocator.getByTestId(/^row-actions-/);
-    await expect(kebabBtn).toBeVisible({timeout: 2_000});
-    await kebabBtn.click();
-    const btn = page.getByTestId(`context-menu-action-${actionId}`);
-    await expect(btn).toBeVisible({timeout: 2_000});
-    await btn.click();
-}
-
 /**
  * Close the BulkModal, discarding whatever is pending, and prove it closed.
  *
@@ -459,7 +448,7 @@ test.describe('NR-D — Promote false-positive guard (Bug D)', () => {
         // a DB-sourced WITHDRAWAL to a magnitude (the form shows a magnitude, the type carries
         // the sign). +11 and +11 never sum to zero, so two saved transactions could never be
         // paired — while the very same pair worked during an import, where the amounts arrive
-        // already signed. The comparison now goes through `signedCashAmount`, so both
+        // already signed. The comparison now goes through `buildSignedCash`, so both
         // representations give the same answer.
         //
         // Both promote surfaces are asserted because they are fed by different code paths:

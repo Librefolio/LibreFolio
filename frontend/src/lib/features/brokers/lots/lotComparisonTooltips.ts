@@ -6,7 +6,6 @@
 
 import {bucketSpanUpTo, formatMonthLabel} from '$lib/components/charts/priceChartHelpers';
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, buildTooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
-import {safeDecimal} from '$lib/types';
 import {CHART_GAIN_LOSS, LOT_COMPARISON_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';

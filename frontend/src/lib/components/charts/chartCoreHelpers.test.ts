@@ -2900,13 +2900,13 @@ describe('canonical overlay axis and reference helpers', () => {
         }
 
         /**
-         * The code of `function fn(…) {…}` in `source`, comments removed. The body is the first block after the name, braces
+         * The code of `function fn(…) {…}`, or of `const fn = debounce(() => {…}, …)`, in `source`, comments removed. The body is the first block after the name, braces
          * balanced by `blockAfter` (further down this describe), which holds while the signature carries no brace: none of the
          * functions read here takes or returns an object type. Throws, naming the chart, when the declaration is missing.
          * Shared by 47-1 and Y-25.
          */
         function functionCode(source: string, chart: string, fn: string): string {
-            const body = blockAfter(source, `function ${fn}(`, '{');
+            const body = blockAfter(source, `function ${fn}(`, '{') ?? blockAfter(source, `const ${fn} = debounce(() =>`, '{');
             if (body === undefined) throw new Error(`${chart}: function ${fn}() not found`);
             return withoutComments(body);
         }

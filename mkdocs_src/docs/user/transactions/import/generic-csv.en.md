@@ -218,6 +218,11 @@ These are the columns LibreFolio recognises in a Generic CSV file. Column names 
 | **`cost_basis_mode`** | Optional | — | `auto`, `auto-detail` or `manual` |
 | **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Optional | — | The asset's identifiers, [read as written](#asset-columns) |
 
+??? info "A text that starts with `=`, `+`, `-` or `@`"
+
+    Write an apostrophe in front of it, so that a spreadsheet does not run it as a formula: `'=note`. The import takes
+    one apostrophe away. The files of [Download my data](../../settings/profile/index.md#your-data) already have it.
+
 ### 🏷️ Valid `type` values
 
 `BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`

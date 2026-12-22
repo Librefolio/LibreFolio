@@ -261,6 +261,12 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
   a ternary of its own: zero is neutral, neither gain nor loss, and a missing figure is the caller's. The classes are in
   `SIGN_TEXT` (the bars in `SIGN_BAR`); a sign on a tint (a badge, a chip) takes `SIGN_BADGE`, on `bg-lf-gain-soft`
   and `bg-lf-loss-soft`.
+- **An arrow or a sign, never both**: where an arrow or a trend icon says the direction, the figure has no `+` or `-`
+  (`▲ 1.23%`, `▼ 1.23%`); where there is none, the sign stays (tables, the amount in brackets beside a price). Draw it with
+  `TrendFigure` (`ui/display/`), which also gives a screen reader the direction in words.
+- **Beside an arrow, the figure shown decides, not the value under it**: a change that reads `0.00%` has no arrow and the
+  neutral colour, `-0.001%` too. Round it once (`roundPercent`, `roundPrice`) and give that number to the figure, the
+  arrow and the colour. Each figure follows its own digits: `▼ 0.0012 EUR` may stand beside a neutral `0.00%`.
 - `success` and `danger`: the outcome of an operation or a check, such as saved, failed or invalid.
 - Today they share their values. They stay separate roles so that the designer can change one without the other:
   never use one for the other.
@@ -473,6 +479,12 @@ and colours written from scratch: then what is approved looks like what ships.
 - **The pieces look like ours:** the app's Tailwind classes do not exist in a page on its own, so each component is
   drawn with a little CSS on the roles, copying the structure and the measures of the real component (its markup,
   paddings, radius, states), not imitated by eye.
+- **What is compared stays in sight** (developer, 22/12/2026): the controls that switch between the options sit in a header
+  that stays visible while the page scrolls, compact on a phone, so comparing never means going up and down. One question
+  at a time: choosing it shows its options and scrolls to its example.
+- **Every question has its example:** each question put to the developer has a control and a place on the page where the
+  difference shows, with one line saying what to do and what to look at. The proposal is marked. What needs no answer
+  comes after, under a title that says so.
 - **Offline:** no CDN; what the mockup needs is inlined or read from the repository.
 - **A gap is said:** where the mockup cannot reuse a piece, a note beside it says so, so the gap is not mistaken for
   the design.

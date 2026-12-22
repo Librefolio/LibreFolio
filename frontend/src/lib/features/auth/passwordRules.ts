@@ -46,8 +46,3 @@ export function ruleMet(rule: PasswordRule, password: string): boolean | null {
             return null;
     }
 }
-
-/** The codes of the known rules `password` does not meet, in the rules' order. */
-export function unmetRules(password: string, rules: readonly PasswordRule[]): string[] {
-    return rules.filter((rule) => ruleMet(rule, password) === false).map((rule) => rule.code);
-}

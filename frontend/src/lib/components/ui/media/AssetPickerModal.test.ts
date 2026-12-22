@@ -147,6 +147,58 @@ describe('AssetPickerModal', () => {
         });
     });
 
+    // PV-I4: the value the form holds is the address the instance serves; the box shows the one the user wrote.
+    describe('a served icon address', () => {
+        const ORIGINAL = 'https://logo.example.org/mark.png';
+        const SERVED = `/api/v1/icons/${Buffer.from(ORIGINAL).toString('base64url')}.e2e`;
+
+        const input = () => screen.getByTestId('asset-picker-url-input') as HTMLInputElement;
+        /** Every address an image of the modal asks, the lazy placeholder aside. */
+        const imageSources = () => [...screen.getByTestId('asset-picker-modal').querySelectorAll('img')].map((image) => image.getAttribute('src') ?? '').filter((src) => src && !src.startsWith('data:'));
+
+        it('shows the original in the box and previews the instance address while nothing is changed', async () => {
+            listFiles.mockResolvedValue({items: []});
+            const {select} = mount({initialUrl: SERVED});
+
+            expect(input().value).toBe(ORIGINAL);
+            expect(imageSources()).toEqual([SERVED]);
+            await fireEvent.click(screen.getByTestId('asset-picker-confirm'));
+            expect(selectedUrl(select), 'an unchanged value comes back as it was received').toBe(SERVED);
+        });
+
+        it('previews and hands back what is typed once the address changes', async () => {
+            listFiles.mockResolvedValue({items: []});
+            const {select} = mount({initialUrl: SERVED});
+            const typed = 'https://other.example.org/new.png';
+
+            await fireEvent.input(input(), {target: {value: typed}});
+            await waitFor(() => expect(imageSources()).toEqual([typed]));
+            await fireEvent.click(screen.getByTestId('asset-picker-confirm'));
+            expect(selectedUrl(select)).toBe(typed);
+        });
+
+        it('counts the original typed again as unchanged', async () => {
+            listFiles.mockResolvedValue({items: []});
+            const {select} = mount({initialUrl: SERVED});
+
+            await fireEvent.input(input(), {target: {value: 'https://other.example.org/new.png'}});
+            await fireEvent.input(input(), {target: {value: ORIGINAL}});
+            await waitFor(() => expect(imageSources()).toEqual([SERVED]));
+            await fireEvent.click(screen.getByTestId('asset-picker-confirm'));
+            expect(selectedUrl(select)).toBe(SERVED);
+        });
+
+        it('asks the typed site without saying which instance asks', async () => {
+            listFiles.mockResolvedValue({items: []});
+            mount({initialUrl: SERVED});
+
+            await fireEvent.input(input(), {target: {value: 'https://other.example.org/new.png'}});
+            await waitFor(() => expect(imageSources()).toEqual(['https://other.example.org/new.png']));
+            const preview = [...screen.getByTestId('asset-picker-modal').querySelectorAll('img')].find((image) => image.getAttribute('src')?.startsWith('https://'));
+            expect(preview?.getAttribute('referrerpolicy')).toBe('no-referrer');
+        });
+    });
+
     describe('cancelling', () => {
         it('emits cancel from the footer Cancel button without selecting anything', async () => {
             listFiles.mockResolvedValue({items: []});

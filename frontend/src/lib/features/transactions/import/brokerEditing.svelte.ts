@@ -13,6 +13,7 @@ interface BrokerModalInitialData {
     name?: string;
     description?: string | null;
     portal_url?: string | null;
+    portal_icon_url?: string | null;
     icon_url?: string | null;
     default_import_plugin?: string | null;
     allow_cash_overdraft?: boolean;
@@ -87,6 +88,7 @@ export function createBrokerEditing({t, ensureImportPlugins, onGlobalBrokerChang
             name: broker.name,
             description: broker.description ?? null,
             portal_url: broker.portal_url ?? null,
+            portal_icon_url: broker.portal_icon_url ?? null,
             icon_url: broker.icon_url ?? null,
             default_import_plugin: broker.default_import_plugin ?? null,
             allow_cash_overdraft: broker.allow_cash_overdraft,

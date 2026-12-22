@@ -8,28 +8,42 @@
   URL that is no upload of the copy, and for a link.
 - ``admin_avatar_addresses`` (A10): the active administrators' avatars set by a web address, by username; nothing for
   an upload, another kind of text, or a check without its copy.
+- The administrator's report built on them (PV-I3, Privacy): in its JSON each address is the one the instance serves it
+  at, the usernames as they are, whatever an uploaded backup wrote in its database; nothing is fetched to build it.
 
 How: a copy built under ``tmp_path`` as a check leaves it, with the ``users`` and ``user_settings`` tables of the models (the avatar is a setting of the account). Isolation: pure.
 """
 
 from __future__ import annotations
 
+import json
+import socket
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import pytest
 from sqlalchemy import create_engine
 
+from backend.app.api.v1.backup import restore as restore_routes
 from backend.app.db.models import User, UserSettings
+from backend.app.schemas.backup import RestoreStage
 from backend.app.services.accounts.auth_service import hash_password
 from backend.app.services.platform.instance_backup import stage_peek
 from backend.app.services.platform.instance_backup.paths import stage_data_dir
+from backend.app.services.platform.instance_backup.staging import StagedBackup, StagingReport
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
 from backend.test_scripts.test_utils import print_section, print_success
 
 STAGE = "a" * 32
 AVATAR_ID = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+
+#: bcrypt is slow on purpose: each password of the copy is hashed once for the whole file.
+_hashed = lru_cache(hash_password)
 
 
 @pytest.fixture
@@ -60,7 +74,7 @@ def data_dir(tmp_path) -> Path:
                         id=uid,
                         username=name,
                         email=f"{name}@example.org",
-                        hashed_password=hash_password(password),
+                        hashed_password=_hashed(password),
                         is_active=active,
                         is_superuser=superuser,
                         login_count=0,
@@ -136,9 +150,10 @@ def test_an_avatar_that_is_a_link_is_not_served(data_dir, tmp_path):
     assert stage_peek.admin_avatar(data_dir, STAGE, "ada_admin") is None
 
 
-def test_an_avatar_set_by_address_is_given_to_the_page_as_it_is(data_dir):
+def test_an_avatar_set_by_address_is_given_as_the_copy_holds_it(data_dir):
     """A10 (T-16): the developer's administrator has an avatar set by an address on another site. The report used to show
-    the initial: ``admin_avatar`` serves only the copy's uploads. The address is now given to the page, which shows it."""
+    the initial: ``admin_avatar`` serves only the copy's uploads. The address is now given to the report, whose JSON serves it
+    through the instance (PV-I3, below)."""
     print_section("admin_avatar_addresses")
     assert stage_peek.admin_avatar_addresses(data_dir, STAGE) == {"zoe_admin": "https://example.org/zoe.png"}, "only the active administrators' addresses: an upload is read from the copy"
     print_success("the address of zoe_admin, nothing else")
@@ -155,6 +170,141 @@ def test_an_avatar_that_is_no_web_address_is_not_given(data_dir):
 @pytest.mark.parametrize("stage_id", ["b" * 32, "not-an-id"])
 def test_a_check_without_its_copy_gives_no_avatar_address(data_dir, stage_id):
     assert stage_peek.admin_avatar_addresses(data_dir, stage_id) == {}
+
+
+# =====================================================================================================================
+# PV-I3: the administrators' avatars in the report's JSON
+# =====================================================================================================================
+
+
+@pytest.fixture
+def nothing_is_fetched(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every name asked and every connection opened from here on: each one is also an error."""
+    touched: list[str] = []
+
+    def refusing(name: str) -> Any:
+        def refuse(*_args: Any, **_kwargs: Any) -> None:
+            touched.append(name)
+            raise AssertionError(f"{name}: the report of a check asks nothing to anybody")
+
+        return refuse
+
+    monkeypatch.setattr(socket.socket, "connect", refusing("connect"))
+    monkeypatch.setattr(socket.socket, "connect_ex", refusing("connect_ex"))
+    monkeypatch.setattr(socket, "create_connection", refusing("create_connection"))
+    monkeypatch.setattr(socket, "getaddrinfo", refusing("getaddrinfo"))
+    return touched
+
+
+def _set_avatar(data_dir: Path, user_id: int, avatar: str | bytes, *, as_text: bool = False) -> None:
+    """``avatar`` in the database of the copy, as an archive prepared by hand may hold it: no form checked it. ``as_text``
+    stores the bytes as a text, valid UTF-8 or not."""
+    with closing(sqlite3.connect(stage_data_dir(data_dir, STAGE) / "sqlite" / "app.db")) as conn, conn:
+        conn.execute(f"UPDATE user_settings SET avatar_url = {'CAST(? AS TEXT)' if as_text else '?'} WHERE user_id = ?", (avatar, user_id))
+
+
+def _report_json(data_dir: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """The JSON of the report as ``GET /backup/restore/stage/{id}`` answers it, inside its check."""
+    when = datetime(2026, 1, 1, tzinfo=UTC)
+    report = StagingReport(
+        stage_id=STAGE,
+        staged_at=when,
+        expires_at=when,
+        backup=StagedBackup(created_at=when, app_version="9.9.9", alembic_revision="rev", origin="ui"),
+        app_version="9.9.9",
+        head_revision="rev",
+        action="same",
+        migrations=[],
+        post_migration_fixes=[],
+        tables={},
+        foreign_key_violations_before=0,
+        foreign_key_violations_after=0,
+        files=0,
+        files_size=0,
+        database_size=0,
+        instance_key_included=False,
+        administrators=["ada_admin", "zoe_admin", "new_admin"],
+        warnings=[],
+        blockers=[],
+        control_totals="absent",
+        control_totals_differences=[],
+        control_totals_differences_count=0,
+        restorable=True,
+    )
+    monkeypatch.setattr(restore_routes, "get_data_dir", lambda: data_dir)
+    stage = RestoreStage(stage_id=STAGE, status="done", done_bytes=1, total_bytes=1, created_at=when, report=restore_routes._report_view(report))
+    return json.loads(stage.model_dump_json())["report"]
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+def test_the_report_serves_the_administrators_avatars(data_dir, monkeypatch, nothing_is_fetched):
+    """PV-I3: the page of the restore asks the instance, not the sites the backup names. A username is a key of the map and
+    may be anything, an address included: it stays as it is."""
+    print_section("The report: avatars served, usernames intact")
+    odd_name = "https://zoe.example/é"
+    with closing(sqlite3.connect(stage_data_dir(data_dir, STAGE) / "sqlite" / "app.db")) as conn, conn:
+        conn.execute("UPDATE users SET username = ? WHERE id = 1", (odd_name,))
+    _set_avatar(data_dir, 1, "http://example.org/ada.png")
+
+    addresses = _report_json(data_dir, monkeypatch)["administrator_avatar_addresses"]
+
+    assert {name: stored_icon(address) for name, address in addresses.items()} == {odd_name: "http://example.org/ada.png", "zoe_admin": "https://example.org/zoe.png"}
+    assert stage_peek.admin_avatar_addresses(data_dir, STAGE) == {odd_name: "http://example.org/ada.png", "zoe_admin": "https://example.org/zoe.png"}, "in the process they are the originals"
+    assert nothing_is_fetched == []
+    print_success("two addresses served, their usernames as they are")
+
+
+#: What an uploaded backup may hold as an avatar, and what the copy gives of it: the address as it is, or nothing.
+HOSTILE = {
+    "private-address": ("https://10.0.0.1/a.png", True),
+    "metadata-of-the-cloud": ("https://169.254.169.254/latest/meta-data/", True),
+    "loopback": ("http://127.0.0.1:6040/api/v1/users", True),
+    "user-info": ("https://user:pw@site.example/a.png", True),
+    "broken-host": ("https://[bad/a.png", True),
+    "very-long": ("https://site.example/" + "x" * 1_000_000, True),
+    "control-characters": ("https://site.example/\x01\x7f\x00a.png", True),
+    "file": ("file:///etc/passwd", False),
+    "script": ("javascript:alert(1)", False),
+    "own-route": ("/api/v1/users", False),
+}
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+@pytest.mark.parametrize("kind", list(HOSTILE))
+def test_a_hostile_avatar_never_breaks_the_report(data_dir, monkeypatch, nothing_is_fetched, kind):
+    """PV-I3: the report is built and written whatever the database of an uploaded backup says, and asks nothing to anybody:
+    the guard of the icons refuses a private address when the page asks for the picture, not before."""
+    address, given = HOSTILE[kind]
+    _set_avatar(data_dir, 1, address)
+    assert stage_peek.admin_avatar(data_dir, STAGE, "ada_admin") is None
+
+    addresses = _report_json(data_dir, monkeypatch)["administrator_avatar_addresses"]
+
+    expected = {"zoe_admin": "https://example.org/zoe.png"} | ({"ada_admin": address} if given else {})
+    assert stage_peek.admin_avatar_addresses(data_dir, STAGE) == expected
+    assert {name: stored_icon(served) for name, served in addresses.items()} == expected
+    assert nothing_is_fetched == []
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+def test_an_address_that_ends_with_a_line_never_breaks_the_report(data_dir, monkeypatch, nothing_is_fetched):
+    """PV-I3: whether the copy gives it or not is free; given, it is served."""
+    _set_avatar(data_dir, 1, "https://site.example/a.png\n")
+    addresses = _report_json(data_dir, monkeypatch)["administrator_avatar_addresses"]
+    assert stored_icon(addresses.get("ada_admin")) in (None, "https://site.example/a.png\n", "https://site.example/a.png")
+    assert stored_icon(addresses["zoe_admin"]) == "https://example.org/zoe.png"
+    assert nothing_is_fetched == []
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+@pytest.mark.parametrize(("avatar", "as_text"), [(b"https://a.example/\xed\xa0\x80", True), (b"https://a.example/\xff", True), (b"https://a.example/x.png", False)], ids=["lone-surrogate", "not-utf-8", "a-blob"])
+def test_a_text_that_cannot_be_read_never_breaks_the_report(data_dir, monkeypatch, nothing_is_fetched, avatar, as_text):
+    """PV-I3: a text that is no UTF-8 (half a surrogate pair) loses the pictures, never the report; a blob is no address."""
+    _set_avatar(data_dir, 1, avatar, as_text=as_text)
+    addresses = _report_json(data_dir, monkeypatch)["administrator_avatar_addresses"]
+    assert "ada_admin" not in addresses
+    assert {stored_icon(address) for address in addresses.values()} <= {"https://example.org/zoe.png"}
+    assert nothing_is_fetched == []
 
 
 # =====================================================================================================================

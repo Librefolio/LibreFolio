@@ -9,7 +9,8 @@
 
   The question is the page's own scope (its brokers, `historyStart`, `end`, currency, `fullShare`: the report's), so the
   backend reads the report's engine run and a filter replays nothing. The tab asks nothing while the page cannot
-  (`scope` null: the owned brokers are not known yet).
+  (`scope` null: the owned brokers are not known yet). Under «All» it also waits for the report to bring the first day
+  (ALF-4): the page passes `waiting`, so the tab asks once, with the real day, instead of with `"min"` and then again.
 
   Filters are remembered per page (`allocation-filters:dashboard`, `allocation-filters:broker:<id>`).
 
@@ -23,7 +24,8 @@
   column below the threshold in «Now» goes back to the question without the history, which the cache serves from the
   answer with it.
 
-  Published state: `data-busy` (`true|false`) and `aria-busy` on the root, which carries `testId`.
+  Published state: `data-busy` (`true|false`: an answer, or the first day it waits for, is on its way) and `aria-busy` on
+  the root, which carries `testId`.
 -->
 <script lang="ts">
     import {onDestroy, untrack} from 'svelte';
@@ -51,8 +53,10 @@
         testId: string;
         /** Which page this is: its filters are remembered under their own key. */
         page: {kind: 'portfolio'} | {kind: 'broker'; brokerId: number};
-        /** The report's scope, or `null` while the page cannot ask yet (the owned brokers are not known). */
+        /** The report's scope, or `null` while the page cannot ask yet (the owned brokers are not known, or «All» has no first day yet). */
         scope: PortfolioScope | null;
+        /** The page holds the question back for what is on its way (ALF-4): the tab is busy although it asks nothing. */
+        waiting?: boolean;
         /** Bumped by «Aggiorna» and when the page changed its data: the tab asks again. */
         refreshVersion: number;
         /** The `pageBusy` key of this tab's request (the page's Refresh button waits for it). */
@@ -63,7 +67,7 @@
         brokers: {kind: 'all'} | {kind: 'some'; n: number} | {kind: 'this'};
     }
 
-    let {testId, page, scope, refreshVersion, busyKey, brokers, initialDimension}: Props = $props();
+    let {testId, page, scope, waiting = false, refreshVersion, busyKey, brokers, initialDimension}: Props = $props();
 
     // One controller for the life of the tab: the page does not change under it (a broker's page is mounted per broker).
     const controller = createAllocationController(untrack(() => filtersStorageKey(page)));
@@ -126,7 +130,7 @@
     });
 </script>
 
-<div class="space-y-4" data-testid={testId} data-busy={controller.loading ? 'true' : 'false'} aria-busy={controller.loading ? 'true' : 'false'}>
+<div class="space-y-4" data-testid={testId} data-busy={controller.loading || waiting ? 'true' : 'false'} aria-busy={controller.loading || waiting ? 'true' : 'false'}>
     <header>
         <h2 class="text-lg font-semibold text-lf-primary">{$_('allocation.heading')}</h2>
         <p class="text-sm text-lf-secondary" data-testid="{testId}-subtitle">{subtitle}</p>

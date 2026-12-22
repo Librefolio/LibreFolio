@@ -31,7 +31,8 @@ erDiagram
 
 Each row is an invitation, a password-reset link, an email verification, the setup link of the initial administrator
 or an email-change link. It holds the SHA-256 of the token, never the token itself. The table comes from step 2 of
-[`005_release_1_3_0_schema`](migrations.md#migration-005).
+[`005_release_1_3_0_schema`](migrations.md#migration-005), `sent_at` from
+[`007_release_1_5_0_schema`](migrations.md#migration-007).
 
 - 🎯 **`purpose`** (`VARCHAR(32)`): an `AccountTokenPurpose` value, enforced by `CHECK` (`ck_account_tokens_purpose`).
   A token is looked up by hash *and* purpose, so a token of one purpose is never accepted for another.
@@ -43,6 +44,8 @@ or an email-change link. It holds the SHA-256 of the token, never the token itse
   Only an invitation may set it: `issue_token()` refuses it for the other purposes.
 - ⏳ **`created_at`** and **`expires_at`** (`NOT NULL`), **`consumed_at`** and **`revoked_at`** (nullable): a token
   is valid while it is neither consumed nor revoked and `expires_at` has not been reached.
+- 📤 **`sent_at`** (nullable): when the link was emailed. Only the links of a managed instance's owner write it
+  ([The Owner's Link](../access_control/admin_api.md#owner-link)); empty on any other token, it says nothing.
 - 🧾 **`created_by_user_id`** and **`consumed_by_user_id`** (nullable): who issued the token and who spent it.
 
 Ending a token sets `consumed_at` or `revoked_at`, or both when a setup link is retired

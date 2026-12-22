@@ -23,7 +23,12 @@ export type {LevelMetadataRow} from './levelMetadata';
 export {levelMetadata, translateOrRaw} from './levelMetadata';
 export type {RiskResultWarning, WarningTranslator} from './warningSentence';
 export {warningSentence} from './warningSentence';
-export {errorDisplayCode, RESOURCE_LIMIT_REMEDIES} from './errorDisplayCode';
+export {
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    errorDisplayCode,
+    /** @readByTests Only the tests read it, in a way knip does not follow. */
+    RESOURCE_LIMIT_REMEDIES,
+} from './errorDisplayCode';
 
 /**
  * View a value as a plain record without discarding anything.

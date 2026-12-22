@@ -5,7 +5,7 @@
  *
  * The contract under test (approved by the coordinator, 17/10): `checkForNewerRelease()` awaits
  * `instanceConfig.load()` and, when the profile is `managed`, returns null **without any probe** — no release request
- * (`fetchFn`, or the global `fetch` it defaults to), no image probe (`imageProbe`, or the backend alias it defaults to),
+ * (`releaseProbe`, or the server's route it defaults to; the browser's `fetch` never), no image probe (`imageProbe`, or the backend alias it defaults to),
  * no cache write. Self-hosted: unchanged.
  *   - UCM-01: managed, called exactly as the layout calls it (no seams): null; no `fetch`, no API alias, nothing
  *     written; `load()` asked;
@@ -14,11 +14,12 @@
  *   - UCM-03: managed with a fresh cached release that would prompt: no image probe, the cache left as it was;
  *   - UCM-04 / UCM-05 (positive controls, green today): self-hosted, the network path and the cached path run as
  *     before — they also prove the seams below are wired, so the absences of UCM-01..03 are not vacuous;
- *   - UCM-06: self-hosted with the answer pending: nothing probed until `load()` settles, then the probe runs.
+ *   - UCM-06: self-hosted with the answer pending: nothing probed until `load()` settles, then the probe runs;
+ *   - UCM-07 (PV-U1): the check switched off, the configuration read again at each call: nothing probed.
  *
  * Mocks, all owned here: `$lib/features/instance/instanceConfig.svelte` is a fake with the real store's shape —
  * getters over a `$state` box (`reactiveBox`) — whose `load` each test programs: answering at once, or when the test
- * says so; `$lib/api` is a proxy recording every alias called and refusing it (no network); the global `fetch` and
+ * says so; `$lib/api` is a proxy recording every alias called and refusing it (no network); the global `fetch` (which refuses) and
  * `localStorage` are stubs; `Date.now` is pinned so the cache's freshness does not depend on the clock.
  *
  * Node env: no DOM needed.
@@ -73,7 +74,7 @@ vi.mock('$lib/api', () => ({
     ),
 }));
 
-import {checkForNewerRelease, readCache, writeCache, type ImageProbeResult, type NewerRelease} from './updateCheck';
+import {checkForNewerRelease, readCache, writeCache, type ImageProbeResult, type NewerRelease, type ReleaseProbe} from './updateCheck';
 
 const SELFHOSTED: InstanceConfig = {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}};
 const MANAGED: InstanceConfig = {...SELFHOSTED, profile: 'managed'};
@@ -94,15 +95,9 @@ function fakeStorage() {
     };
 }
 
-/** GitHub's `/releases/latest`, answering `RELEASE`. */
-function githubAnswersRelease(): Mock<typeof fetch> {
-    return vi.fn<typeof fetch>(
-        async () =>
-            new Response(JSON.stringify({tag_name: RELEASE.tag, html_url: RELEASE.url, name: RELEASE.name, draft: false, prerelease: false}), {
-                status: 200,
-                headers: {'content-type': 'application/json'},
-            }),
-    );
+/** `GET /system/latest-release`, answering `RELEASE`. */
+function serverAnswersRelease(): Mock<ReleaseProbe> {
+    return vi.fn<ReleaseProbe>(async () => ({status: 'released', ...RELEASE}));
 }
 
 /** The image gate, saying the release's image is published. */
@@ -147,8 +142,10 @@ beforeEach(() => {
     mocks.apiCalls.length = 0;
     storage = fakeStorage();
     vi.stubGlobal('localStorage', storage);
-    // What the layout's call reaches when it passes no `fetchFn`: GitHub, answering a newer release.
-    globalFetch = githubAnswersRelease();
+    // The browser fetches nothing for this check (PV-U1): any request is a failure.
+    globalFetch = vi.fn<typeof fetch>(async () => {
+        throw new Error('the browser must not fetch for the update check');
+    });
     vi.stubGlobal('fetch', globalFetch);
     vi.spyOn(Date, 'now').mockReturnValue(NOW);
 });
@@ -165,7 +162,7 @@ describe('checkForNewerRelease() — managed: null, without any probe', () => {
 
         const result = await checkForNewerRelease(RUNNING);
 
-        expect(globalFetch, 'no request to GitHub’s releases').not.toHaveBeenCalled();
+        expect(globalFetch, 'no release asked').not.toHaveBeenCalled();
         expect(mocks.apiCalls, 'no image probe through the backend, no other alias').toEqual([]);
         expect(storage.setItem, 'nothing written to the update-check cache').not.toHaveBeenCalled();
         expect(mocks.instanceLoad, 'it asks the instance configuration first').toHaveBeenCalled();
@@ -175,17 +172,17 @@ describe('checkForNewerRelease() — managed: null, without any probe', () => {
     // red until A9
     it('UCM-02: the answer lands while the call waits on load() and says managed — nothing probed before it, nothing after; null', async () => {
         const answer = answerLandsLater(MANAGED);
-        const fetchFn = githubAnswersRelease();
+        const releaseProbe = serverAnswersRelease();
         const imageProbe = imagePublished();
 
-        const pending = checkForNewerRelease(RUNNING, fetchFn, imageProbe);
+        const pending = checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
         await vi.waitFor(() => expect(mocks.instanceLoad, 'it asks the instance configuration').toHaveBeenCalled(), {timeout: 2_000});
-        expect(fetchFn, 'nothing probed while the instance has not answered: the defaults say self-hosted').not.toHaveBeenCalled();
+        expect(releaseProbe, 'nothing probed while the instance has not answered: the defaults say self-hosted').not.toHaveBeenCalled();
 
         answer.resolve();
         const result = await pending;
 
-        expect(fetchFn, 'no request to GitHub’s releases').not.toHaveBeenCalled();
+        expect(releaseProbe, 'no release asked').not.toHaveBeenCalled();
         expect(imageProbe, 'no image probe').not.toHaveBeenCalled();
         expect(storage.setItem, 'nothing written to the update-check cache').not.toHaveBeenCalled();
         expect(result).toBeNull();
@@ -197,13 +194,13 @@ describe('checkForNewerRelease() — managed: null, without any probe', () => {
         storage.setItem.mockClear();
         const cached = [...storage.map.entries()];
         serverAnswered(MANAGED);
-        const fetchFn = githubAnswersRelease();
+        const releaseProbe = serverAnswersRelease();
         const imageProbe = imagePublished();
 
-        const result = await checkForNewerRelease(RUNNING, fetchFn, imageProbe);
+        const result = await checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
 
         expect(imageProbe, 'no image probe, though the cache holds a newer release').not.toHaveBeenCalled();
-        expect(fetchFn, 'no request to GitHub’s releases').not.toHaveBeenCalled();
+        expect(releaseProbe, 'no release asked').not.toHaveBeenCalled();
         expect(storage.setItem, 'nothing written to the update-check cache').not.toHaveBeenCalled();
         expect([...storage.map.entries()], 'the cache is left as it was').toEqual(cached);
         expect(result).toBeNull();
@@ -213,13 +210,14 @@ describe('checkForNewerRelease() — managed: null, without any probe', () => {
 describe('checkForNewerRelease() — self-hosted: unchanged', () => {
     it('UCM-04: an empty cache — the release probe and the image gate run as before, the cache is written, the release comes back (positive control)', async () => {
         serverAnswered(SELFHOSTED);
-        const fetchFn = githubAnswersRelease();
+        const releaseProbe = serverAnswersRelease();
         const imageProbe = imagePublished();
 
-        const result = await checkForNewerRelease(RUNNING, fetchFn, imageProbe);
+        const result = await checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
 
-        expect(fetchFn).toHaveBeenCalledTimes(1);
-        expect(String(fetchFn.mock.calls[0][0])).toContain('/releases/latest');
+        expect(releaseProbe).toHaveBeenCalledTimes(1);
+        expect(releaseProbe, 'an automatic check, not an explicit one').toHaveBeenCalledWith({manual: false});
+        expect(globalFetch, 'the browser fetches nothing').not.toHaveBeenCalled();
         expect(imageProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).toHaveBeenCalledWith(RELEASE.version);
         expect(readCache(storage)?.latest, 'the probe is cached').toEqual(RELEASE);
@@ -229,12 +227,12 @@ describe('checkForNewerRelease() — self-hosted: unchanged', () => {
     it('UCM-05: a fresh cached release — no network, the image gate asked once, the release comes back (positive control)', async () => {
         writeCache({checkedAt: NOW, latest: RELEASE, probeStatus: 'success'}, storage);
         serverAnswered(SELFHOSTED);
-        const fetchFn = githubAnswersRelease();
+        const releaseProbe = serverAnswersRelease();
         const imageProbe = imagePublished();
 
-        const result = await checkForNewerRelease(RUNNING, fetchFn, imageProbe);
+        const result = await checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
 
-        expect(fetchFn, 'the cache is fresh').not.toHaveBeenCalled();
+        expect(releaseProbe, 'the cache is fresh').not.toHaveBeenCalled();
         expect(imageProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).toHaveBeenCalledWith(RELEASE.version);
         expect(result).toEqual(RELEASE);
@@ -243,18 +241,42 @@ describe('checkForNewerRelease() — self-hosted: unchanged', () => {
     // red until A9
     it('UCM-06: the answer pending — nothing probed until load() settles; once it says self-hosted, the probe runs and the release comes back', async () => {
         const answer = answerLandsLater(SELFHOSTED);
-        const fetchFn = githubAnswersRelease();
+        const releaseProbe = serverAnswersRelease();
         const imageProbe = imagePublished();
 
-        const pending = checkForNewerRelease(RUNNING, fetchFn, imageProbe);
+        const pending = checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
         await vi.waitFor(() => expect(mocks.instanceLoad, 'it asks the instance configuration').toHaveBeenCalled(), {timeout: 2_000});
-        expect(fetchFn, 'nothing probed before the instance answered').not.toHaveBeenCalled();
+        expect(releaseProbe, 'nothing probed before the instance answered').not.toHaveBeenCalled();
         expect(imageProbe, 'nothing probed before the instance answered').not.toHaveBeenCalled();
 
         answer.resolve();
 
         await expect(pending).resolves.toEqual(RELEASE);
-        expect(fetchFn).toHaveBeenCalledTimes(1);
+        expect(releaseProbe).toHaveBeenCalledTimes(1);
         expect(imageProbe).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('checkForNewerRelease() — the check switched off (PV-U1): null, without any probe', () => {
+    const OFF: InstanceConfig = {...SELFHOSTED, update_check_enabled: false};
+
+    it('UCM-07: a fresh cached release that would prompt — the configuration is read again, then nothing is asked: no release, no image', async () => {
+        serverAnswered(SELFHOSTED);
+        writeCache({checkedAt: NOW, latest: RELEASE, probeStatus: 'success'}, storage);
+        storage.setItem.mockClear();
+        // The switch was turned off since the page read the configuration: only asking again says so.
+        mocks.instanceLoad.mockImplementation(async (options) => {
+            if (options?.force) serverAnswered(OFF);
+        });
+        const releaseProbe = serverAnswersRelease();
+        const imageProbe = imagePublished();
+
+        const result = await checkForNewerRelease(RUNNING, releaseProbe, imageProbe);
+
+        expect(mocks.instanceLoad).toHaveBeenCalledWith({force: true});
+        expect(releaseProbe).not.toHaveBeenCalled();
+        expect(imageProbe, 'no image probe, though the cache holds a newer release').not.toHaveBeenCalled();
+        expect(storage.setItem).not.toHaveBeenCalled();
+        expect(result).toBeNull();
     });
 });

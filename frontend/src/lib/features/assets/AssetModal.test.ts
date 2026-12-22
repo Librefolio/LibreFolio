@@ -75,6 +75,7 @@ vi.mock('$lib/stores/app/toastStore.svelte', () => ({
 }));
 vi.mock('$lib/stores/reference/assetStore', () => ({
     mergeAssets: vi.fn(),
+    ensureAssetsLoaded: vi.fn(async () => {}),
     invalidateAfterMutation: vi.fn(),
     loadAssetCatalogue: vi.fn(async () => []),
 }));
@@ -839,6 +840,35 @@ describe('AssetModal — opt-in creation success links', () => {
 
             await waitFor(() => expect(onupdated).toHaveBeenCalled());
             askedUpToToday(7);
+        });
+
+        it.each([
+            ['says the prices were not updated, in place of «saved», when the source gives none', {status: 'failed'}, {success: 0, warning: 1}],
+            ['says only «saved» when the prices are updated', {status: 'ok'}, {success: 1, warning: 0}],
+        ])('%s', async (_name, outcome, toasted) => {
+            vi.mocked(zodiosApi.patch_assets_bulk_api_v1_assets_patch).mockResolvedValue({results: [{success: true, asset_id: 7}], success_count: 1, committed: true, issues: [], warnings: []} as never);
+            vi.mocked(zodiosApi.assign_providers_bulk_api_v1_assets_provider_post).mockResolvedValue({results: [{asset_id: 7, success: true, message: '[[assigned-response]]'}], success_count: 1});
+            vi.mocked(zodiosApi.sync_prices_bulk_api_v1_assets_prices_sync_post).mockResolvedValue({results: [{asset_id: 7, ...outcome}], success_count: 1} as never);
+            const onupdated = vi.fn();
+            render(AssetModal, {
+                open: true,
+                editMode: true,
+                editData: {id: 7, display_name: 'Owned edited asset', currency: 'USD', asset_type: 'STOCK', quote_base_quantity: 1, active: true, provider_code: PROVIDER_CODE, provider_identifier: PROVIDER_IDENTIFIER, provider_identifier_type: 'TICKER'},
+                onupdated,
+            });
+            await waitForForm();
+            await fill('provider-identifier', 'OWNED-CHANGED');
+            await waitFor(() => expect(saveBtn()).toBeEnabled());
+
+            await fireEvent.click(saveBtn());
+            await fireEvent.click(await screen.findByTestId('confirm-modal-confirm'));
+
+            // The save is not blocked: the window closes and reports it.
+            await waitFor(() => expect(onupdated).toHaveBeenCalled());
+            await waitFor(() => expect(screen.queryByTestId('asset-modal-form')).toBeNull());
+            expect(toasts.success).toHaveBeenCalledTimes(toasted.success);
+            expect(toasts.warning).toHaveBeenCalledTimes(toasted.warning);
+            expect(toasts.error).not.toHaveBeenCalled();
         });
     });
 });

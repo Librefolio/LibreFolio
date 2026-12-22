@@ -68,6 +68,26 @@ export function importedFxRows(rows: readonly ParsedRow[], from: string, to: str
     return rows.map((parsed) => ({...parsed, values: {...parsed.values, direction}}));
 }
 
+/**
+ * The pairs a file of the pair's own export names (`GET /backup/fx/{base}/{quote}/rates`): its header has `base`,
+ * `quote` and `rate`, and each line says its pair, 1 base = rate quote — what a `base>quote` header says. The distinct
+ * pairs, as `EUR>USD`, or null when the text is not such a file.
+ */
+export function exportedFxPairs(text: string): string[] | null {
+    const [header, ...lines] = text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean);
+    const separator = header?.match(/[;,]/)?.[0];
+    if (!header || !separator) return null;
+    const cells = (line: string) => line.split(separator).map((cell) => cell.trim().replace(/^"(.*)"$/, '$1'));
+    const names = cells(header).map((name) => name.toLowerCase());
+    const base = names.indexOf('base');
+    const quote = names.indexOf('quote');
+    if (base < 0 || quote < 0 || !names.includes('rate')) return null;
+    return [...new Set(lines.map(cells).map((row) => `${row[base] ?? ''}>${row[quote] ?? ''}`.toUpperCase()))];
+}
+
 /** One rate to save: the row's own pair and its rate as decimal text. */
 export interface FxUpsertItem {
     base: string;

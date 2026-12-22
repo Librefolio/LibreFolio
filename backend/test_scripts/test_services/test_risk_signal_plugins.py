@@ -425,6 +425,16 @@ def test_the_semi_deviation_shares_the_volatility_axis_and_the_omega_reads_again
     assert omega.axis.key != volatility.axis.key
 
 
+def test_no_signal_that_reads_the_risk_free_rate_is_offered_on_an_fx_pair():
+    """Guard of J-4: the FX pair page does not re-ask its signals when the reader's rate changes (the asset chart does),
+    because no signal that reads the rate is offered there. The day one declares the FX domain, give the pair page that
+    refresh, then change this test."""
+    reading_the_rate = {definition.signal_code: definition.compatible_domains for definition in SignalPluginRegistry.list_definitions() if any(field.get("x-control") == "risk_free_rate" for field in definition.params_schema["properties"].values())}
+
+    assert {"RISK_ROLLING_SHARPE", "RISK_ROLLING_OMEGA", "RISK_ROLLING_DOWNSIDE_DEVIATION"} <= set(reading_the_rate), "barrier: the scan no longer finds the signals that read the rate"
+    assert [code for code, domains in reading_the_rate.items() if SignalDomain.FX in domains] == []
+
+
 @pytest.mark.asyncio
 async def test_missing_comparison_bundle_reports_domain_unavailability():
     dates = _dates(7)

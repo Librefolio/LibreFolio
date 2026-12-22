@@ -57,6 +57,7 @@ LibreFolio is a **self-hosted** application. The primary assumption is that the 
 | 📜 [Logs and Output](logs-and-output.md)<span id="output-escaping"></span><span id="request-logs"></span><span id="browser-console"></span><span id="error-code"></span> | Output escaping, request logs, the browser console |
 | 🏷️ [Response Headers](response-headers.md)<span id="response-headers"></span><span id="managed-headers"></span><span id="csp-build-hashes"></span><span id="csp-injected-script"></span><span id="csp-report-only-policy"></span><span id="csp-address-probe"></span> | The headers, the Content-Security-Policy and frame protection |
 | 🌍 [Third-Party Files: API Docs and PDF Fonts](response-headers-third-party.md)<span id="api-docs-libraries"></span><span id="pdf-fonts"></span> | The pinned libraries of the API docs and the PDF viewer's CJK fonts, under the policy |
+| 🎨 [Icons Served by the Instance](icons.md)<span id="served-icons"></span> | Signed icon addresses, the guard on what the server fetches, the copies on disk, the fallback to the original |
 | 🌐 [HTTPS and Deployment](deployment.md)<span id="client-address"></span><span id="untrusted-proxy"></span><span id="container-image-check"></span> | TLS at the proxy, the client's address, the container image check |
 
 Each row also carries the anchors of its subjects, hidden: an address such as `security/#login-limit` lands on the row

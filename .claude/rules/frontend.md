@@ -68,7 +68,6 @@ The frontend computes no financial quantity — cost, P&L, capital, NAV, returns
 |-------|------|---------|------|
 | `TimeSeriesStore<T>` | `.ts` | Generic class | Client-side time-series cache with `Map<string,T>`, gap-detection for delta-fetching, idempotent merge |
 | `fxStoreRegistry` | `.ts` (in `lib/features/fx/`, not `lib/stores/`) | Registry | `pairKey → TimeSeriesStore<FxDataPoint>` map |
-| `EditBuffer<T>` | `.ts` | Generic class | Bidirectional edit buffer (click ↔ CSV ↔ form), bulk save |
 | `chartSettingsStore` | `.svelte.ts` | Svelte 5 runes | 2-level: global + per-pair overrides. Session-lifetime only |
 | `themeStore` | `.ts` | Functions + localStorage | Dark/light/auto. Key: `librefolio-theme` |
 | `countryStore`, `sectorStore`, `currencyStore` | `.ts` | Writable | Backend data caches |
@@ -287,6 +286,7 @@ and what of ours wins over a guide: skill `modern-web-guidance`.
 | `DateRangePicker`, `SingleDatePicker` | a period, a day | `ui/date/` |
 | `CurrencyAmount` | a money amount in a legacy component (privacy, «Privacy masking») | `ui/display/` |
 | `KpiMetricBar` | a labelled bar for one metric | `ui/display/` |
+| `EntityCardFooter` | the foot of an asset or FX card: settings, sync and refresh; merge (optional) and remove. A click does not open the card. Props: `settings` (`testId?`, `onclick`), `sync` (`label`, `testId?`, `onclick`, `reasonCode`, `reason?`, `busy?`, `syncing?`), `onrefresh`, `merge?` and `remove` (`label`, `testId?`, `onclick`) | `ui/display/` |
 | `DocsLink` | a link to the user guide | `ui/` |
 | `DataEditor` | a table editor of dated rows (the price and rate history of an asset or an FX pair): editable cells on `DataTable`, each row's status (original, edited, deleted, appended), CSV import, a new row, the changed rows handed to the caller to save | `ui/data-editor/` |
 | `PriceChartFull`, `LineChart`, `PriceChartCompact` | the detail chart (signals, measure, edit), the core line chart, a card's mini chart | `charts/` |

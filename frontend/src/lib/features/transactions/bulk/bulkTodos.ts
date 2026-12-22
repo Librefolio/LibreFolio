@@ -8,12 +8,16 @@
  * blocking one does not: the importer knows the cost is missing (a gap-fix position, a demerger, a
  * corporate action), Auto has nothing true to average there, and only a value written by hand —
  * 0 included — answers it (developer decision Q-J57-1 (c), 19/10; it supersedes D6 for blockers).
+ *
+ * One todo is never taken off its row: «possible split» waits for the event field, and a link does not always last (the
+ * asset changes, the user removes it). It is open while the field is empty (`isOpenTodo`).
  */
 
 /** The todo fields this helper reads. */
 export interface FieldTodoLike {
     field: string;
     severity?: string;
+    reasonCode?: string;
 }
 
 /** The row fields this helper reads: any field a todo can name, plus the cost-basis mode. */
@@ -29,10 +33,12 @@ function hasManualCost(values: TodoAnswerFields): boolean {
     return cost != null && typeof cost === 'object' && String(cost.amount ?? '').trim() !== '';
 }
 
-/** The todos still open after the row's form was applied, in their order. The input list is not changed. */
+/** The todos the row keeps after its fields were written, in their order: the unanswered ones, and «possible split»
+ *  whether answered or not. The input list is not changed. */
 export function remainingTodos<T extends FieldTodoLike>(todos: ReadonlyArray<T>, fields: object): T[] {
     const values = fields as TodoAnswerFields;
     return todos.filter((todo) => {
+        if (isPossibleSplitTodo(todo)) return true;
         if (todo.field === COST_BASIS_FIELD && todo.severity === 'blocker') return !hasManualCost(values);
         if (todo.field === COST_BASIS_FIELD && values.cost_basis_mode === 'auto') return false;
         const value = values[todo.field];
@@ -82,12 +88,17 @@ function initialModeBeforeTypeRule(row: ImportedCostBasis, todos: ReadonlyArray<
 
 /**
  * The «may be a stock split» todo (W-B87): a broker's split row the importer turned into an incoming adjustment at no cost.
- * It waits on `asset_event_id`, so `remainingTodos` retires it when a SPLIT event is linked; the bulk editor shows it in its own
- * banner, apart from the generic «fields to verify».
+ * It waits on `asset_event_id`: open while the row holds no SPLIT event, answered while it does. The bulk editor shows it in its
+ * own banner, apart from the generic «fields to verify».
  */
 export const POSSIBLE_SPLIT_REASON = 'possible_split';
 export function isPossibleSplitTodo(todo: {field: string; reasonCode?: string}): boolean {
     return todo.field === 'asset_event_id' && todo.reasonCode === POSSIBLE_SPLIT_REASON;
+}
+/** Whether a todo a row carries still waits for its answer. Only «possible split» stays on a row once answered: every
+ *  other todo was taken off when it was (`remainingTodos`). */
+export function isOpenTodo(todo: {field: string; reasonCode?: string}, fields: {asset_event_id?: number | null}): boolean {
+    return !isPossibleSplitTodo(todo) || fields.asset_event_id == null;
 }
 export function withoutPossibleSplit<T extends {field: string; reasonCode?: string}>(todos: ReadonlyArray<T>): T[] {
     return todos.filter((todo) => !isPossibleSplitTodo(todo));
@@ -107,14 +118,14 @@ export interface PossibleSplitEntry {
     heldBefore: string | null;
 }
 const text = (v: unknown): string | null => (v === undefined || v === null || v === '' ? null : String(v));
-/** The rows that still carry a possible-split todo, in the grid's order; a row once linked has no todo and drops out. */
+/** The rows whose possible-split todo is open, in the grid's order: a row drops out while it holds an event. */
 export function possibleSplitEntries(
     ops: ReadonlyArray<{tempId: string; pairedWith?: string; fields: {asset_id: number | null; date: string; asset_event_id: number | null}; todos?: Array<{field: string; reasonCode?: string; context?: Record<string, unknown>}>}>,
     rowLabel: (tempId: string) => string,
 ): PossibleSplitEntry[] {
     const entries: PossibleSplitEntry[] = [];
     for (const op of ops) {
-        const todo = (op.todos ?? []).find(isPossibleSplitTodo);
+        const todo = (op.todos ?? []).find((candidate) => isPossibleSplitTodo(candidate) && isOpenTodo(candidate, op.fields));
         if (!todo) continue;
         const context = todo.context ?? {};
         entries.push({

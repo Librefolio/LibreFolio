@@ -30,9 +30,10 @@
         "publicForwarding": "Header di inoltro da un indirizzo pubblico ignorati ({headers}). Se un proxy con un indirizzo pubblico inoltra le richieste, elencalo in FORWARDED_ALLOW_IPS; altrimenti non c'è nulla da fare."
       },
       "frameProtection": {
-        "on": "Solo le pagine di LibreFolio possono mostrarlo in un frame.",
-        "offSelfHosted": "Le pagine a un altro indirizzo, come le tue dashboard, possono mostrare LibreFolio in un frame: il default di un'installazione tua.",
-        "offManaged": "La protezione dai frame è spenta nel profilo managed: qualunque sito può mostrare LibreFolio in un frame. Accendi LIBREFOLIO_FRAME_PROTECTION, come fa per default il profilo managed."
+        "on": "Gli altri siti non possono mostrare LibreFolio in un frame: solo le sue pagine e gli indirizzi elencati in LIBREFOLIO_FRAME_ANCESTORS.",
+        "offSelfHosted": "La protezione dai frame è spenta: qualunque sito può mostrare LibreFolio in un frame. Per ammettere solo le tue dashboard, riaccendi LIBREFOLIO_FRAME_PROTECTION ed elenca i loro indirizzi in LIBREFOLIO_FRAME_ANCESTORS.",
+        "offManaged": "La protezione dai frame è spenta nel profilo managed: qualunque sito può mostrare LibreFolio in un frame. Accendi LIBREFOLIO_FRAME_PROTECTION, come fa per default il profilo managed.",
+        "offWithList": "La protezione dai frame è spenta, quindi LIBREFOLIO_FRAME_ANCESTORS non ha effetto: qualunque sito può mostrare LibreFolio in un frame. Accendi LIBREFOLIO_FRAME_PROTECTION."
       },
       "cspReportOnly": {
         "on": "Oltre alla politica sempre applicata, le pagine dell'app hanno una Content-Security-Policy più ampia in sola segnalazione: il browser elenca nella console ciò che bloccherebbe in più, e non lo blocca.",

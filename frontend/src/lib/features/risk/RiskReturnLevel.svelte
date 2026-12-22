@@ -46,6 +46,7 @@
     import type {TrajectoryView} from '$lib/components/charts/scatterTrajectoryOption';
     import {capitalMarketLineAnchor, type RiskReturnPoint} from '$lib/components/charts/scatterChartHelpers';
     import DataTable from '$lib/components/table/DataTable.svelte';
+    import TweenedCell from '$lib/components/table/TweenedCell.svelte';
     import {RISK_PAGE_SIZE, RISK_PAGE_SIZES} from './riskTablePaging';
     import type {ColumnDef} from '$lib/components/table/types';
     import DocsLink from '$lib/components/ui/DocsLink.svelte';
@@ -61,7 +62,8 @@
     import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
     import {withRateKey} from './riskFreeRate';
-    import RiskFigureCell from './RiskFigureCell.svelte';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
+    import {getAssetInfo} from '$lib/stores/reference/assetStore';
 
     interface Props {
         /** One per asset, in the order the page opens them in. */
@@ -212,7 +214,7 @@
     function referenceNameHtml(row: T, role: 'portfolio' | 'benchmark'): string {
         const prefix = row.added ? `${cellPrefix}-ref` : cellPrefix;
         const icon = role === 'benchmark' ? assetIcons.get(row.assetId) : undefined;
-        const iconHtml = icon ? `<img src="${escapeHtml(icon)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${prefix}-icon" />` : '';
+        const iconHtml = icon ? `<img src="${escapeHtml(icon)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${prefix}-icon"${assetIconFallbackAttributes(!!icon, getAssetInfo(row.assetId)?.asset_type)} />` : '';
         const assetId = role === 'benchmark' ? ` data-asset-id="${row.assetId}"` : '';
         const reference = row.added ? ` data-reference="${role}"` : '';
         return `<div class="flex min-w-0 items-center gap-2" data-testid="${prefix}-name"${reference}${assetId}>${roleMarkHtml(role)}${iconHtml}<span class="min-w-0 flex-1 text-lf-secondary ${overflowScrollTextClass}">${escapeHtml(row.name)}</span></div>`;
@@ -270,7 +272,7 @@
                 }
                 const value = raw ?? null;
                 // D-24: a measured figure moves from its old value to the new one; a blank stays the dash that explains itself
-                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}|${row.stamp ?? ''}`, testId, class: VALUE_CLASS}};
+                if (value !== null) return {type: 'custom', component: TweenedCell, props: {value, format: text, jumpKey: `${rowIdOf(row)}|${id}|${row.stamp ?? ''}`, testId, class: VALUE_CLASS, attributes: {'data-measured': 'true'}}};
                 return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="${value !== null}">${value === null ? '\u2014' : text(value)}</span>`, value !== null, () => $t('risk.assetSet.levels.blankNote'));
             },
         };

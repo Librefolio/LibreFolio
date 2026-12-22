@@ -20,7 +20,9 @@ La **modale Changelog** affiche ce qui a changé dans chaque version de LibreFol
 
 ## 🔄 Vérification des mises à jour {: #checking-for-updates }
 
-L'en-tête de la modale comporte un bouton **Vérifier les mises à jour** : il compare la version en cours d'exécution ici à la dernière version **stable** sur GitHub, qu'il relit immédiatement au lieu de reprendre le résultat mémorisé pendant une heure par la vérification automatique.
+L'en-tête de la modale comporte un bouton **Vérifier les mises à jour** : il compare la version en cours d'exécution ici à la dernière version **stable** sur GitHub, qu'il relit au lieu de reprendre le résultat mémorisé pendant une heure par la vérification automatique. C'est votre instance qui interroge GitHub, pas votre navigateur.
+
+Lorsqu'un administrateur a désactivé la [vérification automatique](../../../admin/settings/what_each_setting.md#setting-check-for-a-new-version), seuls les administrateurs voient le bouton.
 
 Une version n'est prise en compte que lorsque son image Docker est disponible sur le registre ; une version encore en cours de construction n'est donc pas encore proposée
 ([Notifications de mise à jour](../../../admin/index.md#update-notifications)).

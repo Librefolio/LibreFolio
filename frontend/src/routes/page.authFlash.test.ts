@@ -16,13 +16,20 @@
  * the session check and shows the login at once. `$lib/i18n` keeps its real exports with the identity as translator.
  *
  * Written red-first: the page does not read the flash yet, and `LoginCard`'s success box has no test id.
+ *
+ * The last describe is not about the flash: the same page shows `OnboardingBootstrapBlock` (real) to a signed-in user
+ * whose setup cannot be loaded, and a sign-out that fails there says so with a toast, so that screen must have a toast
+ * container. It turns the fakes' `isAuthenticated` and bootstrap state, which every other case leaves off.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {InstanceConfig} from '$lib/features/instance/instanceConfig.svelte';
 
 const mocks = await vi.hoisted(async () => {
     const {reactiveBox} = await import('$test/runes.svelte');
+    const {writable} = await import('svelte/store');
     return {
+        isAuthenticated: writable(false),
+        bootstrap: reactiveBox<{state: string}>({state: 'idle'}),
         instance: reactiveBox<{config: InstanceConfig}>({config: {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}}}),
         takeAuthFlash: vi.fn<() => string>().mockName('takeAuthFlash'),
         takeAuthFlashTone: vi.fn<() => 'success' | 'warning'>().mockName('takeAuthFlashTone'),
@@ -35,16 +42,22 @@ vi.mock('$lib/features/auth/authFlash', () => ({setAuthFlash: mocks.setAuthFlash
 vi.mock('$lib/stores/app/auth', async () => {
     const {readable} = await import('svelte/store');
     return {
-        auth: {checkAuth: vi.fn(() => Promise.resolve('anonymous')), clearError: vi.fn(), logout: vi.fn(() => Promise.resolve()), login: vi.fn(() => Promise.resolve(false))},
+        auth: {checkAuth: vi.fn(() => Promise.resolve('anonymous')), clearError: vi.fn(), logout: vi.fn(() => Promise.resolve(true)), login: vi.fn(() => Promise.resolve(false))},
         authError: readable(null),
         isAuthLoading: readable(false),
-        isAuthenticated: readable(false),
+        isAuthenticated: mocks.isAuthenticated,
     };
 });
 vi.mock('$lib/features/onboarding/appBootstrap.svelte', () => ({
-    appBootstrap: {state: 'idle', error: null, load: vi.fn(() => new Promise(() => {})), resolveDestination: vi.fn((path: string) => path)},
+    appBootstrap: {
+        get state() {
+            return mocks.bootstrap.state;
+        },
+        error: null,
+        load: vi.fn(() => new Promise(() => {})),
+        resolveDestination: vi.fn((path: string) => path),
+    },
 }));
-vi.mock('$lib/features/onboarding/components/OnboardingBootstrapBlock.svelte', () => ({default: mocks.noopComponent}));
 vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({
     DEFAULT_INSTANCE_CONFIG: {profile: 'selfhosted', accounts: {registration_mode: 'open', registration_locked: false}},
     instanceConfig: {
@@ -89,6 +102,7 @@ vi.mock('$lib/components/layout/HelpMenu.svelte', () => ({default: mocks.noopCom
 vi.mock('$lib/components/ui/AnimatedBackground.svelte', () => ({default: mocks.noopComponent}));
 
 import {cleanup, render, screen, waitFor, within} from '$test/component';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import LoginPage from './+page.svelte';
 
 /** Waits for the login page and returns it. */
@@ -102,9 +116,14 @@ beforeEach(() => {
     mocks.takeAuthFlash.mockReturnValue('');
     mocks.takeAuthFlashTone.mockReset();
     mocks.takeAuthFlashTone.mockReturnValue('success');
+    mocks.isAuthenticated.set(false);
+    mocks.bootstrap.state = 'idle';
 });
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    toasts.clear();
+});
 
 describe('the login page — the message a link page left', () => {
     it('shows it in login-success, inside login-page', async () => {
@@ -145,5 +164,19 @@ describe('the login page — the message a link page left', () => {
         const page = await loginPage();
         expect(within(page).getByTestId('login-modal'), 'premise: the login card is drawn').toBeInTheDocument();
         expect(within(page).queryByTestId('login-success')).toBeNull();
+    });
+});
+
+describe('the login page — the screen of a setup that cannot be loaded', () => {
+    it('shows a toast raised while it is on screen, in one container', async () => {
+        mocks.isAuthenticated.set(true);
+        mocks.bootstrap.state = 'blocked';
+        render(LoginPage);
+        await waitFor(() => expect(screen.getByTestId('onboarding-bootstrap-blocked'), 'premise: the blocked screen is on screen').toBeInTheDocument());
+
+        toasts.error('owned fixture');
+
+        expect(screen.queryAllByTestId('toast-region'), 'one toast container on this screen').toHaveLength(1);
+        await waitFor(() => expect(screen.queryAllByTestId('toast-error')).toHaveLength(1));
     });
 });

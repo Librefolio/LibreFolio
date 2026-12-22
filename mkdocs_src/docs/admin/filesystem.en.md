@@ -170,9 +170,12 @@ Every start of LibreFolio empties `jobs/`, except what a running backup or check
 
 ### 🗄️ The Cache Folder {: #cache }
 
-Default `/tmp/librefolio-cache-<user id>/<instance>/`. `pdf-fonts/` holds the Chinese, Japanese and Korean fonts the PDF preview downloads at first use, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+Default `/tmp/librefolio-cache-<user id>/<instance>/`.
 
-LibreFolio never empties it. Deleting it loses nothing: the fonts are downloaded again when a PDF needs them. It is not part of a [backup](backup_restore/index.md).
+- 🔤 `pdf-fonts/`: the Chinese, Japanese and Korean fonts the PDF preview downloads at first use, see [The Content-Security-Policy](configuration_security/csp.md#csp).
+- 🖼️ `icons/`: copies of the icons kept on other sites (brokers, assets, data sources, avatars), which the app shows from here. LibreFolio keeps it within 20 MB.
+
+Deleting the folder loses nothing: fonts and icons are downloaded again when a page needs them. It is not part of a [backup](backup_restore/index.md).
 
 !!! info "🐳 With Docker"
 

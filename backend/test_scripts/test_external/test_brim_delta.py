@@ -171,6 +171,12 @@ def _previous_on_the_new_ids(previous: PreviousOutput, out: BRIMParseOutput, row
     return [tx.model_copy(update={"asset_id": moved.get(tx.asset_id, tx.asset_id) if tx.asset_id is not None else None}) for tx in rows]
 
 
+def test_the_icon_is_the_sites_own():
+    """PV-I3 (Privacy): asked to Delta's own site, by the instance; it used to be asked to Google's favicon service, which so
+    learned that this instance shows Delta."""
+    assert _plugin().icon_url == "https://delta.app/favicon.ico"
+
+
 class TestDeltaLinkedCharges:
     @pytest.mark.parametrize("sample", SAMPLES)
     def test_the_dividend_fee_names_the_dividend(self, sample: str):

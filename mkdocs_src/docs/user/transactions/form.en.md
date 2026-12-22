@@ -39,8 +39,8 @@ A few rules keep entries quick:
     - A date it cannot read, or one in the future, stays on screen in red; the previous date is not used in its place.
     - Transaction dates go back as far as the year 1 and up to tomorrow, but the form itself stops at today. A date
       after tomorrow is refused with a message such as *Date: Not after 2026-10-18*, when today is 17 October 2026.
-    - A date before 1900 is almost always a typo: an amber banner asks, and **Apply** waits until you press **Yes, the
-      date is right**. Change the date and it asks again; once confirmed, the date is saved like any other.
+    - A date before 1900 is almost always a typo: the form flags it with an amber banner, and the
+      [bulk workspace](bulk-workspace.md) asks you to confirm when you click **Save All**.
 
 <div id="cost-basis"></div>
 

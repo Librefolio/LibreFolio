@@ -35,7 +35,7 @@ import type {TXReadItem} from '$lib/features/transactions/types';
 import type {BrimFile} from '$lib/types';
 import FilesTable from './FilesTable.svelte';
 
-const broker = (id: number, role: 'OWNER' | 'EDITOR' | 'VIEWER') => ({id, name: `Review broker ${id}`, portal_url: `https://broker-${id}.example.com`, icon_url: null, default_import_plugin: null, user_role: role});
+const broker = (id: number, role: 'OWNER' | 'EDITOR' | 'VIEWER') => ({id, name: `Review broker ${id}`, portal_url: `https://broker-${id}.example.com`, portal_icon_url: `/broker-${id}.png`, icon_url: null, default_import_plugin: null, user_role: role});
 const VIEWED = broker(4, 'VIEWER');
 const OWNED = broker(9, 'OWNER');
 const EDITED = broker(23, 'EDITOR');

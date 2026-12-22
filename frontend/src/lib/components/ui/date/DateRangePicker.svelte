@@ -29,7 +29,7 @@
     import {attachLayoutDebugExtra, type LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import {parseTypedDate} from '$lib/utils/core/parseTypedDate';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {dismissOnOutsideClick, followSize, followViewport, placeOnScreen} from '$lib/utils/layout/anchoredPanel';
     import {dateArrowStep, resetDateArrowHold} from '$lib/utils/core/dateArrowStep';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     // =========================================================================
@@ -180,6 +180,8 @@
     let startInputEl: HTMLInputElement | null = $state(null);
     let endInputEl: HTMLInputElement | null = $state(null);
     let popoverStyle = $state('');
+    /** The open calendar's panel, measured to keep it on screen. */
+    let calendarPanelEl: HTMLElement | null = $state(null);
 
     /** The two months of the open calendar, each with its own navigation. */
     const calendar = createCalendarPair();
@@ -248,10 +250,14 @@
     let singleColumn = $state(false);
 
     /**
-     * The placement engine (FS-P3). Two months side by side (560 px, about 380 high), or one (280 px, about 420 high)
-     * when the viewport is under 576 px; the heights are estimates, not measures. 8 px from the fields and from every
-     * viewport edge; under the fields, or over them when the room below is under that height and above is larger; the
-     * left edge on the fields', slid back to stay inside.
+     * The placement engine (FS-P3). Two months side by side (560 px, counted 380 high), or stacked (280 px, counted 420
+     * high) when the viewport is under 576 px; the measured height counts when it is larger. 8 px from the fields and
+     * from every viewport edge; under the fields, or over them when the room below is under that height and above is
+     * larger; the left edge on the fields', slid back to stay inside.
+     *
+     * Always all on screen (FM-5b), a phone on its side included: over the fields if it must, and scrolling inside on a
+     * screen shorter than itself (`placeOnScreen`). On the layer of the app's other floating panels, so the list of its
+     * month select, later in the page, is drawn over it (FM-5c).
      */
     function updatePopoverPosition() {
         if (!triggerEl) return;
@@ -261,9 +267,8 @@
 
         // Determine if single-column layout is needed
         singleColumn = vw < DUAL_W + MARGIN * 2;
-        const calendar = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
-        const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: calendar.height, gap: MARGIN, margin: MARGIN}, calendar);
-        popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; width: ${calendar.width}px; z-index: 99999;`;
+        const counted = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
+        popoverStyle = `${placeOnScreen(triggerEl, calendarPanelEl, counted, {gap: MARGIN, margin: MARGIN})} width: ${counted.width}px; z-index: 9999;`;
     }
 
     function openCalendar() {
@@ -283,6 +288,11 @@
         flushTypedRange();
     }
 
+    /** The calendar, or the list of its month select, which is moved to the document body (`SimpleSelect`). */
+    function inCalendar(el: Element): boolean {
+        return !!el.closest('.drp-popover') || !!el.closest('[data-simpleselect-dropdown]');
+    }
+
     // Follow the fields on scroll — embedded inside another fixed popover that repositions on scroll (e.g.
     // DataTableColumnFilter), or in a scrolled page or table — and on resize. Close once a scroll takes the fields
     // out of the viewport.
@@ -298,17 +308,21 @@
         });
     });
 
+    // The panel's height is known only once drawn at its width, and changes while it is open: the line for the second
+    // date, one column or two when a phone turns.
+    $effect(() => {
+        if (!calendarPanelEl) return;
+        return followSize(calendarPanelEl, updatePopoverPosition);
+    });
+
     // Moved to the document body (`usePortal`), the calendar had a full-screen backdrop that took the click outside and
     // kept it from anything under it (a table row, a modal's backdrop). The same, without the backdrop (FS-P3).
     $effect(() => {
         if (!calendarOpen || !usePortal) return;
-        return dismissOnOutsideClick(
-            (el) => !!el.closest('.drp-popover'),
-            () => {
-                closeCalendar();
-                customEditing = false;
-            },
-        );
+        return dismissOnOutsideClick(inCalendar, () => {
+            closeCalendar();
+            customEditing = false;
+        });
     });
 
     let isSingleRow = $derived(!layoutMode || layoutMode === 'oneRow');
@@ -328,7 +342,7 @@
     function handleClickOutside(e: MouseEvent) {
         // The isConnected guard (target detached before the click — a nested
         // SimpleSelect option removed on mousedown) now lives in isOutsideClick.
-        if (isOutsideClick(e.target, (el) => !!el.closest('.drp-popover') || !!el.closest('.drp-trigger'))) {
+        if (isOutsideClick(e.target, (el) => inCalendar(el) || !!el.closest('.drp-trigger'))) {
             closeCalendar();
             customEditing = false;
         }
@@ -721,7 +735,20 @@
             </div>
 
             {#if calendarOpen}
-                <DateRangeCalendarPopover pair={calendar} {weekdayLabels} {monthLabels} highlights={calHighlights} {allowFuture} {singleColumn} {popoverStyle} {usePortal} awaitingSecondDate={pendingDate !== null} onDayClick={handleDayClick} onDayHover={handleDayHover} />
+                <DateRangeCalendarPopover
+                    pair={calendar}
+                    {weekdayLabels}
+                    {monthLabels}
+                    highlights={calHighlights}
+                    {allowFuture}
+                    {singleColumn}
+                    {popoverStyle}
+                    bind:panelEl={calendarPanelEl}
+                    {usePortal}
+                    awaitingSecondDate={pendingDate !== null}
+                    onDayClick={handleDayClick}
+                    onDayHover={handleDayHover}
+                />
             {/if}
         </div>
     {/if}

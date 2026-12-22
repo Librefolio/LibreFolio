@@ -112,6 +112,7 @@
         "blocked": "Il provider ha cambiato l'email del titolare con una già usata da un altro account: non è cambiato nulla. Scegli un altro indirizzo e riavvia."
       }
     },
-    "askAdminToResetPassword": "Chiedi all'amministratore un link per reimpostare la password: può crearne uno per il tuo account."
+    "askAdminToResetPassword": "Chiedi all'amministratore un link per reimpostare la password: può crearne uno per il tuo account.",
+    "logoutFailed": "Uscita non riuscita: sei ancora connesso. Riprova."
   }
 }

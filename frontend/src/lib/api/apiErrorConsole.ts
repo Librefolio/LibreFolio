@@ -12,12 +12,16 @@
  * body beyond those fields (no `detail` text, no 422 `input`), `error.message` (a `ZodiosError` message embeds the whole
  * answer), a value Zod received.
  *
+ * The code that catches an error writes it with `logLocalError`, which says nothing for a failed API call: an Axios
+ * error holds the request's body and configuration, and its line is already written.
+ *
  * How much is written follows the instance: `client_log_level` of `GET /system/instance`, from the backend's
  * `LOG_LEVEL`. `error`: server errors, network failures, schema mismatches. `debug`: every 4xx too.
  */
 
 import {isAxiosError} from 'axios';
 import {ZodiosError} from '@zodios/core';
+import {ZodError} from 'zod';
 
 export type ApiConsoleLevel = 'error' | 'debug';
 
@@ -41,6 +45,8 @@ const CODE = /^[A-Za-z0-9_.:-]{1,100}$/;
 const ERROR_TYPE = /^[A-Za-z_][A-Za-z0-9_]{0,99}$/;
 const SEGMENT = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const MAX_ISSUES = 10;
+/** The most errors looked at, through `originalError` and `cause`, when asking what an error wraps. */
+const MAX_WRAPPED = 16;
 
 let consoleLevel: ApiConsoleLevel = 'error';
 
@@ -49,7 +55,11 @@ export function setApiConsoleLevel(level: ApiConsoleLevel): void {
     consoleLevel = level === 'debug' ? 'debug' : 'error';
 }
 
-/** How much the console gets: `error` until the instance says otherwise. */
+/**
+ * How much the console gets: `error` until the instance says otherwise.
+ *
+ * @readByTests Only the tests read it, in a way knip does not follow.
+ */
 export function apiConsoleLevel(): ApiConsoleLevel {
     return consoleLevel;
 }
@@ -168,4 +178,40 @@ export function reportApiFailure(error: unknown, level: ApiConsoleLevel = consol
     } catch {
         // the console line is a help, never a new failure
     }
+}
+
+/** `error`, or the first error it wraps (through `originalError` or `cause`), that `matches`; null when none does. */
+function findWrapped<T>(error: unknown, matches: (candidate: unknown) => candidate is T): T | null {
+    const pending: unknown[] = [error];
+    const seen = new Set<unknown>();
+    while (pending.length > 0 && seen.size < MAX_WRAPPED) {
+        const current = pending.shift();
+        if (matches(current)) return current;
+        const wrapper = loose(current);
+        if (!wrapper || seen.has(current)) continue;
+        seen.add(current);
+        pending.push(wrapper.originalError, wrapper.cause);
+    }
+    return null;
+}
+
+const isFailedCall = (candidate: unknown): candidate is Error => isAxiosError(candidate) || candidate instanceof ZodiosError;
+const isSchemaError = (candidate: unknown): candidate is ZodError => candidate instanceof ZodError;
+
+/** True when `error` is a failed API call (a cancellation included), or wraps one in `originalError` or `cause`. */
+export function isApiError(error: unknown): boolean {
+    return findWrapped(error, isFailedCall) !== null;
+}
+
+/**
+ * The console line of a caught error that is not the API's: `console[level](message, error)`.
+ *
+ * Nothing is written for a failed API call (`isApiError`): printing it would print the request's body, passwords and
+ * files included. A `ZodError` of a schema read by hand is written as the paths and codes of its issues only: its
+ * message can quote the values it received.
+ */
+export function logLocalError(message: string, error: unknown, level: 'error' | 'warn' = 'error'): void {
+    if (isApiError(error)) return;
+    const schemaError = findWrapped(error, isSchemaError);
+    console[level](message, schemaError ? schemaError.issues.slice(0, MAX_ISSUES).map(issueOf) : error);
 }

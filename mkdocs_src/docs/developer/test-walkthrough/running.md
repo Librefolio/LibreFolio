@@ -118,7 +118,7 @@ report holds, how `--coverage all all` is read and what `--quotable` refuses: [C
 |------|-------------|
 | `--test-port PORT` / `--port PORT` | Port of this run's test backend. Defaults to `TEST_PORT`, then `6041` |
 | `--data-dir PATH` | Test data root of this run. Defaults to `LIBREFOLIO_TEST_DATA_DIR`, then `backend/data/test` |
-| `--lane-setting NAME=VALUE` | A setting of this run's instance, repeatable: only `LIBREFOLIO_PROFILE`, `LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY`. None by default |
+| `--lane-setting NAME=VALUE` | A setting of this run's instance, repeatable: only `LIBREFOLIO_PROFILE`, `LIBREFOLIO_FRAME_PROTECTION`, `LIBREFOLIO_FRAME_ANCESTORS` and `LIBREFOLIO_CSP_REPORT_ONLY`. None by default |
 
 How lanes are kept apart and how a lane setting travels: [Runtime Lanes](lanes.md).
 

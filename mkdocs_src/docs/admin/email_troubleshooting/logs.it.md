@@ -67,6 +67,7 @@ Ogni collegamento di reimpostazione lascia anche una riga `Password reset link c
 
 | Il log dice | Livello | Quando |
 | --- | --- | --- |
+| `The instance owner's link was not sent: repair the email and run user owner-link` | `warning` | Su un'istanza gestita, il link per il nuovo indirizzo del proprietario, o per la sua password dopo un ripristino, non è partito: `reason` dice perché ([Inviare di nuovo il link del proprietario](../users/command_line/owner_link.md#owner-link)). Il link non è nella riga. |
 | `Email change notice sent to the previous address` | `info` | L'avviso è andato al vecchio indirizzo. La riga ha `user_id` e `language`, nessuno dei due indirizzi. |
 | `Email change notice sent to the new address` | `info` | La conferma è andata al nuovo indirizzo. La riga ha `user_id` e `language`, nessuno dei due indirizzi. |
 | `Email change notice: email is off, nothing sent` | `info` | L'email è disattivata: nulla da inviare, nulla di sbagliato. |

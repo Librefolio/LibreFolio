@@ -49,13 +49,6 @@ export const MOMENTS_ON_THE_NEWEST_DAY: readonly PointerMoment[] = [
     {label: 'its midnight', days: 0, hour: 0, minute: 0},
 ];
 
-/** The moments of a chart whose tooltip reads the day the pointer is IN (no snap): every moment of the day. */
-export const MOMENTS_IN_A_DAY: readonly PointerMoment[] = [
-    {label: 'midnight', days: 0, hour: 0, minute: 0},
-    {label: 'noon', days: 0, hour: 12, minute: 0},
-    {label: 'the last minute', days: 0, hour: 23, minute: 59},
-];
-
 /** Fire the event of the pointer resting at `moment` of `day`. */
 export function firePointerAt(handlers: PointerHandlers, day: string, moment: PointerMoment): void {
     const [year, month, date] = day.split('-').map(Number);

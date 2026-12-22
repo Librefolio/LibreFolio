@@ -421,10 +421,6 @@
     "selectRow": "Seleccionar fila",
     "toggle": "Activar o desactivar"
   },
-  "date": {
-    "today": "Hoy",
-    "yesterday": "Ayer"
-  },
   "header": {
     "privacy": {
       "hide": "Ocultar importes",

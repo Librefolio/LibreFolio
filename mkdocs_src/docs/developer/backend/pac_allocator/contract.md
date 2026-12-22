@@ -23,7 +23,7 @@ Per Tool:
 
 | Field | `PacPlannerRequest` | `RebalancerPlannerRequest` |
 |---|---|---|
-| `policy` | `"proportional"` | `"invest_only"` |
+| `policy` | `"proportional"` | `"invest_only"`; the type also names `"invest_and_sell"`, which a validator still refuses |
 | `target_fidelity` | `level` (`cost_aware`, `balanced`, `faithful`), `custom` (`lambda`), or `target_first` | the same |
 | `funding_routes[]` | which source reaches which Broker and currency, with `priority` and an optional `transfer_cap` | absent: generated |
 | `order_routes[]` | BUY only: per (Asset, Broker) `capability_id`, `priority`, `minimum_if_active`, `cap`, `execution_margin_rate`, optional `fee_schedule_id` | BUY or SELL in the type, but a validator refuses any SELL route under `invest_only` |

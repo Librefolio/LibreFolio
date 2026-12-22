@@ -26,6 +26,7 @@
     import Button from '$lib/components/ui/button/Button.svelte';
     import FilterButton from './FilterButton.svelte';
     import SelectPopover from './SelectPopover.svelte';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
 
     export interface CheckMenuItem {
         value: string;
@@ -96,7 +97,7 @@
                         {#if on}<Check size={12} />{/if}
                     </span>
                     {#if item.iconUrl}
-                        <img src={item.iconUrl} alt="" class="h-4 w-4 shrink-0 object-contain" />
+                        <SourceIcon src={item.iconUrl} class="h-4 w-4 shrink-0 object-contain" />
                     {:else if item.glyph}
                         <span class="w-4 shrink-0 text-center leading-none" aria-hidden="true">{item.glyph}</span>
                     {/if}

@@ -201,6 +201,18 @@ def front_portfolio_broker_icons(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("portfolio/broker-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_instance_icons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the E2E tests of the icons served by the instance."""
+    print_section("Frontend Instance Icon Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/instance-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_grouping(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «Globale / Broker» switch E2E tests of Dashboard › Positions (project 74)."""
     print_section("Frontend Portfolio Dashboard Grouping Tests")
@@ -737,6 +749,14 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/dashboard-live-prices.spec.ts",
     )
     add_test(cat, "broker-icons", front_portfolio_broker_icons, name="Broker Icon Tests", desc="Dashboard positions broker fallback chain", tests="portfolio/broker-icons.spec.ts")
+    add_test(
+        cat,
+        "instance-icons",
+        front_portfolio_instance_icons,
+        name="Instance Icon Tests",
+        desc="A signed icon draws and its form shows the original address, an unreadable one gives way to the briefcase, and pages that only show things ask no other site for an image",
+        tests="portfolio/instance-icons.spec.ts",
+    )
     add_test(cat, "dashboard-cache", front_portfolio_dashboard_cache, name="Dashboard Page Cache", desc="Return to the Dashboard reuses cached data, shows it while refreshing, owned-broker scope, restored filters, Refresh", tests="portfolio/dashboard-cache.spec.ts")
     add_test(
         cat,
@@ -904,7 +924,7 @@ def populate_registry(registry: dict) -> None:
         front_portfolio_allocation_unit,
         test_names=False,
         name="Allocation Colour Hierarchy Unit Tests",
-        desc="Category colours of the allocation charts (DV, GR1–GR4): each type family and sector keeps its key's colour whatever its rank, in both themes, read through categoryColor; subtypes are OKLab shades of their family (familyShade: ranks 1–3 toward the near pole, 4–6 toward the far one); subtype grouping and ordering with the K2 resolver; two-ring type donut, rings aligned by construction and the fast path refreshing both series; the mounted pie (jsdom, ECharts recorded) draws type and sector slices in their key's colour, sector emoji from the sector store and never from the data, rebuilt whole on the chart-colour signal (C4), no option.color; the mounted history chart draws one area per family in its key's colour with no shade, sectors by key, countries by sequence with Unknown/Other grey and shade rounds past the fourteenth; the palette guard (distinct #rrggbb, slots = keys) over both category tables; hexToHsl/hslToHex round trip on the category colours; negative cash (Y10, decision 49): the history axis reaches the top of the positive stack and the bottom of the cash, every series stacks samesign, the tooltip keeps the negative Liquidity row out of «Remaining», the panel hands the pie only positive shares without emoji and shows a masked «Negative cash» note",
+        desc="Category colours of the allocation charts (DV, GR1–GR4): each type family and sector keeps its key's colour whatever its rank, in both themes, read through categoryColor; subtypes are OKLab shades of their family (familyShade: ranks 1–3 toward the near pole, 4–6 toward the far one); subtype grouping and ordering with the K2 resolver; two-ring type donut, rings aligned by construction and the fast path refreshing both series; the mounted pie (jsdom, ECharts recorded) draws type and sector slices in their key's colour, sector emoji from the sector store and never from the data, rebuilt whole on the chart-colour signal (C4), no option.color; the mounted history chart draws one area per family in its key's colour with no shade, sectors by key, countries by sequence with Unknown/Other grey and shade rounds past the fourteenth; the palette guard (distinct #rrggbb, slots = keys) over both category tables; hslToHex on colours worked out by hand (the measure tool lines); negative cash (Y10, decision 49): the history axis reaches the top of the positive stack and the bottom of the cash, every series stacks samesign, the tooltip keeps the negative Liquidity row out of «Remaining», the panel hands the pie only positive shares without emoji and shows a masked «Negative cash» note",
         tests="src/lib/components/charts/__tests__/allocationHierarchy.test.ts, src/lib/components/charts/__tests__/allocationRings.test.ts, src/lib/components/charts/AllocationPieChart.test.ts, src/__tests__/palettes.test.ts, src/lib/features/dashboard/AllocationHistoryChart.test.ts, src/lib/features/dashboard/AllocationHistoryChart.negativeCash.test.ts, src/lib/features/dashboard/AllocationHistoryChart.steps.test.ts, src/lib/features/dashboard/allocationHistorySteps.test.ts, src/lib/features/dashboard/AllocationPanel.negativeCash.test.ts, src/lib/features/dashboard/AllocationPanel.noShares.test.ts",
     )
     add_test(

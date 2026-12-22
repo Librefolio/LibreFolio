@@ -269,6 +269,14 @@ describe('compareMetadata — the icon', () => {
         });
     });
 
+    it('PV-I4: compares the addresses the served ones stand for', () => {
+        const served = (address: string) => `/api/v1/icons/${Buffer.from(address).toString('base64url')}.e2e`;
+
+        expect(forField(compare({icon_url: served(LOGO)}, {form: {iconUrl: LOGO}}), 'icon_url').differences).toEqual([]);
+        expect(forField(compare({icon_url: LOGO}, {form: {iconUrl: served(LOGO)}}), 'icon_url').differences).toEqual([]);
+        expect(forField(compare({icon_url: served(LOGO)}, {form: {iconUrl: served('https://example.org/my-icon.png')}}), 'icon_url').differences).toHaveLength(1);
+    });
+
     it('is compared in the scope «all» only', () => {
         expect(forField(compare({icon_url: LOGO}, {scope: 'identifiers'}), 'icon_url')).toEqual(NOTHING);
     });

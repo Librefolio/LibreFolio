@@ -28,7 +28,11 @@ const RESOURCE_LIMIT_DISPLAY_CODES: ReadonlyMap<string, string> = new Map([
     ['period_or_assets', 'resource_limit_period_or_assets'],
 ]);
 
-/** The remedies a size refusal can name and this build words, in the order of the table above. */
+/**
+ * The remedies a size refusal can name and this build words, in the order of the table above.
+ *
+ * @readByTests Only the tests read it, in a way knip does not follow.
+ */
 export const RESOURCE_LIMIT_REMEDIES: readonly string[] = [...RESOURCE_LIMIT_DISPLAY_CODES.keys()];
 
 /**
