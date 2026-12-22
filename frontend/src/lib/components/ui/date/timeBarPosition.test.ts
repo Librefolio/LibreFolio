@@ -3,7 +3,7 @@
  * sit. Pure: no DOM, no clock.
  */
 import {describe, expect, it} from 'vitest';
-import {clampPosition, playPosition, positionOfDate, stepPosition, timeTicks, TIME_BAR_PLAY_MS} from './timeBarPosition';
+import {clampPosition, playPosition, positionOfDate, stepPosition, timeTicks, TIME_BAR_PLAY_MS, timeMonthLabel} from './timeBarPosition';
 
 /** Every Friday from 03/01/2025 to 25/12/2026, then a last day: a two-year period as the plan cuts it. */
 function weeklyDates(weeks: number): string[] {
@@ -103,5 +103,15 @@ describe('timeTicks', () => {
     it('has nothing to say about a list too short for a tick', () => {
         expect(timeTicks(['2026-01-02', '2026-01-09'])).toEqual([]);
         expect(timeTicks([])).toEqual([]);
+    });
+});
+
+describe('timeMonthLabel', () => {
+    it('writes a day as its month and year, in the locale handed over', () => {
+        expect(timeMonthLabel('2026-03-31', 'en-GB')).toBe('Mar 26');
+    });
+
+    it('leaves what is not a date as it came', () => {
+        expect(timeMonthLabel('soon', 'en-GB')).toBe('soon');
     });
 });
