@@ -10,7 +10,7 @@ around goes back to sleep. A suspension that fails is tried again after a growin
 ``FAILURE_BACKOFF_MAX_SECONDS`` (decision D-S3); in a streak of failures each reason is logged as a warning once, when it
 first appears. After a suspension the next check waits ``RESUME_GRACE_SECONDS``: when
 the machine is resumed, the request that woke it must count first: a check requested before the suspension (its timer
-armed, or already fired while the machine slept) is forgotten with it, so that it cannot cut the grace short.
+armed or already fired) is forgotten with it, so that it cannot cut the grace short.
 
 The frontend stops polling in a hidden tab and after a few minutes without input (Z1), so an open tab nobody looks at
 does not keep the machine awake; the polling of a tab in use does, as the user's presence.
@@ -129,9 +129,10 @@ class IdleMonitor:
             await asyncio.gather(*waiters, return_exceptions=True)
 
     def _forget_requested_checks(self) -> None:
-        """Drop the checks requested before now: the timer still armed, and the wake-up it fired while a suspended machine
-        slept (the clock runs on across a suspension, so a timer armed before it expires, and fires first, on the resume).
-        What is requested after this point, by a scheduled wake-up that ended, still ends the grace."""
+        """Drop the checks requested before now: the timer still armed, and the wake-up already fired. The loop's timers
+        run on the monotonic clock, which stops while the machine is suspended: a check due in two seconds would come two
+        seconds after the resume, within the grace. What is requested after this point, by a scheduled wake-up that
+        ended, still ends the grace."""
         if self._check_timer is not None:
             self._check_timer.cancel()
             self._check_timer = None
