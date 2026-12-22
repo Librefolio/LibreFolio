@@ -45,6 +45,7 @@
     import FxStep from './steps/FxStep.svelte';
     import RebalancerStrategyStep from './steps/RebalancerStrategyStep.svelte';
     import ReviewStep from './steps/ReviewStep.svelte';
+    import TaxStep from './steps/TaxStep.svelte';
     import BusyPanel from './result/BusyPanel.svelte';
     import RefreshFailedPanel from './result/RefreshFailedPanel.svelte';
     import RefreshNotice from './result/RefreshNotice.svelte';
@@ -145,7 +146,7 @@
     });
     const problemSteps = $derived(new Set(reviewProblems.flatMap((item) => (item.step ? [item.step] : []))));
     /** R9.4: FX is a step only when a rate is needed, or while it is open or has a problem to show. */
-    const steps = $derived(step === 'fx' || problemSteps.has('fx') ? profile.steps : draft.visibleSteps);
+    const steps = $derived(step === 'fx' || problemSteps.has('fx') ? profile.steps.filter((item) => item !== 'tax' || draft.selling) : draft.visibleSteps);
     const index = $derived(steps.indexOf(step));
     const alertItems = $derived(alertStep === step ? problems.filter((item) => item.step === step) : []);
     const runState = $derived.by(() => {
@@ -455,6 +456,8 @@
                 {:else if step === 'strategy'}
                     <!-- One Strategy step for both Tools (SLIP-C of project 67): the strategy and the target fidelity. -->
                     <RebalancerStrategyStep {draft} {preview} />
+                {:else if step === 'tax'}
+                    <TaxStep {draft} />
                 {:else}
                     <ReviewStep {draft} problems={reviewProblems} busy={working} hasResult={run.outcome !== null} ongoto={go} oncalculate={() => void calculate()} onshowresult={showResult} />
                 {/if}
