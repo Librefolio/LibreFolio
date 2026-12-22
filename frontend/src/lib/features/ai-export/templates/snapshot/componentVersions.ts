@@ -49,6 +49,11 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['broker.drawdown_summary', new Set([1, 2])],
     ['asset.drawdown_summary', new Set([1, 2])],
     ['portfolio.asset_drawdown_snapshot', new Set([1, 2])],
+    // TJ-P3: the portfolio's bad month and volatility are rows, `portfolio_history` and `todays_holdings`, and the risk
+    // concentration names its volatility after today's holdings. Only v2: v1's field names have no public name any more.
+    ['portfolio.risk_concentration', new Set([2])],
+    ['portfolio.tail_risk', new Set([2])],
+    ['portfolio.recent_volatility', new Set([2])],
     // The allocation bump (MF-C2) only lets a slice percent be null; the concentration bump (T-U9) moves two shares
     // through the one percentage formula and splits the reason code of an unavailable comparison.
     // 78 L6 S7: the cash per broker (v3); S1: the per-asset volatility in the two asset market contexts (v2); the FX summary's
