@@ -121,6 +121,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
+    "backend/test_scripts/test_services/test_risk_rolling_windows.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
     "backend/test_scripts/test_services/test_risk_signal_plugins.py",
     "backend/test_scripts/test_services/test_risk_service.py",
@@ -461,11 +462,19 @@ def services_risk_workers(verbose: bool = False, test_names: list = None) -> boo
 def services_risk_oracle(verbose: bool = False, test_names: list = None) -> bool:
     """Pin hand-written risk mathematics against riskfolio, NumPy and SciPy."""
     print_section("Services: Risk Metrics Oracle")
-    print_info("Testing: risk/metrics.py and signals/risk_adapters.py against independent references")
+    print_info("Testing: risk/metrics.py and risk/rolling.py against independent references")
     print_info("Guards: the four name traps, undefined-window semantics, matrix/scalar consistency")
     print_info("Note: riskfolio is imported here and only here — never in the web process")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_metrics_oracle.py", test_names)
     return run_command(cmd, "Risk metrics oracle tests", verbose=verbose)
+
+
+def services_risk_rolling_windows(verbose: bool = False, test_names: list = None) -> bool:
+    """Pin the windows counted in calendar days against the scalar risk functions in a loop."""
+    print_section("Services: Risk Rolling Windows")
+    print_info("Testing: risk/rolling.py dated windows, positions, ratios and comparisons, window by window")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_rolling_windows.py", test_names)
+    return run_command(cmd, "Risk rolling windows tests", verbose=verbose)
 
 
 def services_risk_all(verbose: bool = False, test_names: list = None) -> bool:
@@ -3471,6 +3480,7 @@ Note: No backend server required.
     add_test(cat, "risk-optimization", services_risk_optimization, name="Risk Optimization", desc="Riskfolio objectives, estimators, constraints, frontier and cache")
     add_test(cat, "risk-workers", services_risk_workers, name="Risk Workers", desc="Spawn lifecycle, queue bounds, timeout, recycle and cancellation")
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
+    add_test(cat, "risk-rolling-windows", services_risk_rolling_windows, name="Risk Rolling Windows", desc="Windows counted in calendar days against the scalar metrics on each slice: positions, ratios, comparisons, flat stretches, young series and the same period prepared alone", isolation="pure")
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
     add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
