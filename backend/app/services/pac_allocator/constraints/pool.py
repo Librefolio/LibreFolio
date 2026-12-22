@@ -3,7 +3,8 @@
 A model that checks only the final balances lets cash go round between Brokers at no cost (free transfers, no spread): two
 opposite exchanges and two transfers that no order of the steps can pay. The rule, agreed with the developer on 16/11:
 - R1: a cell (Broker × currency) that receives a conversion sends nothing to another Broker;
-- R2: money travels only in the currency it already has: a cell sends at most its original money, its cash and its deposits.
+- R2: money travels only in the currency it already has: a cell sends at most its original money, its cash, its deposits and
+  what its sales bring in (PN-C1: a sale is paid in the cell's currency, nothing was converted).
 
 Instead of one decision per transfer lane, each cell has ONE signed integer, ``pool_net`` (minor units, positive = receives,
 negative = sends); per currency the balances add up to zero. A number is never both positive and negative, so «back and
@@ -22,9 +23,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import as_float
+from backend.app.services.pac_allocator.constraints.facts import as_float, order_fee, order_measure_expr, order_notional
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id, floor_units
+from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, order_prices
 from backend.app.services.pac_allocator.models import ExactPlannerScenario, ExactPolicyView, ExactTransferLane
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
@@ -61,8 +63,9 @@ def pool_cells(scenario: ExactPlannerScenario) -> dict[str, tuple[str, ...]]:
 
 
 def _own_quanta(scenario: ExactPlannerScenario, view: ExactPolicyView) -> dict[Cell, int]:
-    """Each cell's original money in minor units, at most: its selected cash and every deposit its funding routes can bring
-    (the routes' own upper bounds). R2's bound, and the tightest lower bound of the cell's balance."""
+    """Each cell's original money in minor units, at most: its selected cash, every deposit its funding routes can bring and the
+    gross proceeds of its sale routes (the routes' own upper bounds). R2's bound, and the tightest lower bound of the cell's
+    balance known before the plan: a sale's fee depends on the plan, so it is taken off by the row ``pool_native``, not here."""
     quantum = {item.currency: item.minor_unit for item in scenario.currency_specs}
     upper = {access.decision_id: access.upper_quanta for access in view.decisions}
     own: dict[Cell, int] = defaultdict(int)
@@ -71,6 +74,16 @@ def _own_quanta(scenario: ExactPlannerScenario, view: ExactPolicyView) -> dict[C
     for route in scenario.funding_routes:
         if route.source_kind == "contribution":
             own[(route.broker_id, route.currency)] += upper[exact_decision_id("funding_transfer", route.route_id)]
+    sales = [route for route in scenario.order_routes if route.side == "sell"]
+    if sales:
+        index = build_scenario_index(scenario)
+        for route in sales:
+            capability = index.capabilities[(route.broker_id, route.capability_id)]
+            currency = index.assets[route.asset_id].quote.price.currency
+            gross = capability.order_step * upper[exact_decision_id("sell_quantum", route.route_id)]
+            if capability.kind == "whole_quantity":
+                gross = gross * order_prices(index, route).execution_native
+            own[(route.broker_id, currency)] += floor_units(gross, quantum[currency])
     return own
 
 
@@ -98,10 +111,21 @@ def create_pool_variables(model: Model, scenario: ExactPlannerScenario, view: Ex
     return PoolVariables(net=net, sent=sent, active=active, moving=moving, sent_by_lane=sent_by_lane)
 
 
+def _sale_proceeds(scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables) -> dict[Cell, list[LinearTerm]]:
+    """What the sales leave in each cell, their fees paid: exact amounts."""
+    sales: dict[Cell, list[LinearTerm]] = defaultdict(list)
+    for route in scenario.order_routes:
+        if route.side == "sell":
+            gross = order_notional(facts, route, facts.capability_by_key[(route.broker_id, route.capability_id)], order_measure_expr(facts, variables, route))
+            sales[(route.broker_id, facts.assets_by_id[route.asset_id])].append(gross - order_fee(variables, route))
+    return sales
+
+
 def add_cash_pool_terms(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, cells: dict[Cell, list[LinearTerm]]) -> None:
     """Post each cell's balance into its ledger, in place of the lanes' transfers, with the rule's rows:
 
-    - ``pool_native`` (R2): what a cell sends is covered by its cash and the deposits it receives;
+    - ``pool_native`` (R2): what a cell sends is covered by its cash, the deposits it receives and its sales less their fees
+      (the exact amounts, never below what the replay posts, so the row refuses no plan the replay accepts);
     - ``pool_balance``: per currency, the balances add up to zero (a transfer moves money, it does not make any);
     - ``own_first`` (R1): a conversion into a cell switches its balance to «receives or nothing», through the conversion's
       activity binary; the coefficient is the balance's own lower bound, the cell's original money, read off the variable;
@@ -119,6 +143,7 @@ def add_cash_pool_terms(model: Model, scenario: ExactPlannerScenario, facts: Sce
     for route in scenario.funding_routes:
         if route.source_kind == "contribution":
             deposits[(route.broker_id, route.currency)].append(facts.currency_quantum[route.currency] * variables.quanta[exact_decision_id("funding_transfer", route.route_id)])
+    sales = _sale_proceeds(scenario, facts, variables)
     by_currency: dict[str, list[Variable]] = defaultdict(list)
     moving_by_currency: dict[str, list[Variable]] = defaultdict(list)
     for (broker, currency), balance in pool.net.items():
@@ -126,7 +151,7 @@ def add_cash_pool_terms(model: Model, scenario: ExactPlannerScenario, facts: Sce
         name = f"{broker}:{currency}"
         moved = quantum * balance
         cells[(broker, currency)].append(moved)
-        model.addCons(moved + native[(broker, currency)] + sum(deposits[(broker, currency)], 0.0) >= 0, name=f"pool_native:{name}")
+        model.addCons(moved + native[(broker, currency)] + sum((*deposits[(broker, currency)], *sales[(broker, currency)]), 0.0) >= 0, name=f"pool_native:{name}")
         model.addCons(pool.sent[(broker, currency)] >= -balance, name=f"pool_sent:{name}")
         active = pool.active[(broker, currency)]
         model.addCons(balance <= balance.getUbOriginal() * active, name=f"pool_active_in:{name}")
