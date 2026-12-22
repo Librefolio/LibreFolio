@@ -90,7 +90,8 @@
       "scheduler_history_sync_horizon_days": "Lookback Horizon",
       "scheduler_enabled": "Scheduler Enabled",
       "registration_mode": "Registration",
-      "default_chart_line_shape": "Default Chart Line Shape"
+      "default_chart_line_shape": "Default Chart Line Shape",
+      "update_check_enabled": "Check for a new version"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "How long a user session remains valid before requiring re-login",
@@ -105,7 +106,8 @@
       "scheduler_history_sync_days": "Days of the week when historical data is synced",
       "scheduler_history_sync_horizon_days": "How many days back to look for missing historical data",
       "registration_mode": "Who can create an account: anyone (open), only people with an invitation link (by invitation), or nobody (closed).",
-      "default_chart_line_shape": "Chart line shape of every user who has not chosen one"
+      "default_chart_line_shape": "Chart line shape of every user who has not chosen one",
+      "update_check_enabled": "Once an hour, when an administrator opens LibreFolio, the server asks GitHub for the latest version. When off, only a manual check asks."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "hours",

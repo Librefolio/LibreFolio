@@ -21,7 +21,8 @@
     "guideLink": "How to update",
     "releaseLink": "Release notes on GitHub",
     "laterButton": "Remind me later",
-    "skipVersion": "Skip this version"
+    "skipVersion": "Skip this version",
+    "settingLocked": "Whoever hosts this instance decides this."
   },
   "changelog": {
     "title": "Changelog",
