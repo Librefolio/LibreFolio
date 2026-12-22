@@ -11,8 +11,9 @@ from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyCont
 from backend.app.services.pac_allocator.evaluation.keys import asset_broker_key, exact_decision_id, is_quantum_multiple
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
 from backend.app.services.pac_allocator.evaluation.reachability import fx_decision_specs, fx_relay_groups, opposite_lane_key, opposite_lane_pairs, transfer_relay_groups
-from backend.app.services.pac_allocator.evaluation.references import ledger_keys
-from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, order_prices, source_broker, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, fx_rate, ledger_keys, order_prices, source_broker, to_valuation, valuation_rate_of
+from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
+from backend.app.services.pac_allocator.evaluation.taxes import plan_taxes, share_limits, withheld_share_limit
 from backend.app.services.pac_allocator.ledger import (
     rounded_money_posting,
 )
@@ -452,6 +453,28 @@ def _position_constraint_facts(
     return facts
 
 
+def _tax_constraint_facts(*, scenario: ExactPlannerScenario, index: ScenarioIndex, quanta: Mapping[str, int], state: EconomicState, checkpoint: Checkpoint | None) -> dict[str, _ConstraintFact]:
+    """The two rules of a tax several cells can pay (``references._tax_constraint_refs``), on the plan's own sales."""
+    facts: dict[str, _ConstraintFact] = {}
+    lines = tax_lines(scenario, index)
+    shared = [charge for charge in lines.charges if charge.shares]
+    if not shared:
+        return facts
+    taxes = plan_taxes(index, lines, state.orders)
+    for charge in shared:
+        check_budget(checkpoint)
+        paid = {share.decision_id: to_valuation(index, index.currency_quantum[share.currency] * quanta[share.decision_id], share.currency) for share in charge.shares}
+        least, most = share_limits(index, charge, taxes)
+        total = sum(paid.values(), _EXACT_ZERO)
+        facts[_constraint_id("TAX_SHARES_COVER", charge.key)] = _ConstraintFact(value=total, lower_bound=least, upper_bound=most, satisfied=least <= total <= most)
+        if charge.withheld:
+            for share in charge.shares:
+                limit = withheld_share_limit(index, charge, share.currency, taxes)
+                value = paid[share.decision_id]
+                facts[_constraint_id("TAX_SHARE_WITHIN_GAINS", share.decision_id)] = _ConstraintFact(value=value, lower_bound=_EXACT_ZERO, upper_bound=limit, satisfied=value <= limit)
+    return facts
+
+
 def _global_constraint_facts(  # noqa: C901 — flat sequential global facts, each scan threaded with an explicit checkpoint budget check
     scenario: ExactPlannerScenario,
     state: EconomicState,
@@ -563,6 +586,7 @@ def constraint_facts(
             checkpoint,
         )
     )
+    facts.update(_tax_constraint_facts(scenario=scenario, index=index, quanta=quanta, state=state, checkpoint=checkpoint))
     facts.update(_global_constraint_facts(scenario, state, checkpoint))
     return facts
 

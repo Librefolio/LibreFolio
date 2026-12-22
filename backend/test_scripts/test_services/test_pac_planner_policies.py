@@ -88,6 +88,7 @@ from backend.app.services.pac_allocator.constraints import (
     order_prices,
     valuation_rate,
 )
+from backend.app.services.pac_allocator.constraints import cells as cells_module
 from backend.app.services.pac_allocator.constraints import facts as constraints_facts
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
@@ -1048,37 +1049,32 @@ def test_exact_fx_credit_tie_posts_its_floor_and_not_one_quantum_more() -> None:
 # --------------------------------------------------------------------------
 
 
-def test_rounded_family_guard_models_sell_cash_and_still_refuses_taxes() -> None:
+def test_rounded_family_guard_models_every_family(monkeypatch: pytest.MonkeyPatch) -> None:
     """The guard exists so that an unmodelled rounded family ERRORs rather
     than silently falling back to its exact expression -- the exact
     degradation that caused the Step3 §16.11 defect.
 
     Three properties: (1) every rounded family in `ledger.py` has a detector
-    here, so a family added there without one trips immediately; (2) the
-    baseline PAC scenario and an untaxed sale post only modelled families;
-    (3) a sale that could be taxed names the family of its Broker's regime,
-    since the taxes are not modelled yet.
+    here and is modelled, the taxes since PN-C2, so a family added there
+    without either trips immediately; (2) no scenario is refused; (3) were a
+    tax family not modelled, a sale that can owe it would be refused by its
+    name, and by no other.
     """
     # (1) fail-closed on an undetectable family.
     assert set(_ROUNDED_FAMILIES) <= set(_ROUNDED_FAMILY_DETECTORS)
-    assert _MODELLED_ROUNDED_FAMILIES == frozenset({"fx_credit", "buy_debit", "buy_fee", "gross_sell_credit", "sell_fee"})
+    assert _MODELLED_ROUNDED_FAMILIES == frozenset(_ROUNDED_FAMILIES)
 
     # (2) only modelled families -> no error.
-    for untaxed in (_pac_scenario(), cases.t2()):
-        _require_modelled_rounded_families(untaxed, build_scenario_facts(untaxed))  # must not raise
+    for scenario in (_pac_scenario(), cases.t2(), cases.t3(), cases.t10()):
+        _require_modelled_rounded_families(scenario, build_scenario_facts(scenario))  # must not raise
 
-    # (3) a rate above zero makes one tax family reachable, by the Broker's regime.
-    for regime, family, other in (("declarative", "self_reserved_tax", "broker_withheld_tax"), ("administered", "broker_withheld_tax", "self_reserved_tax")):
-        taxed = cases.t2(tax_rate=R(26, 100))
-        broker_tax = tuple(replace(item, tax_regime=regime) for item in taxed.sell_context.broker_tax)
-        taxed = replace(taxed, sell_context=replace(taxed.sell_context, broker_tax=broker_tax))
+    # (3) each tax family is reachable only where a sale can owe it: by the Broker's regime, or from abroad.
+    monkeypatch.setattr(cells_module, "_MODELLED_ROUNDED_FAMILIES", frozenset(_ROUNDED_FAMILIES) - {"self_reserved_tax", "broker_withheld_tax", "foreign_withholding_tax"})
+    _require_modelled_rounded_families(cases.t2(), build_scenario_facts(cases.t2()))
+    for scenario, families in ((cases.t3(), {"self_reserved_tax"}), (cases.t3(withholding=(cases.BROKER,)), {"broker_withheld_tax"}), (cases.t10(), {"broker_withheld_tax", "foreign_withholding_tax"})):
         with pytest.raises(LedgerPostingScopeError) as excinfo:
-            _require_modelled_rounded_families(taxed, build_scenario_facts(taxed))
-        message = str(excinfo.value)
-        assert family in message and other not in message
-        # ... and it never blames a family this build actually models.
-        for modelled_family in _MODELLED_ROUNDED_FAMILIES:
-            assert modelled_family not in message
+            _require_modelled_rounded_families(scenario, build_scenario_facts(scenario))
+        assert {family for family in _ROUNDED_FAMILIES if family in str(excinfo.value)} == families
 
 
 # --------------------------------------------------------------------------

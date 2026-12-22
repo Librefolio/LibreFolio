@@ -370,43 +370,6 @@ def calculate_fx_credit(
     return source_debit * planning_rate
 
 
-def calculate_taxable_gain(
-    *,
-    gross_sell_proceeds: ExactRatio,
-    sell_fee: ExactRatio,
-    sold_quantity: ExactRatio,
-    unit_cost: ExactRatio,
-) -> ExactRatio:
-    """Return max(gross proceeds - fee - sold cost basis, 0)."""
-    _require_nonnegative("gross_sell_proceeds", gross_sell_proceeds)
-    _require_nonnegative("sell_fee", sell_fee)
-    _require_nonnegative("sold_quantity", sold_quantity)
-    _require_nonnegative("unit_cost", unit_cost)
-    gain = gross_sell_proceeds - sell_fee - sold_quantity * unit_cost
-    return gain if gain > _EXACT_ZERO else _EXACT_ZERO
-
-
-def calculate_tax_reserve(
-    *,
-    gross_sell_proceeds: ExactRatio,
-    sell_fee: ExactRatio,
-    sold_quantity: ExactRatio,
-    unit_cost: ExactRatio,
-    tax_rate: ExactRatio,
-) -> ExactRatio:
-    """Return exact SELL tax reserve before caller-selected quantum posting."""
-    _require_nonnegative("tax_rate", tax_rate)
-    if tax_rate > _EXACT_ONE:
-        raise InvalidEconomicInputError("tax_rate must not exceed one")
-    taxable_gain = calculate_taxable_gain(
-        gross_sell_proceeds=gross_sell_proceeds,
-        sell_fee=sell_fee,
-        sold_quantity=sold_quantity,
-        unit_cost=unit_cost,
-    )
-    return taxable_gain * tax_rate
-
-
 def decimal_context() -> Context:
     return Context(prec=P1_DECIMAL_PRECISION, rounding=ROUND_HALF_EVEN, Emin=-999999, Emax=999999, traps=[DivisionByZero, Inexact, InvalidOperation, Overflow])
 

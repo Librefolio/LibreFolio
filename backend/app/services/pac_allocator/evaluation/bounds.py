@@ -1,4 +1,4 @@
-"""Finite upper bounds of every decision (funding transfers, FX debits, orders), the invested and selected values they rest on, and the decision rows a policy view must expose."""
+"""Finite upper bounds of every decision (funding transfers, FX debits, orders, tax shares), the invested and selected values they rest on, and the decision rows a policy view must expose."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from collections.abc import Mapping
 from backend.app.services.pac_allocator.evaluation.errors import ExactPolicyContractError
 from backend.app.services.pac_allocator.evaluation.keys import broker_transfer_key, candidate_quanta, entity_refs, exact_decision_id, floor_units
 from backend.app.services.pac_allocator.evaluation.reachability import buy_pool_currencies, fx_decision_specs
-from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, order_prices, source_broker, source_selected, to_valuation
+from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, order_prices, sell_quantity_bound, source_broker, source_selected, to_valuation
+from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
 from backend.app.services.pac_allocator.models import (
     CandidateActionVector,
     Checkpoint,
@@ -201,13 +202,7 @@ def _order_upper_bounds(
             native_resource = resource_bound / index.valuation_rate[quote_currency]
             maximum = native_resource / order_prices(index, route).execution_native if capability.kind == "whole_quantity" else native_resource
         else:
-            holding = index.holdings.get((route.asset_id, route.broker_id))
-            if holding is None:
-                maximum = _EXACT_ZERO
-            elif capability.kind == "whole_quantity":
-                maximum = holding.planning_quantity
-            else:
-                maximum = holding.planning_quantity * order_prices(index, route).execution_native
+            maximum = sell_quantity_bound(index, route)
         # A route without a cap of its own keeps the resource (buy) or holding (sell) bound.
         if route.cap is not None:
             maximum = min(maximum, route.cap.value)
@@ -247,6 +242,7 @@ def decision_upper_bounds(
             checkpoint,
         )
     )
+    bounds.update({share.decision_id: share.upper_quanta for charge in tax_lines(scenario, index).charges for share in charge.shares})
     return bounds
 
 
@@ -294,6 +290,9 @@ def expected_decision_rows(
                 ),
             )
         )
+    for charge in tax_lines(scenario, index).charges:
+        check_budget(checkpoint)
+        rows.extend((share.decision_id, "tax_share", entity_refs(("broker", share.broker_id), ("currency", share.currency), *((("tax_basket", charge.baskets[0].basket_id),) if charge.withheld else ()))) for share in charge.shares)
     return tuple(sorted(rows, key=lambda item: item[0]))
 
 

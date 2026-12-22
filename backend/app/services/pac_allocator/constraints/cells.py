@@ -12,6 +12,7 @@ from backend.app.services.pac_allocator.constraints.facts import CompiledVariabl
 from backend.app.services.pac_allocator.constraints.fees import _fee_variable_upper
 from backend.app.services.pac_allocator.constraints.funding import _source_cash_cell
 from backend.app.services.pac_allocator.constraints.pool import add_cash_pool_terms
+from backend.app.services.pac_allocator.constraints.taxes import add_tax_terms
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.evaluation.reachability import FxDecisionSpec
@@ -41,10 +42,9 @@ class LedgerPostingScopeError(ValueError):
     """
 
 
-# The rounded families this module actually builds SCIP terms for. The two tax
-# families wait for the taxes (PN-C2): a scenario that could post one fails
-# closed in the guard below, never silently planned as if its sales were free.
-_MODELLED_ROUNDED_FAMILIES: frozenset[str] = frozenset({"fx_credit", "buy_debit", "buy_fee", "gross_sell_credit", "sell_fee"})
+# The rounded families this module actually builds SCIP terms for: all of them today (the taxes since PN-C2). A family added to
+# the ledger and not here fails closed in the guard below, never silently planned as if it cost nothing.
+_MODELLED_ROUNDED_FAMILIES: frozenset[str] = frozenset({"fx_credit", "buy_debit", "buy_fee", "gross_sell_credit", "sell_fee", "foreign_withholding_tax", "broker_withheld_tax", "self_reserved_tax"})
 
 
 def _scenario_posts_buy(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
@@ -55,22 +55,16 @@ def _scenario_posts_sell(scenario: ExactPlannerScenario, facts: ScenarioFacts) -
     return any(route.side == "sell" for route in scenario.order_routes)
 
 
-def _scenario_posts_tax(scenario: ExactPlannerScenario, *, withheld: bool) -> bool:
-    """Whether a sale could be taxed, on a Broker that withholds the tax or on one where the plan sets it aside: a sold Asset
-    with a rate above zero. Whether it gains is not asked, so the answer never misses a tax."""
-    if scenario.sell_context is None:
-        return False
-    taxed = {item.asset_id for item in scenario.sell_context.asset_tax if item.tax_rate.numerator > 0 or item.foreign_withholding_rate.numerator > 0}
-    withholding = {item.broker_id for item in scenario.sell_context.broker_tax if item.tax_regime == "administered"}
-    return any(route.side == "sell" and route.asset_id in taxed and (route.broker_id in withholding) is withheld for route in scenario.order_routes)
+def _scenario_posts_foreign_withholding(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
+    return any(sale.can_gain and sale.foreign_rate > 0 for sale in facts.tax_lines.sales)
 
 
 def _scenario_posts_withheld_tax(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
-    return _scenario_posts_tax(scenario, withheld=True)
+    return any(charge.withheld for charge in facts.tax_lines.charges)
 
 
 def _scenario_posts_reserved_tax(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
-    return _scenario_posts_tax(scenario, withheld=False)
+    return any(not charge.withheld for charge in facts.tax_lines.charges)
 
 
 def _scenario_posts_fx_credit(scenario: ExactPlannerScenario, facts: ScenarioFacts) -> bool:
@@ -86,6 +80,7 @@ _ROUNDED_FAMILY_DETECTORS = {
     "buy_fee": _scenario_posts_buy,
     "gross_sell_credit": _scenario_posts_sell,
     "sell_fee": _scenario_posts_sell,
+    "foreign_withholding_tax": _scenario_posts_foreign_withholding,
     "broker_withheld_tax": _scenario_posts_withheld_tax,
     "self_reserved_tax": _scenario_posts_reserved_tax,
 }
@@ -129,9 +124,10 @@ def add_ledger_balance_constraints(
     Mirrors ``ledger.reconcile_broker_ledgers``'s
     ``final_spendable = initial_selected + funding_in + fx_credit +
     gross_sell_credit - funding_out - fx_debit - buy_debit - buy_fee -
-    sell_fee - broker_withheld_tax - self_reserved_tax``. A sale brings its
-    gross proceeds in and takes its fee out of its quote currency's cell; the
-    two tax terms are zero until the taxes are modelled (the guard above).
+    sell_fee - foreign_withholding_tax - broker_withheld_tax -
+    self_reserved_tax``. A sale brings its gross proceeds in and takes its fee
+    out of its quote currency's cell; the taxes of the plan follow, each out of
+    the cell it is paid from (``constraints.taxes``).
 
     **The cell sums continuous amounts, each rounded posting less its reserve.** ``ledger.py``'s ``_ROUNDED_FAMILIES``
     are posted to the currency quantum against the plan (a credit floored, a debit ceiled); the model takes each one's
@@ -164,6 +160,8 @@ def add_ledger_balance_constraints(
     for route in orders_by_side(scenario):
         add_terms = _add_buy_terms if route.side == "buy" else _add_sell_terms
         add_terms(model, route, facts, variables, cells, reserve, reserves_by_cell)
+
+    add_tax_terms(model, scenario, facts, variables, cells, reserve, reserves_by_cell, outer=outer)
 
     for spec in facts.fx_decisions:
         _add_fx_terms(model, spec, facts, variables, cells, reserve, reserves_by_cell)
