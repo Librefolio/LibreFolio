@@ -4,6 +4,9 @@ The **Linked Event** field (`AssetEventPicker`) fills `asset_event_id`, the asse
 exists for the event-linkable types (`DIVIDEND`, `INTEREST`, `ADJUSTMENT`) and shows once an asset and a date are set
 (`canShowAssetEvent`).
 
+Leaving the asset, for another one or for none, empties the field. The rows of a new group follow the same rule:
+[An All-New Group Moves Together](../../../state/transaction-draft/charge-actions.md#group-sync).
+
 ---
 
 ## ➕ Create an event from the form
