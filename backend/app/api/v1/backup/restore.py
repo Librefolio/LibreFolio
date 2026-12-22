@@ -224,6 +224,7 @@ def _report_view(report: StagingReport) -> RestoreStageReport:
         storage_required_bytes=report.storage_required_bytes,
         storage_disk_missing_bytes=report.storage_disk_missing_bytes,
         storage_reason=report.storage_reason,
+        safety_backup_bytes=report.safety_backup_bytes,
         restorable=report.restorable,
         expires_at=report.expires_at,
         owner_choice=_owner_choice_view(report),
@@ -469,6 +470,7 @@ def _status_view(state: RestoreState | None) -> RestoreStatus:
         finished_at=state.finished_at,
         reason=state.reason,
         waiting=state.waiting,
+        safety_backup_restored=state.safety_backup_restored,
         upload_limit_mb=limit,
     )
 

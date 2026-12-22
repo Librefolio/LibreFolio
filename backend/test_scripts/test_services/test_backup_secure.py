@@ -165,7 +165,6 @@ from backend.app.services.platform.instance_backup.jobs import BackupJob, archiv
 from backend.app.services.platform.instance_backup.paths import (
     DATABASE_ENTRY,
     MANIFEST_ENTRY,
-    STAGE_DATA_FOLDER,
     STAGE_LOCK_FILE,
     STAGE_REPORT_FILE,
     STATE_FILE,
@@ -176,6 +175,7 @@ from backend.app.services.platform.instance_backup.paths import (
     ensure_uploads_dir,
     jobs_dir,
     restore_dir,
+    stage_data_dir,
     stage_dir,
     stages_dir,
     upload_path,
@@ -416,7 +416,7 @@ def readable_with(rows: dict[tuple, tuple[bytes, str]], subkey: bytes) -> dict[t
 
 def copy_database(root: Path, report: StagingReport) -> Path:
     """The database of a check's copy."""
-    return stage_dir(root, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    return stage_data_dir(root, report.stage_id) / DATABASE_ENTRY
 
 
 def files_holding(root: Path, needle: bytes) -> list[str]:
@@ -440,9 +440,10 @@ def assert_rekeyed_to(own: bytes, root: Path, report: StagingReport, source: Sec
     assert (set(rows), key_ids) == (set(source.values), [key_id_of(own)]), f"every secret kept, under this instance's key id: {key_ids}"
     assert readable_with(rows, own) == source.values, "every secret decrypts with this instance's subkey to its value"
     stage = stage_dir(root, report.stage_id)
-    assert sorted(os.listdir(stage)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"the copy and its report, nothing else: {sorted(os.listdir(stage))}"
-    assert not (stage / STAGE_DATA_FOLDER / "secrets").exists(), "the archive's key is never unpacked"
-    assert files_holding(stage, source.key.encode("utf-8")) == [], "the archive's key is in no file of the stage"
+    copy = stage_data_dir(root, report.stage_id)
+    assert sorted(os.listdir(stage)) == [STAGE_REPORT_FILE], f"the report, nothing else: {sorted(os.listdir(stage))}"
+    assert not (copy / "secrets").exists(), "the archive's key is never unpacked"
+    assert files_holding(stage, source.key.encode("utf-8")) == [] and files_holding(copy, source.key.encode("utf-8")) == [], "the archive's key is in no file of the stage or of the copy"
 
 
 # -----------------------------------------------------------------------------
@@ -999,8 +1000,8 @@ def test_a_secure_archive_is_checked_as_its_clear_zip_after_decrypting_it(instan
     assert "archive.zip" not in (progress.at_checking or {}), f"never into the stage, on the data directory: {progress.at_checking}"
     assert not progress.work.exists(), f"the check's work folder is gone, the decrypted zip with it: {progress.work}"
     stage = stage_dir(root, stage_id)
-    assert sorted(os.listdir(stage)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], f"the stage holds the copy and its report: {sorted(os.listdir(stage))}"
-    assert not (stage / STAGE_DATA_FOLDER / "secrets").exists(), "no secrets/ in the copy"
+    assert sorted(os.listdir(stage)) == [STAGE_REPORT_FILE], f"the stage holds the report, the copy is in the work folder: {sorted(os.listdir(stage))}"
+    assert not (stage_data_dir(root, stage_id) / "secrets").exists(), "no secrets/ in the copy"
     assert read_report(root, stage_id) == from_envelope, "report.json reads back as returned"
     print_success(f"{progress.phases}: the zip's report, encrypted")
 
@@ -1084,7 +1085,7 @@ def test_a_secure_archive_repacked_unchanged_is_checked_as_a_zip_and_as_an_envel
     root = checked_on(monkeypatch, instance)
     report = stage_archive(archive, root, **key_for(env, archive, encrypted))
     assert (report.restorable, report.instance_key_included, b4_report(report)["encrypted"]) == (True, True, encrypted), f"checked, the key included: {report.blockers}, {report.instance_key_included}"
-    assert not (stage_dir(root, report.stage_id) / STAGE_DATA_FOLDER / "secrets").exists(), "the key entry is never unpacked"
+    assert not (stage_data_dir(root, report.stage_id) / "secrets").exists(), "the key entry is never unpacked"
     print_success(f"{'an envelope' if encrypted else 'a plain zip'} repacked unchanged: checked")
 
 

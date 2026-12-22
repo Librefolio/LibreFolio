@@ -102,7 +102,7 @@ from backend.app.schemas.backup import RestoreSecretCounts, RestoreStageReport, 
 from backend.app.services.platform.instance_backup import staging
 from backend.app.services.platform.instance_backup.archive import BuiltArchive
 from backend.app.services.platform.instance_backup.manifest import BackupManifest, ManifestDatabase, ManifestFile
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, STAGE_DATA_FOLDER, stage_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, stage_data_dir
 from backend.app.services.platform.instance_backup.snapshot import DatabaseDescription
 from backend.app.services.platform.instance_backup.staging import StagedBackup, StagingReport, TableRows
 from backend.app.services.platform.instance_backup.totals import TotalsComparison
@@ -486,7 +486,7 @@ def _archive(root: Path, database: Path, stored: tuple[str | bytes, ...], *, acc
 
 def _copy_of(data_dir: Path, stage_id: str) -> Path:
     """The database of the copy a check left: what a confirmed restore puts in place."""
-    return stage_dir(data_dir, stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY
+    return stage_data_dir(data_dir, stage_id) / DATABASE_ENTRY
 
 
 def _check(archive: BuiltArchive, data_dir: Path, holds: list[tuple[str, str]]) -> StagingReport:
@@ -494,7 +494,7 @@ def _check(archive: BuiltArchive, data_dir: Path, holds: list[tuple[str, str]]) 
     check left, what a confirmed restore puts in place, holds the findings ``holds`` (sorted), as the E-19a audit reads
     it."""
     report = staging.stage_archive(archive.path, data_dir)
-    found = _findings(stage_dir(data_dir, report.stage_id) / STAGE_DATA_FOLDER / DATABASE_ENTRY)
+    found = _findings(stage_data_dir(data_dir, report.stage_id) / DATABASE_ENTRY)
     assert found == holds, f"precondition: the copy the check left holds {holds or 'only ISO codes'}: {found}"
     return report
 
