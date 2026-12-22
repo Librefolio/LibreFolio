@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**LibreFolio 1.5** so far cleans up and splits much of the codebase, and brings the Crédit Agricole securities history, coupon calendars in bond profiles and on the Dashboard, risk figures against a benchmark, compact numbers in tables, and a lighter contract with response fields no screen reads removed. Importers now leave out a row they cannot read safely and tell you, with a link to report it.
+**LibreFolio 1.5** so far cleans up and splits much of the codebase, and brings the Crédit Agricole securities history, sales and tax estimates in the Portfolio rebalancer, coupon calendars in bond profiles and on the Dashboard, risk figures against a benchmark, compact numbers in tables, and a lighter contract with response fields no screen reads removed. Importers now leave out a row they cannot read safely and tell you, with a link to report it.
 
 ### ✨ Added
 
@@ -44,6 +44,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
 - **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
+
+#### 🎯 Portfolio rebalancer and PAC allocator
+
+- **Portfolio rebalancer: «Invest and sell».** The plan can also sell to get closer to the target, and estimates the fees and taxes of every sale. It can start with no money to invest.
+  - **Routing** step: each route has a «Minimum sale» and a «Maximum sale»; «Allow all» and «Exclude all» act on purchases and sales.
+  - **Tax**, a new step: a rate for each Asset with «Apply to all…», baskets where gains and losses offset, the foreign withholding, and the losses you already have.
+  - **Sales in the plan:** listed by Broker, in the order to place them, with proceeds, gain or loss and estimated tax. Each sale's detail shows cost, fee, foreign withholding, net amount and why it is sold.
+  - **«Taxes of the plan»:** what the Brokers withhold, what to set aside, and «Gains and losses by Asset type». Gains that no loss can offset have a row of their own. The tax to set aside stays on the Broker and in the currency of the sale that causes it.
+- **Portfolio rebalancer: value, average cost and «Unrealized gain» on the Assets step.** Each position shows what it is worth and what selling it today would gain. Its «Average cost» is copied from your transactions and can be changed. Exchange rates for positions in another currency are read on this step.
+- **PAC allocator: a Broker's cash can have a target**, like an ETF: «keep 10 % in cash» is now one of the plan's weights. A cash target the plan cannot fill is refused, and the step says why.
+- **Keep searching, or keep the plan** (PAC allocator and Portfolio rebalancer). When the time runs out on a plan that is not proven the best, the plan is shown at once, with «Keep searching» and «This is fine». The plan you see is never lost; with no answer within 2 minutes, it stays.
+- **Searches in turns:** on a server with fewer than three usable processors, the waiting panel says which turn the searches are on.
 
 #### 📈 Charts
 
@@ -125,6 +137,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lots analysis: the income markers read the same in the price chart and the comparison chart: one colour per type (dividend, interest, reward), the date with its year and the amount with its sign. The custody chart names a lot with its year and calls a short lot «Short», as the other charts do.
 - The lot history window writes its dates like the rest of the app, with the month's short name.
+
+#### 🎯 Portfolio rebalancer and PAC allocator
+
+- **Tidier plans** (PAC allocator and Portfolio rebalancer): at the same score, a plan leaves out the transfers and currency conversions it does not need, also when the search stops at its time limit.
 
 #### 🤖 AI Export
 
@@ -259,6 +275,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🎯 Portfolio rebalancer and PAC allocator
 
 - Portfolio rebalancer: copying your positions no longer raises one unexplained tax warning per position.
+- **Stopping a calculation:** the button reads «Stop the calculation», and the page says that stopping ends the calculation, instead of saying that the server may finish anyway.
+- **Portfolio rebalancer: a false «Proven optimal» on large amounts.** Above all with «Target first», the plan could stop short of the closest one and still read «Proven optimal». It now gets closer to the target; a few plans are proven less often.
+- **PAC allocator: a false «Proven optimal» on very large orders.** The plan could stop short of the best one and still read «Proven optimal». It now gets closer to the target; on these orders a plan may take longer and is proven less often.
 
 #### 🤖 AI Export
 
@@ -340,6 +359,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
 - The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
 - `POST /transactions/commit` and `/validate`: in `updates`, a `description` or `tags` sent as `null` or empty now clears the saved value; before, it was ignored. To keep a value, leave the field out. On a linked pair, clear both rows in the same request.
+- Tools API: the issue code `pac_allocator.cash_weight_unsupported` is gone; `pac_allocator.cash_weight_trapped` and `pac_allocator.cash_weight_unreachable` say which cash target the PAC refuses. In a PAC result, a `cash_rows` entry with a weight has the Portfolio rebalancer's form.
 
 ## [1.4.0] - 2026-12-14
 

@@ -9,7 +9,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 ## [Unreleased]
 
-**LibreFolio 1.5**, finora, mette ordine e divide gran parte del codice, e porta lo storico titoli di Crédit Agricole, i calendari delle cedole nei profili delle obbligazioni e nella Dashboard, i numeri del rischio messi a confronto con un benchmark, i numeri compatti nelle tabelle e un contratto più leggero, senza i campi delle risposte che nessuna schermata legge. Gli importatori ora lasciano fuori una riga che non sanno leggere con sicurezza e te lo dicono, con un link per segnalarla.
+**LibreFolio 1.5**, finora, mette ordine e divide gran parte del codice, e porta lo storico titoli di Crédit Agricole, le vendite e la stima delle tasse nel Ribilanciatore, i calendari delle cedole nei profili delle obbligazioni e nella Dashboard, i numeri del rischio messi a confronto con un benchmark, i numeri compatti nelle tabelle e un contratto più leggero, senza i campi delle risposte che nessuna schermata legge. Gli importatori ora lasciano fuori una riga che non sanno leggere con sicurezza e te lo dicono, con un link per segnalarla.
 
 ### ✨ Aggiunto
 
@@ -44,6 +44,18 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Con un benchmark scelto, la scheda Rischio mostra come è andato il portafoglio rispetto a esso — la differenza nel periodo, il tracking error e l'information ratio — sotto «Confrontato con», e il laboratorio degli asset mostra gli stessi tre come colonne, un valore per asset. Il calo peggiore ora dice il giorno in cui è stato recuperato, e gli scenari di stress dicono di che cosa parlano.
 - **Rendimento per anno nella scheda Rischio**: sotto la tabella «Sto venendo pagato per questo rischio?», delle barre affiancano il rendimento del tuo portafoglio in ogni anno solare a quello dei benchmark, i primi tre accesi e ognuno attivabile dal suo badge. La differenza, il tracking error e l'information ratio ora stanno in tre riquadri, ciascuno con una frase che lo legge e il periodo che copre. Un anno è segnato con l'asterisco quando le quotazioni mancano della sua prima o ultima settimana, e l'anno in corso è mostrato come parziale.
+
+#### 🎯 Ribilanciatore e Allocatore PAC
+
+- **Ribilanciatore: «Investi e vendi».** Il piano può anche vendere, per avvicinarsi di più all'obiettivo, e stima le commissioni e le tasse di ogni vendita. Può partire anche senza denaro da investire.
+  - Passo **Route**: ogni rotta ha una «Vendita minima» e una «Vendita massima»; «Consenti tutti» ed «Escludi tutti» valgono per acquisti e vendite.
+  - **Fisco**, un passo nuovo: un'aliquota per ogni Asset con «Applica a tutti…», i panieri in cui plus e minus si compensano, la ritenuta estera e le minus che hai già.
+  - **Le vendite nel piano:** elencate per Broker, nell'ordine in cui darle, con incasso, plus o minus e tassa stimata. Il dettaglio di ogni vendita mostra costo, commissione, ritenuta estera, netto e perché si vende.
+  - **«Tasse del piano»:** quanto trattengono i Broker, quanto mettere da parte, e «Plus e minus per tipo di Asset». Le plus che nessuna minus può compensare hanno una riga tutta loro. La tassa da mettere da parte resta sul Broker e nella valuta della vendita che la genera.
+- **Ribilanciatore: valore, prezzo medio di carico e «Plus latente» al passo Asset.** Ogni posizione mostra quanto vale e quanto guadagneresti vendendola oggi. Il suo «Prezzo medio di carico» è copiato dalle tue transazioni e si può cambiare. I cambi delle posizioni in un'altra valuta si leggono in questo passo.
+- **Allocatore PAC: la cassa di un Broker può avere un obiettivo**, come un ETF: «tieni il 10 % in cassa» è ora uno dei pesi del piano. Un obiettivo di cassa che il piano non può riempire è rifiutato, e il passo dice perché.
+- **Continua a cercare, o tieni il piano** (Allocatore PAC e Ribilanciatore). Quando il tempo finisce su un piano non dimostrato il migliore, il piano si vede subito, con «Continua a cercare» e «Va bene così». Il piano che vedi non si perde mai; senza risposta entro 2 minuti, resta quello.
+- **Ricerche a turno:** su un server con meno di tre processori utilizzabili, il pannello d'attesa dice a quale turno sono le ricerche.
 
 #### 📈 Grafici
 
@@ -125,6 +137,10 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Analisi dei lotti: i marcatori dei redditi si leggono allo stesso modo nel grafico dei prezzi e in quello di confronto: un colore per tipo (dividendo, interesse, premio), la data con l'anno e l'importo con il segno. Il grafico di custodia nomina un lotto con il suo anno e chiama «Short» un lotto corto, come gli altri grafici.
 - La finestra dello storico di un lotto scrive le date come il resto dell'app, con il nome breve del mese.
+
+#### 🎯 Ribilanciatore e Allocatore PAC
+
+- **Piani più ordinati** (Allocatore PAC e Ribilanciatore): a parità di punteggio, un piano lascia fuori i trasferimenti e i cambi che non gli servono, anche quando la ricerca si ferma al suo limite di tempo.
 
 #### 🤖 AI Export
 
@@ -259,6 +275,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🎯 Ribilanciatore e Allocatore PAC
 
 - Ribilanciatore: copiare le tue posizioni non mostra più un avviso fiscale senza spiegazione per ogni posizione.
+- **Fermare un calcolo:** il pulsante dice «Interrompi il calcolo», e la pagina dice che fermarlo chiude il calcolo, invece di dire che il server potrebbe finirlo comunque.
+- **Ribilanciatore: un «Ottimo dimostrato» falso sugli importi grandi.** Soprattutto con «Target prima di tutto», il piano poteva fermarsi prima di quello più vicino e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; alcuni piani sono dimostrati meno spesso.
+- **Allocatore PAC: un «Ottimo dimostrato» falso con ordini molto grandi.** Il piano poteva fermarsi prima del migliore e scrivere comunque «Ottimo dimostrato». Ora si avvicina di più all'obiettivo; con questi ordini un piano può richiedere più tempo ed è dimostrato meno spesso.
 
 #### 🤖 AI Export
 
@@ -340,6 +359,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
 - Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
 - `POST /transactions/commit` e `/validate`: in `updates`, un campo `description` o `tags` mandato `null` o vuoto ora cancella il valore salvato; prima era ignorato. Per tenere un valore, ometti il campo. In una coppia collegata, svuota le due righe nella stessa richiesta.
+- API degli strumenti: il codice di problema `pac_allocator.cash_weight_unsupported` non esiste più; `pac_allocator.cash_weight_trapped` e `pac_allocator.cash_weight_unreachable` dicono quale obiettivo di cassa il PAC rifiuta. In un risultato del PAC, una voce di `cash_rows` con un peso ha la forma di quella del Ribilanciatore.
 
 ## [1.4.0] - 2026-12-14
 

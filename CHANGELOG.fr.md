@@ -9,7 +9,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-**LibreFolio 1.5**, à ce stade, met de l'ordre dans le code et en divise une grande partie, et apporte l'historique des titres de Crédit Agricole, des calendriers de coupons dans les profils d'obligations et sur le Tableau de bord, des chiffres de risque comparés à un indice de référence, des nombres compacts dans les tableaux et un contrat allégé, sans les champs des réponses qu'aucun écran ne lit. Les importateurs écartent désormais une ligne qu'ils ne peuvent pas lire en sûreté et vous le disent, avec un lien pour la signaler.
+**LibreFolio 1.5**, à ce stade, met de l'ordre dans le code et en divise une grande partie, et apporte l'historique des titres de Crédit Agricole, les ventes et l'estimation des impôts dans le Rééquilibreur de portefeuille, des calendriers de coupons dans les profils d'obligations et sur le Tableau de bord, des chiffres de risque comparés à un indice de référence, des nombres compacts dans les tableaux et un contrat allégé, sans les champs des réponses qu'aucun écran ne lit. Les importateurs écartent désormais une ligne qu'ils ne peuvent pas lire en sûreté et vous le disent, avec un lien pour la signaler.
 
 ### ✨ Ajouté
 
@@ -44,6 +44,18 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Avec un indice de référence choisi, l'onglet Risque montre comment le portefeuille s'est comporté par rapport à lui — l'écart sur la période, la tracking error et l'information ratio — sous « Comparé à », et le labo des actifs montre les mêmes trois sous forme de colonnes, une valeur par actif. La pire baisse indique désormais le jour où elle a été récupérée, et les scénarios de stress disent de quoi ils parlent.
 - **Rendement par année dans l'onglet Risque** : sous le tableau « Suis-je payé pour ce risque ? », des barres placent le rendement de votre portefeuille pour chaque année civile à côté de celui des indices, les trois premiers allumés et chacun activé par son badge. L'écart, la tracking error et l'information ratio sont maintenant dans trois encadrés, chacun avec une phrase qui le lit et la période qu'il couvre. Une année est marquée d'un astérisque quand les cotations manquent sa première ou sa dernière semaine, et l'année en cours est montrée comme partielle.
+
+#### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
+
+- **Rééquilibreur de portefeuille : « Investir et vendre ».** Le plan peut aussi vendre, pour se rapprocher davantage de l'objectif, et estime les frais et les impôts de chaque vente. Il peut démarrer sans argent à investir.
+  - Étape **Routes** : chaque route a une « Vente minimale » et une « Vente maximale » ; « Tout autoriser » et « Tout exclure » valent pour les achats et les ventes.
+  - **Fiscalité**, une nouvelle étape : un taux pour chaque actif avec « Appliquer à tous… », des paniers où plus et moins-values se compensent, la retenue étrangère et les moins-values que vous avez déjà.
+  - **Les ventes dans le plan :** classées par courtier, dans l'ordre où les passer, avec produit, plus ou moins-value et impôt estimé. Le détail de chaque vente montre le coût, les frais, la retenue étrangère, le montant net et pourquoi on vend.
+  - **« Impôts du plan » :** ce que retiennent les courtiers, ce qu'il faut mettre de côté, et « Plus et moins-values par type d'actif ». Les plus-values qu'aucune moins-value ne peut compenser ont une ligne à elles. L'impôt à mettre de côté reste chez le courtier et dans la devise de la vente qui le génère.
+- **Rééquilibreur de portefeuille : valeur, prix de revient moyen et « Plus-value latente » à l'étape Actifs.** Chaque position montre ce qu'elle vaut et ce que rapporterait sa vente aujourd'hui. Son « Prix de revient moyen » est repris de vos transactions et peut être modifié. Les taux de change des positions dans une autre devise sont lus à cette étape.
+- **Allocateur PAC : les liquidités d'un courtier peuvent avoir une cible**, comme un ETF : « garder 10 % en liquidités » est désormais l'un des poids du plan. Une cible de liquidités que le plan ne peut pas remplir est refusée, et l'étape dit pourquoi.
+- **Continuer à chercher, ou garder le plan** (Allocateur PAC et Rééquilibreur de portefeuille). Quand le temps s'épuise sur un plan qui n'est pas prouvé le meilleur, le plan s'affiche aussitôt, avec « Continuer à chercher » et « C'est bon ainsi ». Le plan affiché n'est jamais perdu ; sans réponse sous 2 minutes, il reste.
+- **Recherches à tour de rôle :** sur un serveur avec moins de trois processeurs utilisables, le panneau d'attente indique à quel relais en sont les recherches.
 
 #### 📈 Graphiques
 
@@ -125,6 +137,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Analyse des lots : les marqueurs de revenus se lisent de la même façon dans le graphique des prix et dans celui de comparaison : une couleur par type (dividende, intérêt, récompense), la date avec son année et le montant avec son signe. Le graphique de conservation nomme un lot avec son année et appelle « Short » un lot à découvert, comme les autres graphiques.
 - La fenêtre de l'historique d'un lot écrit ses dates comme le reste de l'application, avec le nom court du mois.
+
+#### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
+
+- **Des plans plus nets** (Allocateur PAC et Rééquilibreur de portefeuille) : à score égal, un plan laisse de côté les virements et les changes dont il n'a pas besoin, même quand la recherche s'arrête à sa limite de temps.
 
 #### 🤖 Export IA
 
@@ -259,6 +275,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
 - Rééquilibreur de portefeuille : copier vos positions n'affiche plus un avertissement fiscal sans explication pour chacune.
+- **Arrêter un calcul :** le bouton indique « Arrêter le calcul », et la page dit que l'arrêter met fin au calcul, au lieu de dire que le serveur pourrait le terminer quand même.
+- **Rééquilibreur de portefeuille : un faux « Optimum prouvé » sur les gros montants.** Surtout avec « La cible avant tout », le plan pouvait s'arrêter avant le plus proche et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; quelques plans sont prouvés moins souvent.
+- **Allocateur PAC : un faux « Optimum prouvé » avec des ordres très importants.** Le plan pouvait s'arrêter avant le meilleur et afficher quand même « Optimum prouvé ». Il se rapproche maintenant davantage de l'objectif ; pour ces ordres, un plan peut demander plus de temps et est prouvé moins souvent.
 
 #### 🤖 Export IA
 
@@ -340,6 +359,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les réponses d'administration, de paramètres et du système ne portent plus 27 champs qu'aucun écran ne lit : `required` du choix du propriétaire ; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` et `foreign_key_violations_after` du contrôle d'une restauration ; `confirmed_via` de l'état de la restauration de l'admin (le panneau d'hébergement les affiche encore) ; `completed_at` et `skipped_at` de l'onboarding ; `updated_by` des paramètres globaux ; `last_duration_s`, `last_items_ok`, `last_items_err` et `last_items_deferred` de l'état d'une tâche du planificateur, et `asset_id` des éléments de son journal ; `available` de `email` dans `GET /api/v1/system/instance` (`links` reste) ; `reason`, `job`, `since` et `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` et `last_refreshed` restent) ; `csv_delimiter` de l'aperçu d'un fichier ; `language` de la liste des devises.
 - Les outils Allocateur PAC et Rééquilibreur de portefeuille servent désormais le contrat `2.1.0` : une requête qui nomme `2.0.0` est refusée ; ses paramètres restent valides.
 - `POST /transactions/commit` et `/validate` : dans `updates`, un champ `description` ou `tags` envoyé à `null` ou vide efface maintenant la valeur enregistrée ; avant, il était ignoré. Pour garder une valeur, omettez le champ. Pour une paire liée, videz les deux lignes dans la même requête.
+- API des outils : le code de problème `pac_allocator.cash_weight_unsupported` disparaît ; `pac_allocator.cash_weight_trapped` et `pac_allocator.cash_weight_unreachable` disent quelle cible de liquidités le PAC refuse. Dans un résultat du PAC, une entrée de `cash_rows` avec un poids a la forme de celle du Rééquilibreur de portefeuille.
 
 ## [1.4.0] - 2026-12-14
 
