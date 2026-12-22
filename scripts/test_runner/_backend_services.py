@@ -1013,7 +1013,7 @@ def services_owner_email_change(verbose: bool = False, test_names: list = None) 
     """Test A5-1b part 2: the instance owner's flag, the startup sync and the confirmation link of its new address."""
     print_section("Services: Instance Owner Email Change (A5-1b)")
     print_info("Testing: services/accounts/instance_owner.py (run_owner_sync, deliver_owner_change_link, startup_owner_sync, owner_change_status), user_service.account_protection, bootstrap_admin_service, email messages, the owner-sync startup step")
-    print_info("Tests: the owner flag and the protection rule, each branch of the sync (heal, same, conflict, live link, new link by email, link in the log), the status, the four-language email, the step order")
+    print_info("Tests: the owner flag and the protection rule, each branch of the sync (heal, same, conflict, live link, new link by email, no link in the log), the status, the four-language email, the step order")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_email_change.py", test_names)
     return run_command(cmd, "Instance owner email change tests", verbose=verbose)
@@ -1034,11 +1034,21 @@ def services_owner_assignment(verbose: bool = False, test_names: list = None) ->
     print_section("Services: Owner Assignment after a Restore (A5-2)")
     print_info("Testing: services/accounts/instance_owner.py assign_owner_and_send_reset, auth_service.unusable_password_hash, user_service.create_password_reset(email=)")
     print_info(
-        "Tests: the four precondition codes, the owner flag moved, an unusable password and ended sessions, the planted tokens of a backup neutralised (the four attacks), one new reset link (sent; link_only with the link in the instance's log, never in the result), a second call starting again, two calls at once"
+        "Tests: the four precondition codes, the owner flag moved, an unusable password and ended sessions, the planted tokens of a backup neutralised (the four attacks), one new reset link (sent; link_only; the link in no log line and never in the result), a second call starting again, two calls at once"
     )
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_assignment.py", test_names)
     return run_command(cmd, "Owner assignment tests", verbose=verbose)
+
+
+def services_owner_link(verbose: bool = False, test_names: list = None) -> bool:
+    """Test OD-C6: the owner's link in no log, sent again on request, and its state for the hosting panel."""
+    print_section("Services: Instance Owner Link (OD-C6)")
+    print_info("Testing: services/accounts/instance_owner.py (resend_owner_link, owner_link_status, the two deliveries), token_service.mark_sent, email/delivery.py _redacted, the reprs of IssuedToken and EmailContent")
+    print_info("Tests: no token in any log line, sent_at only after the email went, the checks that leave the old link valid, the refusals that lose both links, what counts as pending, sent / unsent / expired / none")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_owner_link.py", test_names)
+    return run_command(cmd, "Instance owner link tests", verbose=verbose)
 
 
 def services_user_limit(verbose: bool = False, test_names: list = None) -> bool:
@@ -3852,7 +3862,7 @@ Note: No backend server required.
         "owner-email-change",
         services_owner_email_change,
         name="Instance Owner Email Change (A5-1b)",
-        desc="users.is_instance_owner and the protection rule (the click not made: the owner stays protected; a stranger holding the new address is not), the startup sync owner-sync (pending administrator untouched, heal, same address, conflict blocked, live link not resent, new link emailed to the NEW address, link in the log only when the email did not go, expired and changed-again links, two workers), owner_change_status, build_email_change_confirmation in four languages, the step after admin-bootstrap",
+        desc="users.is_instance_owner and the protection rule (the click not made: the owner stays protected; a stranger holding the new address is not), the startup sync owner-sync (pending administrator untouched, heal, same address, conflict blocked, live link not resent, new link emailed to the NEW address, no link in the log and the reason when the email did not go, expired and changed-again links, two workers), owner_change_status, build_email_change_confirmation in four languages, the step after admin-bootstrap",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -3872,7 +3882,17 @@ Note: No backend server required.
         "owner-assignment",
         services_owner_assignment,
         name="Owner Assignment after a Restore (A5-2)",
-        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed or, if the email cannot go, written in the instance log (link_only; never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link in the log and never printed; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        desc="assign_owner_and_send_reset: nothing in a restored database is trusted, so every call gives the full treatment: the account the owner chose gets the address of LIBREFOLIO_ADMIN_EMAIL, becomes an active administrator and the one instance owner (the flag of the others cleared), its password becomes an unusable bcrypt hash, its sessions end, its password_reset rows are deleted (planted consumed/revoked/expired/live/future-dated ones included) and its other live tokens revoked, one new reset link is emailed; if the email cannot go the outcome is link_only and a warning says why (OD-C6: the link is in no log line, never in the result or its repr); NOT_MANAGED / OWNER_EMAIL_NOT_SET / USER_NOT_FOUND / EMAIL_TAKEN change nothing; a second call kills the first link; two calls at once leave one live link; A5-4: `user reassign-owner <username>` runs the same treatment from the command line (managed only; ✅ and one link emailed, or link_only with the link neither logged nor printed and user owner-link named; refusals for not managed / no variable / unknown user / address taken change nothing; registered in both parsers and the dispatch) and a new address in update_profile also revokes the account's live email_change links",
+        # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
+        # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "owner-link",
+        services_owner_link,
+        name="Instance Owner Link (OD-C6)",
+        desc="The confirmation link of the owner's new address and the password link of a restore: in no log line and no repr, whether the email goes or not, the words of an SMTP server that quotes the link masked; account_tokens.sent_at written only after the email went; resend_owner_link: not_managed / no_owner / no_pending_link, then the checks that leave the old link as it was (instance_blocked, email_off, no_public_url, rate_limited), then the old link revoked and a new one of 7 days emailed, smtp_refused / recipient_refused / rate_limited while sending meaning both lost; an error before the commit revokes nothing; an ordinary forgotten-password link, a blocked change and a link for an earlier address do not count; owner_link_status: purpose, sent, expires_at, expired, None exactly when nothing can be sent again",
         # PURE: every database is a private file under tmp_path built with create_all; profile and variables set with
         # monkeypatch; the email faked in this process (outbox); no lane DB, no server.
         isolation="pure",
@@ -5496,7 +5516,7 @@ Note: No backend server required.
         "backup-owner-real",
         services_backup_owner_real,
         name="Restore Owner, real call",
-        desc="The owner's account after a restore with A's real instance_owner.assign_owner_and_send_reset (lot B5-1e), nothing played but the mail (instance_owner.send_email an outbox, the SMTP transport a tripwire): a real backup at the migration head confirmed from the app in the managed profile, applied and committed, then owner.assign_restored_owner. The chosen account gets the owner's address, administrator, active, is_instance_owner (no other account marked), its password opens nothing; ONE live password-reset link (a planted one dated in the future is gone), one email to the owner, outcome sent; the token is in no restore.json, read_restore, backup pending (with and without --json) or log line; email failing or SMTP off gives link_only with the link in A's instance-log line only; another account holding the address gives error:EMAIL_TAKEN, owner_assignment_problem EMAIL_TAKEN, the database unchanged, and after the administrator frees it backup pending --recover owner (nobody serving) assigns the owner; a crash between the call and the record makes the next start call A again (old link dead, one live link, a second email, outcome recorded); A receives the chosen id only, on a fresh session (no since, no now)",
+        desc="The owner's account after a restore with A's real instance_owner.assign_owner_and_send_reset (lot B5-1e), nothing played but the mail (instance_owner.send_email an outbox, the SMTP transport a tripwire): a real backup at the migration head confirmed from the app in the managed profile, applied and committed, then owner.assign_restored_owner. The chosen account gets the owner's address, administrator, active, is_instance_owner (no other account marked), its password opens nothing; ONE live password-reset link (a planted one dated in the future is gone), one email to the owner, outcome sent; the token is in no restore.json, read_restore, backup pending (with and without --json) or log line; email failing or SMTP off gives link_only with the link nowhere and one warning naming user owner-link; another account holding the address gives error:EMAIL_TAKEN, owner_assignment_problem EMAIL_TAKEN, the database unchanged, and after the administrator frees it backup pending --recover owner (nobody serving) assigns the owner; a crash between the call and the record makes the next start call A again (old link dead, one live link, a second email, outcome recorded); A receives the chosen id only, on a fresh session (no since, no now)",
         # PURE: the data directory under tmp_path, the restore real, a migrated copy of the staging tests' database (alembic in
         # a process of its own); only the mail is fake. No lane DB, no server, no network.
         isolation="pure",
