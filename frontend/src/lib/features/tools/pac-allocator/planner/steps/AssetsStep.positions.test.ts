@@ -34,7 +34,9 @@ vi.mock('$lib/stores/reference/assetStore', () => ({
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {getClientSessionGeneration, transitionClientSession} from '$lib/stores/app/clientSession';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
+import PreviewFollowHarness from '../../__tests__/PreviewFollowHarness.svelte';
 import {PlannerDraft, type DraftAsset} from '../draft.svelte';
+import {formatExactMoneyPlain} from '../format';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import {PlannerPreview} from '../preview.svelte';
 import {loadCopyScope} from '../scope';
@@ -206,6 +208,49 @@ describe('the Assets step and the exchange rates (PN §9.10)', () => {
         preview.state = 'waiting';
         flushSync();
         expect(cell().hasAttribute('data-reason')).toBe(false);
+    });
+
+    it('once the read ends, the gain arrives by itself with the next preview: no user action', async () => {
+        const release = heldRead();
+        const draft = draftWithAPosition(REBALANCER_PLANNER_PROFILE);
+        draft.asset('asset:probe')!.price!.currency = 'USD';
+        // A request the preview can send: the position's source record, a known type, at a Broker of the plan that trades in the price currency.
+        draft.data.copies['copy:1'] = {copyId: 'copy:1', kind: 'positions', asOf: '2026-11-14', capturedAt: '2026-11-14T10:00:00Z', provenance: [{provenance_id: 'source:portfolio-ledger', domain: 'portfolio', source_ref: 'transactions', source_label: null, captured_at: '2026-11-14T10:00:00Z'}]};
+        draft.asset('asset:probe')!.assetClass = 'stock';
+        const broker = draft.addManualBroker('Broker probe');
+        broker.modes.push({...broker.modes[0], key: 'mode:usd', currency: 'USD'});
+        draft.data.positions[0].brokerKey = broker.key;
+        draft.data.policy = 'invest_only';
+        const gain = {value: {kind: 'finite_decimal' as const, value: '12'}, currency: 'EUR'};
+        /** The server in miniature: a gain only once the request carries the rate. */
+        const call = vi.fn(async (request: Record<string, unknown>) => ({
+            kind: 'answer' as const,
+            result: {
+                operation: 'preview',
+                result_state: 'preview_ready',
+                availability: 'ready',
+                valuation_currency: 'EUR',
+                total: gain,
+                issues: [],
+                limit_problems: [],
+                items: [],
+                positions: [{holding_id: POSITION, unrealized_gain: request.fx_rates ? {kind: 'available', value: gain} : {kind: 'unavailable', reason: 'allocation.fx_rate_missing'}}],
+            },
+        }));
+        const preview = new PlannerPreview({call, blocked: () => false});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: PreviewFollowHarness, childProps: {draft, accountGeneration: getClientSessionGeneration(), preview}}});
+        flushSync();
+
+        // The preview answers first, without the rate: nothing to show yet, and no reason.
+        await waitFor(() => expect(preview.positions).not.toBeNull(), {timeout: 3_000});
+        expect(cell().hasAttribute('data-reason')).toBe(false);
+        expect(cell().textContent?.trim()).toBe('—');
+
+        release('1.0950');
+
+        await waitFor(() => expect(cell().textContent).toContain(formatExactMoneyPlain(gain, {signed: true})), {timeout: 3_000});
+        expect(cell().getAttribute('data-stale')).toBe('false');
+        expect(call).toHaveBeenCalledTimes(2);
     });
 
     it('a figure on screen is shown as waiting while a rate is read', async () => {
