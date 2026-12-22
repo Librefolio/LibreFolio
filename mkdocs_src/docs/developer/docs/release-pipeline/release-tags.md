@@ -84,8 +84,9 @@ Each branch closes one mismatch between the flag and the tag:
 
 ## 🏷️ The in-app update prompt {: #release-tag-convention }
 
-The «new version available» prompt reads **`GET /repos/Librefolio/LibreFolio/releases/latest`** (GitHub Releases
-API) and compares `tag_name` numerically with the running version (`frontend/src/lib/features/update-check/updateCheck.ts`).
+For the «new version available» prompt, the server reads **`GET /repos/Librefolio/LibreFolio/releases/latest`**
+(GitHub Releases API, `backend/app/services/platform/release_check.py`), and the web app compares the tag's version
+numerically with the running one (`frontend/src/lib/features/update-check/updateCheck.ts`).
 It runs for administrators after login, and on demand from the changelog modal.
 
 A release reaches the prompt when:

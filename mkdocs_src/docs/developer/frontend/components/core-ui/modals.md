@@ -208,6 +208,17 @@ can be longer than the field.
 current run came back `ok` or `partial`, so callers refresh only after a run that changed something.
 `SyncResultRow.svelte` renders one result line for the three modals.
 
+The three dialogs send through one module, `utils/sync/syncRequests.ts`:
+
+- `requestAssetSync` and `requestFxSync` post the sync and turn the answer into result rows.
+- A pair already syncing ends `requestFxSync` with a translated message; `fxSyncBusyReason` gives the same reason
+  before Start.
+- `createStoredPriceCountsLoader` (`utils/sync/storedPriceCountsLoader.svelte.ts`) holds those counts for
+  `AssetSyncModal` and `PageSyncModal`: it counts when the dialog opens, again when its assets or range change, and
+  drops a late answer.
+- `storedPriceWarning` turns the stored-price counts into an asset section's `existingIds` and `manualCount`
+  ([the warning](#sync-overwrite-warning)).
+
 ### 📎 A section of the caller's own {: #sync-below }
 
 `below`, a snippet, sits under the sync's results: it is no `SyncSection` and never enters the

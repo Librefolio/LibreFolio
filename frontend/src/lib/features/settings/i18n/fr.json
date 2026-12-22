@@ -90,7 +90,8 @@
       "scheduler_history_sync_horizon_days": "Horizon de Récupération",
       "scheduler_enabled": "Planificateur Activé",
       "registration_mode": "Inscription",
-      "default_chart_line_shape": "Forme de Ligne par Défaut"
+      "default_chart_line_shape": "Forme de Ligne par Défaut",
+      "update_check_enabled": "Vérifier s'il existe une nouvelle version"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "Durée de validité d'une session utilisateur avant reconnexion",
@@ -105,7 +106,8 @@
       "scheduler_history_sync_days": "Jours de la semaine pendant lesquels les données historiques sont synchronisées",
       "scheduler_history_sync_horizon_days": "Nombre de jours en arrière pour chercher les données historiques manquantes",
       "registration_mode": "Qui peut créer un compte : tout le monde (ouverte), seulement les personnes qui ont un lien d'invitation (sur invitation), ou personne (fermée).",
-      "default_chart_line_shape": "Forme des lignes des graphiques pour chaque utilisateur qui n'en a pas choisi"
+      "default_chart_line_shape": "Forme des lignes des graphiques pour chaque utilisateur qui n'en a pas choisi",
+      "update_check_enabled": "Une fois par heure, quand un administrateur ouvre LibreFolio, le serveur demande à GitHub la dernière version. Désactivé, la vérification se fait seulement à la main."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "heures",
@@ -494,6 +496,15 @@
       "security": "Comment cette instance protège les connexions : les contrôles qu'elle effectue et quoi corriger quand l'un échoue."
     },
     "pluginSystemEnricher": "Enrichisseurs",
-    "enrichers": "Enrichisseurs"
+    "enrichers": "Enrichisseurs",
+    "myData": {
+      "title": "Vos données",
+      "description": "Un ZIP avec les transactions de chaque courtier, les rapports, les prix, les taux de change et les fichiers que vous avez téléversés, tous réimportables",
+      "action": "Télécharger mes données",
+      "started": "Téléchargement lancé : avec beaucoup de données, il peut durer quelques minutes.",
+      "running": "Un téléchargement de vos données est déjà en cours.",
+      "recent": "Vous venez de télécharger vos données. Vous pourrez recommencer dans {minutes} min.",
+      "failed": "Le téléchargement n'a pas pu démarrer. Réessayez."
+    }
   }
 }

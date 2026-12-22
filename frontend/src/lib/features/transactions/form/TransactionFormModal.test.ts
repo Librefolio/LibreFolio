@@ -39,6 +39,8 @@ import {_ as translate} from '$lib/i18n';
 import {commitTransactions, validateTransactions} from '$lib/features/transactions/txCommitApi';
 import {ensureTypesLoaded} from '$lib/features/transactions/transactionTypeStore';
 import {guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+import {currentLanguage} from '$lib/stores/app/language';
+import {ensureCurrenciesLoaded} from '$lib/stores/reference/currencyStore';
 import type {ContextualOnboardingFlow, GuideStepId, GuidedOnboardingFlow} from '$lib/features/onboarding/onboardingGuideCatalog';
 
 vi.mock('$lib/api', () => {
@@ -1854,5 +1856,53 @@ describe('TransactionFormModal — the broker of a saved transaction is locked (
                 .some((select) => select.getAttribute('data-disabled') === 'false'),
         ).toBe(true);
         expect(screen.getByTestId('tx-form-dual-swap')).toBeEnabled();
+    });
+});
+
+describe('TransactionFormModal — a language change keeps what was typed (FM-2)', () => {
+    beforeEach(async () => {
+        vi.clearAllMocks();
+        guideAnchors.clear();
+        resetGuideState();
+        currentLanguage.set('en');
+        vi.mocked(zodiosApi.get_transaction_types_api_v1_transactions_types_get).mockResolvedValue(validMinimalTXTypesResponse);
+        await setupI18n();
+        await ensureTypesLoaded();
+    });
+
+    afterEach(() => {
+        cleanup();
+        currentLanguage.set('en');
+        guideAnchors.clear();
+        resetGuideState();
+    });
+
+    /** What the form shows in the two fields the user typed in. */
+    function typedFields() {
+        return {
+            quantity: (screen.getByTestId('tx-form-quantity') as HTMLInputElement).value,
+            cash: (screen.getByTestId('tx-form-cash-amount') as HTMLInputElement).value,
+        };
+    }
+
+    // The effect that fills the form at each opening must not track the language: a change would fill it again.
+    it.each([
+        ['a new transaction', {mode: 'create', defaultBrokerId: 17}],
+        ['a saved BUY being edited', {mode: 'edit', items: [txRow()]}],
+    ])('%s: the typed quantity and amount stay, and the currencies are asked again in the new language', async (_what, props) => {
+        mount(props);
+        const quantity = await screen.findByTestId('tx-form-quantity');
+        await fireEvent.input(quantity, {target: {value: '7'}});
+        await fireEvent.blur(quantity);
+        await setCashAmount('tx-form-cash', '321');
+        await waitFor(() => expect(typedFields(), 'premise: the form holds what was typed').toEqual({quantity: '7', cash: '321'}));
+        expect(vi.mocked(ensureCurrenciesLoaded), 'premise: the language is the one of the store this test drives').toHaveBeenCalledWith('en');
+
+        currentLanguage.set('it');
+        await tick();
+
+        // The currency names still follow the language: the currency select asks for them itself.
+        await waitFor(() => expect(vi.mocked(ensureCurrenciesLoaded)).toHaveBeenCalledWith('it'));
+        expect(typedFields(), 'the language change filled the form again and threw the typed values away').toEqual({quantity: '7', cash: '321'});
     });
 });

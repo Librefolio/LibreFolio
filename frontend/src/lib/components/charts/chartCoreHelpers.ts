@@ -431,6 +431,21 @@ export function buildDataZoom(xAxisIndices: number[]): any[] {
 }
 
 /**
+ * The inside zoom of a chart with a value on each axis (the moving risk/return chart): the x component first, then the y
+ * one. Unlike {@link buildDataZoom} it hides nothing: `filterMode: 'none'` keeps a path whose end is out of view.
+ *
+ * `dragToPan`: whether dragging with one pointer moves the view. Not on a touch screen, where the one finger that scrolls
+ * the page would drag the chart along; two fingers move it there (`attachDataZoomTouchPan`, `{axes: 'xy'}`).
+ */
+export function buildXYDataZoom(dragToPan: boolean) {
+    const inside = {type: 'inside' as const, filterMode: 'none' as const, ...INSIDE_DATA_ZOOM_SCROLL_SAFE_CONFIG, moveOnMouseMove: dragToPan};
+    return [
+        {...inside, xAxisIndex: [0]},
+        {...inside, yAxisIndex: [0]},
+    ];
+}
+
+/**
  * Read the current dataZoom window (start/end percentages, 0-100) from a chart's
  * first dataZoom component. Returns null if the chart has no dataZoom configured yet
  * (e.g. called before the first `setOption`).

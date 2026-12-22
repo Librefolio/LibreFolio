@@ -1,9 +1,10 @@
 """
-Backup export service — shared helpers for streaming CSV / JSON snapshots.
+Series exports — the rows of a historical series, and shared helpers for streaming them as CSV / JSON.
 
 Used by the ``/api/v1/backup/*`` endpoints to produce large, memory-safe
 exports of historical market data (prices, events, FX rates) before
-destructive operations (currency change, asset deletion, pair teardown).
+destructive operations (currency change, asset deletion, pair teardown), and
+by «Download my data» (``services/my_data/``), whose files hold the same rows.
 
 Design goals
 ------------
@@ -20,8 +21,8 @@ Design goals
 Not covered here
 ----------------
 Authorisation, asset/FX lookup and 404 handling remain in the router layer
-(they need request-scoped dependencies). This module only turns an
-iterable of ORM rows into streamable bytes.
+(they need request-scoped dependencies). This module only reads the rows of
+one series and turns them into streamable text.
 """
 
 from __future__ import annotations
@@ -35,6 +36,11 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Optional
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.app.db.models import AssetEvent, FxRate, PriceHistory
 
 
 class BackupScope(StrEnum):
@@ -86,10 +92,11 @@ def _csv_cell(value: Any) -> Optional[str]:
     return text
 
 
-def stream_rows_as_csv(fieldnames: list[str], rows: Iterable[dict[str, Any]]) -> Iterator[str]:
+def stream_rows_as_csv(fieldnames: list[str], rows: Iterable[dict[str, Any]], *, quoting: int = csv.QUOTE_MINIMAL) -> Iterator[str]:
     """Yield CSV chunks (header first, then one line per row).
 
-    ``rows`` is consumed lazily; pass a generator to avoid buffering.
+    ``rows`` is consumed lazily; pass a generator to avoid buffering. ``quoting`` is the ``csv`` module's: which cells
+    are written between quotes.
 
     The delimiter is ``;`` (semicolon), consistent with the CSV editor on the
     frontend (the native format for manual price imports) and friendlier to
@@ -99,7 +106,7 @@ def stream_rows_as_csv(fieldnames: list[str], rows: Iterable[dict[str, Any]]) ->
     auto-detect badge flipping to "comma-separated" on every export.
     """
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=fieldnames, delimiter=";")
+    writer = csv.DictWriter(buf, fieldnames=fieldnames, delimiter=";", quoting=quoting)
     writer.writeheader()
     yield buf.getvalue()
     buf.seek(0)
@@ -200,3 +207,62 @@ FX_RATE_COLUMNS = [
     "source",
     "fetched_at",
 ]
+
+
+# ---------------------------------------------------------------------------
+# The rows of one series (the keys are the columns above)
+# ---------------------------------------------------------------------------
+
+
+async def price_rows(session: AsyncSession, asset_id: int) -> list[dict[str, Any]]:
+    """The whole price history of an asset, oldest first, as rows of ``PRICE_COLUMNS``."""
+    stmt = select(PriceHistory).where(PriceHistory.asset_id == asset_id).order_by(PriceHistory.date.asc())
+    return [
+        {
+            "date": r.date.isoformat() if r.date else None,
+            "open": r.open,
+            "high": r.high,
+            "low": r.low,
+            "close": r.close,
+            "volume": r.volume,
+            "currency": r.currency,
+            "source_plugin_key": r.source_plugin_key,
+            "fetched_at": r.fetched_at,
+        }
+        for r in (await session.execute(stmt)).scalars()
+    ]
+
+
+async def event_rows(session: AsyncSession, asset_id: int) -> list[dict[str, Any]]:
+    """Every event of an asset, oldest first, as rows of ``EVENT_COLUMNS``."""
+    stmt = select(AssetEvent).where(AssetEvent.asset_id == asset_id).order_by(AssetEvent.date.asc(), AssetEvent.id.asc())
+    return [
+        {
+            "date": e.date.isoformat() if e.date else None,
+            "type": e.type.value if hasattr(e.type, "value") else str(e.type),
+            "value": e.value,
+            "currency": e.currency,
+            "source": "MANUAL" if e.provider_assignment_id is None else "PROVIDER",
+            "provider_assignment_id": e.provider_assignment_id,
+            "notes": e.notes,
+            "created_at": e.created_at,
+            "updated_at": e.updated_at,
+        }
+        for e in (await session.execute(stmt)).scalars()
+    ]
+
+
+async def fx_rate_rows(session: AsyncSession, base: str, quote: str) -> list[dict[str, Any]]:
+    """Every stored rate of a pair, oldest first, as rows of ``FX_RATE_COLUMNS``; ``base < quote``, the order pairs are stored in."""
+    stmt = select(FxRate).where(FxRate.base == base, FxRate.quote == quote).order_by(FxRate.date.asc())
+    return [
+        {
+            "date": r.date.isoformat() if r.date else None,
+            "base": r.base,
+            "quote": r.quote,
+            "rate": r.rate,
+            "source": r.source,
+            "fetched_at": r.fetched_at,
+        }
+        for r in (await session.execute(stmt)).scalars()
+    ]

@@ -58,8 +58,16 @@ Defined on `BRIMProvider`: call these instead of re-implementing them.
 |--------|-----------|--------------|
 | `self._read_file_head(file_path, num_lines=15)` | `can_parse` | Reads the first N lines trying `TEXT_ENCODINGS` (module constant in `brim_provider.py`) in order: UTF-8 (with or without BOM), then Windows-1252, then Latin-1, which always decodes |
 | `self.detect_csv_delimiter(file_path)` | `parse` | Sniffs the delimiter (`,` `;` `\t`) via `csv.Sniffer` with a char-count fallback; reads the head with the same `TEXT_ENCODINGS` fallback |
-| `self._open_text(file_path, newline=None)` | `parse` (and `can_parse` when you must read the header with `csv`) | Drop-in replacement for `open(...)`: an in-memory text stream decoded with `TEXT_ENCODINGS`; `newline=""` keeps line endings for `csv` |
+| `self._open_head(file_path, newline=None)` | `can_parse`, when you must read the header with `csv` | `_open_text` on the beginning of the file: at most `HEAD_SIZE` (256 KB), cut at a whole line |
+| `self._open_text(file_path, newline=None)` | `parse` | Drop-in replacement for `open(...)`: an in-memory text stream decoded with `TEXT_ENCODINGS`; `newline=""` keeps line endings for `csv` |
 | `self._create_transaction(row_num, transactions, validation_issues, context, **tx_fields)` | `parse` | Builds a `TXCreateItem` and appends it, or records structured `BRIMValidationIssue`s on `ValidationError` (below). **Never** call `TXCreateItem(...)` directly |
+
+!!! warning "`can_parse` reads only the beginning of the file"
+
+    Every plugin is asked about every report uploaded, inside the server process. An Excel file read whole takes about
+    a hundred times its size in memory, so use the helpers for `can_parse` above, never `_open_text` or `io.read_rows`.
+    The one exception is a file already known to be yours by its header: Scalable then reads the account of every row,
+    because a file that mixes two accounts is refused.
 
 **What `_create_transaction` records** for each validation error:
 
@@ -75,6 +83,7 @@ What several plugins do the same way is a function of `_brim_io.py` (imported as
 | Function | What it does |
 |----------|--------------|
 | `io.first_line_has(path, labels)` | For `can_parse`: a `.csv` whose first line holds every label (lower case, anywhere in the line) |
+| `io.read_head_rows(path, limit)` | For `can_parse`: the first rows of a CSV or Excel file, the same `io.read_rows` gives in `parse` |
 | `io.header_has(path, columns)` | For `can_parse`: a `.csv` whose first line, read as CSV, holds every column exactly as written |
 | `io.normalize_cash_sign(tx_type, amount)` | Signs an amount by the type of its row |
 | `io.requires_asset(tx_type)`, `io.may_link_asset(tx_type)` | Which types are always about an asset, and which may be |

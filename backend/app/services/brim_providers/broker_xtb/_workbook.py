@@ -28,6 +28,7 @@ from typing import Any, Dict, List, Optional
 
 import openpyxl
 
+from backend.app.services.brim import brim_report_set_core as core
 from backend.app.services.brim_providers import _brim_io as io
 
 CASH_SHEET = "Cash Operations"
@@ -88,15 +89,7 @@ def read_workbook(file_path: Path, *, limit: Optional[int] = None) -> Workbook:
         warnings.simplefilter("ignore")
         book = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
         try:
-            sheets: Dict[str, List[List[Any]]] = {}
-            for sheet in book.worksheets:
-                rows: List[List[Any]] = []
-                for row in sheet.iter_rows(values_only=True):
-                    rows.append(list(row))
-                    if limit is not None and len(rows) >= limit:
-                        break
-                sheets[sheet.title.strip()] = rows
-            return Workbook(sheets=sheets)
+            return Workbook(sheets={sheet.title.strip(): core.sheet_rows(sheet, limit) for sheet in book.worksheets})
         finally:
             book.close()
 

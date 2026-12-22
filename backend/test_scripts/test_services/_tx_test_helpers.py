@@ -165,8 +165,9 @@ async def update_bulk(
     user_id: Optional[int] = None,
 ) -> SimpleNamespace:
     """Wrap execute_batch for update-only calls, returning legacy-compatible response."""
-    # model_dump → raw dict: same rationale as create_bulk (batch error collection).
-    raw = [item.model_dump(mode="json") for item in items]
+    # model_dump → raw dict: same rationale as create_bulk (batch error collection). Only the fields the test set: a null
+    # sent on purpose clears description, tags and cost basis, so a field left out must stay out.
+    raw = [item.model_dump(mode="json", exclude_unset=True) for item in items]
     resp = await service.execute_batch(
         creates_raw=[],
         updates_raw=raw,

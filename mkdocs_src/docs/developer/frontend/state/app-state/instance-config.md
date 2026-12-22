@@ -82,10 +82,10 @@ The helpers of `lib/features/instance/profile.ts` are the one place that tests t
 | Reader | Rule |
 |:-------|:-----|
 | `donationsVisible()` (`lib/features/support/donations.svelte.ts`) | Returns `selfHostedConfirmed()`: the one rule of the coffee links. `Header` (`header-donate-link`), `HelpMenu` (`help-donate-link` and its divider), [`AuthPageFrame`](../../components/features/auth/link-cards.md#authpageframe-and-authcard) (`auth-donate-link`) and `SupportActions` (the coffee and the «Or share» divider, in the [About tab](../../components/features/settings/about.md#abouttab) and the donation popup) draw the coffee only while it is true; the share buttons stay |
-| `checkForNewerRelease()` (`lib/features/update-check/updateCheck.ts`) | The administrators' check at sign-in awaits `instanceConfig.load()`, then returns `null` unless `selfHostedConfirmed()`, with no request and no cache write ([Container Image Check](../../../architecture/security/deployment.md#container-image-check)) |
+| `checkForNewerRelease()` (`lib/features/update-check/updateCheck.ts`) | The administrators' check at sign-in awaits `instanceConfig.load({force: true})`, then returns `null` unless `selfHostedConfirmed()` with `update_check_enabled` on, with no request and no cache write ([Container Image Check](../../../architecture/security/deployment.md#container-image-check)) |
 | [`ForgotPasswordCard`](../../components/features/auth/sign-in-cards.md#forgotpasswordcard) | `forgot-ask-admin` while `managedConfirmed()`; the server commands once the answer is in and is not `managed`; neither while pending. A request that failed before any answer (`failed` true, `loaded` false) draws `forgot-ask-admin` and no command (test FPM-08), reading `loaded` and `failed` itself |
 | `AssetSearchAutocomplete` | The GitHub fallback of «Let us know» only while `selfHostedConfirmed()` ([Asset Search & Link-Finder](../../../backend/assets/search_link_finder.md)) |
-| `ChangelogModal` | **Check for updates** (`changelog-check-update`) only while `selfHostedConfirmed()` |
+| `ChangelogModal` | **Check for updates** (`changelog-check-update`) only while `selfHostedConfirmed()`; with `update_check_enabled` off, only for administrators |
 | `/setup` page, `PluginSettingsForm`, `BackupCleanupPanel` | Pass `managedConfirmed()` to what they show: the unusable-link notice (`setupLinkNotice`), a plugin card's problem (`cardProblem`), the cleanup panel |
 
 The donation popup never comes on a managed instance: the backend decides it

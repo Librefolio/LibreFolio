@@ -18,6 +18,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "run",
         "src/lib/features/transactions/txPayloadHelpers.test.ts",
         "src/lib/features/transactions/txCommitApi.test.ts",
+        "src/lib/features/transactions/useValidateScheduler.svelte.test.ts",
         "src/lib/features/transactions/bulk/promoteHelpers.test.ts",
         "src/lib/features/transactions/import/splitRowCharges.test.ts",
         "src/lib/features/transactions/import/fixRowLifecycle.test.ts",
@@ -57,6 +58,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/bulk/bulkChargeDrafts.test.ts",
         "src/lib/features/transactions/bulk/bulkChargeDelete.test.ts",
         "src/lib/features/transactions/bulk/bulkChargeClone.test.ts",
+        "src/lib/features/transactions/bulk/bulkPayloads.test.ts",
         "src/lib/features/transactions/bulk/bulkRowActions.test.ts",
         "src/lib/features/transactions/bulk/bulkPairs.test.ts",
         "src/lib/features/transactions/bulk/bulkFormBridge.test.ts",
@@ -76,6 +78,7 @@ def front_tx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "src/lib/features/transactions/import/ImportPairCashCell.test.ts",
         "src/lib/features/transactions/transactionTypeStore.test.ts",
         "src/lib/features/transactions/filterState.test.ts",
+        "src/lib/features/transactions/clearNoteAndTags.test.ts",
     ]
     print(f"\n{Colors.BLUE}Running: TX Vitest unit tests{Colors.NC}")
     print(f"Command:\n└─▶ $ cd frontend && {' '.join(cmd)}")
@@ -210,6 +213,18 @@ def front_tx_edit_save_gate(verbose: bool = False, ui: bool = False, headed: boo
     if not _ensure_test_users():
         return False
     return _run_playwright("transactions/tx-edit-save-gate.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_tx_clear_note(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run Transaction Clear Note E2E tests (1.5, FM-14)."""
+    print_section("Frontend TX Clear Note Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("transactions/tx-clear-note.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_tx_split_promote(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -1030,6 +1045,7 @@ def populate_registry(registry: dict) -> None:
     add_test(cat, "tx-clone", front_tx_clone, name="TX Clone Tests", desc="Clone standalone, paired, qty=0, commit pair, viewer guard", tests="transactions/tx-clone.spec.ts")
     add_test(cat, "tx-bulk-operations", front_tx_bulk_operations, name="TX Bulk Operations Tests", desc="Mixed commit, reset, picker guard, pair validation, mark delete", tests="transactions/tx-bulk-operations.spec.ts")
     add_test(cat, "tx-edit-save-gate", front_tx_edit_save_gate, name="TX Edit Save Gate Tests", desc="Issue #58: changing the type or the asset of a stored row keeps Apply and Save-all enabled, and the discard question agrees", tests="transactions/tx-edit-save-gate.spec.ts")
+    add_test(cat, "tx-clear-note", front_tx_clear_note, name="TX Clear Note Tests", desc="FM-14: the note and the tags of a saved transaction emptied in the Form, saved, stay empty when it is opened again; on a disposable account", tests="transactions/tx-clear-note.spec.ts")
     add_test(cat, "tx-split-promote", front_tx_split_promote, name="TX Split & Promote Tests", desc="Split paired, promote standalone, merge modal, guards, non-regression", tests="transactions/tx-split-promote.spec.ts")
     add_test(cat, "tx-charges-view", front_tx_charges_view, name="TX Linked Charges View Tests", desc="Project 66 F2: a BUY with a FEE and a TAX linked, opened read-only: the section lists the two charges with their notes and the total charged", tests="transactions/tx-charges-view.spec.ts")
     add_test(

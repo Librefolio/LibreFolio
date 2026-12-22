@@ -73,7 +73,7 @@ truth points.
 | Area | Functions | Note |
 |---|---|---|
 | Text, numbers, dates | `norm`, `plain`, `money`, `source`, `compatible`, `match_key_text`, `add_business_days`, `CENT` | `source` builds the `lf_source` text; `compatible` is the prefix test for a truncated name |
-| Reading | `xlsx_rows`, `csv_rows`, `layout`, `find_layout` | first worksheet with data; header scan by normalised label |
+| Reading | `xlsx_rows`, `sheet_rows`, `csv_rows`, `layout`, `find_layout` | first worksheet with data, whatever size it declares; header scan by normalised label |
 | Rule M | `RoleMerge`, `coverage`, `by_day`, `same_rows`, `contained_rows` | several files of one role, day by day (below) |
 | Pairing | `assign`, `best_assignment`, `pair_by_key`, `assignments` | one to one, never a guess |
 | Timeline | `Segment`, `build_timeline`, `zone` | segments, checkpoint on the eve, windows; used by Danske |

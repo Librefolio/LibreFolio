@@ -21,8 +21,10 @@ Two windows guard a link, both described on
 - the rows from the API (`GET /transactions?parent_ids=…`, only the rows whose `parent_transaction_id` is the parent),
   and the new rows;
 - the total (`tradeTotalWithCharges` of `form/txTradeAmount.ts`: exact, per currency, never across currencies) and the
-  rows without an amount;
-- `buildChargesBatch`: the creates, updates and deletes the batch sends.
+  rows without an amount.
+
+What is sent is not the model's job: the bulk workspace turns the drafts into its rows
+(`bulk/bulkChargeDrafts.ts`) and builds the payload from them (`bulk/bulkPayloads.ts`).
 
 ## ✏️ Where it can be edited
 
