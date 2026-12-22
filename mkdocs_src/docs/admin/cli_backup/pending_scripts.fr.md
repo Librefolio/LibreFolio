@@ -15,6 +15,13 @@ Un script, ou une machine qui accède au serveur via `ssh`, lit l’état avec `
 
 Après un `--recover`, la ligne décrit l’état **après cette commande** et ajoute `recover`, avec `{"choice": "<word>", "done": true}` ou `false`, et, avec un code de sortie autre que `0`, `error`, le mot du tableau des codes de sortie.
 
+**`owner_link`.** Un `--recover owner` qui configure le compte du propriétaire ajoute aussi cette clé, avec le code de sortie `0` :
+
+- `sent` : le lien pour choisir le mot de passe a été envoyé par e-mail ;
+- `not_sent` : aucun e-mail n’a pu être envoyé. Réparez l’e-mail, puis envoyez un nouveau lien avec [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+
+La clé est absente lorsque le compte est configuré au prochain démarrage, et lorsque la récupération échoue.
+
 | `state` | Cela signifie | `choices` |
 | --- | --- | --- |
 | `none` | Aucune restauration confirmée, ou la dernière annulée | aucun |
