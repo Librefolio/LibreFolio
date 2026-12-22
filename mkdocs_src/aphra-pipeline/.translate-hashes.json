@@ -5471,7 +5471,7 @@
     }
   },
   "user/transactions/index.en.md": {
-    "md5": "b90c8e5b26a90990d111fb0763301c9c",
+    "md5": "ead5991002d2428a6db0c1a0965f8e75",
     "langs_done": [
       "es",
       "fr",
@@ -5491,7 +5491,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 265.6,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5504,7 +5504,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 242.0,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5517,7 +5517,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=59, translated=60 (Δ+1)\n  L11: src=1 trn=0\n    EN: The **Transactions** page lists the transactions of all the brokers you can access, newest first. Each broker also\n    TR: \n  L12: src=0 trn=1\n    EN: shows its own in its [Transactions tab](../brokers/import.md).\n    TR: La página **Transacciones** enumera las transacciones de todos los brókers a los que puedes acceder, de la más reciente \n  L18: src=1 trn=0\n    EN: - **Sort**: click a column header.\n    TR: \n  L20: src=0 trn=1\n    EN: the page address, so a bookmark reopens the same view.\n    TR: - **Filtrar**: abre el filtro de una columna (fecha, tipo, activo, bróker, etiquetas, descripción…). Tus filtros se cons\n  L21: src=2 trn=0\n    EN: - **Open**: double-click a row (on a phone, press and hold it and choose **View**) to see it read-only; the pencil\n    TR: la dirección de la página, así que un marcador reabre la misma vista.\n  L22: src=0 trn=2\n    EN: switches to editing.\n    TR: - **Abrir**: haz doble clic en una fila (en un teléfono, mantén pulsada y elige **Ver**) para verla en solo lectura; el \n  L24: src=2 trn=0\n    EN: In the date filter, a date in **From** only shows the transactions from that day on, and a date in **To** only those\n    TR: \n  L25: src=0 trn=2\n    EN: up to that day. The two ends of a range must be different days.\n    TR: En el filtro de fecha, una fecha en **Desde** solo muestra las transacciones desde ese día en adelante, y una fecha en *\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 💸 Transactions\n    ## 🔎 Find and open a transaction\n    ## ➕ Add or import transactions\n    ## ✏️ Edit, clone or delete transactions\n      ### 📋 Copy rows\n    ## 🔗 Link or unlink a pair {: #link-pairs }\n    ## 📎 Linked charges {: #linked-charges }\n    ## 🔁 Relink events {: #relink-events }\n    ## 🧰 The bulk workspace {: #bulk-workspace }\n    ## 🧭 Contextual guides\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 269.9,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       }
     }
