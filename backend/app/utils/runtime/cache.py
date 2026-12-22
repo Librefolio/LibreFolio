@@ -16,10 +16,17 @@ Why theine (vs cachetools):
 - Per-item TTL set on write; expired items removed by timer wheel (no scanning)
 - Thread-safe by default; free-threaded Python 3.13.6+ supported
 - No need to re-set items to refresh TTL — timer wheel handles expiry efficiently
+
+A TTL counts the time the computer spends asleep too. theine measures it on the monotonic clock, which stops while a
+computer or a virtual machine is suspended: alone, it would serve last night's price in the morning. So each entry also
+carries the wall-clock instant it expires at, and whichever clock gets there first ends it: a wall clock set back never
+makes an entry last longer than its TTL awake.
 """
 
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
@@ -27,6 +34,9 @@ import structlog
 from theine import Cache
 
 logger = structlog.get_logger(__name__)
+
+#: The wall clock of the entries' expiry; read at each call, so a test moves it.
+_wall_clock: Callable[[], float] = time.time
 
 
 class NamedCache:
@@ -51,12 +61,20 @@ class NamedCache:
     # -- theine native API pass-through with default TTL --
 
     def get(self, key: Any) -> tuple[Any, bool]:
-        """Get value by key. Returns (value, True) if found, (None, False) otherwise."""
-        return self._cache.get(key)
+        """Get value by key. Returns (value, True) if found, (None, False) otherwise.
+
+        An entry past its wall-clock expiry is not found. It is left where it is: deleting it here could drop a value
+        another thread has just set; the next ``set`` or theine's own TTL replaces it.
+        """
+        entry, found = self._cache.get(key)
+        if not found or _wall_clock() >= entry[0]:
+            return None, False
+        return entry[1], True
 
     def set(self, key: Any, value: Any, *, ttl: timedelta | None = None) -> None:
         """Set value with TTL (defaults to cache-level TTL)."""
-        self._cache.set(key, value, ttl=ttl or self._default_ttl)
+        lifetime = ttl or self._default_ttl
+        self._cache.set(key, (_wall_clock() + lifetime.total_seconds(), value), ttl=lifetime)
 
     def delete(self, key: Any) -> None:
         """Remove a key from the cache."""
