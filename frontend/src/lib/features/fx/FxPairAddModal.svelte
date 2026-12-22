@@ -19,6 +19,7 @@
     import {onDestroy} from 'svelte';
     import {get} from 'svelte/store';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import {trySave} from '$lib/utils/trySave';
     import {ArrowDownUp, ArrowLeftRight, Lock} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
@@ -147,7 +148,7 @@
             // Snapshot baseline for dirty detection
             baselineRoutesJson = JSON.stringify(selectedRoutes);
         } catch (e) {
-            console.error('Failed to load routes for edit mode:', e);
+            logLocalError('Failed to load routes for edit mode:', e);
             // Fallback to prop
             selectedRoutes = editRoutes.length > 0 ? [...editRoutes] : [];
             baselineRoutesJson = JSON.stringify(selectedRoutes);
