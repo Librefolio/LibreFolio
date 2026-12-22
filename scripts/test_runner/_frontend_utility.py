@@ -158,6 +158,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/transactions/chargesLinkFlow.svelte.test.ts",
             "src/lib/features/transactions/chargesUnlinkFlow.svelte.test.ts",
             "src/lib/features/transactions/txStore.test.ts",
+            "src/lib/features/transactions/txStoreReactivity.svelte.test.ts",
             "src/lib/features/transactions/transactionsListCache.test.ts",
             "src/lib/features/transactions/transactionsFreshness.test.ts",
             "src/lib/features/transactions/commitRefusal.test.ts",
