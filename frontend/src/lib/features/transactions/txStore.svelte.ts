@@ -19,12 +19,8 @@ import type {TXReadItem} from '$lib/features/transactions/types';
 
 // ─── Store State (Svelte 5 runes) ───────────────────────────────────────────
 
-/** Internal reactive map: id → TXReadItem */
+/** id → TXReadItem. `$state` does not see inside a `Map`: the readers are told only when the map is reassigned. */
 let _map = $state<Map<number, TXReadItem>>(new Map());
-
-/** Reactive version counter — bumped on every setAll/invalidate so consumers
- *  using `$derived` or `$effect` that reference `txStoreVersion` will re-run. */
-let _version = $state(0);
 
 // ─── Public API ──────────────────────────────────────────────────────────────
 
@@ -37,7 +33,6 @@ export function txStoreSetAll(main: TXReadItem[], partners: TXReadItem[]): void 
     for (const r of main) map.set(r.id, r);
     for (const r of partners) map.set(r.id, r);
     _map = map;
-    _version++;
 }
 
 /**
@@ -53,7 +48,6 @@ export function txStoreAddExtras(rows: TXReadItem[]): void {
         _map.set(r.id, r);
         added = true;
     }
-    if (added) _version++;
 }
 
 /** Get a single transaction by ID. */
@@ -86,15 +80,9 @@ export function txStoreCanEdit(id: number): boolean {
 /** Invalidate (clear) the store — signals that a reload is needed. */
 export function txStoreInvalidate(): void {
     _map = new Map();
-    _version++;
 }
 
 registerClientSessionReset('txStore', txStoreInvalidate);
-
-/** Reactive version number — use in `$derived`/`$effect` to track changes. */
-export function txStoreGetVersion(): number {
-    return _version;
-}
 
 /** Total count of transactions in store. */
 export function txStoreCount(): number {

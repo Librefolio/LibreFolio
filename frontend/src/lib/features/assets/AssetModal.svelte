@@ -1013,9 +1013,11 @@
 
         const impactConfirmed = pendingSaveAssetId === assetId;
         pendingSaveAssetId = null;
-        if (needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode})) await resyncPrices(assetId);
+        const pricesMissed = needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode}) && !(await resyncPrices(assetId));
 
-        toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
+        // One toast: a save whose prices could not be updated says so in place of «saved».
+        if (pricesMissed) toasts.warning($t('assets.modal.savedPricesNotUpdated'));
+        else toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
         onupdated?.({assetId, enrichersSaved: savesEnrichers(outcome.patchItem)});
     }

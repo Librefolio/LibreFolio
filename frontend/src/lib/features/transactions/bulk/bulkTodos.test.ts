@@ -821,12 +821,47 @@ describe('possibleSplitEntries — one entry per row that still has the todo', (
 });
 
 describe('the split todo and the editor: the row answers it by linking an event', () => {
-    // Guard, green today: `remainingTodos` already closes a todo on asset_event_id once the row holds an event id; the banner
-    // relies on it for the row to leave the list (onSplitLink writes asset_event_id and recomputes the todos).
-    it('closes the possible_split todo once the row holds an event, and keeps it while the row has none', async () => {
+    const split = () => todo('asset_event_id', 'warning', 'possible_split');
+    const isOpen = async () => Reflect.get(await splitModule(), 'isOpenTodo') as (candidate: TodoLike, values: object) => boolean;
+
+    it('stays on the row once it is answered, and is open only while the row holds no event', async () => {
         const remainingTodos = await remaining();
-        const split = todo('asset_event_id', 'warning', 'possible_split');
-        expect(remainingTodos([split], fields({asset_event_id: null}))).toEqual([split]);
-        expect(remainingTodos([split], fields({asset_event_id: 555}))).toEqual([]);
+        const open = await isOpen();
+        expect(remainingTodos([split()], fields({asset_event_id: null}))).toEqual([split()]);
+        expect(remainingTodos([split()], fields({asset_event_id: 555}))).toEqual([split()]);
+        expect(open(split(), fields({asset_event_id: null}))).toBe(true);
+        expect(open(split(), fields({asset_event_id: 555}))).toBe(false);
+    });
+
+    it('any other todo on the event field still leaves the row once answered, and stays open until then', async () => {
+        const remainingTodos = await remaining();
+        const open = await isOpen();
+        const other = todo('asset_event_id', 'warning', 'another_reason');
+        expect(remainingTodos([other], fields({asset_event_id: 555}))).toEqual([]);
+        expect(open(other, fields({asset_event_id: 555})), 'what is on a row is to verify, whatever the field holds').toBe(true);
+    });
+
+    it('the banner lists the row again once its link is gone, and only once', async () => {
+        const entries = await splitEntries();
+        const linked = splitOp('r', [splitTodo()], {fields: {asset_id: 41, date: '2022-08-25', asset_event_id: 555}});
+        expect(entries([linked], labelOf)).toEqual([]);
+        expect(entries([splitOp('r', [splitTodo()])], labelOf)).toHaveLength(1);
+    });
+
+    // The close guard compares the rows with the snapshot taken when they were seeded (`serializeOps`).
+    it('a link made and then removed leaves the row as the close guard first saw it', async () => {
+        const {serializeOps} = await import('./bulkDisplay');
+        const remainingTodos = await remaining();
+        const write = (row: {tempId: string; fields: Record<string, unknown>; todos?: TodoLike[]}, asset_event_id: number | null) => {
+            const values = {...row.fields, asset_event_id};
+            const todos = remainingTodos(row.todos ?? [], values);
+            return {tempId: row.tempId, fields: values, ...(todos.length ? {todos} : {})};
+        };
+        const seeded = {tempId: 'r', fields: fields({asset_id: 41, asset_event_id: null}) as Record<string, unknown>, todos: [split()]};
+        const key = (row: object) => serializeOps([row as never]);
+
+        const linked = write(seeded, 555);
+        expect(key(linked), 'a link is a change').not.toBe(key(seeded));
+        expect(key(write(linked, null))).toBe(key(seeded));
     });
 });

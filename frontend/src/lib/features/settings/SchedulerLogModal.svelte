@@ -10,6 +10,8 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -91,6 +93,10 @@
 
     let entries: LogEntry[] = $state([]);
     let loading = $state(false);
+    /** The last read answered with an error: the list says so, until a read succeeds. */
+    let loadFailed = $state(false);
+    /** The newest read; an older one that answers later is ignored. */
+    let latestRead = 0;
     let filterJob = $state('all');
     let filterStatus = $state('all');
     let filterTime = $state('24h');
@@ -169,6 +175,7 @@
     });
 
     async function fetchEntries() {
+        const read = ++latestRead;
         loading = true;
         try {
             const params: Record<string, string> = {};
@@ -177,11 +184,14 @@
 
             const resp = await zodiosApi.axios.get('/api/v1/settings/scheduler/log', {params});
             const data = resp.data as {entries: LogEntry[]};
+            if (read !== latestRead) return;
             entries = data.entries || [];
+            loadFailed = false;
         } catch (e) {
-            console.error('Failed to fetch scheduler log:', e);
+            logLocalError('Failed to fetch scheduler log:', e);
+            if (read === latestRead) loadFailed = true;
         } finally {
-            loading = false;
+            if (read === latestRead) loading = false;
         }
     }
 
@@ -359,7 +369,11 @@
 
         <!-- Entries -->
         <div class="space-y-2 max-h-[60vh] overflow-y-auto pr-1" data-testid="scheduler-log-entries" data-busy={loading ? 'true' : 'false'}>
-            {#if loading && entries.length === 0}
+            {#if loadFailed}
+                <div data-testid="scheduler-log-error">
+                    <InfoBanner variant="warning" message={$_('settings.global.scheduler.log.loadFailed')} />
+                </div>
+            {:else if loading && entries.length === 0}
                 <div class="flex justify-center py-8">
                     <span class="w-6 h-6 border-2 border-lf-neutral border-t-lf-focus rounded-full animate-spin"></span>
                 </div>
