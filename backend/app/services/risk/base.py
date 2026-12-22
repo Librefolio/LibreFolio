@@ -172,6 +172,8 @@ class RiskExecutionContext:
     simulation_history: Optional[RiskSimulationHistoryContext] = None
     asset_classifications: Mapping[int, RiskAssetClassification] = field(default_factory=dict)
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
+    primary_series_error: Optional[RiskUnavailableError] = None
 
     @property
     def n_observations(self) -> int:

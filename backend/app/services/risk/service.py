@@ -26,7 +26,7 @@ from backend.app.services.risk.eligibility import (
     period_limits_coverage,
     suggested_analysis_ranges,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, reads_asset_profile
+from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, reads_asset_profile, reads_the_twrr_alone
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
@@ -199,6 +199,16 @@ class RiskService:
                         data_quality=plan_data_quality(plan, context),
                     )
                     continue
+            if (series_error := plan_context.primary_series_error) is not None and reads_the_twrr_alone(plan, plan_context):
+                results[index] = unavailable_result(
+                    plan.request,
+                    series_error.code,
+                    str(series_error),
+                    details=series_error.details,
+                    metadata=result_metadata(plan, plan_context),
+                    data_quality=plan_data_quality(plan, plan_context),
+                )
+                continue
             observations = available_observations(plan, plan_context)
             if observations is not None and observations < plan.analytic_class.min_observations:
                 results[index] = unavailable_result(
