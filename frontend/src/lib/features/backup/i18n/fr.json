@@ -67,7 +67,8 @@
       "replaceNotice": "Une restauration remplace les données de tous les utilisateurs par celles de l'archive. Si vous pourriez avoir encore besoin des données actuelles, faites d'abord une sauvegarde de l'instance.",
       "loading": "Lecture de l'état de la restauration…",
       "last": {
-        "rolledBack": "La dernière restauration a été annulée le {date}, et les données sont comme avant : {reason}."
+        "rolledBack": "La dernière restauration a été annulée le {date}, et les données sont comme avant : {reason}.",
+        "rolledBackFromSafety": "La dernière restauration a été annulée le {date}, et les données ont été remises depuis la sauvegarde de sécurité faite avant : {reason}."
       },
       "uploading": "Envoi de l'archive…",
       "progress": "{done} sur {total}",
@@ -96,7 +97,7 @@
       "reason": {
         "first_start_failed": "le premier démarrage qui a suivi n'a pas abouti",
         "swap_interrupted": "le démarrage qui l'appliquait a été interrompu",
-        "swap_failed": "ses dossiers n'ont pas pu être mis en place",
+        "swap_failed": "sa sauvegarde de sécurité n'a pas pu être faite, ou ses dossiers n'ont pas pu être mis en place",
         "stage_missing": "son archive téléversée n'était plus là",
         "unknown": "la raison est dans le journal du serveur"
       },
@@ -105,7 +106,8 @@
         "other_data_directory": "Elle a été confirmée pour un autre dossier de données : ce LibreFolio ne l'applique pas. Annulez-la, puis restaurez de nouveau l'archive.",
         "server_running": "Au dernier démarrage, un autre processus de LibreFolio servait les données : redémarrez tout le serveur pour l'appliquer.",
         "unknown": "Un démarrage ne l'a pas appliquée.",
-        "instance_blocked": "L'hébergeur a bloqué cette instance : la restauration attend son déblocage."
+        "instance_blocked": "L'hébergeur a bloqué cette instance : la restauration attend son déblocage.",
+        "no_space": "Il n'y a pas assez d'espace libre sur le serveur pour la sauvegarde de sécurité des données actuelles, faite avant de les remplacer : libérez de l'espace, puis redémarrez LibreFolio pour l'appliquer."
       },
       "blocker": {
         "no_administrator": "La sauvegarde n'a aucun administrateur actif : après une restauration, personne ne pourrait gérer LibreFolio. Elle ne peut pas être restaurée.",
@@ -159,6 +161,7 @@
       "confirm": {
         "word": "restaurer",
         "instruction": "Pour restaurer cette archive, tapez ce mot. LibreFolio redémarre ensuite, et son démarrage applique la restauration :",
+        "safetyBackup": "Avant de remplacer les données, le démarrage fait une sauvegarde de sécurité des données actuelles (au plus {size}) : si la restauration n'aboutit pas, les données sont remises depuis celle-ci. Elle est supprimée une fois la restauration terminée ; pour garder les données actuelles, faites d'abord une sauvegarde.",
         "label": "Mot de confirmation",
         "button": "Restaurer et redémarrer",
         "words": "jardin orange bougie maison cuisine miroir nombre poivre pochette printemps automne billet tomate voyage village panier bouton guitare lettre marbre perroquet tonnerre tunnel violon montagne papillon parapluie cahier coussin bateau chemin sourire citron cerise fromage chocolat soleil oiseau cheval chanson crayon bouteille horloge journal mouton pinceau"
@@ -169,6 +172,7 @@
         "slow": "LibreFolio n'est pas encore revenu. Si rien ne le redémarre tout seul, démarrez-le vous-même : la restauration est appliquée à ce démarrage.",
         "notStopped": "LibreFolio ne s'est pas arrêté. S'il ne redémarre pas tout seul, redémarrez-le vous-même : la restauration est appliquée à ce démarrage.",
         "rolledBack": "Les données sont comme avant : {reason}.",
+        "rolledBackFromSafety": "Les données sont comme avant, remises depuis la sauvegarde de sécurité faite avant la restauration : {reason}.",
         "stillPending": "LibreFolio a redémarré, mais la restauration n'a pas été appliquée. {waiting}",
         "back": "Retour à la sauvegarde",
         "failedTitle": "La restauration n'a pas abouti",
@@ -321,7 +325,8 @@
       "origin": {
         "ui": "Application",
         "cli": "Ligne de commande",
-        "panel": "Panneau d'hébergement"
+        "panel": "Panneau d'hébergement",
+        "pre-restore": "Avant une restauration"
       },
       "kind": {
         "clear": "Simple",

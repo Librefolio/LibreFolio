@@ -67,7 +67,8 @@
       "replaceNotice": "Un ripristino sostituisce i dati di tutti gli utenti con quelli dell'archivio. Se potresti volere di nuovo i dati attuali, prima fai un backup dell'istanza.",
       "loading": "Lettura dello stato del ripristino…",
       "last": {
-        "rolledBack": "L'ultimo ripristino è stato annullato il {date} e i dati sono tornati come prima: {reason}."
+        "rolledBack": "L'ultimo ripristino è stato annullato il {date} e i dati sono tornati come prima: {reason}.",
+        "rolledBackFromSafety": "L'ultimo ripristino è stato annullato il {date}, e i dati sono stati rimessi dal backup di sicurezza fatto prima: {reason}."
       },
       "uploading": "Invio dell'archivio…",
       "progress": "{done} di {total}",
@@ -96,7 +97,7 @@
       "reason": {
         "first_start_failed": "il primo avvio successivo non è andato a buon fine",
         "swap_interrupted": "l'avvio che lo applicava è stato interrotto",
-        "swap_failed": "le sue cartelle non hanno potuto essere messe al loro posto",
+        "swap_failed": "il backup di sicurezza non è stato possibile, oppure le sue cartelle non hanno potuto essere messe al loro posto",
         "stage_missing": "il suo archivio caricato non c'era più",
         "unknown": "il motivo è nel log del server"
       },
@@ -105,7 +106,8 @@
         "other_data_directory": "È stato confermato per un'altra cartella dei dati: questo LibreFolio non lo applica. Annullalo, poi ripristina di nuovo l'archivio.",
         "server_running": "All'ultimo avvio un altro processo di LibreFolio serviva i dati: riavvia l'intero server per applicarlo.",
         "unknown": "Un avvio non l'ha applicato.",
-        "instance_blocked": "Il fornitore di hosting ha bloccato questa istanza: il ripristino attende lo sblocco."
+        "instance_blocked": "Il fornitore di hosting ha bloccato questa istanza: il ripristino attende lo sblocco.",
+        "no_space": "Sul server non c'è abbastanza spazio libero per il backup di sicurezza dei dati attuali, fatto prima di sostituirli: libera un po' di spazio, poi riavvia LibreFolio per applicarlo."
       },
       "blocker": {
         "no_administrator": "Il backup non ha nessun amministratore attivo: dopo un ripristino nessuno potrebbe gestire LibreFolio. Non può essere ripristinato.",
@@ -159,6 +161,7 @@
       "confirm": {
         "word": "ripristina",
         "instruction": "Per ripristinare questo archivio, scrivi questa parola. Poi LibreFolio si riavvia e il suo avvio applica il ripristino:",
+        "safetyBackup": "Prima di sostituire i dati, l'avvio fa un backup di sicurezza dei dati attuali (al massimo {size}): se il ripristino non va a buon fine, i dati vengono rimessi da lì. Viene cancellato quando il ripristino è concluso; per tenere i dati attuali, fai prima un backup.",
         "label": "Parola di conferma",
         "button": "Ripristina e riavvia",
         "words": "giardino finestra arancia pianeta argento matita candela foresta cucina scaletta mercato specchio mattina numero coniglio scuola primavera estate biglietto pomodoro viaggio villaggio inverno giallo cestino bottone castello girasole chitarra giacca lettera scimmia pappagallo tramonto temporale galleria violino borsetta montagna farfalla ombrello lampada quaderno tavolo cuscino battello stella cammino nuvola sorriso"
@@ -169,6 +172,7 @@
         "slow": "LibreFolio non è ancora tornato. Se niente lo riavvia da solo, avvialo tu: il ripristino si applica a quell'avvio.",
         "notStopped": "LibreFolio non si è fermato. Se non si riavvia da solo, riavvialo tu: il ripristino si applica a quell'avvio.",
         "rolledBack": "I dati sono come prima: {reason}.",
+        "rolledBackFromSafety": "I dati sono come prima, rimessi dal backup di sicurezza fatto prima del ripristino: {reason}.",
         "stillPending": "LibreFolio si è riavviato, ma il ripristino non è stato applicato. {waiting}",
         "back": "Torna al backup",
         "failedTitle": "Il ripristino non è riuscito",
@@ -321,7 +325,8 @@
       "origin": {
         "ui": "App",
         "cli": "Riga di comando",
-        "panel": "Pannello di hosting"
+        "panel": "Pannello di hosting",
+        "pre-restore": "Prima di un ripristino"
       },
       "kind": {
         "clear": "Semplice",

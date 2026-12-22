@@ -54,7 +54,8 @@
  *     `X-Restore-Ticket` and nowhere in the URL —, never through Zodios. A 200 that is a valid outcome — `state` one of
  *     `pending`, `in_progress`, `committed`, `rolled_back`; `reason` a rollback reason or null; `waiting` a waiting reason
  *     (`instance_blocked` included: the route answers on a blocked instance) or null; either may be left out — is
- *     `status`, holding `{state, reason, waiting}` and nothing else. A 404, a 401 or a 423 says the route cannot be
+ *     `status`, holding `{state, reason, waiting, safety_backup_restored}` and nothing else (the last, CLD-3c, false when
+ *     left out). A 404, a 401 or a 423 says the route cannot be
  *     reached by this caller — a ticket that does not hold, a server without the route, a blocked instance whose
  *     allow-list lacks the route, a proxy —, not that the server is starting: it is today's read, a second request, the
  *     status route, mapped as today (401 `signed_out`, 423 `instance_blocked` `blocked`, 200 `status`, anything else
@@ -65,7 +66,7 @@
  * Where that contract is silent, the choices of this file, each one place to change: a 404, a 401 or a 423 falls back
  * whatever its body (a 423 with the code `instance_blocked` or without it, a JSON detail, none, a page that is not
  * JSON); the status read of the fallback is today's request, so it carries no ticket; an outcome with keys besides its
- * three is still read, and only its three reach the status; one left out is null or absent in it, never anything else.
+ * four is still read, and only its four reach the status; one left out is null or absent in it, never anything else.
  *
  * The 401 and the 423 of the outcome route were first written as `down`. The contract was amended at 15:40: read as
  * `down`, they would keep the overlay waiting for ever with no hint, worse than B5b, so they fall back like a 404.
@@ -401,7 +402,7 @@ const ROLLBACK_REASONS: RollbackReason[] = ['first_start_failed', 'swap_interrup
 const WAITING_REASONS: WaitingReason[] = ['backup_running', 'other_data_directory', 'server_running', 'instance_blocked'];
 
 function restoreStatus(overrides: Partial<RestoreStatus> = {}): RestoreStatus {
-    return {state: 'none', stage_id: null, confirmed_at: null, confirmed_by: null, backup_created_at: null, backup_app_version: null, action: null, finished_at: null, reason: null, waiting: null, upload_limit_mb: 500, ...overrides};
+    return {state: 'none', stage_id: null, confirmed_at: null, confirmed_by: null, backup_created_at: null, backup_app_version: null, action: null, finished_at: null, reason: null, waiting: null, safety_backup_restored: false, upload_limit_mb: 500, ...overrides};
 }
 
 /** What an accepted restart answers (B5c): the restore still pending, and its outcome ticket. */
@@ -824,8 +825,8 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
         /** The one 404 the outcome route answers for every ticket that does not hold: unknown, expired, used, of another restore. */
         const NO_OUTCOME = JSON.stringify({detail: {code: 'restore_outcome_not_found', message: 'No outcome for this ticket'}});
 
-        /** The answer of the outcome route: its three fields, and nothing else. */
-        const outcome = (state: OutcomeState, reason: RollbackReason | null = null, waiting: WaitingReason | null = null) => JSON.stringify({state, reason, waiting});
+        /** The answer of the outcome route: its four fields, and nothing else. */
+        const outcome = (state: OutcomeState, reason: RollbackReason | null = null, waiting: WaitingReason | null = null, safety_backup_restored = false) => JSON.stringify({state, reason, waiting, safety_backup_restored});
 
         /** The request a ticket makes first: GET /outcome on this origin, never cached, JSON asked, the ticket in its header and nowhere in the URL. */
         function expectOutcomeRequest(request: ReturnType<typeof fetched>[number]): void {
@@ -855,7 +856,7 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
                 'with a ticket the outcome route is asked first, and alone once it answers',
             ).toEqual([OUTCOME_PATH]);
             expectOutcomeRequest(requests[0]);
-            expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_failed', waiting: null}});
+            expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_failed', waiting: null, safety_backup_restored: false}});
             expect(zodiosCalls(), 'Zodios navigates to the login on a 401 and turns the block page on for a 423').toEqual([]);
         });
 
@@ -865,7 +866,7 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
             ['pending, waiting for nothing', 'pending', null, null],
             ...WAITING_REASONS.map((waiting): [string, OutcomeState, null, WaitingReason] => [`pending, waiting for ${waiting}`, 'pending', null, waiting]),
             ['in progress', 'in_progress', null, null],
-        ])('with a ticket, a 200 outcome — %s → status, holding {state, reason, waiting} and nothing else; one request', async (_case, state, reason, waiting) => {
+        ])('with a ticket, a 200 outcome — %s → status, holding {state, reason, waiting, safety_backup_restored} and nothing else; one request', async (_case, state, reason, waiting) => {
             fetchStub.mockResolvedValueOnce(answer(200, outcome(state, reason, waiting)));
 
             const read = await restore('restoreOutcome')(TICKET);
@@ -873,7 +874,15 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
             const requests = fetched();
             expect(requests.map((request) => request.path)).toEqual([OUTCOME_PATH]);
             expectOutcomeRequest(requests[0]);
-            expect(read).toStrictEqual({kind: 'status', status: {state, reason, waiting}});
+            expect(read).toStrictEqual({kind: 'status', status: {state, reason, waiting, safety_backup_restored: false}});
+        });
+
+        it('with a ticket, an outcome rolled back from the safety backup (CLD-3c) → status with safety_backup_restored true', async () => {
+            fetchStub.mockResolvedValueOnce(answer(200, outcome('rolled_back', 'swap_interrupted', null, true)));
+
+            const read = await restore('restoreOutcome')(TICKET);
+
+            expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_interrupted', waiting: null, safety_backup_restored: true}});
         });
 
         it('with a ticket, an outcome that leaves reason and waiting out → status with its state; neither filled with anything but null', async () => {
@@ -886,19 +895,20 @@ describe('probeServer and restoreOutcome: a plain fetch on this origin, never Zo
             const {status} = read as Extract<RestoreOutcomeAnswer, {kind: 'status'}>;
             expect(status.reason ?? null).toBeNull();
             expect(status.waiting ?? null).toBeNull();
+            expect(status.safety_backup_restored, 'left out: false, never true').toBe(false);
             expect(
-                Object.keys(status).filter((key) => !['state', 'reason', 'waiting'].includes(key)),
+                Object.keys(status).filter((key) => !['state', 'reason', 'waiting', 'safety_backup_restored'].includes(key)),
                 'the status holds more than the outcome said',
             ).toEqual([]);
         });
 
-        it('with a ticket, an outcome carrying keys besides its three → still read, and only its three reach the status', async () => {
+        it('with a ticket, an outcome carrying keys besides its four → still read, and only its four reach the status', async () => {
             fetchStub.mockResolvedValueOnce(answer(200, JSON.stringify({state: 'rolled_back', reason: 'swap_failed', waiting: null, stage_id: STAGE_ID, confirmed_by: 'admin'})));
 
             const read = await restore('restoreOutcome')(TICKET);
 
             expect(fetched().map((request) => request.path)).toEqual([OUTCOME_PATH]);
-            expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_failed', waiting: null}});
+            expect(read).toStrictEqual({kind: 'status', status: {state: 'rolled_back', reason: 'swap_failed', waiting: null, safety_backup_restored: false}});
         });
 
         /**

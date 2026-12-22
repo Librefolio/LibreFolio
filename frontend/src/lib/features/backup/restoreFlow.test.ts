@@ -61,7 +61,7 @@
  *     `rolled_back {reason}`; a `pending` status → `still_pending`, `outcomeStatus` with its `waiting`, nothing
  *     announced (§0.3); `blocked` — the hosting provider blocked the instance, and the status route answers 423 with
  *     every restore route — → `still_pending` as well (P8: the failure on the same screen, with the reason),
- *     `outcomeStatus` exactly `{state: 'pending', waiting: 'instance_blocked'}`, built by the page because the server
+ *     `outcomeStatus` exactly `{state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false}`, built by the page because the server
  *     cannot be read (a blocked instance leaves the restore waiting for the unblock, P7), nothing announced, no sign-in.
  *     Up all along → the outcome is not read before `fastRestartMs`, then read anyway: `signed_out` → `restored`,
  *     `pending` → keep waiting and probing, `rolled_back` → `rolled_back`, `blocked` → `still_pending` at once (no start
@@ -1985,7 +1985,7 @@ describe('the restart: the server probed until the outcome is known (§0.2, §0.
 
         expect(api.restoreOutcome).toHaveBeenCalledTimes(1);
         expect(controller.outcome, 'a restart that came back on a blocked instance is a failure on the same screen').toBe('still_pending');
-        expect(controller.outcomeStatus, 'the status route is refused too: the page builds the status, and only that').toStrictEqual({state: 'pending', waiting: 'instance_blocked'});
+        expect(controller.outcomeStatus, 'the status route is refused too: the page builds the status, and only that').toStrictEqual({state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false});
         expect(toSignIn, 'a restore that did not go through stays on the same screen').not.toHaveBeenCalled();
         expect(events(), 'still_pending is announced by nobody (§0.3)').toEqual([]);
 
@@ -2054,7 +2054,7 @@ describe('the restart: the server probed until the outcome is known (§0.2, §0.
 
         expect(api.restoreOutcome).toHaveBeenCalledTimes(1);
         expect(controller.outcome, 'blocked at the fast read is already the outcome: no start applies a restore while the instance is blocked (P7)').toBe('still_pending');
-        expect(controller.outcomeStatus).toStrictEqual({state: 'pending', waiting: 'instance_blocked'});
+        expect(controller.outcomeStatus).toStrictEqual({state: 'pending', waiting: 'instance_blocked', safety_backup_restored: false});
         expect(toSignIn).not.toHaveBeenCalled();
         expect(events()).toEqual([]);
 

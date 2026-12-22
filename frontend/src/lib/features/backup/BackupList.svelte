@@ -151,7 +151,7 @@
             header: () => $_('backup.list.columns.origin'),
             cell: (row) => ({type: 'badge', text: $_(`backup.list.origin.${row.origin}`), variant: 'default'}),
             type: 'enum',
-            enumOptions: (['ui', 'cli', 'panel'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
+            enumOptions: (['ui', 'cli', 'panel', 'pre-restore'] as const).map((origin) => ({value: origin, label: $_(`backup.list.origin.${origin}`)})),
             width: 150,
             getValue: (row) => row.origin,
         },

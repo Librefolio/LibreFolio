@@ -225,6 +225,18 @@ describe('RestoreReportModal — the sections', () => {
         expect(within(root).queryByTestId('restore-report-blocker'), 'a report without a blocker shows one').toBeNull();
     });
 
+    it('CLD-3c: the safety backup the start makes is told beside the confirmation, with its size; none without one', () => {
+        const view = mount(report({safety_backup_bytes: 8 * 1024 * 1024}));
+
+        expect(screen.getByTestId('restore-safety-backup')).toBeInTheDocument();
+        expect(i18n.asked).toContain('backup.restore.confirm.safetyBackup');
+        view.unmount();
+        i18n.asked.length = 0;
+        mount(report({safety_backup_bytes: 0}));
+        expect(screen.queryByTestId('restore-safety-backup'), 'nothing to protect: no safety backup is told').toBeNull();
+        expect(i18n.asked).not.toContain('backup.restore.confirm.safetyBackup');
+    });
+
     it('the migrations of an upgrade: each revision and its message', () => {
         mount();
 

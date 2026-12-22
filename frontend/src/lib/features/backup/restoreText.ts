@@ -17,6 +17,7 @@ export const WAITING_KEYS: Record<string, string> = {
     other_data_directory: 'backup.restore.waiting.other_data_directory',
     server_running: 'backup.restore.waiting.server_running',
     instance_blocked: 'backup.restore.waiting.instance_blocked',
+    no_space: 'backup.restore.waiting.no_space',
 };
 
 /** The warnings of a check's report, which let the restore go on. */
