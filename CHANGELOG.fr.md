@@ -59,7 +59,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Sauvegardes : une sauvegarde scellée indique combien de personnes peuvent l'ouvrir («Scellée · ouvrable par 2 personnes»).
 - **Un disque presque plein refuse ce qui le remplirait** : avec ou sans limite d'espace, un envoi de fichier, un relevé de courtier, une sauvegarde lancée à la main ou une restauration sont refusés s'ils laissaient moins de 64 Mo libres sur le disque ; le message indique combien libérer.
 - **Une vérification sans place dit combien libérer.** Quand le dossier de travail manque de place pour vérifier une archive, la carte de restauration indique combien d'espace y libérer avant de la vérifier à nouveau.
-- **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`.
+- **Les panneaux d'hébergement voient quel disque manque de place.** `GET /api/v1/panel/status` donne `space_needed` : ce que le volume des données et le dossier de travail doivent encore gagner pour les tâches arrêtées faute de place, ou `null`. Le contrôle d'une restauration envoyée par le panneau dit aussi si c'est la limite d'espace ou le disque qui l'arrête, et combien de place il manque.
 
 ### 🔄 Modifié
 
@@ -130,6 +130,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Une variation, un gain ou un rendement exactement nul s'affiche désormais dans une couleur neutre, ni verte ni rouge, dans les tableaux, les listes et les cartes.
 - Les questions « Annuler les Modifications? » de l'éditeur d'images, du renommage d'un fichier, de la fenêtre du courtier et du profil ont désormais l'aspect de toutes les autres confirmations, avec une ✕ pour fermer.
 - L'application s'ouvre plus vite : son premier téléchargement fait environ un sixième de ce qu'il était. Les dictionnaires de robustesse des mots de passe, les formules, le journal des modifications et le graphe des devises ne se chargent que lorsqu'ils servent, et les pages à graphiques ne téléchargent que les parties des graphiques qu'elles dessinent ; la première formule d'une session peut afficher un instant son texte source.
+- Les montants s'écrivent avec les décimales de leur devise : aucune pour le yen japonais, trois pour le dinar koweïtien, deux pour l'euro et le dollar. Les tableaux arrondissent aussi à ces décimales. Seul l'affichage change : les valeurs enregistrées et les copies gardent tous les chiffres.
+- Dans le planificateur PAC, les pays ont les mêmes couleurs que sur le tableau de bord : un pays «Other» prend la couleur des non classés.
 
 #### 📈 Graphiques
 
@@ -142,6 +144,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Le filtre Courtier de la page Fichiers montre chaque courtier dans la même couleur que le reste de l'application.
 - La table des prix perd sa colonne de clôture ajustée : aucune source ne la remplissait et rien ne la lisait. La base de données se met à jour d'elle-même au premier démarrage.
+- **Les fichiers envoyés vont sur le disque morceau par morceau.** Un gros fichier de la page Fichiers n'occupe plus toute sa taille dans la mémoire du serveur, et l'envoi d'un fichier ou d'un rapport de courtier qui échoue à mi-chemin ne laisse rien derrière lui.
 
 #### 🐳 Docker, sauvegardes et documentation
 
@@ -190,6 +193,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Les bougies de profits et pertes du week-end ne dépendent plus d'un actif que vous ne possédez pas encore.
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
+- Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
+- Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -234,6 +239,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 🖥️ Interface et accessibilité
 
 - Les liens vers le guide s'ouvrent désormais dans la langue de l'interface, même lorsqu'elle n'a jamais été choisie à la main et suit celle du navigateur.
+- «Copier la cellule» et «Copier la ligne», utilisées pendant qu'un chiffre bouge encore, copient désormais sa valeur finale, pas un nombre de passage.
 
 #### 📈 Graphiques
 
@@ -285,6 +291,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - `POST /api/v1/portfolio/lots/analysis` refuse `CUSTODY_HISTORY`, `PRICE_HISTORY` et `PERFORMANCE_HISTORY` avec un 422, et sa réponse n'a plus `custody_history`, `price_history` ni `performance_history`. `EVENT_HISTORY` donne chaque ligne de garde dans `lot_events` ; `MARKET_PRICE_HISTORY` donne la courbe de prix de l'actif.
 - API des actifs : les champs qu'aucun écran ne lit ont disparu : `FAEnricherInfo.terms` ; dans `FAProfileChange`, `previous_user_id` et `user_id` ; `FAProfileForgetResult.deleted_count` ; dans `FAProviderInfo`, `supports_meaningful_volume` et `volume_kind` ; `FAProviderRemovalResult.deleted_count` ; `FAProviderImpactSplit.event_id` ; `FAProviderSearchResponse.total_results` (l'événement SSE `done` le garde) ; dans `FAPricePoint`, `original_open`, `original_high` et `original_low` ; dans `FAAssetMergeResponse`, `source_asset_id` et `target_asset_id`.
 - Les réponses d'administration, de paramètres et du système ne portent plus 27 champs qu'aucun écran ne lit : `required` du choix du propriétaire ; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` et `foreign_key_violations_after` du contrôle d'une restauration ; `confirmed_via` de l'état de la restauration de l'admin (le panneau d'hébergement les affiche encore) ; `completed_at` et `skipped_at` de l'onboarding ; `updated_by` des paramètres globaux ; `last_duration_s`, `last_items_ok`, `last_items_err` et `last_items_deferred` de l'état d'une tâche du planificateur, et `asset_id` des éléments de son journal ; `available` de `email` dans `GET /api/v1/system/instance` (`links` reste) ; `reason`, `job`, `since` et `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` et `last_refreshed` restent) ; `csv_delimiter` de l'aperçu d'un fichier ; `language` de la liste des devises.
+- Les outils Allocateur PAC et Rééquilibreur de portefeuille servent désormais le contrat `2.1.0` : une requête qui nomme `2.0.0` est refusée ; ses paramètres restent valides.
 
 ## [1.4.0] - 2026-12-14
 

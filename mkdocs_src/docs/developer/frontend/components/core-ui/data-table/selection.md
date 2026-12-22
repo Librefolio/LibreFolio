@@ -48,6 +48,8 @@ The copies read what the screen shows, privacy masks included (`rowCopyText.ts`)
 `data-copy-text` gives that text instead of its own. A compact number of the transactions' tables carries its whole
 value there ([Compact table numbers](../../../i18n/numbers-and-dates.md#compact-table-numbers)), so every copy, **Copy N
 rows** included, keeps all its digits. The formatters never write the attribute while privacy masks the value.
+An animated figure (`TweenedCell`) writes it too while it moves, with the figure it is moving to, so a copy never takes
+a number seen only during the movement.
 
 !!! example "A compact amount copied"
 

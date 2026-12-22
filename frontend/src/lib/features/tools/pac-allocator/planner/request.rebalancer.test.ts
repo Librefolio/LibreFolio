@@ -34,7 +34,7 @@ import type {PlannerSource} from './source';
 
 const NOW = new Date('2026-11-14T12:00:00Z');
 const AS_OF = '2026-11-14';
-const codec = toolContractMap.portfolio_rebalancer['2.0.0'].input;
+const codec = toolContractMap.portfolio_rebalancer['2.1.0'].input;
 
 type Wire = Record<string, unknown>;
 

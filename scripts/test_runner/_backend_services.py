@@ -118,6 +118,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_quantlib_smoke.py",
     "backend/test_scripts/test_services/test_market_calendar.py",
     "backend/test_scripts/test_services/test_series_preparation.py",
+    "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
@@ -483,6 +484,14 @@ def services_series_preparation(verbose: bool = False, test_names: list = None) 
     print_info("Testing: joint calendar, FX/price provenance, annualization and fingerprints")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_series_preparation.py", test_names)
     return run_command(cmd, "Canonical series preparation tests", verbose=verbose)
+
+
+def services_union_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the preparation on the union calendar, each asset from its own first price."""
+    print_section("Services: Union Calendar Series")
+    print_info("Testing: union calendar and its id, first price days, reference days, parity with today's mode")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_series_union_calendar.py", test_names)
+    return run_command(cmd, "Union calendar series tests", verbose=verbose)
 
 
 def services_signal_registry(verbose: bool = False, test_names: list = None) -> bool:
@@ -1376,6 +1385,16 @@ def services_static_uploads(verbose: bool = False, test_names: list = None) -> b
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_static_uploads.py", test_names)
     return run_command(cmd, "Static uploads service tests", verbose=verbose)
+
+
+def services_upload_files(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how an uploaded file reaches the disk (UP-1): in blocks, never whole in memory."""
+    print_section("Services: Upload Files")
+    print_info("Testing: utils/runtime/upload_files.py, services/files/upload_leftovers.py, the two savers and the two upload routes")
+    print_info("Tests: provisional file and rename, nothing left by a failure, the clean-up at startup, 400/413/507, the memory of a 50 MB upload")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_upload_files.py", test_names)
+    return run_command(cmd, "Upload files tests", verbose=verbose)
 
 
 def services_brim_parse_error(verbose: bool = False, test_names: list = None) -> bool:
@@ -3464,6 +3483,7 @@ Note: No backend server required.
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
+    add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
     add_test(cat, "signal-registry", services_signal_registry, name="Signal Registry", desc="SignalPlugin contract, strict discovery and duplicate rejection")
     add_test(cat, "signal-runtime", services_signal_runtime, name="Signal Runtime", desc="Composite-stack fail-fast and startup integration")
     add_test(cat, "signal-contracts", services_signal_contracts, name="Signal Contracts", desc="Auto-discovered test-only line, band/composite, warm-up, failure and event fixtures")
@@ -4173,6 +4193,14 @@ Note: No backend server required.
         isolation="pure",
     )
     add_test(cat, "static-uploads", services_static_uploads, name="Static Uploads", desc="File save/list/get/delete, security")
+    add_test(
+        cat,
+        "upload-files",
+        services_upload_files,
+        name="Upload Files",
+        desc="UP-1: an upload goes to the disk in blocks under a provisional name (a failure leaves nothing, a clean-up at startup spares a file being written, a backup never holds it), the type told from the first block, 400/413/507 through real multipart requests, the memory of a 50 MB upload",
+        isolation="pure",
+    )
     add_test(cat, "brim-parse-error", services_brim_parse_error, name="BRIM Parse Error", desc="Exception class tests")
     add_test(
         cat,

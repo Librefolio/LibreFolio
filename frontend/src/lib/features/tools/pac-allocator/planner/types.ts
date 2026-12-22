@@ -1,5 +1,5 @@
 /**
- * Wire types of the planner 2.0.0, derived from the generated contract: generic roots on the Tool, and the PAC's
+ * Wire types of the planner 2.1.0, derived from the generated contract: generic roots on the Tool, and the PAC's
  * names (`Pac…`) derived from them.
  *
  * Nothing here is hand-written against the backend: every type is an
@@ -17,9 +17,9 @@ import type {ToolContractMap, ToolInput, ToolOutput, ToolVersion} from '$lib/fea
 
 /** The Tools that share the planner (F1 of project 67), and the contract version they answer. */
 export type PlannerToolCode = 'pac_allocator' | 'portfolio_rebalancer';
-export type PlannerContractVersion = '2.0.0';
+export type PlannerContractVersion = '2.1.0';
 
-/** The planner's version of Tool `C`: `2.0.0`, written so that TypeScript can check it for a generic `C`. */
+/** The planner's version of Tool `C`: `2.1.0`, written so that TypeScript can check it for a generic `C`. */
 type PlannerVersionOf<C extends PlannerToolCode> = PlannerContractVersion & ToolVersion<C>;
 
 /** The root types, generic on the Tool; the PAC when none is named. */
