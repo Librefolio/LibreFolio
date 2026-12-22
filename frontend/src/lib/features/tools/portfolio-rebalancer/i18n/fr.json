@@ -27,7 +27,8 @@
           "share": "votre part {share}",
           "costBasis": "Prix de revient moyen",
           "costBasisHelp": "Ce que chaque unité vous a coûté en moyenne, dans la devise de valorisation. « Auto » : le chiffre de LibreFolio ; « Manuel » : le vôtre. « Investir et vendre » s'en sert pour estimer l'impôt d'une vente.",
-          "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}"
+          "costBasisLabel": "Prix de revient moyen de {asset} chez {broker}",
+          "costBasisMissing": "LibreFolio n'a pas le prix de revient moyen chez {broker} : saisissez-le, sinon le plan ne peut pas estimer l'impôt d'une vente."
         },
         "brokers": {
           "cashOnly": "liquidités seulement",
@@ -35,7 +36,8 @@
           "positionsOnly": "positions seulement",
           "positionsOnlyHint": "Ses positions comptent dans le portefeuille, mais le plan n’achète ni ne vend ici et n’utilise pas ses liquidités. Ajoutez-le au plan pour opérer ici aussi.",
           "addToPlan": "Ajouter au plan",
-          "addToPlanFailed": "Le courtier n’a pas pu être lu : rien n’a été ajouté."
+          "addToPlanFailed": "Le courtier n’a pas pu être lu : rien n’a été ajouté.",
+          "saleFeeHelp": "Ce que le courtier prélève sur chaque vente. Pas de vente, pas de frais. Sert à « Investir et vendre »."
         },
         "targets": {
           "cashEntry": "Liquidités · {broker} · {currency}",
@@ -66,11 +68,14 @@
           "assets": "{count, plural, one {# actif} other {# actifs}}{positions, plural, =0 {} one { · # position} other { · # positions}}{missing, plural, =0 {} other { · # sans prix}}{stale, plural, =0 {} other { · # prix pas du jour}}",
           "targets": "{count} sur {total, plural, one {# ligne} other {# lignes}} avec un objectif",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Position"
+          "kindPosition": "Position",
+          "tax": "{preset} · {brokers, plural, one {# courtier} other {# courtiers}}",
+          "costBasis": "Prix de revient moyen"
         },
         "summary": {
           "positionsOnly": "Positions seulement",
-          "entries": "Lignes"
+          "entries": "Lignes",
+          "saleRoutes": "Routes de vente"
         },
         "strategy": {
           "investOnly": "Investir seulement",
@@ -235,6 +240,49 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "Le minimum dépasse à lui seul le total qui entre dans le plan, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "Les frais de vente n'entrent pas dans ce plan : ils servent à « Investir et vendre » et s'enregistrent chez le courtier."
+        },
+        "routing": {
+          "buy": "Acheter",
+          "sell": "Vendre",
+          "minimumSale": "Vente minimale",
+          "maximumSale": "Vente maximale",
+          "saleLimitHelp": "Ne vaut que si le plan vend sur cette route. Vide = aucune limite propre.",
+          "sellNote": "« Vendre » ne compte qu'avec la stratégie « Investir et vendre »."
+        },
+        "tax": {
+          "lead": "Comment estimer l'impôt sur les ventes. Ce sont des estimations prudentes, pas un calcul fiscal.",
+          "brokersTitle": "Qui paie l'impôt, courtier par courtier",
+          "presetTitle": "Compensation des plus et moins-values",
+          "presetNone": "Aucune compensation",
+          "presetNoneHelp": "Chaque plus-value est imposée en entier : l'estimation la plus prudente.",
+          "presetCustom": "Personnalisée",
+          "presetCustomHelp": "Vous choisissez le panier des plus et moins-values de chaque actif.",
+          "baskets": "Paniers",
+          "addBasket": "Ajouter un panier",
+          "removeBasket": "Retirer le panier {name}",
+          "basketName": "Nom",
+          "basketRate": "Taux",
+          "defaultBasketName": "Revenus divers",
+          "columns": {
+            "asset": "Actif",
+            "gain": "Plus-values vers",
+            "loss": "Moins-values vers",
+            "rate": "Taux",
+            "withholding": "Retenue étrangère"
+          },
+          "noBasket": "aucun",
+          "noBasketHelp": "« aucun » pour les plus-values : elles sont toujours imposées en entier.",
+          "applyAll": "Appliquer à tous…",
+          "applyAllTitle": "Appliquer à tous les actifs",
+          "applyAllConfirm": "Appliquer",
+          "applyAllCount": "{changing, plural, =0 {Aucune ligne ne change.} one {# ligne change} other {# lignes changent}}{typed, plural, =0 {} one {, dont # saisie à la main} other {, dont # saisies à la main}}",
+          "carriedTitle": "Moins-values que vous avez déjà",
+          "carriedHelp": "Moins-values passées encore imputables.",
+          "carriedDeclared": "Courtiers déclarés par vous (ensemble)",
+          "noSaleRoutes": "Aucune route de vente : le plan ne vendra pas."
         }
       }
     }

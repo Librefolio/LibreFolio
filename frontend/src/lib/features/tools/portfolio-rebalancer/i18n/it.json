@@ -27,7 +27,8 @@
           "share": "tua quota {share}",
           "costBasis": "Prezzo medio di carico",
           "costBasisHelp": "Quanto ti è costata in media ogni quota, nella valuta di valutazione. «Auto» è il dato di LibreFolio, «Manuale» il tuo. Serve a «Investi e vendi» per stimare la tassa su una vendita.",
-          "costBasisLabel": "Prezzo medio di carico di {asset} su {broker}"
+          "costBasisLabel": "Prezzo medio di carico di {asset} su {broker}",
+          "costBasisMissing": "LibreFolio non ha il prezzo medio di carico di {broker}: scrivilo, oppure il piano non può stimare la tassa su una vendita."
         },
         "brokers": {
           "cashOnly": "solo cassa",
@@ -35,7 +36,8 @@
           "positionsOnly": "solo posizioni",
           "positionsOnlyHint": "Le sue posizioni contano nel portafoglio, ma il piano qui non compra né vende e non usa la sua cassa. Aggiungilo al piano per operare anche qui.",
           "addToPlan": "Aggiungi al piano",
-          "addToPlanFailed": "Non è stato possibile leggere il Broker: non è stato aggiunto niente."
+          "addToPlanFailed": "Non è stato possibile leggere il Broker: non è stato aggiunto niente.",
+          "saleFeeHelp": "Quanto chiede il broker su ogni vendita. Nessuna vendita, nessuna commissione. Serve a «Investi e vendi»."
         },
         "targets": {
           "cashEntry": "Cassa · {broker} · {currency}",
@@ -66,11 +68,14 @@
           "assets": "{count, plural, one {# Asset} other {# Asset}}{positions, plural, =0 {} one { · # posizione} other { · # posizioni}}{missing, plural, =0 {} other { · # senza prezzo}}{stale, plural, =0 {} one { · # prezzo non di oggi} other { · # prezzi non di oggi}}",
           "targets": "{count} di {total, plural, one {# voce} other {# voci}} con un obiettivo",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Posizione"
+          "kindPosition": "Posizione",
+          "tax": "{preset} · {brokers, plural, one {# broker} other {# broker}}",
+          "costBasis": "Prezzo medio di carico"
         },
         "summary": {
           "positionsOnly": "Solo posizioni",
-          "entries": "Voci"
+          "entries": "Voci",
+          "saleRoutes": "Rotte di vendita"
         },
         "strategy": {
           "investOnly": "Investi soltanto",
@@ -235,6 +240,49 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "Il minimo da solo supera il totale che entra nel piano, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "La commissione di vendita non entra in questo piano: serve a «Investi e vendi» e si salva nel broker."
+        },
+        "routing": {
+          "buy": "Compra",
+          "sell": "Vendi",
+          "minimumSale": "Vendita minima",
+          "maximumSale": "Vendita massima",
+          "saleLimitHelp": "Vale solo se il piano vende su questa rotta. Vuoto = nessun limite proprio.",
+          "sellNote": "«Vendi» conta solo con la strategia «Investi e vendi»."
+        },
+        "tax": {
+          "lead": "Come stimare le tasse sulle vendite. Sono stime prudenti, non un calcolo fiscale.",
+          "brokersTitle": "Chi paga le tasse, broker per broker",
+          "presetTitle": "Come compensano plus e minus",
+          "presetNone": "Nessuna compensazione",
+          "presetNoneHelp": "Ogni plusvalenza è tassata per intero: la stima più prudente.",
+          "presetCustom": "Personalizzata",
+          "presetCustomHelp": "Dici tu in quale paniere vanno plus e minus di ogni asset.",
+          "baskets": "Panieri",
+          "addBasket": "Aggiungi paniere",
+          "removeBasket": "Rimuovi il paniere {name}",
+          "basketName": "Nome",
+          "basketRate": "Aliquota",
+          "defaultBasketName": "Redditi diversi",
+          "columns": {
+            "asset": "Asset",
+            "gain": "Le plus vanno in",
+            "loss": "Le minus vanno in",
+            "rate": "Aliquota",
+            "withholding": "Ritenuta estera"
+          },
+          "noBasket": "nessuno",
+          "noBasketHelp": "«nessuno» per le plus: sono sempre tassate per intero.",
+          "applyAll": "Applica a tutti…",
+          "applyAllTitle": "Applica a tutti gli asset",
+          "applyAllConfirm": "Applica",
+          "applyAllCount": "{changing, plural, =0 {Nessuna riga cambia.} one {# riga cambia} other {# righe cambiano}}{typed, plural, =0 {} one {, di cui # scritta a mano} other {, di cui # scritte a mano}}",
+          "carriedTitle": "Minus che hai già",
+          "carriedHelp": "Minus degli anni passati che puoi ancora compensare.",
+          "carriedDeclared": "Broker in dichiarativo (tutti insieme)",
+          "noSaleRoutes": "Nessuna rotta di vendita: il piano non venderà."
         }
       }
     }

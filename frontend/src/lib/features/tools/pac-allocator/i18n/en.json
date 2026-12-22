@@ -88,7 +88,8 @@
             "refused": "The broker did not accept the change: nothing was saved.",
             "saved": "Saved to the broker.",
             "writeFailed": "The save did not complete: open the broker to check it.",
-            "writing": "Saving to the broker…"
+            "writing": "Saving to the broker…",
+            "taxRegime": "Tax regime: {regime}"
           }
         },
         "brokers": {
@@ -448,7 +449,13 @@
           "limitShareMinimumsAboveHundred": "The minimums in percent add up to more than 100%: {assets}.",
           "positionQuantityInvalid": "A position quantity is empty, not a number or below zero.",
           "fidelityCustomMissing": "«Custom»: write how much you accept to spend for the reference row, a figure above zero.",
-          "limitMinimumAboveTotal": "The minimum alone is above the cash the plan can invest, {reference}."
+          "limitMinimumAboveTotal": "The minimum alone is above the cash the plan can invest, {reference}.",
+          "taxRateOutOfRange": "A tax rate must be between 0 and 100%.",
+          "withholdingOutOfRange": "A foreign withholding rate must be between 0 and 100%.",
+          "carriedLossNegative": "A loss you already have is an amount from 0.",
+          "costBasisNegative": "The average cost is an amount from 0.",
+          "basketIncomplete": "Each basket needs a name and a rate.",
+          "saleLimitInvalid": "A sale limit is not a number."
         },
         "removal": {
           "cash": "Cash row {broker} · {currency}",
@@ -910,7 +917,8 @@
           "routing": "Routing",
           "scenario": "Scenario",
           "strategy": "Strategy",
-          "targets": "Targets"
+          "targets": "Targets",
+          "tax": "Tax"
         },
         "stopped": {
           "body": "You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.",
