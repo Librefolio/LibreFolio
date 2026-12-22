@@ -123,7 +123,13 @@
           "refreshing": "Releyendo de LibreFolio los datos copiados…",
           "elapsed": "Esperando {elapsed} s de un máximo de {limit} s",
           "barLabel": "Tiempo de espera",
-          "phase": "{phase} ({index} de {total})"
+          "phase": "{phase} ({index} de {total})",
+          "round": "Ronda {round} ·",
+          "kept": "El plan ya encontrado se queda. Esta ronda solo puede mejorarlo.",
+          "keptWithin": "El plan ya encontrado se queda: como máximo a {margin} del mejor. Esta ronda solo puede mejorarlo.",
+          "acceptHint": "Cierra la búsqueda y conserva el plan de la ronda {round}.",
+          "turnOfThree": "Búsqueda {turn} de 3 · en este ordenador las tres búsquedas se turnan",
+          "turnOfTwo": "Turno {turn} de 2 · en este ordenador las búsquedas se turnan"
         },
         "cash": {
           "custody": "Disponible (custodia) {amount}",
@@ -603,12 +609,14 @@
               "timeHelp": "El tiempo que el backend dedicó a calcular el plan. El total cuenta también la espera en la cola, el inicio del worker y las comprobaciones de entrada y salida.",
               "total": "total {value}",
               "budget": "Tiempo concedido",
-              "budgetHelp": "El tiempo máximo que el optimizador puede buscar para cada objetivo. Cuando se agota, se conserva el mejor plan encontrado hasta entonces y el resultado indica que no está demostrado que sea óptimo.",
+              "budgetHelp": "El tiempo máximo que el optimizador puede dedicar a cada búsqueda. Cuando se agota, se conserva el mejor plan encontrado hasta entonces y el resultado indica que no está demostrado que sea óptimo.",
               "objectives": "Objetivos cerrados",
               "objectivesHelp": "Los objetivos se optimizan uno tras otro. Un objetivo está cerrado cuando el optimizador demostró que no existe nada mejor para él; los demás se detuvieron en un límite.",
               "objectivesValue": "{closed} de {total}",
               "nodeLimit": "Límite de nodos",
-              "engine": "Motor"
+              "engine": "Motor",
+              "rounds": "Rondas",
+              "roundsHelp": "Cuántas veces ha avanzado la búsqueda, cada vez con todo el tiempo concedido. Una ronda nueva continúa desde donde se detuvo la anterior."
             },
             "autoConversions": "{count, plural, one {# conversión automática} other {# conversiones automáticas}}",
             "cashTitle": "Liquidez al inicio → al final",
@@ -1055,6 +1063,27 @@
         },
         "policyScope": {
           "proportional": "Solo compras: no vende nada."
+        },
+        "pause": {
+          "label": "Búsqueda en pausa",
+          "title": "La búsqueda se ha detenido en su límite de tiempo",
+          "foundWithin": "Este es el mejor plan encontrado hasta ahora: como máximo a {margin} del mejor posible.",
+          "found": "Este es el mejor plan encontrado hasta ahora.",
+          "choice": "Puedes quedártelo o dejar que la búsqueda siga una ronda más{seconds, plural, =0 {} other { (hasta # s por búsqueda)}}.",
+          "deadline": "Si no respondes en {minutes, plural, one {# minuto} other {# minutos}}, se queda este plan.",
+          "continue": "Seguir buscando",
+          "accept": "Está bien así",
+          "closesHelp": "Cierra la búsqueda en pausa. El plan se queda.",
+          "restartsHelp": "Cierra la búsqueda en pausa y empieza de nuevo.",
+          "closed": {
+            "unanswered": "Búsqueda cerrada: ninguna respuesta en {minutes, plural, one {# minuto} other {# minutos}}. El plan de abajo sigue siendo la respuesta.",
+            "yielded": "Búsqueda cerrada para que empiece otro cálculo en el servidor. El plan de abajo sigue siendo la respuesta.",
+            "replaced": "Búsqueda cerrada: has pedido un plan nuevo en otra pestaña. El plan de abajo sigue siendo la respuesta.",
+            "memory": "El servidor no tiene memoria para otra ronda: el plan de abajo es la respuesta.",
+            "failed": "La búsqueda siguiente se ha detenido por un error: el plan de abajo sigue siendo la respuesta.",
+            "changed": "Búsqueda cerrada: has cambiado la configuración.",
+            "reopened": "Búsqueda cerrada: has vuelto a abrir la configuración. El plan de abajo sigue siendo la respuesta."
+          }
         }
       },
       "progress": {
