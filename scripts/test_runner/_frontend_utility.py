@@ -967,6 +967,8 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/RoutingStep.sales.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TaxStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
