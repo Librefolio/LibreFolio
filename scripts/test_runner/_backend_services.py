@@ -1397,6 +1397,16 @@ def services_upload_files(verbose: bool = False, test_names: list = None) -> boo
     return run_command(cmd, "Upload files tests", verbose=verbose)
 
 
+def services_brim_detection(verbose: bool = False, test_names: list = None) -> bool:
+    """Test which plugins recognise a report, and how much of the file they read to tell."""
+    print_section("Services: BRIM Detection")
+    print_info("Testing: can_parse of every BRIM plugin, _brim_io.read_head_rows, BRIMProviderRegistry.get_compatible_plugins")
+    print_info("Tests: the exact plugins of every sample report, the head against the whole read, Excel files easy to read wrong, the memory")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_brim_detection.py", test_names)
+    return run_command(cmd, "BRIM detection tests", verbose=verbose)
+
+
 def services_brim_parse_error(verbose: bool = False, test_names: list = None) -> bool:
     """Test BRIMParseError exception class."""
     print_section("Services: BRIM Parse Error")
@@ -4207,6 +4217,14 @@ Note: No backend server required.
         services_upload_files,
         name="Upload Files",
         desc="UP-1: an upload goes to the disk in blocks under a provisional name (a failure leaves nothing, a clean-up at startup spares a file being written, a backup never holds it), the type told from the first block, 400/413/507 through real multipart requests, the memory of a 50 MB upload",
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "brim-detection",
+        services_brim_detection,
+        name="BRIM Detection",
+        desc="The exact list of plugins that accept each sample report, the first rows of a file against its whole read, Excel files with a wrong declared size or an empty first sheet, the memory of recognising a large report",
         isolation="pure",
     )
     add_test(cat, "brim-parse-error", services_brim_parse_error, name="BRIM Parse Error", desc="Exception class tests")
