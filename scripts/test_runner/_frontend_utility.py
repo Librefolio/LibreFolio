@@ -237,6 +237,7 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/assets/providerComparisonQueue.test.ts",
             "src/lib/features/assets/currencyImpact.test.ts",
             "src/lib/features/transactions/eventReconciliation.test.ts",
+            "src/lib/features/transactions/assetEventLink.test.ts",
             "src/lib/features/transactions/__tests__/transactionsReconcileButton.wiring.test.ts",
             "src/lib/features/assets/currencyChangeErrors.test.ts",
             "src/lib/features/assets/assetPatchResult.test.ts",
