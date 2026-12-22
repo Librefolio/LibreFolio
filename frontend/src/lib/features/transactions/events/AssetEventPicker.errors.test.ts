@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
 /**
- * AssetEventPicker — a failed read of the events is said, not shown as «no results».
+ * AssetEventPicker — what could not be read is said, never shown as if there were nothing.
  *
- * The list says it could not load, keeps «no linked event» selectable, and asks again the next time it is opened.
- * Only the newest read counts. The network is a local spy and nothing asserts a translated text.
+ * The list says it could not load, keeps «no linked event» selectable, and asks again the next time it is opened. The
+ * linked event is read by its id, at any distance from the transaction's date, and the closed field says where that read
+ * stands: reading, failed, or no such event. Only the newest read counts. The network is two local spies and nothing
+ * asserts a translated text.
  */
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {tick} from 'svelte';
 import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 import {zodiosApi} from '$lib/api';
+import {notifyPortfolioMutation} from '$lib/stores/portfolio/portfolioMutation';
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn()},
+    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(), get_events_by_ids_api_v1_assets_events_get: vi.fn()},
     ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));
@@ -20,6 +23,7 @@ vi.mock('$lib/api', () => ({
 import AssetEventPicker from './AssetEventPicker.svelte';
 
 const query = vi.mocked(zodiosApi.query_events_bulk_api_v1_assets_events_query_post);
+const byId = vi.mocked(zodiosApi.get_events_by_ids_api_v1_assets_events_get);
 const TX_DATE = '2024-06-10';
 const EVENT = {id: 5, date: TX_DATE, type: 'DIVIDEND', value: {amount: '1', code: 'EUR'}, notes: 'first-read'};
 
@@ -63,6 +67,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
     query.mockReset();
+    byId.mockReset();
+    byId.mockResolvedValue({items: []} as never);
     globalThis.localStorage?.removeItem?.('librefolio-event-picker-days');
     vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -139,6 +145,7 @@ describe('AssetEventPicker — a failed read', () => {
     it('adds no console line of its own for an API error: the client writes it', async () => {
         const watch = watchConsole();
         query.mockRejectedValue(axiosFailure(500, {detail: 'invented'}, undefined));
+        byId.mockRejectedValue(axiosFailure(500, {detail: 'invented'}, undefined));
         mount(999);
         await waitFor(() => expect(unread()).toBeInTheDocument());
         await fireEvent.click(trigger());
@@ -192,76 +199,206 @@ describe('AssetEventPicker — a failed read', () => {
 });
 
 /**
- * The linked event outside the list is read on its own, over ± 365 days: the list's window starts in June 2024, the
- * wide one in 2023.
+ * The list only holds the days around the transaction's date; the linked event is read by its id. Both spies answer from
+ * one set of events, as the server does: an unknown id answers no group at all.
  */
-describe('AssetEventPicker — the linked event cannot be read', () => {
-    const linked = (id: number, notes: string) => ({id, date: '2023-10-01', type: 'DIVIDEND', value: {amount: '1', code: 'EUR'}, notes});
-    const isWide = (body: unknown) => (body as Array<{date_range: {start: string}}>)[0].date_range.start < '2024-01-01';
+describe('AssetEventPicker — the linked event', () => {
+    type Stored = {id: number; date: string; type: string; value: {amount: string; code: string}; notes: string};
+    const event = (id: number, date: string, notes: string): Stored => ({id, date, type: 'DIVIDEND', value: {amount: '1', code: 'EUR'}, notes});
+    const byIdAnswer = (events: Stored[], errors: string[] = []) => ({items: [{asset_id: 7, events, errors}]}) as never;
+    let stored: Stored[];
 
-    /** The list is always empty and fine; `read` answers the linked event's own request. */
-    function serve(read: () => Promise<unknown>) {
-        query.mockImplementation(((body: unknown) => (isWide(body) ? read() : Promise.resolve(answer([])))) as never);
+    beforeEach(() => {
+        stored = [];
+        query.mockImplementation(((body: Array<{date_range: {start: string; end: string}}>) => {
+            const {start, end} = body[0].date_range;
+            return Promise.resolve(answer(stored.filter((e) => e.date >= start && e.date <= end)));
+        }) as never);
+        byId.mockImplementation((async ({queries}: {queries: {ids: number[]}}) => {
+            const found = stored.filter((e) => queries.ids.includes(e.id));
+            return found.length ? byIdAnswer(found) : {items: []};
+        }) as never);
+    });
+
+    function mountLinked(value: number, txDate: string = TX_DATE) {
+        const onChange = vi.fn();
+        const view = render(AssetEventPicker, {props: {assetId: 7, txDate, value, onChange}});
+        return {onChange, view};
     }
-    const wideReads = () => query.mock.calls.filter(([body]) => isWide(body)).length;
 
-    it('says so on the closed field, not «no linked event», and opening the list reads it again', async () => {
-        let down = true;
-        serve(async () => {
-            if (down) throw refused();
-            return answer([linked(1, 'first-linked')]);
-        });
-        const {onChange} = mount(1);
-        // Both reads of the field as it opens have failed: from here only opening the list asks again.
-        await waitFor(() => expect(wideReads()).toBe(2));
-        await tick();
-        expect(unread()).toBeInTheDocument();
+    /** What the closed field says while it has no event to show. */
+    const phase = (name: 'loading' | 'unread' | 'gone') => screen.queryByTestId(`tx-form-event-picker-${name}`);
+    const reads = () => byId.mock.calls.length;
+    /** A transaction's date far from every event below, as the old window saw it. */
+    const FAR = event(1, '2025-03-15', 'far-away');
 
-        down = false;
-        await fireEvent.click(trigger());
+    it('is shown however far its date is from the transaction', async () => {
+        stored = [FAR];
+        mountLinked(1, '2024-01-10');
 
-        await waitFor(() => expect(trigger()).toHaveTextContent('first-linked'));
-        expect(unread()).not.toBeInTheDocument();
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+        expect(byId).toHaveBeenCalledWith({queries: {ids: [1]}});
+    });
+
+    it('says it is reading until the read answers', async () => {
+        const request = pending();
+        byId.mockReturnValue(request.promise as never);
+        mountLinked(1);
+
+        expect(phase('loading')).toBeInTheDocument();
+        await asked(1);
+        expect(phase('loading')).toBeInTheDocument();
+
+        request.resolve(byIdAnswer([FAR]));
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+        expect(phase('loading')).not.toBeInTheDocument();
+    });
+
+    it('is read without a date of the transaction', async () => {
+        stored = [FAR];
+        mountLinked(1, '');
+
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+        expect(query).not.toHaveBeenCalled();
+    });
+
+    it('says the event no longer exists, and leaves the value alone', async () => {
+        const {onChange} = mountLinked(1);
+
+        await waitFor(() => expect(phase('gone')).toBeInTheDocument());
+        expect(phase('loading')).not.toBeInTheDocument();
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('does not ask again by itself', async () => {
+    it('says it is gone once an edit has removed it', async () => {
+        stored = [FAR];
+        mountLinked(1);
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+
+        stored = [];
+        notifyPortfolioMutation('POST', '/api/v1/assets/events');
+
+        await waitFor(() => expect(phase('gone')).toBeInTheDocument());
+        expect(trigger()).not.toHaveTextContent('far-away');
+    });
+
+    it.each([
+        ['with a date', TX_DATE],
+        ['without a date', ''],
+    ])('is read again after an edit, %s', async (_name, txDate) => {
+        stored = [event(1, '2023-10-01', 'before-the-edit')];
+        mountLinked(1, txDate);
+        await waitFor(() => expect(trigger()).toHaveTextContent('before-the-edit'));
+
+        stored = [event(1, '2023-10-01', 'after-the-edit')];
+        notifyPortfolioMutation('POST', '/api/v1/assets/events');
+
+        await waitFor(() => expect(trigger()).toHaveTextContent('after-the-edit'));
+    });
+
+    it('stays on the field when a later read of it fails', async () => {
+        stored = [FAR];
+        mountLinked(1, '');
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+        const before = reads();
+
+        byId.mockRejectedValue(refused());
+        notifyPortfolioMutation('POST', '/api/v1/assets/events');
+        await waitFor(() => expect(reads()).toBeGreaterThan(before));
+        await tick();
+
+        expect(trigger()).toHaveTextContent('far-away');
+        expect(phase('unread')).not.toBeInTheDocument();
+    });
+
+    it('counts an event the server could not read as a failed read, not as a missing one', async () => {
+        byId.mockResolvedValue(byIdAnswer([], ['[[skipped]]']));
+        mountLinked(1);
+
+        await waitFor(() => expect(phase('unread')).toBeInTheDocument());
+        expect(phase('gone')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['with a date', TX_DATE, 2],
+        ['without a date', '', 1],
+    ])('says so when it cannot be read, and opening the list reads it again, %s', async (_name, txDate, onOpening) => {
+        stored = [FAR];
+        const answers = byId.getMockImplementation()!;
+        byId.mockRejectedValue(refused());
+        const {onChange} = mountLinked(1, txDate);
+        // Every read of the field as it opens has failed (two with a list, one without): from here only opening asks again.
+        await waitFor(() => expect(reads()).toBe(onOpening));
+        await tick();
+        expect(phase('unread')).toBeInTheDocument();
+
+        byId.mockImplementation(answers);
+        await fireEvent.click(trigger());
+
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+        expect(phase('unread')).not.toBeInTheDocument();
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('says it is reading again while the retry is out', async () => {
+        byId.mockRejectedValue(refused());
+        mountLinked(1, '');
+        await waitFor(() => expect(phase('unread')).toBeInTheDocument());
+
+        byId.mockReturnValue(pending().promise as never);
+        await fireEvent.click(trigger());
+
+        await waitFor(() => expect(phase('loading')).toBeInTheDocument());
+        expect(phase('unread')).not.toBeInTheDocument();
+    });
+
+    it('is not asked for again by itself', async () => {
         vi.useFakeTimers();
-        serve(async () => {
-            throw refused();
-        });
-        mount(1);
+        byId.mockRejectedValue(refused());
+        mountLinked(1);
         await vi.advanceTimersByTimeAsync(5_000);
 
         // Two, not a loop: one as the field opens, one once the list has answered without the linked event.
-        expect(wideReads()).toBe(2);
+        expect(reads()).toBe(2);
     });
 
-    it('never shows the event linked before', async () => {
-        let down = false;
-        serve(async () => {
-            if (down) throw refused();
-            return answer([linked(1, 'first-linked')]);
+    it('does not feed on itself when the call fails at once', async () => {
+        vi.useFakeTimers();
+        byId.mockImplementation(() => {
+            throw new Error('refused at once');
         });
-        const {view} = mount(1);
-        await waitFor(() => expect(trigger()).toHaveTextContent('first-linked'));
+        mountLinked(1);
+        await vi.advanceTimersByTimeAsync(5_000);
 
-        down = true;
+        expect(phase('unread')).toBeInTheDocument();
+        expect(reads()).toBe(2);
+    });
+
+    it('never gives its place to the event linked before', async () => {
+        stored = [FAR];
+        const {view} = mountLinked(1);
+        await waitFor(() => expect(trigger()).toHaveTextContent('far-away'));
+
+        const next = pending();
+        byId.mockReturnValue(next.promise as never);
         await view.rerender({value: 2});
+        expect(phase('loading')).toBeInTheDocument();
+        expect(trigger()).not.toHaveTextContent('far-away');
 
-        await waitFor(() => expect(unread()).toBeInTheDocument());
-        expect(trigger()).not.toHaveTextContent('first-linked');
+        next.reject(refused());
+        await waitFor(() => expect(phase('unread')).toBeInTheDocument());
+        expect(trigger()).not.toHaveTextContent('far-away');
     });
 
     it.each([
         ['fails', (request: ReturnType<typeof pending>) => request.reject(refused())],
-        ['succeeds', (request: ReturnType<typeof pending>) => request.resolve(answer([linked(1, 'first-linked'), linked(2, 'second-linked')]))],
+        ['succeeds', (request: ReturnType<typeof pending>) => request.resolve(byIdAnswer([FAR]))],
     ])('ignores an answer for the old value that %s late', async (_name, settleOlder) => {
         const older = pending();
-        serve(() => older.promise);
-        const {view} = mount(1);
-        await waitFor(() => expect(wideReads()).toBe(1));
-        serve(async () => answer([linked(2, 'second-linked')]));
+        byId.mockReturnValue(older.promise as never);
+        const {view} = mountLinked(1);
+        await waitFor(() => expect(reads()).toBe(1));
+        byId.mockResolvedValue(byIdAnswer([event(2, '2023-10-01', 'second-linked')]));
         await view.rerender({value: 2});
         await waitFor(() => expect(trigger()).toHaveTextContent('second-linked'));
 
@@ -270,6 +407,6 @@ describe('AssetEventPicker — the linked event cannot be read', () => {
         await tick();
 
         expect(trigger()).toHaveTextContent('second-linked');
-        expect(unread()).not.toBeInTheDocument();
+        expect(phase('unread')).not.toBeInTheDocument();
     });
 });
