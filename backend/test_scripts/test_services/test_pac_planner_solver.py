@@ -63,7 +63,6 @@ from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator import planner_report as PR
 from backend.app.services.pac_allocator import solver as solver_module
 from backend.app.services.pac_allocator.compiler import compile_policy_program
-from backend.app.services.pac_allocator.constraints import LedgerPostingScopeError
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
@@ -81,7 +80,7 @@ from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services._pac_exhaustive_oracle import run_exhaustive_oracle
 from backend.test_scripts.test_services._pac_fx_decisions import fx_id
 from backend.test_scripts.test_services._pac_synthetic_requests import V, make, scenario_of
-from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _invest_and_sell_scenario, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
+from backend.test_scripts.test_services.test_pac_planner_evaluator import _CASH_MAX_40, ZERO, R, _limit_plan_scenario, _pac_scenario, _relay_scenario, _shared_pair_scenario, _two_way_scenario
 from backend.test_scripts.test_services.test_pac_planner_oracle import _coarse_funding_fx_scenario, _credit_tie_fx_scenario, _two_asset_pac_scenario
 
 # --------------------------------------------------------------------------
@@ -1089,14 +1088,6 @@ def test_a_held_asset_limit_reads_its_current_value_in_the_model() -> None:
 
 def _by_id_value(rows, asset_id: str):
     return next(row.final_value for row in rows if row.asset_id == asset_id)
-
-
-def test_invest_and_sell_fails_closed_at_compile_until_sales_are_modelled() -> None:
-    """The model posts no sale yet (C1): an ``invest_and_sell`` scenario, whose sell routes would post rounded sale families,
-    is refused at compile time by the ledger guard, never silently modelled without them."""
-    scenario = _invest_and_sell_scenario()
-    with pytest.raises(LedgerPostingScopeError, match="sell_fee|gross_sell_credit"):
-        compile_policy_program(scenario, build_exact_policy_view(scenario))
 
 
 def test_a_rejected_tie_break_is_reported_unfinished_and_keeps_the_best_plan(monkeypatch: pytest.MonkeyPatch) -> None:

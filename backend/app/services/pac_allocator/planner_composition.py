@@ -213,7 +213,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     """Assemble a solution of the common form (contract §6; the PAC since SLIP of project 67): the rows of the steps, the
     items on ``R``, the transfers, the plan accounts and the score. One step counter, in an order the balances can follow
     (``_executable_steps``): an exchange before a transfer that spends its proceeds, a transfer before the exchange or
-    purchase that spends what it brings. The tax parts are empty until a plan sells (C1, C2 of project 67). The cash and
+    purchase that spends what it brings. The tax parts are empty until the taxes are modelled (C2 of project 67). The cash and
     exposure rows are the product's: in the Rebalancer the cash items on ``F`` and the whole portfolio with its cash; in the
     PAC, whose cash never has a target, its limit rows and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()

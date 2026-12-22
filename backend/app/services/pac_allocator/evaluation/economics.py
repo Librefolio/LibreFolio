@@ -413,9 +413,9 @@ def _sell_tax_facts(
         raise ExactScenarioContractError(f"SELL route {route.route_id} has no Asset×Broker holding")
     cost_basis = index.cost_basis.get(holding.holding_id)
     asset_tax = index.asset_tax.get(route.asset_id)
-    withholding = index.withholding.get(route.broker_id)
-    if cost_basis is None or asset_tax is None or withholding is None:
-        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks WAC, tax, or withholding facts")
+    broker_tax = index.broker_tax.get(route.broker_id)
+    if cost_basis is None or asset_tax is None or broker_tax is None:
+        raise ExactScenarioContractError(f"SELL route {route.route_id} lacks a cost basis, the Asset's tax or the Broker's tax regime")
     unit_cost = convert_currency(
         index,
         cost_basis.average_unit_cost.amount,
@@ -434,14 +434,14 @@ def _sell_tax_facts(
         sell_fee=exact_fee,
         sold_quantity=economic_quantity,
         unit_cost=unit_cost,
-        tax_rate=asset_tax.gain_tax_rate,
+        tax_rate=asset_tax.tax_rate,
     )
     return (
         unit_cost,
         sold_cost_basis,
         taxable_gain,
         exact_tax,
-        withholding.withholding_kind,
+        "broker_withheld" if broker_tax.tax_regime == "administered" else "self_reserved",
     )
 
 

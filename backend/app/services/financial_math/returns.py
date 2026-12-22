@@ -270,8 +270,9 @@ def timing_effect(mwrr_cumulative: Decimal | None, twrr: Decimal | None) -> Deci
     return mwrr_cumulative - twrr
 
 
-def realized_gain(proceeds: Decimal | None, cost: Decimal | None) -> Decimal | None:
-    """The gain or loss a disposal realizes: ``proceeds - cost``, both already in one currency.
+def realized_gain[N](proceeds: N | None, cost: N | None) -> N | None:
+    """The gain or loss a disposal realizes: ``proceeds - cost``, both already in one currency, in the caller's number type
+    (``Decimal`` in the reports, the planner's ``ExactRatio``).
 
     Decision 26: each leg is converted at its own date — the proceeds at the sale's rate, the cost at the
     purchase's — so a foreign holding's FX move between the two belongs to the realized result. None when

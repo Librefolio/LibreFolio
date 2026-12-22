@@ -18,6 +18,7 @@ from backend.app.services.pac_allocator.normalize.holdings import _HoldingRules
 from backend.app.services.pac_allocator.normalize.orders import _OrderRules
 from backend.app.services.pac_allocator.normalize.rebalancer import _deposit_id as _deposit_id
 from backend.app.services.pac_allocator.normalize.targets import _TargetRules, exact_fidelity
+from backend.app.services.pac_allocator.normalize.taxes import _TaxRules
 
 # The issues that keep a plan from running but not the preview from counting (F3a step 8 of project 67): the weights the
 # user is still typing. A ready preview leaves them out of its issues: the screen shows the control total itself.
@@ -54,6 +55,7 @@ class _PlannerV2Normalizer(
     _FxRules,
     _FundingRules,
     _TargetRules,
+    _TaxRules,
 ):
     """One normalization: every rule group of the package, run in one fixed order."""
 
@@ -64,6 +66,7 @@ class _PlannerV2Normalizer(
         self.validate_holdings()
         self.validate_cash_and_contributions()
         self.validate_order_routes()
+        self.validate_tax()
         self.validate_fx_rates()
         self.validate_targets()
         self.validate_current_portfolio()
