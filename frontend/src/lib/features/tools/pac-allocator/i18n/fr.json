@@ -123,7 +123,13 @@
           "refreshing": "Relecture des données copiées depuis LibreFolio…",
           "elapsed": "En attente depuis {elapsed} s sur {limit} s au maximum",
           "barLabel": "Temps d’attente",
-          "phase": "{phase} ({index} sur {total})"
+          "phase": "{phase} ({index} sur {total})",
+          "round": "Tour {round} ·",
+          "kept": "Le plan déjà trouvé reste. Ce tour ne peut que l’améliorer.",
+          "keptWithin": "Le plan déjà trouvé reste : à {margin} au plus du meilleur. Ce tour ne peut que l’améliorer.",
+          "acceptHint": "Ferme la recherche et garde le plan du tour {round}.",
+          "turnOfThree": "Recherche {turn} sur 3 · sur cet ordinateur, les trois recherches se relaient",
+          "turnOfTwo": "Relais {turn} sur 2 · sur cet ordinateur, les recherches se relaient"
         },
         "cash": {
           "custody": "Disponible (conservation) {amount}",
@@ -603,12 +609,14 @@
               "timeHelp": "Le temps que le backend a passé à calculer le plan. Le total compte aussi l’attente dans la file, le démarrage du worker et les contrôles des entrées et des sorties.",
               "total": "total {value}",
               "budget": "Temps accordé",
-              "budgetHelp": "La durée maximale pendant laquelle l’optimiseur peut chercher pour chaque objectif. Quand elle est écoulée, le meilleur plan trouvé jusque-là est conservé et le résultat indique qu’il n’est pas prouvé optimal.",
+              "budgetHelp": "La durée maximale que l’optimiseur peut consacrer à chaque recherche. Quand elle est écoulée, le meilleur plan trouvé jusque-là est conservé et le résultat indique qu’il n’est pas prouvé optimal.",
               "objectives": "Objectifs clos",
               "objectivesHelp": "Les objectifs sont optimisés l’un après l’autre. Un objectif est clos quand l’optimiseur a prouvé que rien de mieux n’existe pour lui ; les autres se sont arrêtés à une limite.",
               "objectivesValue": "{closed} sur {total}",
               "nodeLimit": "Limite de nœuds",
-              "engine": "Moteur"
+              "engine": "Moteur",
+              "rounds": "Tours",
+              "roundsHelp": "Combien de fois la recherche a avancé, chaque fois avec tout le temps accordé. Un nouveau tour repart de là où le précédent s’était arrêté."
             },
             "autoConversions": "{count, plural, one {# conversion automatique} other {# conversions automatiques}}",
             "cashTitle": "Liquidités au début → à la fin",
@@ -1055,6 +1063,27 @@
         },
         "policyScope": {
           "proportional": "Achats uniquement : ne vend rien."
+        },
+        "pause": {
+          "label": "Recherche en pause",
+          "title": "La recherche s’est arrêtée à sa limite de temps",
+          "foundWithin": "C’est le meilleur plan trouvé jusqu’ici : à {margin} au plus du meilleur possible.",
+          "found": "C’est le meilleur plan trouvé jusqu’ici.",
+          "choice": "Vous pouvez le garder, ou laisser la recherche continuer un tour de plus{seconds, plural, =0 {} other { (jusqu’à # s par recherche)}}.",
+          "deadline": "Si vous ne répondez pas dans {minutes, plural, one {# minute} other {les # minutes}}, ce plan reste.",
+          "continue": "Continuer à chercher",
+          "accept": "C’est bon ainsi",
+          "closesHelp": "Ferme la recherche en pause. Le plan reste.",
+          "restartsHelp": "Ferme la recherche en pause et recommence depuis le début.",
+          "closed": {
+            "unanswered": "Recherche fermée : aucune réponse en {minutes, plural, one {# minute} other {# minutes}}. Le plan ci-dessous reste la réponse.",
+            "yielded": "Recherche fermée pour laisser démarrer un autre calcul sur le serveur. Le plan ci-dessous reste la réponse.",
+            "replaced": "Recherche fermée : vous avez demandé un nouveau plan dans un autre onglet. Le plan ci-dessous reste la réponse.",
+            "memory": "Le serveur n’a pas assez de mémoire pour un autre tour : le plan ci-dessous est la réponse.",
+            "failed": "La recherche suivante s’est arrêtée sur une erreur : le plan ci-dessous reste la réponse.",
+            "changed": "Recherche fermée : vous avez modifié la configuration.",
+            "reopened": "Recherche fermée : vous avez rouvert la configuration. Le plan ci-dessous reste la réponse."
+          }
         }
       },
       "progress": {
