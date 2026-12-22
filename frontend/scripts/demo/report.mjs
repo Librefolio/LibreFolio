@@ -56,7 +56,7 @@ export function writeReport(proof) {
             'Broker filtrato sulla Dashboard e pagina del broker, stessa risposta?',
             '',
             ...list(
-                Object.entries(weights.wholeEqualsShare).map(([name, equal]) => `${name}: ${equal ? 'sì' : 'no'}`),
+                Object.entries(weights.wholeEqualsShare).map(([name, equal]) => `${name}: ${equal.text ? 'sì' : equal.numbers ? 'stessi numeri, scritti in un altro modo' : 'no'}`),
                 'nessun broker misurato',
             ),
             '',
@@ -82,7 +82,7 @@ export function writeReport(proof) {
     lines.push(
         '## Confronto dei dati, campo per campo',
         '',
-        'Che cosa darebbe la demo contro che cosa ha ricevuto la pagina dal vivo. È esclusa solo l’ora del calcolo: `computed_at`, e `as_of` della sola domanda `POST /api/v1/assets/profile/query`.',
+        'Che cosa darebbe la demo contro che cosa ha ricevuto la pagina dal vivo. Sono esclusi l’ora del calcolo (`computed_at`, e `as_of` della sola domanda `POST /api/v1/assets/profile/query`), le ultime cifre e quattro contatori degli indicatori, e quanti giorni mancano a una coppia di valute senza tassi: l’elenco è in `scripts/demo/compare.mjs`.',
         '',
         '| Domanda | Risposte | Valori letti | Con riepilogo per broker | Diverse | Stessa domanda con altri punti |',
         '|---|---|---|---|---|---|',
