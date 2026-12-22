@@ -7,15 +7,15 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import psutil
 import pytest
 
-from backend.app.services.pac_allocator import planner, refinement
+from backend.app.services.pac_allocator import planner, refinement, seed_runs
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
 from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision
 from backend.app.services.pac_allocator.refinement import refine_plan
-from backend.app.services.pac_allocator.solver import SolverStageError
 from backend.test_scripts.test_services import _reb_small_cases as cases
 from backend.test_scripts.test_services.test_pac_planner_sales import _objectives, replay
 from backend.test_scripts.test_services.test_pac_planner_taxes import _both_brokers, _shares
@@ -97,12 +97,6 @@ def test_a_pass_that_finds_no_plan_or_a_worse_one_keeps_the_plan_found(monkeypat
     monkeypatch.setattr(refinement, "solve_policy_program", lambda *args, **kwargs: replace(solve(*args, **kwargs), candidate=_found(scenario, bad)))
     assert _refined(scenario, good) is None
     monkeypatch.setattr(refinement, "solve_policy_program", lambda *args, **kwargs: replace(solve(*args, **kwargs), candidate=None))
-    assert _refined(scenario, bad) is None
-
-    def broken(*args, **kwargs):
-        raise SolverStageError("made up")
-
-    monkeypatch.setattr(refinement, "solve_policy_program", broken)
     assert _refined(scenario, bad) is None
 
 
@@ -247,18 +241,76 @@ def test_a_search_that_closed_every_stage_gets_no_pass(monkeypatch: pytest.Monke
     assert result.proof.kind == "optimal_proven" and len(result.solver_evidence.stages) > 1
 
 
+def _clocked(monkeypatch: pytest.MonkeyPatch, *, replay: float, model: float) -> list:
+    """The pass on a clock of its own, that starts at 0 and moves only by what a replay and a model are said to take. The list
+    gets what the pass does, the solver with its seconds."""
+    now, did = [0.0], []
+    monkeypatch.setattr(refinement, "time", SimpleNamespace(monotonic=lambda: now[0]))
+
+    def taking(name: str, seconds: float):
+        real = getattr(refinement, name)
+
+        def slow(*args, **kwargs):
+            now[0] += seconds
+            did.append(name.split("_")[0])
+            return real(*args, **kwargs)
+
+        monkeypatch.setattr(refinement, name, slow)
+
+    taking("evaluate_exact_candidate", replay)
+    taking("compile_policy_program", model)
+    solve = refinement.solve_policy_program
+    monkeypatch.setattr(refinement, "solve_policy_program", lambda program, **kwargs: did.append(round(kwargs["time_budget_seconds"], 6)) or solve(program, **kwargs | {"time_budget_seconds": 20}))
+    return did
+
+
 @pytest.mark.parametrize(
-    ("budget", "elapsed", "seconds"),
+    ("deadline", "replay", "model", "did"),
     [
-        pytest.param(30.0, 30.1, 2.0, id="a-whole-search"),
-        pytest.param(30.0, 32.0, 1.0, id="a-late-one-gets-what-the-grace-leaves"),
-        pytest.param(30.0, 33.5, 0.0, id="too-late"),
-        pytest.param(4.0, 4.0, 0.4, id="a-short-search-gets-a-tenth"),
-        pytest.param(1.0, 1.0, 0.0, id="a-forced-run-has-half-a-second-to-answer-none"),
+        pytest.param(3.0, 0.01, 0.05, ["evaluate", "compile", 2.0, "evaluate"], id="an-ordinary-request-has-the-whole-cap"),
+        pytest.param(3.0, 0.5, 0.75, ["evaluate", "compile", 0.75, "evaluate"], id="a-large-one-what-its-model-and-two-more-replays-leave"),
+        pytest.param(3.0, 0.5, 1.4, ["evaluate", "compile"], id="a-model-that-took-too-long-is-not-solved"),
+        pytest.param(3.0, 0.95, 0.0, ["evaluate"], id="replays-that-take-too-long-build-no-model"),
+        pytest.param(0.1, 0.01, 0.05, [], id="a-run-already-late-does-nothing"),
     ],
 )
-def test_the_pass_fits_the_time_a_run_has_to_come_back(budget: float, elapsed: float, seconds: float) -> None:
-    assert planner._refinement_seconds(budget, elapsed) == pytest.approx(seconds)
+def test_the_whole_pass_fits_its_deadline(monkeypatch: pytest.MonkeyPatch, deadline: float, replay: float, model: float, did: list) -> None:
+    scenario = tie_scenario()
+    seen = _clocked(monkeypatch, replay=replay, model=model)
+    refined = _refined(scenario, IN_DOLLARS_PLAN, deadline=deadline)
+    assert seen == did
+    assert (refined is not None) == (did[-1:] == ["evaluate"] and len(did) > 1)
+
+
+@pytest.mark.parametrize(
+    ("budget", "seconds"),
+    [pytest.param(30.0, 2.0, id="a-whole-search"), pytest.param(4.0, 0.4, id="a-short-search-gets-a-tenth"), pytest.param(1.0, None, id="a-forced-run-has-half-a-second-to-answer-none")],
+)
+def test_a_run_answers_first_and_its_pass_ends_inside_the_time_it_has_to_come_back(monkeypatch: pytest.MonkeyPatch, budget: float, seconds: float | None) -> None:
+    """The deadline leaves the run the time its answer took to publish, since the finished plan is published again."""
+    scenario, asked = tie_scenario(), []
+    _stop_the_searches(monkeypatch, scenario)
+    publish = planner._publish_run
+
+    def slow(*args, **kwargs):
+        time.sleep(0.3)
+        return publish(*args, **kwargs)
+
+    solve, searched = planner.solve_policy_program, []
+    monkeypatch.setattr(planner, "solve_policy_program", lambda *args, **kwargs: searched.append(time.monotonic()) or solve(*args, **kwargs))
+    monkeypatch.setattr(planner, "_publish_run", slow)
+    monkeypatch.setattr(planner, "refine_plan", lambda *args, **kwargs: asked.append((kwargs["time_budget_seconds"], kwargs["deadline"])))
+    before = time.monotonic()
+    answer = planner._single_run(scenario, build_exact_policy_view(scenario), (), None, budget, planner._rebalancer_product(None), None, seed=1)
+    after = time.monotonic()
+    assert isinstance(answer, seed_runs.AnsweredRun) == (seconds is not None)
+    if seconds is None:
+        return
+    assert not asked and _reserves(answer.result.report.result) == [("4.94", "USD")], "the plan found is answered before the pass starts"
+    assert answer.finish() is answer.result
+    ((given, deadline),) = asked
+    assert given == pytest.approx(seconds)
+    assert before + budget + 3.0 - (after - before) <= deadline <= searched[0] + budget + 3.0 - 0.3
 
 
 def test_a_run_in_its_pass_is_waited_for_when_another_has_answered(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -277,6 +329,72 @@ def test_a_run_in_its_pass_is_waited_for_when_another_has_answered(monkeypatch: 
     # The searches end long before their limit: the others outlast it, and the usual half second, by their sleep alone.
     planner.plan_exact_scenario(scenario, solver_time_budget_seconds=2, solver_window_seconds=2, seeds=(1, 2, 3))
     assert [run.failure for run in seen] == [None] * 3
+
+
+def _lose_the_pass(how: str) -> None:
+    if how == "raises":
+        raise RuntimeError("made up")
+    if how == "dies":
+        os._exit(1)
+    time.sleep(60)
+
+
+@pytest.mark.parametrize(
+    ("way", "how"),
+    [("one search", "raises"), *((way, how) for way in ("three searches", "a pause") for how in ("raises", "dies", "never ends"))],
+)
+def test_a_pass_that_is_lost_loses_neither_the_plan_nor_a_vote(monkeypatch: pytest.MonkeyPatch, way: str, how: str) -> None:
+    """The pass is optional: whatever happens to it, the plan the search found is published as if there had been none, with
+    the vote of every search. On a very large request its model alone can outlast the time a run has to come back."""
+    scenario, seen = tie_scenario(), []
+    _stop_the_searches(monkeypatch, scenario)
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 1.0)
+    monkeypatch.setattr(seed_runs, "_SETTLE_SECONDS", 1.0)
+    monkeypatch.setattr(planner, "_REFINEMENT_GRACE_SECONDS", 0.5)
+    merged = planner._merged_outcome
+    monkeypatch.setattr(planner, "_merged_outcome", lambda runs, *args: seen.extend(runs) or merged(runs, *args))
+    options = {"solver_time_budget_seconds": 3, "solver_window_seconds": 3, "seeds": (1,) if way == "one search" else (1, 2, 3), "between_rounds": (lambda _result: None) if way == "a pause" else None}
+    with monkeypatch.context() as without:
+        without.setattr(planner, "refine_plan", lambda *args, **kwargs: None)
+        plain = planner.plan_exact_scenario(scenario, **options).result
+    seen.clear()
+    monkeypatch.setattr(planner, "refine_plan", lambda *args, **kwargs: _lose_the_pass(how))
+    result = planner.plan_exact_scenario(scenario, **options).result
+    assert [run.failure for run in seen] == [None] * (0 if way == "one search" else 3)
+    assert result.primary_solution == plain.primary_solution and result.proof == plain.proof
+
+
+def test_a_pass_that_fails_leaves_a_paused_search_able_to_go_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    scenario, seen = tie_scenario(), []
+    _stop_the_searches(monkeypatch, scenario)
+    monkeypatch.setattr(planner, "refine_plan", lambda *args, **kwargs: _lose_the_pass("raises"))
+    merged = planner._merged_outcome
+    monkeypatch.setattr(planner, "_merged_outcome", lambda runs, *args: seen.extend(runs) or merged(runs, *args))
+    planner.plan_exact_scenario(scenario, solver_time_budget_seconds=20, seeds=(1, 2, 3), between_rounds=lambda _result: None)
+    assert [(run.failure, run.paused) for run in seen] == [(None, True)] * 3
+
+
+def test_a_cancellation_during_the_pass_of_one_search_reaches_the_caller(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One search runs in the caller's process, where the pass calls its checkpoint: what that raises is not the pass's failure."""
+
+    class Cancelled(Exception):
+        pass
+
+    entered = []
+
+    def checkpoint() -> None:
+        if entered:
+            raise Cancelled
+
+    def cancelled(*args, **kwargs):
+        entered.append(True)
+        kwargs["checkpoint"]()
+
+    scenario = tie_scenario()
+    _stop_the_searches(monkeypatch, scenario)
+    monkeypatch.setattr(planner, "refine_plan", cancelled)
+    with pytest.raises(Cancelled):
+        planner.plan_exact_scenario(scenario, checkpoint=checkpoint, solver_time_budget_seconds=20, seeds=(1,))
 
 
 def test_a_cancellation_during_the_pass_ends_every_search_at_once(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:

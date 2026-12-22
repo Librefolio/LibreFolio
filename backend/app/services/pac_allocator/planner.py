@@ -79,7 +79,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 from fractions import Fraction
 from functools import partial
-from typing import Literal
+from typing import Any, Literal
 
 from backend.app.config import planner as planner_config
 from backend.app.logging_config import get_logger
@@ -93,7 +93,7 @@ from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_
 from backend.app.services.pac_allocator.evaluation.limits import LimitEntry, limited_entries
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
 from backend.app.services.pac_allocator.issues import cash_limit_exceeded_by_rounding_issue, solver_numerical_error_issue
-from backend.app.services.pac_allocator.models import Checkpoint, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, check_budget
+from backend.app.services.pac_allocator.models import CandidateActionVector, Checkpoint, ExactEvaluation, ExactPlannerScenario, ExactPolicyView, check_budget
 from backend.app.services.pac_allocator.normalize import normalize_pac_plan, normalize_rebalancer_plan
 from backend.app.services.pac_allocator.numeric import ExactRatio, post_ceiling
 from backend.app.services.pac_allocator.planner_composition import SolverInfeasibilityContradictedError as SolverInfeasibilityContradictedError
@@ -104,19 +104,18 @@ from backend.app.services.pac_allocator.planner_composition import _rebalancer_s
 from backend.app.services.pac_allocator.planner_report import build_stop_reason
 from backend.app.services.pac_allocator.progress import ProgressReporter, report_phase
 from backend.app.services.pac_allocator.proof import PROOF_NOT_CONFIRMED_REASON, OptimalProvenConclusion, SeededRunVote, merge_seeded_runs, seeded_margin
-from backend.app.services.pac_allocator.refinement import REFINEMENT_SECONDS, refine_plan
-from backend.app.services.pac_allocator.seed_runs import PausedRun, SeedRounds, fresh_seeds, run_seeds
+from backend.app.services.pac_allocator.refinement import REFINEMENT_MINIMUM_SECONDS, REFINEMENT_SECONDS, refine_plan
+from backend.app.services.pac_allocator.seed_runs import AnsweredRun, PausedRun, SeedRounds, fresh_seeds, run_seeds
 from backend.app.services.pac_allocator.solver import DEFAULT_SOLVER_TIME_BUDGET_SECONDS, PausableSearch, score_against_bounds, solve_policy_program
+from backend.app.utils.runtime.errors import code_site
 
 __all__ = ["plan_pac_allocation", "plan_rebalancing"]
 
 logger = get_logger(__name__)
 
 #: How far past its limit a run may still be in the finishing pass: three of the five seconds of ``seed_runs``' grace. A run
-#: beside others is waited for half a second more, to replay and answer.
+#: beside others is waited for half a second more.
 _REFINEMENT_GRACE_SECONDS = 3.0
-#: Under this the pass is not worth its model: building it took 0.1 to 0.15 s on 8 Assets at 3 Brokers (22/12/2026).
-_REFINEMENT_MINIMUM_SECONDS = 0.2
 
 #: R1-A of project 67: the line of a search that ended holding only a plan the exact replay refuses (``_refused_plan``).
 REFUSED_PLAN_EVENT = "Planner held only a plan the exact replay refuses"
@@ -272,13 +271,14 @@ def plan_exact_scenario(
     check_budget(checkpoint)
     run_seeds_of = _seeds_for(scenario, seeds)
     if len(run_seeds_of) < 2:
-        return _single_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, seed=run_seeds_of[0] if run_seeds_of else None).report
+        answer = _single_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, seed=run_seeds_of[0] if run_seeds_of else None)
+        return (answer.finish() if isinstance(answer, AnsweredRun) else answer).report
     budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
 
     if between_rounds is not None:
         return _plan_in_rounds(scenario, view, issues, checkpoint, RoundBudget(budget, solver_window_seconds), product, progress, run_seeds_of, between_rounds)
 
-    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome:
+    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome | AnsweredRun:
         # ``run_budget`` is this run's own limit: the whole limit in its turn, or what the window has left (lot TURNI).
         return _single_run(scenario, view, issues, None, run_budget, product, forward, seed=seed)
 
@@ -310,9 +310,10 @@ def _plan_in_rounds(
     Whichever way this ends, an exception included, no search is left alive.
     """
 
-    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome | PausedRun:
+    def one_run(seed: int, forward: ProgressReporter | None, run_budget: float) -> _RunOutcome | AnsweredRun | PausedRun:
+        started = time.monotonic()
         search = PausableSearch(compile_policy_program(scenario, view), seed=seed)
-        return _run_round(scenario, view, issues, product, search, seed, forward, run_budget)
+        return _run_round(scenario, view, issues, product, search, seed, forward, run_budget, started=started)
 
     with SeedRounds(one_run, seeds=seeds, start_next_after=_answered_impossible) as rounds:
         while True:
@@ -329,20 +330,30 @@ def _plan_in_rounds(
             budget = following
 
 
-def _run_round(scenario: ExactPlannerScenario, view: ExactPolicyView, issues: tuple[PlannerIssue, ...], product: _Product, search: PausableSearch, seed: int, progress: ProgressReporter | None, budget: float) -> _RunOutcome | PausedRun:
-    """One round of one run, in its own process: ``_single_run`` on a search that can go on while it is open."""
-    started = time.monotonic()
+def _run_round(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    issues: tuple[PlannerIssue, ...],
+    product: _Product,
+    search: PausableSearch,
+    seed: int,
+    progress: ProgressReporter | None,
+    budget: float,
+    *,
+    started: float | None = None,
+) -> _RunOutcome | AnsweredRun | PausedRun:
+    """One round of one run, in its own process: ``_single_run`` on a search that can go on while it is open. ``started``: when
+    the run did, if before this call (the first round builds the model)."""
+    started = time.monotonic() if started is None else started
     solver = search.run_round(budget, progress=progress)
     found = _Search(candidate=solver.candidate, solver=solver, program=search.program)
-    finished = _finished(scenario, view, found, budget=budget, started=started, seed=seed)
-    if finished is not found:
-        # The plan to show, and the one the next round must beat.
-        search.show(finished.candidate)
-        found = finished
-    outcome = _publish_run(scenario, view, issues, None, budget, product, progress, found, started=started, seed=seed)
-    if not search.open:
-        return outcome
-    return PausedRun(outcome, partial(_run_round, scenario, view, issues, product, search, seed))
+    publish = partial(_publish_run, scenario, view, issues, None, budget, product, started=started, seed=seed)
+
+    def going_on(outcome: _RunOutcome) -> _RunOutcome | PausedRun:
+        return PausedRun(outcome, partial(_run_round, scenario, view, issues, product, search, seed)) if search.open else outcome
+
+    # The finished plan is the one to show, and the one the next round must beat.
+    return _answered(scenario, view, found, publish, progress, budget=budget, started=started, seed=seed, show=search.show, last_word=going_on)
 
 
 @dataclass(frozen=True, slots=True)
@@ -437,36 +448,74 @@ def _single_run(
     progress: ProgressReporter | None,
     *,
     seed: int | None = None,
-) -> _RunOutcome:
+) -> _RunOutcome | AnsweredRun:
     """One run of the path ``plan_exact_scenario`` describes: the prudent model, the wide one if needed, the replay, the
-    result; with ``seed`` set on SCIP and published, or SCIP's own."""
+    result (and the finishing pass still to do, ``_answered``); with ``seed`` set on SCIP and published, or SCIP's own."""
     started = time.monotonic()
     search = _search(scenario, view, checkpoint=checkpoint, solver_time_budget_seconds=solver_time_budget_seconds, progress=progress, seed=seed)
     budget = DEFAULT_SOLVER_TIME_BUDGET_SECONDS if solver_time_budget_seconds is None else solver_time_budget_seconds
-    search = _finished(scenario, view, search, budget=budget, started=started, seed=seed, checkpoint=checkpoint)
-    return _publish_run(scenario, view, issues, checkpoint, solver_time_budget_seconds, product, progress, search, started=started, seed=seed)
+    publish = partial(_publish_run, scenario, view, issues, checkpoint, solver_time_budget_seconds, product, started=started, seed=seed)
+    return _answered(scenario, view, search, publish, progress, budget=budget, started=started, seed=seed, checkpoint=checkpoint)
 
 
-def _refinement_seconds(budget: float, elapsed: float) -> float:
-    """How long the finishing pass may work, ``elapsed`` seconds into a run of ``budget``: its own cap, a tenth of the run's
-    limit when that is short, and never past the first part of the grace a run has to come back, whose rest stays to the
-    replay and the report. Zero, no pass, when that leaves less than its model takes to build: a run forced after an
-    «impossible» has one second and half a one to answer, and losing it would turn that answer into a failure."""
-    seconds = min(REFINEMENT_SECONDS, budget / 10, budget + _REFINEMENT_GRACE_SECONDS - elapsed)
-    return seconds if seconds >= _REFINEMENT_MINIMUM_SECONDS else 0.0
+def _answered(
+    scenario: ExactPlannerScenario,
+    view: ExactPolicyView,
+    search: _Search,
+    publish: Callable[[ProgressReporter | None, _Search], _RunOutcome],
+    progress: ProgressReporter | None,
+    *,
+    budget: float,
+    started: float,
+    seed: int | None,
+    checkpoint: Checkpoint | None = None,
+    show: Callable[[CandidateActionVector], None] | None = None,
+    last_word: Callable[[_RunOutcome], Any] = lambda outcome: outcome,
+) -> Any:
+    """What a run of ``budget`` seconds, begun at ``started``, answers after ``search``: what ``publish`` makes of it and, when a
+    limit cut its plan before the last tie-break, the finishing pass still to do (``AnsweredRun``).
+
+    The pass is optional and the plan is not, so the plan is answered first: a run lost in its pass has already given its plan
+    and its vote. The pass has a deadline: the first part of the grace a run has to come back, less the time ``publish`` takes,
+    measured on the plan found. A run forced after an «impossible», with one second and half a one to answer, gets none.
+    ``last_word`` turns the outcome into what the run returns; ``show`` hears the finished plan.
+    """
+    before = time.monotonic()
+    found = publish(progress, search)
+    deadline = started + budget + _REFINEMENT_GRACE_SECONDS - (time.monotonic() - before)
+    seconds = min(REFINEMENT_SECONDS, budget / 10)
+    # Nothing to finish: no plan, one the replay refused, one whose cascade closed; or no time.
+    if search.candidate is None or found.refused or build_stop_reason(search.solver) == "completed" or seconds < REFINEMENT_MINIMUM_SECONDS:
+        return last_word(found)
+
+    def finish() -> Any:
+        outcome = found
+        try:
+            finished = _finished(scenario, view, search, seconds=seconds, deadline=deadline, seed=seed, checkpoint=checkpoint)
+            if finished is not search:
+                refined = publish(None, finished)  # the phases were already told, for the plan found
+                if show is not None:
+                    show(finished.candidate)
+                outcome = refined
+        except Exception as exc:  # an isolation boundary: whatever happens to the pass, the plan found stands
+            if checkpoint is not None:
+                check_budget(checkpoint)  # a cancellation or the request's own deadline is the caller's, not the pass's
+            # The class and the code site, never ``exc_info``: the message can carry the user's amounts (the LOGS rule).
+            logger.warning("The finishing pass of a plan failed, the plan found is kept", seed=seed, error_type=type(exc).__name__, **code_site(exc))
+        return last_word(outcome)
+
+    return AnsweredRun(found, finish)
 
 
-def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, *, budget: float, started: float, seed: int | None, checkpoint: Checkpoint | None = None) -> _Search:
-    """``search`` with its plan finished (``refinement.refine_plan``, plan §9.16 of release 1.5) when a limit stopped it before
-    its last tie-break; itself otherwise. Only the plan changes: the stages, their bounds and the margin stay the search's.
+def _finished(scenario: ExactPlannerScenario, view: ExactPolicyView, search: _Search, *, seconds: float, deadline: float, seed: int | None, checkpoint: Checkpoint | None = None) -> _Search:
+    """``search``, which a limit stopped before its last tie-break, with its plan finished (``refinement.refine_plan``, plan §9.16
+    of release 1.5); itself when the pass keeps the plan. Only the plan changes: the stages, their bounds and the margin stay the
+    search's.
 
     A score that closed stays proven (§9.17): the proof is about the value, which the finished plan has too. If exact
     arithmetic puts that plan below the bounds SCIP closed, SCIP's «best» was not: the better plan is published, not proven.
     """
-    if search.candidate is None or build_stop_reason(search.solver) == "completed":
-        return search
-    seconds = _refinement_seconds(budget, time.monotonic() - started)
-    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, checkpoint=checkpoint) if seconds > 0 else None
+    refined = refine_plan(scenario, view, search.candidate, seed=seed, time_budget_seconds=seconds, deadline=deadline, checkpoint=checkpoint)
     if refined is None:
         return search
     if any(stage.status != "finished" for stage in search.solver.stages if not stage.tie_break):
