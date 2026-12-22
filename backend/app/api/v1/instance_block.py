@@ -127,8 +127,9 @@ async def refuse_when_blocked(request: Request, session: Annotated[AsyncSession,
 INSTANCE_AWAITING_RESTORE_CODE = "instance_awaiting_restore"
 
 #: What answers while the hosting panel restores the instance: the probes, the version, the public configuration (with
-#: its ``mode``), the scheduled wake-up (it runs nothing and says ``awaiting_restore``), and the panel's routes — its
-#: status, its backup jobs (a backup there answers 409 ``backup_awaiting_restore``) and its restore. A test pins the list.
+#: its ``mode``), the scheduled wake-up (it runs nothing and says ``awaiting_restore``), the sign-out (it only removes the
+#: session cookie, and a refusal would leave it valid), and the panel's routes — its status, its backup jobs (a backup there
+#: answers 409 ``backup_awaiting_restore``) and its restore. A test pins the list.
 ALLOWED_WHEN_AWAITING_RESTORE = frozenset(
     {
         health.health_check,
@@ -137,6 +138,7 @@ ALLOWED_WHEN_AWAITING_RESTORE = frozenset(
         info.get_system_info,
         instance.get_instance_config,
         wake.wake_sync,
+        auth.logout,
         panel.get_panel_status,
         panel.get_panel_metrics,
         backup_panel.start_panel_backup,
@@ -166,8 +168,8 @@ INSTANCE_RESTORE_INTERRUPTED_CODE = "instance_restore_interrupted"
 BACKUP_RESTORE_INTERRUPTED_CODE = "backup_restore_interrupted"
 
 #: What answers while the state of the restore cannot be read: the same as while the instance awaits its restore —
-#: the probes, the public configuration (with ``restore_interrupted``), the scheduled wake-up (it runs nothing), and the
-#: hosting panel's routes. A test pins it equal to ``ALLOWED_WHEN_AWAITING_RESTORE``.
+#: the probes, the public configuration (with ``restore_interrupted``), the scheduled wake-up (it runs nothing), the
+#: sign-out, and the hosting panel's routes. A test pins it equal to ``ALLOWED_WHEN_AWAITING_RESTORE``.
 ALLOWED_WHEN_RESTORE_INTERRUPTED = ALLOWED_WHEN_AWAITING_RESTORE
 
 

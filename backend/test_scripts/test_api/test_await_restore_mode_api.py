@@ -9,7 +9,7 @@ Under test, written by H-62 and missing today:
 - ``backend.app.api.v1.instance_block.refuse_when_awaiting_restore``, a dependency of the ``/api/v1`` router right after
   ``refuse_when_blocked``, with ``INSTANCE_AWAITING_RESTORE_CODE = "instance_awaiting_restore"`` and the allowed set
   ``ALLOWED_WHEN_AWAITING_RESTORE``: the health probes, readiness, the version, the public configuration, the scheduled
-  wake-up, the panel's status, the four backup jobs of the panel and the seven routes of the panel's restore. With
+  wake-up, the sign-out, the panel's status, the four backup jobs of the panel and the seven routes of the panel's restore. With
   ``LIBREFOLIO_AWAIT_RESTORE`` on, every other ``/api/v1`` route answers 423 ``instance_awaiting_restore`` to anyone —
   registration, the first administrator's ``/auth/setup``, the login and ``/auth/me`` included. The set is pinned by
   name and route, as ``test_instance_block.py`` pins ``ALLOWED_WHEN_BLOCKED``.
@@ -125,6 +125,7 @@ ALLOWED_WHEN_AWAITING_RESTORE_ROUTES = {
     "backend.app.api.v1.backup.panel_restore.restart_panel_restore": ("POST", "/api/v1/backup/panel/restore/restart"),
     "backend.app.api.v1.backup.panel_restore.get_panel_restore_status": ("GET", "/api/v1/backup/panel/restore/status"),
     "backend.app.api.v1.backup.panel_restore.cancel_panel_pending_restore": ("DELETE", "/api/v1/backup/panel/restore/pending"),
+    "backend.app.api.v1.auth.logout": ("POST", "/api/v1/auth/logout"),
 }
 
 #: The routes under /api/v1 no router dependency reaches: the API documentation (``test_instance_block.py`` pins them).
@@ -488,6 +489,25 @@ async def test_in_the_mode_the_allowed_routes_never_answer_the_mode(instance):
     assert wrong == {}, f"an allowed route answered the mode's refusal: {wrong}"
     public = {name: answers[name][0] for name in ("backend.app.api.v1.system.health.health_check", "backend.app.api.v1.system.ready.get_readiness", "backend.app.api.v1.system.info.get_system_info", "backend.app.api.v1.system.instance.get_instance_config")}
     assert public == dict.fromkeys(public, 200), f"health, readiness, version and configuration answer 200 in the mode: {public}"
+
+
+@pytest.mark.asyncio
+async def test_in_the_mode_a_signed_in_browser_signs_out_and_loses_its_cookie(instance):
+    """Only the answer to ``POST /auth/logout`` removes the session cookie (it is HttpOnly): in the mode it answers 200
+    and clears it, so a browser signed in before the mode does not keep the session for afterwards. Barriers: outside the
+    mode the session reads ``/auth/me``; in the mode a user route is 423 for it."""
+    session = await signed_in(instance)
+    me = await send(instance, "GET", f"{API_V1_PREFIX}/auth/me", headers=session)
+    assert me.status_code == 200, f"Barrier: outside the mode the session reads /auth/me: {shown(me)}"
+    instance.switches(awaiting=True)
+    barrier = await send(instance, "GET", f"{API_V1_PREFIX}/brokers", headers=session)
+    assert code(barrier) == (423, AWAITING_CODE), f"Barrier: a user route is 423 in the mode: {shown(barrier)}"
+
+    response = await send(instance, "POST", f"{API_V1_PREFIX}/auth/logout", headers=session)
+
+    assert response.status_code == 200, f"POST /auth/logout in the mode: {shown(response)}"
+    cleared = [header for header in response.headers.get_list("set-cookie") if header.startswith(f"{SESSION_COOKIE_NAME}=")]
+    assert len(cleared) == 1 and "max-age=0" in cleared[0].lower(), f"the logout must clear the session cookie: {response.headers.get_list('set-cookie')}"
 
 
 @pytest.mark.asyncio
