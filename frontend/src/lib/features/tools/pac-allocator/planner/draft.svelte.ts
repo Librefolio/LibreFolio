@@ -207,8 +207,19 @@ export interface DraftPosition {
     accessRole: string | null;
     quantity: string;
     copiedQuantity: string;
+    /** LibreFolio's average cost of one unit (WAC), as the last read gave it; `null` when it has none (F3b of project 67). */
+    copiedCostBasis: DraftUnitCost | null;
+    /** The user's own average cost, while «Manual»; `null` = «Auto», the copied one. */
+    typedCostBasis: DraftUnitCost | null;
+    costBasisStamp: CopyRef | null;
     stamp: CopyRef;
     enteredAt: string;
+}
+
+/** An amount for one unit and the currency it was read or typed in: the planner converts nothing. */
+export interface DraftUnitCost {
+    amount: string;
+    currency: string;
 }
 
 /**
@@ -335,6 +346,17 @@ export function brokerModesModified(broker: DraftBroker): boolean {
 }
 
 /** A position whose planning quantity is still the one the copy proposed (`0.0` and `0` are the same quantity). */
+export function positionCostBasis(position: DraftPosition, currency: string): string {
+    const cost = position.typedCostBasis ?? position.copiedCostBasis;
+    // A cost kept in another currency than the plan's says nothing here: it is read or typed again.
+    return cost?.currency === currency ? cost.amount : '';
+}
+
+/** «Manual»: the user's own cost, or nothing of LibreFolio's to show in the plan's currency. */
+export function costBasisIsManual(position: DraftPosition, currency: string): boolean {
+    return position.typedCostBasis !== null || position.copiedCostBasis?.currency !== currency;
+}
+
 export function positionIsCopied(position: DraftPosition): boolean {
     return canonicalText(position.quantity) === canonicalText(position.copiedQuantity);
 }
