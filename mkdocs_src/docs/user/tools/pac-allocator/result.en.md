@@ -72,7 +72,7 @@ The last badge tells how the search ended: **Completed**, **Time limit** or **No
    and **Orders**, each with a **?** that explains it. Below most of them, the parts they are made of. Beside them,
    the **Calculation** box: how long the optimiser worked, with its limits and, from the second round, the
    number of **Rounds**.
-2. **Allocation per entry**: for each Asset, its **Target share** next to its **Final share**, its **Ideal value**,
+2. **Allocation per entry**: for each Asset, and for each cash with a target, its **Target share** next to its **Final share**, its **Ideal value**,
    its **Final value** and its **Gap from ideal**. Two last rows, **Free cash** and **Costs of the base**, close the
    100 % of the base. When an entry has a limit, **Minimum** and **Maximum** columns appear.
 3. **Operational plan**: the steps to follow, in order: the cash (**Available cash**, **Transfer**, **Deposit**),
