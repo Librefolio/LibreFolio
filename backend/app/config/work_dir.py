@@ -5,9 +5,9 @@ only while it runs — a backup's copy of the database and its archive before it
 restore, a secure archive decrypted to be read — is written in the **work folder**; what can be fetched again but is
 better kept — the fonts of the PDF viewer — in the **cache folder**. Neither holds anything the instance cannot lose.
 
-- **Work folder**: ``LIBREFOLIO_WORK_DIR``, else ``<temporary folder>/librefolio``, then one folder per instance,
+- **Work folder**: ``LIBREFOLIO_WORK_DIR``, else ``<temporary folder>/librefolio-<user id>``, then one folder per instance,
   ``/<instance id>``. Its ``jobs/`` folder is emptied at every start, the jobs still running skipped.
-- **Cache folder**: ``LIBREFOLIO_CACHE_DIR``, else ``<temporary folder>/librefolio-cache``, then ``/<instance id>``. Never
+- **Cache folder**: ``LIBREFOLIO_CACHE_DIR``, else ``<temporary folder>/librefolio-cache-<user id>``, then ``/<instance id>``. Never
   emptied at a start: each cache writes a temporary file and renames it, so a file is whole or absent.
 
 The instance id is eight hexadecimal digits of the SHA-256 of the data directory's real path: two instances on one
@@ -67,11 +67,19 @@ def instance_id(data_dir: Path) -> str:
     return hashlib.sha256(str(Path(data_dir).resolve()).encode("utf-8")).hexdigest()[:8]
 
 
+def _default_name(name: str) -> str:
+    """``name`` followed by the process's user id (``librefolio-1000``): on a machine several users share, each has a
+    base folder of its own in the temporary folder, so a folder another user created first never stops the start.
+    Where there are no user ids (Windows), the name alone: the temporary folder is the user's own there."""
+    return f"{name}-{os.geteuid()}" if hasattr(os, "geteuid") else name
+
+
 def _base(variable: str, default_name: str) -> Path:
-    """The base folder: the variable when set (an absolute path), else ``default_name`` in the temporary folder."""
+    """The base folder: the variable when set (an absolute path), else ``default_name`` and the user id in the
+    temporary folder."""
     raw = os.environ.get(variable, "").strip()
     if not raw:
-        return Path(tempfile.gettempdir()) / default_name
+        return Path(tempfile.gettempdir()) / _default_name(default_name)
     path = Path(raw).expanduser()
     if not path.is_absolute():
         raise WorkDirError(path, variable, "is not an absolute path")

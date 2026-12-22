@@ -153,11 +153,28 @@ def restore_login_limit():
         yield
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="session", autouse=True)
 def _session_work_folders(tmp_path_factory):
     """The base of the work folder and of the cache folder for the tests of this process (CLD-3b): two folders of the
-    session's temporary tree, so that no test leaves a job's files in the lane's temporary folder."""
-    return tmp_path_factory.mktemp("lf-work"), tmp_path_factory.mktemp("lf-cache")
+    session's temporary tree, so that no test leaves a job's files in the lane's temporary folder. Set for the whole
+    session when the process starts without them, so that a module fixture (a check whose copy lands in the work folder,
+    CLD-3c) and the tests that read its result see the same folder.
+
+    Not with the runner's shared backend (``LIBREFOLIO_TEST_SHARED_SERVER``): that server, another process, keeps its
+    default folders, under the lane's ``TMPDIR`` and the user id, and a test that reads where it put a check's copy must
+    find the same folder. ``None`` then, and nothing is set."""
+    from backend.app.config.work_dir import CACHE_DIR_VARIABLE, WORK_DIR_VARIABLE  # noqa: PLC0415
+    from backend.test_scripts.test_server_helper import SHARED_SERVER_ENV  # noqa: PLC0415
+
+    if os.environ.get(SHARED_SERVER_ENV):
+        yield None
+        return
+    folders = tmp_path_factory.mktemp("lf-work"), tmp_path_factory.mktemp("lf-cache")
+    with pytest.MonkeyPatch.context() as patch:
+        for variable, folder in zip((WORK_DIR_VARIABLE, CACHE_DIR_VARIABLE), folders, strict=True):
+            if variable not in os.environ:
+                patch.setenv(variable, str(folder))
+        yield folders
 
 
 @pytest.fixture(autouse=True)
@@ -167,6 +184,9 @@ def session_work_folders(_session_work_folders):
     test starts is left alone, and a test's own monkeypatch, after this fixture, still moves them."""
     from backend.app.config.work_dir import CACHE_DIR_VARIABLE, WORK_DIR_VARIABLE  # noqa: PLC0415
 
+    if _session_work_folders is None:
+        yield
+        return
     work, cache = _session_work_folders
     with pytest.MonkeyPatch.context() as patch:
         for variable, folder in ((WORK_DIR_VARIABLE, work), (CACHE_DIR_VARIABLE, cache)):

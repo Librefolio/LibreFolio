@@ -75,8 +75,21 @@ def test_without_the_variables_the_temporary_folder_is_used(world, monkeypatch):
     monkeypatch.delenv(CACHE_DIR_VARIABLE)
     import tempfile  # noqa: PLC0415
 
-    assert work_dir.work_dir(world).parent == Path(tempfile.gettempdir()) / "librefolio"
-    assert work_dir.cache_dir(world).parent == Path(tempfile.gettempdir()) / "librefolio-cache"
+    uid = f"-{os.geteuid()}" if hasattr(os, "geteuid") else ""
+    assert work_dir.work_dir(world).parent == Path(tempfile.gettempdir()) / f"librefolio{uid}"
+    assert work_dir.cache_dir(world).parent == Path(tempfile.gettempdir()) / f"librefolio-cache{uid}"
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid"), reason="user ids exist only on POSIX")
+def test_two_users_of_one_machine_get_their_own_default_folders(world, monkeypatch):
+    """The default base folder carries the user id: another user's ``librefolio-<id>`` in the temporary folder is never
+    this process's, so it never stops the start."""
+    monkeypatch.delenv(WORK_DIR_VARIABLE)
+    monkeypatch.delenv(CACHE_DIR_VARIABLE)
+    mine = work_dir.work_dir(world).parent, work_dir.cache_dir(world).parent
+    monkeypatch.setattr(os, "geteuid", lambda: 4242)
+    theirs = work_dir.work_dir(world).parent, work_dir.cache_dir(world).parent
+    assert [path.name for path in theirs] == ["librefolio-4242", "librefolio-cache-4242"] and set(mine).isdisjoint(theirs), f"one base folder per user: {mine} {theirs}"
 
 
 @pytest.mark.parametrize("ensure, variable", [(work_dir.ensure_work_dir, WORK_DIR_VARIABLE), (work_dir.ensure_cache_dir, CACHE_DIR_VARIABLE)])
