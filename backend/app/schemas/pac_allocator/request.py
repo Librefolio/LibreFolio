@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Annotated, Literal, Union
 
-from pydantic import ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.schemas.common import Currency
 from backend.app.schemas.pac_allocator.base import (
@@ -456,8 +456,8 @@ class RebalancerCostBasisInput(AllocationStrictModel):
 
 
 class RebalancerTaxInput(AllocationStrictModel):
-    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell», which
-    the schema admits from C1 on; under «Invest only» it is empty."""
+    """The tax facts of the Rebalancer's sales (contract §5.4). Required only with sale routes under «Invest and sell»;
+    under «Invest only» it is empty."""
 
     baskets: list[RebalancerTaxBasketInput] = []
     assets: list[RebalancerAssetTaxInput] = []
@@ -517,16 +517,27 @@ class PacPlannerRequest(_PlannerScenarioInputBase):
 class RebalancerPlannerRequest(_PlannerScenarioInputBase):
     """One request for both strategies (contract 2.0.0 §5.4): the strategy is a field, with the target fidelity beside it.
 
-    No funding routes: the normalizer generates the deposits of the contributions and the transfers between Brokers. Until
-    C1 the strategy admits only ``invest_only`` and no sale route: the schema refuses the rest, so a sale never reaches the
-    engine before the engine models it (S1, D10 of project 67).
+    No funding routes: the normalizer generates the deposits of the contributions and the transfers between Brokers. A
+    sale route belongs to ``invest_and_sell`` alone.
     """
 
-    policy: Literal["invest_only"]
+    # Both strategies are named since contract 2.1.0 (PN-V of release 1.5), but the validators below still refuse
+    # ``invest_and_sell`` and any sale route: a sale never reaches the engine before the engine models it (S1, D10 of project
+    # 67). Said here and not in the docstring, which is the JSON schema's description: C1 lifts it with no new fingerprint.
+    policy: Literal["invest_only", "invest_and_sell"]
     target_fidelity: RebalancerFidelityInput
     holdings: list[PlannerHoldingInput] = []
     order_routes: list[RebalancerOrderRouteInput]
     tax: RebalancerTaxInput = RebalancerTaxInput()
+
+    @field_validator("policy")
+    @classmethod
+    def _invest_and_sell_waits_for_the_engine(cls, policy: str) -> str:
+        # The type is already open, so the generated client can build the request; C1 lifts this when the engine sells. On the
+        # field, so the caller reads the problem on ``policy``.
+        if policy == "invest_and_sell":
+            raise ValueError("invest_and_sell is not supported yet")
+        return policy
 
     @model_validator(mode="after")
     def _invest_only_has_no_sale_route(self) -> RebalancerPlannerRequest:

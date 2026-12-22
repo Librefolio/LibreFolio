@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * PAC allocator 2.0.0 renderer: the planner's shell under the PAC profile (F1 of project 67).
+     * PAC allocator 2.1.0 renderer: the planner's shell under the PAC profile (F1 of project 67).
      *
      * The registry mounts this component for `pac_allocator` (`T/registry.ts`). It only sets the PAC profile, which every
      * planner component below reads once at birth, and hands its props to the common shell.
