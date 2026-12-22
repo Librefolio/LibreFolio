@@ -74,3 +74,4 @@ secret. Corrigez-la, puis redémarrez.
 | Un `JWT_SECRET_FILE` ou un `LIBREFOLIO_INSTANCE_KEY_FILE` qui ne peut pas fournir son secret | Le fichier vers lequel pointe la variable ([Secrets dans des fichiers](../configuration_secrets/secrets.md#secret-files)) |
 | Une clé d'instance de votre cru de moins de 32 caractères | `.env`, `LIBREFOLIO_INSTANCE_KEY` |
 | Un `LIBREFOLIO_LOGIN_LIMIT` autre que `on` ou `off` | `.env` ([Connexions échouées](../configuration_accounts/login_limit.md#login-limit)) |
+| Un dossier de travail ou de cache qui est un lien, appartient à un autre utilisateur, peut être lu par d'autres, se trouve dans le répertoire de données ou n'est pas un chemin absolu | `.env`, `LIBREFOLIO_WORK_DIR` ou `LIBREFOLIO_CACHE_DIR` ([Serveur, données et journaux](../configuration/server.md#librefolio-work-dir)) |

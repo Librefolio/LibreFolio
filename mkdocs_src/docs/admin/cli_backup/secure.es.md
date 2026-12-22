@@ -65,8 +65,8 @@ Una línea de la entrada estándar, sin su salto de línea, como desde una tuber
 - 📏 **Las reglas**: como para la contraseña de una cuenta, al menos 12 caracteres con una letra mayúscula, una minúscula, un dígito y un símbolo (clases contadas en Unicode como para las cuentas), y como máximo 1024. Se comprueban antes de que empiece la copia: una contraseña que incumpla una regla no escribe nada.
 - 🗝️ **La clave de instancia**: `secrets/instance.key` está en la copia de seguridad cuando LibreFolio generó la clave y puede usarla; nunca una clave de `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`.
 - ⚠️ Una clave generada que no se puede usar (dañada, fuera de alcance, de más de 4096 bytes, más de lo que una restauración vuelve a leer) se deja fuera con `⚠️ The instance key cannot be used: the secure backup was made without it, so saved provider keys must be entered again after a restore`; la copia de seguridad se escribe de todos modos.
-- 💽 **Espacio**: el cifrado (`… encrypting`, después de las fases habituales) escribe el `.lfbk` junto al zip en `backups/`: allí se necesita de nuevo el tamaño del zip, más 64 MB; de lo contrario, `❌ Backup failed (backup_no_space): not enough free space`.
-- 🧹 El zip se elimina una vez cifrado, o si la copia falla. Tras una interrupción abrupta (corte de corriente, `kill -9`), el siguiente inicio de LibreFolio da esa copia por interrumpida y elimina lo que queda en `backups/.jobs/`, incluidos el zip y la copia de la base de datos.
+- 💽 **Espacio**: el cifrado (`… encrypting`, después de las fases habituales) escribe el `.lfbk` junto al zip en la [carpeta de trabajo](../filesystem.md#work-folder): allí se necesita de nuevo el tamaño del zip, más 64 MB; de lo contrario, `❌ Backup failed (backup_no_space): not enough free space`.
+- 🧹 El zip se elimina una vez cifrado, o si la copia falla. Tras una interrupción abrupta (corte de corriente, `kill -9`), el siguiente inicio de LibreFolio da esa copia por interrumpida y vacía su carpeta de trabajo, incluidos el zip y la copia de la base de datos.
 
 ??? note "❌ Errores de contraseña — qué significan los mensajes"
 

@@ -7,7 +7,7 @@ that rebuilds the machine's disk at every restart, a restart of the machine woul
 - **SIGUSR1**: a restart in place. The launcher calls uvicorn's own SIGTERM handler, so uvicorn shuts down as it does
   for any stop
   (its shutdown budget included); once uvicorn returned, the launcher replaces itself with a new copy of itself
-  (``os.execve``): the same pid (PID 1 stays PID 1 in a container), the same temporary folder, a new process image, as
+  (``os.execv``): the same pid (PID 1 stays PID 1 in a container), the same temporary folder, a new process image, as
   at a real start. ``LIBREFOLIO_BOOT_GENERATION`` grows by one, so the restore tells this start from the one before.
 - **SIGTERM, SIGINT** (Docker's and Fly's stop): uvicorn shuts down, and the launcher exits with the code of a
   process this signal ended (143, 130). A stop that arrives during the shutdown of a restart wins: the launcher exits.
@@ -40,7 +40,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from types import FrameType
 
-from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE, boot_generation
+from backend.app.config.platform import BOOT_GENERATION_VARIABLE, LAUNCHER_PID_VARIABLE, RESTART_REQUEST_VARIABLE, boot_generation, restart_request_path
 
 
 class _Launcher:
@@ -99,9 +99,9 @@ def _start_again(generation: int) -> None:
     sys.stdout.flush()
     sys.stderr.flush()
     logging.shutdown()
-    environment = {**os.environ, BOOT_GENERATION_VARIABLE: str(generation + 1)}
+    os.environ[BOOT_GENERATION_VARIABLE] = str(generation + 1)
     _close_inherited_descriptors()
-    os.execve(sys.executable, list(sys.orig_argv), environment)
+    os.execv(sys.executable, list(sys.orig_argv))  # the new launcher inherits this process's environment
 
 
 #: The descriptors this launcher was started with (``--fd``, a socket handed down): kept through a restart in place.
@@ -166,8 +166,11 @@ def main(arguments: Sequence[str] | None = None, *, run: Callable[[Sequence[str]
 
 def _take_restart_request() -> bool:
     """Whether a worker asked a restart in place (``--workers``, see the module), the request removed."""
+    request = restart_request_path()
+    if request is None:
+        return False
     try:
-        Path(os.environ[RESTART_REQUEST_VARIABLE]).unlink()
+        request.unlink()
     except OSError:  # none there (FileNotFoundError), or none this process may remove: no request
         return False
     return True

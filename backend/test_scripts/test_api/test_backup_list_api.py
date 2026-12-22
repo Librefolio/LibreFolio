@@ -107,7 +107,8 @@ POLL_INTERVAL_S = 0.05
 #: The name a finished backup's folder takes in ``backups/`` (interface §1): the archive inside keeps today's name.
 KEPT_NAME = re.compile(r"librefolio-backup-\d{8}-\d{6}-(?P<origin>[a-z-]+)-(?P<short>[0-9a-f]{8})")
 SHA256 = re.compile(r"[0-9a-f]{64}")
-ORIGINS = {"ui", "cli", "panel"}
+#: Who made a backup: the Backup tab, the command line, a hosting panel, or a restore (its safety backup, CLD-3c).
+ORIGINS = {"ui", "cli", "panel", "pre-restore"}
 #: What an entry adds to its job's view: who made it, and the space it takes once restored (A10, T-10).
 ENTRY_ONLY = {"origin", "content_bytes", "content_parts"}
 JOB_NOT_FOUND = (404, "backup_job_not_found")
@@ -337,8 +338,9 @@ async def test_the_list_shows_each_kept_backup_with_its_origin_hash_and_flags(in
 @pytest.mark.asyncio
 async def test_a_sealed_panel_backup_is_a_job_of_the_panel_never_listed(instance, monkeypatch):
     """LIST-002b (lot 90 B2): with ``LIBREFOLIO_BACKUP_RECIPIENTS`` set the panel's backup is a sealed ``.tar``, which
-    the panel reads by its id (``sealed`` true, ``sealed_recipients`` the recipient, ``encrypted`` true) from its job
-    folder ``backups/.jobs/<id>/``; it is never in the administrators' list."""
+    the panel reads by its id (``sealed`` true, ``sealed_recipients`` the recipient, ``encrypted`` true): its state in
+    its job folder ``backups/.jobs/<id>/``, its archive in the work folder (CLD-3b: a backup not kept stays off the
+    customer volume); it is never in the administrators' list."""
     print_section("LIST-002b: a sealed panel backup, a job of the panel")
     recipient = a_recipient()
     monkeypatch.setenv(RECIPIENTS_VARIABLE, recipient)
@@ -350,9 +352,11 @@ async def test_a_sealed_panel_backup_is_a_job_of_the_panel_never_listed(instance
     assert job_id not in entries, f"the panel's backup is not listed; listed ids: {sorted(entries)}"
     assert (job["status"], job["sealed"], job["sealed_recipients"], job["encrypted"]) == ("done", True, [recipient], True), f"a sealed panel backup: {job}"
     assert job["file_name"].endswith(".tar"), f"a sealed backup is a .tar: {job['file_name']}"
-    assert (paths.job_dir(instance.data, job_id) / job["file_name"]).is_file(), "its archive is in its job folder of .jobs/"
+    assert (paths.job_dir(instance.data, job_id) / paths.STATE_FILE).is_file(), "its state is in its job folder of .jobs/"
+    assert (paths.backup_work_dir(instance.data, job_id) / job["file_name"]).is_file(), "its archive is in the work folder, where it was built"
+    assert not (paths.job_dir(instance.data, job_id) / job["file_name"]).exists(), "and not on the volume beside its state"
     assert kept_folders(instance.data, job_id) == [], "and in no kept folder"
-    print_success(f"{job['file_name']}: sealed for 1 recipient, in .jobs/, not listed")
+    print_success(f"{job['file_name']}: sealed for 1 recipient, state in .jobs/, archive in the work folder, not listed")
 
 
 @pytest.mark.asyncio
@@ -360,15 +364,18 @@ async def test_a_finished_backup_moves_into_backups_under_its_kept_name(instance
     """LIST-003: once done, the Backup tab's backup is not in ``backups/.jobs/`` any more: it is in
     ``backups/librefolio-backup-YYYYMMDD-HHMMSS-<origin>-<first 8 of the id>/`` with its ``state.json`` (the same job id)
     and its archive under the name it always had. The folder name carries the creation time (UTC) of the job and its
-    origin. A hosting panel's backup stays in ``backups/.jobs/<id>/``, state and archive, in no kept folder (lot 90 B2)."""
+    origin. A hosting panel's backup is kept nowhere (lot 90 B2): its state stays in ``backups/.jobs/<id>/``, its archive
+    in the work folder where it was built (CLD-3b)."""
     print_section("LIST-003: the move into backups/")
     ui_id = await start(instance, "ui")
     panel_id = await start(instance, "panel")
 
     panel_job = (await call("GET", f"{PANEL}/{panel_id}", headers=instance.bearer)).json()
     panel_folder = paths.job_dir(instance.data, panel_id)
-    assert panel_job["status"] == "done" and (panel_folder / panel_job["file_name"]).is_file(), f"panel: done, its archive in .jobs/<id>: {panel_job}"
-    assert (panel_folder / paths.STATE_FILE).is_file(), "panel: its state beside it"
+    panel_archive = paths.backup_work_dir(instance.data, panel_id) / panel_job["file_name"]
+    assert panel_job["status"] == "done" and panel_archive.is_file(), f"panel: done, its archive in the work folder: {panel_job}"
+    assert (panel_folder / paths.STATE_FILE).is_file(), "panel: its state in .jobs/<id>"
+    assert not (panel_folder / panel_job["file_name"]).exists(), "panel: no archive on the volume"
     assert kept_folders(instance.data, panel_id) == [], "panel: no kept folder"
 
     for job_id, origin in ((ui_id, "ui"),):
@@ -384,7 +391,7 @@ async def test_a_finished_backup_moves_into_backups_under_its_kept_name(instance
         state = jobs.BackupJob.from_json((folder / paths.STATE_FILE).read_text(encoding="utf-8"))
         assert (state.job_id, state.status, state.origin) == (job_id, "done", origin), f"{origin}: the state inside is the same job: {state}"
         assert not paths.job_dir(instance.data, job_id).exists(), f"{origin}: nothing of the job is left in backups/.jobs/"
-    print_success("ui backup: backups/<kept name>/state.json + archive, .jobs/<id> gone; panel backup: stays in .jobs/<id>")
+    print_success("ui backup: backups/<kept name>/state.json + archive, .jobs/<id> gone; panel backup: state in .jobs/<id>, archive in the work folder")
 
 
 @pytest.mark.asyncio
@@ -556,7 +563,7 @@ def test_the_job_view_has_no_origin_and_the_panel_routes_answer_it():
 
 def test_the_list_answers_entries_that_are_a_job_plus_its_origin():
     """LIST-007b: ``GET /backup/instance/jobs`` answers ``InstanceBackupList``, whose ``items`` are ``InstanceBackupEntry``:
-    every property of ``InstanceBackupJob`` plus ``origin`` (one of ui, cli, panel). Red today: the route and
+    every property of ``InstanceBackupJob`` plus ``origin`` (one of ui, cli, panel, pre-restore). Red today: the route and
     both schemas do not exist."""
     document = backup_app().openapi()
     operation = document["paths"].get("/api/v1/backup/instance/jobs", {}).get("get")

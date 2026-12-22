@@ -64,7 +64,7 @@ Abre un `.tar` para `inspect`, `restore` y `decrypt`: un archivo de clave tal co
 
 - 🔑 **No hay contraseña que dar**: `--sealed` y `--recipient` van sin `--encrypt`, `--password-file` y `--password-stdin`; de lo contrario, el comando se detiene antes de escribir nada. No necesita terminal: se ejecuta desde cron tal cual.
 - 🗝️ **Nunca la clave de instancia**, ni siquiera una generada por LibreFolio: a diferencia de un [archivo seguro](secure.md#backup-secure), un archivo sellado deja fuera `secrets/instance.key`.
-- 💽 **Espacio**: el sellado escribe el `.tar` junto al `.lfbk`, así que la carpeta de trabajo en `backups/` necesita de nuevo el tamaño del `.lfbk`, más 64 MB; de lo contrario, `backup_no_space`.
+- 💽 **Espacio**: el sellado escribe el `.tar` junto al `.lfbk`, así que la [carpeta de trabajo](../filesystem.md#work-folder) necesita de nuevo el tamaño del `.lfbk`, más 64 MB; de lo contrario, `backup_no_space`.
 - 🔓 **Cómo se abre**: el comando comprueba el `.tar` y su manifiesto, abre la contraseña con la clave, la comprueba contra `backup.lfbk` y luego copia `backup.lfbk` en una carpeta privada de la carpeta temporal del sistema, que se elimina al final.
 - ❌ Un `.tar` sin `--identity-file` se detiene con `sealed_backup_needs_key`; `--identity-file` con cualquier otro archivo, con `❌ --identity-file opens a sealed backup (.tar) only: <path> is not one`.
 - 🧾 **Los rechazos**, al final del mensaje. Cada mensaje, con qué hacer: [Crear o abrir una copia de seguridad sellada](../backup_moving.md#sealed-problems).

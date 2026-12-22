@@ -59,7 +59,7 @@ Una restauración sustituye los datos de la instalación por los del archivo: ba
 
 | Dónde | Quién | Después de confirmar | Página |
 | --- | --- | --- | --- |
-| **Configuración › Administración › Copia de seguridad**, en la aplicación | Administradores | LibreFolio se detiene de inmediato, para ese inicio | [Restaurar desde la aplicación](restore_app.md#restore-settings) |
+| **Configuración › Administración › Copia de seguridad**, en la aplicación | Administradores | LibreFolio se reinicia de inmediato, y ese inicio la aplica | [Restaurar desde la aplicación](restore_app.md#restore-settings) |
 | **Terminal en el servidor**: `backup restore` | Quien tenga acceso al servidor | Tú lo reinicias cuando te convenga | [Restaurar desde la línea de comandos](restore_cli.md#restore-command) |
 
 En una instancia que alguien aloja para ti, la línea de comandos está en su servidor: usa Configuración › Administración › Copia de seguridad o pídeles que lo hagan.
@@ -103,7 +103,7 @@ Nunca en el archivo:
 
 - 🔑 `secrets/`, aparte de la clave generada de una copia de seguridad segura: nunca una clave que hayas establecido tú con `LIBREFOLIO_INSTANCE_KEY` o `LIBREFOLIO_INSTANCE_KEY_FILE`;
 - 📝 `logs/` y `scheduler_state.json` (la última ejecución de las sincronizaciones programadas);
-- 💾 `backups/`, donde LibreFolio [guarda las copias de seguridad que crea](kept.md#kept-backups), y `.restore/`, la carpeta de trabajo de una restauración;
+- 💾 `backups/`, donde LibreFolio [guarda las copias de seguridad que crea](kept.md#kept-backups), `.restore/`, que guarda el estado de una restauración, y `.sqlite-tmp/`, los archivos temporales de SQLite;
 - ⚙️ la configuración: `.env` y las variables de entorno, incluidos los ajustes de [correo electrónico](../email/index.md).
 
 ### 🧭 Qué hay que tener en cuenta {: #what-follows }
@@ -121,6 +121,6 @@ Nunca en el archivo:
 - 📂 **[Estructura del sistema de archivos](../filesystem.md)** — El directorio de datos, `secrets/` y una copia hecha a mano
 - 🐳 **[Instalación con Docker](../../user/installation.md)** — Instalar LibreFolio y actualizarlo
 - 📝 **[Variables de entorno](../configuration/index.md)** — «La clave de instancia» y todas las opciones de `.env`
-- 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../../developer/architecture/security/backup-restore.md#backup-restore)** — El intercambio, el diario, la reversión y el reinicio
+- 🧑‍💻 Para desarrolladores: **[Restaurar una copia de seguridad](../../developer/architecture/security/backup-restore.md#backup-restore)** — La copia de seguridad previa, el diario, la reversión y el reinicio
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad seguras (`.lfbk`)](../../developer/architecture/security/secure-backups.md#secure-backups)** — El sobre, la contraseña y la clave de instancia que incluye una copia de seguridad segura
 - 🧑‍💻 Para desarrolladores: **[Copias de seguridad selladas (`.tar`)](../../developer/architecture/security/sealed-backups.md#sealed-backups)** — Los tres miembros, age mediante `pyrage` y el lector estricto

@@ -7,7 +7,7 @@
 pipenv run ./dev.py backup restore /mnt/nas/librefolio/librefolio-backup-20261015-121500.zip --dry-run
 ```
 
-Résultat : l’archive est décompressée dans une copie, `.restore/stage/<id>/` dans le répertoire de données, mise à niveau et vérifiée. Puis le rapport indique ce que ferait une restauration et la copie est supprimée.
+Résultat : l’archive est décompressée dans une copie, `jobs/stage-<id>/` dans le [dossier de travail](../filesystem.md#work-folder), mise à niveau et vérifiée. Puis le rapport indique ce que ferait une restauration et la copie est supprimée.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ Les flèches en pointillés du schéma expliquent pourquoi un essai est sans ris
 - ✅ Elle se termine par `✅ The archive can be restored. Dry run: the instance was left as it is, and the copy removed.`, code de sortie `0`.
 - ❌ Code de sortie `1` lorsque l’archive est refusée ou la restauration bloquée : une ligne avec un code entre parenthèses, comme `❌ The file is not a LibreFolio backup (not_a_backup)`. Rien de la copie ne reste ([les codes](#dry-run-refusals)).
 - ♻️ Sans `--dry-run`, le même contrôle constitue la première moitié d’une restauration : [Restaurer une archive](restore.md#backup-restore).
-- 🔐 Une [archive sécurisée](secure.md#backup-secure) demande d’abord le mot de passe, comme le fait `inspect`, et est déchiffrée dans la copie sous `.restore/stage/<id>/archive.zip`, supprimée une fois décompressée.
+- 🔐 Une [archive sécurisée](secure.md#backup-secure) demande d’abord le mot de passe, comme le fait `inspect`, et est déchiffrée dans le dossier de travail sous `jobs/check-<id>/archive.zip`, supprimée une fois décompressée.
 - 🧹 Un contrôle interrompu brutalement laisse cette archive, ou sa partie `archive.zip.part` : le démarrage suivant de LibreFolio la supprime.
 
 ---
@@ -63,7 +63,7 @@ Sept étapes, qui s’arrêtent à la première qui refuse l’archive. Le termi
 
     Les autres sont comptés, pour être saisis de nouveau après la restauration. Une copie sans secrets ne lit même pas la clé de cette instance.
 
-7. **Limite d’espace** : lorsque l’instance a une limite d’espace et que les données après la restauration (la base et les fichiers de la copie, plus ce qui reste) la dépasseraient, la restauration est bloquée. Relevez la limite pour la commande avec `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` pour aucune limite), ou dans **Fichiers › Avancé**.
+7. **Limite d’espace** : lorsque l’instance a une limite d’espace et que les données après la restauration (la base et les fichiers de la copie, plus ce qui reste) la dépasseraient, la restauration est bloquée. Relevez la limite pour la commande avec `LIBREFOLIO_STORAGE_LIMIT_MB` (`0` pour aucune limite), ou dans **Fichiers › Avancé**. Avec une limite ou sans, la restauration est aussi bloquée lorsque son démarrage laisserait moins de 64 Mo libres sur le disque des données : ce démarrage écrit la sauvegarde de sécurité des données actuelles et, avec le dossier de travail sur un autre disque, les données restaurées copiées ([La réserve du disque](../backup_restore/space.md#disk-reserve)).
 
 ---
 
@@ -119,8 +119,8 @@ Les blocages arrêtent la restauration :
 
 ## 💡 Bon à savoir {: #dry-run-good-to-know }
 
-- 💽 La copie a besoin d’espace libre sur le disque du répertoire de données : le contenu décompressé de l’archive, plus deux fois sa base de données pour la mise à niveau, plus 64 Mo (`backup inspect` affiche ces tailles). L’archive est lue là où elle se trouve, jamais copiée.
-- 🔐 Une archive sécurisée a aussi besoin de place pour l’archive déchiffrée, environ sa propre taille, jusqu’à sa décompression.
+- 💽 La copie a besoin d’espace libre sur le disque du dossier de travail : le contenu décompressé de l’archive, plus deux fois sa base de données pour la mise à niveau, plus 64 Mo (`backup inspect` affiche ces tailles). L’archive est lue là où elle se trouve, jamais copiée.
+- 🔐 Une archive sécurisée a aussi besoin de place pour l’archive déchiffrée, environ sa propre taille, dans le même dossier de travail, jusqu’à sa décompression.
 - ⛔ Espace insuffisant → le contrôle s’arrête avant la décompression, avec le nombre d’octets nécessaires (`no_space`) ; un disque qui se remplit pendant le contrôle l’arrête aussi.
 - 📦 Une archive qui, décompressée, dépasse `LIBREFOLIO_BACKUP_MAX_RESTORE_MB` est refusée avec `unpacked_too_large`, avant que rien ne soit décompressé : [Limiter la taille décompressée](../backup_restore/restore_limits.md#restore-size-limit). Pour lever la limite pour une commande, placez `LIBREFOLIO_BACKUP_MAX_RESTORE_MB=0` devant elle :
 
@@ -136,7 +136,7 @@ Les blocages arrêtent la restauration :
 
 - 🚦 Une archive à la fois : si un autre contrôle est en cours, `❌ Another archive is being checked (from the web interface or another command): try again when it ends`.
 - 🆕 Seul le répertoire de données est nécessaire, sinon `❌ No data directory at <path>`. Comme avec `-o`, un chemin relatif part de la racine du projet.
-- 🔗 Gardez `.restore/` et `.restore/stage/` comme de vrais dossiers : un lien, ou un fichier, à leur place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
+- 🔗 Gardez `.restore/` et `.restore/stage/`, où est conservé le rapport de la vérification, comme de vrais dossiers : un lien, ou un fichier, à leur place → `❌ <path> is not a plain folder (a link, or a file): the copy is made in a folder of the data directory`.
 
 ---
 
