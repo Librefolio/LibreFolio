@@ -343,8 +343,13 @@ async def test_two_costs_without_a_rate_can_hide_a_past_point_and_never_give_a_w
 
     hidden = [reason == UNKNOWN_VALUE and judged.reason is None for reason, judged in zip(track.reasons, judge, strict=True)]
     assert_judged(track, [Judged(UNKNOWN_VALUE) if lost else judged for judged, lost in zip(judge, hidden, strict=True)])
-    # From day 109 on no window holds day 70.
-    assert not any(hidden[109 - FIRST_INSTANT :])
+    # DECLARED LIMIT, pinned: the windows between the two costs, 10 to 49 up to 30 to 69, have a figure today and no point here.
+    assert [FIRST_INSTANT + index for index, lost in enumerate(hidden) if lost] == list(range(49, 70))
+    assert (track.reasons[60 - FIRST_INSTANT], judge[60 - FIRST_INSTANT].returns is not None) == (UNKNOWN_VALUE, True)
+    # The last instant has one, and it is today's.
+    assert track.reasons[-1] is None
+    today = judged_positions([judge[-1].returns])
+    assert (track.positions().volatility[-1], track.positions().window_return[-1]) == pytest.approx((today["volatility"][0], today["window_return"][0]))
 
 
 @pytest.mark.asyncio
