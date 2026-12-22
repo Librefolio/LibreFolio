@@ -22,13 +22,14 @@ The rebalancer is the same planner as the
 everything else: it starts from the **positions you hold**. The PAC splits new
 money as if the portfolio were empty; the rebalancer counts your positions,
 your cash and your contributions together, and moves that whole as close as
-possible to the targets. Today it does this by **buying only**: it sells
-nothing (see [Strategy](strategy.md#strategy){: #strategy }).
+possible to the targets. It does this by buying and, if you choose **Invest and
+sell**, also by selling (see [Strategy](strategy.md#strategy){: #strategy }).
 
 ## 🗺️ Using the planner
 
 The planner has the same steps as the PAC allocator, in the same order. The
-**FX** step appears only when the scenario needs exchange rates. The pages
+**FX** step appears only when the scenario needs exchange rates, and one more
+step, **Tax**, only when the plan may sell. The pages
 below describe what is different here; where a step works exactly as in the
 PAC, they point to the [PAC allocator](../pac-allocator/index.md) instead of
 repeating it.
@@ -44,10 +45,10 @@ repeating it.
   worth nothing, the calculation does not start: it says that the positions are
   missing or that the current portfolio has no value. To plan a new investment
   from an empty portfolio, use the [PAC allocator](../pac-allocator/index.md).
-- **It only buys, for now.** **Invest only** is the only strategy available;
-  sales are not available yet. A position above its target stays above it, even
-  with a target of $0\%$: the plan only buys, to bring the other rows closer, so
-  a low target is not an order to sell.
+- **With Invest only, it never sells.** A position above its target stays above
+  it, even with a target of $0\%$: the plan only buys, to bring the other rows
+  closer, so a low target is not an order to sell. To let the plan sell, choose
+  **Invest and sell**.
 - **Cash below the threshold stays where it is.** If investing some money costs
   more than it brings the portfolio closer to the targets, as the table
   **Maximum acceptable cost** shows, the plan does not move it. To make the plan

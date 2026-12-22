@@ -387,7 +387,7 @@
         {:else if run.outcome}
             {#if run.stopped}
                 <p class={NOTICE.info} role="status" data-testid={testId('stopped-previous', profile)}>
-                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped waiting: the plan below is the previous one.'})}
+                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped the calculation: the plan below is the previous one.'})}
                 </p>
             {/if}
             {#if refreshNotice && refreshNotice.fingerprint === run.outcome.built.fingerprint}
@@ -416,7 +416,7 @@
                     <CircleStop class="h-4 w-4" aria-hidden="true" />
                     {$t(`${PLANNER_KEY}.stopped.title`, {default: 'Calculation stopped'})}
                 </h2>
-                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped waiting. If the server finishes, its answer is discarded. The configuration is intact.'})}</p>
+                <p class="mt-3 text-sm">{$t(`${PLANNER_KEY}.stopped.body`, {default: 'You stopped the calculation. The configuration is intact.'})}</p>
                 <div class="mt-4 flex flex-wrap gap-3">
                     <Button label={$t(`${PLANNER_KEY}.actions.editConfiguration`, {default: 'Edit configuration'})} data-testid={testId('stopped-edit', profile)} onclick={() => editStep('review')} />
                     <Button variant="primary" label={$t(`${PLANNER_KEY}.review.calculate`, {default: 'Calculate plan'})} data-testid={testId('stopped-calculate', profile)} onclick={() => void calculate()} />

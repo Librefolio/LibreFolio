@@ -1,0 +1,2870 @@
+{
+  "request": {
+    "operation": "plan",
+    "snapshot": {
+      "snapshot_id": "snapshot-reb-sales",
+      "draft_revision": 1,
+      "captured_at": "2026-12-22T09:00:00Z"
+    },
+    "as_of": "2026-12-22",
+    "valuation_currency": "EUR",
+    "provenance": [
+      {
+        "kind": "manual",
+        "provenance_id": "prov-reb-sales",
+        "label": "Rebalancer sales case",
+        "entered_at": "2026-12-22T09:00:00Z"
+      }
+    ],
+    "assets": [
+      {
+        "asset_id": "fund",
+        "identity": {
+          "kind": "manual_asset",
+          "name": "Balanced Fund",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        "quote": {
+          "amount": "10",
+          "currency": "EUR",
+          "quote_base_quantity": "1",
+          "provenance_id": "prov-reb-sales"
+        },
+        "exposures": [
+          {
+            "dimension": "asset_type",
+            "category_id": "bond",
+            "label": "bond",
+            "weight": "0.6",
+            "provenance_id": "prov-reb-sales"
+          },
+          {
+            "dimension": "asset_type",
+            "category_id": "stock",
+            "label": "stock",
+            "weight": "0.4",
+            "provenance_id": "prov-reb-sales"
+          }
+        ]
+      },
+      {
+        "asset_id": "stock-us",
+        "identity": {
+          "kind": "manual_asset",
+          "name": "Overseas Stock",
+          "ticker": null,
+          "asset_class": "stock"
+        },
+        "quote": {
+          "amount": "10",
+          "currency": "USD",
+          "quote_base_quantity": "1",
+          "provenance_id": "prov-reb-sales"
+        },
+        "exposures": [
+          {
+            "dimension": "asset_type",
+            "category_id": "stock",
+            "label": "stock",
+            "weight": "1",
+            "provenance_id": "prov-reb-sales"
+          }
+        ]
+      },
+      {
+        "asset_id": "stock-loss",
+        "identity": {
+          "kind": "manual_asset",
+          "name": "Losing Stock",
+          "ticker": null,
+          "asset_class": "stock"
+        },
+        "quote": {
+          "amount": "10",
+          "currency": "EUR",
+          "quote_base_quantity": "1",
+          "provenance_id": "prov-reb-sales"
+        },
+        "exposures": [
+          {
+            "dimension": "asset_type",
+            "category_id": "stock",
+            "label": "stock",
+            "weight": "1",
+            "provenance_id": "prov-reb-sales"
+          }
+        ]
+      },
+      {
+        "asset_id": "etf-y",
+        "identity": {
+          "kind": "manual_asset",
+          "name": "World ETF",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        "quote": {
+          "amount": "20",
+          "currency": "EUR",
+          "quote_base_quantity": "1",
+          "provenance_id": "prov-reb-sales"
+        },
+        "exposures": []
+      },
+      {
+        "asset_id": "bond",
+        "identity": {
+          "kind": "manual_asset",
+          "name": "Bond ETF",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        "quote": {
+          "amount": "5",
+          "currency": "EUR",
+          "quote_base_quantity": "1",
+          "provenance_id": "prov-reb-sales"
+        },
+        "exposures": [
+          {
+            "dimension": "asset_type",
+            "category_id": "bond",
+            "label": "bond",
+            "weight": "1",
+            "provenance_id": "prov-reb-sales"
+          }
+        ]
+      }
+    ],
+    "brokers": [
+      {
+        "broker_id": "broker-x",
+        "identity": {
+          "kind": "manual_broker",
+          "name": "Broker X"
+        },
+        "provenance_id": "prov-reb-sales",
+        "capabilities": [
+          {
+            "kind": "monetary_amount",
+            "capability_id": "broker-x-EUR",
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          },
+          {
+            "kind": "monetary_amount",
+            "capability_id": "broker-x-USD",
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "USD"
+            }
+          }
+        ],
+        "fee_schedules": [
+          {
+            "fee_schedule_id": "fee-broker-x-EUR-buy",
+            "capability_id": "broker-x-EUR",
+            "side": "buy",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "EUR"
+            },
+            "rate": "0"
+          },
+          {
+            "fee_schedule_id": "fee-broker-x-EUR-sell",
+            "capability_id": "broker-x-EUR",
+            "side": "sell",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "EUR"
+            },
+            "rate": "0"
+          },
+          {
+            "fee_schedule_id": "fee-broker-x-USD-buy",
+            "capability_id": "broker-x-USD",
+            "side": "buy",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "USD"
+            },
+            "rate": "0"
+          },
+          {
+            "fee_schedule_id": "fee-broker-x-USD-sell",
+            "capability_id": "broker-x-USD",
+            "side": "sell",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "USD"
+            },
+            "rate": "0"
+          }
+        ],
+        "conversion_mode": "manual"
+      },
+      {
+        "broker_id": "broker-y",
+        "identity": {
+          "kind": "manual_broker",
+          "name": "Broker Y"
+        },
+        "provenance_id": "prov-reb-sales",
+        "capabilities": [
+          {
+            "kind": "monetary_amount",
+            "capability_id": "broker-y-EUR",
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          }
+        ],
+        "fee_schedules": [
+          {
+            "fee_schedule_id": "fee-broker-y-EUR-buy",
+            "capability_id": "broker-y-EUR",
+            "side": "buy",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "EUR"
+            },
+            "rate": "0"
+          },
+          {
+            "fee_schedule_id": "fee-broker-y-EUR-sell",
+            "capability_id": "broker-y-EUR",
+            "side": "sell",
+            "fixed_fee": {
+              "amount": "5",
+              "currency": "EUR"
+            },
+            "rate": "0"
+          }
+        ],
+        "conversion_mode": "manual"
+      }
+    ],
+    "holdings": [
+      {
+        "holding_id": "h-fund-broker-x",
+        "asset_id": "fund",
+        "broker_id": "broker-x",
+        "custody_quantity": "300",
+        "economic_share": "1",
+        "planning_quantity": "300",
+        "quantity_unit": "asset_unit",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "holding_id": "h-stock-us-broker-x",
+        "asset_id": "stock-us",
+        "broker_id": "broker-x",
+        "custody_quantity": "300",
+        "economic_share": "1",
+        "planning_quantity": "300",
+        "quantity_unit": "asset_unit",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "holding_id": "h-stock-loss-broker-x",
+        "asset_id": "stock-loss",
+        "broker_id": "broker-x",
+        "custody_quantity": "100",
+        "economic_share": "1",
+        "planning_quantity": "100",
+        "quantity_unit": "asset_unit",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "holding_id": "h-etf-y-broker-y",
+        "asset_id": "etf-y",
+        "broker_id": "broker-y",
+        "custody_quantity": "200",
+        "economic_share": "1",
+        "planning_quantity": "200",
+        "quantity_unit": "asset_unit",
+        "provenance_id": "prov-reb-sales"
+      }
+    ],
+    "existing_cash": [
+      {
+        "cash_id": "cash-x",
+        "broker_id": "broker-x",
+        "available": {
+          "amount": "100",
+          "currency": "EUR"
+        },
+        "selected": {
+          "amount": "100",
+          "currency": "EUR"
+        },
+        "provenance_id": "prov-reb-sales"
+      }
+    ],
+    "contributions": [
+      {
+        "contribution_id": "contribution-1",
+        "label": "Monthly deposit",
+        "amount": {
+          "amount": "500",
+          "currency": "EUR"
+        },
+        "provenance_id": "prov-reb-sales"
+      }
+    ],
+    "order_routes": [
+      {
+        "route_id": "sell-fund-broker-x",
+        "asset_id": "fund",
+        "broker_id": "broker-x",
+        "capability_id": "broker-x-EUR",
+        "side": "sell",
+        "fee_schedule_id": "fee-broker-x-EUR-sell",
+        "execution_margin_rate": "0.001",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "route_id": "sell-stock-us-broker-x",
+        "asset_id": "stock-us",
+        "broker_id": "broker-x",
+        "capability_id": "broker-x-USD",
+        "side": "sell",
+        "fee_schedule_id": "fee-broker-x-USD-sell",
+        "execution_margin_rate": "0",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "route_id": "sell-stock-loss-broker-x",
+        "asset_id": "stock-loss",
+        "broker_id": "broker-x",
+        "capability_id": "broker-x-EUR",
+        "side": "sell",
+        "fee_schedule_id": "fee-broker-x-EUR-sell",
+        "execution_margin_rate": "0",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "route_id": "sell-etf-y-broker-y",
+        "asset_id": "etf-y",
+        "broker_id": "broker-y",
+        "capability_id": "broker-y-EUR",
+        "side": "sell",
+        "fee_schedule_id": "fee-broker-y-EUR-sell",
+        "execution_margin_rate": "0",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "route_id": "buy-bond-broker-x",
+        "asset_id": "bond",
+        "broker_id": "broker-x",
+        "capability_id": "broker-x-EUR",
+        "side": "buy",
+        "fee_schedule_id": "fee-broker-x-EUR-buy",
+        "execution_margin_rate": "0",
+        "provenance_id": "prov-reb-sales"
+      },
+      {
+        "route_id": "buy-bond-broker-y",
+        "asset_id": "bond",
+        "broker_id": "broker-y",
+        "capability_id": "broker-y-EUR",
+        "side": "buy",
+        "fee_schedule_id": "fee-broker-y-EUR-buy",
+        "execution_margin_rate": "0",
+        "provenance_id": "prov-reb-sales"
+      }
+    ],
+    "target_weights": [
+      {
+        "kind": "asset",
+        "asset_id": "fund",
+        "weight": "0.1",
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "kind": "asset",
+        "asset_id": "stock-us",
+        "weight": "0.1",
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "kind": "asset",
+        "asset_id": "stock-loss",
+        "weight": "0.1",
+        "minimum": null,
+        "maximum": {
+          "kind": "amount",
+          "amount": {
+            "amount": "400",
+            "currency": "EUR"
+          }
+        }
+      },
+      {
+        "kind": "asset",
+        "asset_id": "etf-y",
+        "weight": "0.1",
+        "minimum": null,
+        "maximum": null
+      },
+      {
+        "kind": "asset",
+        "asset_id": "bond",
+        "weight": "0.6",
+        "minimum": null,
+        "maximum": null
+      }
+    ],
+    "policy": "invest_and_sell",
+    "target_fidelity": {
+      "kind": "level",
+      "level": "faithful"
+    },
+    "tax": {
+      "baskets": [
+        {
+          "basket_id": "basket:1",
+          "name": "Other income",
+          "reference_rate": "0.26"
+        }
+      ],
+      "assets": [
+        {
+          "asset_id": "fund",
+          "gain_basket_id": "basket:1",
+          "loss_basket_id": "basket:1",
+          "tax_rate": "0.26",
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "asset_id": "stock-us",
+          "gain_basket_id": "basket:1",
+          "loss_basket_id": "basket:1",
+          "tax_rate": "0.26",
+          "foreign_withholding_rate": "0.1",
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "asset_id": "stock-loss",
+          "gain_basket_id": "basket:1",
+          "loss_basket_id": "basket:1",
+          "tax_rate": "0.26",
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "asset_id": "etf-y",
+          "gain_basket_id": null,
+          "loss_basket_id": null,
+          "tax_rate": "0.26",
+          "provenance_id": "prov-reb-sales"
+        }
+      ],
+      "brokers": [
+        {
+          "broker_id": "broker-x",
+          "tax_regime": "administered",
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "broker_id": "broker-y",
+          "tax_regime": "declarative",
+          "provenance_id": "prov-reb-sales"
+        }
+      ],
+      "carried_losses": [
+        {
+          "scope": {
+            "kind": "broker",
+            "broker_id": "broker-x"
+          },
+          "basket_id": "basket:1",
+          "amount": {
+            "amount": "50",
+            "currency": "EUR"
+          },
+          "provenance_id": "prov-reb-sales"
+        }
+      ],
+      "cost_bases": [
+        {
+          "holding_id": "h-fund-broker-x",
+          "average_unit_cost": {
+            "amount": "6",
+            "currency": "EUR"
+          },
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "holding_id": "h-stock-us-broker-x",
+          "average_unit_cost": {
+            "amount": "5",
+            "currency": "EUR"
+          },
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "holding_id": "h-stock-loss-broker-x",
+          "average_unit_cost": {
+            "amount": "13",
+            "currency": "EUR"
+          },
+          "provenance_id": "prov-reb-sales"
+        },
+        {
+          "holding_id": "h-etf-y-broker-y",
+          "average_unit_cost": {
+            "amount": "12",
+            "currency": "EUR"
+          },
+          "provenance_id": "prov-reb-sales"
+        }
+      ]
+    },
+    "fx_rates": {
+      "EUR/USD": "1.25"
+    }
+  },
+  "result": {
+    "operation": "plan",
+    "availability": "ready",
+    "snapshot": {
+      "snapshot_id": "snapshot-reb-sales",
+      "request_fingerprint": "f74b3f5105019729faedf77f456389c7f5e05b18d0dbe294540c4cee8170a37b"
+    },
+    "catalogs": {
+      "assets": [
+        {
+          "asset_id": "bond",
+          "name": "Bond ETF",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        {
+          "asset_id": "etf-y",
+          "name": "World ETF",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        {
+          "asset_id": "fund",
+          "name": "Balanced Fund",
+          "ticker": null,
+          "asset_class": "etf"
+        },
+        {
+          "asset_id": "stock-loss",
+          "name": "Losing Stock",
+          "ticker": null,
+          "asset_class": "stock"
+        },
+        {
+          "asset_id": "stock-us",
+          "name": "Overseas Stock",
+          "ticker": null,
+          "asset_class": "stock"
+        }
+      ],
+      "brokers": [
+        {
+          "broker_id": "broker-x",
+          "name": "Broker X"
+        },
+        {
+          "broker_id": "broker-y",
+          "name": "Broker Y"
+        }
+      ],
+      "currencies": [
+        {
+          "currency": "EUR",
+          "minor_unit": "0.01"
+        },
+        {
+          "currency": "USD",
+          "minor_unit": "0.01"
+        }
+      ]
+    },
+    "provenance": [
+      {
+        "kind": "manual",
+        "provenance_id": "prov-reb-sales",
+        "label": "Rebalancer sales case",
+        "entered_at": "2026-12-22T09:00:00Z"
+      }
+    ],
+    "scenario_basis": {
+      "as_of": "2026-12-22",
+      "valuation_currency": "EUR",
+      "policy": "invest_and_sell",
+      "counts": {
+        "assets": 5,
+        "brokers": 2,
+        "currencies": 2,
+        "holdings": 4,
+        "existing_cash": 1,
+        "contributions": 1,
+        "funding_routes": 2,
+        "capabilities": 3,
+        "fx_rates": 1,
+        "order_routes": 6,
+        "provenance": 1
+      },
+      "current_invested": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "10400"
+        },
+        "currency": "EUR"
+      },
+      "selected_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "600"
+        },
+        "currency": "EUR"
+      },
+      "reachable_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "600"
+        },
+        "currency": "EUR"
+      },
+      "trapped_funding": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "0"
+        },
+        "currency": "EUR"
+      },
+      "fixed_reference": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "11000"
+        },
+        "currency": "EUR"
+      },
+      "target_fidelity": {
+        "kind": "level",
+        "level": "faithful"
+      },
+      "initial_wealth": {
+        "value": {
+          "kind": "finite_decimal",
+          "value": "11000"
+        },
+        "currency": "EUR"
+      }
+    },
+    "stop_reason": "time_limit",
+    "solver_evidence": {
+      "kind": "reported_floating",
+      "stages": [
+        {
+          "kind": "reported_floating",
+          "stage": "plan_score",
+          "objective_code": "plan_score",
+          "ordinal": 1,
+          "status": "unfinished",
+          "scope": "global",
+          "sense": "min",
+          "unit": {
+            "kind": "valuation_money",
+            "currency_code": "EUR"
+          },
+          "primal": "916.0313190568424",
+          "dual": "916.0018015386164",
+          "absolute_gap": "0.029517518226",
+          "relative_gap": "0.000032224301498602744",
+          "tolerances": {
+            "feasibility": "0.000001",
+            "integrality": "0.000000001",
+            "absolute_gap": "0",
+            "relative_gap": "0"
+          },
+          "engine": "SCIP",
+          "version": "10.0",
+          "settings": [
+            {
+              "name": "time_budget",
+              "value": "3.5"
+            },
+            {
+              "name": "expr/pow/expandmaxexponent",
+              "value": "1"
+            },
+            {
+              "name": "randomization/randomseedshift",
+              "value": "5467409"
+            }
+          ]
+        },
+        {
+          "kind": "reported_floating",
+          "stage": "operation_count",
+          "objective_code": "operation_count",
+          "ordinal": 2,
+          "status": "unfinished",
+          "scope": "incumbent_face",
+          "sense": "min",
+          "unit": {
+            "kind": "count"
+          },
+          "primal": "10",
+          "dual": "7.2272766404392526",
+          "absolute_gap": "2.7727233595607474",
+          "relative_gap": "0.38364704957415735",
+          "tolerances": {
+            "feasibility": "0.000001",
+            "integrality": "0.000000001",
+            "absolute_gap": "0",
+            "relative_gap": "0"
+          },
+          "engine": "SCIP",
+          "version": "10.0",
+          "settings": [
+            {
+              "name": "time_budget",
+              "value": "3.5"
+            },
+            {
+              "name": "expr/pow/expandmaxexponent",
+              "value": "1"
+            },
+            {
+              "name": "randomization/randomseedshift",
+              "value": "5467409"
+            }
+          ]
+        },
+        {
+          "kind": "reported_floating",
+          "stage": "route_priority",
+          "objective_code": "route_priority",
+          "ordinal": 3,
+          "status": "unfinished",
+          "scope": "incumbent_face",
+          "sense": "min",
+          "unit": {
+            "kind": "ordinal_penalty"
+          },
+          "primal": "0",
+          "dual": "0",
+          "absolute_gap": "0",
+          "relative_gap": "0",
+          "tolerances": {
+            "feasibility": "0.000001",
+            "integrality": "0.000000001",
+            "absolute_gap": "0",
+            "relative_gap": "0"
+          },
+          "engine": "SCIP",
+          "version": "10.0",
+          "settings": [
+            {
+              "name": "time_budget",
+              "value": "3.5"
+            },
+            {
+              "name": "expr/pow/expandmaxexponent",
+              "value": "1"
+            },
+            {
+              "name": "randomization/randomseedshift",
+              "value": "5467409"
+            }
+          ]
+        }
+      ]
+    },
+    "issues": [],
+    "result_state": "ready_incumbent",
+    "outcome": "incumbent_found",
+    "proof": {
+      "kind": "not_proven",
+      "reason_code": "allocation.exact_proof_not_established",
+      "margin": {
+        "amount": "0.03",
+        "currency": "EUR"
+      }
+    },
+    "primary_solution": {
+      "solution_id": "solution:primary",
+      "solution_kind": "primary",
+      "validation": "decimal_verified",
+      "asset_rows": [
+        {
+          "asset_id": "bond",
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.6"
+          },
+          "target_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "6600"
+            },
+            "currency": "EUR"
+          },
+          "final_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "6449"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "6449",
+            "denominator": "11000",
+            "display_decimal": "0.586272727272727273",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "residual": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "-151"
+            },
+            "currency": "EUR"
+          },
+          "buy_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "6449"
+            },
+            "currency": "EUR"
+          },
+          "sell_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "asset_id": "etf-y",
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "4000"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "exact_ratio",
+            "numerator": "4",
+            "denominator": "11",
+            "display_decimal": "0.363636363636363636",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.1"
+          },
+          "target_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1100"
+            },
+            "currency": "EUR"
+          },
+          "final_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1170"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "117",
+            "denominator": "1100",
+            "display_decimal": "0.106363636363636364",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "residual": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "70"
+            },
+            "currency": "EUR"
+          },
+          "buy_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "sell_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "2830"
+            },
+            "currency": "EUR"
+          },
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "asset_id": "fund",
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "3000"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "exact_ratio",
+            "numerator": "3",
+            "denominator": "11",
+            "display_decimal": "0.272727272727272727",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.1"
+          },
+          "target_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1100"
+            },
+            "currency": "EUR"
+          },
+          "final_value": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1177000",
+              "denominator": "999",
+              "display_decimal": "1178.178178178178178178",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "107",
+            "denominator": "999",
+            "display_decimal": "0.107107107107107107",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "residual": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "78100",
+              "denominator": "999",
+              "display_decimal": "78.178178178178178178",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "buy_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "sell_mid_value": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1820000",
+              "denominator": "999",
+              "display_decimal": "1821.821821821821821822",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "minimum": null,
+          "maximum": null
+        },
+        {
+          "asset_id": "stock-loss",
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1000"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "exact_ratio",
+            "numerator": "1",
+            "denominator": "11",
+            "display_decimal": "0.090909090909090909",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.1"
+          },
+          "target_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1100"
+            },
+            "currency": "EUR"
+          },
+          "final_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "400"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "2",
+            "denominator": "55",
+            "display_decimal": "0.036363636363636364",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "residual": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "-700"
+            },
+            "currency": "EUR"
+          },
+          "buy_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "sell_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "600"
+            },
+            "currency": "EUR"
+          },
+          "minimum": null,
+          "maximum": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "400"
+            },
+            "currency": "EUR"
+          }
+        },
+        {
+          "asset_id": "stock-us",
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "2400"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "exact_ratio",
+            "numerator": "12",
+            "denominator": "55",
+            "display_decimal": "0.218181818181818182",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.1"
+          },
+          "target_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1100"
+            },
+            "currency": "EUR"
+          },
+          "final_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1209.6"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "756",
+            "denominator": "6875",
+            "display_decimal": "0.109963636363636364",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "residual": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "109.6"
+            },
+            "currency": "EUR"
+          },
+          "buy_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "sell_mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1190.4"
+            },
+            "currency": "EUR"
+          },
+          "minimum": null,
+          "maximum": null
+        }
+      ],
+      "cash_rows": [],
+      "uninvested_row": {
+        "before_value": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "600"
+          },
+          "currency": "EUR"
+        },
+        "before_weight": {
+          "kind": "exact_ratio",
+          "numerator": "3",
+          "denominator": "55",
+          "display_decimal": "0.054545454545454545",
+          "display_scale": 18,
+          "display_authority": "non_authoritative"
+        },
+        "final_value": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "2963143",
+            "denominator": "4995",
+            "display_decimal": "593.221821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "final_weight": {
+          "kind": "exact_ratio",
+          "numerator": "2963143",
+          "denominator": "54945000",
+          "display_decimal": "0.053929256529256529",
+          "display_scale": 18,
+          "display_authority": "non_authoritative"
+        },
+        "untargeted_cash": {
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "600"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "exact_ratio",
+            "numerator": "3",
+            "denominator": "55",
+            "display_decimal": "0.054545454545454545",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "final_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0.018"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "9",
+            "denominator": "5500000",
+            "display_decimal": "0.000001636363636364",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          }
+        },
+        "costs": {
+          "before_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "before_weight": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_value": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "296305309",
+              "denominator": "499500",
+              "display_decimal": "593.203821821821821822",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "final_weight": {
+            "kind": "exact_ratio",
+            "numerator": "296305309",
+            "denominator": "5494500000",
+            "display_decimal": "0.053927620165620166",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          }
+        }
+      },
+      "funding_actions": [
+        {
+          "action_id": "funding:deposit:14:contribution-18:broker-y",
+          "sequence": 1,
+          "funding_route_id": "deposit:14:contribution-18:broker-y",
+          "source": {
+            "kind": "contribution",
+            "contribution_id": "contribution-1"
+          },
+          "destination_broker_id": "broker-y",
+          "amount": {
+            "amount": "500",
+            "currency": "EUR"
+          },
+          "reason_code": "allocation.fund_declared_orders",
+          "provenance_ids": ["prov-reb-sales"]
+        }
+      ],
+      "conversions": [
+        {
+          "conversion_id": "conversion:broker-y:USD:EUR",
+          "mode": "manual",
+          "sequence": 8,
+          "broker_id": "broker-y",
+          "source_debit": {
+            "amount": "1371.23",
+            "currency": "USD"
+          },
+          "destination_credit": {
+            "amount": "1096.98",
+            "currency": "EUR"
+          },
+          "spot_rate": {
+            "source_currency": "USD",
+            "destination_currency": "EUR",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0.8"
+            }
+          },
+          "effective_rate": {
+            "source_currency": "USD",
+            "destination_currency": "EUR",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0.8"
+            }
+          },
+          "spread_loss": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "provenance_ids": ["prov-reb-sales"]
+        }
+      ],
+      "transfers": [
+        {
+          "transfer_id": "transfer:8:broker-x8:broker-y:EUR",
+          "sequence": 6,
+          "source_broker_id": "broker-x",
+          "destination_broker_id": "broker-y",
+          "amount": {
+            "amount": "2325.05",
+            "currency": "EUR"
+          }
+        },
+        {
+          "transfer_id": "transfer:8:broker-x8:broker-y:USD",
+          "sequence": 7,
+          "source_broker_id": "broker-x",
+          "destination_broker_id": "broker-y",
+          "amount": {
+            "amount": "1371.23",
+            "currency": "USD"
+          }
+        }
+      ],
+      "order_rows": [
+        {
+          "kind": "sell",
+          "order_id": "order:sell-stock-loss-broker-x",
+          "sequence": 2,
+          "asset_id": "stock-loss",
+          "broker_id": "broker-x",
+          "route_id": "sell-stock-loss-broker-x",
+          "instruction": {
+            "kind": "monetary_amount",
+            "amount": {
+              "amount": "600",
+              "currency": "EUR"
+            },
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          },
+          "economic_quantity": {
+            "kind": "exact",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "60"
+            },
+            "unit": "asset_unit"
+          },
+          "source_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "sell_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "600"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "gross_credit": {
+            "amount": "600",
+            "currency": "EUR"
+          },
+          "fee": {
+            "amount": "5",
+            "currency": "EUR"
+          },
+          "cost_basis": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "780"
+            },
+            "currency": "EUR"
+          },
+          "realized_gain": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "-185"
+            },
+            "currency": "EUR"
+          },
+          "foreign_withholding_tax": {
+            "amount": "0",
+            "currency": "EUR"
+          },
+          "tax": {
+            "amount": "0",
+            "currency": "EUR"
+          },
+          "tax_handling": "withheld",
+          "net_credit": {
+            "amount": "595",
+            "currency": "EUR"
+          },
+          "reason": "loss_offset",
+          "explanation_keys": [],
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "kind": "sell",
+          "order_id": "order:sell-fund-broker-x",
+          "sequence": 3,
+          "asset_id": "fund",
+          "broker_id": "broker-x",
+          "route_id": "sell-fund-broker-x",
+          "instruction": {
+            "kind": "monetary_amount",
+            "amount": {
+              "amount": "1820",
+              "currency": "EUR"
+            },
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          },
+          "economic_quantity": {
+            "kind": "exact",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "182000",
+              "denominator": "999",
+              "display_decimal": "182.182182182182182182",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "unit": "asset_unit"
+          },
+          "source_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "sell_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "9.99"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_value": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1820000",
+              "denominator": "999",
+              "display_decimal": "1821.821821821821821822",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1820",
+              "denominator": "999",
+              "display_decimal": "1.821821821821821822",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "gross_credit": {
+            "amount": "1820",
+            "currency": "EUR"
+          },
+          "fee": {
+            "amount": "5",
+            "currency": "EUR"
+          },
+          "cost_basis": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "364000",
+              "denominator": "333",
+              "display_decimal": "1093.093093093093093093",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "realized_gain": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "240395",
+              "denominator": "333",
+              "display_decimal": "721.906906906906906907",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "foreign_withholding_tax": {
+            "amount": "0",
+            "currency": "EUR"
+          },
+          "tax": {
+            "amount": "184.95",
+            "currency": "EUR"
+          },
+          "tax_handling": "withheld",
+          "net_credit": {
+            "amount": "1630.05",
+            "currency": "EUR"
+          },
+          "reason": "rebalancing",
+          "explanation_keys": ["portfolio_rebalancer.tax_offset_across_currencies"],
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "kind": "sell",
+          "order_id": "order:sell-stock-us-broker-x",
+          "sequence": 4,
+          "asset_id": "stock-us",
+          "broker_id": "broker-x",
+          "route_id": "sell-stock-us-broker-x",
+          "instruction": {
+            "kind": "monetary_amount",
+            "amount": {
+              "amount": "1488",
+              "currency": "USD"
+            },
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "USD"
+            }
+          },
+          "economic_quantity": {
+            "kind": "exact",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "148.8"
+            },
+            "unit": "asset_unit"
+          },
+          "source_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "USD",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "USD",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "sell_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "10"
+            },
+            "currency": "USD",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1190.4"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "gross_credit": {
+            "amount": "1488",
+            "currency": "USD"
+          },
+          "fee": {
+            "amount": "5",
+            "currency": "USD"
+          },
+          "cost_basis": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "744"
+            },
+            "currency": "EUR"
+          },
+          "realized_gain": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "442.4"
+            },
+            "currency": "EUR"
+          },
+          "foreign_withholding_tax": {
+            "amount": "55.3",
+            "currency": "USD"
+          },
+          "tax": {
+            "amount": "56.46",
+            "currency": "USD"
+          },
+          "tax_handling": "withheld",
+          "net_credit": {
+            "amount": "1371.24",
+            "currency": "USD"
+          },
+          "reason": "rebalancing",
+          "explanation_keys": ["portfolio_rebalancer.tax_offset_across_currencies"],
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "kind": "sell",
+          "order_id": "order:sell-etf-y-broker-y",
+          "sequence": 5,
+          "asset_id": "etf-y",
+          "broker_id": "broker-y",
+          "route_id": "sell-etf-y-broker-y",
+          "instruction": {
+            "kind": "monetary_amount",
+            "amount": {
+              "amount": "2830",
+              "currency": "EUR"
+            },
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          },
+          "economic_quantity": {
+            "kind": "exact",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "141.5"
+            },
+            "unit": "asset_unit"
+          },
+          "source_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "20"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "20"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "sell_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "20"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "2830"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "gross_credit": {
+            "amount": "2830",
+            "currency": "EUR"
+          },
+          "fee": {
+            "amount": "5",
+            "currency": "EUR"
+          },
+          "cost_basis": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1698"
+            },
+            "currency": "EUR"
+          },
+          "realized_gain": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1127"
+            },
+            "currency": "EUR"
+          },
+          "foreign_withholding_tax": {
+            "amount": "0",
+            "currency": "EUR"
+          },
+          "tax": {
+            "amount": "293.02",
+            "currency": "EUR"
+          },
+          "tax_handling": "reserved",
+          "net_credit": {
+            "amount": "2531.98",
+            "currency": "EUR"
+          },
+          "reason": "rebalancing",
+          "explanation_keys": [],
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "kind": "buy",
+          "order_id": "order:buy-bond-broker-y",
+          "sequence": 9,
+          "asset_id": "bond",
+          "broker_id": "broker-y",
+          "route_id": "buy-bond-broker-y",
+          "instruction": {
+            "kind": "monetary_amount",
+            "amount": {
+              "amount": "6449",
+              "currency": "EUR"
+            },
+            "order_amount_step": {
+              "amount": "1",
+              "currency": "EUR"
+            }
+          },
+          "economic_quantity": {
+            "kind": "exact",
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1289.8"
+            },
+            "unit": "asset_unit"
+          },
+          "source_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "5"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "5"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "charge_price": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "5"
+            },
+            "currency": "EUR",
+            "quote_base_quantity": "1",
+            "quantity_unit": "asset_unit"
+          },
+          "mid_value": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "6449"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "cash_debit": {
+            "amount": "6449",
+            "currency": "EUR"
+          },
+          "fee": {
+            "amount": "5",
+            "currency": "EUR"
+          },
+          "buffer": {
+            "amount": "0",
+            "currency": "EUR"
+          },
+          "explanation_keys": [],
+          "provenance_ids": ["prov-reb-sales"]
+        }
+      ],
+      "ledger_rows": [
+        {
+          "broker_id": "broker-x",
+          "currency": "EUR",
+          "initial_selected": "100",
+          "funding_in": "0",
+          "funding_out": "0",
+          "transfer_in": "0",
+          "transfer_out": "2325.05",
+          "fx_debit": "0",
+          "fx_credit": "0",
+          "buy_debit": "0",
+          "gross_sell_credit": "2420",
+          "buy_fees": "0",
+          "sell_fees": "10",
+          "broker_withheld_tax": "184.95",
+          "foreign_withholding_tax": "0",
+          "self_reserved_tax": "0",
+          "rounding_delta": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_spendable": "0",
+          "final_physical": "0"
+        },
+        {
+          "broker_id": "broker-x",
+          "currency": "USD",
+          "initial_selected": "0",
+          "funding_in": "0",
+          "funding_out": "0",
+          "transfer_in": "0",
+          "transfer_out": "1371.23",
+          "fx_debit": "0",
+          "fx_credit": "0",
+          "buy_debit": "0",
+          "gross_sell_credit": "1488",
+          "buy_fees": "0",
+          "sell_fees": "5",
+          "broker_withheld_tax": "56.46",
+          "foreign_withholding_tax": "55.3",
+          "self_reserved_tax": "0",
+          "rounding_delta": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_spendable": "0.01",
+          "final_physical": "0.01"
+        },
+        {
+          "broker_id": "broker-y",
+          "currency": "EUR",
+          "initial_selected": "0",
+          "funding_in": "500",
+          "funding_out": "0",
+          "transfer_in": "2325.05",
+          "transfer_out": "0",
+          "fx_debit": "0",
+          "fx_credit": "1096.98",
+          "buy_debit": "6449",
+          "gross_sell_credit": "2830",
+          "buy_fees": "5",
+          "sell_fees": "5",
+          "broker_withheld_tax": "0",
+          "foreign_withholding_tax": "0",
+          "self_reserved_tax": "293.02",
+          "rounding_delta": {
+            "kind": "finite_decimal",
+            "value": "-0.004"
+          },
+          "final_spendable": "0.01",
+          "final_physical": "293.03"
+        },
+        {
+          "broker_id": "broker-y",
+          "currency": "USD",
+          "initial_selected": "0",
+          "funding_in": "0",
+          "funding_out": "0",
+          "transfer_in": "1371.23",
+          "transfer_out": "0",
+          "fx_debit": "1371.23",
+          "fx_credit": "0",
+          "buy_debit": "0",
+          "gross_sell_credit": "0",
+          "buy_fees": "0",
+          "sell_fees": "0",
+          "broker_withheld_tax": "0",
+          "foreign_withholding_tax": "0",
+          "self_reserved_tax": "0",
+          "rounding_delta": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_spendable": "0",
+          "final_physical": "0"
+        }
+      ],
+      "rounding_top_ups": [],
+      "exposure_rows": [
+        {
+          "dimension": "asset_type",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "9",
+              "denominator": "55",
+              "display_decimal": "0.163636363636363636",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.66"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "3574375500",
+              "denominator": "5198194691",
+              "display_decimal": "0.687618627710995059",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "category",
+          "category_id": "bond",
+          "label": "bond",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "asset_type",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "23",
+              "denominator": "55",
+              "display_decimal": "0.418181818181818182",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.24"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1039395200",
+              "denominator": "5198194691",
+              "display_decimal": "0.19995311099054793",
+              "display_scale": 17,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "category",
+          "category_id": "stock",
+          "label": "stock",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "asset_type",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "4",
+              "denominator": "11",
+              "display_decimal": "0.363636363636363636",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0.1"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "584415000",
+              "denominator": "5198194691",
+              "display_decimal": "0.112426531659508403",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "category",
+          "category_id": "allocation.uncategorised",
+          "label": "Uncategorised",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "asset_type",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "3",
+              "denominator": "55",
+              "display_decimal": "0.054545454545454545",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "8991",
+              "denominator": "5198194691",
+              "display_decimal": "0.000001729638948608",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "cash",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "sector",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "52",
+              "denominator": "55",
+              "display_decimal": "0.945454545454545455",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "1"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "5198185700",
+              "denominator": "5198194691",
+              "display_decimal": "0.999998270361051392",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "category",
+          "category_id": "allocation.uncategorised",
+          "label": "Uncategorised",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "sector",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "3",
+              "denominator": "55",
+              "display_decimal": "0.054545454545454545",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "8991",
+              "denominator": "5198194691",
+              "display_decimal": "0.000001729638948608",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "cash",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "geography",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "52",
+              "denominator": "55",
+              "display_decimal": "0.945454545454545455",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "1"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "5198185700",
+              "denominator": "5198194691",
+              "display_decimal": "0.999998270361051392",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "category",
+          "category_id": "allocation.uncategorised",
+          "label": "Uncategorised",
+          "provenance_ids": ["prov-reb-sales"]
+        },
+        {
+          "dimension": "geography",
+          "before_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "3",
+              "denominator": "55",
+              "display_decimal": "0.054545454545454545",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "target_weight": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "final_weight": {
+            "kind": "available",
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "8991",
+              "denominator": "5198194691",
+              "display_decimal": "0.000001729638948608",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          "kind": "cash",
+          "provenance_ids": ["prov-reb-sales"]
+        }
+      ],
+      "accounting": {
+        "current_invested": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "10400"
+          },
+          "currency": "EUR"
+        },
+        "selected_funding": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "600"
+          },
+          "currency": "EUR"
+        },
+        "reachable_funding": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "600"
+          },
+          "currency": "EUR"
+        },
+        "trapped_funding": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "fixed_reference": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "11000"
+          },
+          "currency": "EUR"
+        },
+        "final_invested": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "51981857",
+            "denominator": "4995",
+            "display_decimal": "10406.778178178178178178",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "shortfall": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "2963143",
+            "denominator": "4995",
+            "display_decimal": "593.221821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "free_cash": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0.018"
+          },
+          "currency": "EUR"
+        },
+        "physical_reserves": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "293.02"
+          },
+          "currency": "EUR"
+        },
+        "economic_losses": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "149939821",
+            "denominator": "499500",
+            "display_decimal": "300.179821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "rounding_delta": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0.004"
+          },
+          "currency": "EUR"
+        },
+        "rounding_bound": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0.142"
+          },
+          "currency": "EUR"
+        },
+        "identity_delta": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "trapped_loss": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        }
+      },
+      "costs": {
+        "buy_fees": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "5"
+          },
+          "currency": "EUR"
+        },
+        "sell_fees": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "19"
+          },
+          "currency": "EUR"
+        },
+        "fx_spread_loss": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0"
+          },
+          "currency": "EUR"
+        },
+        "execution_margin_cost": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "1820",
+            "denominator": "999",
+            "display_decimal": "1.821821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "broker_withheld_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "230.118"
+          },
+          "currency": "EUR"
+        },
+        "self_reserved_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "293.02"
+          },
+          "currency": "EUR"
+        },
+        "foreign_withholding_tax": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "44.24"
+          },
+          "currency": "EUR"
+        }
+      },
+      "plan_accounts": {
+        "initial_wealth": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "11000"
+          },
+          "currency": "EUR"
+        },
+        "final_wealth": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "5198194691",
+            "denominator": "499500",
+            "display_decimal": "10406.796178178178178178",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "money_lost": {
+          "buy_fees": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "5"
+            },
+            "currency": "EUR"
+          },
+          "sell_fees": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "19"
+            },
+            "currency": "EUR"
+          },
+          "fx_spread_loss": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "execution_margin_cost": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1820",
+              "denominator": "999",
+              "display_decimal": "1.821821821821821822",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "broker_withheld_tax": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "230.118"
+            },
+            "currency": "EUR"
+          },
+          "self_reserved_tax": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "293.02"
+            },
+            "currency": "EUR"
+          },
+          "foreign_withholding_tax": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "44.24"
+            },
+            "currency": "EUR"
+          },
+          "rounding": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0.004"
+            },
+            "currency": "EUR"
+          }
+        },
+        "uninvested": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "2963143",
+            "denominator": "4995",
+            "display_decimal": "593.221821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "final_cash": {
+          "value": {
+            "kind": "finite_decimal",
+            "value": "0.018"
+          },
+          "currency": "EUR"
+        },
+        "cash_by_currency": [
+          {
+            "currency": "EUR",
+            "initial": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "600"
+              },
+              "currency": "EUR"
+            },
+            "final": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "0.01"
+              },
+              "currency": "EUR"
+            },
+            "unused_contributions": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "0"
+              },
+              "currency": "EUR"
+            }
+          },
+          {
+            "currency": "USD",
+            "initial": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "0"
+              },
+              "currency": "USD"
+            },
+            "final": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "0.01"
+              },
+              "currency": "USD"
+            },
+            "unused_contributions": {
+              "value": {
+                "kind": "finite_decimal",
+                "value": "0"
+              },
+              "currency": "USD"
+            }
+          }
+        ]
+      },
+      "score": {
+        "distance_weight": {
+          "kind": "finite_decimal",
+          "value": "4"
+        },
+        "target_distance": {
+          "kind": "exact_ratio",
+          "numerator": "22149063273278",
+          "denominator": "24950025",
+          "display_decimal": "887737.117428860291723155",
+          "display_scale": 18,
+          "display_authority": "non_authoritative"
+        },
+        "distance_per_wealth": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "11074531636639",
+            "denominator": "137225137500",
+            "display_decimal": "80.703374311714571975",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "wealth_loss": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "296305309",
+            "denominator": "499500",
+            "display_decimal": "593.203821821821821822",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "plan_score": {
+          "value": {
+            "kind": "exact_ratio",
+            "numerator": "125700602561581",
+            "denominator": "137225137500",
+            "display_decimal": "916.017319068680109721",
+            "display_scale": 18,
+            "display_authority": "non_authoritative"
+          },
+          "currency": "EUR"
+        },
+        "largest_deviation_before": {
+          "kind": "finite_decimal",
+          "value": "0.6"
+        },
+        "largest_deviation_after": {
+          "kind": "exact_ratio",
+          "numerator": "7",
+          "denominator": "110",
+          "display_decimal": "0.063636363636363636",
+          "display_scale": 18,
+          "display_authority": "non_authoritative"
+        },
+        "largest_deviation_before_item": {
+          "kind": "asset",
+          "asset_id": "bond"
+        },
+        "largest_deviation_after_item": {
+          "kind": "asset",
+          "asset_id": "stock-loss"
+        },
+        "tie_breaks": [
+          {
+            "objective_code": "operation_count",
+            "status": "unfinished"
+          },
+          {
+            "objective_code": "route_priority",
+            "status": "unfinished"
+          },
+          {
+            "objective_code": "canonical",
+            "status": "unfinished"
+          }
+        ]
+      },
+      "tax_basket_rows": [
+        {
+          "scope": {
+            "kind": "broker",
+            "broker_id": "broker-x"
+          },
+          "basket_id": "basket:1",
+          "weighted_gains": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "9324557",
+              "denominator": "8325",
+              "display_decimal": "1120.066906906906906907",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "weighted_losses": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "185"
+            },
+            "currency": "EUR"
+          },
+          "carried_losses_used": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "50"
+            },
+            "currency": "EUR"
+          },
+          "taxable": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "7368182",
+              "denominator": "8325",
+              "display_decimal": "885.066906906906906907",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "tax": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "47893183",
+              "denominator": "208125",
+              "display_decimal": "230.117395795795795796",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "loss_left": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          }
+        }
+      ],
+      "tax_scope_rows": [
+        {
+          "scope": {
+            "kind": "broker",
+            "broker_id": "broker-x"
+          },
+          "nets_across_currencies": true
+        },
+        {
+          "scope": {
+            "kind": "declared"
+          },
+          "nets_across_currencies": false
+        }
+      ],
+      "tax_reserves": [
+        {
+          "broker_id": "broker-y",
+          "amount": {
+            "amount": "293.02",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "asset_type_tax_rows": [
+        {
+          "asset_class": "bond",
+          "realized_gain": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "48079",
+              "denominator": "111",
+              "display_decimal": "433.144144144144144144",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "realized_loss": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "tax": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "2302656345457",
+              "denominator": "25875645675",
+              "display_decimal": "88.989328976696153496",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          }
+        },
+        {
+          "asset_class": "stock",
+          "realized_gain": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "1217386",
+              "denominator": "1665",
+              "display_decimal": "731.162762762762762763",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "realized_loss": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "185"
+            },
+            "currency": "EUR"
+          },
+          "tax": {
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "273883488885656",
+              "denominator": "1940673425625",
+              "display_decimal": "141.1280668190996423",
+              "display_scale": 16,
+              "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          }
+        },
+        {
+          "asset_class": null,
+          "realized_gain": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1127"
+            },
+            "currency": "EUR"
+          },
+          "realized_loss": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "tax": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "293.02"
+            },
+            "currency": "EUR"
+          }
+        }
+      ],
+      "objectives": {
+        "stages": [
+          {
+            "objective_code": "plan_score",
+            "ordinal": 1,
+            "sense": "min",
+            "unit": {
+              "kind": "valuation_money",
+              "currency_code": "EUR"
+            },
+            "value": {
+              "kind": "exact_ratio",
+              "numerator": "125700602561581",
+              "denominator": "137225137500",
+              "display_decimal": "916.017319068680109721",
+              "display_scale": 18,
+              "display_authority": "non_authoritative"
+            }
+          },
+          {
+            "objective_code": "operation_count",
+            "ordinal": 2,
+            "sense": "min",
+            "unit": {
+              "kind": "count"
+            },
+            "value": {
+              "kind": "finite_decimal",
+              "value": "9"
+            }
+          },
+          {
+            "objective_code": "route_priority",
+            "ordinal": 3,
+            "sense": "min",
+            "unit": {
+              "kind": "ordinal_penalty"
+            },
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            }
+          }
+        ],
+        "tie_break": {
+          "code": "canonical_key",
+          "unit": {
+            "kind": "canonical_key"
+          },
+          "ordered_keys": [
+            "funding:deposit:14:contribution-18:broker-x",
+            "transfer:8:broker-x8:broker-y:EUR",
+            "fx:8:broker-x:USD:EUR",
+            "transfer:8:broker-x8:broker-y:USD",
+            "funding:deposit:14:contribution-18:broker-y",
+            "transfer:8:broker-y8:broker-x:EUR",
+            "fx:8:broker-y:USD:EUR",
+            "transfer:8:broker-y8:broker-x:USD",
+            "buy:buy-bond-broker-x",
+            "buy:buy-bond-broker-y",
+            "sell:sell-etf-y-broker-y",
+            "sell:sell-fund-broker-x",
+            "sell:sell-stock-loss-broker-x",
+            "sell:sell-stock-us-broker-x"
+          ]
+        }
+      }
+    },
+    "deployment": {
+      "kind": "unavailable",
+      "reason_code": "allocation.deployment_omitted"
+    }
+  }
+}

@@ -10,11 +10,16 @@ rule. See [FX](../pac-allocator/fx.md) in the PAC allocator.
 
 ## 🧠 Strategy {: #strategy }
 
-Two strategies are shown:
+There are two strategies:
 
 - **Invest only**: it uses the cash to buy what is below target. It sells
-  nothing. This is the only strategy available today.
-- **Invest and sell**: shown, marked *coming soon*, and not selectable yet.
+  nothing.
+- **Invest and sell**: it can also sell, on the routes where **Sell** is on, to
+  get closer to the targets.
+
+To estimate the taxes on sales, **Invest and sell** needs the **Average cost** of
+the positions it may sell, in the **Assets** step, and your tax rules, in the
+**Tax** step. These are cautious estimates, not a tax calculation.
 
 Below them you choose the **Target fidelity**, with the same five choices as
 in the PAC: **Cost-aware**, **Balanced** (the default), **Faithful to the
@@ -37,14 +42,14 @@ $$
     $$
 
     where $V_i$ is the value of Asset $i$ after the plan (the units you hold
-    plus those bought, at the quote price, without fees or price margin), $K_c$
+    plus those bought, minus those sold, at the quote price, without fees or price margin), $K_c$
     the cash left in cash entry $c$, both in the valuation currency, and $N$
     what ends in no row with a target: cash without an entry, contributions not
     used, and the money the plan spends. So spending money never brings the
     plan closer to the targets.
 
 - $C$ is **Costs and fees**: what the plan costs you, that is fees, currency
-  exchange spreads, price margins, and rounding.
+  exchange spreads, price margins, the taxes on sales, and rounding.
 - $\lambda$ comes from the fidelity: $1/4$ for **Cost-aware**, $1$ for
   **Balanced**, $4$ for **Faithful to the target**, and for **Custom** the
   value worked out from the figure you write. **Target first** has no

@@ -228,10 +228,7 @@ class PacAllocatorTool(ToolPlugin):
         ToolService(
             tool_code="portfolio_rebalancer",
             name="Portfolio rebalancer",
-            # TODO(1.5, C2): the description says only what 1.4 does, buying. When sales and taxes arrive, put them back here
-            # and in the four ``i18n/*.json`` (the earlier text: «it buys and, if you allow it, sells, estimating fees and
-            # taxes»).
-            description="Bring an already invested portfolio towards its targets by buying with your cash and contributions, estimating fees. It places no orders.",
+            description="Bring an already invested portfolio towards its targets: it buys and, if you allow it, sells, estimating fees and taxes. It places no orders.",
             name_i18n_key="tools.portfolioRebalancer.name",
             description_i18n_key="tools.portfolioRebalancer.description",
             category="allocation",
