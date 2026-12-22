@@ -112,6 +112,7 @@
         "blocked": "El proveedor de alojamiento cambió el correo del titular por uno que ya usa otra cuenta: no se cambió nada. Elige otra dirección y reinicia."
       }
     },
-    "askAdminToResetPassword": "Pide a tu administrador un enlace para restablecer la contraseña: puede crear uno para tu cuenta."
+    "askAdminToResetPassword": "Pide a tu administrador un enlace para restablecer la contraseña: puede crear uno para tu cuenta.",
+    "logoutFailed": "No se ha podido cerrar la sesión: sigues conectado. Inténtalo de nuevo."
   }
 }
