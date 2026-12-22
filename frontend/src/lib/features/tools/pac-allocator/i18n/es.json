@@ -395,7 +395,8 @@
           "plan_score": "Puntuación",
           "target_distance": "Distancia a los objetivos",
           "wealth_loss": "Costes y comisiones",
-          "operation_count": "Menos operaciones"
+          "operation_count": "Menos operaciones",
+          "reserve_outside_sales": "Impuesto por reservar donde se vende"
         },
         "origin": {
           "copied": "Copiado",
