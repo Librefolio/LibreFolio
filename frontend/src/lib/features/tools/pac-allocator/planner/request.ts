@@ -48,6 +48,8 @@ export interface LocalProblem {
     values: Record<string, string>;
     /** Entity label shown before the message (a name, never an amount). */
     entity: string | null;
+    /** Other steps where the user can solve it too: one more «Go to» each. */
+    otherSteps?: PlannerStep[];
 }
 
 /** Wire ids → draft entities, used to route backend issues to steps and labels. */
@@ -160,9 +162,9 @@ function exposuresUnchanged(asset: DraftAsset): boolean {
 class ProblemList {
     readonly items: LocalProblem[] = [];
 
-    add(step: PlannerStep, key: string, fallback: string, entity: string | null = null, values: Record<string, string> = {}): void {
+    add(step: PlannerStep, key: string, fallback: string, entity: string | null = null, values: Record<string, string> = {}, otherSteps?: PlannerStep[]): void {
         const id = `${step}|${key}|${entity ?? ''}|${JSON.stringify(values)}`;
-        if (!this.items.some((item) => item.id === id)) this.items.push({id, step, key, fallback, values, entity});
+        if (!this.items.some((item) => item.id === id)) this.items.push({id, step, key, fallback, values, entity, ...(otherSteps ? {otherSteps} : {})});
     }
 }
 
@@ -290,7 +292,12 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
     if (!isCurrencyCode(data.valuationCurrency)) problems.add('scenario', 'valuationCurrencyMissing', 'The valuation currency is missing.');
 
     // Liquidity
-    if (data.cash.length === 0 && data.contributions.length === 0) problems.add('liquidity', 'noLiquidity', 'Add at least one cash row or contribution.');
+    // A step never stops on a later choice (PN §9.8): the Rebalancer may sell to buy, so with no money only «Invest only»
+    // stops, at the Strategy step. The PAC always invests money, so it stops at the Cash step.
+    if (data.cash.length === 0 && data.contributions.length === 0) {
+        if (!draft.profile.positions) problems.add('liquidity', 'noLiquidity', 'Add at least one cash row or contribution.');
+        else if (data.policy === 'invest_only') problems.add('strategy', 'noLiquidityInvestOnly', 'With «Invest only» you need money to invest: add it in the Cash step, or choose «Invest and sell».', null, {}, ['liquidity']);
+    }
     for (const cash of data.cash) {
         const label = cashLabel(draft, cash.brokerKey, cash.currency);
         const available = wireDecimal(cash.available);
@@ -429,7 +436,7 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
  * the backend's preview answers them itself (the total and the limits it counts) or does not need them (a route, a
  * strategy, a funding source).
  */
-const PREVIEW_TOLERATED = new Set(['targetTotalNotHundred', 'limitInvalid', 'limitShareAboveHundred', 'limitMinAboveMax', 'limitShareMinimumsAboveHundred', 'noEnabledRoute', 'noLiquidity', 'policyMissing', 'fidelityCustomMissing']);
+const PREVIEW_TOLERATED = new Set(['targetTotalNotHundred', 'limitInvalid', 'limitShareAboveHundred', 'limitMinAboveMax', 'limitShareMinimumsAboveHundred', 'noEnabledRoute', 'noLiquidity', 'noLiquidityInvestOnly', 'policyMissing', 'fidelityCustomMissing']);
 
 export interface BuildOptions {
     /** `preview`: the request of the scenario preview, built from a draft still being typed (the tolerated problems pass). */
