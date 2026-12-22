@@ -78,8 +78,8 @@ A last check before the calculation:
 </div>
 
 ## ⏳ While it calculates {: #while-it-calculates }
-The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** stops only the wait: the
-server may finish anyway, and that answer is discarded.
+The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** ends the
+calculation; the configuration stays as it is.
 
 The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
 panel says which turn it is on.

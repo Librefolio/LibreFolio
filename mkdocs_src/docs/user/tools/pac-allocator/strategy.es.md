@@ -78,8 +78,8 @@ Una última comprobación antes del cálculo:
 </div>
 
 ## ⏳ Mientras se calcula {: #while-it-calculates }
-El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
-servidor puede terminar de todos modos, y esa respuesta se descarta.
+El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** termina
+el cálculo; la configuración se queda como está.
 
 El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
 en qué turno está.
