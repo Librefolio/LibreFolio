@@ -225,6 +225,11 @@ distinguono maiuscole e minuscole, e gli spazi che li circondano vengono ignorat
 | **`cost_basis_mode`** | Facoltativa | — | `auto`, `auto-detail` o `manual` |
 | **`asset_isin`**, **`asset_symbol`**, **`asset_name`** | Facoltativa | — | Gli identificatori dell'asset, [letti come scritti](#asset-columns) |
 
+??? info "Un testo che comincia con `=`, `+`, `-` o `@`"
+
+    Scrivi un apostrofo davanti, così un foglio di calcolo non lo esegue come formula: `'=note`. L'importazione toglie
+    un apostrofo. I file di [Scarica i miei dati](../../settings/profile/index.md#your-data) ce l'hanno già.
+
 ### 🏷️ Valori `type` validi
 
 `BUY` · `SELL` · `DIVIDEND` · `INTEREST` · `DEPOSIT` · `WITHDRAWAL` · `FEE` · `TAX` · `ADJUSTMENT` · `REWARD` · `FX_CONVERSION`
