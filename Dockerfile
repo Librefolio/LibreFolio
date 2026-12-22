@@ -191,5 +191,7 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:6040/api/v1/system/health')" || exit 1
 
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "6040"]
+# The launcher runs uvicorn and can start it again in place, without stopping the container, to apply a restore
+# (backend/app/launcher.py). SIGTERM and SIGINT stop it as they stop uvicorn.
+CMD ["python", "-m", "backend.app.launcher", "backend.app.main:app", "--host", "0.0.0.0", "--port", "6040"]
 
