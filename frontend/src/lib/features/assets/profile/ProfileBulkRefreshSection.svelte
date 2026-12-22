@@ -23,11 +23,13 @@
     import {failedSources, readElsewhere, refreshOutcome, type ProfileRefreshOutcome} from './profileRefresh';
     import {loadProfileSources, profileSourceName, type ProfileSource} from './profileSources';
     import type {ProfileRefreshResult} from './profileStore';
+    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface Props {
         refresh: ProfileBulkRefresh;
         /** The window's assets, by id: the name and icon of a row. */
-        assets: Map<number, {display_name: string; icon_url?: string | null}>;
+        assets: Map<number, {display_name: string; icon_url?: string | null; asset_type?: string | null}>;
         /** Drawn under the section's words: which enrichers will be read (the «Riallinea» window, RA-1). */
         enrichers?: Snippet;
     }
@@ -118,7 +120,7 @@
                     {@const StatusIcon = STATUS_ICONS[status]}
                     <li class="flex items-center gap-2 text-xs text-lf-secondary" data-testid="asset-sync-profile-row" data-asset-id={result.asset_id} data-outcome={outcome} data-note={note} data-read-elsewhere={elsewhere ? 'true' : undefined}>
                         <StatusIcon size={14} class="{STATUS_TONES.syncIcon[status]} shrink-0" />
-                        {#if asset?.icon_url}<img src={asset.icon_url} alt="" class="h-4 w-4 shrink-0 rounded-sm object-contain" />{/if}
+                        {#if asset?.icon_url}<FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="h-4 w-4 shrink-0 rounded-sm object-contain" />{/if}
                         <span class="max-w-[45%] shrink-0 truncate font-medium" title={asset?.display_name}>{asset?.display_name ?? `#${result.asset_id}`}</span>
                         <span class="min-w-0 break-words text-lf-muted">{rowText(result, note, elsewhere)}</span>
                     </li>
