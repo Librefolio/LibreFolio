@@ -76,6 +76,11 @@ describe('TweenedCell', () => {
         await tick();
         expect(shown()).toBe('•••');
     });
+
+    it('carries the caller’s data attributes on the number’s span (the risk table’s data-measured)', () => {
+        mount({attributes: {'data-measured': 'true'}});
+        expect(screen.getByTestId('figure').getAttribute('data-measured')).toBe('true');
+    });
 });
 
 /**

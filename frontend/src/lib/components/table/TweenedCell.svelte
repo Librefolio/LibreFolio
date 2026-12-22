@@ -1,5 +1,6 @@
 <!--
-  TweenedCell — a figure of a table that moves to its new value (86 ANIM step 2, the developer's decision of 01/12/2026).
+  TweenedCell — a figure of a table that moves to its new value (86 ANIM step 2, the developer's decision of 01/12/2026;
+  the risk/return table's measured figures too, D-24 of 25/11/2026).
 
   - It starts at its value: a table that is drawn, sorted or paged never counts up from zero.
   - A new value of the same figure moves from the old one to it (0.7 s). A new `jumpKey` — another currency, another
@@ -11,8 +12,7 @@
     flag, code), the markup of `CurrencyAmount` — so the rules that hide a repeated flag or code (`COMPACT_MONEY`) apply.
 
   The rows of `DataTable` are keyed by their id and the cells by their column, so the cell stays with its figure when the
-  rows are sorted, filtered or paged, or a column is hidden or moved. `RiskFigureCell` (risk/return table) is the same
-  idea with its own key: a candidate to become this cell.
+  rows are sorted, filtered or paged, or a column is hidden or moved.
 
   Usage, as a `custom` cell: `{type: 'custom', component: TweenedCell, props: {value, format, jumpKey, class}}`.
 -->
@@ -54,9 +54,11 @@
         copyText?: string | null;
         class?: string;
         testId?: string;
+        /** `data-*` of the number's span, for the caller's own contract (the risk table's `data-measured`). */
+        attributes?: Record<`data-${string}`, string>;
     }
 
-    let {value, format, jumpKey = '', currency, copyText = null, class: className = '', testId}: Props = $props();
+    let {value, format, jumpKey = '', currency, copyText = null, class: className = '', testId, attributes}: Props = $props();
 
     const DURATION = 700;
     const tableAllows = getContext<(() => boolean) | undefined>(TABLE_MOTION_CONTEXT);
@@ -74,6 +76,6 @@
     });
 </script>
 
-<span class={className} data-testid={testId} data-copy-text={currency ? undefined : (copyText ?? undefined)}
+<span {...attributes} class={className} data-testid={testId} data-copy-text={currency ? undefined : (copyText ?? undefined)}
     >{#if currency}<span class="currency-amount" data-copy-text={copyText ?? undefined}>{format($shown)}</span> {@html formatCurrencyCodeHtml(currency)}{:else}{format($shown)}{/if}</span
 >
