@@ -23,6 +23,9 @@ vous listez son adresse.
    de bord de type page web et donnez-lui l'adresse de **LibreFolio**, par exemple `https://ha.example.org:6040`. Home
    Assistant l'explique dans [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
+Si vous ouvrez Home Assistant à une adresse publique et que l'adresse de LibreFolio mène à votre réseau domestique,
+Chrome peut bloquer le cadre : s'il demande l'autorisation d'accéder aux appareils de votre réseau local, accordez-la.
+
 !!! warning "La connexion ne fonctionne que si les deux adresses sont du même site"
 
     - **Même schéma** : les deux en `https` ou les deux en `http`. Un Home Assistant en `https` ne peut pas du tout
