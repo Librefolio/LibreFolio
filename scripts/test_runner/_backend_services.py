@@ -5891,8 +5891,8 @@ Note: No backend server required.
         "scheduler-backup-cleanup",
         services_scheduler_backup_cleanup,
         name="Scheduler Backup Cleanup",
-        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the process's monotonic clock (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
-        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, MonotonicClock) set with monkeypatch; apply_cleanup is a
+        desc="FB-24 (contract §6, decision D3): run_due_jobs applies retention.apply_cleanup on a worker thread inside the busy span, for any reason, at most once an hour by the wall clock, so the hours asleep count and a clock set back does not hold it (the first run at once); any error is logged and swallowed; it is no third job: JOB_NAMES, the RunReport fields and the outcomes are unchanged",
+        # PURE: the fakes of test_scheduler_catchup.py (World, Activity, its clock) set with monkeypatch; apply_cleanup is a
         # recorder. No DB, no server, no lane port, no network.
         isolation="pure",
     )

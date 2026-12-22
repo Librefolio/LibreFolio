@@ -1,7 +1,7 @@
 """The hourly clean-up of the kept backups in the scheduler's run (workstream B, lot FB-24, contract
 ``B6r-fb24-backend-interface`` §6, decision D3).
 
-``run_due_jobs(reason)`` calls ``retention.apply_cleanup``, once an hour at most (the process's monotonic clock), on a
+``run_due_jobs(reason)`` calls ``retention.apply_cleanup``, once an hour at most (the wall clock: hours asleep count), on a
 worker thread (``asyncio.to_thread``), inside the busy span of the run. It is no job: ``JOB_NAMES`` holds the
 scheduler's jobs only — ``("current_price", "history_sync", "profile_read")`` since lot B6 of project 68, the weekly read
 of the enrichers being the third —, none of them the clean-up, and the ``RunReport`` (and what ``wake-sync`` answers from
@@ -13,8 +13,8 @@ panel's job nobody deleted is gone at the first run after its hour. The last tes
 directory of its own (``tmp_path``).
 
 Pure, on the fakes of ``test_scheduler_catchup.py`` (its ``World``, ``MonotonicClock`` and ``Activity``, imported): every
-collaborator of ``run_due_jobs`` is replaced; ``scheduler.time_module`` is a fake monotonic clock that moves only when the
-test moves it; ``apply_cleanup`` is a recorder put in place of the product's, on ``retention`` and on the scheduler's own
+collaborator of ``run_due_jobs`` is replaced; ``scheduler.time_module`` is a fake pair of clocks, the wall and the monotonic
+one, that move only when the test moves them; ``apply_cleanup`` is a recorder put in place of the product's, on ``retention`` and on the scheduler's own
 namespace. The gate that lets one run in an hour is state of the process, which the contract does not name: each test starts
 its clock a thousand hours after the one before, so that its first run is always one the gate lets through. No database,
 no server, no network.
@@ -69,10 +69,22 @@ class CleanupSpy:
         return ()
 
 
+class Clocks(MonotonicClock):
+    """``now`` moves both clocks, as time awake does; ``asleep`` moves the wall clock alone, as a sleep of the computer (or
+    a clock set back, when negative) does."""
+
+    def __init__(self, start: float) -> None:
+        super().__init__(start)
+        self.asleep = 0.0
+
+    def time(self) -> float:
+        return self.now + self.asleep
+
+
 @pytest.fixture
-def clock(monkeypatch: pytest.MonkeyPatch) -> MonotonicClock:
-    """``scheduler.time_module`` with a fake monotonic clock, started well after any reading an earlier test left."""
-    fake = MonotonicClock(time_module.monotonic() + STEP * next(_TESTS))
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clocks:
+    """``scheduler.time_module`` with the two fake clocks, started well after any reading an earlier test left."""
+    fake = Clocks(time_module.monotonic() + STEP * next(_TESTS))
     monkeypatch.setattr(scheduler, "time_module", fake)
     return fake
 
@@ -105,7 +117,7 @@ async def test_the_first_run_applies_it_whatever_its_reason(world, activity, clo
 
 
 @pytest.mark.asyncio
-async def test_it_runs_at_most_once_an_hour_by_the_monotonic_clock(world, activity, clock, monkeypatch):
+async def test_it_runs_at_most_once_an_hour(world, activity, clock, monkeypatch):
     """Runs at 0, 30 min and 59 min: one clean-up; past the hour: a second; and not again within the next hour."""
     spy = spy_on_cleanup(monkeypatch, activity)
     await scheduler.run_due_jobs("tick")
@@ -119,6 +131,31 @@ async def test_it_runs_at_most_once_an_hour_by_the_monotonic_clock(world, activi
     clock.now += 30 * 60.0
     await scheduler.run_due_jobs("tick")
     assert len(spy.calls) == 2, "and the hour is counted from the second one"
+
+
+@pytest.mark.asyncio
+async def test_the_hours_asleep_count(world, activity, clock, monkeypatch):
+    """An instance awake for a minute a day cleans up every day, not after sixty days; half an hour asleep is not an hour."""
+    spy = spy_on_cleanup(monkeypatch, activity)
+    await scheduler.run_due_jobs("wake")
+    clock.now += 60.0
+    clock.asleep += HOUR / 2
+    await scheduler.run_due_jobs("wake")
+    assert len(spy.calls) == 1, f"half an hour later: not again: {len(spy.calls)}"
+    clock.asleep += 8 * HOUR
+    await scheduler.run_due_jobs("wake")
+    assert len(spy.calls) == 2, f"after a night asleep: a second clean-up: {len(spy.calls)}"
+
+
+@pytest.mark.asyncio
+async def test_a_clock_set_back_does_not_hold_the_cleanup(world, activity, clock, monkeypatch):
+    """With the clock a day behind the last clean-up, waiting for an hour past it would take a day: it runs, and counts anew."""
+    spy = spy_on_cleanup(monkeypatch, activity)
+    await scheduler.run_due_jobs("tick")
+    clock.asleep -= 24 * HOUR
+    await scheduler.run_due_jobs("tick")
+    await scheduler.run_due_jobs("tick")
+    assert len(spy.calls) == 2, f"once at the new time, then the hour holds: {len(spy.calls)}"
 
 
 @pytest.mark.asyncio
