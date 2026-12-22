@@ -11,6 +11,7 @@ from backend.app.schemas.signals.outputs import SignalAxisSpec, SignalOutputSpec
 from backend.app.schemas.signals.result import SignalComputation
 from backend.app.schemas.signals.vocabulary import SignalAggregationProfile, SignalAvailabilityReason, SignalAxisRole, SignalCategory, SignalDomain, SignalPriceField, SignalSeriesKind, SignalUnit
 from backend.app.services.platform.provider_registry import register_plugin
+from backend.app.services.risk.rolling import rolling_beta_values
 from backend.app.services.signals.base import (
     SignalPlugin,
     SignalUnavailableError,
@@ -20,7 +21,6 @@ from backend.app.services.signals.risk_adapters import (
     build_line_computation,
     prepared_comparison_returns,
     prepared_primary_returns,
-    rolling_beta_values,
     undefined_window_warnings,
 )
 
