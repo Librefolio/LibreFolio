@@ -14,7 +14,7 @@
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
-    import {onDestroy} from 'svelte';
+    import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {logLocalError} from '$lib/api/apiErrorConsole';
@@ -64,7 +64,14 @@
 
     let isOpen = $state(false);
     let daysRange = $state(savedDays.read());
-    let events: Array<{id: number; date: string; type: string; amount: string; code: string; notes: string | null}> = $state([]);
+    type PickerEvent = {id: number; date: string; type: string; amount: string; code: string; notes: string | null};
+
+    /** An event as the server answers it, in the shape the field and the list draw. */
+    function toPickerEvent(e: any): PickerEvent {
+        return {id: e.id, date: e.date, type: e.type, amount: e.value?.amount ?? '0', code: e.value?.code ?? '', notes: e.notes ?? null};
+    }
+
+    let events: PickerEvent[] = $state([]);
     let loading = $state(false);
     let fetchKey = $state('');
     /** The last read answered with an error: the list says so, and opening it asks again. */
@@ -130,14 +137,7 @@
             const items = resp?.items?.[0]?.events ?? [];
             if (read !== latestRead) return;
             loadFailed = false;
-            events = items.map((e: any) => ({
-                id: e.id,
-                date: e.date,
-                type: e.type,
-                amount: e.value?.amount ?? '0',
-                code: e.value?.code ?? '',
-                notes: e.notes ?? null,
-            }));
+            events = items.map(toPickerEvent);
         } catch (err) {
             logLocalError('[AssetEventPicker] fetch failed', err);
             if (read !== latestRead) return;
@@ -170,7 +170,9 @@
     const stopListening = registerPortfolioMutationListener(`asset-event-picker:${_uid}`, (signal) => {
         if (signal.kind !== 'mutation' || !signal.path.startsWith('/api/v1/assets/events')) return;
         fetchKey = '';
+        // The linked event follows each read of the list; without a date there is no list, and it is read alone.
         if (assetId && txDate) void fetchEvents(assetId, txDate, daysRange);
+        else if (value != null) void fetchLinked(value);
     });
 
     onDestroy(() => {
@@ -213,59 +215,45 @@
     // Selected event data
     // =========================================================================
 
-    // Pinned event: fetched independently when value points to an event outside the slider range
-    let pinnedEvent: {id: number; date: string; type: string; amount: string; code: string; notes: string | null} | null = $state(null);
+    // The linked event is read on its own, by its id: the list only holds the days around the transaction's date.
+    type LinkedRead = {id: number; status: 'found'; event: PickerEvent} | {id: number; status: 'unread' | 'gone'};
 
-    /** The linked event whose own read failed: the closed field says so instead of «no linked event». */
-    let unreadId: number | null = $state(null);
+    /** Where the last read of a linked event ended. It counts only while its id is the one chosen. */
+    let linkedRead: LinkedRead | null = $state(null);
     /** The newest read of the linked event; an older one that answers later is ignored. */
-    let latestPinnedRead = 0;
+    let latestLinkedRead = 0;
 
-    // The pinned event counts only while it is the one chosen: the one linked before is never shown in its place.
+    let linked = $derived(value != null && linkedRead?.id === value ? linkedRead : null);
+
     let selectedEvent = $derived.by(() => {
         if (value == null) return null;
-        return events.find((e) => e.id === value) ?? (pinnedEvent?.id === value ? pinnedEvent : null);
+        return events.find((e) => e.id === value) ?? (linked?.status === 'found' ? linked.event : null);
     });
 
-    /** Reads the linked event on its own, by querying a wide range around the transaction's date. */
-    async function fetchPinned(wanted: number, aid: number, date: string) {
-        const read = ++latestPinnedRead;
+    async function fetchLinked(wanted: number) {
+        const read = ++latestLinkedRead;
         try {
-            const {start, end} = computeDateRange(date, 365);
-            const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: aid, date_range: {start, end}}])) as any;
-            if (read !== latestPinnedRead) return;
-            unreadId = null;
-            const items = resp?.items?.[0]?.events ?? [];
-            const found = items.find((e: any) => e.id === wanted);
-            if (found) {
-                pinnedEvent = {
-                    id: found.id,
-                    date: found.date,
-                    type: found.type,
-                    amount: found.value?.amount ?? '0',
-                    code: found.value?.code ?? '',
-                    notes: found.notes ?? null,
-                };
-            }
+            const resp = (await zodiosApi.get_events_by_ids_api_v1_assets_events_get({queries: {ids: [wanted]}})) as any;
+            if (read !== latestLinkedRead) return;
+            // Grouped by asset.
+            const groups: any[] = resp?.items ?? [];
+            const found = groups.flatMap((group) => group.events ?? []).find((e) => e.id === wanted);
+            // An event whose stored value cannot be read is left out and reported: it exists, it could not be read.
+            if (found) linkedRead = {id: wanted, status: 'found', event: toPickerEvent(found)};
+            else linkedRead = {id: wanted, status: groups.some((group) => group.errors?.length) ? 'unread' : 'gone'};
         } catch (err) {
             logLocalError('[AssetEventPicker] linked event read failed', err);
-            if (read === latestPinnedRead) unreadId = wanted;
+            // An event already on the field stays there when a later read of it fails.
+            if (read === latestLinkedRead && !(linkedRead?.id === wanted && linkedRead.status === 'found')) linkedRead = {id: wanted, status: 'unread'};
         }
     }
 
-    // When value changes or events load, if the selected event isn't in the list, fetch it directly
+    // Read the chosen event when the list does not hold it, and again after each read of the list, which follows the edits.
     $effect(() => {
-        if (value == null) {
-            pinnedEvent = null;
-            return;
-        }
-        if (events.find((e) => e.id === value)) {
-            pinnedEvent = null;
-            return;
-        }
-        if (loading) return;
-        if (!assetId || !txDate) return;
-        void fetchPinned(value, assetId, txDate);
+        const wanted = value;
+        if (wanted == null || events.some((e) => e.id === wanted) || loading) return;
+        // Untracked: what the read looks at and writes must not run this again.
+        untrack(() => void fetchLinked(wanted));
     });
 
     // Items list: "none" first, then events
@@ -285,9 +273,11 @@
         isOpen = true;
         highlightedIndex = -1;
         // What could not be read is asked again: the list (the linked event follows it), or the linked event alone.
-        if (loading || !assetId || !txDate) return;
-        if (loadFailed) void fetchEvents(assetId, txDate, daysRange);
-        else if (!selectedEvent && unreadId !== null && unreadId === value) void fetchPinned(unreadId, assetId, txDate);
+        if (loading) return;
+        const again = linked?.status === 'unread' && !selectedEvent ? linked.id : null;
+        if (again !== null) linkedRead = null; // the field says it is reading
+        if (loadFailed && assetId && txDate) void fetchEvents(assetId, txDate, daysRange);
+        else if (again !== null) void fetchLinked(again);
     }
 
     function close() {
@@ -390,10 +380,14 @@
                     {#if delta}
                         <span class="text-[10px] font-mono {delta.color} shrink-0">Δ{delta.label}</span>
                     {/if}
-                {:else if value != null && unreadId === value}
-                    <span class="text-xs text-lf-warning flex-1" data-testid="tx-form-event-picker-unread">{$t('transactions.form.eventPickerLoadFailed')}</span>
-                {:else}
+                {:else if value == null}
                     <span class="text-xs text-lf-muted italic flex-1">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
+                {:else if linked?.status === 'unread'}
+                    <span class="text-xs text-lf-warning flex-1" data-testid="tx-form-event-picker-unread">{$t('transactions.form.eventPickerLoadFailed')}</span>
+                {:else if linked?.status === 'gone'}
+                    <span class="text-xs text-lf-muted flex-1" data-testid="tx-form-event-picker-gone">{$t('transactions.form.eventPickerGone')}</span>
+                {:else}
+                    <span class="text-xs text-lf-muted flex-1" data-testid="tx-form-event-picker-loading">{$t('common.loading')}</span>
                 {/if}
                 <ChevronDown size={14} class="shrink-0 text-lf-muted transition-transform {isOpen ? 'rotate-180' : ''}" aria-hidden="true" />
             </button>
