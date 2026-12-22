@@ -41,7 +41,6 @@ import argparse
 import contextlib
 import getpass
 import json
-import logging
 import os
 import shutil
 import stat
@@ -53,6 +52,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.cli_base import text_to_stderr
 
 
 def _human(size: int) -> str:
@@ -1043,7 +1044,7 @@ def _print_owner_outcome(state) -> None:
     elif outcome in _OWNER_OUTCOMES:
         print(_OWNER_OUTCOMES[outcome])
     elif outcome == "link_only":
-        print("⚠️  The owner's account is set, but no email could be sent: the link to choose its password is in the log of the instance; give it only to the owner")
+        print("⚠️  The owner's account is set, but no email could be sent: repair the email, then ./dev.py user owner-link sends the link to choose its password")
     else:
         print(f"❌ The owner's account could not be set ({_safe(outcome.removeprefix('error:'))}): the server log has the cause; ./dev.py backup pending --recover owner tries again")
 
@@ -1417,28 +1418,9 @@ def _pending_snapshot(data_dir: Path) -> dict:
     }
 
 
-@contextlib.contextmanager
-def _text_to_stderr(enabled: bool):
-    """With ``enabled``, everything printed meanwhile goes to stderr, the log lines of the modules called too: stdout is
-    left for the one JSON line. Yields the real stdout."""
-    real = sys.stdout
-    if not enabled:
-        yield real
-        return
-    moved = [handler for handler in logging.root.handlers if isinstance(handler, logging.StreamHandler) and getattr(handler, "stream", None) is real]
-    for handler in moved:
-        handler.setStream(sys.stderr)
-    try:
-        with contextlib.redirect_stdout(sys.stderr):
-            yield real
-    finally:
-        for handler in moved:
-            handler.setStream(real)
-
-
 def _pending_for_machines(args, choice: str | None, as_json: bool) -> int:
     """``backup pending --json`` and/or ``--recover CHOICE``: fixed exit codes, one JSON line with ``--json``."""
-    with _text_to_stderr(as_json) as real_stdout:
+    with text_to_stderr(as_json) as real_stdout:
         data_dir = _data_dir_for(args, need_database=False)
         if data_dir is None:
             return EXIT_FAILED
