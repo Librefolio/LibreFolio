@@ -425,12 +425,13 @@ async def test_a_purchase_paid_by_a_large_deposit_loses_what_the_asset_lost(tmp_
 
 @pytest.mark.asyncio
 async def test_the_card_the_line_and_the_risk_read_one_series(tmp_path, contexts):
-    """Case 1, then A climbs by 1 a day from 98: the portfolio ends at 50 + 50 * 107 = 5 400."""
+    """Case 1, then A climbs by 1 a day from 98: the portfolio ends at 50 + 50 * 107 = 5 400. The card and the line round
+    to six decimals, the risk page does not."""
     async with _stored(tmp_path, _Book(ALL_INVESTED.rows, {"A": {0: 100, **{day: 97 + day for day in range(1, 11)}}})) as stored:
         report = await stored.report(10)
         # -1.98 % on day 1, then 4 950 -> 5 400 with no flow: 4 950 / 5 050 * 5 400 / 4 950 - 1
-        expected = (D("5400") / D("5050") - 1).quantize(SIX_PLACES)
-        assert report.summary.twrr_percent == _step_on(report, 10).twrr == expected
+        expected = D("5400") / D("5050") - 1
+        assert report.summary.twrr_percent == _step_on(report, 10).twrr == expected.quantize(SIX_PLACES)
         await stored.risk(10, "drawdown_summary")
         assert math.prod(1 + value for value in contexts[-1].primary_returns) - 1 == pytest.approx(float(expected), abs=1e-9)
 

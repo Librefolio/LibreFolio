@@ -1575,9 +1575,11 @@ def services_brim_create_transaction(verbose: bool = False, test_names: list = N
 def services_financial_math(verbose: bool = False, test_names: list = None) -> bool:
     """Test the financial_math layer: average cost, native cash, returns, periods, ledger control totals, and the boundaries of the whole layer."""
     print_section("Services: Financial Math (average cost, native cash, returns, periods, ledger totals, layer boundaries)")
-    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, ledger_totals.py, fees.py; imports and packages of every module)")
-    print_info("Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, layer boundaries")
-    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals read private SQLite files under tmp_path)")
+    print_info("Testing: backend/app/services/financial_math/ (average_cost.py, native_cash.py, returns.py, portfolio/period.py, portfolio/perimeter_returns.py, ledger_totals.py, fees.py; imports and packages of every module)")
+    print_info(
+        "Tests: average costs and cost movements, native cash and cash movements, the first negative cash day (first_negative_cash), effective share, exchange results, rebasing and ratios, the verified MWRR root, periods and unit costs, control totals, fees, the daily returns of a perimeter (the whole scope or a slice of assets), layer boundaries"
+    )
+    print_info("Pure — convert_bulk is stubbed: no server, no shared DB (the ledger totals and the perimeter returns read private SQLite files under tmp_path)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_financial_math/", test_names)
     return run_command(cmd, "Financial math tests", verbose=verbose)
@@ -1764,10 +1766,10 @@ def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = 
 
 
 def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
-    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line, risk page and lots (TJ-P0b)."""
+    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line and risk page (TJ-P0b)."""
     print_section("Services: Portfolio TWRR From Zero And Free Costs (TJ-P0b)")
-    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py), financial_math/lots/histories.py")
-    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations, the lots history (private SQLite files)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations (private SQLite files)")
 
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_zero_start_and_free_costs.py", test_names)
     return run_command(cmd, "Portfolio TWRR from zero and free costs tests", verbose=verbose)
@@ -4321,10 +4323,10 @@ Note: No backend server required.
         "financial-math",
         services_financial_math,
         name="Financial Math",
-        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate)",
+        desc="Average cost, native cash and its first negative day, returns and periods, the ledger control totals: movements, conversions through the FX service, diagnostics; boundaries of the whole layer, the day-count primitives' one home, the annual coupon from the period coupon (COUPONS_PER_YEAR, annual_coupon_rate), the daily returns of the whole scope or of a slice of assets (perimeter_returns)",
         # PURE: each module's only I/O is convert_bulk, which every test replaces on its
         # module with a double; the session handed to it is None or a sentinel, or, for the
-        # ledger control totals, one on a private SQLite file under tmp_path that no other
+        # ledger control totals and the perimeter returns, one on a private SQLite file under tmp_path that no other
         # test reads. The layer guard only parses source files.
         isolation="pure",
     )
@@ -4518,7 +4520,7 @@ Note: No backend server required.
         "portfolio-twrr-zero-start",
         services_portfolio_twrr_zero_start,
         name="Portfolio TWRR From Zero And Free Costs",
-        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation; the lots history includes its first day in the later points",
+        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation",
         # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )

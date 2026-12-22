@@ -665,8 +665,8 @@ class TestRiskScopeShareInvariant:
             assert owner.weights[asset_id] == pytest.approx(weight, rel=1e-9, abs=1e-12), f"asset {asset_id}: owner weight {owner.weights[asset_id]} vs editor {weight}"
         assert owner.cash_weight == pytest.approx(editor.cash_weight, rel=1e-9, abs=1e-12)
 
-        owner_twrr = portfolio_twrr_returns(owner.portfolio_report, observation_dates=frozenset())
-        editor_twrr = portfolio_twrr_returns(editor.portfolio_report, observation_dates=frozenset())
+        owner_twrr = portfolio_twrr_returns(owner.held_history.series, observation_dates=frozenset())
+        editor_twrr = portfolio_twrr_returns(editor.held_history.series, observation_dates=frozenset())
         baseline, dates, returns, calendar_days, _annualization, _coverage = editor_twrr
         assert returns, "the editor's portfolio TWRR has no return: the check would prove nothing"
         assert (owner_twrr[0], owner_twrr[1], owner_twrr[3]) == (baseline, dates, calendar_days)

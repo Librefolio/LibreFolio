@@ -10,10 +10,12 @@
 3. The risk page: when the period opens on such a day and an asset held that day has a quote of its own, the day is an
    observation, so the baseline is the day before it. Otherwise the baseline stays the first day, and what that day cost
    is chained into the first observation.
-4. The history of an asset's lots: the first day still has no TWRR, the later days include its return.
-5. The MWRR of a period that opens on such a day (C8) starts from what was paid, that day's close less its G, so the first
+4. The MWRR of a period that opens on such a day (C8) starts from what was paid, that day's close less its G, so the first
    day counts in it as in the TWRR; «—» when that is zero or less. The rule on plain numbers:
    ``test_financial_math/test_period_mwrr_from_zero.py``. The simple ROI does not move.
+5. A slice of the assets has a held history of its own (``risk.scope.load_held_history``): the days its assets were held,
+   the quotes of those sold since, its first day and its returns; read on its own quote days alone; it has no returns
+   to read when its value is not known on some day.
 
 Invented numbers: V1, F and G are worked out in the comments, and each expected value is both the formula on them and its
 literal. The books, their private SQLite files and the emptied caches are those of ``test_portfolio_twrr_new_money.py``.
@@ -25,22 +27,30 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 
 import pytest
 
+import backend.app.services.risk.scope as risk_scope_module
+from backend.app.db.models import FxRate
 from backend.app.schemas.common import DateRangeModel, OpenDateRangeModel
+from backend.app.schemas.portfolio.data_quality import DataQualityReport
 from backend.app.schemas.portfolio.report import PortfolioReportQuery, PortfolioReportResponse
 from backend.app.schemas.risk.results import RiskAnalyticResult
 from backend.app.schemas.risk.scope import RiskAnalyticRequest, RiskQueryRequest
+from backend.app.schemas.risk.vocabulary import RiskErrorCode
 from backend.app.services.ai_export.components.payloads.portfolio_broker import build_performance_bucket_rows
 from backend.app.services.ai_export.temporal.uniform import uniform_calendar_buckets
+from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
+from backend.app.services.financial_math.portfolio.perimeter_returns import perimeter_returns
 from backend.app.services.portfolio.portfolio_service import PortfolioService
-from backend.app.services.risk.base import RiskExecutionContext
+from backend.app.services.risk.base import RiskExecutionContext, RiskUnavailableError
+from backend.app.services.risk.results import held_quote_dates, opening_day_is_observed, portfolio_twrr_returns
+from backend.app.services.risk.scope import HeldHistory, ScopeInputs, load_held_history, prepare_asset_series
 from backend.app.services.risk.service import RiskService
 from backend.test_scripts.test_services import test_portfolio_twrr_new_money as books
-from backend.test_scripts.test_services.test_financial_math import test_lots_history_purchase_gain as lots
 from backend.test_scripts.test_services.test_portfolio_twrr_new_money import _Book, _buy, _climbing, _day, _deposit, _Row, _step_on, _Stored, _stored
 
 # The fixtures of the books: the first two run around every test here too
@@ -287,7 +297,7 @@ async def test_a_period_that_opens_on_a_day_with_a_value_before_it_starts_from_z
 # =============================================================================
 
 
-async def _assert_opening(stored: _Stored, seen: list[RiskExecutionContext], start: int, last_day: int, baseline: int, days: list[int], first_return: float) -> None:
+async def _assert_opening(stored: _Stored, seen: list[RiskExecutionContext], start: int, last_day: int, baseline: int, days: list[int], first_return: float, total: Decimal) -> None:
     results = await _risk(stored, start, last_day, "drawdown_summary")
     context = seen[-1]
     assert context.primary_baseline_date == _day(baseline)
@@ -295,19 +305,19 @@ async def _assert_opening(stored: _Stored, seen: list[RiskExecutionContext], sta
     assert results["drawdown_summary"].metadata.n_observations == len(days)
     assert context.annualization_factor == pytest.approx(len(days) * 365 / (days[-1] - baseline))
     assert context.primary_returns[0] == pytest.approx(first_return, abs=1e-6)
-    # Whatever the first day did, it is in the series: the risk page compounds to the card
-    card = (await _report(stored, start, last_day)).summary.twrr_percent
-    assert math.prod(1 + value for value in context.primary_returns) - 1 == pytest.approx(float(card), abs=1e-9)
+    # Whatever the first day did, it is in the series: the risk page compounds to the card, which alone is rounded
+    assert (await _report(stored, start, last_day)).summary.twrr_percent == total.quantize(books.SIX_PLACES)
+    assert math.prod(1 + value for value in context.primary_returns) - 1 == pytest.approx(float(total), abs=1e-9)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("book", "start", "last_day", "opens", "first_return"),
+    ("book", "start", "last_day", "opens", "first_return", "total"),
     [
-        pytest.param(FALLS_THEN_CLIMBS, FIRST_DAY, 10, 0, -0.02, id="bought-above-the-close"),
-        pytest.param(FALLS_THEN_CLIMBS, BEFORE, 10, 0, -0.02, id="asked-from-before-the-history"),
+        pytest.param(FALLS_THEN_CLIMBS, FIRST_DAY, 10, 0, -0.02, D("0.08"), id="bought-above-the-close"),
+        pytest.param(FALLS_THEN_CLIMBS, BEFORE, 10, 0, -0.02, D("0.08"), id="asked-from-before-the-history"),
         # Bought at the close: a return of 0 is an observation all the same
-        pytest.param(_Book([_deposit(0, "1000"), _buy(0, "A", "10", "1000")], {"A": _climbing(0, 10)}), FIRST_DAY, 10, 0, 0.0, id="bought-at-the-close"),
+        pytest.param(_Book([_deposit(0, "1000"), _buy(0, "A", "10", "1000")], {"A": _climbing(0, 10)}), FIRST_DAY, 10, 0, 0.0, D("0.1"), id="bought-at-the-close"),
         # What was held that day decides, not what is held at the end
         pytest.param(
             _Book([_deposit(0, "1000"), _buy(0, "OLD", "10", "1000"), _Row(T.SELL, 5, "-10", "1050", "OLD"), _buy(6, "NEW", "10", "560", name="new")], {"OLD": _climbing(0, 5), "NEW": _climbing(6, 10, 50)}),
@@ -315,24 +325,25 @@ async def _assert_opening(stored: _Stored, seen: list[RiskExecutionContext], sta
             10,
             0,
             0.0,
+            D("0.09"),  # 490 in cash and 10 * 60
             id="asset-sold-since",
         ),
-        pytest.param(FILLED_AGAIN_THEN_CLIMBS, 3, 13, 3, -0.02, id="opens-on-the-day-it-is-filled-again"),
+        pytest.param(FILLED_AGAIN_THEN_CLIMBS, 3, 13, 3, -0.02, D("0.08"), id="opens-on-the-day-it-is-filled-again"),
     ],
 )
-async def test_an_opening_day_quoted_for_what_was_held_is_an_observation(tmp_path, contexts, book, start, last_day, opens, first_return):
+async def test_an_opening_day_quoted_for_what_was_held_is_an_observation(tmp_path, contexts, book, start, last_day, opens, first_return, total):
     async with _stored(tmp_path, book) as stored:
-        await _assert_opening(stored, contexts, start, last_day, opens - 1, list(range(opens, last_day + 1)), first_return)
+        await _assert_opening(stored, contexts, start, last_day, opens - 1, list(range(opens, last_day + 1)), first_return, total)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("book", "start", "last_day", "baseline", "days", "first_return"),
+    ("book", "start", "last_day", "baseline", "days", "first_return", "total"),
     [
         # A is quoted on day 0 and bought on day 5: the day was in cash. Its fee, 10 of 1 000, is in the return of day 1
-        pytest.param(_Book([_deposit(0, "1000"), _fee(0, "-10"), _buy(5, "A", "9", "945")], {"A": _climbing(0, 10)}), FIRST_DAY, 10, 0, range(1, 11), -0.01, id="in-cash"),
+        pytest.param(_Book([_deposit(0, "1000"), _fee(0, "-10"), _buy(5, "A", "9", "945")], {"A": _climbing(0, 10)}), FIRST_DAY, 10, 0, range(1, 11), -0.01, D("0.035"), id="in-cash"),
         # 9 A bought at 100 and first quoted on day 3, at 103; 90 in cash after the fee: (90 + 927) / 1 000 - 1
-        pytest.param(_Book([_deposit(0, "1000"), _buy(0, "A", "9", "900"), _fee(0, "-10")], {"A": _climbing(3, 10)}), FIRST_DAY, 10, 0, range(3, 11), 0.017, id="bought-and-not-quoted"),
+        pytest.param(_Book([_deposit(0, "1000"), _buy(0, "A", "9", "900"), _fee(0, "-10")], {"A": _climbing(3, 10)}), FIRST_DAY, 10, 0, range(3, 11), 0.017, D("0.08"), id="bought-and-not-quoted"),
         # The same day B has a quote, and is bought on day 5: it was not held. A stands still like cash until its first quote,
         # so days 1 and 2 count on the quotes of B, and the fee, 10 of 2 000, is in the return of day 1
         pytest.param(
@@ -342,6 +353,7 @@ async def test_an_opening_day_quoted_for_what_was_held_is_an_observation(tmp_pat
             0,
             range(1, 11),
             -0.005,
+            D("0.07"),
             id="only-an-asset-bought-later-is-quoted",
         ),
         # Bought on Saturday, day 5, whose close is Friday's: no quote of its own. Then Monday, 9 * 107 + 90 for 1 000
@@ -352,16 +364,17 @@ async def test_an_opening_day_quoted_for_what_was_held_is_an_observation(tmp_pat
             5,
             range(7, 12),
             0.053,
+            D("0.089"),
             id="a-saturday-that-repeats-friday",
         ),
         # The portfolio had a value the day before: day 1 is where the period starts from, as always
-        pytest.param(FALLS_THEN_CLIMBS, 1, 10, 1, range(2, 11), 100 / 99 - 1, id="a-period-that-opens-later"),
+        pytest.param(FALLS_THEN_CLIMBS, 1, 10, 1, range(2, 11), 100 / 99 - 1, D(108) / 99 - 1, id="a-period-that-opens-later"),
     ],
 )
-async def test_any_other_opening_day_is_the_baseline(tmp_path, contexts, book, start, last_day, baseline, days, first_return):
+async def test_any_other_opening_day_is_the_baseline(tmp_path, contexts, book, start, last_day, baseline, days, first_return, total):
     """And its cost is not lost: it is in the first observation after it."""
     async with _stored(tmp_path, book) as stored:
-        await _assert_opening(stored, contexts, start, last_day, baseline, list(days), first_return)
+        await _assert_opening(stored, contexts, start, last_day, baseline, list(days), first_return, total)
 
 
 @pytest.mark.asyncio
@@ -376,49 +389,7 @@ async def test_the_comparison_pairs_the_opening_day_with_the_benchmark(tmp_path)
 
 
 # =============================================================================
-# 5. THE HISTORY OF AN ASSET'S LOTS
-# =============================================================================
-
-
-def _bought(tx_id: int, day: int, quantity: int, broker_id: int = lots.LONG_BROKER):
-    return lots._tx(tx_id, T.BUY, day, str(quantity), str(-100 * quantity), broker_id)
-
-
-def _sold(tx_id: int, day: int, quantity: int, broker_id: int = lots.LONG_BROKER):
-    return lots._tx(tx_id, T.SELL, day, str(-quantity), str(100 * quantity), broker_id)
-
-
-#: 10 sold short beside 50 bought, all at 100 and now at 98: -100 for the purchase, on 60 * 98 = 5 880 at stake.
-BESIDE_A_SHORT = (D("5880") / D("5980") - 1).quantize(books.SIX_PLACES)
-
-
-@pytest.mark.parametrize(
-    ("rows", "marks", "twrr"),
-    [
-        # 98 for 100 paid, then 107.8: +7.8 % from the price paid, not +10 %
-        pytest.param([_bought(1, 0, 50)], ["98", "98", "107.8"], [None, "-0.02", "0.078"], id="first-day"),
-        # Nothing held on day 0: day 1 is not the first of the series, so it has a point
-        pytest.param([_bought(1, 1, 50)], ["100", "98", "98"], [None, "-0.02", "-0.02"], id="bought-on-the-second-day"),
-        pytest.param([_bought(1, 0, 10), _sold(2, 1, 10), _bought(3, 3, 50)], ["100", "100", "100", "98", "98"], [None, "0", "0", "-0.02", "-0.02"], id="sold-then-bought-again"),
-        # 5 000 paid and 1 000 cashed: money came in
-        pytest.param([_sold(1, 0, 10, lots.SHORT_BROKER), _bought(2, 0, 50)], ["98", "98"], [None, str(BESIDE_A_SHORT)], id="first-day-beside-a-short"),
-        # 1 000 paid and 5 000 cashed: money went out, and the day returns 0
-        pytest.param([_sold(1, 0, 50, lots.SHORT_BROKER), _bought(2, 0, 10)], ["98", "98"], [None, "0"], id="first-day-with-more-sold-short"),
-    ],
-)
-def test_the_lots_history_counts_a_purchase_from_nothing(rows, marks, twrr):
-    points = lots._history(rows, marks)
-    first_day = 0 if rows[0].date == lots.D0 else 1
-    assert [point.twrr for point in points][first_day:] == [None if value is None else D(value) for value in twrr][first_day:]
-
-
-def test_the_lots_roi_of_the_first_day_does_not_move():
-    """The ROI already read the first day from the price paid."""
-    assert [point.roi for point in lots._history([_bought(1, 0, 50)], ["98", "98", "107.8"])] == [D("-0.02"), D("-0.02"), D("0.078")]
-
-
-# =============================================================================
-# 6. THE MWRR OF A PERIOD THAT OPENS FROM ZERO (C8)
+# 5. THE MWRR OF A PERIOD THAT OPENS FROM ZERO (C8)
 # =============================================================================
 
 
@@ -527,3 +498,179 @@ async def test_the_ai_export_counts_the_first_day_as_the_card_does(tmp_path):
         rows = build_performance_bucket_rows(report.history, uniform_calendar_buckets(_day(0), _day(10), 11), currency_code="EUR")
         assert (rows[0].return_from_first_ratio, rows[0].normalized_index_base_100) == (report.history[0].twrr, 98) == (D("-0.02"), 98)
         assert rows[-1].return_from_first_ratio == report.summary.twrr_percent == D("0.08")
+
+
+# =============================================================================
+# 6. THE HELD HISTORY OF A SLICE
+# =============================================================================
+
+
+@pytest.fixture
+def prices_read(monkeypatch) -> list[int]:
+    """The assets sold since whose prices ``load_held_history`` reads, in order."""
+    read: list[int] = []
+
+    async def no_holidays() -> frozenset[date]:
+        return frozenset()
+
+    async def recorded(db, *, asset_ids, **arguments):
+        read.extend(asset_ids)
+        return await prepare_asset_series(db, asset_ids=asset_ids, **arguments)
+
+    monkeypatch.setattr(risk_scope_module, "ensure_market_holidays", no_holidays)
+    monkeypatch.setattr(risk_scope_module, "prepare_asset_series", recorded)
+    return read
+
+
+def _ids(stored: _Stored, *names: str) -> tuple[int, ...]:
+    return tuple(stored.assets[name] for name in names)
+
+
+def _dates(*days: int) -> frozenset[date]:
+    return frozenset(_day(day) for day in days)
+
+
+async def _held_history(stored: _Stored, start: int, last_day: int, *, held_at_end: tuple[str, ...], assets: tuple[str, ...] = (), read_from: int | None = None) -> HeldHistory:
+    request = RiskQueryRequest(scope={"kind": "portfolio"}, date_range=DateRangeModel(start=_day(start), end=_day(last_day)), target_currency="EUR", mode="historical", analytics=[RiskAnalyticRequest(instance_id="drawdown", analytic_code="drawdown_summary")])
+    slice_of = {"slice_asset_ids": _ids(stored, *assets)} if assets else {}
+    window = {"read_from": _day(read_from)} if read_from is not None else {}
+    return await load_held_history(stored.db, user_id=stored.user_id, broker_ids=None, apply_ownership_share=True, request=request, held_at_end=_ids(stored, *held_at_end), **slice_of, **window)
+
+
+def _inputs(stored: _Stored, history: HeldHistory, held_at_end: tuple[str, ...], assets: tuple[str, ...] = ()) -> ScopeInputs:
+    return ScopeInputs(requested_asset_ids=_ids(stored, *held_at_end), weights={}, asset_values={}, cash_weight=0.0, scope_value=None, portfolio_report=None, data_quality=DataQualityReport(), warnings=(), slice_asset_ids=_ids(stored, *assets), held_history=history)
+
+
+async def _slice_observations(stored: _Stored, start: int, last_day: int, assets: tuple[str, ...], *, held_at_end: tuple[str, ...], beside: tuple[str, ...] = ()) -> tuple[frozenset[date], tuple]:
+    """The days the slice is read on, and its observations. ``beside``: other assets prepared with it, as a benchmark is."""
+    history = await _held_history(stored, start, last_day, held_at_end=held_at_end, assets=assets)
+    inputs = _inputs(stored, history, held_at_end, assets)
+    prepared = await prepare_asset_series(stored.db, asset_ids=_ids(stored, *held_at_end, *beside), date_range=DateRangeModel(start=_day(start), end=_day(last_day)), target_currency="EUR")
+    days = held_quote_dates(prepared, inputs)
+    return days, portfolio_twrr_returns(history.series, observation_dates=days, opening_observed=opening_day_is_observed(prepared, inputs))
+
+
+#: The slice is A, still held, and GONE, sold on day 3; outside it KEPT, still held, and OUT, sold on day 5.
+SLICED = _Book(
+    [
+        _deposit(0, "20000"),
+        *(_buy(0, name, "10", "1000", name=name) for name in ("A", "GONE", "KEPT", "OUT")),
+        _Row(T.SELL, 3, "-10", "1050", "GONE"),
+        _Row(T.SELL, 5, "-10", "900", "OUT"),
+    ],
+    {"A": {0: 100, 2: 102, 6: 104}, "GONE": {0: 100, 1: 103, 3: 105}, "KEPT": {0: 100, 4: 90}, "OUT": {0: 100, 5: 90}},
+)
+
+
+@pytest.mark.asyncio
+async def test_the_held_history_of_a_slice_is_that_of_its_assets_alone(tmp_path, prices_read):
+    async with _stored(tmp_path, SLICED) as stored:
+        run = await PortfolioCalculationEngine(stored.db).calculate(user_id=stored.user_id, date_to=_day(6), target_currency="EUR", include_positions=True)
+        a, gone = _ids(stored, "A", "GONE")
+        history = await _held_history(stored, 0, 6, held_at_end=("A",), assets=("A", "GONE"))
+        assert history.spans == {a: ((_day(0), _day(6)),), gone: ((_day(0), _day(3)),)}
+        assert history.sold_quote_dates == {gone: _dates(0, 1, 3)}
+        assert prices_read == [gone], "the prices of what is outside are not read"
+        assert history.series == perimeter_returns(run, slice_asset_ids=(a, gone), date_from=_day(0), date_to=_day(6))
+        # 2 000 -> 2 030 -> 2 050 -> 1 020 and 1 050 taken out -> 1 040
+        expected = D(2030) / 2000 * D(2050) / 2030 * D(2070) / 2050 * D(1040) / 1020 - 1
+        assert history.series[-1].cumulative == pytest.approx(expected, abs=D("1e-20"))
+
+
+@pytest.mark.asyncio
+async def test_without_a_slice_the_held_history_is_the_portfolios(tmp_path, prices_read):
+    async with _stored(tmp_path, SLICED) as stored:
+        run = await PortfolioCalculationEngine(stored.db).calculate(user_id=stored.user_id, date_to=_day(6), target_currency="EUR", include_positions=True)
+        a, gone, kept, out = _ids(stored, "A", "GONE", "KEPT", "OUT")
+        history = await _held_history(stored, 0, 6, held_at_end=("A", "KEPT"))
+        assert history.spans == {asset: ((_day(0), _day(last)),) for asset, last in ((a, 6), (gone, 3), (kept, 6), (out, 5))}
+        assert history.sold_quote_dates == {gone: _dates(0, 1, 3), out: _dates(0, 5)}
+        assert sorted(prices_read) == sorted([gone, out])
+        assert history.series == perimeter_returns(run, date_from=_day(0), date_to=_day(6))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("book", "last_day", "held", "opening"),
+    [
+        pytest.param(FALLS_THEN_CLIMBS, 10, ("A",), {-30, 0}, id="bought-on-the-first-day"),
+        pytest.param(FILLED_AGAIN_THEN_CLIMBS, 13, ("A",), {-30, 0, 3}, id="filled-again"),
+        pytest.param(_Book([_Row(T.ADJUSTMENT, 0, "10", asset="A", unit_cost="80")], {"A": {0: 100}}), 4, ("A",), {-30, 0}, id="units-brought-in"),
+        pytest.param(_Book([_deposit(0, "1000"), _buy(2, "A", "10", "1000")], {"A": {2: 98}}), 4, ("A",), {-30, 0}, id="in-cash-first"),
+        # Worth -200 at the end of the day the money came in
+        pytest.param(_Book([_deposit(0, "1000"), _buy(0, "A", "20", "2000")], {"A": {0: 40, 1: 56}}), 4, ("A",), {-30, 0}, id="in-debt-from-the-first-day"),
+    ],
+)
+async def test_the_portfolio_opens_from_zero_on_the_same_days_as_before(tmp_path, prices_read, book, last_day, held, opening):
+    """The flag is read off the series: it says what the engine's own reading of the opening day says."""
+    async with _stored(tmp_path, book) as stored:
+        run = await PortfolioCalculationEngine(stored.db).calculate(user_id=stored.user_id, date_to=_day(last_day), target_currency="EUR", include_positions=True)
+        views = DerivedViewsBuilder(run.daily_states, "EUR")
+        starts = (-30, 0, 1, 2, 3, 4)
+        read = {start: (await _held_history(stored, start, last_day, held_at_end=held)).opens_from_zero for start in starts}
+        assert read == {start: views.opens_from_zero(_day(start)) for start in starts} == {start: start in opening for start in starts}
+
+
+@pytest.mark.asyncio
+async def test_a_slice_is_read_on_the_quote_days_of_its_own_assets(tmp_path, prices_read):
+    """KEPT, quoted on day 4 and prepared beside the slice, and OUT, sold on day 5, say nothing about A and GONE. After the
+    first day the slice has four observations, the last one from its close of day 3 to that of day 6."""
+    async with _stored(tmp_path, SLICED) as stored:
+        days, (baseline, dates, returns, *_rest) = await _slice_observations(stored, 0, 6, ("A", "GONE"), held_at_end=("A",), beside=("KEPT",))
+        assert days == _dates(0, 1, 2, 3, 6)
+        assert (baseline, dates) == (_day(-1), tuple(_day(day) for day in (0, 1, 2, 3, 6)))
+        assert returns == pytest.approx([0, 2030 / 2000 - 1, 2050 / 2030 - 1, 2070 / 2050 - 1, 1040 / 1020 - 1], abs=1e-12)
+
+
+@pytest.mark.asyncio
+async def test_a_slice_that_stands_still_does_not_borrow_the_days_of_the_other_assets(tmp_path, prices_read):
+    """LATE stays at its price until its first quote, on day 3. A portfolio would count days 0 and 1 as days without a return,
+    since other assets of its own are quoted: the slice does not hold them."""
+    rows = [_deposit(0, "20000"), *(_buy(0, name, "10", "1000", name=name) for name in ("LATE", "KEPT", "OUT")), _Row(T.SELL, 2, "-10", "900", "OUT")]
+    async with _stored(tmp_path, _Book(rows, {"LATE": {3: 102, 6: 104}, "KEPT": {0: 100, 1: 101}, "OUT": {0: 100, 1: 99, 2: 90}})) as stored:
+        days, (baseline, dates, returns, *_rest) = await _slice_observations(stored, 0, 6, ("LATE",), held_at_end=("LATE",), beside=("KEPT",))
+        assert days == _dates(3, 6)
+        assert (baseline, dates) == (_day(0), (_day(3), _day(6)))
+        assert returns == pytest.approx([0.02, 1040 / 1020 - 1], abs=1e-12)
+
+
+@pytest.mark.asyncio
+async def test_a_slice_unknown_on_some_day_has_no_returns_to_read(tmp_path, prices_read):
+    """U is bought for 500 euros on day 1 at the other broker, and has no value until the rate of day 3. A, in the same slice, is
+    quoted every day: the slice had a return on days 1 and 2 and nobody knows it. A period that starts on day 3 is measured,
+    and so is A alone."""
+    rows = [_deposit(0, "1000"), _buy(0, "A", "10", "1000", name="a"), _deposit(0, "500", broker="other"), _buy(1, "U", "10", "500", broker="other")]
+    book = _Book(rows, {"A": _climbing(0, 5), "U": dict.fromkeys(range(6), 100)}, currencies={"U": "USD"})
+    async with _stored(tmp_path, book) as stored:
+        stored.db.add(FxRate(date=_day(3), base="EUR", quote="USD", rate=D("2"), source="TEST"))
+        await stored.db.commit()
+        with pytest.raises(RiskUnavailableError) as refused:
+            await _slice_observations(stored, 0, 5, ("A", "U"), held_at_end=("A", "U"))
+        assert (refused.value.code, refused.value.details) == (RiskErrorCode.UNDEFINED_METRIC, {"first_unknown_day": _day(1).isoformat()})
+        _days, later = await _slice_observations(stored, 3, 5, ("A", "U"), held_at_end=("A", "U"))
+        assert later[2] == pytest.approx([1540 / 1530 - 1, 1550 / 1540 - 1], abs=1e-12)
+        _days, alone = await _slice_observations(stored, 0, 5, ("A",), held_at_end=("A",))
+        assert len(alone[2]) == 6
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("closes", "baseline", "days", "returns"),
+    [
+        # 980 for the 1 010 paid, then 990 and 1 000
+        pytest.param({3: 98, 4: 99, 5: 100}, 2, (3, 4, 5), (980 / 1010 - 1, 990 / 980 - 1, 1000 / 990 - 1), id="quoted-that-day"),
+        # At the price paid until day 5: the fee of day 3 is in the first observation
+        pytest.param({5: 105}, 3, (5,), (1050 / 1010 - 1,), id="first-quoted-later"),
+    ],
+)
+async def test_a_slice_bought_on_the_first_day_of_the_period_opens_from_zero(tmp_path, prices_read, closes, baseline, days, returns):
+    """10 A for 1 000 and a fee of 10, on day 3, in a portfolio that has had cash since day 0: the slice starts from nothing,
+    the portfolio does not."""
+    book = _Book([_deposit(0, "5000"), _buy(3, "A", "10", "1000"), _fee(3, "-10", charge_of="purchase")], {"A": closes})
+    async with _stored(tmp_path, book) as stored:
+        assert (await _held_history(stored, 3, 5, held_at_end=("A",), assets=("A",))).opens_from_zero is True
+        assert (await _held_history(stored, 3, 5, held_at_end=("A",))).opens_from_zero is False
+        assert (await _held_history(stored, 4, 5, held_at_end=("A",), assets=("A",))).opens_from_zero is False
+        _days, read = await _slice_observations(stored, 3, 5, ("A",), held_at_end=("A",))
+        assert read[:2] == (_day(baseline), tuple(_day(day) for day in days))
+        assert read[2] == pytest.approx(returns, abs=1e-12)
