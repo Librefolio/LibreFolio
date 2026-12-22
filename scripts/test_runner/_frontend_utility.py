@@ -142,6 +142,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/utils/docs/bmcWidget.dom.test.ts",
             "src/lib/utils/docs/docsUrl.test.ts",
             "src/hooks.client.test.ts",
+            # Static demo, SD-1: the words the demo rewrites, read against the seed and the plugin codes.
+            "src/lib/features/demo/demoShowcase.test.ts",
             "src/lib/utils/__tests__/text.test.ts",
             "src/lib/types/__tests__/safeAccessors.test.ts",
             "src/lib/features/transactions/import/importDedup.test.ts",
