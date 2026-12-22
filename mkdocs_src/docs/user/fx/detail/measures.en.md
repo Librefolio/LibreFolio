@@ -29,8 +29,8 @@ put in order for you.
 
 ??? tip "➕ The whole period in one click — handy on a phone"
 
-    The **+** button on the **Measures** bar measures the selected period from its first rate to its
-    last, without clicking on the chart.
+    **+ Add measurement** on the **Measures** bar (only **+** on a phone) measures the selected period
+    from its first rate to its last, without clicking on the chart.
 
 ---
 
