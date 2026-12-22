@@ -5,12 +5,13 @@
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
+import {differences} from './compare.mjs';
+import {INDICATORS, RATE_INDICATORS} from './indicators.mjs';
 import {FRONTEND, say, weigh} from './lane.mjs';
 import {askPositions} from './record.mjs';
 
 const PERIODS = ['1W', '1M', '3M', '6M', '1Y', 'MAX'];
 const DIMENSIONS = ['sector', 'geography', 'type', 'asset'];
-const INDICATORS = ['EMA', 'SMA', 'MACD', 'RSI', 'BOLLINGER', 'DRAWDOWN'];
 const LOT_ANALYSES = ['LOT_SUMMARY', 'GANTT_TOPOLOGY', 'EVENT_HISTORY', 'MARKET_PRICE_HISTORY', 'BROKER_WAC_HISTORY', 'CUMULATIVE_WAC_HISTORY', 'INCOME_EVENTS'];
 
 /** Adds up the sizes of the table's rows, named in Italian as the report is. An answer equal to one already counted anywhere costs nothing: one file. */
@@ -78,7 +79,8 @@ export async function weighDemo(demo, recording) {
             else {
                 // The broker's page counts the broker whole; the Dashboard filtered on it counts the owner's share.
                 const whole = await scale.ask('report, un broker contato intero', () => post(demo.REPORT, {...demo.wholeReportBody(body), apply_ownership_share: false}));
-                if (whole) (wholeEqualsShare[scope.name] ??= []).push(differences({...report, metadata: null}, {...whole, metadata: null}, {limit: 1}).length === 0);
+                const equal = (asNumbers) => differences({...report, metadata: null}, {...whole, metadata: null}, {limit: 1, asNumbers}).length === 0;
+                if (whole) (wholeEqualsShare[scope.name] ??= []).push({text: equal(false), numbers: equal(true)});
             }
 
             const rows = [...(report.summary?.holdings ?? []), ...(report.positions_contribution?.positions ?? [])];
@@ -127,20 +129,26 @@ export async function weighDemo(demo, recording) {
         }
     }
 
-    const signals = async (url) => {
+    const signals = async (url, codes) => {
         const {items} = await ask('GET', url);
-        const chosen = INDICATORS.map((name) => items.find((item) => item.signal_code.startsWith(name))).filter(Boolean);
-        if (chosen.length < INDICATORS.length) scale.failures.push(`${url}: ${chosen.length} indicators of ${INDICATORS.length} in the catalogue`);
+        const chosen = codes.map((code) => items.find((item) => item.signal_code === code)).filter(Boolean);
+        if (chosen.length < codes.length) scale.failures.push(`${url}: ${chosen.length} indicators of ${codes.length} in the catalogue`);
         return chosen.map((item) => ({instance_id: item.signal_code.toLowerCase(), signal_code: item.signal_code, params: item.default_params ?? {}}));
     };
-    const whole = {start: 'min', end: today};
+    // As the demo records them: the series once, each indicator alone in each period.
+    const frame = {recordedOn: today, periods: [], shiftDays: 0};
+    const ranges = PERIODS.map((period) => ({start: startOf(demo, today, period), end: today}));
+    const histories = async (names, url, entry) => {
+        const pieces = new Map(ranges.flatMap((date_range) => demo.readQuestion({method: 'POST', url, body: [{...entry, date_range}]}, frame).pieces.map((piece) => [piece.key, piece])));
+        for (const {ask: question, keep} of pieces.values()) await scale.ask(question.body[0].signals ? names.indicators : names.series, async () => keep(await post(url, question.body)));
+    };
     const assets = await ask('GET', '/api/v1/assets/query');
-    const assetSignals = await signals('/api/v1/assets/prices/signals');
-    for (const asset of assets) await scale.ask('prezzi, eventi e 6 indicatori, tutta la storia', () => post('/api/v1/assets/prices/query', [{asset_id: asset.id, date_range: whole, include_price: true, include_events: true, signals: assetSignals}]));
+    const assetSignals = await signals('/api/v1/assets/prices/signals', INDICATORS);
+    for (const asset of assets) await histories({series: 'prezzi ed eventi, tutta la storia', indicators: 'sei indicatori, per asset e periodo'}, '/api/v1/assets/prices/query', {asset_id: asset.id, include_price: true, include_events: true, signals: assetSignals});
     const routes = (await ask('GET', '/api/v1/fx/providers/routes')).items;
     const pairs = [...new Map(routes.map((route) => [`${route.base}-${route.quote}`, route])).values()];
-    const fxSignals = await signals('/api/v1/fx/currencies/signals');
-    for (const pair of pairs) await scale.ask('cambi e 6 indicatori, tutta la storia', () => post('/api/v1/fx/currencies/convert', [{from_amount: {code: pair.base, amount: '1'}, to: pair.quote, date_range: whole, signals: fxSignals}]));
+    const fxSignals = await signals('/api/v1/fx/currencies/signals', RATE_INDICATORS);
+    for (const pair of pairs) await histories({series: 'cambi, tutta la storia', indicators: 'cinque indicatori, per coppia e periodo'}, '/api/v1/fx/currencies/convert', {from_amount: {code: pair.base, amount: '1'}, to: pair.quote, signals: fxSignals});
 
     const counted = new Set([demo.REPORT, demo.POSITIONS, '/api/v1/portfolio/allocation', '/api/v1/risk/query', '/api/v1/risk/eligibility', '/api/v1/portfolio/lots/analysis', '/api/v1/assets/prices/query']);
     for (const [key, answer] of Object.entries(recording.answers)) if (!counted.has(key.split(' ')[1])) scale.add('tutto il resto che la Dashboard legge', answer);
@@ -157,7 +165,7 @@ export async function weighDemo(demo, recording) {
         answersTotal,
         app,
         total: {files: answersTotal.files + app.files, raw: answersTotal.raw + app.raw, gzip: answersTotal.gzip + app.gzip},
-        wholeEqualsShare: Object.fromEntries(Object.entries(wholeEqualsShare).map(([name, equal]) => [name, equal.every(Boolean)])),
+        wholeEqualsShare: Object.fromEntries(Object.entries(wholeEqualsShare).map(([name, equal]) => [name, {text: equal.every((one) => one.text), numbers: equal.every((one) => one.numbers)}])),
         failures: scale.failures,
     };
 }

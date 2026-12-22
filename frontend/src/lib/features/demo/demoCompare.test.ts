@@ -1,6 +1,6 @@
-/** The recorder's comparison (`scripts/demo/compare.mjs`): only the time of the computation may differ, and only where it is written. */
+/** The recorder's comparison (`scripts/demo/compare.mjs`): what may differ is written there, and nothing else passes. */
 import {describe, expect, it} from 'vitest';
-import {countValues, differences} from '../../../../scripts/demo/compare.mjs';
+import {countValues, differences, exactNumber} from '../../../../scripts/demo/compare.mjs';
 
 const PROFILE = 'POST /api/v1/assets/profile/query';
 const ALLOCATION = 'POST /api/v1/portfolio/allocation';
@@ -38,5 +38,68 @@ describe('differences', () => {
 describe('countValues', () => {
     it('counts the leaves, a null included', () => {
         expect(countValues({a: 1, b: [null, 'x'], c: {}})).toBe(3);
+    });
+});
+
+describe('an indicator recorded alone', () => {
+    const PRICES = 'POST /api/v1/assets/prices/query';
+    const answer = (value: number, more: Record<string, unknown> = {}) => ({items: [{prices: [{close: value}], signals: [{status: 'ok', availability: {input_coverage: {requested_points: 40, missing_points: 0}}, warmup: {used_points: 9}, series: [{points: [{value}]}], ...more}]}]});
+
+    it('may have read another number of days, and differ in the last digits', () => {
+        const beside = answer(100.000001, {availability: {input_coverage: {requested_points: 260, missing_points: 0}}, warmup: {used_points: 200}});
+        beside.items[0].prices = [{close: 100}];
+        expect(differences(answer(100), beside, {route: PRICES})).toEqual([]);
+        expect(differences(answer(100), beside, {route: PROFILE})).not.toEqual([]);
+    });
+
+    it('is read on the scale of its largest value, one indicator at a time', () => {
+        const macd = (small: number, large = 2) => ({series: [{points: [{value: large}, {value: small}]}]});
+        const two = (small: number, other: number) => ({items: [{signals: [macd(small), macd(other, 1e-6)]}]});
+        expect(differences(two(1e-7, 1e-9), two(1.5e-7, 1e-9), {route: PRICES})).toEqual([]);
+        // The second one is a million times smaller: the same distance is a difference.
+        expect(differences(two(1e-7, 1e-9), two(1e-7, 5.1e-8), {route: PRICES})).toHaveLength(1);
+    });
+
+    it.each([
+        ['a value that is not the same', answer(100), answer(100.001), '.items.0.signals.0.series.0.points.0.value'],
+        ['its state', answer(100), answer(100, {status: 'partial'}), '.items.0.signals.0.status'],
+        ['another count', answer(100), answer(100, {availability: {input_coverage: {requested_points: 40, missing_points: 2}}}), 'missing_points'],
+        ['a price, exact to the last digit', answer(100), {items: [{...answer(100).items[0], prices: [{close: 100.000001}]}]}, '.items.0.prices.0.close'],
+    ])('may not differ in %s', (_case, recorded, live, field) => {
+        expect(differences(recorded, live, {route: PRICES}).join()).toContain(field);
+    });
+});
+
+it('a pair with no rate may count its missing days on another range, in the rates alone', () => {
+    const RATES = 'POST /api/v1/fx/currencies/convert';
+    const answer = (first_date: string, count: number, last_date = '2027-02-11') => ({fx_issues: [{code: 'rate_not_found', first_date, last_date, count}]});
+    expect(differences(answer('2027-02-11', 1), answer('2027-02-04', 8), {route: RATES})).toEqual([]);
+    expect(differences(answer('2027-02-11', 1), answer('2027-02-11', 1, '2027-02-10'), {route: RATES})).toHaveLength(1);
+    expect(differences({items: [answer('2027-02-11', 1)]}, {items: [answer('2027-02-04', 8)]}, {route: 'POST /api/v1/assets/prices/query'})).toHaveLength(2);
+});
+
+describe('the figures of two answers, however they are written', () => {
+    it.each([
+        ['10.000000', '10'],
+        ['1E+1', 10],
+        ['-0.050', '-0.05'],
+        ['0.000', '0'],
+        ['-0', 0],
+        [1e-7, '0.0000001'],
+    ])('%j is %j', (a, b) => {
+        expect(exactNumber(a)).toBe(exactNumber(b));
+        expect(differences({v: a}, {v: b}, {asNumbers: true})).toEqual([]);
+        expect(differences({v: a}, {v: b})).toHaveLength(1);
+    });
+
+    it.each([
+        ['10.0000001', '10'],
+        ['12345678901234567890.1', '12345678901234567890.2'],
+        ['5', '-5'],
+        ['2027-02-11', '2027-02-12'],
+        ['10 EUR', '10'],
+        [null, '0'],
+    ])('%j is not %j', (a, b) => {
+        expect(differences({v: a}, {v: b}, {asNumbers: true})).toHaveLength(1);
     });
 });

@@ -159,12 +159,19 @@ describe('datesInsideText', () => {
 });
 
 describe('dayLabel and labelDay', () => {
-    const label = (day: string, shiftDays = 0, periods = PERIODS) => dayLabel(day, shiftDays, RECORDED_ON, periods);
+    const label = (day: string, shiftDays = 0, periods = PERIODS) => dayLabel(day, shiftDays, RECORDED_ON, periods, PERIOD_DRIFT_DAYS);
 
     it('names the last day «end», while recording and moved', () => {
         expect(label('2027-02-11')).toBe('end');
         expect(label('2027-04-01', 49)).toBe('end');
         expect(labelDay('end', RECORDED_ON, PERIODS)).toBe(RECORDED_ON);
+    });
+
+    it.each([-PERIOD_DRIFT_DAYS, -1, 1, PERIOD_DRIFT_DAYS])('without a tolerance, a start %i days off is only a day', (drift) => {
+        const day = addDays('2026-11-11', drift);
+        expect(dayLabel(day, 0, RECORDED_ON, PERIODS)).toBe(day);
+        expect(dayLabel('2026-11-11', 0, RECORDED_ON, PERIODS)).toBe('start:3M');
+        expect(dayLabel(addDays('2026-11-11', 49), 49, RECORDED_ON, PERIODS)).toBe('start:3M');
     });
 
     it.each([-PERIOD_DRIFT_DAYS, -1, 0, 1, PERIOD_DRIFT_DAYS])('names a period by its first day, %i days away from the recorded one', (drift) => {
@@ -237,6 +244,47 @@ describe('periodDrift', () => {
         ['2027-02-11', 0, null],
         ['2026-12-31', 49, {period: '3M', days: 1}],
     ])('%s asked %i days later → %j', (day, shiftDays, expected) => {
-        expect(periodDrift(day, shiftDays, RECORDED_ON, PERIODS)).toEqual(expected);
+        expect(periodDrift(day, shiftDays, RECORDED_ON, PERIODS, PERIOD_DRIFT_DAYS)).toEqual(expected);
+    });
+
+    it('is none off the recorded day, unless a tolerance is given', () => {
+        expect(periodDrift('2026-11-12', 0, RECORDED_ON, PERIODS)).toBeNull();
+        expect(periodDrift('2026-11-11', 0, RECORDED_ON, PERIODS)).toEqual({period: '3M', days: 0});
+    });
+});
+
+describe('the days of a past crisis', () => {
+    const CRISIS = {start: '2020-02-19', end: '2020-03-23'};
+
+    it('do not move where a field says they are history', () => {
+        const answer = {params: {replay_range: CRISIS}, details: {suggested_range: {start: '2020-02-24', end: '2020-03-23'}}, composition_as_of: '2027-02-11'};
+        expect(shiftDates(answer, 42)).toEqual({...answer, composition_as_of: '2027-03-25'});
+    });
+
+    it('do not move inside a window the question named, under any name and as keys; the others do', () => {
+        const answer = {analyzed_range: CRISIS, '2020-03-01': ['2020-02-18', '2020-02-19', '2020-03-23', '2020-03-24', '2027-02-11']};
+        expect(shiftDates(answer, 7, [CRISIS])).toEqual({analyzed_range: CRISIS, '2020-03-01': ['2020-02-25', '2020-02-19', '2020-03-23', '2020-03-31', '2027-02-18']});
+    });
+});
+
+describe('the four visits of the plan (§3.4), recorded on Thursday 2027-02-11', () => {
+    const MONTH: DemoPeriod[] = [{name: '1M', start: '2027-01-11'}];
+
+    it.each([
+        {visit: '2027-02-12', weeks: 0, last: '2027-02-11'},
+        {visit: '2027-03-31', weeks: 6, last: '2027-03-25'},
+        {visit: '2027-05-30', weeks: 15, last: '2027-05-27'},
+        {visit: '2028-01-10', weeks: 47, last: '2028-01-06'},
+    ])('$visit: $weeks weeks, last day $last, a Thursday', ({visit, weeks, last}) => {
+        const shift = planShift('2027-02-11', visit);
+        expect(shift.shiftDays).toBe(weeks * 7);
+        expect(shift.today).toBe(last);
+        expect(shift.clockLagDays).toBeGreaterThanOrEqual(0);
+        expect(shift.clockLagDays).toBeLessThan(7);
+        expect(new Date(`${last}T12:00:00Z`).getUTCDay()).toBe(4);
+        // The month starts on its recorded day, moved: the day before and the day after are not the month.
+        const start = addDays('2027-01-11', shift.shiftDays);
+        const labels = [-1, 0, 1].map((days) => dayLabel(addDays(start, days), shift.shiftDays, '2027-02-11', MONTH));
+        expect(labels).toEqual(['2027-01-10', 'start:1M', '2027-01-12']);
     });
 });

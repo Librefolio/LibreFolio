@@ -1,47 +1,46 @@
 /**
- * Which recorded answer a request asks for, and what of it the page asked.
+ * Which recorded answers a request asks for, and what of them the page asked.
  *
  * The same question never arrives twice in the same words: «today» moves, a card asks as many points as it has pixels,
- * the report is asked in pieces. So a request is read by meaning: its days become labels (`demoCalendar.dayLabel`), the
- * points are ignored, and three routes are recorded whole and answered in part — the report's sections, the positions, the
- * transactions. Nothing is computed: an answer is chosen, cut and moved.
+ * the report is asked in pieces. So a request is read by meaning (`demoKey.ts`). Three routes are recorded whole and
+ * answered in part: the report's sections, the positions, the transactions. The ones that take a list are read entry by
+ * entry (`demoBatch.ts`). Nothing is computed: an answer is chosen, cut and moved.
  *
- * What may differ is a written list: `DRAWING_ONLY`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`. Every other
- * field, one written tomorrow too, is part of the question: a request that differs there is another question, and the demo
- * answers «not available» rather than another one's figures.
+ * What may differ is a written list: `DRAWING_ONLY`, `REPORT_SECTIONS`, `positions`, `TRANSACTION_FILTERS`, and the names
+ * `demoBatch.ts` leaves out. Every other field, one written tomorrow too, is part of the question: a request that differs
+ * there is another question, and the demo answers «not available» rather than another one's figures.
  *
  * The recorder and the demo use this same module, so a question has one name on both sides.
  *
  * @module features/demo/demoQuestion
  */
 
-import {dayLabel, dayOf, labelDay, periodDrift, type DemoPeriod} from './demoCalendar';
+import {readBatch, type DemoAnswer} from './demoBatch';
+import {HISTORIC_FIELDS, type HistoricWindow} from './demoCalendar';
+import {questionKey, recordedText, requestDrifts, type DemoFrame, type DemoRequest, type Json} from './demoKey';
 
-export interface DemoRequest {
-    method: string;
-    /** Path and query, without the origin. */
-    url: string;
-    /** The JSON body, or null. */
-    body: unknown;
-}
+export type {DemoFrame, DemoRequest} from './demoKey';
 
-/** What a question is read against: the recording's day and periods, and how far the demo has moved them. */
-export interface DemoFrame {
-    recordedOn: string;
-    periods: readonly DemoPeriod[];
-    shiftDays: number;
-}
-
-export interface DemoQuestion {
+export interface DemoPiece {
     /** The name of the recorded answer. */
     key: string;
-    /** The days taken for a period's start without being the recorded one: `<field>: <period> <days>`. None on the recording's day. */
-    drifts: string[];
-    /** From the recorded answer to the one the page asked; null when the recording does not hold it. */
+    /** What the recorder asks the live app for it. The request itself, when it is recorded as it came. */
+    ask: DemoRequest;
+    /** What of the live answer is recorded. */
+    keep(answer: unknown): unknown;
+    /** From the recorded answer to the part the page asked; null when the recording does not hold it. */
     cut(recorded: unknown): unknown;
 }
 
-type Json = Record<string, unknown>;
+export interface DemoQuestion {
+    pieces: DemoPiece[];
+    /** The days taken for a period's start without being the recorded one (`demoKey.requestDrifts`). */
+    drifts: string[];
+    /** The past crises the question names: their days do not move in the answer. */
+    historic: HistoricWindow[];
+    /** From the pieces' cuts, in their order, to the answer. */
+    join(cuts: unknown[]): DemoAnswer;
+}
 
 export const REPORT = '/api/v1/portfolio/report';
 export const POSITIONS = '/api/v1/portfolio/positions-series';
@@ -113,7 +112,7 @@ function cutTransactions(recorded: unknown, query: URLSearchParams, frame: DemoF
     if (ids.length > 0) return ids.flatMap((id) => rows.filter((row) => row.id === id));
     const day = (name: string) => {
         const text = query.get(name);
-        return text === null ? null : labelDay(labelText(text, frame), frame.recordedOn, frame.periods);
+        return text === null ? null : recordedText(text, frame);
     };
     const [broker] = numbers('broker_id');
     const [asset] = numbers('asset_id');
@@ -131,38 +130,15 @@ function cutTransactions(recorded: unknown, query: URLSearchParams, frame: DemoF
     );
 }
 
-function labelText(text: string, frame: DemoFrame): string {
-    const day = dayOf(text);
-    return day === null ? text : dayLabel(day, frame.shiftDays, frame.recordedOn, frame.periods) + text.slice(day.length);
-}
-
-/** Names that say how the page draws, not what it asks. */
-const DRAWING_ONLY = new Set(['max_points']);
-
-/** The body with its days as labels, its object keys sorted and its lists of ids (`…_ids`) sorted: in any other list the order counts. */
-function meaning(value: unknown, frame: DemoFrame, field = ''): unknown {
-    if (typeof value === 'string') return labelText(value, frame);
-    if (Array.isArray(value)) return field.endsWith('_ids') && value.every((entry) => typeof entry === 'number') ? [...value].sort((a, b) => a - b) : value.map((entry) => meaning(entry, frame));
-    if (value !== null && typeof value === 'object') {
-        return Object.fromEntries(
-            Object.entries(value)
-                .filter(([name, entry]) => entry !== undefined && !DRAWING_ONLY.has(name))
-                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-                .map(([name, entry]) => [name, meaning(entry, frame, name)]),
-        );
-    }
-    return value;
-}
-
-function driftsOf(value: unknown, frame: DemoFrame, field = ''): string[] {
-    if (typeof value === 'string') {
-        const day = dayOf(value);
-        const drift = day === null ? null : periodDrift(day, frame.shiftDays, frame.recordedOn, frame.periods);
-        return drift === null || drift.days === 0 ? [] : [`${field}: ${drift.period} ${drift.days > 0 ? '+' : ''}${drift.days}`];
-    }
-    if (Array.isArray(value)) return value.flatMap((entry) => driftsOf(entry, frame, field));
-    if (value !== null && typeof value === 'object') return Object.entries(value).flatMap(([name, entry]) => driftsOf(entry, frame, name));
-    return [];
+/** The past crises a request names, wherever it writes them. */
+function historicWindows(value: unknown): HistoricWindow[] {
+    if (Array.isArray(value)) return value.flatMap(historicWindows);
+    if (value === null || typeof value !== 'object') return [];
+    return Object.entries(value).flatMap(([name, entry]) => {
+        if (!HISTORIC_FIELDS.has(name)) return historicWindows(entry);
+        const {start, end} = (entry ?? {}) as Partial<HistoricWindow>;
+        return start ? [{start, end: end ?? start}] : [];
+    });
 }
 
 const without = (body: Json, names: Iterable<string>): Json => {
@@ -170,25 +146,51 @@ const without = (body: Json, names: Iterable<string>): Json => {
     return Object.fromEntries(Object.entries(body).filter(([name]) => !left.has(name)));
 };
 
-export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuestion {
+const same = (answer: unknown) => answer;
+
+/** The one answer a request that is not a list asks for. */
+function readWhole(request: DemoRequest, frame: DemoFrame): DemoPiece {
     const {pathname, searchParams} = new URL(request.url, 'http://demo.invalid');
     const method = request.method.toUpperCase();
     const body = (request.body ?? {}) as Json;
-    const query = [...searchParams.entries()].filter(([filter]) => !DRAWING_ONLY.has(filter)).map(([filter, value]) => `${filter}=${labelText(value, frame)}`);
-    const name = (content: unknown) => `${method} ${pathname} ${JSON.stringify(content)}`;
-    // These two take no query: one that came would be a question nobody recorded.
-    const asBody = (content: Json) => name(query.length === 0 ? meaning(content, frame) : [query.sort(), meaning(content, frame)]);
-    const drifts = [...new Set([...[...searchParams.entries()].flatMap(([filter, value]) => driftsOf(value, frame, filter)), ...driftsOf(request.body, frame)])];
+    const named = (left: Json) => questionKey({...request, body: left}, frame);
 
     if (method === 'POST' && pathname === REPORT) {
         // «Globale» (`group_by: asset`) is another question, not a section: it stays in the key, as the share and the currency do.
-        return {key: asBody(without(body, Object.keys(REPORT_SECTIONS))), drifts, cut: (recorded) => cutReport(recorded, body)};
+        return {key: named(without(body, Object.keys(REPORT_SECTIONS))), ask: {...request, body: wholeReportBody(body)}, keep: same, cut: (recorded) => cutReport(recorded, body)};
     }
     if (method === 'POST' && pathname === POSITIONS) {
-        return {key: asBody(without(body, ['positions'])), drifts, cut: (recorded) => cutPositions(recorded, body)};
+        // The recorder puts together the positions of every request with this name.
+        return {key: named(without(body, ['positions'])), ask: request, keep: same, cut: (recorded) => cutPositions(recorded, body)};
     }
     if (method === 'GET' && pathname === TRANSACTIONS && [...searchParams.keys()].every((filter) => TRANSACTION_FILTERS.has(filter))) {
-        return {key: name(null), drifts, cut: (recorded) => cutTransactions(recorded, searchParams, frame)};
+        const all = {method: 'GET', url: TRANSACTIONS, body: null};
+        return {key: questionKey(all, frame), ask: all, keep: same, cut: (recorded) => cutTransactions(recorded, searchParams, frame)};
     }
-    return {key: name([query.sort(), meaning(request.body ?? null, frame)]), drifts, cut: (recorded) => recorded};
+    return {key: questionKey(request, frame), ask: request, keep: same, cut: same};
+}
+
+export function readQuestion(request: DemoRequest, frame: DemoFrame): DemoQuestion {
+    const drifts = requestDrifts(request, frame);
+    const historic = historicWindows(request.body);
+    const batch = readBatch(request, frame);
+    if (batch === null) return {pieces: [readWhole(request, frame)], drifts, historic, join: ([body]) => ({status: 200, body})};
+    // A piece speaks the recording's days.
+    const recording = {...frame, shiftDays: 0};
+    return {pieces: batch.pieces.map((piece) => ({...piece, key: questionKey(piece.ask, recording)})), drifts, historic, join: batch.join};
+}
+
+/**
+ * The answer to a question, from the recorded ones: `read` gives the one with that name, undefined when nobody recorded
+ * it. `missing` names the first piece that has none, or whose answer does not hold what was asked.
+ */
+export async function answerQuestion(question: DemoQuestion, read: (key: string) => Promise<unknown>): Promise<DemoAnswer | {missing: string}> {
+    const cuts = await Promise.all(
+        question.pieces.map(async ({key, cut}) => {
+            const recorded = await read(key);
+            return recorded === undefined || recorded === null ? null : (cut(recorded) ?? null);
+        }),
+    );
+    const gap = cuts.indexOf(null);
+    return gap === -1 ? question.join(cuts) : {missing: question.pieces[gap].key};
 }

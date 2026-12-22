@@ -12,7 +12,7 @@ import {homedir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 import {gzipSync} from 'node:zlib';
-import {build} from 'esbuild';
+import {bundleDemo} from './build.mjs';
 
 export const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const ROOT = path.dirname(FRONTEND);
@@ -105,19 +105,12 @@ export async function startBackend() {
     throw new Error('The test backend was not ready in 300 s');
 }
 
-const bundle = (entry, options) => build({entryPoints: [entry], bundle: true, write: false, target: 'es2022', alias: {$lib: path.join(FRONTEND, 'src/lib')}, logLevel: 'warning', ...options});
-
 /** The demo's own modules, for Node: the recorder names a question with the code the demo reads it with. */
 export async function loadDemoModules() {
     const entry = `export * from '$lib/features/demo/demoCalendar'; export * from '$lib/features/demo/demoQuestion'; export {READS_BY_POST} from '$lib/features/demo/demoBackend'; export {calendarReturnRangeDays, calendarReturnWindowDays, DEFAULT_CALENDAR_RETURN_WINDOW, largestCalendarReturnPresetFor} from '$lib/components/charts/calendarReturnWindow'; export {addDays, addMonths, daysBetween, localIso} from '$lib/utils/dateOnly';`;
-    const {outputFiles} = await bundle(undefined, {entryPoints: undefined, stdin: {contents: entry, resolveDir: FRONTEND, loader: 'ts'}, format: 'esm', platform: 'node'});
+    const text = await bundleDemo({stdin: {contents: entry, resolveDir: FRONTEND, loader: 'ts'}, format: 'esm', platform: 'node'});
     const file = path.join(OUT, 'work/demo-modules.mjs');
     mkdirSync(path.dirname(file), {recursive: true});
-    writeFileSync(file, outputFiles[0].text);
+    writeFileSync(file, text);
     return import(`${pathToFileURL(file).href}?${Date.now()}`);
-}
-
-export async function bundleBoot() {
-    const {outputFiles} = await bundle(path.join(FRONTEND, 'src/lib/features/demo/demoBoot.ts'), {format: 'iife', platform: 'browser', minify: true});
-    return outputFiles[0].text;
 }
