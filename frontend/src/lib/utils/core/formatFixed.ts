@@ -131,6 +131,18 @@ export function formatPrice(value: number | string | null | undefined, {signed =
     return new Intl.NumberFormat(locale, {minimumFractionDigits: min, maximumFractionDigits: max, signDisplay: signed ? 'exceptZero' : 'auto'}).format(literal);
 }
 
+/**
+ * The number `formatPrice` writes for `value` with the same decimals: what an arrow, a colour or a word of direction
+ * beside the price reads, so none of them contradicts it. A price keeps four significant digits, so only a value under
+ * its twelfth decimal is `0` here.
+ */
+export function roundPrice(value: number, digits: PriceDecimalsOptions = {}): number {
+    const {max} = priceFractionDigits(value, digits);
+    // Intl's own rounding, as in `formatPrice`: `toFixed` would part from it on a tie. `+ 0` turns `-0` into `0` and
+    // leaves a value that is no number as it is.
+    return Number(new Intl.NumberFormat('en', {useGrouping: false, maximumFractionDigits: max}).format(value)) + 0;
+}
+
 // ─── the compact form of the language (FS-B9) ────────────────────────────────────────────────────────────────────────
 
 /** How `formatCompactNumber` writes a number. */
