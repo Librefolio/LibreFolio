@@ -191,6 +191,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Le candele del profitto e perdita del fine settimana non dipendono più da un asset che non possiedi ancora.
 - Dashboard › Le tue posizioni › Mappa: il valore e il peso sul NAV di un broker o di un tipo di asset sono ora i totali del portafoglio — il peso non è più una somma di percentuali arrotondate, e una posizione con valore negativo è contata.
+- Sul telefono il titolo della scheda Allocazione resta su una riga: il pulsante «Analizza» passa su una riga sua, sotto il titolo.
+- La tabella dell'Allocazione ora si usa da tastiera: Tab raggiunge una riga, Invio o Spazio apre una fetta.
 
 #### 📦 Asset: elenco, ricerca e modifica
 
@@ -235,6 +237,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 #### 🖥️ Interfaccia e accessibilità
 
 - I link alla guida ora si aprono nella lingua dell'interfaccia, anche quando non è mai stata scelta a mano e segue quella del browser.
+- «Copia cella» e «Copia riga», usate mentre una cifra si sta ancora muovendo, ora copiano il valore finale, non un numero di passaggio.
 
 #### 📈 Grafici
 
@@ -286,6 +289,7 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - `POST /api/v1/portfolio/lots/analysis` rifiuta `CUSTODY_HISTORY`, `PRICE_HISTORY` e `PERFORMANCE_HISTORY` con un 422, e la risposta non ha più `custody_history`, `price_history` né `performance_history`. `EVENT_HISTORY` dà ogni riga di custodia in `lot_events`; `MARKET_PRICE_HISTORY` dà la linea del prezzo dell'asset.
 - API degli asset: i campi che nessuna schermata legge non ci sono più: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` e `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` e `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (l'evento SSE `done` lo mantiene); in `FAPricePoint`, `original_open`, `original_high` e `original_low`; in `FAAssetMergeResponse`, `source_asset_id` e `target_asset_id`.
 - Le risposte di amministrazione, impostazioni e sistema non portano più 27 campi che nessuna schermata legge: `required` della scelta del titolare; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` e `foreign_key_violations_after` del controllo di un ripristino; `confirmed_via` dello stato del ripristino dell'admin (il pannello di hosting li mostra ancora); `completed_at` e `skipped_at` dell'onboarding; `updated_by` delle impostazioni globali; `last_duration_s`, `last_items_ok`, `last_items_err` e `last_items_deferred` dello stato di un lavoro dello scheduler, e `asset_id` delle voci del suo log; `available` di `email` in `GET /api/v1/system/instance` (resta `links`); `reason`, `job`, `since` e `last_finished_at` di `GET /api/v1/system/price-refresh` (restano `state` e `last_refreshed`); `csv_delimiter` dell'anteprima di un file; `language` dell'elenco delle valute.
+- Gli strumenti Allocatore PAC e Ribilanciatore ora servono il contratto `2.1.0`: una richiesta che nomina `2.0.0` è rifiutata; i suoi parametri restano validi.
 
 ## [1.4.0] - 2026-12-14
 
