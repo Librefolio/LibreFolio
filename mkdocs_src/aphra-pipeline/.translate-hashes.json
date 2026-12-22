@@ -8847,7 +8847,7 @@
     }
   },
   "user/ai-export/portfolio.en.md": {
-    "md5": "08dae97db3cd37e7e593a068ac69b440",
+    "md5": "50c90064c22eb6823f0437486f1d3a6e",
     "langs_done": [
       "es",
       "fr",
@@ -8867,7 +8867,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 283.7,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-22T22:36:32.655822+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -8880,7 +8880,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 254.8,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-22T22:36:32.655822+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -8893,7 +8893,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 201.3,
-        "stamped_at": "2026-12-11T11:57:56.851029+00:00",
+        "stamped_at": "2026-12-22T22:36:32.655822+00:00",
         "stamped_by": "translate-stamp"
       }
     }
