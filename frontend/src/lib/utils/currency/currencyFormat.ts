@@ -181,17 +181,6 @@ export function formatExactCurrencyAmountHtml(text: string, code: string, opts: 
     return shown === null ? formatCurrencyAmountHtml(Number(text), code, opts) : htmlWithCurrency(shown, code, null);
 }
 
-/**
- * The whole value of an amount, every digit, signed and written in the locale, for the `data-copy-text` of a cell that
- * draws a number of its own (an animated `TweenedCell`, DF-8h-0): «Copy cell» and «Copy row» then copy the value, never
- * a frame of the animation nor its rounding. Null while privacy masks the amount — the copy would give it away — and for
- * a text that is no decimal.
- */
-export function exactAmountCopyText(text: string, opts: CurrencyAmountFormatOptions = {}): string | null {
-    if (shouldMaskAmount(opts.sensitivity)) return null;
-    return exactNumber(text, opts);
-}
-
 /** `formatExactCurrencyAmountHtml` as plain text. */
 export function formatExactCurrencyAmountPlain(text: string, code: string, opts: CurrencyAmountFormatOptions = {}): string {
     const shown = exactNumber(text, {...opts, currency: code});
