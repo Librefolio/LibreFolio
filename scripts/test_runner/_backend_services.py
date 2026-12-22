@@ -2871,6 +2871,14 @@ def services_backup_replace(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Backup replace tests", verbose=verbose)
 
 
+def services_backup_space_needed(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the room the jobs stopped for want of space still need, per disk (lot CLD-3d)."""
+    print_section("Services: the room the stopped jobs need")
+    print_info("Testing: backend/app/services/platform/instance_backup/space_needed.py, jobs.py, restore_jobs.py (no_space)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_backup_space_needed.py", test_names)
+    return run_command(cmd, "Backup space needed tests", verbose=verbose)
+
+
 def services_restore_waiting(verbose: bool = False, test_names: list = None) -> bool:
     """Test the checks of a restore that wait for a decision (lot C9-6)."""
     print_section("Services: the restore checks waiting for a decision")
@@ -5431,6 +5439,16 @@ Note: No backend server required.
         # PURE: every data directory, work folder, database and archive under tmp_path, with a production data directory
         # of the test configured (which must stay absent); alembic processes make the module's databases. No lane DB,
         # no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "backup-space-needed",
+        services_backup_space_needed,
+        name="Instance Backup Space Needed",
+        desc="Lot CLD-3d: the room the jobs stopped for want of space still need, per disk (panel/status space_needed): the largest need of each disk, never the sum; recomputed against the free space of now (a disk grown needs less, then none); the work folder on the volume's file system counts as the volume; a need not measured is at least the reserve; a check's need lives with its check, a restore's while it waits no_space; an unreadable file reads none; a backup records its disk's need after its work files are gone and clears the disks it used (not kept: never the volume's); a check's no_space gives missing_bytes",
+        # PURE: every data directory and work folder under tmp_path, the free space of the disks set by the test. No
+        # lane DB, no server, no network.
         isolation="pure",
     )
     add_test(

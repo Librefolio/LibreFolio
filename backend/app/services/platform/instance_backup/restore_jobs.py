@@ -33,6 +33,7 @@ from typing import Literal
 
 from backend.app.config import get_data_dir
 from backend.app.logging_config import get_logger
+from backend.app.services.platform.instance_backup import space_needed
 from backend.app.services.platform.instance_backup.apply import EVERY_STAGE, ConfirmedVia, RestoreNotRestorableError, RestoreState, confirm_restore, protected_stage
 from backend.app.services.platform.instance_backup.envelope import EnvelopeKey, is_envelope, read_header, unlock
 from backend.app.services.platform.instance_backup.jobs import _lock_held, _RunLock, out_of_space
@@ -131,6 +132,8 @@ class RestoreCheck:
     error_code: str | None = None
     #: Who started it (L3); a state written before reads ``admin``, the only caller then.
     origin: CheckOrigin = "admin"
+    #: CLD-3d: with ``no_space``, the room the work folder lacked, when it was measured before writing.
+    missing_bytes: int | None = None
 
 
 def _now() -> datetime:
@@ -358,14 +361,26 @@ def _run_check(data_dir: Path, check: RestoreCheck, lock: _RunLock, key: Envelop
             written = time.monotonic()
 
     error_code: str | None = None
+    missing_bytes: int | None = None
+    # CLD-3d: the disk a check stopped for want of space lacked room on, and how much (None: not measured), recorded once
+    # its upload and its copy are gone (``space_needed``).
+    need: tuple[space_needed.Disk, int | None] | None = None
     try:
         report = stage_archive(upload, data_dir, stage_id=check.stage_id, progress=progress, lock=lock, key=key, max_unpacked=max_unpacked)
         if "storage_limit" in report.blockers:
             # C9-5: the space limit refuses this restore: its copy gives its room back at once; the report stays, to say why.
             drop_copy(data_dir, check.stage_id)
             logger.info("A restore check refused by the space limit: its copy removed, its report kept", stage_id=check.stage_id)
+        if "storage_limit" in report.blockers and report.storage_disk_missing_bytes > 0:
+            need = ("volume", report.storage_disk_missing_bytes)
+        else:
+            # A check that ends with its copy written and the room of the volume judged enough: no need of a check is left.
+            space_needed.clear(data_dir, "restore_check")
     except StagingError as exc:
         error_code = exc.code
+        if exc.code == "no_space":
+            missing_bytes = exc.missing_bytes
+            need = ("work_dir", missing_bytes)
     except BackupPathError:
         error_code = "restore_folder_unusable"
     except Exception:
@@ -375,10 +390,12 @@ def _run_check(data_dir: Path, check: RestoreCheck, lock: _RunLock, key: Envelop
         _remove_upload(data_dir, check.upload_id)
     status: CheckStatus = "failed" if error_code else "done"
     try:
-        _write_state(data_dir, replace(current, status=status, phase=None, finished_at=_now(), error_code=error_code))
+        _write_state(data_dir, replace(current, status=status, phase=None, finished_at=_now(), error_code=error_code, missing_bytes=missing_bytes))
     finally:
         # Released only now: a reader that finds the lock free must find the check's end already written.
         lock.release()
+    if need is not None:
+        space_needed.record(data_dir, "restore_check", need[0], need[1], job_id=check.stage_id)
 
 
 def read_check(stage_id: str, *, data_dir: Path | None = None) -> RestoreCheck:

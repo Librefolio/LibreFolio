@@ -53,12 +53,14 @@ BuildWarning = Literal["database_integrity", "foreign_key_violations", "files_sk
 
 
 class BackupNoSpaceError(RuntimeError):
-    """The free space where the archive is written is less than the backup needs."""
+    """The free space where the archive is written is less than the backup needs. ``disk``: where it is short, the work
+    folder (the archive is built there) or the volume (a kept archive moved into the data directory), CLD-3d."""
 
-    def __init__(self, needed: int, free: int):
+    def __init__(self, needed: int, free: int, *, disk: Literal["volume", "work_dir"] = "work_dir"):
         super().__init__(f"A backup needs about {needed} bytes free, {free} are")
         self.needed = needed
         self.free = free
+        self.disk = disk
 
 
 class PartialEntryError(RuntimeError):

@@ -120,11 +120,13 @@ RevisionAction = Literal["same", "upgrade"]
 
 
 class StagingError(RuntimeError):
-    """The archive cannot be restored, or not checked: ``code`` says why, in a stable word. The message holds no path."""
+    """The archive cannot be restored, or not checked: ``code`` says why, in a stable word. The message holds no path.
+    ``missing_bytes``: for ``no_space``, the room the work folder lacks when it was measured before writing (CLD-3d)."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, *, missing_bytes: int | None = None):
         super().__init__(message)
         self.code = code
+        self.missing_bytes = missing_bytes
 
 
 class StagingBusyError(RuntimeError):
@@ -483,8 +485,9 @@ def _decrypt(envelope: Path, root: Path, key: EnvelopeKey | None, progress: Stag
     if key is None:
         raise StagingError("password_required", "The backup is protected by a password")
     size = envelope.stat().st_size
-    if shutil.disk_usage(root).free < size + _SPACE_MARGIN:
-        raise StagingError("no_space", f"Not enough free space to check the archive: {size + _SPACE_MARGIN} bytes are needed")
+    free = shutil.disk_usage(root).free
+    if free < size + _SPACE_MARGIN:
+        raise StagingError("no_space", f"Not enough free space to check the archive: {size + _SPACE_MARGIN} bytes are needed", missing_bytes=size + _SPACE_MARGIN - free)
     target = root / STAGE_DECRYPTED_ARCHIVE
     progress("decrypting", 0, size)
     try:
@@ -623,8 +626,9 @@ def _check_unpacked_limit(manifest: BackupManifest, max_unpacked: int | None) ->
 
 def _check_space(root: Path, manifest: BackupManifest) -> None:
     needed = space_needed(manifest)
-    if shutil.disk_usage(root).free < needed:
-        raise StagingError("no_space", f"Not enough free space to check the archive: {needed} bytes are needed")
+    free = shutil.disk_usage(root).free
+    if free < needed:
+        raise StagingError("no_space", f"Not enough free space to check the archive: {needed} bytes are needed", missing_bytes=needed - free)
 
 
 def _unpack(archive: zipfile.ZipFile, manifest: BackupManifest, entries: dict[str, zipfile.ZipInfo], root: Path, data_root: Path, progress: StageProgress) -> None:
