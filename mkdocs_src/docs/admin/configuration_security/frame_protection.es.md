@@ -23,6 +23,9 @@ incluyas su dirección en la lista.
    dirección **de LibreFolio**, como `https://ha.example.org:6040`. Home Assistant lo explica en
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
+Si abres Home Assistant en una dirección pública y la dirección de LibreFolio lleva a tu red doméstica, Chrome puede
+bloquear el marco: si pide permiso para acceder a los dispositivos de tu red local, concédelo.
+
 !!! warning "Iniciar sesión solo funciona cuando ambas direcciones son del mismo sitio"
 
     - **Mismo esquema**: ambas `https` o ambas `http`. Un Home Assistant en `https` no puede mostrar de ninguna manera
