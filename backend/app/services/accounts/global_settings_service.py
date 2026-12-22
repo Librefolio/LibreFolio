@@ -66,9 +66,22 @@ def _storage_limit_pin() -> str | None:
     return None if value is None else str(value)
 
 
-#: The global settings an environment variable stands behind **always**, an administrator's save included: the hosting
-#: provider's value wins and the setting is locked (FB-29).
-_ALWAYS_PINNED: dict[str, Callable[[], str | None]] = {SETTINGS_REGISTRY.global_.STORAGE_LIMIT_MB.key: _storage_limit_pin}
+def update_check_pinned() -> bool:
+    """A managed instance is updated by its hosting provider: the check for a newer release is off there, whatever the
+    row says, and the setting cannot be saved (PV-U1)."""
+    return get_settings().LIBREFOLIO_PROFILE == "managed"
+
+
+def _update_check_pin() -> str | None:
+    return "false" if update_check_pinned() else None
+
+
+#: The global settings an environment variable, or the profile, stands behind **always**, an administrator's save
+#: included: the hosting provider's value wins and the setting is locked (FB-29, PV-U1).
+_ALWAYS_PINNED: dict[str, Callable[[], str | None]] = {
+    SETTINGS_REGISTRY.global_.STORAGE_LIMIT_MB.key: _storage_limit_pin,
+    SETTINGS_REGISTRY.global_.UPDATE_CHECK_ENABLED.key: _update_check_pin,
+}
 
 
 def effective_stored_value(key: str, setting: GlobalSetting | None) -> str | None:
@@ -139,6 +152,15 @@ def _convert_value(value: str, value_type: str) -> Any:
     else:
         # string or unknown type
         return value
+
+
+async def get_update_check_enabled(session: AsyncSession) -> bool:
+    """
+    Whether LibreFolio looks for a newer release on its own.
+
+    Default: on. Always off on a managed instance.
+    """
+    return bool(await get_setting_value(session, SETTINGS_REGISTRY.global_.UPDATE_CHECK_ENABLED.key, True))
 
 
 async def get_session_ttl_hours(session: AsyncSession) -> int:

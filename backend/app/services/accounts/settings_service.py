@@ -42,7 +42,7 @@ from backend.app.schemas.settings import (
     UserSettingsUpdate,
     validate_global_setting_value,
 )
-from backend.app.services.accounts.global_settings_service import effective_stored_value, get_setting_value
+from backend.app.services.accounts.global_settings_service import effective_stored_value, get_setting_value, update_check_pinned
 from backend.app.utils.datetime_utils import utcnow
 
 logger = structlog.get_logger(__name__)
@@ -315,10 +315,12 @@ class GlobalSettingLockedError(PermissionError):
         self.variable = variable
 
 
-# The global settings an environment variable pins when it is set: the row then stays as it is.
+# The global settings an environment variable pins when it is set (the last one: when the profile is managed): the row
+# then stays as it is.
 _PINNED_BY_ENV: dict[str, tuple[str, Callable[[], bool]]] = {
     "registration_mode": ("LIBREFOLIO_REGISTRATION", registration_mode_pinned),
     "storage_limit_mb": (STORAGE_LIMIT_VARIABLE, storage_limit_pinned),
+    "update_check_enabled": ("LIBREFOLIO_PROFILE", update_check_pinned),
 }
 
 
