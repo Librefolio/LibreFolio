@@ -15,6 +15,7 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
 import arrowLeftRightRaw from 'lucide-static/icons/arrow-left-right.svg?raw';
 import {iconSvg} from '$lib/utils/icons/iconSvg';
+import {sourceIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
 // =========================================================================
 // 1. SHARED — colours, chain parsing
@@ -212,7 +213,7 @@ export function assetProviderBadgeHtml(providerCode: string): string {
     const name = assetProviders().names.get(providerCode) ?? providerCode;
     const cls = PROVIDER_COLORS[providerCode] ?? DEFAULT_PROVIDER_COLOR;
     if (iconUrl) {
-        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cls}" title="${providerCode}"><img src="${escapeHtml(iconUrl)}" alt="${providerCode}" class="w-3.5 h-3.5 rounded-sm object-contain" data-hide-on-error="display" /><span class="text-[10px] font-medium">${escapeHtml(name)}</span></span>`;
+        return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded ${cls}" title="${providerCode}"><img src="${escapeHtml(iconUrl)}" alt="${providerCode}" class="w-3.5 h-3.5 rounded-sm object-contain"${sourceIconFallbackAttributes()} /><span class="text-[10px] font-medium">${escapeHtml(name)}</span></span>`;
     }
     return `<span class="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded ${cls}">${escapeHtml(name)}</span>`;
 }

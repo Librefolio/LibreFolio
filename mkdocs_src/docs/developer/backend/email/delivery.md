@@ -154,7 +154,8 @@ once, on purpose: without email, the log is how it reaches whoever runs the serv
 
 That holds for the server's own words too. Servers quote the address they refuse, so before `detail` reaches the
 `Email not sent` event, `_redacted()` replaces the SMTP password with `***` and the recipient's address with
-`***@<domain>`, both matched case-insensitively.
+`***@<domain>`, both matched case-insensitively. A content filter may quote the link it refuses: the value of any
+`token=`, and any run of 43 URL-safe characters (the length of a token), becomes `***` too.
 
 !!! example "A refusal in the log"
 

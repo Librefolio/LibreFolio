@@ -32,7 +32,7 @@
         brokerId: number;
         brokerName: string;
         brokerIconUrl: string | null;
-        brokerPortalUrl: string | null;
+        brokerPortalIconUrl: string | null;
         pluginUsed: string;
         pluginName: string;
         status: 'pending' | 'parsing' | 'done' | 'error';
@@ -250,7 +250,7 @@
             {#if parseResult}
                 <div class="flex flex-wrap items-center gap-4 text-sm text-lf-secondary">
                     <span class="flex items-center gap-1.5">
-                        <BrokerIcon iconUrl={parseResult.brokerIconUrl} portalUrl={parseResult.brokerPortalUrl} altText={parseResult.brokerName} size="sm" />
+                        <BrokerIcon iconUrl={parseResult.brokerIconUrl} portalIconUrl={parseResult.brokerPortalIconUrl} altText={parseResult.brokerName} size="sm" />
                         <strong>{parseResult.brokerName}</strong>
                     </span>
                     <span class="flex items-center gap-1.5">

@@ -34,6 +34,7 @@
     import {choiceState, classState, emptyFilters, hasFilters, isTypeOn, setAssetExcluded, setAssetsExcluded, setBucketExcluded, setClass, setEveryClass, setType, type AllocationFilters, type ExcludableBucket} from './allocationFilters';
     import type {AllocationResponse} from './allocationQuery';
     import {bucketHint, bucketLabel, classLabel, COMPACT_MONEY, typeLabel, type Translate} from './allocationLabels';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface Props {
         view: AllocationResponse;
@@ -209,7 +210,7 @@
                     {@const included = !filters.excludeAssetIds.includes(asset.asset_id)}
                     <li class={row} data-testid="{testId}-asset-{asset.asset_id}" data-on={included ? 'true' : 'false'}>
                         <span class="flex min-w-0 flex-1 items-center gap-2">
-                            <img src={asset.icon_url || getAssetTypeIconUrl(asset.asset_type)} alt="" class="h-4 w-4 shrink-0 object-contain" />
+                            <FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="h-4 w-4 shrink-0 object-contain" />
                             <span class="min-w-0 flex-1">
                                 <span use:scrollOnOverflow class="{overflowScrollTextClass} text-sm text-lf-primary" title={asset.ticker ? `${asset.name} · ${asset.ticker}` : asset.name} data-testid="{testId}-asset-{asset.asset_id}-name"
                                     >{asset.name}{#if asset.ticker}<span class="text-lf-muted"> · {asset.ticker}</span>{/if}</span

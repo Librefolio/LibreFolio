@@ -170,7 +170,7 @@ function parsedFile(fileId: string, fileName: string, fieldTodos: readonly unkno
         brokerId: 7,
         brokerName: 'Probe broker',
         brokerIconUrl: null,
-        brokerPortalUrl: null,
+        brokerPortalIconUrl: null,
         pluginUsed: 'broker_probe',
         pluginName: 'Probe plugin',
         status: 'done',

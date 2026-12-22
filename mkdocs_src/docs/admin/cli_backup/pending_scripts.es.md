@@ -15,6 +15,13 @@ Un script, o una máquina que llega al servidor por `ssh`, lee el estado con `--
 
 Después de un `--recover`, la línea describe el estado **después** de él y añade `recover`, `{"choice": "<word>", "done": true}` o `false`, y, con un código de salida distinto de `0`, `error`, la palabra de la tabla de códigos de salida.
 
+**`owner_link`.** Un `--recover owner` que configura la cuenta del propietario añade también esta clave, con código de salida `0`:
+
+- `sent`: el enlace para elegir la contraseña se envió por email;
+- `not_sent`: no se pudo enviar ningún email. Repara el email y luego envía un enlace nuevo con [`user owner-link`](../users/command_line/owner_link.md#owner-link).
+
+La clave no aparece cuando la cuenta se configura en el siguiente inicio, ni cuando la recuperación falla.
+
 | `state` | Significa | `choices` |
 | --- | --- | --- |
 | `none` | Ninguna restauración confirmada, o la última descartada | ninguna |

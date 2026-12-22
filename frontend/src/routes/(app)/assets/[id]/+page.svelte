@@ -1892,7 +1892,7 @@
                 }}
                 onclose={() => (profileHistoryKey = null)}
             />
-            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url}} refresh={realignRun} onclose={() => (realignOpen = false)} />
+            <ProfileRealignModal open={realignOpen} asset={{id: data.assetId, display_name: assetInfo.display_name, icon_url: assetInfo.icon_url, asset_type: assetInfo.asset_type}} refresh={realignRun} onclose={() => (realignOpen = false)} />
         {:else}
             <div class="flex min-h-48 items-center justify-center" data-testid="asset-detail-profile-loading">
                 <RefreshCw size={24} class="animate-spin text-lf-link" />

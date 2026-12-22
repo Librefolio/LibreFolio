@@ -45,6 +45,7 @@
     import {hasPremium, orderSearchResults, splitSearchResults, type ProviderTier} from './assetSearchSections';
     import {buildSearchReport, type ProviderOutcome, type SearchReportContext} from './assetSearchReport';
     import {reportHref, supportChannel, type SupportChannel} from '$lib/features/support/supportChannel';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
 
     // =========================================================================
     // Types
@@ -622,7 +623,7 @@
             <span class="text-xs text-lf-muted">{$t('common.providers')}:</span>
             {#each searchableProviders as prov}
                 {#snippet logo()}
-                    <img src={prov.icon_url} alt="" class="w-3.5 h-3.5 rounded-sm object-contain {needsSetup(prov) ? 'grayscale' : selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
+                    <SourceIcon src={prov.icon_url} class="w-3.5 h-3.5 rounded-sm object-contain {needsSetup(prov) ? 'grayscale' : selectedProviders.has(prov.code) ? '' : 'grayscale opacity-50'}" />
                 {/snippet}
                 {#if needsSetup(prov)}
                     <!-- Not configured (N3a): a working button, named by what it does — a touch opens the provider's settings
@@ -808,7 +809,7 @@
                 {#if getAssetProviderIconUrl(result.provider_code)}
                     <span class="mx-0.5">·</span>
                     <span class="inline-flex items-center gap-1 shrink-0">
-                        <img src={getAssetProviderIconUrl(result.provider_code)} alt={result.provider_code} class="w-3.5 h-3.5 rounded-sm object-contain" title={result.provider_code} />
+                        <SourceIcon src={getAssetProviderIconUrl(result.provider_code)} alt={result.provider_code} class="w-3.5 h-3.5 rounded-sm object-contain" title={result.provider_code} />
                         <span class="text-lf-muted">{result.provider_code}</span>
                     </span>
                 {/if}

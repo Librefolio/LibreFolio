@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from datetime import date
-from typing import Annotated, Any, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from pydantic import Field, FiniteFloat, PositiveInt, model_validator
 
@@ -27,6 +27,8 @@ from backend.app.schemas.risk.vocabulary import (
     RiskSimulationRegime,
     RiskStressApplicationRule,
     RiskStressMethod,
+    RiskTrajectoryAbsenceReason,
+    RiskTrajectoryRole,
     RiskValueStatus,
 )
 
@@ -1167,6 +1169,95 @@ class RiskAssetSetComparisonOutput(StrictModel):
         return self
 
 
+class RiskTrajectoryAbsence(StrictModel):
+    """Consecutive instants on which a subject has no point, and why: ``first`` and ``last`` are instants, both included."""
+
+    reason: RiskTrajectoryAbsenceReason
+    first: date
+    last: date
+
+
+class RiskTrajectoryPosition(StrictModel):
+    """Where a subject stood on one instant, measured on the window that ends that day."""
+
+    x: FiniteFloat = Field(..., ge=0, description="Annualized volatility")
+    y: FiniteFloat = Field(..., description="Expected annual return, arithmetic: mean return times the annualization factor")
+    x_err: FiniteFloat = Field(..., ge=0, description="Standard error of x, on the sessions the asset itself was quoted")
+    y_err: FiniteFloat = Field(..., ge=0, description="Standard error of y")
+    window_return: FiniteFloat = Field(..., description="What the window returned from its first to its last price")
+
+
+class RiskTrajectorySubject(StrictModel):
+    """Who a subject is, its points by instant, and the instants it is missing from."""
+
+    asset_id: PositiveInt
+    label: str
+    role: RiskTrajectoryRole
+    points: Dict[date, RiskTrajectoryPosition]
+    absent: List[RiskTrajectoryAbsence]
+
+
+class RiskTrajectoryHead(StrictModel):
+    """What the three layers of a trajectory share: two answers with the same head can be joined by subject and instant.
+
+    The layers are separate answers so that a page asks again only for the one that changed: the rate moves the ratios alone.
+    A subject without a point on an instant has no key there; a measure that is not defined is null. Numbers have six decimals.
+    """
+
+    window_days: PositiveInt = Field(..., description="The window in calendar days, the period's own length when the request names none")
+    step_weeks: PositiveInt = Field(..., description="Weeks between two Fridays: more than one on a long period")
+    calendar_id: str = Field(..., min_length=1, description="Fingerprint of the days the returns are measured on")
+    instants: List[date] = Field(..., description="Every instant of the bar, also those a subject is missing from")
+
+
+class RiskTrajectoryPositionsOutput(RiskTrajectoryHead):
+    """The points of the trajectory, one per subject and instant."""
+
+    kind: Literal[RiskOutputKind.TRAJECTORY_POSITIONS] = Field(default=RiskOutputKind.TRAJECTORY_POSITIONS, json_schema_extra={"enum": ["trajectory_positions"]})
+    subjects: Dict[str, RiskTrajectorySubject]
+
+
+class RiskTrajectoryRatio(StrictModel):
+    """What a subject paid for its risk on one instant, at the rate this result was charged (``metadata.risk_free``)."""
+
+    sharpe: Optional[FiniteFloat] = None
+    sortino: Optional[FiniteFloat] = None
+    # The slope of the Capital Market Line through the point, from (0, rf): (y − rf) / x. Not a Sharpe ratio; None at x = 0.
+    capital_market_line_slope: Optional[FiniteFloat] = None
+
+
+class RiskTrajectoryRatios(StrictModel):
+    points: Dict[date, RiskTrajectoryRatio]
+
+
+class RiskTrajectoryRatiosOutput(RiskTrajectoryHead):
+    """The ratios of every point of the trajectory."""
+
+    kind: Literal[RiskOutputKind.TRAJECTORY_RATIOS] = Field(default=RiskOutputKind.TRAJECTORY_RATIOS, json_schema_extra={"enum": ["trajectory_ratios"]})
+    subjects: Dict[str, RiskTrajectoryRatios]
+
+
+class RiskTrajectoryComparison(StrictModel):
+    """A subject against the benchmark on one instant."""
+
+    beta: Optional[FiniteFloat] = None
+    correlation: Optional[FiniteFloat] = Field(None, ge=-1, le=1)
+    active_return: FiniteFloat
+    tracking_error: FiniteFloat = Field(..., ge=0)
+    information_ratio: Optional[FiniteFloat] = None
+
+
+class RiskTrajectoryComparisons(StrictModel):
+    points: Dict[date, RiskTrajectoryComparison]
+
+
+class RiskTrajectoryBenchmarkOutput(RiskTrajectoryHead):
+    """Every point of the trajectory against one benchmark, which is never a subject of its own comparison."""
+
+    kind: Literal[RiskOutputKind.TRAJECTORY_BENCHMARK] = Field(default=RiskOutputKind.TRAJECTORY_BENCHMARK, json_schema_extra={"enum": ["trajectory_benchmark"]})
+    subjects: Dict[str, RiskTrajectoryComparisons]
+
+
 RiskAnalyticOutput = Annotated[
     Union[
         RiskKpiOutput,
@@ -1185,6 +1276,9 @@ RiskAnalyticOutput = Annotated[
         RiskAssetSetReturnOutput,
         RiskAssetSetComparisonOutput,
         RiskRateShockOutput,
+        RiskTrajectoryPositionsOutput,
+        RiskTrajectoryRatiosOutput,
+        RiskTrajectoryBenchmarkOutput,
     ],
     Field(discriminator="kind"),
 ]

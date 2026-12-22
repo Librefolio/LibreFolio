@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from backend.app.schemas.auth import PasswordRuleRead
+from backend.app.schemas.common import IconAddress
 
 # Docstrings stay on one line; the detail lives in the comment above each model.
 
@@ -320,9 +321,10 @@ class RestoreStageReport(BaseModel):
     secrets_rekeyed: int = Field(ge=0)
     secrets_unreadable: RestoreSecretCounts
     administrators: list[str]
-    # A10: the avatars of administrators set by an address on another site (http or https), by username; the page shows
-    # them as it shows any avatar set by address. An uploaded avatar is read from the copy (GET .../avatar/{username}).
-    administrator_avatar_addresses: dict[str, str] = {}
+    # A10: the avatars of administrators set by an address on another site (http or https), by username; the page asks
+    # the instance for them, as for any avatar set by address (PV-I3). An uploaded avatar is read from the copy
+    # (GET .../avatar/{username}).
+    administrator_avatar_addresses: dict[str, IconAddress] = {}
     warnings: list[
         Literal[
             "rows_changed",

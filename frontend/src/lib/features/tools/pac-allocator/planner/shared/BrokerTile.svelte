@@ -49,7 +49,7 @@
     {#if pressed && !off}
         <span class="absolute right-1.5 top-1.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-lf-checked text-lf-on-checked" aria-hidden="true"><Check size={11} /></span>
     {/if}
-    <span class="inline-flex {broker.selectable ? '' : 'opacity-60 grayscale'}"><BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalUrl={broker.portalUrl} pluginCode={broker.pluginCode} altText="" size={32} /></span>
+    <span class="inline-flex {broker.selectable ? '' : 'opacity-60 grayscale'}"><BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalIconUrl={broker.portalIconUrl} pluginCode={broker.pluginCode} altText="" size={32} /></span>
     <span class="min-w-0 max-w-full break-words text-sm font-medium">{broker.name}</span>
     {#if broker.selectable}
         {#if partial(broker.share)}

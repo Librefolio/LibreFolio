@@ -5,7 +5,7 @@ Selector: ``api instance-key-check``. Written RED before H5-7; the module's own 
 
 With a wrong instance key only the hosting panel's backup jobs and ``wake-sync`` stop; the instance keeps serving:
 
-- ``GET /panel/status`` holds ``instance_key: ok|mismatch`` (twelve keys since CLD-3d), from the check file beside the key (or, with no file, from the
+- ``GET /panel/status`` holds ``instance_key: ok|mismatch`` (thirteen keys since CLD-6), from the check file beside the key (or, with no file, from the
   stored secrets), on a blocked, awaiting and restore-interrupted instance too; never an impression of the check value;
 - ``POST /backup/panel/jobs`` answers 409 ``backup_instance_key_mismatch`` and starts NO job on a mismatch, after the panel credential
   (a caller without one learns nothing) and not on an instance awaiting a restore (its own 409); the poll, the download and the delete
@@ -179,8 +179,8 @@ def prepare_wake(target: Instance) -> tuple[dict[str, str], list[str]]:
 
 
 def test_the_panel_status_declares_instance_key_required_and_after_the_owners_change():
-    """The model: ``instance_key`` is a REQUIRED ``ok``/``mismatch`` choice declared right after ``owner_email_change``; the pinned key set of the panel's status holds twelve keys (H5-8 adds ``users_over_limit`` after it, CL-9 ``owner_language``, CLD-14 ``data_changed_at``, CLD-3d ``space_needed``)."""
-    assert NEW_KEY in PANEL_STATUS_KEYS and len(PANEL_STATUS_KEYS) == 12, f"H5-7, H5-8, CL-9, CLD-14, CLD-3d: the pinned key set of test_await_restore_mode_api.py holds {NEW_KEY} (twelve keys): {sorted(PANEL_STATUS_KEYS)}"
+    """The model: ``instance_key`` is a REQUIRED ``ok``/``mismatch`` choice declared right after ``owner_email_change``; the pinned key set of the panel's status holds thirteen keys (H5-8 adds ``users_over_limit`` after it, CL-9 ``owner_language``, CLD-14 ``data_changed_at``, CLD-3d ``space_needed``, CLD-6 ``owner_link``)."""
+    assert NEW_KEY in PANEL_STATUS_KEYS and len(PANEL_STATUS_KEYS) == 13, f"H5-7, H5-8, CL-9, CLD-14, CLD-3d, CLD-6: the pinned key set of test_await_restore_mode_api.py holds {NEW_KEY} (thirteen keys): {sorted(PANEL_STATUS_KEYS)}"
     schema = PanelStatusResponse.model_json_schema()
     properties = schema.get("properties", {})
     assert NEW_KEY in properties, f"H5-7: PanelStatusResponse has no {NEW_KEY}: {sorted(PanelStatusResponse.model_fields)}"
@@ -188,7 +188,7 @@ def test_the_panel_status_declares_instance_key_required_and_after_the_owners_ch
     assert NEW_KEY in schema.get("required", []), "required: no default, a panel that reads it never meets an absent state"
     order = list(PanelStatusResponse.model_fields)
     assert order.index(NEW_KEY) == order.index("owner_email_change") + 1, f"declared right after owner_email_change: {order}"
-    assert len(order) == 12, f"twelve keys: {order}"
+    assert len(order) == 13, f"thirteen keys: {order}"
 
 
 def test_the_openapi_says_it_the_start_409_and_the_wake_status(app):
@@ -203,8 +203,8 @@ def test_the_openapi_says_it_the_start_409_and_the_wake_status(app):
 
 
 @pytest.mark.asyncio
-async def test_the_panel_status_says_ok_with_this_keys_check_file_and_holds_twelve_keys(keyed):
-    """A check file of the key in force: ``instance_key`` is ``ok``, the answer holds exactly the twelve keys, never the value."""
+async def test_the_panel_status_says_ok_with_this_keys_check_file_and_holds_thirteen_keys(keyed):
+    """A check file of the key in force: ``instance_key`` is ``ok``, the answer holds exactly the thirteen keys, never the value."""
     write_value_of(keyed, KEY_A)
     body = await status_body(keyed)
     assert set(body) == PANEL_STATUS_KEYS, f"exactly {sorted(PANEL_STATUS_KEYS)}: {sorted(body)}"

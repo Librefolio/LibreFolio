@@ -290,6 +290,17 @@ class TestTheTree:
         assert [(row["asset"], row["field"], row["value"], row["valid_from"]) for row in corrections] == [("World ETF", "ter", "0.2", "2025-03-04")]
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("avatar", ["https://site.example/me.png?size=64", "/api/v1/uploads/file/3", None])
+    async def test_the_avatar_is_the_address_the_user_gave(self, engine, avatar):
+        """PV-I3 (Privacy): the ZIP is read outside this instance, where an address signed by it leads nowhere."""
+        pictured = User(username="pictured", email="pictured@example.test", hashed_password="x")
+        await save(engine, pictured)
+        await save(engine, UserSettings(user_id=pictured.id, base_currency="EUR", language="it", avatar_url=avatar))
+        entries = await files_of(pictured)
+        assert json.loads(entries["account/settings.json"])["avatar_url"] == avatar
+        assert found_in(entries, "/api/v1/icons/") == []
+
+    @pytest.mark.asyncio
     async def test_a_new_user_gets_a_zip_too(self, engine):
         newcomer = User(username="new", email="new@example.test", hashed_password="x")
         await save(engine, newcomer)

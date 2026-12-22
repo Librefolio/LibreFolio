@@ -83,6 +83,8 @@
 
     // Get avatar URL safely from user settings
     const avatarUrl = $derived($userSettings?.avatar_url as string | null | undefined);
+    // An avatar that cannot load gives way to the silhouette.
+    let failedAvatar = $state<string | null>(null);
 
     async function handleLogout() {
         await auth.logout();
@@ -282,8 +284,8 @@
             onclick={closeSidebar}
             title={collapsed ? $auth.user?.username || $_('settings.userPreferences') : ''}
         >
-            {#if avatarUrl}
-                <img src={avatarUrl} alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-lf-bar-line flex-shrink-0" />
+            {#if avatarUrl && failedAvatar !== avatarUrl}
+                <img src={avatarUrl} alt="Avatar" class="w-8 h-8 rounded-full object-cover border border-lf-bar-line flex-shrink-0" onerror={() => (failedAvatar = avatarUrl)} />
             {:else}
                 <div class="w-8 h-8 rounded-full bg-lf-bar-active flex items-center justify-center flex-shrink-0">
                     <User size={16} class="text-lf-bar-text" />

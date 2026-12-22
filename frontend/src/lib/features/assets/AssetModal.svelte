@@ -50,11 +50,11 @@
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
     import {type CurrencyChangeImpact} from './currencyImpact';
     import {savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
-    import {createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
+    import {cacheSavedFields, createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, blankFormValues, storedFormValues, prefillFormValues, type AssetFormValues, type QuoteBaseSuggestion} from './assetFormState';
     import {getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
-    import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
+    import {invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {logLocalError} from '$lib/api/apiErrorConsole';
@@ -1032,7 +1032,7 @@
         const payload = currencyChangePatchPayload;
         const id = payload && typeof payload.asset_id === 'number' ? payload.asset_id : editData?.id;
         if (payload && typeof payload.asset_id === 'number') {
-            mergeAssets([{id: payload.asset_id, ...payload}]);
+            cacheSavedFields(payload.asset_id, payload);
             invalidateAfterMutation(payload.asset_id);
         }
         open = false;

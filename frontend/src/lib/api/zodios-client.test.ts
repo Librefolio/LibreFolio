@@ -62,7 +62,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('$app/environment', () => mocks.environment);
 vi.mock('$app/navigation', () => ({goto: mocks.goto}));
 vi.mock('$lib/debug', () => ({debug: {log: vi.fn(), warn: vi.fn(), error: vi.fn(), info: vi.fn()}, isDebugEnabled: () => false}));
-vi.mock('$lib/stores/portfolio/portfolioMutation', () => ({notifyPortfolioMutation: mocks.notifyPortfolioMutation}));
+// `registerPortfolioMutationListener`: the settings store reads it at load, in the case that imports the auth store.
+vi.mock('$lib/stores/portfolio/portfolioMutation', () => ({notifyPortfolioMutation: mocks.notifyPortfolioMutation, registerPortfolioMutationListener: () => () => {}}));
 // The client stub takes plugins: the module installs its 'zod-validation' plugin with `use` when it loads (H-60).
 vi.mock('./generated', () => ({createApiClient: vi.fn(() => ({use: vi.fn()}))}));
 // H-62: the configuration the root gate reads; the interceptor forces a reload of it on a 423 instance_awaiting_restore.
@@ -347,6 +348,35 @@ describe('zodios-client — a 401 goes to the login, but not from the anonymous 
 
         expect(error?.response?.status, 'Barrier: the 401 reached the caller').toBe(401);
         expect(mocks.goto, 'no login carrying the page: the user asked to leave').not.toHaveBeenCalled();
+    });
+
+    // The real store and the real interceptor together: a sign-out the server never answered ends nothing, so a session
+    // that expires afterwards must lead to the login with the page to come back to, like any other.
+    it('a 401 after a sign-out that failed goes to the login, carrying the page to come back to', async () => {
+        vi.doMock('$lib/api', () => ({
+            zodiosApi: {logout_api_v1_auth_logout_post: () => Promise.reject(new AxiosError('Network Error', AxiosError.ERR_NETWORK, undefined, {}))},
+            axiosInstance: {},
+            ApiError: class ApiError extends Error {},
+        }));
+        // The store words its toast here, and no catalogue is set up in this file: the identity translator stands in.
+        vi.doMock('$lib/i18n', async (importOriginal) => {
+            const {readable} = await import('svelte/store');
+            const identity = readable((key: string) => key);
+            return {...(await importOriginal<typeof import('$lib/i18n')>()), _: identity, t: identity};
+        });
+        try {
+            const {auth} = await import('$lib/stores/app/auth');
+            openAt('/brokers/3?tab=users');
+
+            await auth.logout();
+            const error = await requestAnswered(401, NOT_AUTHENTICATED);
+
+            expect(error?.response?.status, 'Barrier: the 401 reached the caller').toBe(401);
+            expect(mocks.goto.mock.calls, 'the failed sign-out goes nowhere; the 401 after it opens the login with the page').toEqual([[loginUrl('/brokers/3?tab=users')]]);
+        } finally {
+            vi.doUnmock('$lib/api');
+            vi.doUnmock('$lib/i18n');
+        }
     });
 
     // guard

@@ -29,6 +29,10 @@ Guards — green before and after:
   duplicate name (it never touched the broker), an unknown broker id, an access-denied one (a VIEWER, a stranger);
 - the refusal fields (``success=False``, ``validation_triggered=True``, an error) of the refused item.
 
+``TestTheIconsOfTheAnswer`` (PV-I3, Privacy; red until then): the result of a create and of an update carries ``icon_url`` and
+``portal_icon_url`` as they are after the save, so the page shows the broker without asking for it again; a refused item
+carries neither, whatever it asked for. In the JSON the instance serves them.
+
 Private in-memory SQLite with the ORM schema (``create_all``), disposed at teardown: no lane database, no server, no
 network. The three API tests of ``test_api/test_broker_overdraft_off_refused.py`` stay as they are: they go through the
 endpoint, which rolls back, and stay green with a service that restores by itself.
@@ -36,6 +40,7 @@ endpoint, which rolls back, and stay green with a service that restores by itsel
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import AsyncIterator
 from datetime import date
@@ -48,9 +53,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from backend.app.db.base import SQLModel  # imports every model, and backend.app.db.session with its PRAGMA listener
 from backend.app.db.models import Asset, AssetType, Broker, BrokerUserAccess, Transaction, TransactionType, User, UserRole
 from backend.app.schemas.broker_profile import BrokerOperatingProfile, operating_profile_text
-from backend.app.schemas.brokers import BRUpdateItem
+from backend.app.schemas.brokers import BRCreateItem, BRUpdateItem
 from backend.app.services.brokers.broker_service import BrokerService
 from backend.app.utils.datetime_utils import utcnow
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
 
 #: Every attribute an item can touch (and ``updated_at``, which every applied item bumps).
 FIELDS = (
@@ -434,6 +440,107 @@ class TestRefusalsThatNeverTouchedTheBroker:
 
         assert [r.success for r in response.results] == [False, True]
         assert (await stored(engine, broker_id))["name"] == item.name
+
+
+#: The icon of the portal a broker of this file starts with, ``https://old.example``.
+OLD_PORTAL_ICON = "https://old.example/favicon.ico"
+
+
+def icons_of(result) -> tuple:
+    """The two icons of a result: the originals on the object, and in its JSON the addresses the instance serves them at."""
+    icons = tuple(getattr(result, name, "<no such field>") for name in ("icon_url", "portal_icon_url"))
+    wire = json.loads(result.model_dump_json())
+    assert tuple(stored_icon(wire.get(name, "<no such field>")) for name in ("icon_url", "portal_icon_url")) == icons or "<no such field>" in icons
+    return icons
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+class TestTheIconsOfTheAnswer:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("sent", "expected"),
+        [
+            pytest.param({"icon_url": "https://new.example/i.png", "portal_url": "https://bank.example:8443/login?a=1"}, ("https://new.example/i.png", "https://bank.example:8443/favicon.ico"), id="both"),
+            pytest.param({"portal_url": "https://bank.example/login"}, (None, "https://bank.example/favicon.ico"), id="portal-only"),
+            pytest.param({"icon_url": "/api/v1/uploads/file/3"}, ("/api/v1/uploads/file/3", None), id="icon-only"),
+            pytest.param({}, (None, None), id="neither"),
+        ],
+    )
+    async def test_a_create_answers_the_icons_it_saved(self, engine, session, sent, expected):
+        owner_id = await new_user(session)
+        response = await BrokerService(session).create_bulk([BRCreateItem(name=f"PVI {unique()}", **sent)], user_id=owner_id)
+        await session.commit()
+        (result,) = response.results
+        assert result.success, result
+        assert icons_of(result) == expected
+        assert (await stored(engine, result.broker_id))["icon_url"] == expected[0]
+
+    @pytest.mark.asyncio
+    async def test_a_refused_create_answers_no_icon(self, session):
+        owner_id = await new_user(session)
+        name = (await session.get(Broker, await new_broker(session, owner_id))).name
+        response = await BrokerService(session).create_bulk([BRCreateItem(name=name, icon_url="https://new.example/i.png", portal_url="https://new.example")], user_id=owner_id)
+        (result,) = response.results
+        assert (result.success, icons_of(result)) == (False, (None, None))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("sent", "expected"),
+        [
+            pytest.param({"icon_url": "https://new.example/i.png"}, ("https://new.example/i.png", OLD_PORTAL_ICON), id="the-icon"),
+            pytest.param({"portal_url": "https://new.example/login"}, ("https://old.example/icon.png", "https://new.example/favicon.ico"), id="the-portal"),
+            pytest.param({"description": "new"}, ("https://old.example/icon.png", OLD_PORTAL_ICON), id="neither"),
+            pytest.param({"icon_url": ""}, (None, OLD_PORTAL_ICON), id="icon-cleared"),
+            pytest.param({"portal_url": ""}, ("https://old.example/icon.png", None), id="portal-cleared"),
+            pytest.param({"icon_url": "", "portal_url": ""}, (None, None), id="both-cleared"),
+        ],
+    )
+    async def test_an_update_answers_both_icons_as_they_are_after_it(self, engine, session, sent, expected):
+        """Whatever the item changes: an answer with only the icon it sent would make the page lose the other one."""
+        owner_id = await new_user(session)
+        broker_id = await new_broker(session, owner_id)
+        await settle(session, broker_id)
+        response = await BrokerService(session).update_bulk([BRUpdateItem(**sent)], [broker_id], user_id=owner_id)
+        await session.commit()
+        (result,) = response.results
+        assert result.success, result
+        assert icons_of(result) == expected
+        assert (await stored(engine, broker_id))["icon_url"] == expected[0]
+
+    @pytest.mark.asyncio
+    async def test_an_icon_sent_back_as_it_was_shown_is_answered_and_saved_as_the_original(self, engine, session):
+        owner_id = await new_user(session)
+        broker_id = await new_broker(session, owner_id)
+        await settle(session, broker_id)
+        first = (await BrokerService(session).update_bulk([BRUpdateItem(icon_url="https://new.example/i.png")], [broker_id], user_id=owner_id)).results[0]
+        shown = json.loads(first.model_dump_json()).get("icon_url")
+        assert shown is not None, "the answer has no icon"
+        second = (await BrokerService(session).update_bulk([BRUpdateItem(icon_url=f"{shown}?img_preview=48x48")], [broker_id], user_id=owner_id)).results[0]
+        await session.commit()
+        assert icons_of(second) == icons_of(first) == ("https://new.example/i.png", OLD_PORTAL_ICON)
+        assert (await stored(engine, broker_id))["icon_url"] == "https://new.example/i.png"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("why", ["duplicate-name", "not-found", "access-denied", *REFUSAL_CASES])
+    async def test_a_refused_update_answers_no_icon(self, session, why):
+        """Neither the ones it asked for, which were not saved, nor the broker's: a stranger gets no answer about it."""
+        owner_id = await new_user(session)
+        item, user_id = BRUpdateItem(icon_url="https://new.example/i.png", portal_url="https://new.example"), owner_id
+        if why in REFUSAL_CASES:
+            broker_id, item = await refused_broker(session, owner_id, why)
+        else:
+            broker_id = await new_broker(session, owner_id)
+        if why == "duplicate-name":
+            item.name = (await session.get(Broker, await new_broker(session, owner_id))).name
+        elif why == "not-found":
+            broker_id = 987_654_321
+        elif why == "access-denied":
+            user_id = await new_user(session)
+        await session.commit()
+
+        (result,) = (await BrokerService(session).update_bulk([item], [broker_id], user_id=user_id)).results
+
+        assert (result.success, icons_of(result)) == (False, (None, None))
 
 
 def test_the_fields_checked_are_the_fields_an_item_can_change() -> None:

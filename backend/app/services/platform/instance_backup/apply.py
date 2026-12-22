@@ -223,7 +223,7 @@ class RestoreState(BaseModel):
     #: B5-1: the account of the backup the owner chose (a restore confirmed from the app of a managed instance), or that
     #: B5-1j picked (confirmed on the command line or by the hosting panel); what the first start did with it (``sent``,
     #: ``link_only`` or ``error:<CODE>``), or ``none`` recorded at the confirmation when nobody could be picked. The
-    #: owner's link is never kept: for ``link_only`` A writes it in the instance log.
+    #: owner's link is never kept nor logged: after ``link_only`` ``./dev.py user owner-link`` sends a new one.
     owner_user_id: int | None = None
     owner_outcome: str | None = None
     #: B5-1d: the largest id of the one-time links the restored database held right after the swap, taken by this

@@ -29,6 +29,7 @@
     import {safeDecimal, safeNumber, safeString} from '$lib/types';
     import {formatPercent} from '$lib/utils/core/formatPercent';
     import {signTone} from '$lib/theme/toneClasses';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
     type NumericLike = string | (string | null)[] | null;
     type PositionStatus = 'open_at_period_end' | 'closed_by_period_end';
@@ -298,7 +299,7 @@
                     const iconSrc = assetIconSrc(row);
                     const nameHtml = escapeHtml(row.assetName);
                     const iconHtml = iconSrc
-                        ? `<img src="${escapeHtml(iconSrc)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0" data-hide-on-error="display" />`
+                        ? `<img src="${escapeHtml(iconSrc)}" alt="" class="w-5 h-5 rounded-full object-cover shrink-0"${assetIconFallbackAttributes(!!getAssetInfo(row.assetId!)?.icon_url, row.assetType)} />`
                         : `<div class="w-5 h-5 rounded-full bg-lf-selected flex items-center justify-center shrink-0 text-[10px] text-lf-link font-bold">${escapeHtml((row.assetName ?? '?')[0]?.toUpperCase() ?? '?')}</div>`;
                     return {
                         type: 'html',

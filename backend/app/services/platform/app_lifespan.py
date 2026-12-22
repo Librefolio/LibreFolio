@@ -39,6 +39,7 @@ from backend.app.services.files.static_uploads import seed_default_avatars
 from backend.app.services.files.upload_leftovers import sweep_upload_leftovers
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
+from backend.app.services.icons.service import shutdown_icons
 from backend.app.services.platform.config_audit import log_configuration_audit
 from backend.app.services.platform.database_bootstrap import ensure_database_exists, run_post_migration_fixes_at_startup
 from backend.app.services.platform.instance_backup.apply import apply_pending_restore, finish_pending_restore, hold_serving_lock
@@ -339,6 +340,8 @@ SHUTDOWN_STEPS: tuple[Step, ...] = (
     Step("quant-pools", lambda: shutdown_quant_worker_pools()),
     # The portfolio replay's threads: a queued replay is cancelled, never waited for (MF-J45a)
     Step("portfolio-engine", lambda: shutdown_engine_executor()),
+    # The icons' fetches are cancelled, and a name being resolved is not waited for (PV-I2)
+    Step("icons", lambda: shutdown_icons()),
     # Never waits for a holiday build in progress: its process is ended at once
     Step("market-holidays", lambda: shutdown_market_holidays()),
     # Close all TTL caches (stop timer wheel threads for clean exit)

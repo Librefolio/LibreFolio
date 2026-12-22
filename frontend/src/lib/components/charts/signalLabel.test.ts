@@ -105,7 +105,8 @@ describe('signalLabelToHtml — the label is text (K step 13, item 0)', () => {
  * moves: crown, dot, icon and suffix, the text and its title, and the escaping the K13 tests above hold (their
  * hostile labels are reused below). Without the option, or with `{inline: false}`, the output is today's byte for
  * byte: the measure table and every other caller keep their own ellipsis. Today's bytes were captured from the
- * implementation as it stood before the option (06/10).
+ * implementation as it stood before the option (06/10); the icon's two fallback attributes were added to them when an
+ * asset's image learned to give way to its type's drawing.
  */
 describe('signalLabelToHtml — {inline: true}: the enclosing box decides where the label ends (K step 16, item 1)', () => {
     const CASES: Array<{why: string; info: SignalLabelInfo; truncateAt: number | undefined; today: string}> = [
@@ -113,7 +114,7 @@ describe('signalLabelToHtml — {inline: true}: the enclosing box decides where 
             why: 'crown, icon and suffix, cut at 15',
             info: {label: 'Bitcoin', iconUrl: '/icons/btc.png', isCrown: true, suffix: '<span data-testid="label-suffix">🇪🇺 EUR</span>'},
             truncateAt: 15,
-            today: '<span style="display:inline-block;width:16px;text-align:center;margin-right:2px;vertical-align:middle">👑</span><img src="/icons/btc.png" alt="" style="width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;display:inline-block;" /><span style="vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:calc(100% - 40px);min-width:0;flex-shrink:1" title="Bitcoin">Bitcoin</span><span style="vertical-align:middle;white-space:nowrap;flex-shrink:0"><span data-testid="label-suffix">🇪🇺 EUR</span></span>',
+            today: '<span style="display:inline-block;width:16px;text-align:center;margin-right:2px;vertical-align:middle">👑</span><img src="/icons/btc.png" alt="" data-fallbacks="[&quot;/icons/asset-types/other.png&quot;]" data-hide-on-error="display" style="width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;display:inline-block;" /><span style="vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;max-width:calc(100% - 40px);min-width:0;flex-shrink:1" title="Bitcoin">Bitcoin</span><span style="vertical-align:middle;white-space:nowrap;flex-shrink:0"><span data-testid="label-suffix">🇪🇺 EUR</span></span>',
         },
         {
             why: 'colour dot, no icon, no cut',

@@ -7,6 +7,10 @@ suspension: the call may return after the machine has been resumed. ``FLY_APP_NA
 Fly on every machine and read through ``config/sleep_wake.py``; without them this is not a Fly machine, and nothing is
 sent.
 
+Connecting to the socket needs write permission on it, and Fly creates it ``root:root 0755`` at every boot: with the mode
+``fly``, ``entrypoint.sh`` gives it to the app's user while it is still root. A container started as a non-root user, or a
+server started without the entrypoint, cannot use it: the reason is then ``permission_denied``.
+
 Only the idle monitor calls it (``idle_monitor.py``), with ``LIBREFOLIO_IDLE_SUSPEND_MODE=fly``.
 """
 
@@ -24,11 +28,31 @@ FLY_API_BASE_URL = "http://flaps"
 
 
 class SuspendError(Exception):
-    """The machine could not be suspended; ``reason`` is a short code: ``not_on_fly``, ``http_<status>``, ``connection``."""
+    """The machine could not be suspended; ``reason`` is a short code.
+
+    ``not_on_fly``, ``http_<status>``, ``permission_denied`` (this user may not open the socket) or ``connection`` (any
+    other failure to reach the Machines API).
+    """
 
     def __init__(self, reason: str, message: str | None = None):
         super().__init__(message or reason)
         self.reason = reason
+
+
+def _permission_refused(error: BaseException) -> bool:
+    """Whether a ``PermissionError`` is behind ``error``.
+
+    ``httpcore`` raises its own error ``from None``: the ``OSError`` of the socket stays in ``__context__`` but is hidden,
+    so ``visible_causes`` (``utils/runtime/errors.py``) does not reach it, and the whole chain is walked here.
+    """
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        if isinstance(current, PermissionError):
+            return True
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return False
 
 
 class FlySuspender:
@@ -56,6 +80,8 @@ class FlySuspender:
             async with httpx.AsyncClient(transport=self.transport_factory(), timeout=self._timeout) as client:
                 response = await client.post(url)
         except httpx.HTTPError as exc:
+            if _permission_refused(exc):
+                raise SuspendError("permission_denied", f"no permission to open {FLY_API_SOCKET}: the user the server runs as cannot write to it") from exc
             raise SuspendError("connection", f"the Fly Machines API did not answer: {type(exc).__name__}") from exc
         if not response.is_success:
             raise SuspendError(f"http_{response.status_code}", f"the Fly Machines API answered {response.status_code}")

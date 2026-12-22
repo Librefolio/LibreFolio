@@ -80,11 +80,13 @@ o una conversione non risolvibile — mai a un mercato chiuso:
 - in una data in cui solo alcune posizioni sono state quotate, le altre vengono mantenute e comunque valorizzate, quindi la chiusura si riflette invece nella misura di freschezza.
 
 Per una serie di portafoglio, il denominatore è costituito dai **giorni di osservazione** del portafoglio. L'analisi legge il
-[rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) del portafoglio solo nei giorni in cui almeno una posizione
-dell'ambito aveva una propria quotazione, e concatena il rendimento di ogni altro giorno in quello successivo.
+[rendimento ponderato per il tempo](../../performance-metrics/portfolio-engine/twrr.md) del portafoglio solo nei giorni in cui almeno un
+asset detenuto quel giorno aveva una propria quotazione, e concatena il rendimento di ogni altro giorno in quello successivo.
 
-Il denominatore conta quei giorni nell'intero arco — o ogni giorno di calendario coperto, se nessuna posizione aveva una quotazione
-propria.
+Il denominatore conta quei giorni nell'intero arco — o ogni giorno di calendario coperto, se nessun asset detenuto aveva una
+quotazione propria. In un tratto con sola liquidità, o con soli asset non ancora quotati o senza quotazioni da più di una
+settimana, contano i giorni
+in cui era quotato un asset che hai detenuto nel periodo: il portafoglio era fermo a mercato aperto.
 
 Su una serie di portafoglio quel valore è alto per costruzione. La storia del portafoglio ha un punto per ogni giorno di calendario,
 mantenendo l'ultimo valore noto dove non è stato quotato nulla, quindi il valore non certifica nulla sui prezzi sottostanti.

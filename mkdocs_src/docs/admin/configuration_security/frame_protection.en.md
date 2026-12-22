@@ -22,6 +22,9 @@ LibreFolio's own pages may show it in a frame. Every other page is refused by th
    **LibreFolio's** address, such as `https://ha.example.org:6040`. Home Assistant explains it in
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
+If you open Home Assistant at a public address and LibreFolio's address leads into your home network, Chrome may
+block the frame: if it asks for permission to reach devices on your local network, allow it.
+
 !!! warning "Signing in works only when both addresses are of the same site"
 
     - **Same scheme**: both `https` or both `http`. A Home Assistant in `https` cannot show a LibreFolio in `http` at

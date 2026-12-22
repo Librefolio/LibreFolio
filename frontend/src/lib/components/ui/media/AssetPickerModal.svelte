@@ -24,6 +24,7 @@
     import {notify} from '$lib/stores/app/notify.svelte';
     import {setUploadScope} from '$lib/utils/files/upload';
     import {imagePreviewUrl, isImageMime} from '$lib/utils/files/filePreview';
+    import {originalIconUrl} from '$lib/utils/icons/servedIcon';
     import {File as FileIcon, FolderOpen, Image as ImageIcon, LayoutGrid, Link, List, Search, Upload, X} from 'lucide-svelte';
     import LazyImage from './LazyImage.svelte';
     import FileGrid from '$lib/features/files/FileGrid.svelte';
@@ -59,6 +60,13 @@
     // State
     let activeTab = $state<TabType>('existing');
     let urlInput = $state('');
+
+    // PV-I4: `initialUrl` is the address the instance serves the icon at; the box shows the one the user wrote. While the
+    // box still holds it, the preview and the confirm keep the value received, so opening a form asks no other site and
+    // confirming it unchanged changes nothing. A typed address goes to the browser as it is, before it is saved.
+    const originalUrl = $derived(originalIconUrl(initialUrl));
+    const unchanged = $derived(!!initialUrl && urlInput.trim() === originalUrl.trim());
+    const chosenUrl = $derived(unchanged ? initialUrl : urlInput);
 
     // Existing files state
     let existingFiles = $state.raw<UploadedFile[]>([]);
@@ -101,7 +109,7 @@
             searchQuery = '';
             existingLoaded = false;
             // Set URL input and tab based on initialUrl: an existing URL goes to the URL tab, else to the existing files
-            urlInput = initialUrl || '';
+            urlInput = originalIconUrl(initialUrl || '');
             activeTab = initialUrl ? 'url' : 'existing';
         }
     });
@@ -143,7 +151,7 @@
     async function confirmSelection() {
         if (activeTab === 'url') {
             if (urlValid) {
-                onselect?.({url: urlInput});
+                onselect?.({url: chosenUrl});
                 close();
             } else if (!urlInput && initialUrl) {
                 // User cleared the URL → dispatch empty to remove image
@@ -310,7 +318,7 @@
                     {#if urlInput && urlValid}
                         <div class="url-preview" class:circular={circularPreview}>
                             <div class="url-preview-img-wrapper">
-                                <LazyImage src={urlInput} alt={$_('common.preview')} placeholder="generic" width="100%" height="auto" />
+                                <LazyImage src={chosenUrl} alt={$_('common.preview')} placeholder="generic" width="100%" height="auto" referrerpolicy="no-referrer" />
                                 {#if circularPreview}
                                     <div class="url-preview-circle-overlay"></div>
                                 {/if}

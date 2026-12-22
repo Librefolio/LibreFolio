@@ -102,6 +102,8 @@
     let wrapperEl: HTMLDivElement | undefined = $state(undefined);
     let lanesScrollEl: HTMLDivElement | undefined = $state(undefined);
     let chartContainer: HTMLDivElement | undefined = $state(undefined);
+    /** Holds the drawing and the hit targets over it. */
+    let hitLayer: HTMLDivElement | undefined = $state(undefined);
     let axisContainer: HTMLDivElement | undefined = $state(undefined);
     // Up only while the axis chart holds a full option (the LineChart guard). init() and clear() leave a model
     // without a grid, and the lazy x-axis patch merged into it throws on `axisBuilder` in ECharts' next frame.
@@ -114,6 +116,8 @@
      */
     const host = createEChartHost({
         name: 'lot-gantt',
+        // The bars and the marks are HTML buttons over the drawing: their clicks reach the pin through hit() (J-5).
+        tooltipHitTargets: () => hitLayer,
         setup: (chart, element) => {
             const tooltipCleanup = setupTooltipAutoHide(element, () => host.chart);
             const touchPan = attachDataZoomTouchPan(chart, element);
@@ -555,15 +559,32 @@
         host.chart?.dispatchAction({type: 'hideTip'});
     }
 
-    /** Re-assert the currently hovered/tapped segment's tooltip after a selection re-render.
-     * On touch a tap both shows the tooltip (mouseenter) and toggles selection (click); the
-     * selection setOption would otherwise drop the freshly shown tip — re-showing keeps it up
-     * (the touch auto-hide timer still dismisses it a few seconds later). */
+    // J-5: a click keeps a bar's or a mark's box where it is. While one is kept, going over the targets, leaving them or
+    // moving the focus changes nothing.
+    function hoverTarget(show: () => void) {
+        if (!host.tooltipPin?.pinned) show();
+    }
+
+    function leaveTarget() {
+        if (!host.tooltipPin?.pinned) hideSegmentTooltip();
+    }
+
+    /** A mouse click or a tap on a hit target: picks the lot, and keeps the box of what was clicked (again: lets go). */
+    function clickTarget(lotId: number, target: string, show: () => void) {
+        toggleLotSelection(lotId);
+        host.tooltipPin?.hit(target, show);
+    }
+
+    /** Opens the kept box again after a selection re-render, which would drop it: the lot picked by the click that kept
+     * it. Only a kept one: a box that follows the mouse comes back at the next move, and one already let go must not. */
     function reassertActiveTooltip() {
-        if (activeTooltipDataIndex == null) return;
+        const pin = host.tooltipPin;
+        if (!pin?.pinned || activeTooltipDataIndex == null) return;
         const seriesIndex = seriesIndexByName(activeTooltipSeries);
         if (seriesIndex == null) return;
-        host.chart?.dispatchAction({type: 'showTip', seriesIndex, dataIndex: activeTooltipDataIndex});
+        const dataIndex = activeTooltipDataIndex;
+        // keep(): opening the same box again from here is no new box.
+        pin.keep(() => host.chart?.dispatchAction({type: 'showTip', seriesIndex, dataIndex}));
     }
 
     function renderChart() {
@@ -627,6 +648,15 @@
         refreshOverlayRects();
         reassertActiveTooltip();
     }
+
+    /** What the drawing shows, as one string: it changes with the lots, their events and the range, not with a lot picked. */
+    const drawnKey = $derived([xAxisRange?.min, xAxisRange?.max, ...segmentSeriesData.map((datum) => datum.name), ...eventMarkerData.map((datum) => datum.name)].join('|'));
+
+    // A kept box names a bar or a mark of the drawing: another drawing lets go of it (J-5).
+    $effect(() => {
+        void drawnKey;
+        host.tooltipPin?.release();
+    });
 
     onMount(() => () => {
         if (pulseTimeoutId != null) clearTimeout(pulseTimeoutId);
@@ -716,7 +746,7 @@
     <div class="overflow-hidden rounded-lg border border-lf-subtle">
         <div bind:this={lanesScrollEl} class="max-h-[34rem] overflow-auto" data-testid="lot-gantt-scroll" onscroll={handleLanesScroll}>
             {#if chartHasData}
-                <div class="relative min-w-[720px]">
+                <div bind:this={hitLayer} class="relative min-w-[720px]">
                     <div bind:this={chartContainer} class="w-full" data-testid="lot-gantt-echart" style={`height:${chartHeightPx}px; min-width:${CHART_MIN_WIDTH}px;`}></div>
 
                     <!-- Invisible per-segment hit targets kept in sync with the ECharts custom
@@ -734,14 +764,14 @@
                             aria-label={lotLabel(lots.find((lot) => lot.lot_id === rect.lotId))}
                             onclick={(event) => {
                                 if (event.detail !== 1) return;
-                                toggleLotSelection(rect.lotId);
+                                clickTarget(rect.lotId, `segment-${rect.dataIndex}`, () => showSegmentTooltip(rect, event));
                             }}
                             ondblclick={() => handleLaneDoubleClick(rect.lotId)}
-                            onmouseenter={(event) => showSegmentTooltip(rect, event)}
-                            onmousemove={(event) => showSegmentTooltip(rect, event)}
-                            onmouseleave={hideSegmentTooltip}
-                            onfocus={() => showSegmentTooltip(rect)}
-                            onblur={hideSegmentTooltip}
+                            onmouseenter={(event) => hoverTarget(() => showSegmentTooltip(rect, event))}
+                            onmousemove={(event) => hoverTarget(() => showSegmentTooltip(rect, event))}
+                            onmouseleave={leaveTarget}
+                            onfocus={() => hoverTarget(() => showSegmentTooltip(rect))}
+                            onblur={leaveTarget}
                         ></button>
                     {/each}
                     <!-- Q-G29-1: one invisible hit target per marker point, above the segments' (which cover
@@ -757,14 +787,14 @@
                             aria-label={rect.label}
                             onclick={(event) => {
                                 if (event.detail !== 1) return;
-                                toggleLotSelection(rect.lotId);
+                                clickTarget(rect.lotId, `marker-${rect.key}`, () => showMarkerTooltip(rect, event));
                             }}
                             ondblclick={() => handleLaneDoubleClick(rect.lotId)}
-                            onmouseenter={(event) => showMarkerTooltip(rect, event)}
-                            onmousemove={(event) => showMarkerTooltip(rect, event)}
-                            onmouseleave={hideSegmentTooltip}
-                            onfocus={() => showMarkerTooltip(rect)}
-                            onblur={hideSegmentTooltip}
+                            onmouseenter={(event) => hoverTarget(() => showMarkerTooltip(rect, event))}
+                            onmousemove={(event) => hoverTarget(() => showMarkerTooltip(rect, event))}
+                            onmouseleave={leaveTarget}
+                            onfocus={() => hoverTarget(() => showMarkerTooltip(rect))}
+                            onblur={leaveTarget}
                         ></button>
                     {/each}
                 </div>

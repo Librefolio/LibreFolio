@@ -26,6 +26,7 @@ from backend.app.services.financial_math.lots.summary import lot_value, residual
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.financial_math.returns import CashFlowInput, NAVSnapshot, calculate_simple_roi_series, calculate_twrr_series, flows_by_snapshot_date, gain_loss_ratio, returns_from_first_value
 from backend.app.services.financial_math.valuation import compute_holding_value
+from backend.app.services.financial_math.weights import sum_or_none
 
 
 class PerformanceHistoryPoint(StepSpan):
@@ -86,6 +87,9 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
     rate. With a short in the scope the returns are read on the gross exposure: the TWRR divides each day by the sum of
     the long and short values' sizes, the ROI the gain by the capital committed — the net deposit of the long side plus
     the proceeds of every short sale so far (E2-Q1). Without a short the series are exactly the ones before MF-E2.
+
+    Each day carries what its purchases gained by the end of it, which the TWRR of a day with a net inflow reads apart
+    (TJ-P0b, :func:`_purchase_gains`).
     """
     scope_set = set(scope_broker_ids)
     scoped_fragments_by_lot = {lot_id: [fragment for fragment in fragments if _fragment_in_scope(fragment, scope_set)] for lot_id, fragments in context.fragments_by_lot.items()}
@@ -218,6 +222,9 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
         cash_flows.append(CashFlowInput(date=lot.opening_date, amount=proceeds))
         short_proceeds.append(CashFlowInput(date=lot.opening_date, amount=proceeds))
 
+    purchase_gains = _purchase_gains(context, scope_set, market_prices, fx_resolver, quote_base_quantity)
+    nav_snapshots = [snapshot._replace(purchase_gain=purchase_gains.get(snapshot.date, Decimal("0"))) for snapshot in nav_snapshots]
+
     if invalid_external_flow_from is not None:
         nav_snapshots = [snapshot for snapshot in nav_snapshots if snapshot.date < invalid_external_flow_from]
         cash_flows = [flow for flow in cash_flows if flow.date < invalid_external_flow_from]
@@ -233,6 +240,10 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
         # The short side's flows before the first NAV count on it too, by the rule of every flow
         # (returns.flows_by_snapshot_date, MF-E2b): they keep their side there
 
+    # A day that starts with nothing held and brings money in counts from the price paid, the first one too: its return is
+    # in the points after it, and the first day itself keeps having no TWRR
+    first_inflow = bool(nav_snapshots) and sum((flow.amount for flow in cash_flows if flow.date == nav_snapshots[0].date), Decimal("0")) < 0
+    opens_from_zero = first_inflow and not any(_open_quantity_on_date(fragments, nav_snapshots[0].date - timedelta(days=1)) for fragments in scoped_fragments_by_lot.values())
     first_cash_flow_date = min((flow.date for flow in cash_flows), default=None)
     roi_map: dict[date_type, Decimal] = {}
     twrr_map: dict[date_type, Decimal] = {}
@@ -240,12 +251,12 @@ def build_performance_history(  # noqa: C901 — cash-flow collection loops with
         if short_lots:
             capital_by_date = _committed_capital_by_date(nav_snapshots, cash_flows, short_proceeds, short_buybacks)
             roi_series = calculate_simple_roi_series(nav_snapshots, cash_flows, capital_by_date=capital_by_date)
-            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, exposure_by_date=exposure_by_date)
+            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, exposure_by_date=exposure_by_date, opens_from_zero=opens_from_zero)
         else:
             roi_series = calculate_simple_roi_series(nav_snapshots, cash_flows)
-            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows)
+            twrr_series = calculate_twrr_series(nav_snapshots, cash_flows, opens_from_zero=opens_from_zero)
         roi_map = {point.date: point.roi for point in roi_series if point.date >= first_cash_flow_date}
-        twrr_map = {point.date: point.twrr for point in twrr_series if point.date >= first_cash_flow_date}
+        twrr_map = {point.date: point.twrr for point in twrr_series if point.date >= first_cash_flow_date and point.date > nav_snapshots[0].date}
 
     return [
         PerformanceHistoryPoint(
@@ -775,6 +786,29 @@ def _prefix_value_on_date(values_by_date: dict[date_type, Decimal], query_date: 
     if not eligible_dates:
         return Decimal("0")
     return values_by_date[max(eligible_dates)]
+
+
+def _purchase_gains(context: PerformanceSourceContext, scope_broker_ids: set[int], market_prices: dict[date_type, Decimal | None], fx_resolver: FxRateResolver, quote_base_quantity: int) -> dict[date_type, Decimal]:
+    """What the long lots each day's BUYs opened in the scope gained by the end of that day, from the price paid.
+
+    The units still open count at the day's mark, the ones sold the same day at their proceeds. No fee: this history's
+    values and flows hold none. A day without a mark (at cost, or no point) gains nothing; a lot whose cost or proceeds
+    have no rate is left out, as its flow already ends the series there.
+    """
+    gains: dict[date_type, Decimal] = {}
+    for lot in context.lots_by_id.values():
+        opening = context.tx_by_id.get(lot.opening_transaction_id)
+        market_price = market_prices.get(lot.opening_date)
+        if lot.direction != "LONG" or lot.opening_broker_id not in scope_broker_ids or market_price is None or opening is None or str(getattr(opening.type, "value", opening.type)) != "BUY":
+            continue
+        same_day_sales = [closure for closure in context.closures_by_lot.get(lot.lot_id, ()) if closure.close_reason == "SELL" and closure.close_date == lot.opening_date]
+        cost = fx_resolver.convert(lot.original_cost, lot.currency, lot.opening_date)
+        proceeds = sum_or_none(convert_closure(closure, lot, fx_resolver).proceeds for closure in same_day_sales)
+        if cost is None or proceeds is None:
+            continue
+        value = _open_value_on_date(context.fragments_by_lot.get(lot.lot_id, ()), market_price, lot.opening_date, quote_base_quantity)
+        gains[lot.opening_date] = gains.get(lot.opening_date, Decimal("0")) + value + proceeds - cost
+    return gains
 
 
 def _open_value_on_date(fragments: Sequence[FragmentInterval], market_price: Decimal, query_date: date_type, quote_base_quantity: int) -> Decimal:

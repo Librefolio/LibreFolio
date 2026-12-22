@@ -64,7 +64,7 @@
         <div class="flex items-center gap-2 min-w-0">
             <span class="w-6 h-6 rounded-full overflow-hidden shrink-0">
                 {#if user.avatar_url}
-                    <LazyImage src="{user.avatar_url}?img_preview=48x48" alt={user.username} circle />
+                    <LazyImage src="{user.avatar_url}?img_preview=48x48" alt={user.username} circle placeholder="avatar" />
                 {:else}
                     <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
                         <span class="text-[10px] font-semibold text-lf-muted">{getAvatarInitial(user.username)}</span>
@@ -79,7 +79,7 @@
         <div class="flex items-center gap-2 min-w-0">
             <span class="w-6 h-6 rounded-full overflow-hidden shrink-0">
                 {#if user.avatar_url}
-                    <LazyImage src="{user.avatar_url}?img_preview=48x48" alt={user.username} circle />
+                    <LazyImage src="{user.avatar_url}?img_preview=48x48" alt={user.username} circle placeholder="avatar" />
                 {:else}
                     <span class="w-full h-full bg-lf-neutral flex items-center justify-center rounded-full">
                         <span class="text-[10px] font-semibold text-lf-muted">{getAvatarInitial(user.username)}</span>
