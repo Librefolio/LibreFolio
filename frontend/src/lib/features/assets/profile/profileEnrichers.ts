@@ -9,6 +9,7 @@
  *   enrichers; nothing, and no notice, when it has none or when that cannot be told.
  */
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {refreshProfile, type ProfileRefreshOutcome} from './profileRefresh';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -40,7 +41,7 @@ export async function refreshIfEnriched(assetId: number, translate: Translate): 
         enriched = await assetsWithEnrichers([assetId]);
     } catch (error) {
         // The prices' own notice already told the user how the sync went: the enrichers are left for «Riallinea»
-        console.warn('Enrichers not read after the price sync: which assets have some is unknown', {assetId}, error);
+        logLocalError(`Enrichers not read after the price sync: which assets have some is unknown (asset ${assetId})`, error, 'warn');
         return null;
     }
     if (!enriched.includes(assetId)) return null;
