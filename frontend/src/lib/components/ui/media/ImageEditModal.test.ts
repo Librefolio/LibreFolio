@@ -36,6 +36,7 @@ vi.mock('./ImageCropper.svelte', async () => ({default: (await import('$test/har
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import type {PresetName} from '$lib/utils/files/imageCrop';
 import ImageEditModal from './ImageEditModal.svelte';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 import {get} from 'svelte/store';
 import {_} from 'svelte-i18n';
 
@@ -327,5 +328,49 @@ describe('ImageEditModal — closing over a changed edit (FS-B1)', () => {
         await fireEvent.click(screen.getByTestId('image-edit-close'));
         await fireEvent.click(await screen.findByTestId('image-edit-discard-confirm'));
         expect(cancel).toHaveBeenCalledTimes(1);
+    });
+});
+
+// FM-13a. An upload's request body is the user's picture, and an Axios error holds the request's body.
+describe('ImageEditModal — the console never gets the picture', () => {
+    const NAME = 'private-photo-7Q';
+
+    beforeEach(() => {
+        media.crop.mockReset().mockResolvedValue(new Blob(['cropped'], {type: 'image/png'}));
+    });
+
+    /** Mount on the picture, wait for the editor, confirm, and wait for the dialog to report the failure. */
+    async function uploadAndFail(): Promise<void> {
+        const {error} = mount({file: imageFile(`${NAME}.png`)});
+        await fireEvent.click(screen.getByTestId('image-cropper-stub-report'));
+        await waitFor(() => expect(screen.getByTestId('image-edit-modal')).toHaveAttribute('data-edit-ready', 'true'), {timeout: 5_000});
+        await fireEvent.click(screen.getByTestId('image-edit-confirm'));
+        await waitFor(() => expect(error).toHaveBeenCalledTimes(1));
+    }
+
+    it.each<[string, (form: FormData) => Error]>([
+        ['a refused upload', (form) => axiosFailure(422, {detail: 'synthetic'}, form)],
+        ['the space limit, which wraps the failure', (form) => new Error('the sentence', {cause: axiosFailure(507, {detail: {code: 'storage_limit_exceeded'}}, form)})],
+    ])('%s: no console argument holds the picture', async (_label, make) => {
+        const console_ = watchConsole();
+        media.uploadFile.mockReset().mockImplementationOnce(async (file: File) => {
+            const form = new FormData();
+            form.append('file', file);
+            throw make(form);
+        });
+
+        await uploadAndFail();
+
+        expect(console_.leaked([NAME])).toEqual([]);
+    });
+
+    it('a failure that is not the API’s is still logged as it is', async () => {
+        const console_ = watchConsole();
+        const defect = new Error('No URL in upload response');
+        media.uploadFile.mockReset().mockRejectedValueOnce(defect);
+
+        await uploadAndFail();
+
+        expect(console_.calls()).toEqual([['error', 'Upload failed:', defect]]);
     });
 });

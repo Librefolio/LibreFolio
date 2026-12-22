@@ -18,8 +18,10 @@
         allowFuture: boolean;
         /** One column instead of two (viewport too narrow). */
         singleColumn: boolean;
-        /** Position of the popover, computed by the picker from its fields. */
+        /** Position of the popover, computed by the picker from its fields and the panel's height. */
         popoverStyle: string;
+        /** The panel, for the picker to measure. */
+        panelEl?: HTMLElement | null;
         usePortal: boolean;
         /** A first day has been picked and the second one is awaited. */
         awaitingSecondDate: boolean;
@@ -27,11 +29,11 @@
         onDayHover: (iso: string) => void;
     }
 
-    let {pair, weekdayLabels, monthLabels, highlights, allowFuture, singleColumn, popoverStyle, usePortal, awaitingSecondDate, onDayClick, onDayHover}: Props = $props();
+    let {pair, weekdayLabels, monthLabels, highlights, allowFuture, singleColumn, popoverStyle, panelEl = $bindable(null), usePortal, awaitingSecondDate, onDayClick, onDayHover}: Props = $props();
 </script>
 
 {#snippet panel()}
-    <div class="drp-popover bg-lf-card rounded-xl shadow-2xl shadow-lf-shadow border border-lf-raised p-4" style={popoverStyle} data-testid="date-range-popover">
+    <div bind:this={panelEl} class="drp-popover bg-lf-card rounded-xl shadow-2xl shadow-lf-shadow border border-lf-raised p-4 overflow-y-auto" style={popoverStyle} data-testid="date-range-popover">
         <div class="flex {singleColumn ? 'flex-col' : 'flex-row'} gap-4 justify-center">
             <CalendarMonth
                 year={pair.leftYear}

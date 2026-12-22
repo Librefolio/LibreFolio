@@ -170,7 +170,8 @@
           "deferred": "Rimandato: fornitore in pausa",
           "retryAt": "Nuovo tentativo alle {time}",
           "profileRead": "Lettura profili",
-          "voicesWritten": "{count, plural, one {# voce del profilo scritta} other {# voci del profilo scritte}}"
+          "voicesWritten": "{count, plural, one {# voce del profilo scritta} other {# voci del profilo scritte}}",
+          "loadFailed": "Impossibile caricare il log."
         },
         "status": {
           "title": "Stato Scheduler",

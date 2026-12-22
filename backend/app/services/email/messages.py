@@ -22,7 +22,7 @@ import json
 import re
 import unicodedata
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from email.headerregistry import Address
 from email.message import EmailMessage
@@ -56,13 +56,14 @@ class EmailKind(StrEnum):
 
 @dataclass(frozen=True)
 class EmailContent:
-    """One email, rendered in one language: the subject, the plain-text part and the HTML part."""
+    """One email, rendered in one language: the subject, the plain-text part and the HTML part. The two parts may carry a
+    link that opens an account: the ``repr`` leaves them out."""
 
     kind: EmailKind
     language: str
     subject: str
-    text: str
-    html: str
+    text: str = field(repr=False)
+    html: str = field(repr=False)
 
 
 def _load_catalogs() -> dict[str, dict[str, dict[str, str]]]:

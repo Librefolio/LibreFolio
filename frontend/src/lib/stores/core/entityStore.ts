@@ -28,13 +28,7 @@
  */
 
 import {writable, type Readable} from 'svelte/store';
-import {isAxiosError} from 'axios';
-import {ZodiosError} from '@zodios/core';
-
-/** A failure of an API call (a cancellation included): the API client has already said what can be said of it. */
-function isApiError(error: unknown): boolean {
-    return isAxiosError(error) || error instanceof ZodiosError;
-}
+import {isApiError} from '$lib/api/apiErrorConsole';
 
 // ============================================================================
 // TYPES

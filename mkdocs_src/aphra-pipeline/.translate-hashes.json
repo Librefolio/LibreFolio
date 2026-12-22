@@ -1148,7 +1148,7 @@
     }
   },
   "admin/filesystem.en.md": {
-    "md5": "7ee6c1d972d390b1c7ed3a0f3bffff3b",
+    "md5": "329a84758d009cf28df5fe420cc30bc8",
     "langs_done": [
       "es",
       "fr",
@@ -1168,7 +1168,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 207.9,
-        "stamped_at": "2026-12-16T18:26:19.189355+00:00",
+        "stamped_at": "2026-12-22T17:28:29.139533+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1181,7 +1181,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 241.2,
-        "stamped_at": "2026-12-16T18:26:19.189355+00:00",
+        "stamped_at": "2026-12-22T17:28:29.139533+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1194,7 +1194,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 233.2,
-        "stamped_at": "2026-12-16T18:26:19.189355+00:00",
+        "stamped_at": "2026-12-22T17:28:29.139533+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -4120,7 +4120,7 @@
     "last_translated": "2026-06-03T09:37:05.598952+00:00"
   },
   "community/contribute.en.md": {
-    "md5": "bbcc8ed57489bb7da3841b8b8b98c5cd",
+    "md5": "51605d1b17d457923ee4607bd0888cb2",
     "langs_done": [
       "es",
       "fr",
@@ -4139,7 +4139,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 189.2,
-        "stamped_at": "2026-12-15T11:30:03.116106+00:00",
+        "stamped_at": "2026-12-22T11:41:03.626489+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -4152,7 +4152,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 197.2,
-        "stamped_at": "2026-12-15T11:30:03.116106+00:00",
+        "stamped_at": "2026-12-22T11:41:03.626489+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -4165,7 +4165,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 262.1,
-        "stamped_at": "2026-12-15T11:30:03.116106+00:00",
+        "stamped_at": "2026-12-22T11:41:03.626489+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -5627,7 +5627,7 @@
     }
   },
   "user/transactions/import/index.en.md": {
-    "md5": "741d3552e18a1f5e621c2d6741d7bee3",
+    "md5": "eec0296678e2c983c1cd9377ed460e46",
     "langs_done": [
       "es",
       "fr",
@@ -5647,7 +5647,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 184.8,
-        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5660,7 +5660,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 142.0,
-        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5673,13 +5673,13 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 126.6,
-        "stamped_at": "2026-12-15T09:43:43.196961+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "user/transactions/form.en.md": {
-    "md5": "2af8b9d161ea2b3cbd5f0c278177de19",
+    "md5": "67faa12d83f3379a8dff299956c2e862",
     "langs_done": [
       "es",
       "fr",
@@ -5699,7 +5699,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1257.7,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5712,7 +5712,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1339.2,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5727,7 +5727,7 @@
         "elapsed_s": 1285.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=76, translated=75 (Δ-1)\n  L44: src=9 trn=8\n    EN: In **Auto**, the average is taken at the sending broker of a transfer, or at the adjustment's own broker. If that broker\n    TR: En **Automático**, el PMC se calcula en el bróker de origen de una transferencia, o en el bróker del propio ajuste. Si e\n\nSOURCE_OUTLINE (for reference):\n  # 📝 Transaction Form\n    ## ✍️ Fill in the form\n    ## 🧮 Total or unit price {: #unit-price }\n    ## ⚡ Validate now {: #validate-now }\n    ## 🏷️ Transaction types\n      ### 🧾 Single transactions\n      ### 🔗 Paired transactions {: #composite-transactions }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -7167,7 +7167,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/mwrr.en.md": {
-    "md5": "7f9390dbd27adea3306cdb103763dab1",
+    "md5": "9d8d0dec1180b4b974ae8b4cd67e91de",
     "langs_done": [
       "es",
       "fr",
@@ -7185,7 +7185,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1627.8,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7198,7 +7198,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 592.0,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7211,7 +7211,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1380.0,
-        "stamped_at": "2026-12-11T12:01:20.344325+00:00",
+        "stamped_at": "2026-12-22T17:01:55.914229+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7427,7 +7427,7 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash-1017"
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.en.md": {
-    "md5": "e56efbdb291074bacd7388b0f0f16c91",
+    "md5": "494d183db0eefdfe778f9511bbebefd9",
     "langs_done": [
       "es",
       "fr",
@@ -7445,7 +7445,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 311.1,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7458,7 +7458,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 263.6,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7471,7 +7471,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 386.3,
-        "stamped_at": "2026-12-11T01:42:33.935152+00:00",
+        "stamped_at": "2026-12-22T16:33:53.811461+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -7754,7 +7754,7 @@
     }
   },
   "user/transactions/import/delta.en.md": {
-    "md5": "25d4aee2ffd945cc38e38b3a420854bc",
+    "md5": "5ffa5b0b1758e1fdb45066bafb90fad2",
     "langs_done": [
       "es",
       "fr",
@@ -7772,7 +7772,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 239.4,
-        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -7785,7 +7785,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 218.8,
-        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -7798,7 +7798,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 301.3,
-        "stamped_at": "2026-12-15T12:34:10.076129+00:00",
+        "stamped_at": "2026-12-22T14:04:00.617957+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -10297,7 +10297,7 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/observed-annualization.en.md": {
-    "md5": "bbc2adf93873d55c44e55a38d85df8fd",
+    "md5": "ac4b193362b40475d6310569eb371cc9",
     "langs_done": [
       "es",
       "fr",
@@ -10317,7 +10317,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 173.4,
-        "stamped_at": "2026-12-11T12:04:27.579355+00:00",
+        "stamped_at": "2026-12-22T16:34:01.627675+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -10330,7 +10330,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 209.2,
-        "stamped_at": "2026-12-11T12:04:27.579355+00:00",
+        "stamped_at": "2026-12-22T16:34:01.627675+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -10343,7 +10343,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 161.8,
-        "stamped_at": "2026-12-11T12:04:27.579355+00:00",
+        "stamped_at": "2026-12-22T16:34:01.627675+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16334,7 +16334,7 @@
     }
   },
   "admin/email_flows/email_change.en.md": {
-    "md5": "9bc0ad4e2032b3ccc9490b744f753c6c",
+    "md5": "3c5ccce04a23eb5f893cdc411fa2e632",
     "langs_done": [
       "es",
       "fr",
@@ -16343,15 +16343,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16518,7 +16518,7 @@
     }
   },
   "admin/email_troubleshooting/logs.en.md": {
-    "md5": "379aa9a00ad622af3106e3b3f8e929fa",
+    "md5": "928addeb55a99ccd7fcc5a0cf2a48a7b",
     "langs_done": [
       "es",
       "fr",
@@ -16527,15 +16527,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18496,7 +18496,7 @@
     }
   },
   "admin/configuration_security/frame_protection.en.md": {
-    "md5": "2055c48b32bbc72f53b7275022ff3c30",
+    "md5": "d2ac6c3f75bfc00c5399c4258244659f",
     "langs_done": [
       "es",
       "fr",
@@ -18505,15 +18505,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18657,7 +18657,7 @@
     }
   },
   "admin/users/command_line/index.en.md": {
-    "md5": "f9137d410607c8239bf722f12ff80c45",
+    "md5": "bdbe3e24550885ae465750589f47a8a0",
     "langs_done": [
       "es",
       "fr",
@@ -18666,21 +18666,21 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/users/command_line/reassign_owner.en.md": {
-    "md5": "b0fa1cfd99325c6abc416ddf97adbce3",
+    "md5": "c5d3d5dabe9b73119244b9782bedadbf",
     "langs_done": [
       "es",
       "fr",
@@ -18689,15 +18689,15 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19899,7 +19899,7 @@
     }
   },
   "financial-theory/technical-analysis/performance-metrics/portfolio-engine/daily-replay.en.md": {
-    "md5": "d2cb1c009d5dbcef9015ff07d44d2f11",
+    "md5": "9714b3d6939b0fba3e47f6eeae330891",
     "langs_done": [
       "es",
       "fr",
@@ -19908,15 +19908,15 @@
     "last_translated": "2026-12-11T12:06:22.912646+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:06:22.912646+00:00",
+        "stamped_at": "2026-12-22T16:33:59.144901+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -22348,11 +22348,11 @@
     }
   },
   "financial-theory/technical-analysis/risk-metrics/data-quality/alignment.en.md": {
-    "md5": "6f2d19e9b97837ccb94c49b97c2e28a3",
+    "md5": "463ffab8193a61ff8f647ad6ab91c974",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:08:23.209435+00:00",
     "analysis": "[{\"name\": \"Coverage / coverage ratio\", \"keywords\": [\"portfolio coverage ratio definition\", \"data coverage finance\", \"coverage metric ambiguity\", \"market data coverage\"]}, {\"name\": \"Shared calendar\", \"keywords\": [\"shared calendar portfolio analysis\", \"common date axis\", \"aligned time series\", \"intersection of trading calendars\"]}, {\"name\": \"Holding / holdings\", \"keywords\": [\"holding portfolio position definition\", \"holdings vs positions\", \"financial holding meaning\"]}, {\"name\": \"Correlation matrix\", \"keywords\": [\"correlation matrix finance\", \"covariance matrix returns\", \"portfolio correlation\"]}, {\"name\": \"Risk-contribution breakdown\", \"keywords\": [\"risk contribution decomposition\", \"marginal contribution to risk\", \"risk budgeting attribution\"]}, {\"name\": \"Candidate / candidate date\", \"keywords\": [\"candidate date algorithm\", \"candidate observation\", \"date selection criteria time series\"]}, {\"name\": \"Fresh quote / freshness / freshness measure / freshness ratio\", \"keywords\": [\"fresh vs stale market data\", \"data freshness metric\", \"price freshness definition\"]}, {\"name\": \"Stored carry / carried forward / carried-forward / held over / held-over price\", \"keywords\": [\"carry forward price\", \"last known value forward fill\", \"forward filled price\", \"carry pricing convention\"]}, {\"name\": \"Staleness threshold\", \"keywords\": [\"staleness threshold market data\", \"stale price cutoff\", \"data age limit finance\"]}, {\"name\": \"Quote calendar\", \"keywords\": [\"quote calendar trading calendar\", \"price observation calendar\", \"quotation days\"]}, {\"name\": \"Valued / could be valued / valuable (in context: \\\"all holdings were valuable\\\")\", \"keywords\": [\"valuation of holdings\", \"priceable position\", \"mark to market valuation\", \"valued vs valuable false friend\"]}, {\"name\": \"Exchange rate / conversion / target currency / conversions that could not be resolved\", \"keywords\": [\"FX conversion portfolio base currency\", \"exchange rate resolution failure\", \"currency conversion of prices\"]}, {\"name\": \"Baseline (date)\", \"keywords\": [\"baseline date time series\", \"reference date before window start\", \"initial observation date\"]}, {\"name\": \"Late start / starts late / before the calendar starts\", \"keywords\": [\"late start series\", \"short history start date\", \"series begins after window\"]}, {\"name\": \"Observation / observation day / observation count / n_observations\", \"keywords\": [\"observation definition statistics\", \"observation day portfolio\", \"number of observations time series\"]}, {\"name\": \"Incomplete date / partial (result)\", \"keywords\": [\"partial result status\", \"incomplete data date\", \"result completeness flag\"]}, {\"name\": \"Interpolated / interpolation (\\\"Nothing is interpolated\\\")\", \"keywords\": [\"interpolation time series\", \"linear interpolation prices\", \"no interpolation policy\"]}, {\"name\": \"Scope / in scope / holdings in scope\", \"keywords\": [\"analysis scope selection\", \"holdings in scope\", \"universe of instruments\"]}, {\"name\": \"Share (proportion) vs. share (equity)\", \"keywords\": [\"share proportion vs share stock false friend\", \"equity share meaning\", \"quota vs azione vs acción\"]}, {\"name\": \"Fund / listed (on 1 March)\", \"keywords\": [\"listed fund\", \"exchange listing date\", \"quoted since\", \"IPO listing date\"]}, {\"name\": \"Asset / asset metadata\", \"keywords\": [\"financial asset definition\", \"asset metadata sector geography\", \"instrument master data\"]}, {\"name\": \"Sector / geography / \\\"Other\\\" (classification bucket)\", \"keywords\": [\"sector classification GICS\", \"geographic exposure classification\", \"Other catch-all category label\"]}, {\"name\": \"Hypothetical shock\", \"keywords\": [\"hypothetical shock scenario analysis\", \"what-if shock portfolio\", \"stress scenario shock\"]}, {\"name\": \"Instrument quotes / portfolio series\", \"keywords\": [\"instrument price series\", \"portfolio time series\", \"quotes vs portfolio returns source\"]}, {\"name\": \"Time-weighted return / TWRR\", \"keywords\": [\"time-weighted rate of return TWRR\", \"TWR formula\", \"performance measurement methodology\"]}, {\"name\": \"Chain-link / chain-links the return\", \"keywords\": [\"chain linking returns\", \"geometric linking of returns\", \"compounding daily returns\"]}, {\"name\": \"Denominator / density denominator\", \"keywords\": [\"denominator of ratio\", \"data density metric\", \"density calculation base\"]}, {\"name\": \"Closed market / market closure\", \"keywords\": [\"market holiday closure\", \"exchange closed day\", \"trading calendar holiday\"]}, {\"name\": \"Annualization factor / Observed Annualization\", \"keywords\": [\"annualization factor formula\", \"annualized return from observations\", \"observed annualization\"]}, {\"name\": \"carried_forward (status value)\", \"keywords\": [\"carried forward status flag\", \"data quality status value\", \"carried_forward identifier\"]}, {\"name\": \"short_history (report entry)\", \"keywords\": [\"short history entry report\", \"insufficient history flag\", \"short_history field\"]}, {\"name\": \"calendar_days (field)\", \"keywords\": [\"calendar days count field\", \"calendar_days parameter\", \"number of calendar days\"]}, {\"name\": \"Classification ratio\", \"keywords\": [\"classification coverage ratio\", \"metadata completeness ratio\", \"labelled vs unlabelled holdings\"]}, {\"name\": \"Density / data density\", \"keywords\": [\"data density measure\", \"observation density time series\", \"sampling density\"]}, {\"name\": \"\\\"a stricter bar\\\"\", \"keywords\": [\"stricter bar idiom meaning\", \"higher threshold idiom\", \"set a higher bar\"]}, {\"name\": \"\\\"count against\\\" / \\\"counts against it\\\"\", \"keywords\": [\"count against idiom meaning\", \"weigh against\", \"penalize in a metric\"]}, {\"name\": \"\\\"rule it out\\\" / \\\"does not rule it out\\\"\", \"keywords\": [\"rule out phrasal verb meaning\", \"exclude possibility\", \"does not preclude\"]}, {\"name\": \"\\\"by construction\\\"\", \"keywords\": [\"by construction meaning mathematics\", \"true by definition\", \"inherently by design\"]}, {\"name\": \"\\\"certifies nothing\\\" / \\\"the figure certifies nothing about the prices\\\"\", \"keywords\": [\"certify meaning attest\", \"does not guarantee\", \"gives no evidence\"]}, {\"name\": \"\\\"the report names the holdings\\\" (name as verb)\", \"keywords\": [\"name as verb identify\", \"list the holdings responsible\", \"report identifies\"]}, {\"name\": \"\\\"degrade the status\\\" / \\\"does not degrade\\\"\", \"keywords\": [\"degrade status meaning worsen\", \"downgrade data quality status\"]}, {\"name\": \"\\\"turns into a visible cost\\\" / \\\"what missing data actually costs\\\"\", \"keywords\": [\"visible cost metaphor\", \"hidden cost of missing data\", \"cost in coverage terms\"]}, {\"name\": \"\\\"worth stating plainly\\\" / \\\"in practice\\\" / \\\"fails the test\\\"\", \"keywords\": [\"state plainly idiom\", \"in practice meaning\", \"fail the test idiom\"]}, {\"name\": \"\\\"a signal of their own\\\"\", \"keywords\": [\"signal meaning indicator\", \"signal of its own\", \"separate diagnostic signal\"]}, {\"name\": \"Figure (a number) / measure (a metric)\", \"keywords\": [\"figure meaning number\", \"measure meaning metric\", \"reported value\"]}, {\"name\": \"Requested window / requested start / span\", \"keywords\": [\"requested date window\", \"analysis start date\", \"time span of analysis\"]}, {\"name\": \"Gap (in a history)\", \"keywords\": [\"data gap time series\", \"missing data gap\", \"hole in price history\"]}, {\"name\": \"Label (sector or geography labels)\", \"keywords\": [\"classification label\", \"sector label metadata\", \"geography tag\"]}, {\"name\": \"Breakdown\", \"keywords\": [\"breakdown meaning decomposition\", \"contribution breakdown\", \"breakdown table\"]}]",
@@ -22367,7 +22367,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mandatory terminology fix: “carried forward” must be “mantenuto”.** The glossary maps `carried forward → mantenuto`, but the translation repeatedly uses “riportato in avanti / riportato / riportati / riportando in avanti”. Replace all renderings of this concept, including the synonym “held over”, with forms of **mantenuto/mantenuta/mantenuti/mantenute** or **mantenendo**. Examples:  \n   - “Un prezzo o un tasso di cambio riportato da una data precedente” → “Un prezzo o un tasso di cambio **mantenuto** da una data precedente”  \n   - “viene riportato in avanti” → “viene **mantenuto**”  \n   - “un valore riportato è l’ultimo conosciuto” → “un valore **mantenuto** è l’ultimo conosciuto”  \n   - “ogni prezzo riportato” → “ogni prezzo **mantenuto**”  \n   - “tasso di cambio riportato” / “conversioni riportate” → “tasso di cambio **mantenuto**” / “conversioni **mantenute**”  \n   - “le altre vengono riportate in avanti” → “le altre vengono **mantenute**”  \n   - “riportando in avanti l’ultimo valore noto” → “**mantenendo** l’ultimo valore noto”  \n   - “quotati o riportati in avanti?” → “quotati o **mantenuti**?”  \n   Keep the code token `carried_forward` and the anchor `#stored-carries` unchanged. The noun “riporto” in “riporto memorizzato” can remain, but the verb phrase “carried forward/held over” must use “mantenuto”. Also improve “poiché le lacune vengono riportate in avanti” to something natural such as “poiché al posto delle lacune viene mantenuto l’ultimo valore”.\n\n2. **Missing emphasis on “single”.** “An analysis ... is computed on a **single shared calendar**” becomes “viene calcolata su un **calendario condiviso**”, losing the source’s emphasis that there is one calendar, not several. Correct to: “viene calcolata su un **unico calendario condiviso**”.\n\n3. **“The dates it costs” is not rendered accurately.** “Le date che comporta” means “the dates it entails”, not “the dates lost because of it”. Use: “Le date perse a causa dell’avvio tardivo non vengono elencate come incomplete”.\n\n4. **Missing preposition in “mai un mercato chiuso”.** The source says “never to a closed market”; Italian needs “mai **a** un mercato chiuso”. Correct: “... — un avvio tardivo o una conversione non risolvibile — mai **a** un mercato chiuso:”.\n\n5. **Missing subject in the portfolio-series sentence.** “Per una serie di portafoglio, è costituito dai **giorni di osservazione**...” is elliptical and unclear. Use: “Per una serie di portafoglio, **il denominatore** è costituito dai **giorni di osservazione** del portafoglio.”\n\n6. **Ambiguous pronoun in the freshness paragraph.** “ogni prezzo riportato incide negativamente su di esso” can refer to “stato” or “criterio” rather than the freshness ratio. Make it explicit: “ogni prezzo **mantenuto** incide negativamente **sul rapporto di freschezza**”.\n\n7. **Table row 3 is grammatically/ambiguously phrased.** “la quota il cui settore o la cui area geografica è nota invece di ricadere in `Other`” suggests the “quota” has a sector/geography. Correct to: “la quota di posizioni con settore o area geografica noti, anziché classificate come `Other`”.\n\n8. **Warning title is unnatural.** “Una copertura senza nulla di osservato...” is awkward. Use: “Una copertura **senza osservazioni** è un rapporto di classificazione”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 511.1
+        "elapsed_s": 511.1,
+        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:08:23.209414+00:00",
@@ -22378,7 +22380,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Mermaid diagram labels are left entirely in English.** The diagram is human-readable content, not code syntax, so its labels should be translated while preserving the Mermaid structure. For example, replace the block with:\n   ```mermaid\n   flowchart LR\n       Q{\"Une position<br/>cotée ce jour-là ?\"} -->|non| X[\"pas une date candidate\"]\n       Q -->|oui| V{\"Chaque position<br/>valorisée ?\"}\n       V -->|oui| K[\"une observation\"]\n       V -->|non, avant le début du calendrier| S[\"début tardif :<br/>fenêtre raccourcie\"]\n       V -->|non, après son démarrage| I[\"date incomplète :<br/>résultat partiel\"]\n   ```\n\n2. **Terminology inconsistency: `staleness threshold` is translated as `seuil de péremption`.** The glossary maps `stale → obsolète`, so the related threshold should use the same terminology: `seuil d’obsolescence`. Apply this in both occurrences:\n   - `[seuil de péremption](freshness.md#staleness-threshold)` → `[seuil d’obsolescence](freshness.md#staleness-threshold)`\n   - `ceux dépassant le seuil de péremption` → `ceux dépassant le seuil d’obsolescence`\n\n3. **The list label `**Candidates.**` is left in English and the following sentence uses the bare noun `Les candidates`, which is ambiguous in French.** Translate the label and clarify the noun:\n   - `**Candidates.**` → `**Dates candidates.**`\n   - `Les candidates sont l'union...` → `Les dates candidates sont l'union...`\n\n4. **`baseline` is translated as `La référence`, which is ambiguous in French and can be confused with `benchmark` / `indice de référence`.** Since the source refers to a specific date, make it explicit:\n   - `**La référence.** La référence est la dernière date...` → `**La date de référence.** La date de référence est la dernière date...`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 415.1
+        "elapsed_s": 415.1,
+        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:08:23.209435+00:00",
@@ -22389,7 +22393,9 @@
         "critique": "<translation_critique>\n<improvements>\n\n**1. Mandatory glossary deviation — \"hypothetical shock\" → \"choque hipotético\"**\nIn the coverage table the translation reads: «Un [shock hipotético](../hypothetical-shock.md) reporta esta ratio». The glossary mandates *hypothetical shock → choque hipotético*, and the link text is human-readable content that must be translated. Correct: «Un [choque hipotético](../hypothetical-shock.md) informa de esta ratio». (Also note that elsewhere in the docset the term must not alternate between \"shock\" and \"choque\".)\n\n**2. Broken punctuation — unclosed em dash**\nIn «El denominador cuenta esos días a lo largo del intervalo —o cada día natural comprendido, si ninguna posición tuvo una cotización propia.» the opening dash is never closed, leaving the sentence ungrammatical. Source: \"— or every calendar day spanned, if no holding had a quote of its own.\" Correct: «…a lo largo del intervalo —o cada día natural comprendido, si ninguna posición tuvo una cotización propia—.»\n\n**3. Mermaid diagram labels left in English**\nAll node text in the flowchart is still English: `\"Any holding<br/>quoted that day?\"`, `\"not a candidate\"`, `\"Every holding<br/>valued?\"`, `\"an observation\"`, `\"late start:<br/>window shorter\"`, `\"incomplete date:<br/>result partial\"`. These are user-visible strings (only the mermaid syntax and the `partial` literal are code). Translate them while keeping the graph structure and `<br/>` tags intact, e.g.:\n```mermaid\nflowchart LR\n    Q{\"¿Alguna posición<br/>cotizó ese día?\"} -->|no| X[\"no es candidata\"]\n    Q -->|sí| V{\"¿Todas las posiciones<br/>valoradas?\"}\n    V -->|sí| K[\"una observación\"]\n    V -->|no, antes de que empiece el calendario| S[\"inicio tardío:<br/>ventana más corta\"]\n    V -->|no, después de que haya empezado| I[\"fecha incompleta:<br/>resultado parcial\"]\n```\n(Keep the literal status name `partial` if it refers to the report status; otherwise use «parcial» consistently with the rest of the page.)\n\n**4. Imprecise rendering of \"Across holdings × observations\"**\n«Entre posiciones × observaciones, la proporción de puntos…» weakens the meaning (the ratio is computed over the whole set, not \"between\" two things). Suggested: «Sobre el conjunto posiciones × observaciones, la proporción de puntos cuyo precio se cotizó en esa fecha en lugar de arrastrarse».\n\n**5. Imprecise rendering of \"chain-links the return of every other day into the next one\"**\n«y encadena la rentabilidad de todos los demás días con el siguiente» is ambiguous (it can read as \"link all days to the next one\" rather than each day's return being chained into the following day). Suggested: «y encadena la rentabilidad de cada uno de los días restantes con la del día siguiente».\n\n**6. Admonition title**\n«Una posición admitida a cotización en marzo» is understandable but stilted and diverges from the body text («una acción que empezó a cotizar el 1 de marzo»). Simpler and consistent: «Una posición que empezó a cotizar en marzo».\n\n**7. Minor grammar/agreement polish (optional, non-blocking)**\n- «el denominador de densidad son las fechas de cotización candidatas» → «el denominador de la densidad lo forman las fechas de cotización candidatas» (or «…es el de las fechas…»).\n- «en la que todas las posiciones pudieron valorarse» (baseline definition) — the imperfect fits better for a state: «en la que todas las posiciones podían valorarse».\n- «es competencia del estado `carried_forward`» → «es cosa del estado `carried_forward`» or «corresponde al estado `carried_forward`» reads more naturally in technical prose.\n\n**Everything else checks out:** all heading anchors (`#alignment-what-missing-data-actually-costs`, `#coverage`, `#the-denominator-depends-on-the-path`), emojis, table structure, admonition syntax, bold spans, inline code (`partial`, `short_history`, `carried_forward`, `Other`, `n_observations = 0`, `calendar_days = 0`) and all link URLs are preserved exactly; glossary terms such as *holding → posición*, *coverage → cobertura*, *stale → obsoleto*, *measure → medida*, *carried forward → arrastrado* are applied consistently.\n\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 450.3
+        "elapsed_s": 450.3,
+        "stamped_at": "2026-12-22T16:01:48.919579+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
@@ -25733,6 +25739,29 @@
         "stamped_at": "2026-12-12T22:04:32.779061+00:00",
         "stamped_by": "translate-stamp",
         "index": 0
+      }
+    }
+  },
+  "admin/users/command_line/owner_link.en.md": {
+    "md5": "53000106a84a4ee0c580790a5cb70731",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-22T14:20:15.893644+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   }

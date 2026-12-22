@@ -23,6 +23,9 @@ Lot B6 (project 68): the weekly read of the enrichers writes one entry per run, 
 stays discriminated by ``job``. The builder's arguments are not pinned here: ``test_scheduler_profile_read.py`` pins
 the entry the job writes through it. These cases pin the union: a profile-read entry validates into its own model, the
 two entries of before still validate into theirs, and an unknown job is refused.
+
+PV-I3 (Privacy): the log keeps an asset's icon as it is stored; the answer that shows the log serves it. A signature written
+in the file would die with the instance key.
 """
 
 from __future__ import annotations
@@ -38,7 +41,10 @@ import pytest
 from backend.app.config import DEFAULT_TEST_DATA_DIR
 from backend.app.schemas.prices import FACurrentPriceItem
 from backend.app.schemas.refresh import FARefreshResult, FXSyncPairResult, SyncStatus
+from backend.app.schemas.settings import SchedulerLogResponse
+from backend.app.services.enrichers.refresh import AssetRefreshResult
 from backend.app.services.platform.scheduler import joblog
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
 
 
 @pytest.fixture
@@ -494,3 +500,32 @@ def test_an_entry_of_an_unknown_job_is_refused():
 
     with pytest.raises(ValidationError):
         _entry_adapter().validate_python({**PROFILE_READ_ENTRY, "job": "notifications"})
+
+
+# ============================================================================
+# PV-I3: the icon in the log and in the answer that shows it
+# ============================================================================
+
+
+@pytest.mark.usefixtures("icon_key_of_the_test")
+def test_the_log_keeps_the_original_icon_and_the_answer_serves_it(isolated_joblog_dir):
+    """The three kinds of entry, as their builders write them. An icon of the app stays as it is, in both."""
+    of_the_app = "/icons/asset-types/etf.png"
+    icons = {71: "https://site.example/a.png", 72: "https://site.example/b.png?v=1&size=64", 73: "https://site.example/c.png", 74: of_the_app}
+    names = dict.fromkeys(icons, "Alpha")
+    for entry in (
+        joblog.build_current_price_entry([FACurrentPriceItem(asset_id=71, value=Decimal("1.5"), currency="EUR"), FACurrentPriceItem(asset_id=74, value=Decimal("1.5"), currency="EUR")], names, 0.1, "ok", asset_icons=icons),
+        joblog.build_history_sync_entry([FARefreshResult(asset_id=72, status=SyncStatus.OK)], [], names, 0.2, "ok", asset_icons=icons),
+        joblog.build_profile_read_entry([AssetRefreshResult(asset_id=73)], names, 0.3, "ok", asset_icons=icons),
+    ):
+        joblog.append_entry(entry)
+
+    on_disk = [json.loads(line) for line in _log_file(isolated_joblog_dir).read_text(encoding="utf-8").splitlines()]
+    kept = {item["asset_id"]: item["icon_url"] for entry in on_disk for item in entry.get("items") or entry["assets"]}
+    assert kept == icons
+
+    entries = joblog.read_entries()
+    answer = SchedulerLogResponse.model_validate({"entries": entries}).model_dump(mode="json")
+    shown = {entry["job"]: [stored_icon(item["icon_url"]) for item in entry.get("items") or entry["assets"]] for entry in answer["entries"]}
+    assert shown == {"current_price": [icons[71], of_the_app], "history_sync": [icons[72]], "profile_read": [icons[73]]}
+    assert joblog.read_entries() == entries, "showing the log changes nothing in it"

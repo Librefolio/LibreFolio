@@ -32,7 +32,7 @@ from typing import Any, List, Literal, Optional
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from backend.app.db.models import IdentifierType, ProviderInputType
-from backend.app.schemas.common import BaseBulkResponse, BaseDeleteResult, SafeDecimal, StrictModel
+from backend.app.schemas.common import BaseBulkResponse, BaseDeleteResult, IconAddress, SafeDecimal, StrictModel
 from backend.app.utils.json_utils import ensure_json_safe
 
 # Note: AssetProviderRegistry is imported inside validators to avoid circular imports
@@ -166,7 +166,7 @@ class FAProviderInfo(StrictModel):
     code: str = Field(..., description="Provider code (e.g., yfinance, cssscraper)")
     name: str = Field(..., description="Provider full name")
     description: str = Field(..., description="Provider description")
-    icon_url: Optional[str] = Field(None, description="Provider icon URL (hardcoded)")
+    icon_url: Optional[IconAddress] = Field(None, description="Provider icon URL (hardcoded)")
     kind: FAProviderKind = Field(
         default=FAProviderKind.ONLINE_SCRAPER,
         description=(
@@ -532,7 +532,7 @@ class FAProviderSearchResultItem(StrictModel):
     provider_params: Optional[dict[str, Any]] = Field(None, description="Provider-specific params to carry over (e.g. language)")
     quote_base_suggestion: Optional[FAQuoteBaseSuggestion] = Field(None, description="The plugin's quote base suggestion for this line (Z-32 d); null when it suggests nothing")
     via_web: bool = Field(False, description="True if resolved via the external web link-finder (last-resort), not the provider's native on-site search")
-    icon_url: Optional[str] = Field(None, description="The asset's icon, when the provider knows it at search time (an http(s) address or a path of this instance; CoinGecko's coin logo); null otherwise (project 76, S3)")
+    icon_url: Optional[IconAddress] = Field(None, description="The asset's icon, when the provider knows it at search time (an http(s) address or a path of this instance; CoinGecko's coin logo); null otherwise (project 76, S3)")
 
 
 class FAProviderSearchResponse(StrictModel):

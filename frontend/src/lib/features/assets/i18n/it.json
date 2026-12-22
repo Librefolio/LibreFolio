@@ -258,7 +258,8 @@
       "enrichersReview": "Controlla o cambia",
       "enrichersReading": "I loro dati si stanno leggendo adesso.",
       "enrichersReadingWaiting": "Troppe richieste: i loro dati si leggeranno da soli fra poco.",
-      "enrichersTickerOnly": "Trovato solo col ticker, da controllare: {names}. Aggiungilo da «Arricchitori» col «+»."
+      "enrichersTickerOnly": "Trovato solo col ticker, da controllare: {names}. Aggiungilo da «Arricchitori» col «+».",
+      "savedPricesNotUpdated": "Asset salvato, ma non è stato possibile aggiornare i prezzi: sincronizzali dalla pagina dell'asset."
     },
     "provider": {
       "assignment": "Assegnazione Provider",

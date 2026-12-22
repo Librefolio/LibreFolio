@@ -170,7 +170,8 @@
           "deferred": "Deferred: provider paused",
           "retryAt": "Retry at {time}",
           "profileRead": "Profile read",
-          "voicesWritten": "{count, plural, one {# profile field written} other {# profile fields written}}"
+          "voicesWritten": "{count, plural, one {# profile field written} other {# profile fields written}}",
+          "loadFailed": "The log could not be loaded."
         },
         "status": {
           "title": "Scheduler Status",

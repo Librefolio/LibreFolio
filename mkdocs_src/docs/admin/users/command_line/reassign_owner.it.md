@@ -10,7 +10,7 @@ Per un'istanza `managed` il cui indirizzo del proprietario è stato confermato p
 - 🔑 La sua password smette di funzionare e le sue sessioni terminano; ogni link dell'account viene annullato, compresi i [link di reimpostazione](reset_link.md#reset-link).
 - 📧 Un link di reimpostazione password viene inviato per email a quell'indirizzo: il proprietario lo apre e sceglie una password. Il comando non stampa mai il link.
 
-  Se l'email non può partire, il link si trova solo nell'avviso *Password-reset link for the instance owner* che il comando scrive nel suo terminale; passalo al proprietario, oppure stampane un altro con [`user reset-link`](reset_link.md#reset-link).
+  Se l'email non può partire, l'avviso nel terminale dice perché, senza il link: ripara l'email, poi invia un nuovo link con [`user owner-link`](owner_link.md#owner-link).
 - ❌ Rifiutato, con uscita `1` e senza cambiare nulla:
     - un'istanza che non è `managed`: `This instance is not managed (LIBREFOLIO_PROFILE): the command is for managed instances only`;
     - `LIBREFOLIO_ADMIN_EMAIL` non impostata: `LIBREFOLIO_ADMIN_EMAIL is not set: it holds the address the owner must have`;

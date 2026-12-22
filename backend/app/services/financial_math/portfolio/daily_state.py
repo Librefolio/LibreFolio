@@ -43,6 +43,7 @@ from backend.app.services.financial_math.portfolio.models import (
     ValuationResult,
     ValuationSource,
 )
+from backend.app.services.financial_math.portfolio.purchase_gain import DayPurchases
 from backend.app.services.financial_math.price_marks import AssetPriceSeries
 from backend.app.services.platform.data_quality_thresholds import QUANTITY_DUST_THRESHOLD
 
@@ -288,6 +289,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
             # AcquisitionFundingContribution), reset every day like external_cash_flow.
             day_acq_from_k = zero
             day_acq_from_r = zero
+            day_purchases = DayPurchases()
 
             # 4b. Unified per-transaction loop: cost pool + 3-pool
             # Single pass: for each tx, in additions-first order:
@@ -329,13 +331,16 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
 
                 # ── Position tx: replay its average-cost step ──
                 if tx.quantity and tx.quantity != 0 and tx.asset_id and key:
+                    held_before = cumulative_qty[key]
                     cumulative_qty[key] += tx_qty
                     previous = cost_pool.get(key)
                     step = self._next_cost_step(key, tx, tx_qty)
                     if step is not None:
                         cost_pool[key] = step
                     if tx.id in self.split_linked_tx_ids:
+                        day_purchases.split(key, held_before, cumulative_qty[key])
                         continue  # split never touches cash/K/R/realized accounting
+                    day_purchases.move(tx, key, tx_qty, held_before, amount_target)
                     # Lot 41 (D2/D5): a TRANSFER leg with no internal partner is in-kind
                     # capital at market value. Not in ecf_today: the daily
                     # external_cash_flow stays cash-only, as for the in-kind ADJUSTMENT.
@@ -387,6 +392,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                 # ── 3-pool per-broker for the other movements ──
                 if amount_target is None:
                     continue
+                day_purchases.charge(tx, amount_target)
                 W, buy_from_k, buy_from_r = self._apply_pool_rule(ctxn, amount_target, K, R, W, transfer_splits)
                 if self.compute_acquisition_funding:
                     day_acq_from_r += buy_from_r
@@ -594,6 +600,7 @@ class DailyStateBuilder(DailyStateValuationMixin, DailyStateTransfersMixin):
                 broker_contributions=broker_contributions,
                 pnl_candle=pnl_candle,
                 acquisition_funding=acquisition_funding,
+                purchase_gain=day_purchases.gain(lambda position, units, day=current: self._priced_value(position, units, day, cost_pool)),
                 unrealized_by_currency={currency: UnrealizedSplit(asset=part[0], fx=part[1], unsplit=part[2]) for currency, part in unrealized_parts.items()},
             )
             if current >= self.date_from:

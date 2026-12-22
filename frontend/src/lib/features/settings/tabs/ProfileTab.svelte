@@ -55,6 +55,8 @@
     // Avatar state
     let originalAvatarUrl = $state<string | null>(null);
     let editedAvatarUrl = $state<string | null>(null);
+    // An avatar that cannot load gives way to the silhouette.
+    let failedAvatar = $state<string | null>(null);
     let showAvatarPicker = $state(false);
 
     // Load avatar URL from settings on mount
@@ -455,16 +457,19 @@
         error = null;
 
         try {
-            await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({avatar_url: editedAvatarUrl});
+            const saved = await zodiosApi.update_user_settings_endpoint_api_v1_settings_user_put({avatar_url: editedAvatarUrl});
             invalidateUserDirectory();
             await auth.checkAuth();
-            originalAvatarUrl = editedAvatarUrl;
+            // PV-I4: the answer carries the address the instance serves; the one picked is not kept.
+            const avatarUrl = typeof saved.avatar_url === 'string' ? saved.avatar_url : null;
+            originalAvatarUrl = avatarUrl;
+            editedAvatarUrl = avatarUrl;
             // Update userSettings store so Sidebar and other components get the new avatar
             const currentSettings = userSettings.get();
             if (currentSettings) {
                 userSettings.setDirect({
                     ...currentSettings,
-                    avatar_url: editedAvatarUrl,
+                    avatar_url: avatarUrl,
                 });
             }
             notify({
@@ -486,7 +491,7 @@
     // The dialog deleted the account: its session is gone, back to the start page
     async function handleAccountDeleted() {
         debug.log('ProfileTab', 'account deleted');
-        await auth.logout();
+        await auth.logout({accountDeleted: true});
         goto('/');
     }
 
@@ -529,8 +534,8 @@
     <div class="flex items-center gap-4 pb-4 border-b border-lf-subtle" data-testid="profile-avatar">
         <!-- Avatar Preview -->
         <div class="relative group">
-            {#if editedAvatarUrl}
-                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" />
+            {#if editedAvatarUrl && failedAvatar !== editedAvatarUrl}
+                <img src={editedAvatarUrl} alt="Avatar" class="w-20 h-20 rounded-full object-cover border-2 border-lf-subtle" onerror={() => (failedAvatar = editedAvatarUrl)} />
             {:else}
                 <div class="w-20 h-20 rounded-full bg-lf-neutral flex items-center justify-center">
                     <User size={32} class="text-lf-muted" />

@@ -12,6 +12,7 @@
     import {formatReplayShare, type TornadoRow} from './scenarioHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {SIGN_BAR} from '$lib/theme/toneClasses';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
     /**
      * What each row did over the scenario, in a table with the bar beside the numbers (D376).
@@ -83,7 +84,7 @@
         if (row.assetId === undefined) return '';
         const info = getAssetInfo(row.assetId);
         const src = info?.icon_url || getAssetTypeIconUrl(info?.asset_type ?? null);
-        return `<img src="${escapeHtml(src)}" alt="" class="h-4 w-4 shrink-0 rounded-full object-cover" data-hide-on-error="visibility" />`;
+        return `<img src="${escapeHtml(src)}" alt="" class="h-4 w-4 shrink-0 rounded-full object-cover"${assetIconFallbackAttributes(!!info?.icon_url, info?.asset_type, 'visibility')} />`;
     }
 
     function barHtml(row: TornadoRow): string {

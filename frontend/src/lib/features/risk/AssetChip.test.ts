@@ -152,6 +152,12 @@ describe('AssetChip — the icon', () => {
 
         await fireEvent.error(icon);
 
+        // PV-I4: an icon that cannot load gives way to the type's drawing first.
+        expect(icon).toHaveAttribute('src', getAssetTypeIconUrl(TYPE));
+        expect(icon).toBeVisible();
+
+        await fireEvent.error(icon);
+
         expect(icon, 'a broken icon must not draw the browser broken-image glyph').not.toBeVisible();
         // Hidden, not removed and not `display: none`: it keeps its box, so the pill does not change shape.
         expect(icon).toHaveStyle({visibility: 'hidden'});

@@ -350,7 +350,7 @@ class TestBrokerCreate:
             assert data["results"][0]["broker_id"] is None
             assert data["results"][0]["name"] == name
             assert data["results"][0]["deposits_created"] == 0
-            assert set(data["results"][0].keys()) == {"success", "broker_id", "name", "deposits_created", "error"}
+            assert set(data["results"][0].keys()) == {"success", "broker_id", "name", "deposits_created", "error", "icon_url", "portal_icon_url"}
 
             error_msg = data["results"][0]["error"]
             assert error_msg.startswith(f"You already have a broker named '{name}'")
@@ -382,7 +382,7 @@ class TestBrokerCreate:
             assert data["results"][0]["broker_id"] is None
             assert data["results"][0]["name"] == name
             assert data["results"][0]["deposits_created"] == 0
-            assert set(data["results"][0].keys()) == {"success", "broker_id", "name", "deposits_created", "error"}
+            assert set(data["results"][0].keys()) == {"success", "broker_id", "name", "deposits_created", "error", "icon_url", "portal_icon_url"}
 
             error_msg = data["results"][0]["error"]
             assert error_msg.startswith(f"Broker '{name}' already exists (owned by '{owner_username}')")

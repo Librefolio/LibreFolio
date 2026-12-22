@@ -298,6 +298,7 @@
     <div class="min-h-screen bg-lf-app" data-testid="welcome-shell">
         {@render children?.()}
     </div>
+    <ToastContainer />
 {:else if $isAuthenticated}
     <div class="min-h-screen bg-lf-app" inert={onboardingGuide.active?.flow === 'intro_tour'} data-guide-inert={onboardingGuide.active?.flow === 'intro_tour' ? 'true' : 'false'} data-testid="app-shell">
         <!-- Sidebar -->

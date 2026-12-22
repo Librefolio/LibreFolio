@@ -11,9 +11,20 @@ import es from '$lib/i18n/es.json';
 const loginApi = vi.hoisted(() => vi.fn());
 const logoutApi = vi.hoisted(() => vi.fn());
 const meApi = vi.hoisted(() => vi.fn());
+/** What `$app/environment` exports: `browser` is off but where a case turns it on (the logout navigates only there). */
+const environment = vi.hoisted(() => ({browser: false}));
+const goto = vi.hoisted(() => vi.fn());
+const notify = vi.hoisted(() => vi.fn());
 
-vi.mock('$app/environment', () => ({browser: false}));
-vi.mock('$app/navigation', () => ({goto: vi.fn()}));
+vi.mock('$app/environment', () => environment);
+vi.mock('$app/navigation', () => ({goto}));
+vi.mock('$lib/stores/app/notify.svelte', () => ({notify}));
+// The identity translator: a message the store words itself comes through as its catalogue key.
+vi.mock('$lib/i18n', async (importOriginal) => {
+    const {readable} = await import('svelte/store');
+    const identity = readable((key: string) => key);
+    return {...(await importOriginal<typeof import('$lib/i18n')>()), _: identity, t: identity};
+});
 vi.mock('$lib/api', () => ({
     zodiosApi: {
         login_api_v1_auth_login_post: loginApi,
@@ -41,7 +52,7 @@ vi.mock('$lib/stores/app/donationPopupStore.svelte', () => ({
 
 import {auth, authError, getAuthState} from './auth';
 import * as authModule from './auth';
-import {getClientSessionUserId} from './clientSession';
+import {getClientSessionGeneration, getClientSessionUserId, registerClientSessionReset} from './clientSession';
 
 function user(id: number, username: string) {
     return {
@@ -644,5 +655,246 @@ describe('login error keys — a sentence in all four catalogues', () => {
 
     it.each(Object.entries(ENGLISH))('%s is worded in English as "%s"', (key, english) => {
         expect(leaf(en, key), `the English catalogue words ${key} as pinned here: the sentences the store composed stay as they were, for an English reader and for the docs that quote them, and the newer keys keep the sentence their plan chose`).toBe(english);
+    });
+});
+
+/**
+ * logout — only the server ends the session.
+ *
+ * The session cookie is HttpOnly and only the answer to `POST /auth/logout` removes it. `auth.logout()` swallowed a
+ * failed call and showed the login page while the session was still valid, so the login page's own check put the user
+ * straight back in. The contract: `logout(options?: {accountDeleted?: boolean}): Promise<boolean>`.
+ *   - the server answers OK, or 401 (there is no session to end) → `true`: signed out, client session cleared,
+ *     `goto('/')` in the browser, no toast;
+ *   - anything else (nothing answered, the client's timeout, a 5xx, a 423, another 4xx, a failure that is not an axios
+ *     error) → `false`: the user, the client session, the caches and the page stay as they were, `isLoading` and
+ *     `isSignOutRequested()` go back to false (so a later 401 keeps the page to come back to), and one `notify()` says
+ *     so: `auth.logout.failed` with an error toast;
+ *   - `{accountDeleted: true}` → the account is gone, so it always signs out, without a toast;
+ *   - a logout overtaken by a newer auth operation → `false`, and it touches nothing: no toast, and the flag is the
+ *     newer operation's.
+ */
+describe('logout — only the server ends the session', () => {
+    function noAnswer(message: string, code: string): () => AxiosError {
+        return () => new AxiosError(message, code, REQUEST, {});
+    }
+
+    const NETWORK_DOWN = noAnswer('Network Error', AxiosError.ERR_NETWORK);
+
+    /** Every failure that leaves the session alive on the server, as [label, error]. */
+    const NOT_SIGNED_OUT: [string, () => unknown][] = [
+        ['a network error (no response)', NETWORK_DOWN],
+        ['an axios timeout (ECONNABORTED, no response)', noAnswer('timeout of 30000ms exceeded', AxiosError.ECONNABORTED)],
+        ['a 500', () => httpError(500)],
+        ['a 503', () => httpError(503)],
+        ['a 423', () => httpError(423, {detail: {code: 'instance_awaiting_restore'}})],
+        ['a 400', () => httpError(400)],
+        ['a 403', () => httpError(403)],
+        ['a 429', () => httpError(429)],
+        ['a failure that is not an axios error', () => new Error('the response did not match the schema')],
+    ];
+
+    /** The answers after which the server holds no session: a success and a 401, as [label, arrange]. */
+    const SIGNED_OUT: [string, () => void][] = [
+        ['the server answers OK', () => logoutApi.mockResolvedValueOnce({message: 'Logged out successfully'})],
+        ['the server answers 401: there is no session to end', () => logoutApi.mockRejectedValueOnce(httpError(401))],
+    ];
+
+    let cacheReset = vi.fn();
+    let unregister: () => void = () => undefined;
+
+    beforeEach(() => {
+        auth.reset();
+        loginApi.mockReset();
+        logoutApi.mockReset();
+        meApi.mockReset();
+        goto.mockReset();
+        notify.mockReset();
+        environment.browser = true;
+        cacheReset = vi.fn();
+        unregister = registerClientSessionReset('auth.test.logout', cacheReset);
+    });
+
+    afterEach(() => {
+        unregister();
+        environment.browser = false;
+        vi.restoreAllMocks();
+    });
+
+    /** Every toast the store asked for, whatever channel carried it through `notify()`. */
+    function toastsAsked(): unknown[] {
+        return notify.mock.calls.map(([options]) => (options as {toast?: unknown}).toast).filter(Boolean);
+    }
+
+    /** A signed-in store whose cache reset has not run yet: the sign-in itself opened the client session. */
+    async function signedInAlice(): Promise<number> {
+        await signIn(1, 'alice');
+        cacheReset.mockClear();
+        return getClientSessionGeneration();
+    }
+
+    /** A logout the case answers by hand. */
+    function heldLogout(): {answer: (value: unknown) => void; fail: (reason: unknown) => void} {
+        const held = {answer: (_value: unknown) => {}, fail: (_reason: unknown) => {}};
+        logoutApi.mockImplementationOnce(
+            () =>
+                new Promise((resolve, reject) => {
+                    held.answer = resolve;
+                    held.fail = reject;
+                }),
+        );
+        return held;
+    }
+
+    function expectSignedOut(): void {
+        expect(getAuthState()).toMatchObject({user: null, isInitialized: true, isLoading: false});
+        expect(getClientSessionUserId(), 'the client session ends').toBeNull();
+        expect(cacheReset, 'the user-scoped caches are reset').toHaveBeenCalledTimes(1);
+        expect(goto.mock.calls, 'one navigation, to the plain login').toEqual([['/']]);
+        expect(authModule.isSignOutRequested(), 'a sign-out the user asked for: no page to come back to').toBe(true);
+        expect(toastsAsked(), 'a sign-out that worked is visible on screen: no toast').toEqual([]);
+    }
+
+    it.each(SIGNED_OUT)('%s → true: signed out, on the plain login, without a toast', async (_label, arrange) => {
+        await signedInAlice();
+        arrange();
+
+        const outcome = await auth.logout();
+
+        expectSignedOut();
+        expect(outcome, 'logout() says the user is signed out').toBe(true);
+    });
+
+    it('outside the browser a sign-out that worked navigates nowhere', async () => {
+        environment.browser = false;
+        await signedInAlice();
+        logoutApi.mockResolvedValueOnce({message: 'Logged out successfully'});
+
+        const outcome = await auth.logout();
+
+        expect(getAuthState().user).toBeNull();
+        expect(goto).not.toHaveBeenCalled();
+        expect(outcome).toBe(true);
+    });
+
+    it.each(NOT_SIGNED_OUT)('%s → false: the user stays signed in, and nothing of the session is touched', async (_label, failure) => {
+        const generation = await signedInAlice();
+        logoutApi.mockRejectedValueOnce(failure());
+
+        const outcome = await auth.logout();
+
+        expect(getAuthState().user?.id, 'the session is still valid on the server: the user stays').toBe(1);
+        expect(getAuthState()).toMatchObject({isInitialized: true, isLoading: false});
+        expect(authModule.isSignOutRequested(), 'no sign-out is pending: a later 401 keeps the page to come back to').toBe(false);
+        expect(getClientSessionUserId(), 'the client session stays').toBe('1');
+        expect(getClientSessionGeneration(), 'the client session is not transitioned').toBe(generation);
+        expect(cacheReset, 'the caches stay').not.toHaveBeenCalled();
+        expect(goto, 'the page stays').not.toHaveBeenCalled();
+        expect(outcome, 'logout() says the user is still signed in').toBe(false);
+    });
+
+    it.each(NOT_SIGNED_OUT)('%s → the user is told once (auth.logout.failed, an error toast), and nothing goes to the console', async (_label, failure) => {
+        await signedInAlice();
+        logoutApi.mockRejectedValueOnce(failure());
+        const consoles = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => vi.spyOn(console, method).mockImplementation(() => {}));
+
+        await auth.logout();
+
+        expect(notify, 'one notification').toHaveBeenCalledTimes(1);
+        expect(notify.mock.calls[0][0]).toMatchObject({name: 'auth.logout.failed', toast: {variant: 'error', message: 'auth.logoutFailed'}});
+        expect(
+            consoles.flatMap((spy) => spy.mock.calls),
+            'the API client writes its own console line: the store adds none',
+        ).toEqual([]);
+    });
+
+    it('auth.logoutFailed is a sentence in en, it, fr and es', () => {
+        const missing = Object.entries({en, it: itCatalogue, fr, es})
+            .filter(([, catalogue]) => {
+                const sentence = (catalogue as {auth?: Record<string, unknown>}).auth?.logoutFailed;
+                return typeof sentence !== 'string' || sentence.trim() === '';
+            })
+            .map(([locale]) => locale);
+
+        expect(missing, 'a key a catalogue lacks is drawn as the key itself in that language').toEqual([]);
+    });
+
+    it.each([
+        ['the server answers OK', () => logoutApi.mockResolvedValueOnce({message: 'Logged out successfully'})],
+        ['the network is down', () => logoutApi.mockRejectedValueOnce(NETWORK_DOWN())],
+        ['the server answers 500', () => logoutApi.mockRejectedValueOnce(httpError(500))],
+        ['the server answers 423', () => logoutApi.mockRejectedValueOnce(httpError(423))],
+    ])('accountDeleted, %s → true: the account is gone, so it signs out, without a toast', async (_label, arrange) => {
+        await signedInAlice();
+        arrange();
+
+        const outcome = await auth.logout({accountDeleted: true});
+
+        expectSignedOut();
+        expect(outcome).toBe(true);
+    });
+
+    it.each([
+        ['fails on the network', (held: ReturnType<typeof heldLogout>) => held.fail(NETWORK_DOWN())],
+        ['answers OK', (held: ReturnType<typeof heldLogout>) => held.answer({message: 'Logged out successfully'})],
+        ['answers 401', (held: ReturnType<typeof heldLogout>) => held.fail(httpError(401))],
+    ])('a logout overtaken by a newer sign-in, which %s → false, and it touches nothing', async (_label, settle) => {
+        await signIn(1, 'alice');
+        const held = heldLogout();
+        const loggingOut = auth.logout();
+        await signIn(2, 'bob');
+        const generation = getClientSessionGeneration();
+        notify.mockClear();
+
+        settle(held);
+        const outcome = await loggingOut;
+
+        expect(getAuthState().user?.id, 'whoever signed in meanwhile stays').toBe(2);
+        expect(getAuthState()).toMatchObject({isInitialized: true, isLoading: false});
+        expect(getClientSessionUserId()).toBe('2');
+        expect(getClientSessionGeneration()).toBe(generation);
+        expect(authModule.isSignOutRequested(), 'the flag belongs to the newer sign-in').toBe(false);
+        expect(goto).not.toHaveBeenCalled();
+        expect(toastsAsked(), 'a stale failure is not news to whoever signed in since').toEqual([]);
+        expect(outcome).toBe(false);
+    });
+
+    it('a logout overtaken by auth.reset() → false, without a toast', async () => {
+        await signIn(1, 'alice');
+        const held = heldLogout();
+        const loggingOut = auth.logout();
+        auth.reset();
+
+        held.fail(NETWORK_DOWN());
+        const outcome = await loggingOut;
+
+        expect(getAuthState()).toMatchObject({user: null, isInitialized: false, isLoading: false});
+        expect(authModule.isSignOutRequested()).toBe(false);
+        expect(toastsAsked()).toEqual([]);
+        expect(outcome).toBe(false);
+    });
+
+    it('a double click with the network down: the overtaken call changes nothing, the last one keeps the user and says it once', async () => {
+        await signedInAlice();
+        const first = heldLogout();
+        const second = heldLogout();
+        const firstClick = auth.logout();
+        const secondClick = auth.logout();
+
+        first.fail(NETWORK_DOWN());
+        const firstOutcome = await firstClick;
+
+        expect(authModule.isSignOutRequested(), 'the second sign-out is still on its way: the flag is its own').toBe(true);
+        expect(getAuthState().isLoading, 'and so is the loading state').toBe(true);
+        expect(toastsAsked(), 'the overtaken call says nothing').toEqual([]);
+
+        second.fail(NETWORK_DOWN());
+        const secondOutcome = await secondClick;
+
+        expect(getAuthState().user?.id, 'the session is still valid: the user stays').toBe(1);
+        expect(getAuthState()).toMatchObject({isInitialized: true, isLoading: false});
+        expect(authModule.isSignOutRequested()).toBe(false);
+        expect(toastsAsked(), 'exactly one toast for the two clicks').toHaveLength(1);
+        expect([firstOutcome, secondOutcome]).toEqual([false, false]);
     });
 });

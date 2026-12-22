@@ -22,6 +22,8 @@ const invalidateRisk = vi.hoisted(() => vi.fn());
  *  cache sees the store it was written against. */
 const getRiskQuerySnapshot = vi.hoisted(() => vi.fn());
 const markRiskStale = vi.hoisted(() => vi.fn());
+/** The memory of the trajectory (TJ-F0): the controller only tells it that a sync wrote. */
+const markTrajectoryStale = vi.hoisted(() => vi.fn());
 /** Read at call time by the `hasRiskCapability` stub; `beforeEach` puts it back. `only`, when a
  *  test sets it, narrows "everything" to what one catalogue offers. */
 const capability = vi.hoisted(() => ({supported: true, only: null as ((code: string, scopeKind: string, mode: string) => boolean) | null}));
@@ -44,6 +46,8 @@ vi.mock('$lib/features/risk/riskStore.svelte', async (importOriginal) => {
         hasRiskCapability: (_catalog: unknown, code: string, scopeKind: string, mode: string) => capability.supported && (capability.only?.(code, scopeKind, mode) ?? true),
     };
 });
+
+vi.mock('$lib/features/risk/trajectoryStore.svelte', () => ({markTrajectoryStale}));
 
 import {assertEffectsRun, effectRoot, reactiveBox, recordReads} from '$test/runes.svelte';
 import {pageBusy} from '$lib/stores/app/pageBusy.svelte';
@@ -351,6 +355,7 @@ describe('riskPanelController', () => {
         invalidateRisk.mockReset();
         getRiskQuerySnapshot.mockReset().mockImplementation(nothingCached);
         markRiskStale.mockReset();
+        markTrajectoryStale.mockReset();
         capability.supported = true;
         capability.only = null;
     });
@@ -779,6 +784,23 @@ describe('riskPanelController', () => {
         expect(markRiskStale).toHaveBeenCalledTimes(1);
         expect(invalidateRisk).not.toHaveBeenCalled();
         expect(controller.simulationResult).toBeNull();
+        stop();
+    });
+
+    it('marks every trajectory layer stale after a sync, before the base wave is asked again', async () => {
+        // The write signal does not always fire (a sync whose answer says it changed nothing): the controller tells the tracks itself.
+        const {controller, stop} = mountController();
+        await controller.loadBase(false);
+        queryRisk.mockClear();
+        const asksAtTheMark: number[] = [];
+        markTrajectoryStale.mockImplementation(() => asksAtTheMark.push(queryRisk.mock.calls.length));
+
+        await controller.handleSynced();
+
+        expect(asksAtTheMark, 'a sync does not mark the tracks once, before asking').toEqual([0]);
+        expect(queryRisk).toHaveBeenCalled();
+        // Without a reach the store takes the widest one.
+        expect(['prices', undefined]).toContain(markTrajectoryStale.mock.calls[0][0]);
         stop();
     });
 

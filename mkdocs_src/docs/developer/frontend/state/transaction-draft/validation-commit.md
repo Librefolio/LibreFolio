@@ -103,12 +103,15 @@ export interface ImportTodo {
    affected rows are hidden by the table filters.*).
 3. **Blocker prevention.** While any row has a `severity: 'blocker'` todo, **Save All** is disabled, its tooltip
    *Complete all required fields before saving*.
-4. **Warnings gate.** With warning todos left, **Save All** — once past the
+4. **Warnings gate.** With open warning todos left, **Save All** — once past the
    [suggestions gate](split-promote.md#promote-suggestions) — opens *Verify auto-derived fields?*, listing them, with
    **Save anyway** and **Review**.
 5. **Resolution.** The user opens the row in the nested `TransactionFormModal` (double-click or the row action) and
    applies it. Applying re-checks the todos with `remainingTodos()` (`lib/features/transactions/bulk/bulkTodos.ts`): a
-   todo is resolved when its field holds a value.
+   todo is resolved, and leaves the row, when its field holds a value.
+
+The [possible split](../../../architecture/patterns/brim_plugin_guide/wizard.md#possible-split) todo is the exception:
+it stays on its row, and is open while the row holds no event (`isOpenTodo`). So it comes back if the link is lost.
 
 A missing cost basis has a second answer: Auto (WAC) mode, where the backend computes the cost. Applying the Form with
 **Auto** selected clears the "enter the cost" todo (`cost_basis_override`) even when Auto was already the mode, because

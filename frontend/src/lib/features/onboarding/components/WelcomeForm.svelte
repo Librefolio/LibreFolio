@@ -28,6 +28,9 @@
 
     let {copy, initials, language = $bindable('en'), baseCurrency = $bindable('EUR'), avatarUrl = $bindable(null), busy = false, error = null, onavatarrequest, onavatarclear, onlanguagechange, onskip, onsubmit}: Props = $props();
 
+    // An avatar that cannot load gives way to the initials.
+    let failedAvatar = $state<string | null>(null);
+
     const languageOptions: SelectOption[] = availableLanguages.map((item) => ({
         value: item.code,
         label: item.name,
@@ -50,8 +53,8 @@
     <section class="rounded-2xl border border-lf-subtle p-4" aria-labelledby="welcome-avatar-label">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div class="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lf-brand text-xl font-semibold text-lf-on-brand" data-testid="welcome-avatar-preview">
-                {#if avatarUrl}
-                    <img src={avatarUrl} alt={copy.avatarAlt} class="h-full w-full object-cover" />
+                {#if avatarUrl && failedAvatar !== avatarUrl}
+                    <img src={avatarUrl} alt={copy.avatarAlt} class="h-full w-full object-cover" referrerpolicy="no-referrer" onerror={() => (failedAvatar = avatarUrl)} />
                 {:else}
                     <span aria-hidden="true">{initials}</span>
                     <span class="sr-only">{copy.avatarAlt}</span>

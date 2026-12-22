@@ -10,6 +10,8 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import SimpleSelect from '$lib/components/ui/select/SimpleSelect.svelte';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
@@ -24,6 +26,9 @@
     import {formatFixed} from '$lib/utils/core/formatFixed';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {itemRetryAt} from './schedulerRetry';
+    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     // =========================================================================
     // Types matching backend JSONL format
@@ -91,6 +96,12 @@
 
     let entries: LogEntry[] = $state([]);
     let loading = $state(false);
+    /** The last read answered with an error: the list says so, until a read succeeds. */
+    let loadFailed = $state(false);
+    /** The newest read; an older one that answers later is ignored. */
+    let latestRead = 0;
+    // Icons that could not load: the provider's code takes their place.
+    let failedIcons = $state<string[]>([]);
     let filterJob = $state('all');
     let filterStatus = $state('all');
     let filterTime = $state('24h');
@@ -169,6 +180,7 @@
     });
 
     async function fetchEntries() {
+        const read = ++latestRead;
         loading = true;
         try {
             const params: Record<string, string> = {};
@@ -177,11 +189,14 @@
 
             const resp = await zodiosApi.axios.get('/api/v1/settings/scheduler/log', {params});
             const data = resp.data as {entries: LogEntry[]};
+            if (read !== latestRead) return;
             entries = data.entries || [];
+            loadFailed = false;
         } catch (e) {
-            console.error('Failed to fetch scheduler log:', e);
+            logLocalError('Failed to fetch scheduler log:', e);
+            if (read === latestRead) loadFailed = true;
         } finally {
-            loading = false;
+            if (read === latestRead) loading = false;
         }
     }
 
@@ -359,7 +374,11 @@
 
         <!-- Entries -->
         <div class="space-y-2 max-h-[60vh] overflow-y-auto pr-1" data-testid="scheduler-log-entries" data-busy={loading ? 'true' : 'false'}>
-            {#if loading && entries.length === 0}
+            {#if loadFailed}
+                <div data-testid="scheduler-log-error">
+                    <InfoBanner variant="warning" message={$_('settings.global.scheduler.log.loadFailed')} />
+                </div>
+            {:else if loading && entries.length === 0}
                 <div class="flex justify-center py-8">
                     <span class="w-6 h-6 border-2 border-lf-neutral border-t-lf-focus rounded-full animate-spin"></span>
                 </div>
@@ -515,7 +534,7 @@
                                                         <td class="py-1 pr-2">
                                                             <div class="flex items-center gap-1.5">
                                                                 {#if item.icon_url}
-                                                                    <img src={item.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
+                                                                    <FallbackImage sources={[item.icon_url, getAssetTypeIconUrl(null)]} class="w-4 h-4 rounded-sm object-contain shrink-0" />
                                                                 {/if}
                                                                 <span class="font-medium text-lf-secondary">{item.name || '?'}</span>
                                                             </div>
@@ -524,7 +543,7 @@
                                                             {#if item.provider}
                                                                 <span class="inline-flex items-center gap-1 text-lf-muted">
                                                                     {#if provIconUrl}
-                                                                        <img src={provIconUrl} alt="" class="w-3.5 h-3.5 rounded-sm object-contain" />
+                                                                        <SourceIcon src={provIconUrl} class="w-3.5 h-3.5 rounded-sm object-contain" />
                                                                     {/if}
                                                                     {item.provider}
                                                                 </span>
@@ -610,8 +629,8 @@
                                                                     {#each chain as prov, i}
                                                                         {@const iconUrl = getFxProviderIconUrl(prov)}
                                                                         <span class="inline-flex items-center gap-0.5 px-1 py-0.5 text-[9px] font-medium rounded {PROVIDER_COLORS[prov] ?? DEFAULT_PROVIDER_COLOR}" title={prov}>
-                                                                            {#if iconUrl}
-                                                                                <img src={iconUrl} alt={prov} class="w-3.5 h-3.5 rounded-sm object-contain" />
+                                                                            {#if iconUrl && !failedIcons.includes(iconUrl)}
+                                                                                <img src={iconUrl} alt={prov} class="w-3.5 h-3.5 rounded-sm object-contain" onerror={() => (failedIcons = [...failedIcons, iconUrl])} />
                                                                             {:else}
                                                                                 {prov}
                                                                             {/if}

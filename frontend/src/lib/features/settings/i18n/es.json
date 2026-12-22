@@ -170,7 +170,8 @@
           "deferred": "Aplazado: proveedor en pausa",
           "retryAt": "Reintento a las {time}",
           "profileRead": "Lectura de perfiles",
-          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}"
+          "voicesWritten": "{count, plural, one {# campo del perfil escrito} other {# campos del perfil escritos}}",
+          "loadFailed": "No se ha podido cargar el registro."
         },
         "status": {
           "title": "Estado del Planificador",

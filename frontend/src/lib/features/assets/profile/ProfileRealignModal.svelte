@@ -27,7 +27,7 @@
     interface Props {
         open: boolean;
         /** The asset of the page. */
-        asset: {id: number; display_name: string; icon_url?: string | null};
+        asset: {id: number; display_name: string; icon_url?: string | null; asset_type?: string | null};
         /** The page's run, which outlives the window (`createProfileBulkRefresh`). */
         refresh: ProfileBulkRefresh;
         onclose: () => void;
@@ -38,7 +38,7 @@
     const DEFAULT_TIMEOUT_SEC = 20;
     let timeoutSec = $state(DEFAULT_TIMEOUT_SEC);
 
-    const assets = $derived(new Map([[asset.id, {display_name: asset.display_name, icon_url: asset.icon_url ?? null}]]));
+    const assets = $derived(new Map([[asset.id, {display_name: asset.display_name, icon_url: asset.icon_url ?? null, asset_type: asset.asset_type ?? null}]]));
 
     // Opening reads nothing from the enrichers: it finds which the asset has. A read under way is left alone, and shown.
     let wasOpen = false;

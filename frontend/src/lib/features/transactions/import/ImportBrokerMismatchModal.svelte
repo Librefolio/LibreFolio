@@ -19,7 +19,7 @@
         id: number;
         name: string;
         iconUrl?: string | null;
-        portalUrl?: string | null;
+        portalIconUrl?: string | null;
         /** The broker's default import plugin, the last link of BrokerIcon's chain. */
         pluginCode?: string | null;
     }
@@ -73,7 +73,7 @@
 </script>
 
 {#snippet targetBody(target: BrokerMismatchTarget)}
-    <BrokerIcon brokerId={target.id} iconUrl={target.iconUrl} portalUrl={target.portalUrl} pluginCode={target.pluginCode} altText={target.name} size="md" />
+    <BrokerIcon brokerId={target.id} iconUrl={target.iconUrl} portalIconUrl={target.portalIconUrl} pluginCode={target.pluginCode} altText={target.name} size="md" />
     <span class="party-text">
         <span class="party-name">{target.name}</span>
         <span class="plugin-chip reads">
@@ -102,7 +102,7 @@
         <section class="section">
             <span class="section-label">{$t('importWizard.brokerMismatch.fromLabel')}</span>
             <div class="party from" data-testid="import-broker-mismatch-from">
-                <BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalUrl={broker.portalUrl} pluginCode={broker.pluginCode} altText={broker.name} size="md" />
+                <BrokerIcon brokerId={broker.id} iconUrl={broker.iconUrl} portalIconUrl={broker.portalIconUrl} pluginCode={broker.pluginCode} altText={broker.name} size="md" />
                 <span class="party-text">
                     <span class="party-name">{broker.name}</span>
                     <span class="plugin-chip refuses">
@@ -159,7 +159,7 @@
             <Button label={$t('importWizard.brokerMismatch.move')} variant="primary" onclick={() => selectedTarget && onMove(selectedTarget.id)} disabled={busy} data-testid="import-broker-mismatch-move">
                 {#snippet leading()}
                     {#if selectedTarget}
-                        <BrokerIcon brokerId={selectedTarget.id} iconUrl={selectedTarget.iconUrl} portalUrl={selectedTarget.portalUrl} pluginCode={selectedTarget.pluginCode} altText="" size={18} />
+                        <BrokerIcon brokerId={selectedTarget.id} iconUrl={selectedTarget.iconUrl} portalIconUrl={selectedTarget.portalIconUrl} pluginCode={selectedTarget.pluginCode} altText="" size={18} />
                     {/if}
                 {/snippet}
             </Button>

@@ -44,6 +44,7 @@
     import {assetStoreVersion, getAssetInfo, getAllAssets} from '$lib/stores/reference/assetStore';
     import {toasts} from '$lib/stores/app/toastStore.svelte';
     import {getEditableBrokers, brokerStoreVersion, type BrokerInfo} from '$lib/stores/reference/brokerStore';
+    import {eventAfterAssetChange} from '../assetEventLink';
     import {type TransactionTypeCode, type PairFormLayout, getTypeRule, getPairFormLayout, isDraftReadyForValidation, isTypesLoaded, getSwapGroup, typesVersion} from '$lib/features/transactions/transactionTypeStore';
     import {type ResolverContext} from '$lib/features/transactions/resolveValidationMessage';
     import {draftFromTx, emptyDraftFor, emptyDualTo} from './txFormDraft';
@@ -809,8 +810,12 @@
     function setAsset(v: number | null) {
         links.changeContext({asset_id: v}, () => applyAsset(v));
     }
+    /** The draft's asset, written together with the link to its event (`assetEventLink.ts`). */
+    function putAsset(v: number | null) {
+        draft = {...draft, asset_id: v, asset_event_id: eventAfterAssetChange(draft.asset_event_id, draft.asset_id, v)};
+    }
     function applyAsset(v: number | null) {
-        draft = {...draft, asset_id: v};
+        putAsset(v);
         // If the new asset has a known native currency, seed cash code when empty.
         if (v != null && draft.cash == null) {
             const a = getAssetInfo(v);
@@ -907,7 +912,7 @@
     }
     function handleAssetCreated(assetId: number) {
         createAssetOpen = false;
-        links.changeContext({asset_id: assetId}, () => (draft = {...draft, asset_id: assetId}));
+        links.changeContext({asset_id: assetId}, () => putAsset(assetId));
         // Show info toast: remind user to sync prices after completing transactions
         const info = getAssetInfo(assetId);
         const name = info?.display_name || `#${assetId}`;

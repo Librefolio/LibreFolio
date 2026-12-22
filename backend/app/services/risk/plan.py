@@ -32,6 +32,11 @@ def is_simulation_plan(plan: AnalyticPlan) -> bool:
     return plan.request.analytic_code == "simulation"
 
 
+def is_trajectory_plan(plan: AnalyticPlan) -> bool:
+    """One layer of the trajectory: it reads the prices from one window before the period, on a calendar of its own."""
+    return plan.request.analytic_code in {"trajectory_positions", "trajectory_ratios", "trajectory_benchmark"}
+
+
 def is_hypothetical_plan(plan: AnalyticPlan) -> bool:
     return plan.request.analytic_code == "stress" and getattr(plan.params, "method", None) == RiskStressMethod.HYPOTHETICAL
 
