@@ -30,7 +30,7 @@ Ogni risposta di LibreFolio porta header che dicono al browser come proteggere l
 | `X-Frame-Options` + `frame-ancestors` | Attiva per impostazione predefinita. `LIBREFOLIO_FRAME_ANCESTORS` in `.env` consente altre pagine | [Protezione dei frame](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` in `.env`, spento su un'installazione tua | [La policy di sola segnalazione](report_only.md#csp-report-only). |
 
-I due interruttori sono letti all'avvio: dopo una modifica riavvia LibreFolio. Con Docker Compose, esegui
+Queste variabili sono lette all'avvio: dopo una modifica riavvia LibreFolio. Con Docker Compose, esegui
 `docker compose up -d`. Per gli sviluppatori: [Header delle risposte](../../developer/architecture/security/response-headers.md#response-headers).
 
 ---
