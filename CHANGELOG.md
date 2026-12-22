@@ -59,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
-- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`.
+- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 
 ### 🔄 Changed
 
