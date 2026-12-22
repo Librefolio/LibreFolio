@@ -27,7 +27,8 @@
           "share": "your share {share}",
           "costBasis": "Average cost",
           "costBasisHelp": "What each unit cost you on average, in the valuation currency. «Auto» is LibreFolio's figure, «Manual» is yours. “Invest and sell” uses it to estimate the tax on a sale.",
-          "costBasisLabel": "Average cost of {asset} at {broker}"
+          "costBasisLabel": "Average cost of {asset} at {broker}",
+          "costBasisMissing": "LibreFolio has no average cost at {broker}: write it, or the plan cannot estimate the tax on a sale."
         },
         "brokers": {
           "cashOnly": "cash only",
@@ -35,7 +36,8 @@
           "positionsOnly": "positions only",
           "positionsOnlyHint": "Its positions count in the portfolio, but the plan buys and sells nothing here and does not use its cash. Add it to the plan to trade here too.",
           "addToPlan": "Add to the plan",
-          "addToPlanFailed": "The Broker could not be read: nothing was added."
+          "addToPlanFailed": "The Broker could not be read: nothing was added.",
+          "saleFeeHelp": "What the Broker charges on each sale. No sale, no fee. It is used by “Invest and sell”."
         },
         "targets": {
           "cashEntry": "Cash · {broker} · {currency}",
@@ -66,11 +68,14 @@
           "assets": "{count, plural, one {# Asset} other {# Assets}}{positions, plural, =0 {} one { · # position} other { · # positions}}{missing, plural, =0 {} other { · # without a price}}{stale, plural, =0 {} one { · # price not of today} other { · # prices not of today}}",
           "targets": "{count} of {total, plural, one {# entry} other {# entries}} with a target",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Position"
+          "kindPosition": "Position",
+          "tax": "{preset} · {brokers, plural, one {# Broker} other {# Brokers}}",
+          "costBasis": "Average cost"
         },
         "summary": {
           "positionsOnly": "Positions only",
-          "entries": "Entries"
+          "entries": "Entries",
+          "saleRoutes": "Sale routes"
         },
         "strategy": {
           "investOnly": "Invest only",
@@ -235,6 +240,49 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "The minimum alone is above the total that enters the plan, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "The sale fee is not part of this plan: it is used by “Invest and sell” and saved to the Broker."
+        },
+        "routing": {
+          "buy": "Buy",
+          "sell": "Sell",
+          "minimumSale": "Minimum sale",
+          "maximumSale": "Maximum sale",
+          "saleLimitHelp": "It applies only if the plan sells on this route. Empty = no limit of its own.",
+          "sellNote": "“Sell” counts only with the “Invest and sell” strategy."
+        },
+        "tax": {
+          "lead": "How to estimate the tax on sales. These are cautious estimates, not a tax calculation.",
+          "brokersTitle": "Who pays the tax, Broker by Broker",
+          "presetTitle": "How gains and losses offset",
+          "presetNone": "No offsetting",
+          "presetNoneHelp": "Every gain is taxed in full: the most cautious estimate.",
+          "presetCustom": "Custom",
+          "presetCustomHelp": "You choose the basket for the gains and losses of each Asset.",
+          "baskets": "Baskets",
+          "addBasket": "Add basket",
+          "removeBasket": "Remove basket {name}",
+          "basketName": "Name",
+          "basketRate": "Rate",
+          "defaultBasketName": "Other income",
+          "columns": {
+            "asset": "Asset",
+            "gain": "Gains go to",
+            "loss": "Losses go to",
+            "rate": "Rate",
+            "withholding": "Foreign withholding"
+          },
+          "noBasket": "none",
+          "noBasketHelp": "“none” for gains: they are always taxed in full.",
+          "applyAll": "Apply to all…",
+          "applyAllTitle": "Apply to every Asset",
+          "applyAllConfirm": "Apply",
+          "applyAllCount": "{changing, plural, =0 {No row changes.} one {# row changes} other {# rows change}}{typed, plural, =0 {} one {, # of them written by hand} other {, # of them written by hand}}",
+          "carriedTitle": "Losses you already have",
+          "carriedHelp": "Losses from earlier years you can still offset.",
+          "carriedDeclared": "Brokers you declare yourself (together)",
+          "noSaleRoutes": "No sale route: the plan will not sell."
         }
       }
     }

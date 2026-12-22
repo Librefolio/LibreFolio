@@ -88,7 +88,8 @@
             "refused": "Le courtier n’a pas accepté le changement : rien n’a été enregistré.",
             "saved": "Enregistré dans le courtier.",
             "writeFailed": "L’enregistrement n’a pas abouti : ouvrez le courtier pour le vérifier.",
-            "writing": "Enregistrement dans le courtier…"
+            "writing": "Enregistrement dans le courtier…",
+            "taxRegime": "Régime fiscal : {regime}"
           }
         },
         "brokers": {
@@ -448,7 +449,13 @@
           "limitShareMinimumsAboveHundred": "Les minimums en pourcentage totalisent plus de 100 % : {assets}.",
           "positionQuantityInvalid": "La quantité d’une position est vide, n’est pas un nombre ou est inférieure à zéro.",
           "fidelityCustomMissing": "«Personnalisée» : écrivez combien vous acceptez de dépenser pour la ligne de référence, un montant supérieur à zéro.",
-          "limitMinimumAboveTotal": "Le minimum dépasse à lui seul les liquidités que le plan peut investir, {reference}."
+          "limitMinimumAboveTotal": "Le minimum dépasse à lui seul les liquidités que le plan peut investir, {reference}.",
+          "taxRateOutOfRange": "Le taux doit être entre 0 et 100 %.",
+          "withholdingOutOfRange": "La retenue étrangère doit être entre 0 et 100 %.",
+          "carriedLossNegative": "Une moins-value existante est un montant à partir de 0.",
+          "costBasisNegative": "Le prix de revient moyen est un montant à partir de 0.",
+          "basketIncomplete": "Chaque panier demande un nom et un taux.",
+          "saleLimitInvalid": "Une limite de vente n'est pas un nombre."
         },
         "removal": {
           "cash": "Ligne de liquidités {broker} · {currency}",
@@ -910,7 +917,8 @@
           "routing": "Routes",
           "scenario": "Scénario",
           "strategy": "Stratégie",
-          "targets": "Cibles"
+          "targets": "Cibles",
+          "tax": "Fiscalité"
         },
         "stopped": {
           "body": "Vous avez arrêté l’attente. Si le serveur termine, sa réponse est ignorée. La configuration est intacte.",

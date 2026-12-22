@@ -88,7 +88,8 @@
             "refused": "Il broker non ha accettato la modifica: non è stato salvato niente.",
             "saved": "Salvato nel broker.",
             "writeFailed": "Il salvataggio non si è concluso: apri il broker per controllarlo.",
-            "writing": "Salvo nel broker…"
+            "writing": "Salvo nel broker…",
+            "taxRegime": "Regime fiscale: {regime}"
           }
         },
         "brokers": {
@@ -448,7 +449,13 @@
           "limitShareMinimumsAboveHundred": "I minimi in percentuale sommano più del 100%: {assets}.",
           "positionQuantityInvalid": "La quantità di una posizione è vuota, non è un numero o è sotto zero.",
           "fidelityCustomMissing": "«Personalizzata»: scrivi quanto accetti di spendere per la riga di riferimento, una cifra maggiore di zero.",
-          "limitMinimumAboveTotal": "Il minimo da solo supera la cassa che il piano può investire, {reference}."
+          "limitMinimumAboveTotal": "Il minimo da solo supera la cassa che il piano può investire, {reference}.",
+          "taxRateOutOfRange": "L'aliquota deve essere fra 0 e 100 %.",
+          "withholdingOutOfRange": "La ritenuta estera deve essere fra 0 e 100 %.",
+          "carriedLossNegative": "Una minus che hai già è un importo da 0 in su.",
+          "costBasisNegative": "Il prezzo medio di carico è un importo da 0 in su.",
+          "basketIncomplete": "Ogni paniere vuole un nome e un'aliquota.",
+          "saleLimitInvalid": "Un limite di vendita non è un numero."
         },
         "removal": {
           "cash": "Riga di cassa {broker} · {currency}",
@@ -910,7 +917,8 @@
           "routing": "Route",
           "scenario": "Scenario",
           "strategy": "Strategia",
-          "targets": "Obiettivi"
+          "targets": "Obiettivi",
+          "tax": "Fisco"
         },
         "stopped": {
           "body": "Hai interrotto l’attesa. Se il server termina, la sua risposta viene scartata. La configurazione è intatta.",

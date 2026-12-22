@@ -88,7 +88,8 @@
             "refused": "El bróker no ha aceptado el cambio: no se ha guardado nada.",
             "saved": "Guardado en el bróker.",
             "writeFailed": "El guardado no ha terminado: abre el bróker para comprobarlo.",
-            "writing": "Guardando en el bróker…"
+            "writing": "Guardando en el bróker…",
+            "taxRegime": "Régimen fiscal: {regime}"
           }
         },
         "brokers": {
@@ -448,7 +449,13 @@
           "limitShareMinimumsAboveHundred": "Los mínimos en porcentaje suman más del 100 %: {assets}.",
           "positionQuantityInvalid": "La cantidad de una posición está vacía, no es un número o es menor que cero.",
           "fidelityCustomMissing": "«Personalizada»: escribe cuánto aceptas gastar para la fila de referencia, una cifra mayor que cero.",
-          "limitMinimumAboveTotal": "El mínimo por sí solo supera la liquidez que el plan puede invertir, {reference}."
+          "limitMinimumAboveTotal": "El mínimo por sí solo supera la liquidez que el plan puede invertir, {reference}.",
+          "taxRateOutOfRange": "El tipo debe estar entre 0 y 100 %.",
+          "withholdingOutOfRange": "La retención extranjera debe estar entre 0 y 100 %.",
+          "carriedLossNegative": "Una minusvalía ya existente es un importe desde 0.",
+          "costBasisNegative": "El precio medio de compra es un importe desde 0.",
+          "basketIncomplete": "Cada cesta necesita nombre y tipo.",
+          "saleLimitInvalid": "Un límite de venta no es un número."
         },
         "removal": {
           "cash": "Fila de liquidez {broker} · {currency}",
@@ -910,7 +917,8 @@
           "routing": "Rutas",
           "scenario": "Escenario",
           "strategy": "Estrategia",
-          "targets": "Objetivos"
+          "targets": "Objetivos",
+          "tax": "Fiscalidad"
         },
         "stopped": {
           "body": "Has dejado de esperar. Si el servidor termina, su respuesta se descarta. La configuración está intacta.",

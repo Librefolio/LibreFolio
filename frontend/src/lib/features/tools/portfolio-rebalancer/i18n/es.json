@@ -27,7 +27,8 @@
           "share": "tu parte {share}",
           "costBasis": "Precio medio de compra",
           "costBasisHelp": "Lo que te costó de media cada unidad, en la divisa de valoración. «Auto» es el dato de LibreFolio; «Manual», el tuyo. «Invertir y vender» lo usa para estimar el impuesto de una venta.",
-          "costBasisLabel": "Precio medio de compra de {asset} en {broker}"
+          "costBasisLabel": "Precio medio de compra de {asset} en {broker}",
+          "costBasisMissing": "LibreFolio no tiene el precio medio de compra en {broker}: escríbelo o el plan no podrá estimar el impuesto de una venta."
         },
         "brokers": {
           "cashOnly": "solo liquidez",
@@ -35,7 +36,8 @@
           "positionsOnly": "solo posiciones",
           "positionsOnlyHint": "Sus posiciones cuentan en la cartera, pero el plan no compra ni vende aquí ni usa su liquidez. Añádelo al plan para operar también aquí.",
           "addToPlan": "Añadir al plan",
-          "addToPlanFailed": "No se ha podido leer el bróker: no se ha añadido nada."
+          "addToPlanFailed": "No se ha podido leer el bróker: no se ha añadido nada.",
+          "saleFeeHelp": "Lo que cobra el bróker en cada venta. Sin venta, sin comisión. Sirve para «Invertir y vender»."
         },
         "targets": {
           "cashEntry": "Liquidez · {broker} · {currency}",
@@ -66,11 +68,14 @@
           "assets": "{count, plural, one {# activo} other {# activos}}{positions, plural, =0 {} one { · # posición} other { · # posiciones}}{missing, plural, =0 {} other { · # sin precio}}{stale, plural, =0 {} one { · # precio no de hoy} other { · # precios no de hoy}}",
           "targets": "{count} de {total, plural, one {# partida} other {# partidas}} con un objetivo",
           "strategy": "{strategy} · {fidelity}",
-          "kindPosition": "Posición"
+          "kindPosition": "Posición",
+          "tax": "{preset} · {brokers, plural, one {# bróker} other {# brókeres}}",
+          "costBasis": "Precio medio de compra"
         },
         "summary": {
           "positionsOnly": "Solo posiciones",
-          "entries": "Partidas"
+          "entries": "Partidas",
+          "saleRoutes": "Rutas de venta"
         },
         "strategy": {
           "investOnly": "Solo invertir",
@@ -235,6 +240,49 @@
         },
         "problems": {
           "limitMinimumAboveTotal": "El mínimo por sí solo supera el total que entra en el plan, {reference}."
+        },
+        "brokerEditor": {
+          "saleNotInPlan": "La comisión de venta no entra en este plan: sirve para «Invertir y vender» y se guarda en el bróker."
+        },
+        "routing": {
+          "buy": "Comprar",
+          "sell": "Vender",
+          "minimumSale": "Venta mínima",
+          "maximumSale": "Venta máxima",
+          "saleLimitHelp": "Solo vale si el plan vende en esta ruta. Vacío = sin límite propio.",
+          "sellNote": "«Vender» solo cuenta con la estrategia «Invertir y vender»."
+        },
+        "tax": {
+          "lead": "Cómo estimar los impuestos de las ventas. Son estimaciones prudentes, no un cálculo fiscal.",
+          "brokersTitle": "Quién paga el impuesto, bróker por bróker",
+          "presetTitle": "Cómo se compensan plusvalías y minusvalías",
+          "presetNone": "Sin compensación",
+          "presetNoneHelp": "Cada plusvalía tributa entera: la estimación más prudente.",
+          "presetCustom": "Personalizada",
+          "presetCustomHelp": "Tú eliges la cesta de plusvalías y minusvalías de cada activo.",
+          "baskets": "Cestas",
+          "addBasket": "Añadir cesta",
+          "removeBasket": "Quitar la cesta {name}",
+          "basketName": "Nombre",
+          "basketRate": "Tipo",
+          "defaultBasketName": "Otras rentas",
+          "columns": {
+            "asset": "Activo",
+            "gain": "Plusvalías van a",
+            "loss": "Minusvalías van a",
+            "rate": "Tipo",
+            "withholding": "Retención extranjera"
+          },
+          "noBasket": "ninguna",
+          "noBasketHelp": "«ninguna» para plusvalías: siempre tributan enteras.",
+          "applyAll": "Aplicar a todos…",
+          "applyAllTitle": "Aplicar a todos los activos",
+          "applyAllConfirm": "Aplicar",
+          "applyAllCount": "{changing, plural, =0 {Ninguna fila cambia.} one {Cambia # fila} other {Cambian # filas}}{typed, plural, =0 {} one {, # escrita a mano} other {, # escritas a mano}}",
+          "carriedTitle": "Minusvalías que ya tienes",
+          "carriedHelp": "Minusvalías de años anteriores aún compensables.",
+          "carriedDeclared": "Brókeres que declaras tú (juntos)",
+          "noSaleRoutes": "Ninguna ruta de venta: el plan no venderá."
         }
       }
     }
