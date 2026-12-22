@@ -91,7 +91,7 @@ beforeAll(async () => {
     await setupI18n();
 });
 
-const contract = toolContractMap.pac_allocator['2.0.0'];
+const contract = toolContractMap.pac_allocator['2.1.0'];
 
 /** The figures of a run as the Tools API reports them; the result views show them, nothing is computed from them. */
 const METRICS = {
@@ -125,7 +125,7 @@ function mounted(fixture: {request: unknown; result: unknown}): void {
         executionId: null,
     } as unknown as RunOutcome;
     const handlers = {ongoto: vi.fn(), onedit: vi.fn(), oncalculate: vi.fn(), onretry: vi.fn(), ondiscard: vi.fn()};
-    render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ResultView, childProps: {outcome, draft, apiVersion: '2.0.0', busy: false, ...handlers}}});
+    render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: ResultView, childProps: {outcome, draft, apiVersion: '2.1.0', busy: false, ...handlers}}});
     flushSync();
 }
 

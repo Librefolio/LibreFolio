@@ -15,6 +15,7 @@ from backend.app.api.v1 import (
     email,
     fx,
     icons,
+    my_data,
     panel,
     pdf_fonts,
     plugin_settings,
@@ -62,6 +63,7 @@ router.include_router(assets.asset_router)
 router.include_router(transactions.tx_router)
 router.include_router(brokers.broker_router)
 router.include_router(backup.backup_router)
+router.include_router(my_data.router)  # «Download my data»: the caller's own ZIP
 router.include_router(panel.panel_router, prefix="/panel", tags=[HOSTING_PANEL_TAG])  # Hosting panel: the setup status of the instance
 router.include_router(portfolio_api.portfolio_router)
 router.include_router(risk.router)

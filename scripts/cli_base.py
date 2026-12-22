@@ -168,7 +168,7 @@ TEST_LANE_KEPT_PREFIX = "LIBREFOLIO_TEST_"
 #: What a test lane may set of its instance's configuration, with ``--lane-setting NAME=VALUE`` (H-43): the settings a
 #: hosting provider's instance runs with, so the suite can see the managed profile, its frame protection and its
 #: report-only content security policy for real. Never a secret, a port, a data directory or one of the runner's names.
-TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY"})
+TEST_LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
 #: The variable that carries a lane's settings down its process tree — the runner, Playwright, ``dev.py server --test``
 #: and uvicorn's workers —, as ``NAME=VALUE`` pairs joined by ``;``. Under the kept prefix, so each nested
 #: ``configure_test_runtime()`` finds it and applies it again after its own drop. Set by the runner, never by .env.

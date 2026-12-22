@@ -199,3 +199,88 @@ describe('FxDataEditorSection — what a save sends (DF-8h-7)', () => {
         expect(toasts.items.map(({variant, message}) => ({variant, message}))).toEqual([{variant: 'success', message: translate('fxDetail.savedSummary', {values: {details: deleted}})}]);
     });
 });
+
+/**
+ * The text of the pair's own export (`GET /backup/fx/{base}/{quote}/rates`), written by the backend's serializer for
+ * invented rates: `;`, CRLF, one column per field.
+ */
+function exportedCsv(...pairs: Array<[string, string]>): string {
+    const lines = [
+        ['2024-06-10', '1.0823000000', 'ECB', '2024-06-10T15:00:01.250000+00:00'],
+        ['2024-06-12', '1.0845000000', 'MANUAL', '2024-06-12T09:30:00+00:00'],
+    ].map(([date, rate, source, fetchedAt], index) => [date, ...(pairs[index] ?? pairs[0]), rate, source, fetchedAt].join(';'));
+    return ['date;base;quote;rate;source;fetched_at', ...lines].map((line) => `${line}\r\n`).join('');
+}
+
+/** Open the editor's CSV import and load `csv` as the file the user picked. */
+async function loadFile(csv: string): Promise<HTMLElement> {
+    await fireEvent.click(screen.getByTestId('fx-data-import-btn'));
+    const modal = await screen.findByTestId('data-import-modal');
+    const picker = modal.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!picker) throw new Error('no file field in the import modal');
+    await fireEvent.change(picker, {target: {files: [new File([csv], 'fx_eur_usd.csv', {type: 'text/csv'})]}});
+    await waitFor(() => expect(screen.getByTestId<HTMLTextAreaElement>('csv-editor-input').value).toContain('fetched_at'));
+    return modal;
+}
+
+describe('FxDataEditorSection — the file the pair’s own export writes comes back', () => {
+    it.each([
+        ['the page’s way', EUR_USD],
+        ['the other way', USD_EUR],
+    ])('on a page written %s: both rows are read as EUR → USD, the file’s pair, and leave with its rates', async (_case, page) => {
+        const {onsave, container} = mount(page);
+        await ready(container);
+
+        await loadFile(exportedCsv(['EUR', 'USD']));
+        const confirm = screen.getByTestId('data-import-confirm');
+        await waitFor(() => expect(confirm).toHaveAttribute('data-valid-rows', '2'));
+        expect(confirm).toHaveAttribute('data-error-count', '0');
+        expect(screen.queryByTestId('fx-import-header-mismatch-error')).toBeNull();
+        await fireEvent.click(confirm);
+        await waitFor(() => expect(shown(container, NEW)).toEqual(['1.0845', 'EUR → USD']));
+        await save(onsave);
+
+        expect(sentRates()).toStrictEqual({
+            [STORED]: {base: 'EUR', quote: 'USD', date: STORED, rate: '1.0823'},
+            [NEW]: {base: 'EUR', quote: 'USD', date: NEW, rate: '1.0845'},
+        });
+    });
+
+    it('the file states its own direction: the swap is off while it is in the editor, and on again for a typed header', async () => {
+        const {container} = mount();
+        await ready(container);
+
+        await loadFile(exportedCsv(['EUR', 'USD']));
+        await waitFor(() => expect(screen.getByTestId('fx-import-swap')).toBeDisabled());
+
+        await fireEvent.input(screen.getByTestId('csv-editor-input'), {target: {value: `date;EUR>USD\n${NEW};1.1`}});
+        await waitFor(() => expect(screen.getByTestId('fx-import-swap')).toBeEnabled());
+    });
+
+    it.each<[string, Array<[string, string]>]>([
+        ['another pair', [['GBP', 'USD']]],
+        [
+            'rows of two directions',
+            [
+                ['EUR', 'USD'],
+                ['USD', 'EUR'],
+            ],
+        ],
+        [
+            'one row of another pair',
+            [
+                ['EUR', 'USD'],
+                ['EUR', 'GBP'],
+            ],
+        ],
+    ])('an export with %s is refused: the mismatch is said, and nothing can be imported', async (_case, pairs) => {
+        const {container} = mount();
+        await ready(container);
+
+        await loadFile(exportedCsv(...pairs));
+
+        await waitFor(() => expect(screen.getByTestId('fx-import-header-mismatch-error')).toBeInTheDocument());
+        expect(screen.getByTestId('data-import-confirm')).toBeDisabled();
+        expect(screen.getByTestId('data-import-confirm')).toHaveAttribute('data-valid-rows', '0');
+    });
+});

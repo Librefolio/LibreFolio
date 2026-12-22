@@ -190,9 +190,3 @@ export async function defaultAiExportClipboardWriter(text: string): Promise<void
 export async function writePreparedAiExport(result: Pick<PreparedAiExport, 'prompt'>, writer: AiExportClipboardWriter = defaultAiExportClipboardWriter): Promise<void> {
     await writer(result.prompt);
 }
-
-export async function copyAiExport(input: PrepareAiExportInput, dependencies: PrepareAiExportDependencies & {writer?: AiExportClipboardWriter} = {}): Promise<PreparedAiExport> {
-    const result = await prepareAiExport(input, dependencies);
-    await writePreparedAiExport(result, dependencies.writer);
-    return result;
-}

@@ -13,6 +13,7 @@ import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {translateOr, type Translate} from '$lib/utils/core/translateOr';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {formatCompactNumber} from '$lib/utils/core/formatFixed';
+import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
 import type {ChartRow} from './performanceChartRows';
 
 // Tunable: mobile label must stay before the status badge (~72% row width) and right-side net value.
@@ -39,7 +40,8 @@ export function shortMoney(amount: number, currency: string, showSign = true): s
     // to zero; `-0 === 0`, so a negative zero becomes +0, which `auto` would print `-0`.
     const signDisplay = showSign ? 'exceptZero' : 'auto';
     const value = amount === 0 ? 0 : amount;
-    const formatted = abs >= 1000 ? formatCompactNumber(value, {fractionDigits: 1, signed: showSign}) : value.toLocaleString(uiLocale(), {minimumFractionDigits: abs % 1 === 0 ? 0 : 2, maximumFractionDigits: 2, signDisplay});
+    const digits = cldrCurrencyDigits(currency);
+    const formatted = abs >= 1000 ? formatCompactNumber(value, {fractionDigits: 1, signed: showSign}) : value.toLocaleString(uiLocale(), {minimumFractionDigits: abs % 1 === 0 ? 0 : digits, maximumFractionDigits: digits, signDisplay});
     const sign = LEADING_SIGN.exec(formatted)?.[0] ?? '';
     const compact = formatted.slice(sign.length);
     // D8: sign, symbol and currency stay readable. The compact suffix goes inside the

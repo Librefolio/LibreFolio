@@ -14,6 +14,7 @@
     import {globalSettings} from '$lib/stores/app/globalSettings';
     import {userSettings} from '$lib/stores/app/settings';
     import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
+    import {managedConfirmed} from '$lib/features/instance/profile';
     import {REGISTRATION_KEY, REGISTRATION_VARIABLE, lockedByEnv, refreshRegistrationConfig, registrationModeOptions} from '$lib/features/settings/registrationMode';
     import LoadingSpinner from '$lib/components/ui/feedback/LoadingSpinner.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
@@ -60,6 +61,7 @@
         default_theme: 'auto',
         default_chart_line_shape: 'segments',
         storage_limit_mb: '0',
+        update_check_enabled: 'true',
     };
 
     // Category definitions with icons
@@ -71,11 +73,13 @@
 
     // The space limit (FB-29, lot B10): a row of its own here, and still in Files › Advanced, where the space bar shows it.
     const STORAGE_LIMIT_KEY = 'storage_limit_mb';
+    // The check for a newer release (PV-U1): off and locked on a managed instance, which its hosting provider updates.
+    const UPDATE_CHECK_KEY = 'update_check_enabled';
 
     const baseCategories: Category[] = [
         {id: 'session', icon: Clock, keys: ['session_ttl_hours']},
         {id: 'security', icon: Shield, keys: ['registration_mode', 'require_email_verification']},
-        {id: 'sync', icon: RefreshCw, keys: ['scheduler_enabled']},
+        {id: 'sync', icon: RefreshCw, keys: ['scheduler_enabled', UPDATE_CHECK_KEY]},
         {id: 'memory', icon: Database, keys: ['max_file_upload_mb', STORAGE_LIMIT_KEY]},
         {id: 'defaults', icon: Users, keys: ['default_currency', 'default_language', 'default_theme', 'default_chart_line_shape']},
     ];
@@ -122,8 +126,14 @@
     let storageLimitLocked = $state(false);
 
     function isLockedByEnv(key: string): boolean {
-        return (key === REGISTRATION_KEY && registrationLocked) || (key === STORAGE_LIMIT_KEY && storageLimitLocked);
+        return (key === REGISTRATION_KEY && registrationLocked) || (key === STORAGE_LIMIT_KEY && storageLimitLocked) || (key === UPDATE_CHECK_KEY && managedConfirmed());
     }
+
+    /** The settings a locked row explains by who decides them, instead of saying what they do. */
+    const LOCKED_HINT_KEYS: Record<string, string> = {
+        [STORAGE_LIMIT_KEY]: 'storage.limit.locked',
+        [UPDATE_CHECK_KEY]: 'updateCheck.settingLocked',
+    };
 
     async function loadStorageLimitLock(): Promise<void> {
         try {
@@ -344,9 +354,10 @@
         return e.message;
     }
 
-    /** The public configuration carries the registration mode: ask for it again once the mode has changed. */
+    /** The public configuration carries the registration mode and the update check's switch: ask for it again once one has changed. */
     function refreshInstanceConfig(savedKeys: string[]): void {
         if (savedKeys.includes(REGISTRATION_KEY)) void refreshRegistrationConfig();
+        else if (savedKeys.includes(UPDATE_CHECK_KEY)) void instanceConfig.load({force: true});
     }
 
     /**
@@ -427,6 +438,7 @@
     }
 
     function getSettingHint(key: string): string {
+        if (LOCKED_HINT_KEYS[key] && isLockedByEnv(key)) return $_(LOCKED_HINT_KEYS[key]);
         if (SETTING_HINT_OVERRIDES[key]) return $_(SETTING_HINT_OVERRIDES[key]);
         const localizedKey = `settings.globalSettingDescriptions.${key}`;
         const localized = $_(localizedKey);
@@ -567,7 +579,7 @@
                     {@const category = getCategoryForSetting(setting.key)}
                     {#if setting.value_type === 'bool'}
                         <!-- Boolean toggle (self-contained component) -->
-                        <div class="bg-lf-panel rounded-lg px-4" data-testid="global-setting-{setting.key}">
+                        <div class="bg-lf-panel rounded-lg px-4" data-testid="global-setting-{setting.key}" data-locked={setting.key === UPDATE_CHECK_KEY ? String(isLockedByEnv(setting.key)) : undefined}>
                             <SettingToggle
                                 value={editedValues[setting.key] === 'true'}
                                 label={getSettingLabel(setting.key)}
@@ -577,7 +589,7 @@
                                 isNonDefault={nonDefaultKeys.includes(setting.key)}
                                 {isLocked}
                                 {isSaving}
-                                disabled={PLACEHOLDER_KEYS.has(setting.key) || verificationBlocked(setting.key)}
+                                disabled={PLACEHOLDER_KEYS.has(setting.key) || verificationBlocked(setting.key) || isLockedByEnv(setting.key)}
                                 badge={PLACEHOLDER_KEYS.has(setting.key) ? $_('settings.comingSoon') : ''}
                                 onsave={() => saveSetting(setting.key)}
                                 onundo={() => undoSetting(setting.key)}
@@ -599,7 +611,7 @@
                             <SettingNumber
                                 value={editedValues[setting.key]}
                                 label={getSettingLabel(setting.key)}
-                                hint={setting.key === STORAGE_LIMIT_KEY && storageLimitLocked ? $_('storage.limit.locked') : getSettingHint(setting.key)}
+                                hint={getSettingHint(setting.key)}
                                 icon={category?.icon ?? null}
                                 type={setting.value_type === 'float' ? 'float' : 'int'}
                                 unit={getSettingUnit(setting.key)}

@@ -59,6 +59,7 @@ from backend.app.services.files.static_uploads import (
 from backend.app.services.platform import data_mark
 from backend.app.services.platform.storage_limit import StorageLimitExceededError, require_room_for, storage_limit_detail
 from backend.app.utils.runtime.paths import confined_path
+from backend.app.utils.runtime.upload_files import stream_size
 
 logger = structlog.get_logger(__name__)
 
@@ -233,22 +234,23 @@ async def upload_file(
     max_mb = await get_max_upload_mb(session)
     max_bytes = max_mb * 1024 * 1024
 
-    content = await file.read()
-    if len(content) > max_bytes:
+    # The file received is already aside (on disk when it is large): it is measured, then copied in blocks (UP-1)
+    size_bytes = await asyncio.to_thread(stream_size, file.file)
+    if size_bytes > max_bytes:
         raise HTTPException(status_code=413, detail=f"File too large. Maximum size is {max_mb} MB")
 
     # The space limit (C8): a file that would take the data past it is refused, before anything is written
     try:
-        await asyncio.to_thread(require_room_for, len(content))
+        await asyncio.to_thread(require_room_for, size_bytes)
     except StorageLimitExceededError as exc:
-        logger.warning("Upload refused: no room for it", reason=exc.problem.reason, user_id=current_user.id, size_bytes=len(content), limit_mb=exc.problem.limit_mb, disk_missing_bytes=exc.problem.disk_missing_bytes)
+        logger.warning("Upload refused: no room for it", reason=exc.problem.reason, user_id=current_user.id, size_bytes=size_bytes, limit_mb=exc.problem.limit_mb, disk_missing_bytes=exc.problem.disk_missing_bytes)
         raise HTTPException(status_code=status.HTTP_507_INSUFFICIENT_STORAGE, detail=storage_limit_detail(exc.problem)) from None
 
     # Save file (includes security validation), off the event loop: it writes the file and its sidecar
     try:
         file_info = await asyncio.to_thread(
             save_upload,
-            content=content,
+            content=file.file,
             original_filename=file.filename or "unnamed",
             user_id=current_user.id,
             description=description,

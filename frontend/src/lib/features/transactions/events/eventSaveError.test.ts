@@ -18,7 +18,7 @@
  * an in-use refusal is a 409 too, and lists events too, but «+ New event» must not offer them.
  *
  * `existingAmountText` is how a stored amount reads in the EVENT_EXISTS panel and in the form
- * «Edit this» opens: as written, with at least two decimals.
+ * «Edit this» opens: as written, with at least the currency's decimals.
  *
  * C-97b: EVENT_TOO_MANY_DIGITS (400, C-97a) — a value with more digits than an event keeps — gets a
  * sentence of its own, `events.saveError.tooManyDigits`, naming the first event at fault, how many
@@ -687,7 +687,7 @@ describe('eventSaveErrorMessage — never [object Object]', () => {
 
 describe('existingAmountText — a stored amount as the panel and «Edit this» show it', () => {
     // The server writes amounts with six decimals (`1.500000`). As written: no rounding, no
-    // grouping, no locale; trailing zeros go, down to two decimals.
+    // grouping, no locale; trailing zeros go, down to two decimals when no currency is given.
     it.each([
         ['1.500000', '1.50'],
         ['0.123456', '0.123456'],
@@ -698,5 +698,17 @@ describe('existingAmountText — a stored amount as the panel and «Edit this» 
         ['1234.500000', '1234.50'],
     ])('%s reads %s', (stored, shown) => {
         expect(existingAmountText(stored)).toBe(shown);
+    });
+
+    // FMT-1: with a currency, the zeros stop at that currency's decimals instead of two.
+    it.each([
+        ['50.000000', 'JPY', '50'],
+        ['0.123456', 'JPY', '0.123456'],
+        ['1.500000', 'KWD', '1.500'],
+        ['1', 'EUR', '1.00'],
+        ['1234.560000', 'JPY', '1234.56'],
+        ['1234.560000', 'HUF', '1234.56'],
+    ])('%s %s reads %s', (stored, currency, shown) => {
+        expect(existingAmountText(stored, currency)).toBe(shown);
     });
 });

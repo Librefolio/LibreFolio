@@ -48,7 +48,7 @@
 
     /**
      * A figure of a tooltip (DF-8h-5): a detail, so every digit of the backend's decimal text; `negate` flips its sign
-     * (a withdrawal, a fee). The tiles keep `formatMoney`, at 2 decimals (coordinator, 15/12).
+     * (a withdrawal, a fee). The tiles keep `formatMoney`, at the currency's decimals (coordinator, 15/12; FMT-1).
      */
     function formatMoneyExact(code: string | undefined, amount: string | null | undefined, opts: {signed?: boolean; negate?: boolean} = {}): string {
         if (amount == null) return '—';

@@ -12,6 +12,7 @@ import {formatDay, formatDayWithWeekday} from '$lib/utils/core/formatAxisDate';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {maskFormattedNumber} from '$lib/utils/privacy/maskable';
 import {uiLocale} from '$lib/stores/app/uiLocale';
+import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
 import {themed} from '$lib/theme/themePair';
 import {CHART_GAIN_LOSS, GROWTH_SERIES} from '$lib/theme/chartTheme';
 import {buildTooltipDivider, buildTooltipHeader, buildTooltipRow, type TooltipTheme} from '$lib/components/charts/echartsTooltipHelpers';
@@ -115,13 +116,13 @@ export function buildTooltipBucketHeader(bucket: BucketInfo, theme: TooltipTheme
  * and in the Income submode most buckets are legitimately zero, so the tooltip was
  * mostly green for weeks in which nothing was earned.
  *
- * Zero is what the row prints as zero, as for the sign (D23b): `fmtCurrency` keeps two
- * decimals, so under half a cent it prints `0.00` with no sign. A bucket sum can land
- * there without being 0 (0.1 + 0.2 − 0.3 is 5.55e-17), and tested on the raw value it
- * would print `EUR 0.00` in green.
+ * Zero is what the row prints as zero, as for the sign (D23b): `fmtCurrency` keeps the
+ * currency's decimals, so under half a unit of the last one (half a cent in EUR) it prints
+ * zero with no sign. A bucket sum can land there without being 0 (0.1 + 0.2 − 0.3 is
+ * 5.55e-17), and tested on the raw value it would print `EUR 0.00` in green.
  */
-export function signedValueColor(v: number, dark: boolean, neutral: string): string {
-    return Math.abs(v) < 0.005 ? neutral : v > 0 ? themed(CHART_GAIN_LOSS.portfolio.gain, dark) : themed(CHART_GAIN_LOSS.portfolio.loss, dark);
+export function signedValueColor(v: number, dark: boolean, neutral: string, currency: string): string {
+    return Math.abs(v) < 0.5 / 10 ** cldrCurrencyDigits(currency) ? neutral : v > 0 ? themed(CHART_GAIN_LOSS.portfolio.gain, dark) : themed(CHART_GAIN_LOSS.portfolio.loss, dark);
 }
 
 /** The tooltip of the hovered point: its bucket's header, then the rows of the view on screen. */
@@ -143,7 +144,8 @@ export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string
     const fmtCurrency = (v: number | null | undefined, signed = false) => {
         if (v == null) return '—';
         // `-0 === 0`, so a negative zero becomes +0: `signDisplay: 'auto'` would print it `-0.00`.
-        const formatted = (v === 0 ? 0 : v).toLocaleString(uiLocale(), {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: signed ? 'exceptZero' : 'auto'});
+        const digits = cldrCurrencyDigits(view.baseCurrency);
+        const formatted = (v === 0 ? 0 : v).toLocaleString(uiLocale(), {minimumFractionDigits: digits, maximumFractionDigits: digits, signDisplay: signed ? 'exceptZero' : 'auto'});
         return `${view.baseCurrency} ${maskFormattedNumber(formatted)}`;
     };
 
@@ -170,7 +172,7 @@ export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string
         html += buildTooltipRow(`<b>${eurLabels.nav}</b>`, fmtCurrency(navVal), cc('nav'));
         html += buildTooltipRow(eurLabels.capitalBaselineTooltip, fmtCurrency(baselineVal), cc('capitalBaseline'));
         if (totalPnlVal != null) {
-            const pnlColor = signedValueColor(totalPnlVal, isDark, textColor);
+            const pnlColor = signedValueColor(totalPnlVal, isDark, textColor, view.baseCurrency);
             html += `<div style="display:flex;justify-content:space-between;gap:16px;color:${pnlColor}"><span><b>${t('dashboard.totalPnl')}</b></span><b>${fmtCurrency(totalPnlVal, true)}</b></div>`;
         }
         html += `<div style="font-size:10px;color:${textColor};opacity:0.7">${t('dashboard.pnlFormulaHint')}</div>`;
@@ -186,7 +188,7 @@ export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string
         const cc = (key: keyof typeof COLORS) => COLORS[key][isDark ? 'dark' : 'light'];
         const pnlRow = (label: string, v: number | null | undefined, color: string) => {
             if (v == null) return buildTooltipRow(label, '—', color);
-            const signColor = signedValueColor(v, isDark, textColor);
+            const signColor = signedValueColor(v, isDark, textColor, view.baseCurrency);
             return `<div style="display:flex;justify-content:space-between;gap:16px;color:${color}"><span>${label}</span><b style="color:${signColor}">${fmtCurrency(v, true)}</b></div>`;
         };
         html += pnlRow(`<b>${pnlLabels.total}</b>`, totalVal, cc('totalPnl'));
@@ -213,7 +215,7 @@ export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string
         activeChartData?.pnl.brokers.forEach((broker, index) => {
             const v = broker.metric.values[idx];
             if (v == null) return;
-            const signColor = signedValueColor(v, isDark, textColor);
+            const signColor = signedValueColor(v, isDark, textColor, view.baseCurrency);
             html += `<div style="display:flex;justify-content:space-between;gap:16px;color:${brokerColor(index, isDark)}"><span>${escapeHtml(broker.brokerName)}</span><b style="color:${signColor}">${fmtCurrency(v, true)}</b></div>`;
         });
         return html;
@@ -229,7 +231,7 @@ export function buildGrowthTooltip(params: any, view: GrowthTooltipView): string
         const acqNewVal = activeChartData?.pnl.acquisition.fromNewCapital.values[idx] ?? 0;
         const acqReinvestedVal = activeChartData?.pnl.acquisition.fromReinvested.values[idx] ?? 0;
         const signedRow = (label: string, v: number, color: string) => {
-            const signColor = signedValueColor(v, isDark, textColor);
+            const signColor = signedValueColor(v, isDark, textColor, view.baseCurrency);
             return `<div style="display:flex;justify-content:space-between;gap:16px;color:${color}"><span>${label}</span><b style="color:${signColor}">${fmtCurrency(v, true)}</b></div>`;
         };
         html += signedRow(pnlLabels.dividend, divVal, cc('dividend'));

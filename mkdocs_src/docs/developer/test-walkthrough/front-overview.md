@@ -170,7 +170,7 @@ The UI mode provides a rich interactive experience:
 | **[Front-Utility](front-utility.md)** | `./dev.py test front-utility all` | Auth, settings, files, select, image crop, onboarding, layout, scheduler (Playwright) + core and component units (Vitest) |
 | **Front-Broker** | `./dev.py test front-broker all` | Broker list, CRUD, detail page, deletion recovery (Playwright) + broker helpers (Vitest) |
 | **[Front-User](front-user.md)** | `./dev.py test front-user all` | Multi-user isolation, broker sharing, account deletion (Playwright) + auth and client-session stores (Vitest) |
-| **[Front-FX](front-fx.md)** | `./dev.py test front-fx all` | FX list, detail, add-pair, editor, CSV import, sync, bulk actions (Playwright) + EditBuffer, TimeSeriesStore, fxStoreRegistry (Vitest) |
+| **[Front-FX](front-fx.md)** | `./dev.py test front-fx all` | FX list, detail, add-pair, editor, CSV import, sync, bulk actions (Playwright) + TimeSeriesStore, fxStoreRegistry (Vitest) |
 | **Front-Asset** | `./dev.py test front-asset all` | Asset list, detail, modal, data editor, merge, classification (Playwright) + price store, chart aggregation (Vitest) |
 | **Front-Transaction** | `./dev.py test front-transaction all` | Transaction modals, table, bulk operations, WAC, import wizard (Playwright) + payload and commit helpers (Vitest) |
 | **Front-Portfolio** | `./dev.py test front-portfolio all` | Dashboard charts, banners, page cache, privacy masking, risk analysis (Playwright) + portfolio and risk stores (Vitest) |

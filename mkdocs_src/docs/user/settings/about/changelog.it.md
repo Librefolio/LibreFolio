@@ -23,7 +23,9 @@ scheda [Informazioni su](index.md).
 ## 🔄 Controllo degli aggiornamenti {: #checking-for-updates }
 
 L'intestazione del modale ha un pulsante **Verifica aggiornamenti**: confronta la versione in esecuzione qui con l'ultima
-release **stabile** su GitHub, riletta immediatamente anziché dalla memoria oraria del controllo automatico.
+release **stabile** su GitHub, riletta di nuovo anziché presa dalla memoria oraria del controllo automatico. A interrogare GitHub è la tua istanza, non il tuo browser.
+
+Quando un amministratore ha disattivato il [controllo automatico](../../../admin/settings/what_each_setting.md#setting-check-for-a-new-version), solo gli amministratori vedono il pulsante.
 
 Una release
 conta solo quando la sua immagine Docker è sul registry, quindi una release ancora in fase di build non viene ancora proposta

@@ -899,6 +899,17 @@ describe('formatCompactCurrencyAmount / compactCurrencyAmountCopy — an amount 
         expect(mod.compactCurrencyAmountCopy('1234.5678', 'EUR', 'en-US')).toBe('€1,234.5678');
     });
 
+    it('the currency’s own decimals: none for JPY, three for KWD, in both forms (FMT-1)', () => {
+        const amount = (value: number, currency: string, digits: number) => new Intl.NumberFormat('en-US', {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value);
+        expect(formatCurrencyAmount('1234.56', 'JPY', 'en-US')).toBe(amount(1235, 'JPY', 0));
+        expect(formatCurrencyAmount('12.5', 'KWD', 'en-US')).toBe(amount(12.5, 'KWD', 3));
+        expect(mod.formatCompactCurrencyAmount('1000', 'JPY', 'en-US')).toBe(amount(1000, 'JPY', 0));
+        expect(mod.formatCompactCurrencyAmount('12.3456', 'KWD', 'en-US')).toBe(amount(12.346, 'KWD', 3));
+        expect(mod.compactCurrencyAmountCopy('12.3456', 'KWD', 'en-US')).toBe(amount(12.3456, 'KWD', 4));
+        expect(mod.formatCompactCurrencyAmount('1234.56', 'JPY', 'en-US')).toBe(amount(1235, 'JPY', 0));
+        expect(mod.compactCurrencyAmountCopy('1234.56', 'JPY', 'en-US')).toBe(amount(1234.56, 'JPY', 2));
+    });
+
     it('an absent value is «—» with no copy; under privacy the number is masked and nothing is copied', () => {
         expect(mod.formatCompactCurrencyAmount(null, 'EUR', 'en-US')).toBe('—');
         expect(mod.compactCurrencyAmountCopy(null, 'EUR', 'en-US')).toBeNull();

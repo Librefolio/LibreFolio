@@ -72,7 +72,7 @@ import type {PlannerStep} from './types';
 
 const NOW = new Date('2026-09-16T12:00:00Z');
 const AS_OF = '2026-09-16';
-const codec = toolContractMap.pac_allocator['2.0.0'].input;
+const codec = toolContractMap.pac_allocator['2.1.0'].input;
 /** The `none` variant every minimum, route cap and variable fee cap defaults to. */
 const NONE = {kind: 'none'};
 
