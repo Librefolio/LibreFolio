@@ -3,9 +3,9 @@
  *
  * A date that early is almost always a typo (`1024` for `2024`, `1925` for `2025`). The backend writes it (D-P4,
  * 26/10/2026: a transaction of 1850, or of the year 1, is stored like any other and replayed from its own day; only the
- * forward ceiling, tomorrow, is still refused), so this is the only protection against the typo: the form, the bulk
- * editor and the import review tell the user, and ask for one confirmation before the save goes on. Nothing here refuses
- * a date; it only asks.
+ * forward ceiling, tomorrow, is still refused), so this is the only protection against the typo: the form and the import
+ * review tell the user, and the bulk editor asks for one confirmation, for all its rows, before «Save All» goes on.
+ * Nothing here refuses a date; it only tells and asks.
  *
  * Dates are `YYYY-MM-DD` text, compared as text: a four-digit year makes the text order the calendar order.
  */
