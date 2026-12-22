@@ -276,6 +276,15 @@ def utils_docs_minify_html(verbose: bool = False, test_names: list = None) -> bo
     return run_command(cmd, "Docs minify HTML tests", verbose=verbose)
 
 
+def utils_docs_guide_logos(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the guide's own copies of the bank and broker logos (script, hook, committed files)."""
+    print_section("Utils: Docs guide logos")
+    print_info("Testing: scripts/guide_logos.py, mkdocs_src/hooks/guide_logos.py, mkdocs_src/docs/static/logos/, the logos the pages cite, their emoji shortcodes, the built site (when there is one)")
+    print_info("Tests: one request per missing logo against a fake site on 127.0.0.1, refused and transient errors, safe images only, pages served from the site, no third party, no emoji shortcode rendered as a remote image")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_guide_logos.py", test_names)
+    return run_command(cmd, "Docs guide logos tests", verbose=verbose)
+
+
 def utils_docs_developer_english_only(verbose: bool = False, test_names: list = None) -> bool:
     """Test the hook that builds the developer manual once, in English (lane 84-E)."""
     print_section("Utils: Docs developer English only")
@@ -866,6 +875,16 @@ Tests for utility modules and helper functions:
         name="Docs minify HTML",
         desc="mkdocs_src/hooks/minify_html.py: after the build every page loses Material's indentation and blank lines (387 → 242 MB of HTML) and keeps the same DOM; whitespace stays inside pre, code, kbd, textarea, script, style and inside a tag; idempotent; skipped for serve and for the nested per-language build; a sample of the built site (when there is one) is the same DOM",
         # Strings and files in tmp_path, the built site read only: no DB, no server, no network, no repo writes.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "docs-guide-logos",
+        utils_docs_guide_logos,
+        name="Docs guide logos",
+        desc="scripts/guide_logos.py and mkdocs_src/hooks/guide_logos.py: the guide holds its own copies of the bank and broker logos it shows, so a reader contacts no third-party site; the external <img src> of the pages (code examples ignored); one request per missing logo, a definitive refusal (4xx, not an image, active SVG, over 512 KB) remembered, a transient error (5xx, connection) asked again, a failed update keeps the old copy, a run with nothing missing rewrites nothing; --check reports the missing ones, a download run always exits 0; the built pages point at the site's copy with the public copy and the original address as fallbacks, links untouched; every cited logo is in logos.json, every committed file matches it, no page uses the Google favicon proxy; mkdocs.yml lists the hook before minify_html and logo-fallback.js; no page writes, outside code, an emoji shortcode that pymdownx.emoji renders as an image of cdn.jsdelivr.net (Material's icons are inline SVG); the built «Support the Project» page of every language has no such image (skipped when the site is not built)",
+        # Strings and files in tmp_path, mkdocs_src read only, and a fake logo site on an ephemeral port of 127.0.0.1
+        # inside the test process: no DB, no LibreFolio server, no internet, no repo writes.
         isolation="pure",
     )
     add_test(
