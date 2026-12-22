@@ -67,7 +67,7 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `drawdown_summary` | `drawdown` | asset, portfolio | historical | 2 | primary |
 | `correlation` | `matrix` | asset_set, portfolio | historical, current_composition | per pair, 20 by default | scope assets |
 | `risk_contribution` | `contribution` | portfolio | current_composition | 20 | scope assets |
-| `asset_risk_return` | `risk_return` | asset, portfolio | current_composition | 20 | scope assets |
+| `asset_risk_return` | `risk_return` | asset, portfolio | historical, current_composition | 20 | scope assets |
 | `comparison` | `comparison` | asset, portfolio | historical, current_composition | 20 | primary + benchmark |
 | `stress` | `stress` | asset, asset_set, portfolio | current_composition | 1 | scope assets |
 | `simulation` | `simulation` | asset, portfolio | current_composition | 30 | scope assets |
@@ -86,6 +86,9 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
 `*_set` output kinds are lists of per-asset rows with no set-level figure: a selection has no
 weights, so there is nothing to aggregate.
+
+`asset_risk_return` publishes a point per holding in `current_composition`. On a portfolio in `historical` it
+publishes the whole alone (`items` empty), measured on the real series. On one asset both modes give the same numbers.
 
 ### 📈 The Rates Scenario
 
@@ -188,7 +191,7 @@ L4: `stress`, `replay`, `simulation`).
 | Dashboard, Broker Detail (`portfolio`) | L1 *How much can it hurt?* | `historical_var` (1-day and 30-day instances), `drawdown_summary`, `historical_kpi` | Historical base wave |
 | | *How does it move?* (the positive twins) | L1's own answers: the KPI's positive fields, the 30-day `historical_var`'s `best_horizon`, `drawdown_summary`'s largest rally and average drawdown; the daily instance's `gain_threshold` and `gain_bin_edge` colour L1's histogram | Nothing of its own: L1's historical base wave |
 | | L2 *Am I as diversified as I think?* | `risk_contribution`, `correlation` | Current-composition and historical base waves |
-| | L3 *Am I being paid for this risk?* | `historical_kpi` and `asset_risk_return` on the current composition; `comparison` against the shared benchmark | Base wave; comparison on demand |
+| | L3 *Am I being paid for this risk?* | `historical_kpi` on the real history, `asset_risk_return` on it and on the current composition; `comparison` against the shared benchmark | Base waves; comparison on demand |
 | | L4 *What if…?* | `stress` (historical replay and hypothetical shock), `simulation` | On demand |
 | Assets, **Correlation** tab (`asset_set`) | Correlation | `correlation` | Historical base wave |
 | | L1° *How much did each of these hurt?* | `asset_set_var` (1-day and 30-day), `asset_set_drawdown` | Historical base wave, never with the benchmark |
