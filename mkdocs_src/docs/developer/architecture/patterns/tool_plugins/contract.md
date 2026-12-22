@@ -83,6 +83,7 @@ Pydantic types are the canonical source for both validation and published schema
 | Time budgets | Queue, engine, soft, hard, cleanup, request, and client. |
 | Memory | A per-job memory limit. |
 | `progress_phases` | Optional ordered phase names ([Progress phases](api.md#progress-phases)). |
+| `resumable` | `False` by default. The calculation can pause after a round and go on ([Pausing between two rounds](#rounds)). The catalogue does not publish it, and every row of `operations_by_usable_cpus` must repeat it. |
 
 The platform clamps every limit and budget ([Supervisor and budgets](isolated_execution.md#supervisor-and-budgets)).
 
@@ -94,13 +95,13 @@ The class must be constructible with no arguments. Discovery checks this with si
 
 ### 🧭 The execution context
 
-`ToolExecutionContext` contains an execution identifier, monotonic soft and hard deadlines, a cancellation callback, the effective `engine_timeout_ms`, and an optional progress channel behind `report_progress` ([Progress phases](api.md#progress-phases)).
+`ToolExecutionContext` contains an execution identifier, monotonic soft and hard deadlines, a cancellation callback, the effective `engine_timeout_ms`, an optional progress channel behind `report_progress` ([Progress phases](api.md#progress-phases)), and an optional round channel behind `can_pause` and `deliver_round` ([Pausing between two rounds](#rounds)).
 
 Call **`context.checkpoint()` without arguments** at bounded intervals. It raises `ToolExecutionError("execution_limit", retryable=True)` when cancellation is observed or the soft deadline has elapsed. It is cooperative: it does not itself terminate a process at the hard deadline.
 
 ### 🔧 Claiming an engine window
 
-A calculation that hands its work to a long-running engine, such as a solver, first claims one engine window: `context.claim_engine_window(post_engine_reserve_ms=...)`.
+A calculation that hands its work to a long-running engine, such as a solver, first claims one engine window, and one more for each further round: `context.claim_engine_window(post_engine_reserve_ms=...)`.
 
 - The claim runs a checkpoint, then raises the same `execution_limit` error unless the remaining soft window still holds the engine budget plus the reserve the caller needs for its own post-processing.
 - It returns a `ToolEngineWindow` whose `deadline` and `timeout_ms` the engine must honour.
@@ -109,6 +110,27 @@ A calculation that hands its work to a long-running engine, such as a solver, fi
 !!! example "An engine window that does not fit"
 
     An operation has 40 s of soft window left and an engine budget of 30 s. It claims a window with a 15 s post-engine reserve: 30 + 15 = 45 s does not fit in 40 s, so the claim raises `execution_limit` instead of starting a search it could not finish.
+
+### ⏸️ Pausing between two rounds {: #rounds }
+
+A search that can still improve its answer may hand over what it has and ask whether to go on. The operation declares `resumable=True`; inside `compute`, the plugin reads `context.can_pause` and calls `context.deliver_round(result)`.
+
+```python
+while True:
+    window = context.claim_engine_window(post_engine_reserve_ms=2_000)
+    result = search.run_round(window.timeout_ms)
+    if search.finished or not context.can_pause:
+        return result
+    context.deliver_round(result)  # returns only when the user asked to go on
+```
+
+- **`can_pause`** is `False` when the caller did not ask for the pause, the batch has more than one item, or the operation is not `resumable`. The plugin then calculates as if there were no rounds.
+- **`deliver_round(result)`** takes a whole result of the output contract. The worker checks it as it checks a final one, sends it, and waits.
+- **It returns** with the context's deadlines moved to the new round, so `checkpoint` already reads them. Claim a new engine window.
+- **Every other end** of the pause raises `execution_limit` there. The platform already holds the result: let the error out, and free the search on the way.
+- **What stays in memory** during the wait is the plugin's: it counts towards the job's memory limit.
+
+Offer a pause only when going on can improve the answer. The planner's rule is in [Searching in rounds](../../../backend/pac_allocator/solving.md#rounds); who ends a pause is in [The paused state](isolated_execution.md#paused-state).
 
 A reusable calculation library can accept a no-argument checkpoint callback without depending on Tool types. Constructors, imports, and calculation code respect the same authority and job-lifetime boundaries.
 
