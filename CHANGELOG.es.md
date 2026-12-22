@@ -44,6 +44,11 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Con un índice de referencia elegido, la pestaña Riesgo muestra cómo le fue a la cartera frente a él — la diferencia en el periodo, el tracking error y el information ratio — bajo «Comparado con», y el laboratorio de activos muestra los mismos tres como columnas, un valor por activo. La peor caída ahora dice el día en que se recuperó, y los escenarios de estrés dicen de qué tratan.
 - **Rendimiento por año en la pestaña Riesgo**: bajo la tabla «¿Me están pagando por este riesgo?», unas barras colocan el rendimiento de tu cartera en cada año natural junto al de los índices, los tres primeros encendidos y cada uno activable con su insignia. La diferencia, el tracking error y el information ratio ahora están en tres recuadros, cada uno con una frase que lo lee y el periodo que cubre. Un año se marca con asterisco cuando las cotizaciones no cubren su primera o última semana, y el año en curso se muestra como parcial.
+- **El gráfico riesgo/rendimiento en el tiempo**: el gráfico de «¿Me están pagando por este riesgo?» en la pestaña Riesgo, cartera y brókeres, ahora se lee en cualquier día de tu periodo: arrastra la barra de tiempo o pulsa ▶ para ver moverse los puntos.
+  - Cada punto se mide sobre los días que terminan en esa fecha: 3 meses, 6 meses, 1 año, todo el periodo, o una duración tuya de 3 meses a 3 años.
+  - Las dos barras de error de un punto dicen cuánta incertidumbre tienen sus cifras, cuatro cuadrantes dividen el gráfico, y una línea discontinua más tenue es la de tres meses antes.
+  - Un activo que ese día ya habías vendido, o aún no habías comprado, tiene el punto hueco y el nombre en cursiva.
+  - La pestaña Correlación de la página Activos tiene la misma barra de tiempo, las mismas ventanas y las mismas barras de error en «¿Cuánto pagó cada uno por su riesgo?».
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -141,6 +146,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 📉 Análisis de riesgos
 
 - «Comparado con» en la pestaña Riesgo, cartera y brókeres: la diferencia, el tracking error, el ratio de información y el rendimiento por año ahora cubren todo el periodo aunque tengas un activo cuyo primer precio cae dentro de él. Antes empezaban el día en que todos tus activos tenían un precio. Ejemplo: de enero a junio, con un ETF cotizado por primera vez el 1 de marzo, ahora empiezan el 1 de enero. La Beta y la Correlación de cada activo siguen empezando ese día posterior.
+- **La cartera se mide como la tuviste de verdad**: en «¿Me están pagando por este riesgo?» sus cifras, su beta, su correlación y las barras por año frente a un índice de referencia leen ahora su historia real, día a día, y ya no las posiciones de hoy proyectadas al pasado. La contribución al riesgo y «¿Qué pasa si…?» siguen usando las posiciones que tienes hoy.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -150,6 +156,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Exportación IA: los análisis de bróker, activo y divisas responden primero y proponen preguntas para continuar, como los de cartera.
 - Exportación IA: las tablas de lotes muestran FIFO y LIFO en paralelo; la IA pregunta cuál usan tus normas fiscales.
+- AI Export: **Estrategias de protección** y **Régimen de mercado** dan dos veces el mal mes y la volatilidad de la cartera, sobre las posiciones actuales y sobre el historial de la cartera. Antes solo se medían las posiciones actuales. La IA decide según las posiciones actuales; tras una compra, una venta o un depósito importante, las dos cifras pueden ser muy distintas.
 
 #### 🖥️ Interfaz y accesibilidad
 
@@ -277,6 +284,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Análisis de riesgo: la volatilidad, el ratio de Sharpe y el drawdown de una cartera leen ahora su rentabilidad en los días en que cotizaban los activos que tenías **entonces**, no solo los que tienes hoy. Una rentabilidad de −100 % o menos ya no bloquea toda la pestaña: solo faltan las cifras que la necesitan.
 - **Un activo que aún tienes con un precio a cero** ya no hace fallar toda la página de riesgos, ni los indicadores de riesgo del gráfico de un activo. Ese activo queda fuera de las medidas por activo, con el motivo, y todo lo demás responde; las medidas sobre el historial de la cartera siguen contando ese día. Un precio a cero solo puede venir de la versión 1.2 o anterior: si es un error, corrígelo en la página del activo y este vuelve a entrar.
 - **Las medidas de riesgo sobre el historial de la cartera** ya no pierden los días de un activo que aún tienes cuando queda fuera de las medidas por activo, por ejemplo porque sus últimos precios no tienen tipo de cambio a tu moneda.
+- API de riesgos: la optimización de la cartera daba un rendimiento y una volatilidad anuales incorrectos cuando los activos que tenías habían cambiado durante el periodo y cotizan en días distintos.
 
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
@@ -366,6 +374,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos.
 - `POST /transactions/commit` y `/validate`: en `updates`, un campo `description` o `tags` enviado como `null` o vacío ahora borra el valor guardado; antes se ignoraba. Para conservar un valor, omite el campo. En un par vinculado, vacía las dos filas en la misma petición.
 - API de las herramientas: el código de problema `pac_allocator.cash_weight_unsupported` desaparece; `pac_allocator.cash_weight_trapped` y `pac_allocator.cash_weight_unreachable` dicen qué objetivo de liquidez rechaza el PAC. En un resultado del PAC, una entrada de `cash_rows` con un peso tiene la forma de la del Reequilibrador de cartera.
+- API de riesgos: con `asset_ids` en una cartera en modo `historical`, los KPI, el VaR, el drawdown y la comparación se miden ahora sobre lo que esos activos valían de verdad día a día, incluidos los vendidos desde entonces, y ya no sobre los pesos de hoy (`return_basis` es `twrr`). Cuando algún día no se conoce el valor de esos activos, estas cuatro medidas responden `undefined_metric` con `first_unknown_day`. `slice_assets_not_held` y `sliced_asset_ids` pueden diferir de una medida a otra.
+- API de riesgos: `asset_risk_return` responde también en modo `historical`; para una cartera devuelve solo el punto de la cartera, sin puntos de activos.
+- `POST /api/v1/ai-export/snapshot`: los componentes `portfolio.risk_concentration`, `portfolio.tail_risk` y `portfolio.recent_volatility` pasan a la versión 2. `portfolio.tail_risk` ahora tiene `rows`, una por `measured_on` (`portfolio_history`, `todays_holdings`), con las cifras, el estado y la ventana medida; `mode` desaparece. En `portfolio.risk_concentration`, `portfolio_volatility_ratio` ahora es `todays_holdings_volatility_ratio`. En `portfolio.recent_volatility`, las cuatro cifras `portfolio_*` están en `portfolio_rows`, `windows` tiene seis entradas en lugar de cuatro, y `measure` (`portfolio`, `holdings`) ahora es `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), y `status` y `mode` desaparecen.
 
 ## [1.4.0] - 2026-12-14
 

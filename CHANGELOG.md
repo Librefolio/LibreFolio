@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
 - **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
+- **The risk/return chart through time**: the chart of «Am I being paid for this risk?» on the Risk tab, portfolio and brokers, can now be read on any day of your period: drag the time bar or press ▶ to watch the dots move.
+  - Each dot is measured on the days that end on that date: 3 months, 6 months, 1 year, the whole period, or a length of your own from 3 months to 3 years.
+  - The two error bars of a dot say how uncertain its figures are, four quadrants split the chart, and a fainter dashed line is the one of three months earlier.
+  - An asset you had sold, or not yet bought, on that day has a hollow dot and its name in italics.
+  - The Correlation tab of the Assets page has the same time bar, windows and error bars under «What did each of these pay for its risk?».
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -141,6 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📉 Risk Analysis
 
 - «Compared with» on the Risk tab, portfolio and brokers: the difference, tracking error, information ratio and return by year now cover the whole period even when you hold an asset whose first price falls inside it. Before, they started from the day all your assets had a price. Example: over January to June, with an ETF first quoted on 1 March, they now start on 1 January. The Beta and Correlation of each holding still start on that later day.
+- **The portfolio is measured as you really held it**: in «Am I being paid for this risk?» its figures, its beta and correlation, and the yearly bars against a benchmark now read its real history, day by day, no longer today's holdings projected into the past. Risk contribution and «What if…?» still use the holdings you have today.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -150,6 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - AI Export: the broker, asset and currency analyses answer first and offer follow-up questions, like the portfolio ones.
 - AI Export: lot tables show FIFO and LIFO side by side; the AI asks which one your tax rules use.
+- AI Export: **Protection Strategies** and **Market Regime** give the portfolio's bad month and volatility twice, on today's holdings and on the portfolio's own history. Before, only today's holdings were measured. The AI decides on today's holdings; after a large purchase, sale or deposit the two can be far apart.
 
 #### 🖥️ Interface and accessibility
 
@@ -277,6 +284,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Risk Analysis: the volatility, Sharpe ratio and drawdown of a portfolio now read its return on the days the assets you held **then** were quoted, not only those you hold today. A return of −100% or less no longer blocks the whole tab: only the figures that need it are unavailable.
 - **An asset you still hold with a price of zero** no longer makes the whole risk page fail, nor the risk indicators on an asset's chart. That asset is left out of the measures on single assets, with the reason, and everything else answers; the measures of the portfolio's history still count that day. A price of zero can only come from version 1.2 or earlier: if it is a mistake, correct it on the asset's page and the asset comes back.
 - **Risk measures of the portfolio's history** no longer lose the days of an asset you still hold when it is left out of the measures on single assets, for example because its latest prices have no exchange rate to your currency.
+- Risk API: the portfolio optimisation gave a wrong yearly return and volatility when the assets held had changed during the period and are quoted on different days.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -366,6 +374,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
 - `POST /transactions/commit` and `/validate`: in `updates`, a `description` or `tags` sent as `null` or empty now clears the saved value; before, it was ignored. To keep a value, leave the field out. On a linked pair, clear both rows in the same request.
 - Tools API: the issue code `pac_allocator.cash_weight_unsupported` is gone; `pac_allocator.cash_weight_trapped` and `pac_allocator.cash_weight_unreachable` say which cash target the PAC refuses. In a PAC result, a `cash_rows` entry with a weight has the Portfolio rebalancer's form.
+- Risk API: with `asset_ids` on a portfolio in `historical` mode, the KPIs, VaR, drawdown and comparison are now measured on what those assets were really worth day by day, the ones sold since included, instead of on today's weights (`return_basis` is `twrr`). When the value of those assets is not known on some day, these four answer `undefined_metric` with `first_unknown_day`. `slice_assets_not_held` and `sliced_asset_ids` can differ from one measure to another.
+- Risk API: `asset_risk_return` also answers in `historical` mode; for a portfolio it returns only the portfolio's point, with no asset points.
+- `POST /api/v1/ai-export/snapshot`: the components `portfolio.risk_concentration`, `portfolio.tail_risk` and `portfolio.recent_volatility` go to version 2. `portfolio.tail_risk` now has `rows`, one per `measured_on` (`portfolio_history`, `todays_holdings`), which hold the figures, the status and the measured window; `mode` is gone. In `portfolio.risk_concentration`, `portfolio_volatility_ratio` is now `todays_holdings_volatility_ratio`. In `portfolio.recent_volatility`, the four `portfolio_*` figures moved into `portfolio_rows`, `windows` has six entries, not four, and `measure` (`portfolio`, `holdings`) is now `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), and `status` and `mode` are gone.
 
 ## [1.4.0] - 2026-12-14
 

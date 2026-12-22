@@ -44,6 +44,11 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Avec un indice de référence choisi, l'onglet Risque montre comment le portefeuille s'est comporté par rapport à lui — l'écart sur la période, la tracking error et l'information ratio — sous « Comparé à », et le labo des actifs montre les mêmes trois sous forme de colonnes, une valeur par actif. La pire baisse indique désormais le jour où elle a été récupérée, et les scénarios de stress disent de quoi ils parlent.
 - **Rendement par année dans l'onglet Risque** : sous le tableau « Suis-je payé pour ce risque ? », des barres placent le rendement de votre portefeuille pour chaque année civile à côté de celui des indices, les trois premiers allumés et chacun activé par son badge. L'écart, la tracking error et l'information ratio sont maintenant dans trois encadrés, chacun avec une phrase qui le lit et la période qu'il couvre. Une année est marquée d'un astérisque quand les cotations manquent sa première ou sa dernière semaine, et l'année en cours est montrée comme partielle.
+- **Le graphique risque/rendement dans le temps** : le graphique de « Suis-je payé pour ce risque ? » dans l'onglet Risque, portefeuille et courtiers, se lit maintenant à n'importe quel jour de votre période : faites glisser la barre du temps ou appuyez sur ▶ pour voir les points bouger.
+  - Chaque point est mesuré sur les jours qui se terminent à cette date : 3 mois, 6 mois, 1 an, toute la période, ou une durée de votre choix de 3 mois à 3 ans.
+  - Les deux barres d'erreur d'un point disent à quel point ses chiffres sont incertains, quatre quadrants divisent le graphique, et une ligne pointillée plus pâle est celle de trois mois plus tôt.
+  - Un actif que vous aviez déjà vendu, ou pas encore acheté, ce jour-là a un point creux et son nom en italique.
+  - L'onglet Corrélation de la page Actifs a la même barre du temps, les mêmes fenêtres et les mêmes barres d'erreur sous « Combien chacun a-t-il payé pour son risque ? ».
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -141,6 +146,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📉 Analyse des risques
 
 - « Comparé à » dans l'onglet Risque, portefeuille et courtiers : l'écart, la tracking error, le ratio d'information et le rendement par année couvrent désormais toute la période, même si vous détenez un actif dont le premier prix tombe à l'intérieur. Auparavant, ils partaient du jour où tous vos actifs avaient un prix. Exemple : de janvier à juin, avec un ETF coté pour la première fois le 1er mars, ils partent maintenant du 1er janvier. Le Bêta et la Corrélation de chaque actif partent toujours de ce jour ultérieur.
+- **Le portefeuille est mesuré tel que vous l'avez vraiment détenu** : dans « Suis-je payé pour ce risque ? », ses chiffres, son bêta, sa corrélation et les barres par année face à un indice de référence lisent maintenant son histoire réelle, jour par jour, et non plus les positions actuelles projetées dans le passé. La contribution au risque et « Que se passe-t-il si… ? » utilisent toujours les positions que vous avez aujourd'hui.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -150,6 +156,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Export IA : les analyses de courtier, d'actif et de devises répondent d'abord et proposent des questions pour continuer, comme celles du portefeuille.
 - Export IA : les tableaux de lots montrent FIFO et LIFO côte à côte ; l'IA demande lequel vos règles fiscales utilisent.
+- AI Export : **Stratégies de protection** et **Régime de marché** donnent deux fois le mauvais mois et la volatilité du portefeuille, sur les positions actuelles et sur l'historique du portefeuille. Auparavant, seules les positions actuelles étaient mesurées. L'IA décide d'après les positions actuelles ; après un achat, une vente ou un dépôt important, les deux chiffres peuvent être très différents.
 
 #### 🖥️ Interface et accessibilité
 
@@ -277,6 +284,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Analyse du risque : la volatilité, le ratio de Sharpe et le drawdown d'un portefeuille lisent désormais son rendement les jours où les actifs que vous déteniez **alors** étaient cotés, pas seulement ceux que vous détenez aujourd'hui. Un rendement de −100 % ou moins ne bloque plus tout l'onglet : seuls les chiffres qui en ont besoin sont indisponibles.
 - **Un actif que vous détenez encore avec un prix à zéro** ne fait plus échouer toute la page des risques, ni les indicateurs de risque sur le graphique d'un actif. Cet actif est écarté des mesures par actif, avec la raison, et tout le reste répond ; les mesures sur l'historique du portefeuille comptent encore ce jour-là. Un prix à zéro ne peut venir que de la version 1.2 ou antérieure : s'il s'agit d'une erreur, corrigez-le sur la page de l'actif et celui-ci revient.
 - **Les mesures de risque sur l'historique du portefeuille** ne perdent plus les jours d'un actif que vous détenez encore lorsqu'il est écarté des mesures par actif, par exemple parce que ses derniers prix n'ont pas de taux de change vers votre devise.
+- API des risques : l'optimisation du portefeuille donnait un rendement et une volatilité annuels faux lorsque les actifs détenus avaient changé pendant la période et sont cotés à des jours différents.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -366,6 +374,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les outils Allocateur PAC et Rééquilibreur de portefeuille servent désormais le contrat `2.1.0` : une requête qui nomme `2.0.0` est refusée ; ses paramètres restent valides.
 - `POST /transactions/commit` et `/validate` : dans `updates`, un champ `description` ou `tags` envoyé à `null` ou vide efface maintenant la valeur enregistrée ; avant, il était ignoré. Pour garder une valeur, omettez le champ. Pour une paire liée, videz les deux lignes dans la même requête.
 - API des outils : le code de problème `pac_allocator.cash_weight_unsupported` disparaît ; `pac_allocator.cash_weight_trapped` et `pac_allocator.cash_weight_unreachable` disent quelle cible de liquidités le PAC refuse. Dans un résultat du PAC, une entrée de `cash_rows` avec un poids a la forme de celle du Rééquilibreur de portefeuille.
+- API des risques : avec `asset_ids` sur un portefeuille en mode `historical`, les KPI, la VaR, le drawdown et la comparaison sont maintenant mesurés sur ce que ces actifs valaient vraiment jour par jour, y compris ceux vendus depuis, et non plus sur les poids d'aujourd'hui (`return_basis` vaut `twrr`). Lorsque la valeur de ces actifs n'est pas connue un jour donné, ces quatre mesures répondent `undefined_metric` avec `first_unknown_day`. `slice_assets_not_held` et `sliced_asset_ids` peuvent différer d'une mesure à l'autre.
+- API des risques : `asset_risk_return` répond aussi en mode `historical` ; pour un portefeuille, elle ne renvoie que le point du portefeuille, sans point d'actif.
+- `POST /api/v1/ai-export/snapshot` : les composants `portfolio.risk_concentration`, `portfolio.tail_risk` et `portfolio.recent_volatility` passent à la version 2. `portfolio.tail_risk` a maintenant `rows`, une par `measured_on` (`portfolio_history`, `todays_holdings`), avec les chiffres, le statut et la fenêtre mesurée ; `mode` disparaît. Dans `portfolio.risk_concentration`, `portfolio_volatility_ratio` devient `todays_holdings_volatility_ratio`. Dans `portfolio.recent_volatility`, les quatre chiffres `portfolio_*` sont dans `portfolio_rows`, `windows` a six entrées au lieu de quatre, et `measure` (`portfolio`, `holdings`) devient `measured_on` (`portfolio_history`, `todays_holdings`, `each_holding`), et `status` et `mode` disparaissent.
 
 ## [1.4.0] - 2026-12-14
 
