@@ -88,28 +88,55 @@ Unlike the `*.drawdown_summary` sections, this snapshot is window-relative: it r
 
 `portfolio.risk_evidence` is an internal dataset, required by `portfolio.protection_strategies` and
 `portfolio.market_regime` beside `portfolio.overview_and_history`. Its three components
-(`ai_export/components/risk_evidence.py`, version 1) copy the results of one `RiskService.execute` call, cached for the
-request, so they share one joint calendar and one measured window. They compute nothing; the pairs are a selection of
+(`ai_export/components/risk_evidence.py`) copy the results of two `RiskService.execute` calls, each cached for the
+request: one on today's holdings, one on the portfolio's own history. They compute nothing; the pairs are a selection of
 the correlation matrix.
 
 | Component | Risk analytic | What it carries |
 | --- | --- | --- |
-| `portfolio.risk_concentration` | `risk_contribution` | per held asset (its brokers summed): weight and share of the portfolio's volatility; the annualized volatility, the effective number of positions, the diversification multiple, the cash and excluded weights |
-| `portfolio.tail_risk` | `historical_var`, 95 %, 30 calendar days | the loss of a bad month (VaR and CVaR, positive numbers), the worst 30-day window with its dates and signed return, the number of overlapping windows |
-| `portfolio.correlated_pairs` | `correlation`, default parameters | among the holdings whose absolute risk share reaches 2 %, the pairs correlating at 0.8 or more (at most 8, highest first) and the 3 least correlated other pairs; the thresholds and counts considered, so an empty list reads «no pair reaches the threshold» |
+| `portfolio.risk_concentration` (version 2) | `risk_contribution` | per held asset (its brokers summed): weight and share of the volatility of today's holdings; that annualized volatility (`todays_holdings_volatility_ratio`), the effective number of positions, the diversification multiple, the cash and excluded weights |
+| `portfolio.tail_risk` (version 2) | `historical_var`, 95 %, 30 calendar days | two rows, `portfolio_history` and `todays_holdings`, each with the loss of a bad month (VaR and CVaR, positive numbers), the worst 30-day window with its dates and signed return, the number of overlapping windows |
+| `portfolio.correlated_pairs` (version 1) | `correlation`, default parameters | among the holdings whose absolute risk share reaches 2 %, the pairs correlating at 0.8 or more (at most 8, highest first) and the 3 least correlated other pairs; the thresholds and counts considered, so an empty list reads «no pair reaches the threshold» |
+
+### 👥 The Two Rows of a Portfolio Measure {: #portfolio-rows }
+
+Every measure of the whole portfolio, the bad month here and the [recent volatility](#recent-volatility) below, has one
+row per entry of `PORTFOLIO_ROWS`, the one place that lists them. Each row names what it is measured on (`measured_on`)
+and has its own status, measured window and observations.
+
+| `measured_on` | Risk mode | The question it answers |
+| --- | --- | --- |
+| `portfolio_history` | `historical`: the time-weighted return, with the holdings and cash of each day | what the portfolio went through |
+| `todays_holdings` | `current_composition`, `current_buy_and_hold`: today's holdings, as if held for the whole window | what could happen now |
+
+- **Why both.** After a large purchase, sale or deposit the two are far apart, and the analyses ask whether to act now.
+  The prompt's «Risk measures» rule tells the AI to decide on `todays_holdings`, and to quote each row by its name.
+- **Neither stands in for the other.** Cash below zero makes Risk refuse today's holdings while the history is measured;
+  a young portfolio can lack the history. The missing row has a `reason_code` and no figures.
+- **A portfolio younger than the window** is measured from its own start: no warning says so, the row's
+  `analyzed_start` and `n_observations` do. Fewer than 20 thirty-day windows give `insufficient_history`.
+- **A loss of 0 is measured.** Risk counts a gain as a loss of zero, so a rising market gives a bad month of 0 %; the
+  worst window's signed return says whether any window lost.
+- **`window_shortened_by`** names holdings, so the history's row never has it. `composition_as_of`, the day of today's
+  weights, stands once in the section.
+
+!!! example "Shares bought two months ago"
+
+    A portfolio almost all in cash buys shares 60 days ago. The bad month is 0.7 % on `portfolio_history` and 5.8 % on
+    `todays_holdings`.
 
 ### 🗓️ Holdings and Window
 
-- **Today's holdings** (`current_composition`, `current_buy_and_hold`), not the portfolio's history. The Dashboard's
-  Risk tab measures its bad month on the history (TWRR) over the Dashboard period, so its figure differs by design;
-  the prompt's «Risk measures» rule tells the AI so.
+- **The risk shares and the pairs are on today's holdings only**: they say where the risk sits now.
+- **The Dashboard's Risk tab** measures its bad month on the portfolio's history over the Dashboard period, so its figure
+  can differ from both rows; the prompt says so.
 - **Twelve months up to the end of the export period**, whatever the period chosen: the same day twelve calendar months
   before (`datetime_utils.months_before`, the rule of the «1 year» presets). The components declare `AS_OF`, the
   dataset too: the window is their own, not the AI period.
 - **A holding quoted only recently shortens the window for every holding**: the joint calendar starts on the first day
-  all of them have a price. Each section carries the requested and the measured window and the holdings that
-  shortened it (`window_shortened_by`, from Risk's `short_history` warning).
-- **A holding with no usable price** leaves the measures and is listed in `excluded_assets` with its reason. It weighs
+  all of them have a price. The measures on today's holdings carry the requested and the measured window and the holdings
+  that shortened it (`window_shortened_by`, from Risk's `short_history` warning).
+- **A holding with no usable price** leaves the measures on today's holdings and is listed in `excluded_assets` with its reason. It weighs
   as cash would, at zero risk, and is counted in `excluded_weight_ratio`, never in `cash_weight_ratio`.
 
 ### 💶 Cash and Scope
@@ -128,8 +155,8 @@ the correlation matrix.
 ### 🔗 Pairs, Statuses and Units
 
 - **Never a failed snapshot.** A required component that raised would fail the whole snapshot, so a Risk refusal
-  (`insufficient_history`, a composition outside the contract) is an `unavailable` section and a Risk error a `failed`
-  one, with its `reason_code` and no figures. The validators forbid figures on those statuses and require them on `ok`
+  (`insufficient_history`, a composition outside the contract) is an `unavailable` section or row and a Risk error a
+  `failed` one, with its `reason_code` and no figures. The validators forbid figures on those statuses and require them on `ok`
   and `partial`.
 - **Pairs, not the matrix.** Models ignore an N×N correlation matrix, and grouping holdings would be a new calculation
   for `financial_math/`.
@@ -142,8 +169,9 @@ the correlation matrix.
 - **No fall-back.** The risk shares come from `risk_contribution`: without them the section is `unavailable`
   (`risk_shares_unavailable`), with no fall-back to the weight. A correlation prints as a number between −1 and 1,
   never as a percentage.
-- **Percentages only**, with their base written in the payload (`weight_basis`): shares of the net worth of the scope,
-  cash included, with cash, value in transit and the excluded holdings at zero risk.
+- **Percentages only**, with their base written in the payload (`weight_basis`). On today's holdings: shares of the net
+  worth of the scope, cash included, with cash, value in transit and the excluded holdings at zero risk. On the history:
+  shares of the portfolio's value at the time, never an amount on today's net worth.
 - **Printed names.** The renderer prints them under names that say what they are: `value_at_risk_loss_percent`,
   `expected_shortfall_loss_percent`, `worst_window_return_percent`, `risk_share_percent`
   ([Snapshot Data Tables](snapshot_tables.md#snapshot-data-tables)).
@@ -151,29 +179,35 @@ the correlation matrix.
 ## 🌡️ Recent Volatility {: #recent-volatility }
 
 `portfolio.volatility_evidence` is an internal dataset with one component, `portfolio.recent_volatility`
-(`ai_export/components/recent_volatility.py`, version 1), for `portfolio.market_regime` («Market Regime and Risk
+(`ai_export/components/recent_volatility.py`, version 2), for `portfolio.market_regime` («Market Regime and Risk
 Management») only: no other analysis reads it, so the protection prompt is unaffected. It puts the recent volatility of
 the portfolio and of each holding beside that of a long window, and computes nothing: Risk annualizes every figure with
-the observed factor of its window's joint calendar.
+the observed factor of its window.
 
 ```mermaid
 flowchart LR
     Y["risk_contribution, 12 months<br/>(the risk evidence's call, memoized)"] --> C["portfolio.recent_volatility"]
     M["risk_contribution, recent window"] --> C
+    HY["historical_kpi on the history, 12 months<br/>(the risk evidence's call, memoized)"] --> C
+    HM["historical_kpi on the history, recent window"] --> C
     AY["asset_set_kpi, 12 months"] --> C
     AM["asset_set_kpi, recent window"] --> C
     E["asset_eligibility, both windows<br/>(each holding's quotes and reasons)"] --> C
 ```
 
 - **Two windows.** The long one is the risk evidence's 12 months; the recent one the last
-  `RECENT_VOLATILITY_WINDOW_DAYS` (60) calendar days up to the end of the export period. Each of the four measures
-  (portfolio and holdings, long and recent) states its status, requested and measured range, observations,
-  annualization factor and the holdings that shortened it.
-- **The portfolio reads `risk_contribution` in both windows**: today's weights over the net worth, cash at zero risk,
-  held fixed over the window. Its long figure is `portfolio.risk_concentration`'s, to the digit, so a prompt holds one
-  portfolio volatility.
-- **Not the «current composition» KPIs.** `historical_kpi` and `asset_risk_return` measure another thing: the same
-  weights left to drift (buy and hold), which the Dashboard's risk/return table shows.
+  `RECENT_VOLATILITY_WINDOW_DAYS` (60) calendar days up to the end of the export period. Each of the six measures (the
+  portfolio's two rows and the holdings, long and recent) states in `windows` its status, requested and measured range,
+  observations and annualization factor.
+- **The portfolio has the [two rows](#portfolio-rows)** (`portfolio_rows`), each with its own pair of figures and its own
+  verdict on whether they compare.
+- **`todays_holdings` reads `risk_contribution` in both windows**: today's weights over the net worth, cash at zero risk,
+  held fixed over the window, so a change between the two comes from the prices. Its long figure is
+  `todays_holdings_volatility_ratio` of `portfolio.risk_concentration`, to the digit.
+- **`portfolio_history` reads `historical_kpi` in `historical` mode**, the Risk tab's volatility. It also moves with
+  purchases, sales and deposits, so the prompt tells the AI not to read the market's phase from it.
+- **Not the «current composition» KPIs.** In that mode `historical_kpi` and `asset_risk_return` measure another thing:
+  the same weights left to drift (buy and hold).
 - **Each holding reads `asset_set_kpi`**, its own series on the set's joint calendar, and Risk's eligibility verdict
   for each window (`RiskService.asset_eligibility`): its real quotes and the reasons.
 - **Eligibility reasons.** A blocking reason (`no_price_history`, `no_prices`, `too_few_quotes`, `missing_fx`) withholds
