@@ -5679,7 +5679,7 @@
     }
   },
   "user/transactions/form.en.md": {
-    "md5": "2af8b9d161ea2b3cbd5f0c278177de19",
+    "md5": "67faa12d83f3379a8dff299956c2e862",
     "langs_done": [
       "es",
       "fr",
@@ -5699,7 +5699,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1257.7,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5712,7 +5712,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1339.2,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5727,7 +5727,7 @@
         "elapsed_s": 1285.4,
         "final_structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=76, translated=75 (Δ-1)\n  L44: src=9 trn=8\n    EN: In **Auto**, the average is taken at the sending broker of a transfer, or at the adjustment's own broker. If that broker\n    TR: En **Automático**, el PMC se calcula en el bróker de origen de una transferencia, o en el bróker del propio ajuste. Si e\n\nSOURCE_OUTLINE (for reference):\n  # 📝 Transaction Form\n    ## ✍️ Fill in the form\n    ## 🧮 Total or unit price {: #unit-price }\n    ## ⚡ Validate now {: #validate-now }\n    ## 🏷️ Transaction types\n      ### 🧾 Single transactions\n      ### 🔗 Paired transactions {: #composite-transactions }\n    ## 🔗 Related",
         "final_structural_issues": 1,
-        "stamped_at": "2026-12-15T13:33:20.830367+00:00",
+        "stamped_at": "2026-12-22T17:06:30.976441+00:00",
         "stamped_by": "translate-stamp"
       }
     }
