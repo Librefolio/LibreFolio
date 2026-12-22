@@ -21,7 +21,8 @@
     "guideLink": "Comment mettre à jour",
     "releaseLink": "Notes de version sur GitHub",
     "laterButton": "Me le rappeler plus tard",
-    "skipVersion": "Ignorer cette version"
+    "skipVersion": "Ignorer cette version",
+    "settingLocked": "C'est l'hébergeur de cette instance qui en décide."
   },
   "changelog": {
     "title": "Journal des modifications",

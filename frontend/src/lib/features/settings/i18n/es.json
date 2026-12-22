@@ -90,7 +90,8 @@
       "scheduler_history_sync_horizon_days": "Horizonte de Recuperación",
       "scheduler_enabled": "Planificador Activado",
       "registration_mode": "Registro",
-      "default_chart_line_shape": "Forma de Línea Predeterminada"
+      "default_chart_line_shape": "Forma de Línea Predeterminada",
+      "update_check_enabled": "Comprobar si hay una nueva versión"
     },
     "globalSettingDescriptions": {
       "session_ttl_hours": "Tiempo de validez de una sesión de usuario antes de requerir nuevo login",
@@ -105,7 +106,8 @@
       "scheduler_history_sync_days": "Días de la semana en que se sincronizan los datos históricos",
       "scheduler_history_sync_horizon_days": "Cuántos días atrás buscar datos históricos faltantes",
       "registration_mode": "Quién puede crear una cuenta: cualquiera (abierto), solo quien tenga un enlace de invitación (por invitación) o nadie (cerrado).",
-      "default_chart_line_shape": "Forma de las líneas de los gráficos para cada usuario que no haya elegido una"
+      "default_chart_line_shape": "Forma de las líneas de los gráficos para cada usuario que no haya elegido una",
+      "update_check_enabled": "Una vez por hora, cuando un administrador abre LibreFolio, el servidor pregunta a GitHub cuál es la última versión. Desactivado, solo se comprueba a mano."
     },
     "globalSettingUnits": {
       "session_ttl_hours": "horas",

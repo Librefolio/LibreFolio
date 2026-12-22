@@ -111,9 +111,10 @@ from typing import Any, NamedTuple
 from urllib.parse import urlsplit
 
 import pytest
+from pydantic import ValidationError
 from structlog.testing import capture_logs
 
-from backend.app.config import PROJECT_ROOT, SecretFileError, env_url
+from backend.app.config import PROJECT_ROOT, SecretFileError, Settings, env_url
 from backend.app.config.accounts import donation_popup_disabled
 from backend.app.config.platform import configured_jwt_secret, frozen_app_version, instance_blocked, instance_deletion_date, owning_test_lane_id, scheduler_disabled, support_url
 from backend.app.config.plugins import (
@@ -1210,3 +1211,72 @@ def test_an_invalid_mailto_support_address_is_no_link_and_one_error_however_ofte
     problem = str(errors[0].get("problem"))
     assert SUPPORT_URL_VARIABLE in problem and value in problem, f"the problem must name {SUPPORT_URL_VARIABLE} and quote the value it refused, {value!r}: {problem!r}"
     print_success(f"{SUPPORT_URL_VARIABLE}={value!r}: no link twice, one error — {problem}")
+
+
+# =============================================================================
+# THE ORIGINS THAT MAY FRAME THE APP (PV-F1): LIBREFOLIO_FRAME_ANCESTORS
+# =============================================================================
+
+FRAME_ANCESTORS_VARIABLE = "LIBREFOLIO_FRAME_ANCESTORS"
+
+
+def _frame_ancestor_settings(monkeypatch, value: str | None) -> Settings:
+    """``Settings`` as built with ``LIBREFOLIO_FRAME_ANCESTORS`` set to ``value`` (``None``: unset), never reading ``.env``."""
+    monkeypatch.setenv("LIBREFOLIO_TEST_MODE", "1")
+    _set_variable(monkeypatch, FRAME_ANCESTORS_VARIABLE, value)
+    return Settings()
+
+
+@pytest.mark.parametrize(
+    ("value", "origins"),
+    [
+        pytest.param(None, (), id="unset"),
+        pytest.param("", (), id="empty"),
+        pytest.param("   ", (), id="blank"),
+        pytest.param("https://ha.casa.lan:8123", ("https://ha.casa.lan:8123",), id="one"),
+        pytest.param(" https://b.casa.lan , http://a.casa.lan:8080 ", ("https://b.casa.lan", "http://a.casa.lan:8080"), id="two-in-the-order-given"),
+        pytest.param("HTTPS://HA.Casa.LAN:443,http://ha.casa.lan:80", ("https://ha.casa.lan", "http://ha.casa.lan"), id="lower-case-and-no-default-port"),
+        pytest.param("https://ha.casa.lan,https://HA.casa.lan:443", ("https://ha.casa.lan",), id="repeated-once"),
+        pytest.param("http://192.168.1.10:8123", ("http://192.168.1.10:8123",), id="ipv4"),
+        pytest.param("http://homeassistant:8123", ("http://homeassistant:8123",), id="single-label-name"),
+    ],
+)
+def test_frame_ancestors_are_origins_in_their_canonical_form(monkeypatch, value, origins):
+    settings = _frame_ancestor_settings(monkeypatch, value)
+
+    assert settings.frame_ancestor_origins == origins
+    assert settings.LIBREFOLIO_FRAME_ANCESTORS == ",".join(origins)
+    print_success(f"{FRAME_ANCESTORS_VARIABLE}={value!r}: {origins}")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("ha.casa.lan:8123", id="no-scheme"),
+        pytest.param("ftp://ha.casa.lan", id="another-scheme"),
+        pytest.param("https://ha.casa.lan:8123/", id="trailing-slash"),
+        pytest.param("https://ha.casa.lan/lovelace", id="path"),
+        pytest.param("https://ha.casa.lan?x=1", id="query"),
+        pytest.param("https://ha.casa.lan#x", id="fragment"),
+        pytest.param("https://user@ha.casa.lan", id="user-info"),
+        pytest.param("*", id="any"),
+        pytest.param("https://*.casa.lan", id="wildcard-host"),
+        pytest.param("https://ha.casa.lan:*", id="wildcard-port"),
+        pytest.param("'self'", id="keyword"),
+        pytest.param('"https://ha.casa.lan"', id="quoted"),
+        pytest.param("https://ha.casa.lan;script-src", id="semicolon"),
+        pytest.param("https://ha.casa.lan https://b.casa.lan", id="space-instead-of-comma"),
+        pytest.param("https://ha.casa.lan\nhttps://b.casa.lan", id="line-break"),
+        pytest.param("https://ha.casa.lan,,https://b.casa.lan", id="empty-item"),
+        pytest.param("https://ha.casa.lan,", id="trailing-comma"),
+        pytest.param("https://ha.casa.lan:0", id="port-zero"),
+        pytest.param("https://ha.casa.lan:65536", id="port-too-high"),
+        pytest.param("https://[::1]:8123", id="ipv6"),
+        pytest.param("http://home_assistant:8123", id="underscore"),
+        pytest.param("https://caf\u00e9.casa.lan", id="not-ascii"),
+    ],
+)
+def test_frame_ancestors_refuse_anything_that_is_not_an_origin(monkeypatch, value):
+    with pytest.raises(ValidationError, match=FRAME_ANCESTORS_VARIABLE):
+        _frame_ancestor_settings(monkeypatch, value)
+    print_success(f"{FRAME_ANCESTORS_VARIABLE}={value!r}: refused")
