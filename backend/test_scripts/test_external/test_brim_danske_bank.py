@@ -69,6 +69,7 @@ import csv
 import importlib
 import json
 import re
+import shutil
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -92,7 +93,7 @@ from backend.app.services.brim.brim_provider import BRIMProvider, BRIMSetRequire
 from backend.app.services.brim.combined_files import write_combined_csv
 from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.test_scripts.brim_charge_links import LINK_FIELDS, RowKey, assert_charge_link_structure, assert_expected_charge_links, load_previous_snapshot, sample_reimport_report, version_tuple
-from backend.test_scripts.brim_samples import SampleDir
+from backend.test_scripts.brim_samples import SampleDir, declare_sheet_size
 
 # =============================================================================
 # CONSTANTS
@@ -1547,6 +1548,19 @@ class TestReadingRobustness:
         cash.write_bytes(_main_cash_text().encode(encoding))
 
         table, output = _combine_and_parse(SAMPLE_DIR / "danske_bank-custody.xlsx", cash, tmp_path)
+
+        assert (table.headers, table.rows) == (base_table.headers, base_table.rows)
+        assert _essence(output) == _essence(base)
+
+    def test_custody_with_a_wrong_declared_sheet_size(self, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+        """A sheet that declares ``A1`` is read whole, the currency column with no header included."""
+        base_table, _path, base = _sample_parse("main", tmp_path_factory)
+        custody = tmp_path / "danske_bank-custody.xlsx"
+        shutil.copyfile(SAMPLE_DIR / custody.name, custody)
+        declare_sheet_size(custody, "A1")
+
+        assert (_danske().can_parse(custody), _danske().detect_role(custody)) == (True, "custody")
+        table, output = _combine_and_parse(custody, SAMPLE_DIR / "danske_bank-cash.csv", tmp_path)
 
         assert (table.headers, table.rows) == (base_table.headers, base_table.rows)
         assert _essence(output) == _essence(base)
