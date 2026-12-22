@@ -258,6 +258,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
 - Analyse des risques, « Comment chacun a-t-il bougé ? » : le ratio « Gains / pertes » et les « Jours extrêmes » utilisent désormais les séparateurs décimaux et de milliers de votre langue.
 - Analyse du risque : la volatilité, le ratio de Sharpe et le drawdown d'un portefeuille lisent désormais son rendement les jours où les actifs que vous déteniez **alors** étaient cotés, pas seulement ceux que vous détenez aujourd'hui. Un rendement de −100 % ou moins ne bloque plus tout l'onglet : seuls les chiffres qui en ont besoin sont indisponibles.
+- **Un actif que vous détenez encore avec un prix à zéro** ne fait plus échouer toute la page des risques, ni les indicateurs de risque sur le graphique d'un actif. Cet actif est écarté des mesures par actif, avec la raison, et tout le reste répond ; les mesures sur l'historique du portefeuille comptent encore ce jour-là. Un prix à zéro ne peut venir que de la version 1.2 ou antérieure : s'il s'agit d'une erreur, corrigez-le sur la page de l'actif et celui-ci revient.
+- **Les mesures de risque sur l'historique du portefeuille** ne perdent plus les jours d'un actif que vous détenez encore lorsqu'il est écarté des mesures par actif, par exemple parce que ses derniers prix n'ont pas de taux de change vers votre devise.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 

@@ -130,9 +130,10 @@ The calculation is in `risk/trajectory.py`; the plugins only lay out their layer
 - **The prices** are read from one window before the period, on the union calendar of the scope
   and the benchmark ([Source Map](source_map.md)). `calendar_id` is its fingerprint: two answers
   with the same one can be joined.
-- **A missing point.** An asset has one when it has a price at the start of the window and 20
-  quotes of its own inside it. Otherwise the date is not among its `points`, and the positions say
-  why in `absent`: `no_full_window` or `too_few_observations`.
+- **A missing point.** An asset has one when it has a price at the start of the window, no price of
+  zero from there to its end, and 20 quotes of its own inside it. Otherwise the date is not among
+  its `points`, and the positions say why in `absent`: `no_full_window`, `zero_price` or
+  `too_few_observations`.
 - **An undefined measure** is `null`. The warnings name the assets for which it is undefined on
   the last instant.
 - **`x_err`** counts the days the asset itself was quoted, not the ones another asset added to the

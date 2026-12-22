@@ -55,6 +55,7 @@ The table and the chart can be read on any day of your period. Each dot is then 
 ??? info "A holding is missing from the chart"
 
     - It does not have a whole window of prices yet. A note says from which day it appears.
+    - One of its prices in the window is saved as zero: correct it on the asset's page.
     - Its row stays in the table, faded. The Portfolio still counts it for the days you held it.
     - A holding you did not have that day is not missing: its dot is hollow, measured on its price, and its name is in italics.
 
