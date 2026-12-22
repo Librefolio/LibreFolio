@@ -19,7 +19,7 @@ meno che tu non ne elenchi l'indirizzo.
 
 2. Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 
-3. **In Home Assistant**, apri **Impostazioni › Plance › Aggiungi plancia**, scegli la plancia di tipo pagina web e dalle
+3. **In Home Assistant**, apri **Settings › Dashboards › Add dashboard**, scegli la plancia di tipo pagina web e dalle
    l'indirizzo di **LibreFolio**, come `https://ha.example.org:6040`. Home Assistant lo spiega in
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
@@ -62,7 +62,7 @@ l'elenco non ha effetto. Preferisci l'elenco: apre la porta solo alle tue pagine
 | Protezione | Elenco | Il controllo |
 | --- | --- | --- |
 | Attiva | con o senza | Superato, tra i [controlli superati](../settings/security_tab.md#security-passed). |
-| Spenta | nessuno | Un'informazione: qualunque sito può mostrare LibreFolio in un frame. |
+| Spenta | nessuno | Un rilevamento informativo: qualunque sito può mostrare LibreFolio in un frame. |
 | Spenta | con indirizzi | Un avviso: l'elenco non ha effetto. |
 
 Le regole che [LibreFolio applica alle sue pagine](csp.md#csp) (`object-src`, `base-uri`, `form-action`) non dipendono da
