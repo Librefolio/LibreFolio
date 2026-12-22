@@ -20,8 +20,9 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
       position, on the SELL order routes the request lists. A SELL route under `invest_only` is refused at the schema.
     - A sale needs its fiscal facts in the request (`tax`: the Asset's rate, the Broker's regime, the position's cost). The
       engine has no default for them: a missing one is `needs_input`.
-    - **Taxed sales are not modelled yet**: a scenario whose sales would post a tax fails closed
-      (`LedgerPostingScopeError`), it is never planned as if the tax were zero.
+    - A sale pays its taxes inside the plan: the foreign withholding, the offset of gains and losses, the domestic tax
+      ([taxes of a plan](pipeline.md#taxes)). The engine knows no tax rule of any country: rates, baskets and carried
+      losses are the request's.
 
 ---
 
@@ -52,7 +53,7 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
 | `backend/app/services/pac_allocator/seed_runs.py` | Three runs of one request, each with its own seed, in processes |
 | `backend/app/services/pac_allocator/proof.py` | The only place that turns SCIP statuses into a proof, and that merges the seeded runs |
 | `backend/app/services/pac_allocator/ledger.py`, `numeric.py` | Broker × currency postings; `ExactRatio` and the plan's exact money formulas |
-| `backend/app/services/pac_allocator/planner_report.py`, `rebalancer_report.py`, `plan_sequence.py`, `wire_numbers.py` | Exact evaluation → wire result; the order of the plan's steps; exact number → wire number |
+| `backend/app/services/pac_allocator/planner_report.py`, `rebalancer_report.py`, `tax_report.py`, `plan_sequence.py`, `wire_numbers.py` | Exact evaluation → wire result; the order of the plan's steps; exact number → wire number |
 | `backend/app/services/pac_allocator/progress.py` | The plan's phases, `PLANNER_PHASES` |
 | `backend/app/services/pac_allocator/source/` | The read-only **planner source** behind the copy actions (the only part that touches the database) |
 | `backend/app/api/v1/portfolio_api.py` | `POST /api/v1/portfolio/allocation-source` |
