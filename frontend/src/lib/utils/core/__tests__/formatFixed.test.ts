@@ -76,7 +76,7 @@ import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatDecimalForDisplay} from '../formatDecimal';
 import {NO_DECIMAL_CAP} from '../parseDecimalInput';
 import * as formatFixedModule from '../formatFixed';
-import {formatFixed} from '../formatFixed';
+import {formatFixed, formatPrice, roundPrice} from '../formatFixed';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 
 type UiLanguage = 'en' | 'it' | 'fr' | 'es';
@@ -783,6 +783,33 @@ describe('formatCompactNumber', () => {
         } finally {
             currentLanguage.set('en');
             await waitLocale('en');
+        }
+    });
+});
+
+/** What an arrow and a colour read beside a price change (FM-1c): the number `formatPrice` writes. */
+describe('roundPrice — the number the price shows', () => {
+    it('a very small change keeps its sign, as a price keeps four significant digits', () => {
+        expect([0.0012, -0.0012, -1.2e-7].map((value) => roundPrice(value))).toEqual([0.0012, -0.0012, -1.2e-7]);
+    });
+
+    it('only a change under the twelfth decimal is zero, never -0', () => {
+        for (const value of [0, -0, 1e-13, -1e-13]) expect(roundPrice(value), String(value)).toBe(0);
+    });
+
+    it.each([NaN, Infinity, -Infinity])('%s is not a zero: the price stays empty', (value) => {
+        expect(formatPrice(value), 'premise').toBe('');
+        expect(formatPrice(roundPrice(value))).toBe('');
+    });
+
+    it.each(['en', 'it', 'fr', 'es'])('in %s, rounding first changes no digit of the price', (locale) => {
+        for (const value of [0, 1e-13, 6e-13, 0.0000034573, 0.099996, 0.5, 0.99996, 1.005, 1.23456, 123.455, 65000.125, 1234567.891]) {
+            for (const options of [{}, {minDecimals: 4}, {floorDecimals: 4}]) {
+                const text = formatPrice(-value, {...options, locale});
+                const shown = roundPrice(-value, options);
+                expect(formatPrice(shown, {...options, locale}).replace(/^-/, ''), String(value)).toBe(text.replace(/^-/, ''));
+                expect(shown < 0, `${value} → ${text}`).toBe(/[1-9]/.test(text));
+            }
         }
     });
 });

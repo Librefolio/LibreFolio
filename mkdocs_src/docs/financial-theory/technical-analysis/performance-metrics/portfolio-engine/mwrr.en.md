@@ -87,6 +87,11 @@ $$
 
 LibreFolio builds MWRR cash flows from capital-baseline deltas, not cash-only deposit rows. Priced in-kind ADJUSTMENT/TRANSFER capital is therefore treated as contributed capital rather than as sudden investment performance. An outgoing ADJUSTMENT has no value: it returns nothing to the investor and is no cash flow ([Deposited Capital — Outgoing Adjustments](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)).
 
+**A period that starts from zero.** The first day of a portfolio, or the day you fill an emptied one, counts too: the period
+opens at that day's closing value minus what the day's purchases gained, the same gain the
+[TWRR](twrr.md#zero-start-day) reads. You deposit 5,000 €, buy, and close the day at 4,900 €: the MWRR starts from
+5,000 €, and if nothing moves afterwards both returns read −2 %. When that opening value is zero or below there is no rate.
+
 ### 📊 Cumulative MWRR {: #cumulative-mwrr }
 Cumulative MWRR represents the total equivalent return over the selected period, obtained by compounding the annualized rate for the actual duration of that window.
 
@@ -160,7 +165,7 @@ LibreFolio displays these performance metrics across the dashboard:
     <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Growth Chart — Percentage Mode: the MWRR, TWRR and ROI lines from 0 % at the start of the period">
 </div>
 
-Plotted series use **Cumulative MWRR**, **Cumulative TWRR**, and **Simple ROI**. All three start at 0% and show total progress over the selected timeframe, so they compare side by side.
+Plotted series use **Cumulative MWRR**, **Cumulative TWRR**, and **Simple ROI**. They show total progress over the selected timeframe, so they compare side by side. The MWRR line always starts at 0%, and so does the TWRR line, unless the period opens on a [day that starts from zero](twrr.md#zero-start-day): the TWRR line then starts from that day's return, and the MWRR line takes it in from its next point.
 
 ### 📐 The MWRR Line Is Made of True Points {: #mwrr-line }
 

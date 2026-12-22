@@ -23,7 +23,7 @@
  * same reset as the chain, so all three share one Svelte runtime.
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
-import type {BrokerIconSource} from '../brokerHelpers';
+import type {BrokerIconRecord} from '../brokerHelpers';
 import type {BrokerIconChain} from '../brokerIconChain.svelte';
 
 const {listPluginsMock} = vi.hoisted(() => ({
@@ -44,8 +44,8 @@ const GENERIC = {code: 'broker_generic_csv', icon_url: '/plugins/generic.svg', d
 const PLUGINS = [DEDICATED, GENERIC];
 
 const CUSTOM_ICON = 'https://cdn.example.com/broker.png';
-const PORTAL = 'https://www.recrowd.com/login';
-const FAVICON = 'https://www.recrowd.com/favicon.ico';
+/** What the API gives as `portal_icon_url`: a path of the instance, never built by the frontend (PV-I4). */
+const FAVICON = '/api/v1/icons/aHR0cHM6Ly93d3cucmVjcm93ZC5jb20vZmF2aWNvbi5pY28.e2e';
 
 /** Fresh modules — an empty plugin cache — with the chain and the rune harness on one Svelte runtime. */
 async function freshModules() {
@@ -64,8 +64,9 @@ type Modules = Awaited<ReturnType<typeof freshModules>>;
 const stops: Array<() => void> = [];
 
 /** Create a chain for `broker` inside an effect root, as a component would, and run its effects once. */
-function mountChain(modules: Modules, broker: BrokerIconSource): BrokerIconChain {
-    const {value: chain, stop} = modules.effectRoot(() => modules.createBrokerIconChain(() => broker));
+function mountChain(modules: Modules, broker: BrokerIconRecord): BrokerIconChain {
+    const source = {...broker, portal_icon_url: broker.portal_icon_url ?? null};
+    const {value: chain, stop} = modules.effectRoot(() => modules.createBrokerIconChain(() => source));
     stops.push(stop);
     modules.flushSync();
     return chain;
@@ -123,7 +124,7 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
     it('plugin list loaded, dedicated plugin and portal: the plugin icon, then the favicon, then the briefcase', async () => {
         const modules = await modulesWithPluginsLoaded();
 
-        const chain = mountChain(modules, {portal_url: PORTAL, default_import_plugin: DEDICATED.code});
+        const chain = mountChain(modules, {portal_icon_url: FAVICON, default_import_plugin: DEDICATED.code});
 
         expect(walkChain(modules, chain)).toEqual([DEDICATED.icon_url, FAVICON]);
         expect(listPluginsMock, 'a cache hit asks for nothing more').toHaveBeenCalledTimes(1);
@@ -132,7 +133,7 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
     it('plugin list loaded, generic fallback plugin and portal: the favicon, then the plugin icon, then the briefcase', async () => {
         const modules = await modulesWithPluginsLoaded();
 
-        const chain = mountChain(modules, {portal_url: PORTAL, default_import_plugin: GENERIC.code});
+        const chain = mountChain(modules, {portal_icon_url: FAVICON, default_import_plugin: GENERIC.code});
 
         expect(walkChain(modules, chain)).toEqual([FAVICON, GENERIC.icon_url]);
     });
@@ -140,8 +141,8 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
     it('plugin list loaded: the custom icon comes first, whatever kind of plugin follows it', async () => {
         const modules = await modulesWithPluginsLoaded();
 
-        const dedicated = mountChain(modules, {icon_url: CUSTOM_ICON, portal_url: PORTAL, default_import_plugin: DEDICATED.code});
-        const generic = mountChain(modules, {icon_url: CUSTOM_ICON, portal_url: PORTAL, default_import_plugin: GENERIC.code});
+        const dedicated = mountChain(modules, {icon_url: CUSTOM_ICON, portal_icon_url: FAVICON, default_import_plugin: DEDICATED.code});
+        const generic = mountChain(modules, {icon_url: CUSTOM_ICON, portal_icon_url: FAVICON, default_import_plugin: GENERIC.code});
 
         expect(walkChain(modules, dedicated), 'dedicated plugin').toEqual([CUSTOM_ICON, DEDICATED.icon_url, FAVICON]);
         expect(walkChain(modules, generic), 'generic fallback plugin').toEqual([CUSTOM_ICON, FAVICON, GENERIC.icon_url]);
@@ -150,7 +151,7 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
     it('plugin list not loaded yet, dedicated plugin: the favicon until the list lands, then the plugin icon takes its place', async () => {
         const {modules, land} = await modulesWithPluginsInFlight();
 
-        const chain = mountChain(modules, {portal_url: PORTAL, default_import_plugin: DEDICATED.code});
+        const chain = mountChain(modules, {portal_icon_url: FAVICON, default_import_plugin: DEDICATED.code});
         expect(listPluginsMock, 'the chain asked for the plugin list itself').toHaveBeenCalledTimes(1);
         const shown = modules.recordReads(() => chain.currentDisplayUrl);
         stops.push(shown.stop);
@@ -165,7 +166,7 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
     it('plugin list not loaded yet, generic fallback plugin: the favicon stays on screen when the list lands, the plugin icon becomes its fallback', async () => {
         const {modules, land} = await modulesWithPluginsInFlight();
 
-        const chain = mountChain(modules, {portal_url: PORTAL, default_import_plugin: GENERIC.code});
+        const chain = mountChain(modules, {portal_icon_url: FAVICON, default_import_plugin: GENERIC.code});
         expect(listPluginsMock, 'the chain asked for the plugin list itself').toHaveBeenCalledTimes(1);
         const shown = modules.recordReads(() => chain.currentDisplayUrl);
         stops.push(shown.stop);
@@ -188,7 +189,7 @@ describe('createBrokerIconChain — custom, plugin made for the broker, portal f
 describe('createBrokerIconChain — an <img> event belongs to the URL of the <img> that raised it', () => {
     it('plugin list not loaded yet, dedicated plugin: a late error from the swapped-out favicon <img> fails the favicon, not the plugin icon on screen', async () => {
         const {modules, land} = await modulesWithPluginsInFlight();
-        const chain = mountChain(modules, {portal_url: PORTAL, default_import_plugin: DEDICATED.code});
+        const chain = mountChain(modules, {portal_icon_url: FAVICON, default_import_plugin: DEDICATED.code});
         expect(chain.currentDisplayUrl, 'while the list is in flight').toBe(FAVICON);
         await land();
         expect(chain.currentDisplayUrl, "the list landed: the plugin icon took the favicon's place").toBe(DEDICATED.icon_url);

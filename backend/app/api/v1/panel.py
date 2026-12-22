@@ -5,7 +5,7 @@ whether its customer has activated it: the state of the initial administrator's 
 ``bootstrap_admin_service.admin_setup_status``) and, while a link works, until when; and, since H-62, the instance's
 ``mode`` and its ``restore`` (state, reason, waiting, the backup's date and the stage; ``owner_assignment`` as the reason of a committed restore whose owner has no account yet, CL-6; ``unreadable`` with its reason
 when the state of the restore cannot be read, D7), and ``users_used`` / ``users_limit`` (H5-1, the cloud's request C5:
-how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it). Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
+how many places the users take and how many the instance may hold), and, since CL-9, the owner's chosen ``owner_language``; and, since CLD-14, ``data_changed_at``, when the data last changed (``services/platform/data_mark.py``; reading the status never moves it); and, since CLD-6, ``owner_link``: whether the link the owner must open was emailed and whether it expired, never the link. Nothing else: no email, no username. The route wants ``LIBREFOLIO_PANEL_STATUS_TOKEN`` (``services/platform/hosting_panel/access.py``):
 unset, it answers 404. It answers on a blocked instance (``api/v1/instance_block.py``).
 """
 
@@ -21,7 +21,7 @@ from backend.app.config import get_data_dir
 from backend.app.config.platform import awaiting_restore
 from backend.app.db.models import User, UserSettings
 from backend.app.db.session import get_session_generator
-from backend.app.schemas.hosting_panel import PanelMetricsResponse, PanelRestoreSummary, PanelSpaceNeeded, PanelStatusResponse
+from backend.app.schemas.hosting_panel import PanelMetricsResponse, PanelOwnerLink, PanelRestoreSummary, PanelSpaceNeeded, PanelStatusResponse
 from backend.app.services.accounts import instance_owner, user_limit_service
 from backend.app.services.accounts.bootstrap_admin_service import AdminSetupState, admin_setup_status
 from backend.app.services.accounts.registration_service import user_usage
@@ -54,7 +54,8 @@ async def get_panel_status(
     """The state of the initial administrator's setup: none, pending (with the link's expiry), done or expired; the
     instance's mode, and its restore (H-62): its state and why it waits, without who confirmed it; and how many places
     its users take, with the limit (H5-1): two counts, never a name or an address; and where the change of the owner's address
-    stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14)."""
+    stands (A5-1b, H5-4): pending its confirmation, blocked, or none; and when the data last changed (CLD-14); and
+    whether the owner's pending link was emailed and still works (CLD-6)."""
     status = await admin_setup_status(session, now=utcnow())
     expires_at = status.setup_expires_at if status.state.value == AdminSetupState.PENDING.value else None
     usage = await user_usage(session)
@@ -73,7 +74,16 @@ async def get_panel_status(
         owner_language=await _owner_language(session),
         data_changed_at=await asyncio.to_thread(data_mark.read_mark),
         space_needed=await _space_needed(),
+        owner_link=await _owner_link(session),
     )
+
+
+async def _owner_link(session: AsyncSession) -> PanelOwnerLink | None:
+    """The state of the link the owner is expected to open (CLD-6); None when none waits."""
+    link = await instance_owner.owner_link_status(session)
+    if link is None:
+        return None
+    return PanelOwnerLink(purpose=link.purpose, sent=link.sent, expires_at=link.expires_at, expired=link.expired)
 
 
 async def _space_needed() -> PanelSpaceNeeded | None:

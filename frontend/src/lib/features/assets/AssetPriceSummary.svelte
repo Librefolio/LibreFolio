@@ -25,7 +25,7 @@
     import type {LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import type {LivePriceDirection} from '$lib/services/livePriceService';
     import {formatPrice} from '$lib/utils/core/formatFixed';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatPercent, roundPercent} from '$lib/utils/core/formatPercent';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {signTone} from '$lib/theme/toneClasses';
 
@@ -123,11 +123,12 @@
 
                 {#if deltaPercent !== null}
                     {#snippet rangeDelta(percent: number)}
+                        {@const shown = roundPercent(percent)}
                         <TrendFigure
-                            value={percent}
-                            text={formatPercent(Math.abs(percent), {signed: false})}
+                            value={shown}
+                            text={formatPercent(Math.abs(shown), {signed: false})}
                             icons={{up: TrendingUp, down: TrendingDown}}
-                            class="flex items-center gap-0.5 text-xs font-medium {signTone(percent, 'market')}"
+                            class="flex items-center gap-0.5 text-xs font-medium {signTone(shown, 'market')}"
                             data-testid="asset-price-summary-range-delta"
                             data-reference-date={rangeReferenceDate}
                         />

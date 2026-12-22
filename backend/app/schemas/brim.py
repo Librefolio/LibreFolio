@@ -30,7 +30,7 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from backend.app.db.models import TransactionType
-from backend.app.schemas.common import Currency, DateRangeModel, SafeDecimal, StrictModel
+from backend.app.schemas.common import Currency, DateRangeModel, IconAddress, SafeDecimal, StrictModel
 from backend.app.schemas.transactions.transactions import TXCreateItem
 from backend.app.utils.datetime_utils import UTCDateTime
 
@@ -296,7 +296,7 @@ class BRIMPluginInfo(StrictModel):
     name: str = Field(..., description="Human-readable plugin name")
     description: str = Field(..., description="Plugin description for UI")
     supported_extensions: List[str] = Field(default_factory=list, description="Supported file extensions (e.g., ['.csv', '.xlsx'])")
-    icon_url: Optional[str] = Field(None, description="URL to broker icon/logo (absolute URL or relative path)")
+    icon_url: Optional[IconAddress] = Field(None, description="URL to broker icon/logo (absolute URL or relative path)")
     docs_url: Optional[str] = Field(None, description="URL to the plugin documentation page")
     plugin_version: str = Field(..., description="Semver of the parsing logic; bumped when plugin output would change for the same input")
     detection_priority: int = Field(100, description="Priority for auto-detection (higher = checked first). 100+ broker-specific, 50-99 semi-generic, 0-49 fallbacks")

@@ -60,7 +60,7 @@ vi.mock('$lib/utils/providerHelpers', () => ({
     isParametricProvider: vi.fn(() => false),
 }));
 vi.mock('$lib/stores/app/toastStore.svelte', () => ({toasts: {success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn()}}));
-vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
+vi.mock('$lib/stores/reference/assetStore', () => ({mergeAssets: vi.fn(), ensureAssetsLoaded: vi.fn(async () => {}), invalidateAfterMutation: vi.fn(), loadAssetCatalogue: vi.fn(async () => [])}));
 
 import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 import {zodiosApi} from '$lib/api';

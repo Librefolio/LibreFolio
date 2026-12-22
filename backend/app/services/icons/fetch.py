@@ -80,10 +80,14 @@ class NotModified:
 
 @dataclass(frozen=True)
 class FetchFailed:
-    """No icon: the reason, with the site's status when that is the reason."""
+    """No icon: the reason, with the site's status when that is the reason.
+
+    ``name_unresolved``: it ended while the site's name was being resolved, so the site itself was never asked.
+    """
 
     reason: IconFailure
     status: int | None = None
+    name_unresolved: bool = False
 
 
 FetchResult = FetchedIcon | NotModified | FetchFailed
@@ -171,7 +175,7 @@ class IconFetcher:
         while True:
             target = parse_icon_url(url)
             site.name = target.host
-            answer = await self._ask(target, validators)
+            answer = await self._ask(target, validators, site)
             if not isinstance(answer, _Redirect):
                 return answer
             redirects += 1
@@ -179,9 +183,11 @@ class IconFetcher:
                 raise _NoIcon(IconFailure.HTTP_STATUS, answer.status)
             url = answer.url
 
-    async def _ask(self, target: IconTarget, validators: list[tuple[bytes, bytes]]) -> FetchedIcon | NotModified | _Redirect:
+    async def _ask(self, target: IconTarget, validators: list[tuple[bytes, bytes]], site: _Site) -> FetchedIcon | NotModified | _Redirect:
         """One request, on a connection of its own to an address checked for this very name."""
+        site.resolving = True
         addresses = await public_addresses(target.host, self._resolve)
+        site.resolving = False
         url = httpcore.URL(scheme=b"https", host=target.host.encode("ascii"), port=HTTPS_PORT, target=target.path)
         host = f"[{target.host}]" if ":" in target.host else target.host
         headers = [
@@ -203,9 +209,11 @@ class IconFetcher:
 
 @dataclass
 class _Site:
-    """The name of the site for the log: the one being asked, or the one whose redirect cannot be read; None before the first."""
+    """Where a fetch is. ``name`` is the site's, for the log: the one being asked, or the one whose redirect cannot be
+    read; None before the first. ``resolving`` while its name is."""
 
     name: str | None = None
+    resolving: bool = False
 
 
 @dataclass(frozen=True)
@@ -297,4 +305,4 @@ def _conditional_headers(etag: str | None, last_modified: str | None) -> list[tu
 def _failed(site: _Site, reason: IconFailure, *, status: int | None = None, error: str | None = None) -> FetchFailed:
     """The failure, logged once. No traceback: the text of a network error may hold the address."""
     logger.warning("An icon could not be fetched", site=site.name, reason=reason.value, status=status, error=error)
-    return FetchFailed(reason, status)
+    return FetchFailed(reason, status, name_unresolved=reason == IconFailure.UNREACHABLE and site.resolving)

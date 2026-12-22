@@ -258,8 +258,9 @@
                                 {#if brokenAvatars[name]}
                                     <span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-lf-neutral text-xs font-semibold text-lf-secondary" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
                                 {:else}
-                                    <!-- A10: an avatar set by an address on another site is shown from there, as the app shows it
-                                         everywhere, without telling that site which page asks; an uploaded one is read from the copy. -->
+                                    <!-- A10: an avatar set by an address on another site comes as the instance's address of it, as
+                                         everywhere in the app (the site itself, told nothing of the page, when the instance has no
+                                         copy); an uploaded one is read from the copy. -->
                                     {@const address = avatarAddresses[name]}
                                     <img
                                         class="h-6 w-6 rounded-full object-cover"

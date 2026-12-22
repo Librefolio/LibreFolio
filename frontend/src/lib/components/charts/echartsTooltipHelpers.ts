@@ -1,5 +1,6 @@
 import type {ECharts} from 'echarts';
 import {chartFontLoaded, chartFontReady} from './chartFont';
+import {isTooltipPinned} from './echartsTooltipPin';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
 import {formatPercent} from '$lib/utils/core/formatPercent';
 import {sumOf} from '$lib/utils/core/sumOf';
@@ -339,7 +340,7 @@ export function scheduleFirstRenderStabilityFix(chart: ECharts, container: HTMLE
 
 /**
  * Set up touch event handlers on a chart container for mobile tooltip behavior:
- * - Auto-hide tooltip 3s after finger lift
+ * - Auto-hide tooltip 3s after finger lift, unless the reader pinned it with a tap (J-5)
  *
  * Returns a cleanup function to remove listeners.
  *
@@ -365,7 +366,7 @@ export function setupTooltipAutoHide(container: HTMLElement, getInstance: () => 
         const instance = getInstance();
         if (instance) {
             hideTimer = setTimeout(() => {
-                instance.dispatchAction({type: 'hideTip'});
+                if (!isTooltipPinned(container)) instance.dispatchAction({type: 'hideTip'});
             }, 3000);
         }
     }

@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryBenchmark": {
+        "name": "Trajectory: against the benchmark",
+        "description": "Beta, correlation and difference in return of each asset against one benchmark, on every date of the period."
+      }
+    }
+  }
+}

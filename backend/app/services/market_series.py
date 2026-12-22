@@ -355,6 +355,7 @@ def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, us
     unusable_assets: list[DataQualityExcludedAsset] = []
     stored_by_asset: dict[int, dict[date, FAPricePoint]] = {}
     first_converted_by_asset: dict[int, date] = {}
+    errors_by_asset: dict[int, tuple[str, ...]] = {}
     usable: list[AssetPriceReading] = []
     for reading in readings:
         observed = sorted({day for day in reading.observation_dates if load_start <= day <= requested_end})
@@ -387,6 +388,7 @@ def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, us
             continue
         stored_by_asset[reading.asset_id] = marked
         first_converted_by_asset[reading.asset_id] = first_converted
+        errors_by_asset[reading.asset_id] = tuple(reading_errors)
         usable.append(reading)
 
     # The days the preparation reads a point on, besides the stored rows: the baseline candidate (the day before the range),
@@ -410,7 +412,7 @@ def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, us
                 asset_id=reading.asset_id,
                 all_points=all_points,
                 target_points=target_points,
-                warnings=tuple(reading_errors),
+                warnings=errors_by_asset[reading.asset_id],
                 quote_dates=tuple(day for day, point in target_points.items() if requested_range.start <= day <= requested_end and _price_is_fresh(point)),
             )
         )

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -22,10 +22,15 @@ from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeriesSet
+from backend.app.schemas.risk.vocabulary import RiskMode
 from backend.app.services.assets import price_query
+from backend.app.services.assets.market_calendar import ensure_market_holidays
+from backend.app.services.assets.observed_prices import ObservedPrices
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
+from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
+from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import prepare_asset_series_set, prepare_asset_series_set_from_readings
 from backend.app.services.portfolio.portfolio_service import PortfolioService
@@ -46,6 +51,16 @@ class RiskScopeAccessError(PermissionError):
 
 
 @dataclass(frozen=True, slots=True)
+class HeldHistory:
+    """When the portfolio held each asset, the ones sold since included, the quote days of those, and whether its history in
+    the range opens from zero, on a day that brought money in (`load_held_history`)."""
+
+    spans: Mapping[int, tuple[tuple[date, date], ...]]
+    sold_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    opens_from_zero: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class ScopeInputs:
     requested_asset_ids: tuple[int, ...]
     weights: dict[int, float]
@@ -59,6 +74,8 @@ class ScopeInputs:
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
     slice_asset_ids: tuple[int, ...] = ()
+    # The portfolio's past, for the days its TWRR is read on (historical mode). None: only today's holdings are known
+    held_history: Optional[HeldHistory] = None
 
 
 def bounded_range(date_range: DateRangeModel) -> DateRangeModel:
@@ -108,11 +125,14 @@ def scope_exclusions(
     state, where `missing_price` is an occasional one.
     """
     usable_asset_ids = {item.returns.asset_id for item in prepared.series if item.returns.points}
-    recorded = {item.asset_id: item.reason.value for item in prepared.data_quality.unusable_assets}
+    return excluded_assets_of(tuple(asset_id for asset_id in scope_asset_ids if asset_id not in usable_asset_ids), prepared.data_quality, never_priced_asset_ids)
+
+
+def excluded_assets_of(asset_ids: tuple[int, ...], data_quality: DataQualityReport, never_priced_asset_ids: frozenset[int] = frozenset()) -> tuple[RiskExcludedAsset, ...]:
+    """``asset_ids``, all left without a series, each with the reason :func:`scope_exclusions` gives."""
+    recorded = {item.asset_id: item.reason.value for item in data_quality.unusable_assets}
     exclusions: list[RiskExcludedAsset] = []
-    for asset_id in scope_asset_ids:
-        if asset_id in usable_asset_ids:
-            continue
+    for asset_id in asset_ids:
         reason = recorded.get(asset_id, "insufficient_history")
         if reason == DataQualityExclusionReason.MISSING_PRICE and asset_id in never_priced_asset_ids:
             reason = "no_price_source"
@@ -248,6 +268,10 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
             )
         )
 
+    held_history: Optional[HeldHistory] = None
+    if request.mode == RiskMode.HISTORICAL and not slice_asset_ids:
+        held_history = await load_held_history(db, user_id=user_id, broker_ids=report_broker_ids, apply_ownership_share=scope.apply_ownership_share, request=request, held_at_end=requested_asset_ids)
+
     return ScopeInputs(
         requested_asset_ids=requested_asset_ids,
         weights=weights,
@@ -261,6 +285,7 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
         broker_ids=effective_broker_ids,
         composition_as_of=date_end,
         slice_asset_ids=slice_asset_ids,
+        held_history=held_history,
     )
 
 
@@ -403,13 +428,23 @@ async def prepare_asset_series(
             target_currency=target_currency,
             market_holidays=market_holidays,
         )
+    return prepare_asset_series_set_from_readings(
+        await read_observed_prices(db, asset_ids=asset_ids, date_range=date_range, target_currency=target_currency),
+        requested_range=date_range,
+        target_currency=target_currency,
+        market_holidays=market_holidays,
+    )
+
+
+async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], date_range: DateRangeModel, target_currency: str) -> list[ObservedPrices]:
+    """Each asset's prices from the day before ``date_range`` to its end, refused past the price-day budget."""
     date_end = date_range.end or date_range.start
     load_start = date_range.start
     if load_start > date.min:
         load_start -= timedelta(days=1)
     # R1: the series are read by observation (``ObservedPrices``), and the preparation builds points only on the days it uses.
     # The per-day budget (J-50) is the one the price query keeps, counted as it counted: one point a day from the first one.
-    readings = []
+    readings: list[ObservedPrices] = []
     item_days = 0
     for asset_id in asset_ids:
         reading = await PriceQueryOperations.observed_prices(
@@ -429,9 +464,26 @@ async def prepare_asset_series(
                 limit=price_query.MAX_BULK_ITEM_DAYS,
             )
         readings.append(reading)
-    return prepare_asset_series_set_from_readings(
-        readings,
-        requested_range=date_range,
-        target_currency=target_currency,
-        market_holidays=market_holidays,
-    )
+    return readings
+
+
+async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...]) -> HeldHistory:
+    """When the portfolio held each asset, and the quote days, inside the request's range, of those held on some day of
+    it and sold since (``held_at_end``: the others).
+
+    The first comes from the engine run of the scope's report, asked with the same arguments and so read from the
+    engine's cache. The second takes no part in the scope: only the days the portfolio's return is read on need it. Each
+    asset sold is read alone, by the preparation every other asset goes through, so a quote day means the same for all.
+    """
+    date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
+    date_start = min(request.date_range.start, date_end)
+    run = await PortfolioService(db)._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_start, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
+    held_spans = asset_held_spans(run)
+    sold: dict[int, frozenset[date]] = {}
+    for asset_id, spans in held_spans.items():
+        if asset_id in held_at_end or not any(start <= date_end and end >= date_start for start, end in spans):
+            continue
+        prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=request.date_range, target_currency=request.target_currency, market_holidays=await ensure_market_holidays())
+        sold[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
+    opens_from_zero = DerivedViewsBuilder(run.daily_states, request.target_currency).opens_from_zero(date_start)
+    return HeldHistory(spans=held_spans, sold_quote_dates=sold, opens_from_zero=opens_from_zero)

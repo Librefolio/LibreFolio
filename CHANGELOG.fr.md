@@ -45,6 +45,10 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Avec un indice de référence choisi, l'onglet Risque montre comment le portefeuille s'est comporté par rapport à lui — l'écart sur la période, la tracking error et l'information ratio — sous « Comparé à », et le labo des actifs montre les mêmes trois sous forme de colonnes, une valeur par actif. La pire baisse indique désormais le jour où elle a été récupérée, et les scénarios de stress disent de quoi ils parlent.
 - **Rendement par année dans l'onglet Risque** : sous le tableau « Suis-je payé pour ce risque ? », des barres placent le rendement de votre portefeuille pour chaque année civile à côté de celui des indices, les trois premiers allumés et chacun activé par son badge. L'écart, la tracking error et l'information ratio sont maintenant dans trois encadrés, chacun avec une phrase qui le lit et la période qu'il couvre. Une année est marquée d'un astérisque quand les cotations manquent sa première ou sa dernière semaine, et l'année en cours est montrée comme partielle.
 
+#### 📈 Graphiques
+
+- Graphiques : cliquez ou touchez un point pour garder la fenêtre de détails en place. Un clic sur un autre point la déplace ; un nouveau clic sur le même point, un clic hors du graphique ou Échap la libèrent. Pendant une mesure entre deux points, elle suit la souris comme avant.
+
 #### ⚙️ Paramètres, plugins et comptes
 
 - Le panneau de partage du courtier affiche l'e-mail de chaque personne qui y a accès, avec un lien pour lui écrire et un bouton pour la copier.
@@ -102,6 +106,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 #### 📊 Tableau de bord et Allocation
 
 - Dans la répartition par type, la part d'une famille porte sur le total de la famille et peut donc différer de 0,01 de la somme de ses éléments (66,67 % au lieu de 66,66 %).
+- La carte du monde de la répartition géographique passe désormais en douceur à ses nouvelles couleurs quand les valeurs changent, au lieu de sauter.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -137,6 +142,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les montants s'écrivent avec les décimales de leur devise : aucune pour le yen japonais, trois pour le dinar koweïtien, deux pour l'euro et le dollar. Les tableaux arrondissent aussi à ces décimales. Seul l'affichage change : les valeurs enregistrées et les copies gardent tous les chiffres.
 - Dans le planificateur PAC, les pays ont les mêmes couleurs que sur le tableau de bord : un pays «Other» prend la couleur des non classés.
 - Là où une flèche indique si une valeur a monté ou baissé, le chiffre ne le répète plus avec + ou − ; les lecteurs d'écran disent « en hausse » ou « en baisse ».
+- Une variation trop faible pour s'afficher, comme `0,00 %`, n'a plus de flèche ni de couleur de gain ou de perte.
+- Les icônes hébergées sur d'autres sites (courtiers, actifs, sources de données, avatars) viennent désormais de votre instance ; quand l'une est introuvable, une icône générique la remplace.
 
 #### 📈 Graphiques
 
@@ -162,6 +169,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Les sauvegardes et les vérifications de restauration travaillent désormais dans un dossier hors du dossier des données (`LIBREFOLIO_WORK_DIR`, par défaut dans le dossier temporaire du système), et les polices des PDF sont mises en cache hors de celui-ci (`LIBREFOLIO_CACHE_DIR`). Le disque des données ne contient que vos données et les sauvegardes que vous gardez.
 - **Une restauration ne demande plus une seconde copie de vos données sur le disque.** Le démarrage qui l'applique fait d'abord une sauvegarde de sécurité des données actuelles, puis met en place les dossiers restaurés. S'il est interrompu, le démarrage suivant remet vos données depuis cette sauvegarde de sécurité, supprimée une fois la restauration terminée. La confirmation indique la place qu'elle prend ; sans place, la restauration attend et le dit.
 - **L'image Docker relance LibreFolio sur place après une restauration**, sans arrêter le conteneur, y compris avec plusieurs workers.
+- **Instances gérées : les liens du propriétaire, pour confirmer son adresse et pour son mot de passe, ne sont jamais écrits dans le journal.** Si l'e-mail ne part pas, `./dev.py user owner-link` envoie un nouveau lien sans redémarrage. `GET /api/v1/panel/status` donne `owner_link` : si le lien a été envoyé et s'il a expiré, ou `null`.
+- Le guide affiche désormais les logos des banques, des courtiers et des sources de prix à partir de ses propres copies : ouvrir une page ne contacte donc plus leurs sites (sauf quelques-uns qui n'autorisent pas la copie).
 
 ### 🐛 Corrections
 
@@ -195,6 +204,9 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Appuyer sur Échap quand la liste des événements liés est ouverte ne ferme plus que la liste, et non le formulaire de transaction ou l'éditeur groupé qui la contient.
 - Changer de langue avec la fenêtre de transaction ouverte n'efface plus ce que vous avez saisi.
 - Vous pouvez maintenant vider la description ou les étiquettes d’une transaction enregistrée : elles restent vides après l’enregistrement, sur les deux lignes d’un transfert ou d’un change de devises. Avant, les anciennes valeurs revenaient.
+- Le champ de l'événement lié affiche désormais l'événement même quand sa date est éloignée de celle de la transaction. Si les événements de l'actif ne peuvent pas être chargés, il l'indique, au lieu d'une liste vide ou de « aucun événement lié », et réessaie à la réouverture.
+- Changer l'actif d'une nouvelle transaction retire désormais le lien vers l'événement de l'ancien actif, y compris quand le changement vient d'un frais lié, au lieu de le conserver et de faire refuser l'enregistrement.
+- Le rappel « pourrait être un split » revient désormais quand la ligne perd l'événement qui lui était lié.
 
 #### 🪙 Récompenses en nature (staking, airdrops)
 
@@ -206,6 +218,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Tableau de bord › Vos positions › Carte : la valeur et le poids dans la VNI d'un courtier ou d'un type d'actif sont désormais les totaux du portefeuille — le poids n'est plus une somme de pourcentages arrondis, et une position de valeur négative est comptée.
 - Sur téléphone, le titre de la carte Allocation tient sur une ligne : le bouton «Analyser» passe sur sa propre ligne, sous le titre.
 - Le tableau de l'Allocation s'utilise désormais au clavier : Tab atteint une ligne, Entrée ou Espace ouvre une part.
+- **TWRR le jour d'un dépôt** : ce que vous achetez avec de l'argent nouveau ne fausse plus le rendement de l'argent que vous aviez déjà. Un dépôt de 5 000 € investi aussitôt, sur un compte de 50 €, pouvait afficher un fort gain ou une forte perte pour un mouvement de quelques euros. Le TWRR de certains portefeuilles change, sur le tableau de bord, dans l'analyse du risque, dans les lots et dans l'export IA.
+- **Le premier jour compte** : le TWRR et le MWRR incluent désormais le jour où un portefeuille commence, ou celui où vous en remplissez un qui était vide, à partir du prix que vous avez payé. Si vous déposez 5 000 €, achetez aussitôt et clôturez la journée à 4 900 €, les deux affichent −2 %, alors que ce jour était laissé de côté auparavant. Le jour d'un dépôt, un frais ou un impôt sans lien et le coût d'une conversion de devises se répartissent désormais sur tout l'argent que vous avez ce jour-là. Un jour qui commence avec un portefeuille endetté compte pour 0.
 
 #### 📦 Actifs : liste, recherche et modification
 
@@ -216,6 +230,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - Actifs : le badge Transactions sur la page d'un actif, la colonne « Tx » et les « N tx » sur les cartes comptent désormais seulement les transactions des courtiers que vous pouvez voir, pas celles des autres utilisateurs.
 - **Calendrier d'intérêts** : les fenêtres « Supprimer la période » et « Diviser la période » gardent le focus du clavier à l'intérieur ; Échap ne ferme que cette fenêtre, pas celle de l'actif en dessous, et Entrée sur un bouton actionne ce bouton au lieu de confirmer.
 - **Page de l'actif** : après un enregistrement dans l'éditeur de données qui élargit la période, les boutons de période ne gardent plus allumé le préréglage choisi avant (par exemple « 1M »), comme sur la page du taux de change.
+- Quand un actif est enregistré mais que ses prix ne peuvent pas être mis à jour, un avertissement le signale désormais, au lieu du seul « enregistré ».
 
 #### 💱 Taux de change
 
@@ -238,6 +253,7 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Graphique risque/rendement : la ligne en pointillés prend désormais son taux de départ et sa pente dans la même réponse que le point par lequel elle passe. Avec un indice de référence que vous ne détenez pas, elle peut partir d'un taux différent d'avant pendant un instant après un changement du taux sans risque.
 - Analyse des risques, « Comment chacun a-t-il bougé ? » : le ratio « Gains / pertes » et les « Jours extrêmes » utilisent désormais les séparateurs décimaux et de milliers de votre langue.
+- Analyse du risque : la volatilité, le ratio de Sharpe et le drawdown d'un portefeuille lisent désormais son rendement les jours où les actifs que vous déteniez **alors** étaient cotés, pas seulement ceux que vous détenez aujourd'hui. Un rendement de −100 % ou moins ne bloque plus tout l'onglet : seuls les chiffres qui en ont besoin sont indisponibles.
 
 #### 🎯 Rééquilibreur de portefeuille et Allocateur PAC
 
@@ -256,6 +272,8 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 
 - Les liens vers le guide s'ouvrent désormais dans la langue de l'interface, même lorsqu'elle n'a jamais été choisie à la main et suit celle du navigateur.
 - «Copier la cellule» et «Copier la ligne», utilisées pendant qu'un chiffre bouge encore, copient désormais sa valeur finale, pas un nombre de passage.
+- Les calendriers de choix d'une date ou d'une période restent désormais toujours à l'écran, y compris sur téléphone ; si l'un d'eux est plus haut que l'écran, il défile.
+- Choisir un mois dans la liste d'un calendrier change désormais le mois au lieu de fermer le calendrier, et le calendrier ne cache plus la liste.
 
 #### 📈 Graphiques
 
@@ -273,12 +291,17 @@ et ce projet adhère au [Versionnage sémantique](https://semver.org/spec/v2.0.0
 - La page de bienvenue et la visite d'introduction ne suivent plus un lien de retour forgé vers un autre site.
 - Quand le navigateur refuse d'enregistrer des données, le thème choisi s'applique désormais et reste actif pendant la visite, et vos paramètres ne reviennent plus aux valeurs par défaut.
 - Paramètres, « À propos » : le rapport système indique désormais la langue que vous utilisez, même si vous n'en avez jamais choisi une ; il indiquait auparavant l'anglais.
+- Le journal du planificateur indique désormais qu'il n'a pas pu être chargé, au lieu de paraître vide ou d'afficher encore la période précédente.
+- **Une déconnexion qui échoue ne passe plus pour réussie** : si le serveur ne répond pas ou refuse, vous restez connecté et un message vous invite à réessayer, au lieu d'arriver sur la page de connexion puis d'être reconnecté.
+- Quand un changement de mot de passe échouait, l'application écrivait le mot de passe actuel et le nouveau dans la console de développement du navigateur, depuis la 1.2.0. Ce n'est plus le cas. Si vous avez partagé une copie de cette console, changez votre mot de passe.
+- Le graphique des parts d'un courtier s'affiche aussi quand un propriétaire a un avatar provenant d'un autre site.
 
 #### 🐳 Docker, sauvegardes et documentation
 
 - Une coupure de courant pendant une sauvegarde ou une vérification de restauration ne laisse plus son état d'avancement vide ou à moitié écrit.
 - Un serveur démarré avec plusieurs workers sur une nouvelle base de données ne s'arrête plus de lui-même une minute plus tard : un worker crée la base, les autres l'attendent.
 - Une commande `dev.py` lancée en root dans le conteneur (`docker exec`, `fly ssh console`) s'exécute désormais en tant que propriétaire du dossier de données, de sorte que les fichiers qu'elle crée restent modifiables par l'application. `LIBREFOLIO_ALLOW_ROOT=1` garde root volontairement ; `dev.py backup` continue de changer d'utilisateur de lui-même après avoir lu ses fichiers secrets.
+- **La suspension en cas d'inactivité sur Fly.io fonctionne.** Avec `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`, la machine ne se suspendait jamais : le serveur n'avait pas le droit d'utiliser le socket par lequel il le demande à Fly, et le journal indiquait seulement `connection`. L'image donne désormais ce droit au serveur à chaque démarrage. Si vous utilisez déjà cette option, mettez l'image à jour et redémarrez : rien d'autre à changer, tant que le conteneur démarre en root, comme c'est le cas par défaut. Là où le droit manque, le journal indique maintenant `permission_denied`. Gardez une seule instance par application Fly.
 
 ### ⚠️ Changements incompatibles
 

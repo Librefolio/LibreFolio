@@ -572,7 +572,7 @@ export async function pinLoopingAnimations(page: Page, timeMs = LOOP_TIME_MS): P
 // ---------------------------------------------------------------------------
 
 /**
- * Every image on screen has finished: loaded or failed — a favicon its site never served is as settled as a loaded one, and
+ * Every image on screen has finished: loaded or failed — an icon that could not be read is as settled as a loaded one, and
  * draws the same way on every run. Shadow roots included (a locator crosses them). An image counts where it is drawn, or
  * would be: one the page keeps out of the layout until it loads has no box of its own, so its holder's box decides. A lazy
  * image the page hides is left alone — the browser never asks for it — and so is every image off screen. On the deadline

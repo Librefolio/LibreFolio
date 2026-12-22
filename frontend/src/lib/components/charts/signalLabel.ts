@@ -10,6 +10,7 @@
 
 import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
 import {escapeHtml} from '$lib/utils/core/escapeHtml';
+import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
 
 // =============================================================================
 // Types
@@ -74,7 +75,7 @@ export function signalLabelToHtml(info: SignalLabelInfo, truncateAt?: number, op
 
     // Icon (priority chain: custom icon_url → asset type PNG)
     if (info.iconUrl) {
-        parts.push(`<img src="${escapeHtml(info.iconUrl)}" alt="" style="width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;display:inline-block;" />`);
+        parts.push(`<img src="${escapeHtml(info.iconUrl)}" alt=""${assetIconFallbackAttributes(!!info.iconUrl, info.assetType)} style="width:14px;height:14px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:3px;display:inline-block;" />`);
     } else if (info.assetType) {
         const url = getAssetTypeIconUrl(info.assetType);
         parts.push(`<img src="${escapeHtml(url)}" alt="" style="width:14px;height:14px;object-fit:contain;vertical-align:middle;margin-right:3px;display:inline-block;" />`);

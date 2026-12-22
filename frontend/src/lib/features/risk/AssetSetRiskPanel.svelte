@@ -829,7 +829,7 @@
                                 {#each brokers as broker (broker.id)}
                                     <Button label={broker.name} variant="ghost-strong" size="sm" spread truncate class="w-full" onclick={() => choosePreset(broker.id)} data-testid="risk-broker-option-{broker.id}">
                                         {#snippet leading()}
-                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalUrl={broker.portal_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
+                                            <BrokerIcon brokerId={broker.id} iconUrl={broker.icon_url ?? null} portalIconUrl={broker.portal_icon_url ?? null} pluginCode={broker.default_import_plugin ?? null} altText={broker.name} size="sm" />
                                         {/snippet}
                                     </Button>
                                 {/each}

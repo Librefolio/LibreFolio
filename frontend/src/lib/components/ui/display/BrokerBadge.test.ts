@@ -89,9 +89,12 @@ async function countsAfterEachRound(): Promise<string[]> {
     return counts;
 }
 
+/** The portal's icon as the API gives it: a path of the instance, not an address of the portal's site. */
+const PORTAL_ICON = '/api/v1/icons/aHR0cHM6Ly9leGFtcGxlLmludmFsaWQvZmF2aWNvbi5pY28.e2e';
+
 /** A broker as the backend's list and by-id answers carry it: every icon field present, `null` when unset. */
 function brokerAnswer(id: number, name: string, portalUrl: string | null) {
-    return {id, name, icon_url: null, portal_url: portalUrl, default_import_plugin: null, user_role: 'OWNER'};
+    return {id, name, icon_url: null, portal_url: portalUrl, portal_icon_url: portalUrl ? PORTAL_ICON : null, default_import_plugin: null, user_role: 'OWNER'};
 }
 
 /** The list endpoint's answer shape: the loader reads `items` and `inaccessible`. */
@@ -130,8 +133,8 @@ describe('BrokerBadge — broker icon hydration (C3)', () => {
         }
 
         // Presence barriers for the negative below: the list was asked — exactly once, over every
-        // re-render its own merge caused — and its portal_url reached the icon.
-        expect(iconSrc, 'the portal_url the list answered drives the icon').toBe('https://example.invalid/favicon.ico');
+        // re-render its own merge caused — and its portal icon reached the icon.
+        expect(iconSrc, 'the portal_icon_url the list answered drives the icon').toBe(PORTAL_ICON);
         expect(api.listBrokers, `list/byId counts after each of ${ROUNDS} rounds: [${counts.join(', ')}]`).toHaveBeenCalledTimes(1);
         expect(api.listBrokers, 'the list is the broad one, inaccessible brokers included').toHaveBeenCalledWith(expect.objectContaining({queries: {include_inaccessible: true}}));
         expect(api.getBroker, `list/byId counts after each of ${ROUNDS} rounds: [${counts.join(', ')}]`).not.toHaveBeenCalled();
@@ -157,8 +160,8 @@ describe('BrokerBadge — broker icon hydration (C3)', () => {
         expect(api.getBroker, `list/byId counts after each of ${ROUNDS} rounds: [${counts.join(', ')}]`).not.toHaveBeenCalled();
     });
 
-    it('U4 control · a badge whose cached broker has a portal_url asks nothing, neither the list nor by id, over the same rounds', async () => {
-        mergeBrokers([{id: 2, name: 'With portal', portal_url: 'https://example.invalid'}]);
+    it('U4 control · a badge whose cached broker has a portal icon asks nothing, neither the list nor by id, over the same rounds', async () => {
+        mergeBrokers([{id: 2, name: 'With portal', portal_url: 'https://example.invalid', portal_icon_url: PORTAL_ICON}]);
         api.listBrokers.mockResolvedValue(listAnswer(brokerAnswer(2, 'With portal', 'https://example.invalid')));
         api.getBroker.mockResolvedValue(brokerAnswer(2, 'With portal', 'https://example.invalid'));
 
@@ -169,7 +172,7 @@ describe('BrokerBadge — broker icon hydration (C3)', () => {
             // Presence barrier for the negatives below: the cached portal reached BrokerIcon — the
             // very prop its effect reads — because the favicon it derives is on screen.
             const badge = screen.getByTestId('broker-badge-2');
-            expect(badge.querySelector('img')?.getAttribute('src'), 'the cached portal_url drives the icon').toBe('https://example.invalid/favicon.ico');
+            expect(badge.querySelector('img')?.getAttribute('src'), 'the cached portal_icon_url drives the icon').toBe(PORTAL_ICON);
         } finally {
             unmount();
         }

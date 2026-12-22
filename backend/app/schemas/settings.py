@@ -17,7 +17,7 @@ import pycountry
 from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, model_serializer
 
 from backend.app.db.models import OnboardingFlow, OnboardingStatus
-from backend.app.schemas.common import BaseListResponse, IsoCurrencyCode
+from backend.app.schemas.common import BaseListResponse, IconAddress, IsoCurrencyCode, StoredIconAddress
 from backend.app.utils.datetime_utils import UTCDateTime
 
 # ============================================================================
@@ -68,7 +68,7 @@ class UserSettingsRead(BaseModel):
 
     language: str = Field(..., description="Preferred language (en, it, fr, es)")
     base_currency: str = Field(..., description="Base currency for display (ISO 4217)")
-    avatar_url: Optional[str] = Field(None, description="URL to user avatar image")
+    avatar_url: Optional[IconAddress] = Field(None, description="URL to user avatar image")
     ui_preferences: UIPreferences = Field(default_factory=UIPreferences, description="The interface preferences the user chose; a key left out follows ui_preference_defaults")
     ui_preference_defaults: UIPreferenceDefaults = Field(..., description="The global default of every interface preference")
 
@@ -78,7 +78,7 @@ class UserSettingsUpdate(BaseModel):
 
     language: Optional[str] = Field(None, min_length=2, max_length=5)
     base_currency: Optional[IsoCurrencyCode] = Field(None, min_length=3, max_length=3)
-    avatar_url: Optional[str] = Field(None, max_length=500, description="URL to user avatar image")
+    avatar_url: Optional[StoredIconAddress] = Field(None, description="URL to user avatar image")
     ui_preferences: Optional[UIPreferences] = Field(None, description="The interface preferences to change: a key sent with a value is set, a key sent as null is removed, a key left out is kept")
 
     model_config = ConfigDict(extra="forbid")
@@ -135,7 +135,7 @@ class OnboardingWelcomeSettings(BaseModel):
 
     language: Literal["en", "it", "fr", "es"]
     base_currency: IsoCurrencyCode = Field(..., min_length=3, max_length=3)
-    avatar_url: Optional[str] = Field(None, max_length=500)
+    avatar_url: Optional[StoredIconAddress] = Field(None)
 
     model_config = ConfigDict(extra="forbid")
 
@@ -239,7 +239,7 @@ class SchedulerLogCurrentPriceItem(BaseModel):
     asset_id: int | None = Field(default=None, exclude=True)  # CF-7b: the log shows the name
     name: str
     ok: bool
-    icon_url: Optional[str] = None
+    icon_url: Optional[IconAddress] = None
     error: Optional[str] = None
     deferred: bool = Field(False, description="The provider was paused after too many requests: the item is retried later, neither ok nor failed")
     retry_after: Optional[float] = Field(None, description="With deferred: seconds of the provider's pause, when known")
@@ -251,7 +251,7 @@ class SchedulerLogHistoryAssetItem(BaseModel):
     asset_id: int | None = Field(default=None, exclude=True)  # CF-7b: the log shows the name
     name: str
     status: str
-    icon_url: Optional[str] = None
+    icon_url: Optional[IconAddress] = None
     errors: Optional[list[str]] = None
     provider: Optional[str] = None
     prices_changed: Optional[int] = None
@@ -327,7 +327,7 @@ class SchedulerLogProfileReadItem(BaseModel):
     status: Literal["ok", "error", "deferred"] = Field(..., description="deferred: an enricher refused for too many requests")
     voices_written: int = Field(0, description="Profile voices written for the asset")
     error: Optional[str] = None
-    icon_url: Optional[str] = None
+    icon_url: Optional[IconAddress] = None
 
 
 class SchedulerLogProfileReadSummary(BaseModel):

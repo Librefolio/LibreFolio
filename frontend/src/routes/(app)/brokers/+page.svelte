@@ -33,6 +33,7 @@
         name: string;
         description?: string | null;
         portal_url?: string | null;
+        portal_icon_url?: string | null;
         icon_url?: string | null;
         default_import_plugin?: string | null;
         allow_cash_overdraft: boolean;
@@ -72,6 +73,7 @@
         name?: string;
         description?: string | null;
         portal_url?: string | null;
+        portal_icon_url?: string | null;
         icon_url?: string | null;
         default_import_plugin?: string | null;
         allow_cash_overdraft?: boolean;
@@ -139,6 +141,7 @@
             name: raw.name,
             description: safeString(raw.description),
             portal_url: safeString(raw.portal_url),
+            portal_icon_url: safeString(raw.portal_icon_url),
             icon_url: safeString(raw.icon_url),
             default_import_plugin: safeString(raw.default_import_plugin),
             allow_cash_overdraft: firstBoolean(raw.allow_cash_overdraft),
@@ -232,6 +235,7 @@
             name: broker.name,
             description: broker.description,
             portal_url: broker.portal_url,
+            portal_icon_url: broker.portal_icon_url,
             icon_url: broker.icon_url,
             default_import_plugin: broker.default_import_plugin,
             allow_cash_overdraft: broker.allow_cash_overdraft,

@@ -37,6 +37,9 @@ export const COMPACT_COMPONENT_VERSIONS: ReadonlyMap<string, ReadonlySet<number>
     ['broker.fifo_lots', new Set([1, 2, 3, 4])],
     ['portfolio.fifo_summary', new Set([1, 2, 3, 4, 5])],
     ['broker.fifo_summary', new Set([1, 2, 3, 4])],
+    // TJ-P0b: the performance rows start from the period's opening, 0, same fields (v2)
+    ['portfolio.performance', new Set([1, 2])],
+    ['broker.performance', new Set([1, 2])],
     ['portfolio.reconciliation', new Set([1, 2])],
     ['broker.reconciliation', new Set([1, 2])],
     // DEC-7 (EX-B3): the income total is native cash's, also when partial, with the missing pairs (v4)

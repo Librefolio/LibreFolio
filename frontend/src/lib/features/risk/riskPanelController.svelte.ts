@@ -44,6 +44,7 @@ import {
     type RiskScenarioCatalogResponse,
     type RiskScope,
 } from '$lib/features/risk/riskStore.svelte';
+import {markTrajectoryStale} from '$lib/features/risk/trajectoryStore.svelte';
 
 import {buildBaseAnalytics, normalizeQualityIssue, resultByCode} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
@@ -662,6 +663,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         // A sync marks the answers stale instead of forgetting them: the figures stay on screen
         // while the base wave is asked again, and the catalogs, which a sync cannot change, stay.
         markRiskStale();
+        markTrajectoryStale();
         discardOnDemand();
         await loadBase(true);
         await options.onsynced?.(detail);

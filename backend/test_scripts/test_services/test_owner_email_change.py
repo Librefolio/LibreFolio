@@ -18,8 +18,9 @@ changes the variable and restarts the instance. The contract pinned here (develo
   has the variable's address (any A-Z case): nothing (its leftover change links are revoked); (d) the address differs:
   another account holds the variable's address → ``blocked`` (an error line, no change); a LIVE ``email_change`` link of
   the owner already carries it → ``waiting`` (nothing resent); otherwise the owner's older links are revoked, a new
-  one is issued for the variable's address (7 days) and ``issued``; the link goes by email to the NEW address, and in
-  the startup log (a warning) only when that email did not go.
+  one is issued for the variable's address (7 days) and ``issued``; the link goes by email to the NEW address. When that
+  email did not go the startup log says why, never the link (OD-C6): ``user owner-link`` sends a new one
+  (``test_owner_link.py``).
 - STATUS — ``owner_change_status(session)``: ``"pending"`` (the change is not completed), ``"blocked"`` (another account
   holds the new address) or ``None``.
 
@@ -563,41 +564,36 @@ async def test_a_new_link_goes_to_the_new_address(engine: AsyncEngine, owner: Mo
     assert _token_of(link) not in _log_text(events), "the email went: the token is in no log line"
 
 
+def _not_sent(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The warnings about a link that did not go."""
+    return [event for event in events if event.get("log_level") == "warning" and "was not sent" in event["event"]]
+
+
 @pytest.mark.asyncio
-async def test_with_email_off_the_link_goes_in_the_startup_log(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
-    """OWN-042: SMTP off: no email is attempted, and the link (a warning line) is in the startup log with the public address; without ``LIBREFOLIO_PUBLIC_URL`` the path alone, with a note."""
+@pytest.mark.parametrize("public_url", [True, False], ids=["public-url", "no-public-url"])
+async def test_with_email_off_the_startup_log_says_why_without_the_link(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, public_url: bool) -> None:
+    """OWN-042: SMTP off: no email is attempted; one warning names the reason and ``user owner-link``; neither the token nor the page of the link is in the log (OD-C6), with a public address or without."""
     print_section("OWN-042: SMTP off")
     owner_id = await _managed_scene(engine, monkeypatch, variable=NEW_EMAIL)
-    _links_ready(monkeypatch)
+    if public_url:
+        _links_ready(monkeypatch)
 
     with capture_logs() as events:
         result = await _sync(owner, engine)
         await _deliver(owner, engine, result)
 
     assert outbox.attempts == []
-    logged = [event for event in events if event.get("log_level") == "warning" and "link" in event]
-    assert len(logged) == 1, events
-    token = _token_of(logged[0]["link"])
+    warned = _not_sent(events)
+    assert len(warned) == 1 and warned[0]["reason"] == "email_off" and "user owner-link" in warned[0]["event"], events
     row = (await _change_rows(engine, owner_id))[0]
-    assert hash_token(token) == row.token_hash
-    assert logged[0]["link"].startswith(PUBLIC_URL)
-
-    # Without a public address: the path alone
-    monkeypatch.delenv(PUBLIC_URL_VARIABLE)
-    async with AsyncSession(engine) as session:
-        await token_service.revoke_tokens(session, user_id=owner_id, purpose=CHANGE, now=NOW)
-        await session.commit()
-    with capture_logs() as events:
-        result = await _sync(owner, engine, NOW + timedelta(minutes=1))
-        await _deliver(owner, engine, result, NOW + timedelta(minutes=1))
-    path_lines = [event for event in events if event.get("log_level") == "warning" and "link" in event]
-    assert len(path_lines) == 1 and path_lines[0]["link"].startswith(CHANGE_PAGE) and path_lines[0].get("note"), events
+    assert hash_token(result.link_token) == row.token_hash and row.sent_at is None
+    assert result.link_token not in _log_text(events) and CHANGE_PAGE not in _log_text(events)
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failure", ["send", "limit", "no-links"])
-async def test_an_email_that_did_not_go_leaves_the_link_in_the_log(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
-    """OWN-043: email usable but the send fails (the SMTP server refuses, the hourly budget is spent) or no link can be built (``LIBREFOLIO_PUBLIC_URL`` unset): the delivery never raises, and the link is in the log."""
+@pytest.mark.parametrize(("failure", "reason"), [("send", "smtp_refused"), ("limit", "rate_limited"), ("no-links", "no_public_url")])
+async def test_an_email_that_did_not_go_leaves_no_link_in_the_log(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, failure: str, reason: str) -> None:
+    """OWN-043: email usable but the send fails (the SMTP server refuses, the hourly budget is spent) or no link can be built (``LIBREFOLIO_PUBLIC_URL`` unset): the delivery never raises, one warning says the reason, and the link is not in the log."""
     print_section(f"OWN-043: {failure}")
     owner_id = await _managed_scene(engine, monkeypatch, variable=NEW_EMAIL)
     _email_ready(monkeypatch)
@@ -612,9 +608,9 @@ async def test_an_email_that_did_not_go_leaves_the_link_in_the_log(engine: Async
         result = await _sync(owner, engine)
         await _deliver(owner, engine, result)
 
-    logged = [event for event in events if event.get("log_level") == "warning" and "link" in event]
-    assert len(logged) == 1, events
-    assert hash_token(_token_of(logged[0]["link"])) == (await _change_rows(engine, owner_id))[0].token_hash
+    assert [event["reason"] for event in _not_sent(events)] == [reason], events
+    assert hash_token(result.link_token) == (await _change_rows(engine, owner_id))[0].token_hash
+    assert result.link_token not in _log_text(events) and CHANGE_PAGE not in _log_text(events)
 
 
 @pytest.mark.asyncio

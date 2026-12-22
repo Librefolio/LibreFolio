@@ -177,8 +177,9 @@ The release being prepared: every schema change of 1.5 edits this file, built as
 | Step | Change |
 |------|--------|
 | `drop_adjusted_close` | `price_history.adjusted_close` is dropped: no provider wrote it and nothing read it |
+| `account_token_sent_at` | `account_tokens.sent_at` is added, nullable and empty: when the link of a managed instance's owner was emailed |
 
-The downgrade adds `adjusted_close` back, empty and last among the columns of `price_history`.
+The downgrade adds `adjusted_close` back, empty and last among the columns of `price_history`, and drops `sent_at`.
 
 !!! warning "A development database does not get a step added later"
 

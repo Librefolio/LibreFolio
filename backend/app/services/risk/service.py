@@ -26,12 +26,13 @@ from backend.app.services.risk.eligibility import (
     period_limits_coverage,
     suggested_analysis_ranges,
 )
-from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, reads_asset_profile
+from backend.app.services.risk.plan import AnalyticPlan, is_geography_hypothetical_plan, is_historical_replay_plan, is_simulation_plan, is_trajectory_plan, reads_asset_profile, reads_the_twrr_alone
 from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk.replay import prepare_historical_replay_context
 from backend.app.services.risk.results import available_observations, build_execution_context, requires_valid_composition, result_metadata, success_result, unavailable_result, with_warning_asset_names
 from backend.app.services.risk.scope import RiskScopeNotFoundError, bounded_range, geography_group_members, load_asset_classifications, load_existing_asset_ids, load_never_priced_asset_ids, load_scope_inputs, prepare_asset_series, scope_exclusions
 from backend.app.services.risk.simulation_window import prepare_simulation_context
+from backend.app.services.risk.trajectory import TrajectoryContexts
 
 logger = get_logger(__name__)
 
@@ -110,10 +111,12 @@ class RiskService:
 
         # One holiday table per request, handed to every preparation and reading of it (see `market_calendar`).
         market_holidays = await ensure_market_holidays()
+        # The trajectory layers read a longer range on a calendar of their own: with nothing else asked, the period is not read.
+        only_trajectory = bool(plans) and all(is_trajectory_plan(plan) for plan in plans.values())
         try:
             prepared = await prepare_asset_series(
                 self.db,
-                asset_ids=tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
+                asset_ids=() if only_trajectory else tuple(sorted(set(scope_inputs.requested_asset_ids) | (comparison_dependency_asset_ids & existing_asset_ids))),
                 date_range=request.date_range,
                 target_currency=request.target_currency,
                 market_holidays=market_holidays,
@@ -135,6 +138,9 @@ class RiskService:
             prepared=prepared,
             never_priced_asset_ids=never_priced_asset_ids,
         )
+        if only_trajectory:
+            # An unread period excludes nobody: each layer states its own exclusions.
+            context = replace(context, excluded_assets=(), execution_warnings=scope_inputs.warnings)
         if any(reads_asset_profile(plan) for plan in plans.values()):
             context = replace(
                 context,
@@ -142,6 +148,7 @@ class RiskService:
                 geography_groups=(geography_group_members() if any(is_geography_hypothetical_plan(plan) for plan in plans.values()) else {}),
             )
 
+        trajectories = TrajectoryContexts(self.db, request=request, scope_inputs=scope_inputs, context=context, market_holidays=market_holidays)
         for index, plan in plans.items():
             if index in results:
                 continue
@@ -166,9 +173,11 @@ class RiskService:
                 )
                 continue
             plan_context = context
-            if is_historical_replay_plan(plan) or is_simulation_plan(plan):
+            if is_historical_replay_plan(plan) or is_simulation_plan(plan) or is_trajectory_plan(plan):
                 try:
-                    if is_simulation_plan(plan):
+                    if is_trajectory_plan(plan):
+                        plan_context = await trajectories.context_for(plan)
+                    elif is_simulation_plan(plan):
                         plan_context = await prepare_simulation_context(
                             self.db,
                             request=request,
@@ -199,6 +208,16 @@ class RiskService:
                         data_quality=plan_data_quality(plan, context),
                     )
                     continue
+            if (series_error := plan_context.primary_series_error) is not None and reads_the_twrr_alone(plan, plan_context):
+                results[index] = unavailable_result(
+                    plan.request,
+                    series_error.code,
+                    str(series_error),
+                    details=series_error.details,
+                    metadata=result_metadata(plan, plan_context),
+                    data_quality=plan_data_quality(plan, plan_context),
+                )
+                continue
             observations = available_observations(plan, plan_context)
             if observations is not None and observations < plan.analytic_class.min_observations:
                 results[index] = unavailable_result(

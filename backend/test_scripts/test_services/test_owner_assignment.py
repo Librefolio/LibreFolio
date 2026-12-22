@@ -15,9 +15,9 @@ its tokens least of all. Every call gives the full treatment, in ONE transaction
 5. ONE new password-reset link, marked with the owner's address.
 
 After the commit the link goes by email to that address. If the email cannot go — or fails in any way — the outcome is
-``link_only`` and the link is written in the instance's log (a warning), the channel of the hoster, as for the ``/setup`` and the
-email-change links; it is never in the result, whose ``repr`` shows no address or name. When the email went, the link is in no
-log. A second call (a restart half way) repeats the treatment: the previous link dies, a new one is sent. At-most-once is the
+``link_only`` and a warning of the instance's log says why; the link itself is in no log, whether the email went or not (OD-C6:
+``user owner-link`` sends a new one, ``test_owner_link.py``), and never in the result, whose ``repr`` shows no address or name. A
+second call (a restart half way) repeats the treatment: the previous link dies, a new one is sent. At-most-once is the
 caller's (B keeps it in the restore's state, never in the database).
 
 A5-4 adds the host's remedy for an owner address confirmed by mistake: ``./dev.py user reassign-owner <username>`` (managed
@@ -519,48 +519,57 @@ async def test_two_calls_at_once_are_serialised_and_one_link_is_left(engine: Asy
 
 
 # =============================================================================
-# THE DELIVERY: THE LINK IS IN THE EMAIL, OR IN THE INSTANCE'S LOG; NEVER IN THE RESULT
+# THE DELIVERY: THE LINK IS IN THE EMAIL ONLY; NEVER IN THE LOG NOR IN THE RESULT
 # =============================================================================
 
 
-def _link_lines(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return [event for event in events if event.get("log_level") == "warning" and "link" in event]
+def _not_sent(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The warnings about a link that did not go."""
+    return [event for event in events if event.get("log_level") == "warning" and "was not sent" in event["event"]]
+
+
+@pytest.fixture
+def issued(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """The plaintext of every token issued from here on: with the email off, only a spy can know it."""
+    tokens: list[str] = []
+    real = token_service.issue_token
+
+    async def spied(*args: Any, **keywords: Any) -> token_service.IssuedToken:
+        token = await real(*args, **keywords)
+        tokens.append(token.token)
+        return token
+
+    monkeypatch.setattr(token_service, "issue_token", spied)
+    return tokens
 
 
 @pytest.mark.asyncio
-async def test_without_email_the_link_is_in_the_instance_log_not_in_the_result(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch) -> None:
-    """A52-040: SMTP off → ``link_only``; no email attempted; ONE warning line of the instance's log carries the link (``/reset-password#token=…`` under the public address when it is set, else the path with a note), and its token is the stored link's; the result holds nothing secret, not even in its ``repr``."""
+@pytest.mark.parametrize("public_url", [True, False], ids=["public-url", "no-public-url"])
+async def test_without_email_the_link_is_neither_in_the_log_nor_in_the_result(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, issued: list[str], monkeypatch: pytest.MonkeyPatch, public_url: bool) -> None:
+    """A52-040: SMTP off → ``link_only``; no email attempted; ONE warning names the reason and ``user owner-link``; the token and the page of the link are in no log line, with a public address or without; the result holds nothing secret, not even in its ``repr``."""
     print_section("A52-040: link_only")
     user_id = await _scene(engine, monkeypatch, ready=False)
-    monkeypatch.setenv(PUBLIC_URL_VARIABLE, PUBLIC_URL)
+    if public_url:
+        monkeypatch.setenv(PUBLIC_URL_VARIABLE, PUBLIC_URL)
 
     with capture_logs() as events:
         result = await _assign(owner, engine, user_id, now=NOW)
 
     assert result.outcome == "link_only" and outbox.attempts == []
-    lines = _link_lines(events)
-    assert len(lines) == 1, events
-    assert lines[0]["link"].startswith(f"{PUBLIC_URL}{RESET_PAGE}#token=")
-    token = lines[0]["link"].split("token=", 1)[1]
+    warned = _not_sent(events)
+    assert len(warned) == 1 and warned[0]["reason"] == "email_off" and "user owner-link" in warned[0]["event"], events
     row = (await _resets(engine, user_id))[0]
-    assert hash_token(token) == row.token_hash
+    assert [hash_token(token) for token in issued] == [row.token_hash] and row.sent_at is None
+    assert issued[0] not in _log_text(events) and RESET_PAGE not in _log_text(events)
     assert not hasattr(result, "reset_path")
-    assert token not in repr(result) and not any(token in str(value) for value in vars(result).values())
+    assert issued[0] not in repr(result) and not any(issued[0] in str(value) for value in vars(result).values())
     assert ensure_utc(result.expires_at) == ensure_utc(row.expires_at)
-
-    # Without a public address: the path alone, with the note
-    monkeypatch.delenv(PUBLIC_URL_VARIABLE)
-    with capture_logs() as events:
-        again = await _assign(owner, engine, user_id, now=NOW + timedelta(minutes=1))
-    assert again.outcome == "link_only"
-    lines = _link_lines(events)
-    assert len(lines) == 1 and lines[0]["link"].startswith(RESET_PAGE) and lines[0].get("note"), events
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failure", ["delivery", "limit", "unexpected"])
-async def test_an_error_after_the_commit_is_link_only_not_an_exception(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, monkeypatch: pytest.MonkeyPatch, failure: str) -> None:
-    """A52-041: the SMTP server refuses, the hourly budget is spent, or anything else goes wrong after the commit: ``link_only``, no exception, the committed link live and in the log; the line about the failure is a warning with no traceback and no address."""
+@pytest.mark.parametrize(("failure", "reason"), [("delivery", "smtp_refused"), ("limit", "rate_limited"), ("unexpected", "internal_error")])
+async def test_an_error_after_the_commit_is_link_only_not_an_exception(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, issued: list[str], monkeypatch: pytest.MonkeyPatch, failure: str, reason: str) -> None:
+    """A52-041: the SMTP server refuses, the hourly budget is spent, or anything else goes wrong after the commit: ``link_only``, no exception, the committed link live; the one line about the failure is a warning with its reason, no traceback, no address and no link."""
     user_id = await _scene(engine, monkeypatch)
     outbox.failure = {
         "delivery": delivery.EmailDeliveryError(smtp.SmtpErrorCode.CONNECTION_FAILED),
@@ -572,14 +581,12 @@ async def test_an_error_after_the_commit_is_link_only_not_an_exception(engine: A
         result = await _assign(owner, engine, user_id, now=NOW)
 
     assert result.outcome == "link_only"
-    lines = _link_lines(events)
-    assert len(lines) == 1
-    token = lines[0]["link"].split("token=", 1)[1]
     rows = await _resets(engine, user_id)
-    assert len(rows) == 1 and _live(rows[0], NOW) and hash_token(token) == rows[0].token_hash
-    failed = [event for event in events if event.get("log_level") == "warning" and "not emailed" in event["event"]]
-    assert len(failed) == 1 and "exc_info" not in failed[0], events
+    assert len(rows) == 1 and _live(rows[0], NOW) and [hash_token(token) for token in issued] == [rows[0].token_hash]
+    failed = _not_sent(events)
+    assert [event["reason"] for event in failed] == [reason] and "exc_info" not in failed[0], events
     assert OWNER_EMAIL.lower() not in _log_text(events).lower(), "no address in the log"
+    assert issued[0] not in _log_text(events) and RESET_PAGE not in _log_text(events), "no link in the log"
 
 
 @pytest.mark.asyncio
@@ -588,7 +595,7 @@ async def test_when_the_email_went_the_link_is_in_no_log(engine: AsyncEngine, ow
     user_id = await _scene(engine, monkeypatch)
     with capture_logs() as events:
         result = await _assign(owner, engine, user_id, now=NOW)
-    assert result.outcome == "sent" and _link_lines(events) == []
+    assert result.outcome == "sent" and _not_sent(events) == []
     token = next(line for line in outbox.attempts[0].content.text.splitlines() if line.startswith("http")).split("token=", 1)[1]
     assert token not in _log_text(events)
     text_of = repr(result)
@@ -678,8 +685,8 @@ async def test_reassign_owner_takes_the_account_back_and_emails_one_link(engine:
 
 
 @pytest.mark.asyncio
-async def test_reassign_owner_without_email_leaves_the_link_in_the_log_and_says_so(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, user_cli: ModuleType, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
-    """A54-020: email off → the account is taken back all the same; the command answers True (the owner is reassigned), the link is written in the log (shown on the terminal of the command line) as for a restore and NOT printed by the command itself, and the command names ``user reset-link`` for a link printed on the terminal."""
+async def test_reassign_owner_without_email_names_the_command_that_sends_the_link(engine: AsyncEngine, owner: ModuleType, outbox: Outbox, issued: list[str], user_cli: ModuleType, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """A54-020: email off → the account is taken back all the same; the command answers True (the owner is reassigned), the link is neither printed nor in the log (which the command line shows on its terminal), and the command names ``user owner-link``, which sends a new one."""
     owner_id, _ = await _wrong_owner_scene(engine, monkeypatch, ready=False)
 
     with capture_logs() as events:
@@ -687,10 +694,9 @@ async def test_reassign_owner_without_email_leaves_the_link_in_the_log_and_says_
 
     assert answer is True and outbox.attempts == []
     assert (await _account(engine, owner_id)).email == OWNER_EMAIL
-    lines = _link_lines(events)
-    assert len(lines) == 1, events
-    token = lines[0]["link"].split("token=", 1)[1]
-    assert token not in printed and "reset-link" in printed and "⚠" in printed, printed
+    assert len(issued) == 1 and len(_not_sent(events)) == 1, events
+    assert issued[0] not in printed and issued[0] not in _log_text(events)
+    assert "user owner-link" in printed and "reset-link" not in printed and "⚠" in printed, printed
 
 
 @pytest.mark.asyncio

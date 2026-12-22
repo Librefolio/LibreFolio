@@ -23,7 +23,29 @@ part. The panels are in [Risk UI](../../../frontend/components/features/risk-lab
 - `queryEligibility()` splits the ids into batches of 500, merges the verdicts and caches them per
   user, period, currency and id set.
 
-How this store sits among the other caches is described in
+### The Memory of the Tracks {: #trajectory-store }
+
+The three trajectory layers have a memory of their own, `trajectoryStore.svelte.ts`, because a page asks them again one by
+one. What a layer reads, and how the layers are joined, is in `trajectoryLayers.ts`, pure functions.
+
+| What happens | What is asked |
+|:-------------|:--------------|
+| The time bar moves, or a window already seen comes back | nothing |
+| Another risk-free rate | the ratios |
+| Another window, benchmark, period or currency | every layer |
+| A write on prices or exchange rates, a refresh | every layer |
+| A transaction | every layer on a portfolio, nothing on a set of assets |
+
+- **One request** goes out for a question: `queryTrajectory()` puts every layer it lacks in it, and waits for the ones
+  already on their way. A second one follows only when the answer shows other days or other assets.
+- **Layers are joined by subject and instant** only when their heads are equal (`window_days`, `step_weeks`, `calendar_id`,
+  `instants`). When a new layer has another head, it is not kept and every layer is asked again, together.
+- **A write marks layers old and keeps them** (`markTrajectoryStale()`); a session change forgets them. A mark asks nothing
+  and redraws nothing: live prices mark every minute, so the page asks when it reloads.
+- **A refused layer is an answer**: it is remembered, and is not asked again until a write.
+- **A layer the catalog does not publish** is never asked (`trajectoryLayersFor()`).
+
+How these stores sit among the other caches is described in
 [Domain State](../../../frontend/state/domain-state.md).
 
 ## 🕹️ The Panel Controller {: #panel-controller }

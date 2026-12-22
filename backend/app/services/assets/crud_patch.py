@@ -168,6 +168,9 @@ class AssetPatchMixin:
             for field in sorted(CLEARED_BY_NULL & patch.model_fields_set):
                 if getattr(patch, field) is None:
                     patch_dict[field] = None
+            # The address of the icon as it is stored: the JSON of the model holds the signed one (PV-I3)
+            if patch.icon_url is not None:
+                patch_dict["icon_url"] = patch.icon_url
             # The profile and the bindings as sent (plan 68, B3): a null of the profile is a value left empty on
             # purpose, and the order of the bindings is their priority
             if "profile" in patch.model_fields_set:
