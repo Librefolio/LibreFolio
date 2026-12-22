@@ -181,7 +181,7 @@ class _PreviewReadyBase(AllocationStrictModel):
     availability: Literal["ready"]
     snapshot: PlannerResultSnapshot
     valuation_currency: CurrencyCode
-    total: ExactMoney = Field(description="The total of the plan in the valuation currency: F in the Rebalancer, the cash the PAC invests.")
+    total: ExactMoney = Field(description="The total of the plan in the valuation currency: F in the Rebalancer; in the PAC the cash that can reach a purchase or a cash with a weight.")
     issues: list[PlannerIssue]
     limit_problems: list[PlannerIssue] = Field(description=("The cross checks of the limits the plan would refuse (a minimum above its maximum, minimums over the total, " "a maximum below today's value), each naming its entry: the preview still counts, the plan answers invalid."))
 

@@ -932,8 +932,8 @@ def test_canonical_issue_universe_matches_schema_and_w1_map_is_explicit() -> Non
     schema_codes = tuple(get_args(PlannerIssueCode))
 
     assert schema_codes == CANONICAL_ISSUE_CODES
-    assert len(schema_codes) == 79
-    assert len(set(schema_codes)) == 79
+    assert len(schema_codes) == 80
+    assert len(set(schema_codes)) == 80
     # FX conversion fix: an incoherent cross rate is a closed code of its own.
     assert "allocation.fx_rate_inconsistent" in schema_codes
     # Contract compaction: the planner reads neither a quote date nor a freshness any more.
@@ -2472,16 +2472,9 @@ def test_rebalancer_cash_item_on_a_broker_without_routes_is_reached_by_a_lane() 
     assert "broker-gamma" not in {route.broker_id for route in scenario.funding_routes}
 
 
-def test_cash_entry_with_a_weight_is_unsupported_in_a_pac() -> None:
-    """Contract §5.2: a PAC cash entry may carry a minimum and a maximum; a weight other than zero is «unsupported» (it arrives
-    with the Rebalancer). A zero weight with no limit says nothing and is ignored."""
-    payload = _fixture(PAC_FIXTURE)
-    payload["target_weights"] = [asset_entry("asset-one", "1"), cash_entry("broker-one", "EUR", weight="0.5")]
-    result = _normalize_payload("pac", payload)
-    assert result.availability == "unsupported"
-    (issue,) = _issues(result, "pac_allocator.cash_weight_unsupported")
-    assert issue.path.model_dump() == {"kind": "field", "section": "targets", "entity_kind": "cash", "entity_id": "broker-one:EUR", "field": "weight"}
-
+def test_a_pac_cash_entry_that_says_nothing_is_left_out() -> None:
+    """A zero weight with no limit says nothing and is ignored: its currency needs no rate. A weight is
+    ``test_pac_planner_pac_cash.py``'s."""
     fine = _fixture(PAC_FIXTURE)
     fine["target_weights"] = [asset_entry("asset-one", "1"), cash_entry("broker-one", "EUR", maximum=amount_limit("3")), cash_entry("broker-one", "USD")]
     result = _normalize_payload("pac", fine)

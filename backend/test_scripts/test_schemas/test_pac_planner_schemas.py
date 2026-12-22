@@ -1235,7 +1235,8 @@ EXPECTED_PLANNER_ISSUE_CODES = (
     "allocation.valuation_currency_missing",
     "allocation.wac_missing",
     "allocation.zero_selected_funding",
-    "pac_allocator.cash_weight_unsupported",
+    "pac_allocator.cash_weight_trapped",
+    "pac_allocator.cash_weight_unreachable",
     "pac_allocator.initial_holding_forbidden",
     "pac_allocator.sell_forbidden",
     "portfolio_rebalancer.carried_loss_negative",
@@ -1293,6 +1294,8 @@ SUPERSEDED_PLANNER_ISSUE_CODES = (
     "allocation.price_date_missing",
     "allocation.stale_age_negative",
     "allocation.stale_observation_not_accepted",
+    # PN-CASSA of release 1.5: a PAC cash takes a weight; what it refuses has its own two codes.
+    "pac_allocator.cash_weight_unsupported",
 )
 
 
@@ -1308,7 +1311,7 @@ def _catalogue_issue_specimen(code: str) -> JsonObject:
 
 
 def test_planner_issue_code_catalogue_is_exact_closed_and_sorted() -> None:
-    assert len(EXPECTED_PLANNER_ISSUE_CODES) == 79
+    assert len(EXPECTED_PLANNER_ISSUE_CODES) == 80
     assert EXPECTED_PLANNER_ISSUE_CODES == tuple(sorted(EXPECTED_PLANNER_ISSUE_CODES))
     assert get_args(PlannerIssueCode) == EXPECTED_PLANNER_ISSUE_CODES
     assert PLANNER_ISSUE_CODE_ADAPTER.json_schema()["enum"] == list(EXPECTED_PLANNER_ISSUE_CODES)
@@ -4046,17 +4049,19 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # gains ``trapped_loss``, what that cash lost, outside the base.
 # PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
 # PN-PL (release 1.5) moves the Rebalancer's alone: the description of ``tax``, whose average costs travel with both strategies.
+# PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
+# ``cash_rows``, whose rows with a weight are items.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "d243cd4df3e809cf9973bd51f461069c286e27b49e8ceaa9f70397c5a13c1a44",
+        "9f177ea50f4b577a9fbb5ade7fa441114d6fb6a82f159e4f6af80dedfbcf37fa",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "be4854c5ebee7ac1733bd08c76af68c02decb43220996d96a2446e430d382ea5",
+        "4366160d7f70165be5cdde75fa78ee52fda5a6e2d8fd433abe79c213f30b0276",
         id="rebalancer",
     ),
 )
@@ -4753,9 +4758,11 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # PN-V (release 1.5, contract 2.1.0) moves the Rebalancer's alone: its strategy field names ``invest_and_sell`` too, still refused.
 # PN-PL (release 1.5) moves the Rebalancer's alone: its preview gives ``positions``, each with its unrealized gain, in every answer,
 # and ``tax`` has a new description. The PAC's failures keep their own classes, so its fingerprint stays.
+# PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
+# ``cash_rows``, whose rows with a weight are items.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "92ae3495fd196e1cf728d6e0807866a001a4c63d5dcdfa740e8afc523717eec5", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "2a4a289d85c0ddc82bccfadd5ddf810ec6174d2e59b4a5f267cb235e6eae853a", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "a12e65d74bd7df420d16cf8d73a3939df4a30e445c9b1b48aafa8a0cf2e08dcf", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "9c2dd51b743e74e3b7266dce3efb4bbc5fe55e4b28f9e9835688dc7be24a341d", id="rebalancer"),
 )
 
 
