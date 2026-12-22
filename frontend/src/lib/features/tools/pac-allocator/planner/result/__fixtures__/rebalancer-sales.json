@@ -680,10 +680,10 @@
             "kind": "valuation_money",
             "currency_code": "EUR"
           },
-          "primal": "916.0313190568424",
-          "dual": "916.0018015386164",
-          "absolute_gap": "0.029517518226",
-          "relative_gap": "0.000032224301498602744",
+          "primal": "916.0459087840551",
+          "dual": "916.0018227752458",
+          "absolute_gap": "0.0440860088093",
+          "relative_gap": "0.00004812873480499841",
           "tolerances": {
             "feasibility": "0.000001",
             "integrality": "0.000000001",
@@ -703,7 +703,7 @@
             },
             {
               "name": "randomization/randomseedshift",
-              "value": "5467409"
+              "value": "43482304"
             }
           ]
         },
@@ -719,9 +719,9 @@
             "kind": "count"
           },
           "primal": "10",
-          "dual": "7.2272766404392526",
-          "absolute_gap": "2.7727233595607474",
-          "relative_gap": "0.38364704957415735",
+          "dual": "6.98908228779752",
+          "absolute_gap": "3.01091771220248",
+          "relative_gap": "0.4308030136459182",
           "tolerances": {
             "feasibility": "0.000001",
             "integrality": "0.000000001",
@@ -741,7 +741,7 @@
             },
             {
               "name": "randomization/randomseedshift",
-              "value": "5467409"
+              "value": "43482304"
             }
           ]
         },
@@ -779,7 +779,7 @@
             },
             {
               "name": "randomization/randomseedshift",
-              "value": "5467409"
+              "value": "43482304"
             }
           ]
         }
@@ -792,7 +792,7 @@
       "kind": "not_proven",
       "reason_code": "allocation.exact_proof_not_established",
       "margin": {
-        "amount": "0.03",
+        "amount": "0.05",
         "currency": "EUR"
       }
     },
@@ -828,29 +828,29 @@
           "final_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "6449"
+              "value": "6451"
             },
             "currency": "EUR"
           },
           "final_weight": {
             "kind": "exact_ratio",
-            "numerator": "6449",
+            "numerator": "6451",
             "denominator": "11000",
-            "display_decimal": "0.586272727272727273",
+            "display_decimal": "0.586454545454545455",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
           "residual": {
             "value": {
               "kind": "finite_decimal",
-              "value": "-151"
+              "value": "-149"
             },
             "currency": "EUR"
           },
           "buy_mid_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "6449"
+              "value": "6451"
             },
             "currency": "EUR"
           },
@@ -962,9 +962,9 @@
           "final_value": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1177000",
-              "denominator": "999",
-              "display_decimal": "1178.178178178178178178",
+              "numerator": "130000",
+              "denominator": "111",
+              "display_decimal": "1171.171171171171171171",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -972,18 +972,18 @@
           },
           "final_weight": {
             "kind": "exact_ratio",
-            "numerator": "107",
-            "denominator": "999",
-            "display_decimal": "0.107107107107107107",
-            "display_scale": 18,
+            "numerator": "130",
+            "denominator": "1221",
+            "display_decimal": "0.10647010647010647",
+            "display_scale": 17,
             "display_authority": "non_authoritative"
           },
           "residual": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "78100",
-              "denominator": "999",
-              "display_decimal": "78.178178178178178178",
+              "numerator": "7900",
+              "denominator": "111",
+              "display_decimal": "71.171171171171171171",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -999,9 +999,9 @@
           "sell_mid_value": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1820000",
-              "denominator": "999",
-              "display_decimal": "1821.821821821821821822",
+              "numerator": "203000",
+              "denominator": "111",
+              "display_decimal": "1828.828828828828828829",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1114,22 +1114,18 @@
           "final_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "1209.6"
+              "value": "1214.4"
             },
             "currency": "EUR"
           },
           "final_weight": {
-            "kind": "exact_ratio",
-            "numerator": "756",
-            "denominator": "6875",
-            "display_decimal": "0.109963636363636364",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
+            "kind": "finite_decimal",
+            "value": "0.1104"
           },
           "residual": {
             "value": {
               "kind": "finite_decimal",
-              "value": "109.6"
+              "value": "114.4"
             },
             "currency": "EUR"
           },
@@ -1143,7 +1139,7 @@
           "sell_mid_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "1190.4"
+              "value": "1185.6"
             },
             "currency": "EUR"
           },
@@ -1171,9 +1167,9 @@
         "final_value": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "2963143",
-            "denominator": "4995",
-            "display_decimal": "593.221821821821821822",
+            "numerator": "329353",
+            "denominator": "555",
+            "display_decimal": "593.428828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -1181,9 +1177,9 @@
         },
         "final_weight": {
           "kind": "exact_ratio",
-          "numerator": "2963143",
-          "denominator": "54945000",
-          "display_decimal": "0.053929256529256529",
+          "numerator": "329353",
+          "denominator": "6105000",
+          "display_decimal": "0.053948075348075348",
           "display_scale": 18,
           "display_authority": "non_authoritative"
         },
@@ -1206,17 +1202,13 @@
           "final_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "0.018"
+              "value": "0.088"
             },
             "currency": "EUR"
           },
           "final_weight": {
-            "kind": "exact_ratio",
-            "numerator": "9",
-            "denominator": "5500000",
-            "display_decimal": "0.000001636363636364",
-            "display_scale": 18,
-            "display_authority": "non_authoritative"
+            "kind": "finite_decimal",
+            "value": "0.000008"
           }
         },
         "costs": {
@@ -1234,9 +1226,9 @@
           "final_value": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "296305309",
-              "denominator": "499500",
-              "display_decimal": "593.203821821821821822",
+              "numerator": "8232604",
+              "denominator": "13875",
+              "display_decimal": "593.340828828828828829",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1244,9 +1236,9 @@
           },
           "final_weight": {
             "kind": "exact_ratio",
-            "numerator": "296305309",
-            "denominator": "5494500000",
-            "display_decimal": "0.053927620165620166",
+            "numerator": "2058151",
+            "denominator": "38156250",
+            "display_decimal": "0.053940075348075348",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           }
@@ -1277,11 +1269,11 @@
           "sequence": 8,
           "broker_id": "broker-y",
           "source_debit": {
-            "amount": "1371.23",
+            "amount": "1369.33",
             "currency": "USD"
           },
           "destination_credit": {
-            "amount": "1096.98",
+            "amount": "1095.46",
             "currency": "EUR"
           },
           "spot_rate": {
@@ -1317,7 +1309,7 @@
           "source_broker_id": "broker-x",
           "destination_broker_id": "broker-y",
           "amount": {
-            "amount": "2325.05",
+            "amount": "2328.57",
             "currency": "EUR"
           }
         },
@@ -1327,7 +1319,7 @@
           "source_broker_id": "broker-x",
           "destination_broker_id": "broker-y",
           "amount": {
-            "amount": "1371.23",
+            "amount": "1369.33",
             "currency": "USD"
           }
         }
@@ -1449,7 +1441,7 @@
           "instruction": {
             "kind": "monetary_amount",
             "amount": {
-              "amount": "1820",
+              "amount": "1827",
               "currency": "EUR"
             },
             "order_amount_step": {
@@ -1461,9 +1453,9 @@
             "kind": "exact",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "182000",
-              "denominator": "999",
-              "display_decimal": "182.182182182182182182",
+              "numerator": "20300",
+              "denominator": "111",
+              "display_decimal": "182.882882882882882883",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1499,9 +1491,9 @@
           "mid_value": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1820000",
-              "denominator": "999",
-              "display_decimal": "1821.821821821821821822",
+              "numerator": "203000",
+              "denominator": "111",
+              "display_decimal": "1828.828828828828828829",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1510,16 +1502,16 @@
           "execution_margin_cost": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1820",
-              "denominator": "999",
-              "display_decimal": "1.821821821821821822",
+              "numerator": "203",
+              "denominator": "111",
+              "display_decimal": "1.828828828828828829",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
             "currency": "EUR"
           },
           "gross_credit": {
-            "amount": "1820",
+            "amount": "1827",
             "currency": "EUR"
           },
           "fee": {
@@ -1529,9 +1521,9 @@
           "cost_basis": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "364000",
-              "denominator": "333",
-              "display_decimal": "1093.093093093093093093",
+              "numerator": "40600",
+              "denominator": "37",
+              "display_decimal": "1097.297297297297297297",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1540,9 +1532,9 @@
           "realized_gain": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "240395",
-              "denominator": "333",
-              "display_decimal": "721.906906906906906907",
+              "numerator": "26814",
+              "denominator": "37",
+              "display_decimal": "724.702702702702702703",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -1553,12 +1545,12 @@
             "currency": "EUR"
           },
           "tax": {
-            "amount": "184.95",
+            "amount": "188.36",
             "currency": "EUR"
           },
           "tax_handling": "withheld",
           "net_credit": {
-            "amount": "1630.05",
+            "amount": "1633.64",
             "currency": "EUR"
           },
           "reason": "rebalancing",
@@ -1575,7 +1567,7 @@
           "instruction": {
             "kind": "monetary_amount",
             "amount": {
-              "amount": "1488",
+              "amount": "1482",
               "currency": "USD"
             },
             "order_amount_step": {
@@ -1587,7 +1579,7 @@
             "kind": "exact",
             "value": {
               "kind": "finite_decimal",
-              "value": "148.8"
+              "value": "148.2"
             },
             "unit": "asset_unit"
           },
@@ -1621,7 +1613,7 @@
           "mid_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "1190.4"
+              "value": "1185.6"
             },
             "currency": "EUR"
           },
@@ -1633,7 +1625,7 @@
             "currency": "EUR"
           },
           "gross_credit": {
-            "amount": "1488",
+            "amount": "1482",
             "currency": "USD"
           },
           "fee": {
@@ -1643,28 +1635,28 @@
           "cost_basis": {
             "value": {
               "kind": "finite_decimal",
-              "value": "744"
+              "value": "741"
             },
             "currency": "EUR"
           },
           "realized_gain": {
             "value": {
               "kind": "finite_decimal",
-              "value": "442.4"
+              "value": "440.6"
             },
             "currency": "EUR"
           },
           "foreign_withholding_tax": {
-            "amount": "55.3",
+            "amount": "55.08",
             "currency": "USD"
           },
           "tax": {
-            "amount": "56.46",
+            "amount": "52.58",
             "currency": "USD"
           },
           "tax_handling": "withheld",
           "net_credit": {
-            "amount": "1371.24",
+            "amount": "1369.34",
             "currency": "USD"
           },
           "reason": "rebalancing",
@@ -1787,7 +1779,7 @@
           "instruction": {
             "kind": "monetary_amount",
             "amount": {
-              "amount": "6449",
+              "amount": "6451",
               "currency": "EUR"
             },
             "order_amount_step": {
@@ -1799,7 +1791,7 @@
             "kind": "exact",
             "value": {
               "kind": "finite_decimal",
-              "value": "1289.8"
+              "value": "1290.2"
             },
             "unit": "asset_unit"
           },
@@ -1833,7 +1825,7 @@
           "mid_value": {
             "value": {
               "kind": "finite_decimal",
-              "value": "6449"
+              "value": "6451"
             },
             "currency": "EUR"
           },
@@ -1845,7 +1837,7 @@
             "currency": "EUR"
           },
           "cash_debit": {
-            "amount": "6449",
+            "amount": "6451",
             "currency": "EUR"
           },
           "fee": {
@@ -1868,22 +1860,22 @@
           "funding_in": "0",
           "funding_out": "0",
           "transfer_in": "0",
-          "transfer_out": "2325.05",
+          "transfer_out": "2328.57",
           "fx_debit": "0",
           "fx_credit": "0",
           "buy_debit": "0",
-          "gross_sell_credit": "2420",
+          "gross_sell_credit": "2427",
           "buy_fees": "0",
           "sell_fees": "10",
-          "broker_withheld_tax": "184.95",
+          "broker_withheld_tax": "188.36",
           "foreign_withholding_tax": "0",
           "self_reserved_tax": "0",
           "rounding_delta": {
             "kind": "finite_decimal",
             "value": "0"
           },
-          "final_spendable": "0",
-          "final_physical": "0"
+          "final_spendable": "0.07",
+          "final_physical": "0.07"
         },
         {
           "broker_id": "broker-x",
@@ -1892,19 +1884,19 @@
           "funding_in": "0",
           "funding_out": "0",
           "transfer_in": "0",
-          "transfer_out": "1371.23",
+          "transfer_out": "1369.33",
           "fx_debit": "0",
           "fx_credit": "0",
           "buy_debit": "0",
-          "gross_sell_credit": "1488",
+          "gross_sell_credit": "1482",
           "buy_fees": "0",
           "sell_fees": "5",
-          "broker_withheld_tax": "56.46",
-          "foreign_withholding_tax": "55.3",
+          "broker_withheld_tax": "52.58",
+          "foreign_withholding_tax": "55.08",
           "self_reserved_tax": "0",
           "rounding_delta": {
             "kind": "finite_decimal",
-            "value": "0"
+            "value": "0.005"
           },
           "final_spendable": "0.01",
           "final_physical": "0.01"
@@ -1915,11 +1907,11 @@
           "initial_selected": "0",
           "funding_in": "500",
           "funding_out": "0",
-          "transfer_in": "2325.05",
+          "transfer_in": "2328.57",
           "transfer_out": "0",
           "fx_debit": "0",
-          "fx_credit": "1096.98",
-          "buy_debit": "6449",
+          "fx_credit": "1095.46",
+          "buy_debit": "6451",
           "gross_sell_credit": "2830",
           "buy_fees": "5",
           "sell_fees": "5",
@@ -1939,9 +1931,9 @@
           "initial_selected": "0",
           "funding_in": "0",
           "funding_out": "0",
-          "transfer_in": "1371.23",
+          "transfer_in": "1369.33",
           "transfer_out": "0",
-          "fx_debit": "1371.23",
+          "fx_debit": "1369.33",
           "fx_credit": "0",
           "buy_debit": "0",
           "gross_sell_credit": "0",
@@ -1981,9 +1973,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "3574375500",
-              "denominator": "5198194691",
-              "display_decimal": "0.687618627710995059",
+              "numerator": "99257625",
+              "denominator": "144392396",
+              "display_decimal": "0.687415873340033779",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2014,10 +2006,10 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1039395200",
-              "denominator": "5198194691",
-              "display_decimal": "0.19995311099054793",
-              "display_scale": 17,
+              "numerator": "7224950",
+              "denominator": "36098099",
+              "display_decimal": "0.200147658745132258",
+              "display_scale": 18,
               "display_authority": "non_authoritative"
             }
           },
@@ -2047,9 +2039,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "584415000",
-              "denominator": "5198194691",
-              "display_decimal": "0.112426531659508403",
+              "numerator": "8116875",
+              "denominator": "72196198",
+              "display_decimal": "0.112428011790870206",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2080,9 +2072,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "8991",
-              "denominator": "5198194691",
-              "display_decimal": "0.000001729638948608",
+              "numerator": "1221",
+              "denominator": "144392396",
+              "display_decimal": "0.000008456123963758",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2111,9 +2103,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "5198185700",
-              "denominator": "5198194691",
-              "display_decimal": "0.999998270361051392",
+              "numerator": "144391175",
+              "denominator": "144392396",
+              "display_decimal": "0.999991543876036242",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2144,9 +2136,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "8991",
-              "denominator": "5198194691",
-              "display_decimal": "0.000001729638948608",
+              "numerator": "1221",
+              "denominator": "144392396",
+              "display_decimal": "0.000008456123963758",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2175,9 +2167,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "5198185700",
-              "denominator": "5198194691",
-              "display_decimal": "0.999998270361051392",
+              "numerator": "144391175",
+              "denominator": "144392396",
+              "display_decimal": "0.999991543876036242",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2208,9 +2200,9 @@
             "kind": "available",
             "value": {
               "kind": "exact_ratio",
-              "numerator": "8991",
-              "denominator": "5198194691",
-              "display_decimal": "0.000001729638948608",
+              "numerator": "1221",
+              "denominator": "144392396",
+              "display_decimal": "0.000008456123963758",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
@@ -2258,9 +2250,9 @@
         "final_invested": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "51981857",
-            "denominator": "4995",
-            "display_decimal": "10406.778178178178178178",
+            "numerator": "5775647",
+            "denominator": "555",
+            "display_decimal": "10406.571171171171171171",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2269,9 +2261,9 @@
         "shortfall": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "2963143",
-            "denominator": "4995",
-            "display_decimal": "593.221821821821821822",
+            "numerator": "329353",
+            "denominator": "555",
+            "display_decimal": "593.428828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2280,7 +2272,7 @@
         "free_cash": {
           "value": {
             "kind": "finite_decimal",
-            "value": "0.018"
+            "value": "0.088"
           },
           "currency": "EUR"
         },
@@ -2294,9 +2286,9 @@
         "economic_losses": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "149939821",
-            "denominator": "499500",
-            "display_decimal": "300.179821821821821822",
+            "numerator": "8333681",
+            "denominator": "27750",
+            "display_decimal": "300.312828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2305,7 +2297,7 @@
         "rounding_delta": {
           "value": {
             "kind": "finite_decimal",
-            "value": "0.004"
+            "value": "0.008"
           },
           "currency": "EUR"
         },
@@ -2356,9 +2348,9 @@
         "execution_margin_cost": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "1820",
-            "denominator": "999",
-            "display_decimal": "1.821821821821821822",
+            "numerator": "203",
+            "denominator": "111",
+            "display_decimal": "1.828828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2367,7 +2359,7 @@
         "broker_withheld_tax": {
           "value": {
             "kind": "finite_decimal",
-            "value": "230.118"
+            "value": "230.424"
           },
           "currency": "EUR"
         },
@@ -2381,7 +2373,7 @@
         "foreign_withholding_tax": {
           "value": {
             "kind": "finite_decimal",
-            "value": "44.24"
+            "value": "44.06"
           },
           "currency": "EUR"
         }
@@ -2397,9 +2389,9 @@
         "final_wealth": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "5198194691",
-            "denominator": "499500",
-            "display_decimal": "10406.796178178178178178",
+            "numerator": "144392396",
+            "denominator": "13875",
+            "display_decimal": "10406.659171171171171171",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2430,9 +2422,9 @@
           "execution_margin_cost": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1820",
-              "denominator": "999",
-              "display_decimal": "1.821821821821821822",
+              "numerator": "203",
+              "denominator": "111",
+              "display_decimal": "1.828828828828828829",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2441,7 +2433,7 @@
           "broker_withheld_tax": {
             "value": {
               "kind": "finite_decimal",
-              "value": "230.118"
+              "value": "230.424"
             },
             "currency": "EUR"
           },
@@ -2455,14 +2447,14 @@
           "foreign_withholding_tax": {
             "value": {
               "kind": "finite_decimal",
-              "value": "44.24"
+              "value": "44.06"
             },
             "currency": "EUR"
           },
           "rounding": {
             "value": {
               "kind": "finite_decimal",
-              "value": "0.004"
+              "value": "0.008"
             },
             "currency": "EUR"
           }
@@ -2470,9 +2462,9 @@
         "uninvested": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "2963143",
-            "denominator": "4995",
-            "display_decimal": "593.221821821821821822",
+            "numerator": "329353",
+            "denominator": "555",
+            "display_decimal": "593.428828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2481,7 +2473,7 @@
         "final_cash": {
           "value": {
             "kind": "finite_decimal",
-            "value": "0.018"
+            "value": "0.088"
           },
           "currency": "EUR"
         },
@@ -2498,7 +2490,7 @@
             "final": {
               "value": {
                 "kind": "finite_decimal",
-                "value": "0.01"
+                "value": "0.08"
               },
               "currency": "EUR"
             },
@@ -2543,18 +2535,18 @@
         },
         "target_distance": {
           "kind": "exact_ratio",
-          "numerator": "22149063273278",
-          "denominator": "24950025",
-          "display_decimal": "887737.117428860291723155",
+          "numerator": "273344918198",
+          "denominator": "308025",
+          "display_decimal": "887411.470491031572112653",
           "display_scale": 18,
           "display_authority": "non_authoritative"
         },
         "distance_per_wealth": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "11074531636639",
-            "denominator": "137225137500",
-            "display_decimal": "80.703374311714571975",
+            "numerator": "12424769009",
+            "denominator": "154012500",
+            "display_decimal": "80.673770044639233828",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2563,9 +2555,9 @@
         "wealth_loss": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "296305309",
-            "denominator": "499500",
-            "display_decimal": "593.203821821821821822",
+            "numerator": "8232604",
+            "denominator": "13875",
+            "display_decimal": "593.340828828828828829",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2574,9 +2566,9 @@
         "plan_score": {
           "value": {
             "kind": "exact_ratio",
-            "numerator": "125700602561581",
-            "denominator": "137225137500",
-            "display_decimal": "916.017319068680109721",
+            "numerator": "35270245109",
+            "denominator": "38503125",
+            "display_decimal": "916.035909007385764143",
             "display_scale": 18,
             "display_authority": "non_authoritative"
           },
@@ -2627,9 +2619,9 @@
           "weighted_gains": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "9324557",
-              "denominator": "8325",
-              "display_decimal": "1120.066906906906906907",
+              "numerator": "2074299",
+              "denominator": "1850",
+              "display_decimal": "1121.242702702702702703",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2652,9 +2644,9 @@
           "taxable": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "7368182",
-              "denominator": "8325",
-              "display_decimal": "885.066906906906906907",
+              "numerator": "1639549",
+              "denominator": "1850",
+              "display_decimal": "886.242702702702702703",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2663,11 +2655,59 @@
           "tax": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "47893183",
-              "denominator": "208125",
-              "display_decimal": "230.117395795795795796",
+              "numerator": "21314137",
+              "denominator": "92500",
+              "display_decimal": "230.423102702702702703",
               "display_scale": 18,
               "display_authority": "non_authoritative"
+            },
+            "currency": "EUR"
+          },
+          "loss_left": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          }
+        },
+        {
+          "scope": {
+            "kind": "declared"
+          },
+          "basket_id": null,
+          "weighted_gains": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1127"
+            },
+            "currency": "EUR"
+          },
+          "weighted_losses": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "carried_losses_used": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "0"
+            },
+            "currency": "EUR"
+          },
+          "taxable": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "1127"
+            },
+            "currency": "EUR"
+          },
+          "tax": {
+            "value": {
+              "kind": "finite_decimal",
+              "value": "293.02"
             },
             "currency": "EUR"
           },
@@ -2710,9 +2750,9 @@
           "realized_gain": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "48079",
-              "denominator": "111",
-              "display_decimal": "433.144144144144144144",
+              "numerator": "80442",
+              "denominator": "185",
+              "display_decimal": "434.821621621621621622",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2728,9 +2768,9 @@
           "tax": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "2302656345457",
-              "denominator": "25875645675",
-              "display_decimal": "88.989328976696153496",
+              "numerator": "285758634759",
+              "denominator": "3197877625",
+              "display_decimal": "89.358839914644951431",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2742,9 +2782,9 @@
           "realized_gain": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "1217386",
-              "denominator": "1665",
-              "display_decimal": "731.162762762762762763",
+              "numerator": "135139",
+              "denominator": "185",
+              "display_decimal": "730.481081081081081081",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             },
@@ -2760,10 +2800,10 @@
           "tax": {
             "value": {
               "kind": "exact_ratio",
-              "numerator": "273883488885656",
-              "denominator": "1940673425625",
-              "display_decimal": "141.1280668190996423",
-              "display_scale": 16,
+              "numerator": "9022124993141",
+              "denominator": "63957552500",
+              "display_decimal": "141.064262788057751272",
+              "display_scale": 18,
               "display_authority": "non_authoritative"
             },
             "currency": "EUR"
@@ -2806,9 +2846,9 @@
             },
             "value": {
               "kind": "exact_ratio",
-              "numerator": "125700602561581",
-              "denominator": "137225137500",
-              "display_decimal": "916.017319068680109721",
+              "numerator": "35270245109",
+              "denominator": "38503125",
+              "display_decimal": "916.035909007385764143",
               "display_scale": 18,
               "display_authority": "non_authoritative"
             }
