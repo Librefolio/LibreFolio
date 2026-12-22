@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+import multiprocessing
+from collections.abc import Callable, Iterator
 
 import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError, ValidationInfo, field_validator
@@ -12,6 +13,7 @@ from pydantic_core import PydanticCustomError
 from backend.app.schemas.tools import ToolError, ToolErrorCode
 from backend.app.services.tools import wire
 from backend.app.services.tools.base import ToolExecutionError
+from backend.app.services.tools.worker import PipeCancellation
 
 
 class _StrictFixtureModel(BaseModel):
@@ -678,3 +680,80 @@ def test_log_frame_is_bounded():
     assert json.loads(frame) == {"kind": "log", "execution_id": execution_id, "level": 20, "logger": "backend.app.services.pac_allocator.planner", "message": '{"event": "Rebalancer seeded runs"}'}
     with pytest.raises(ValueError):
         wire.encode_log_frame(execution_id, 20, "x", "y" * wire.LOG_FRAME_MAX_BYTES)
+
+
+# ---------------------------------------------------------------------------
+# «Go on» (lot PN-P2 of release 1.5): the one command on the pipe that is not a stop, from the parent to a paused child
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("deadlines", [(0.0, 0.5), (123_456.789012345, 123_466.25), (1e9 + 1 / 3, 1e9 + 2 / 3)])
+def test_continue_command_carries_the_two_deadlines_exactly(deadlines):
+    """The soft deadline first, the hard one second, as the very floats that were sent."""
+    command = wire.encode_continue(*deadlines)
+    assert len(command) == wire.CONTINUE_COMMAND_BYTES
+    assert wire.decode_continue(command) == deadlines
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(b"", id="empty"),
+        pytest.param(b"\x00", id="the-start-ack"),
+        pytest.param(b"\x01", id="the-stop"),
+        pytest.param(b"\x02", id="the-tag-alone"),
+        pytest.param(wire.encode_continue(1.0, 2.0)[:-1], id="cut-short"),
+        pytest.param(wire.encode_continue(1.0, 2.0) + b"\x00", id="too-long"),
+        pytest.param(b"\x01" + wire.encode_continue(1.0, 2.0)[1:], id="another-tag"),
+    ],
+)
+def test_any_other_command_is_not_a_continue(command):
+    assert wire.decode_continue(command) is None
+
+
+@pytest.fixture
+def command_pipe() -> Iterator[tuple]:
+    """The child's end and the parent's, of the real pipe the platform uses."""
+    child, parent = multiprocessing.get_context("spawn").Pipe(duplex=False)
+    try:
+        yield child, parent
+    finally:
+        child.close()
+        parent.close()
+
+
+def test_a_paused_child_reads_every_continue_in_turn(command_pipe):
+    child, parent = command_pipe
+    cancellation = PipeCancellation(child)
+    for deadlines in ((10.0, 20.0), (30.0, 40.0)):
+        parent.send_bytes(wire.encode_continue(*deadlines))
+        assert cancellation.await_continue() == deadlines
+        assert (cancellation.stopped, cancellation.is_set()) == (False, False)
+
+
+@pytest.mark.parametrize("how", ["stopped", "parent-gone", "own-end-closed"])
+def test_a_paused_child_takes_anything_else_as_a_stop_for_good(command_pipe, how):
+    """A stop, a parent that vanished, a pipe that cannot be read: None, and from then on the job is cancelled, whatever comes."""
+    child, parent = command_pipe
+    cancellation = PipeCancellation(child)
+    if how == "stopped":
+        parent.send_bytes(b"\x01")
+        parent.send_bytes(wire.encode_continue(1.0, 2.0))
+    elif how == "parent-gone":
+        parent.close()
+    else:
+        child.close()
+    assert cancellation.await_continue() is None
+    assert cancellation.is_set() is True
+    assert cancellation.await_continue() is None, "a stop is not taken back"
+
+
+def test_a_continue_outside_a_pause_reads_as_a_stop_and_never_raises(command_pipe):
+    """While it searches the child only asks whether it was stopped: a «go on» it did not wait for is longer than the byte it
+    reads. It fails closed."""
+    child, parent = command_pipe
+    cancellation = PipeCancellation(child)
+    assert cancellation.is_set() is False
+    parent.send_bytes(wire.encode_continue(1.0, 2.0))
+    assert cancellation.is_set() is True
+    assert cancellation.await_continue() is None
