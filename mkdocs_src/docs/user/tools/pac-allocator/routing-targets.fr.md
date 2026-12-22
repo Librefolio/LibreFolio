@@ -28,13 +28,15 @@ La marge sur le prix est une réserve, non investie, et le plan la compte comme 
 
 ## ⚖️ Cibles
 
-Répartissez entre les actifs les liquidités que le plan peut investir, la **Base des cibles** : une cible $w_i$ par actif dans la colonne **Cible %** ; les décimales sont autorisées. Pour le calcul, les cibles doivent totaliser exactement 100 %.
+Répartissez l’argent que le plan peut investir, la **Base des cibles**, entre les actifs et les éventuelles
+[liquidités avec une cible](#cash-as-a-target) : une cible $w_i$ par ligne dans la colonne **Cible %** ; les décimales sont autorisées. Pour
+le calcul, les cibles doivent totaliser exactement 100 %.
 
 Trois actions vous aident à y parvenir :
 
-- **Tout équilibrer** remet à l’échelle toutes les cibles et conserve leurs proportions. Si elles valent toutes 0, chaque actif reçoit une part égale.
+- **Tout équilibrer** remet à l’échelle toutes les cibles et conserve leurs proportions. Si elles valent toutes 0, chaque ligne reçoit une part égale.
   L’arrondi maintient le total à exactement 100 %.
-- **Équilibrer à 100 %**, sur une ligne, donne à cet actif ce qui manque ou retire l’excédent. **Équilibrer les
+- **Équilibrer à 100 %**, sur une ligne, donne à cette ligne ce qui manque ou retire l’excédent. **Équilibrer les
   lignes sélectionnées à 100 %** ne remet à l’échelle que les lignes que vous cochez.
 - **Copier la répartition actuelle** donne à chaque actif son poids actuel chez les courtiers que vous cochez, en comptant uniquement ces
   actifs et pas les liquidités. Un actif saisi manuellement reçoit 0.
@@ -45,19 +47,39 @@ Trois actions vous aident à y parvenir :
 
 **Copier la répartition actuelle** ne donne que des poids, une base à modifier et non un conseil. Une cible que vous avez modifiée n’est pas
 écrasée sans votre confirmation. Un actif sans aucun prix pèse ce qu’il vous a coûté.
+Une ligne de liquidités garde sa propre cible : si le total dépasse 100 %, équilibrez de nouveau.
 
 ### 📏 Limites
 
 La colonne **Limites** contient un **min** et un **max** de la valeur de chaque actif à la fin du plan :
 
 - un montant dans la devise de valorisation, par exemple `500` ;
-- ou un pourcentage des liquidités que le plan peut investir, par exemple `35%` ;
+- ou un pourcentage de l’argent que le plan peut investir, par exemple `35%` ;
 - un champ vide ne fixe aucune limite.
 
 Contrairement à une cible, une limite est une contrainte stricte : le plan ne termine jamais en dessous d’un minimum ni au-dessus d’un maximum.
 
-**Ajouter des liquidités** transforme les liquidités d’un courtier dans une devise en une ligne avec des limites uniquement : combien doit y rester, au
-minimum ou au maximum. Elle n’a pas de cible et ne compte pas dans les 100 %.
+### 💶 Les liquidités comme cible {: #cash-as-a-target }
+
+**Ajouter des liquidités** transforme les liquidités d’un courtier dans une devise en une ligne, comme un actif. Donnez-lui une cible pour y
+garder une part de l’argent, un min ou un max, ou les deux. Sans cible, la ligne ne porte que ses limites et ne compte pas dans les
+100 %.
+
+La cible est une part de l’argent du plan, pas de votre patrimoine. Pour garder 10 % de votre **patrimoine** en liquidités, utilisez le
+[Rééquilibrage de portefeuille](../portfolio-rebalancer/index.md).
+
+!!! example "Garder une part en liquidités"
+
+    Vous investissez 1 000,00 EUR avec des cibles de 60 % sur l’ETF A, 30 % sur l’ETF B et 10 % sur les liquidités en EUR d’un courtier.
+    Avec des prix qui tombent juste et sans frais, le plan achète 600,00 de A et 300,00 de B, et laisse 100,00 dans ces liquidités.
+
+Un **Compte externe** sert seulement à payer les courtiers : il ne reçoit aucun versement. Pour garder une partie d’un versement dans les
+liquidités de ce compte, ajoutez-le comme **Courtier manuel**.
+
+Une cible sur des liquidités arrête le calcul dans deux cas, et le message nomme ces liquidités :
+
+- l’argent qui s’y trouve déjà n’a aucune route vers un achat : décochez-le à l’étape Liquidités, ajoutez une route ou retirez la cible ;
+- aucun argent choisi ne peut y entrer : choisissez-y l’argent qui s’y trouve déjà, ajoutez une route qui les atteint ou retirez la cible.
 
 ### 🔍 Vérifier les limites
 
@@ -66,7 +88,7 @@ les problèmes au fur et à mesure de la saisie.
 
 - Ces cas bloquent le calcul : une limite qui n’est ni un montant ni un pourcentage, un pourcentage supérieur à 100 %, un minimum
   supérieur à son maximum, des minimums en pourcentage qui totalisent plus de 100 %.
-- Ces cas ne génèrent qu’un avertissement : un minimum, ou l’ensemble des minimums, supérieur aux liquidités que le plan peut investir.
+- Ces cas ne génèrent qu’un avertissement : un minimum, ou l’ensemble des minimums, supérieur à l’argent que le plan peut investir.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="tools" data-name="pac-step-targets" alt="L’étape Cibles de l’allocateur PAC : la note sur ce qu’il faut écrire dans la colonne Limites ; pour chaque actif, sa barre de répartition, son pourcentage cible et ses champs min et max ; la ligne Total à 100 % ; Tout équilibrer, désactivé car les cibles sont déjà équilibrées, Copier la répartition actuelle et Ajouter des liquidités">

@@ -1,13 +1,12 @@
 """Fee constraints: the bounds of the fee variable and the epigraph that linearizes the exact fee formula
-(``financial_math.fees.calculate_fee``) for every buy route.
+(``financial_math.fees.calculate_fee``) for every order route.
 """
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_notional
-from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_active, order_fee, order_notional, order_quanta, orders_by_side
 from backend.app.services.pac_allocator.models import ExactFeeSchedule, ExactOrderCapability, ExactOrderRoute, ExactPlannerScenario
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
@@ -55,8 +54,9 @@ def _fee_variable_upper(facts: ScenarioFacts, route: ExactOrderRoute, capability
 
 def add_fee_epigraph_constraints(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables) -> None:
     """Linearize ``financial_math.fees.calculate_fee``'s ``0 if notional==0 else fixed +
-    clamp(rate*notional, floor, cap)`` for every BUY route, gated by the same
-    ``buy_active`` binary as ``add_order_activation_constraints``.
+    clamp(rate*notional, floor, cap)`` for every order route, gated by the same
+    binary as ``add_order_activation_constraints`` (``buy_active``,
+    ``sell_active``). A sale's notional is its gross proceeds.
 
     Rows, with ``fee_upper`` from ``_fee_clamp_upper`` and ``big_m = fixed +
     fee_upper``:
@@ -83,15 +83,13 @@ def add_fee_epigraph_constraints(model: Model, scenario: ExactPlannerScenario, f
     ``route_priority``) feel the fee only through the ledger, where a higher
     fee never helps them.
     """
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
+    for route in orders_by_side(scenario):
         capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
         fee_schedule = facts.fee_by_key[(route.broker_id, route.fee_schedule_id)]
         order_step = as_float(capability.order_step)
-        decision = variables.quanta[exact_decision_id("buy_quantum", route.route_id)]
-        active = variables.buy_active[route.route_id]
-        fee = variables.buy_fee[route.route_id]
+        decision = order_quanta(variables, route)
+        active = order_active(variables, route)
+        fee = order_fee(variables, route)
 
         measure = order_step * decision
         notional_expr = order_notional(facts, route, capability, measure)

@@ -191,8 +191,9 @@ _STAGE_ONE_RESERVE_CAP_SECONDS = 3.0
 _STAGE_ONE_RESERVE_SHARE = 0.1
 
 # After a limit, each later objective stage gets half of what is left and
-# each tie-break stage all of it: there are at most four objective stages
-# (two with «Target first», then ``operation_count`` and ``route_priority``),
+# each tie-break stage all of it: there are at most five objective stages
+# (two with «Target first», then ``operation_count``, ``reserve_outside_sales``
+# where a declared tax has a choice of cells, and ``route_priority``),
 # but there can be dozens of tie-breaks, each a single integer variable (measured: the 30
 # tie-breaks of a 10-asset, 3-broker scenario took 1.85 s together). The floor
 # lets SCIP at least re-check the plans it carries over before it stops.
@@ -406,7 +407,7 @@ def _unfinished_report(stage: ObjectiveStage, ordinal: int, scope: Literal["glob
     )
 
 
-def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit: int | None, *, seed: int | None = None) -> list[SolverSetting]:
+def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float, node_limit: int | None, *, seed: int | None = None) -> list[SolverSetting]:
     """Apply the settings that survive the whole run, and report only those.
 
     ``limits/time`` is deliberately **not** listed here: it is re-armed before
@@ -420,13 +421,22 @@ def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit:
     its distance back into products after simplifying. Without it, on G5 «one
     route» with money continuous, 4 closures of 10 were «optimal» up to 0.98 €
     above a plan of the same model; with it, 10 of 10 closed on the same value.
+
+    The Rebalancer runs without SCIP's aggregation separator (release 1.5). On large amounts traded in cents its cMIR cuts
+    asked a yes/no variable for at least 1.001: the root closed on whatever plan was held, «optimal». Under «Target first»
+    36 searches of 48 closed on a worse plan, none without it. The PAC still runs with it, and the same happens there (3
+    large requests of 24): without it some of its plans of equal score change, a decision of its own.
     """
+    model = program.model
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
     if node_limit is not None:
         model.setParam("limits/nodes", node_limit)
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
     model.setParam("expr/pow/expandmaxexponent", 1)
     settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
+    if program.scenario.product == "rebalancer":
+        model.setParam("separating/aggregation/freq", -1)
+        settings.append(SolverSetting(name="separating/aggregation/freq", value="-1"))
     if seed is not None:
         # Lot SEEDS of project 67: one of the Rebalancer's runs, its seed on record so the run can be replayed.
         model.setParam("randomization/randomseedshift", seed)
@@ -458,7 +468,7 @@ def solve_policy_program(
     raises ``SolverStageError`` (lot CR of project 67).
     """
     model = program.model
-    settings = _apply_engine_settings(model, time_budget_seconds, node_limit, seed=seed)
+    settings = _apply_engine_settings(program, time_budget_seconds, node_limit, seed=seed)
     tolerances = _read_tolerances(model)
     started = time.monotonic()
     cascade = _Cascade(program=program, checkpoint=checkpoint, reports=[])
@@ -868,6 +878,25 @@ def _outside_reported_bounds(report: SolverStageReport, value: Fraction, stage: 
     return below or above
 
 
+def score_against_bounds(program: CompiledProgram, result: SolverRunResult, candidate: CandidateActionVector) -> Literal["inside", "below", "above"]:
+    """Where ``candidate``'s exact score lies against the bounds SCIP closed it on in ``result``, by the rule the search uses
+    for its own plans (``_outside_reported_bounds``). Every stage before the tie-breaks counts; one that is above decides.
+
+    A closed score proves a value, not a plan: a plan ``inside`` has it too, one ``below`` refutes it.
+    """
+    values = _exact_stage_values(_Cascade(program=program, checkpoint=None, reports=[]), candidate)
+    if values is None:
+        return "above"
+    below = False
+    for report in result.stages:
+        value, stage = values[report.ordinal - 1], program.objective_stages[report.ordinal - 1]
+        if not report.tie_break and _outside_reported_bounds(report, value, stage):
+            if report.primal is not None and value > Fraction(report.primal):
+                return "above"
+            below = True
+    return "below" if below else "inside"
+
+
 def _flag_contradicted_bounds(cascade: _Cascade) -> None:
     """Flag the first finished stage whose bounds the returned plan's exact value contradicts.
 
@@ -1031,7 +1060,7 @@ class PausableSearch:
             raise RuntimeError("a search that closed has no further round")
         clock = _Clock(time.monotonic(), time_budget_seconds)
         self._rounds += 1
-        settings = _apply_engine_settings(self.program.model, time_budget_seconds, self.node_limit, seed=self._seed)
+        settings = _apply_engine_settings(self.program, time_budget_seconds, self.node_limit, seed=self._seed)
         if self._rounds > 1:
             settings.append(SolverSetting(name="rounds", value=str(self._rounds)))
         # A round that fails leaves a model nobody can go on from.
@@ -1044,6 +1073,11 @@ class PausableSearch:
         self.open = self._pause is not None
         self._wall_seconds += time.monotonic() - clock.started
         return _run_result(published, settings, _read_tolerances(self.program.model), self._wall_seconds)
+
+    def show(self, candidate: CandidateActionVector) -> None:
+        """The caller shows ``candidate`` in place of the round's plan, which it finished with the orders held
+        (``refinement``): the next round keeps it unless its own plan is at least as good."""
+        self._shown = (candidate, _exact_stage_values(self._cascade, candidate))
 
     def _keep_a_better_shown_plan(self) -> None:
         """A last round a limit cut in its tie-breaks may end on a plan worse than the one already shown: that one stays."""
@@ -1064,7 +1098,7 @@ class PausableSearch:
         copy = compile_policy_program(paused.program.scenario, paused.program.view, outer=paused.program.outer)
         # The copy's own stages from here on: an expression of the search's model inside the copy crashes SCIP.
         stage = copy.objective_stages[pause.index]
-        _apply_engine_settings(copy.model, clock.budget, self.node_limit, seed=self._seed)
+        _apply_engine_settings(copy, clock.budget, self.node_limit, seed=self._seed)
         tail = _Cascade(program=copy, checkpoint=self._checkpoint, reports=list(paused.reports), best=paused.best, best_values=paused.best_values, held_unpublishable_at=paused.held_unpublishable_at, outcome=paused.outcome, anomaly=paused.anomaly)
         for (_stage, value), copied in zip(paused.pins, copy.objective_stages, strict=False):
             _add_pin(tail, copied, value)

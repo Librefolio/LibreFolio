@@ -66,7 +66,7 @@ matches the code. `backend/app/api/v1/router.py` mounts every router under `/api
 | `/signals` | Domain-agnostic signal preview (`POST /signals/preview`) |
 | `/risk` | Risk analysis: analytics catalog, queries, scenario catalog, per-asset eligibility for a period (`POST /risk/eligibility`). The Asset Detail risk view is in beta |
 | `/ai-export` | Versioned AI Export datasets and analyses |
-| `/tools` | Atomic Tool calculations: catalog, batch compute (`POST /tools/compute`), per-process diagnostics ([Tool plugins](../architecture/patterns/tool_plugins/index.md)) |
+| `/tools` | Atomic Tool calculations: catalog, batch compute (`POST /tools/compute`, streamed on `POST /tools/compute/stream`), the answer to a paused calculation (`POST /tools/rounds/{execution_id}`), per-process diagnostics ([Tool plugins](../architecture/patterns/tool_plugins/index.md)) |
 | `/utilities` | Reference data: sectors, countries, ISO currencies |
 
 ### 🔑 `/auth` {: #auth }

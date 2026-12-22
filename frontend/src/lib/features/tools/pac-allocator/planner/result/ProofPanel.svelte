@@ -29,7 +29,8 @@
     interface Props {
         result: PlannerReadyResult;
         metrics: ToolItemMetrics;
-        batch: ToolBatchMetrics;
+        /** `null` after a pause: the whole request also waited for an answer. */
+        batch: ToolBatchMetrics | null;
         digits: CurrencyDigits;
     }
 

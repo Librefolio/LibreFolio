@@ -11,7 +11,7 @@ Imposta la **Valuta di valutazione**: la valuta in cui gli importi vengono confr
 - La data di riferimento è sempre oggi. Il pianificatore la imposta di nuovo prima di ogni copia da LibreFolio e prima di ogni
   calcolo.
 
-## 💰 Liquidità
+## 💰 Cassa
 
 Scegli da dove proviene il denaro. Puoi combinare più fonti:
 
@@ -24,7 +24,7 @@ Non si acquista nulla da un conto esterno o da un versamento: il loro denaro va 
 **Broker**. Ogni importo resta nella propria valuta.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
-    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="Il passo Liquidità, accanto all'elenco dei passi: liquidità da un Broker, con l'importo da usare rispetto a quello disponibile; un nuovo versamento, con il relativo importo e la relativa valuta; e un conto esterno, con la liquidità dichiarata e l'importo da usare">
+    <img class="gallery-img" data-category="tools" data-name="pac-step-liquidity" alt="Il passo Cassa, accanto all'elenco dei passi: liquidità da un Broker, con l'importo da usare rispetto a quello disponibile; un nuovo versamento, con il relativo importo e la relativa valuta; e un conto esterno, con la liquidità dichiarata e l'importo da usare">
 </div>
 
 ## 🏦 Broker {: #brokers }

@@ -987,6 +987,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/steps/BrokerEditor.profile.test.ts",
             "src/lib/features/tools/pac-allocator/planner/copies.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/PositionsTable.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/positionValue.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/OwnedAssetsDialog.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/AssetsStep.positions.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/Funding.rebalancer.test.ts",
@@ -994,6 +995,9 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/cashEntries.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.cash.test.ts",
             "src/lib/features/tools/pac-allocator/planner/request.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/RoutingStep.sales.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/LiquidityStep.rebalancer.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/steps/TaxStep.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/BrokersStep.positionsOnly.test.ts",
             "src/lib/features/tools/pac-allocator/planner/preview.test.ts",
             "src/lib/features/tools/pac-allocator/planner/steps/TargetsStep.preview.test.ts",
@@ -1011,6 +1015,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/OperationalPlan.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerAllocationTable.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/KpiCards.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/TaxSummary.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/OrderDetail.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ProofPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/RebalancerExposureBullets.test.ts",
@@ -1018,6 +1023,7 @@ def front_component_unit(verbose: bool = False, ui: bool = False, headed: bool =
             "src/lib/features/tools/pac-allocator/planner/result/OutcomeHeader.rebalancer.test.ts",
             "src/lib/features/tools/pac-allocator/planner/profileContext.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/BusyPanel.test.ts",
+            "src/lib/features/tools/pac-allocator/planner/result/SearchPause.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/ToolErrorPanel.test.ts",
             "src/lib/features/tools/pac-allocator/planner/result/AutomaticConversionNote.test.ts",
             "src/lib/features/tools/pac-allocator/planner/shared/amountSentence.test.ts",
@@ -1432,6 +1438,18 @@ def front_rebalancer_phone_layout(verbose: bool = False, ui: bool = False, heade
     if not _ensure_test_users():
         return False
     return _run_playwright("tools/rebalancer-phone-layout.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
+def front_planner_pause(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the planner's pause, «Keep searching» / «This is fine» (lot PN-P3 of release 1.5), on the Rebalancer, on the desktop project, the runner default: the phone case sets its viewport itself."""
+    print_section("Frontend Planner Pause Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("tools/planner-pause.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
 def front_pac_phone_layout(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
@@ -2203,6 +2221,15 @@ def populate_registry(registry: dict) -> None:
         desc="The portfolio Rebalancer on a phone at 375 px (S9 of lot T1a, project 67): a disposable account per test with a wide seed (long Asset names, amounts of six digits, the broker's cash as a target entry, a minimum and a maximum on every entry); on the Targets, Strategy and Review steps and on the «Invest only» plan the page never scrolls sideways, every table lies inside the page, the tables that fit keep fitting their card and the wide ones («Maximum acceptable cost», the allocation, the orders, the balances per broker) scroll inside their card, not the page; on the Assets step of the Rebalancer and of the PAC the search and its help take the row and «Your Assets» and «Manual Asset» sit under it half and half across the row",
         prereq="Populated DB + test users (registration enabled)",
         tests="tools/rebalancer-phone-layout.spec.ts",
+    )
+    add_test(
+        cat,
+        "planner-pause",
+        front_planner_pause,
+        name="Planner Pause Tests",
+        desc="The planner's pause (lot PN-P3 of release 1.5) on the portfolio Rebalancer: a disposable account, the draft copied from LibreFolio and the plan computed by the real engine, whose answer the page receives on a stream the test holds open, as a round not proven; «Keep searching» sends its answer, the panel of the second round keeps the plan and its margin, and the round's result takes its place with its two rounds; «This is fine» sends its answer, closes the stream and leaves the plan on screen with the focus on its title; at 375 px neither the pause nor the panel scrolls the page sideways and both buttons are reached and pressed from the keyboard",
+        prereq="Populated DB + test users (registration enabled)",
+        tests="tools/planner-pause.spec.ts",
     )
     add_test(
         cat,

@@ -108,8 +108,9 @@ function mode(broker: DraftBroker, currency: string): DraftMode {
     return found[0];
 }
 
-const EUR_MODE = {currency: 'EUR', kind: 'whole_quantity', step: '1', fixedFee: '0', ratePercent: '0.19', floor: '1.5', cap: '18'};
-const USD_MODE = {currency: 'USD', kind: 'monetary_amount', step: '0.01', fixedFee: '1', ratePercent: '0', floor: '0', cap: ''};
+const EUR_MODE = {currency: 'EUR', kind: 'whole_quantity', step: '1', fixedFee: '0', ratePercent: '0.19', floor: '1.5', cap: '18', sale: {fixedFee: '5', ratePercent: '0', floor: '0', cap: ''}};
+// No sale fee stored for USD: an absent fee is zero, not the purchase's (F3b of project 67).
+const USD_MODE = {currency: 'USD', kind: 'monetary_amount', step: '0.01', fixedFee: '1', ratePercent: '0', floor: '0', cap: '', sale: {fixedFee: '0', ratePercent: '0', floor: '0', cap: ''}};
 
 function brokerFact(draft: PlannerDraft) {
     const facts = snapshotFacts(draft).filter((fact) => fact.id === `broker|${domainBrokerKey(BROKER)}`);

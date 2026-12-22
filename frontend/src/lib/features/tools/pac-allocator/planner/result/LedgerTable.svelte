@@ -47,6 +47,7 @@
         final_physical: 'Physical balance',
         transfer_in: 'Transfers in',
         transfer_out: 'Transfers out',
+        foreign_withholding_tax: 'Foreign withholding tax',
     };
     /** The English default of each help key `ledgerHelpKey` chooses, by its last segment. */
     const HELP_FALLBACKS: Record<string, string> = {
@@ -61,14 +62,18 @@
         final_spendable: 'What stays in this cash at the end of the plan.',
         final_physical: 'What is left available plus the taxes you set aside.',
         alwaysZero: 'Always 0 in a PAC: it only buys.',
-        alwaysZeroInvestOnly: 'Always 0 with «Invest only»: the plan only buys.',
         transfer_in: 'What arrives in this cash from another Broker of the plan.',
         transfer_out: 'What leaves this cash for another Broker of the plan.',
     };
-    /** The Rebalancer's own help for the funding columns: its deposits, and nothing going out as funding. */
+    /** The Rebalancer's own help: its deposits, nothing going out as funding, its sales and their taxes. */
     const REBALANCER_HELP_FALLBACKS: Record<string, string> = {
         funding_in: 'The deposits of your contributions into this cash.',
         funding_out: 'Always 0 in the Rebalancer: money moves between Brokers as transfers, in their own columns.',
+        gross_sell_credit: 'What the sales of the plan add to this cash, before fees and taxes.',
+        sell_fees: 'The Broker fees of those sales.',
+        broker_withheld_tax: 'The estimated tax on the sales that the Broker takes from this cash (administered regime).',
+        foreign_withholding_tax: 'What is withheld abroad on the gains, before the money arrives here.',
+        self_reserved_tax: 'The estimated tax that stays in this cash, set aside: you declare it yourself (declarative regime).',
     };
     const fields = ledgerFieldList(profile.text);
     const helpDefault = (key: string) => {

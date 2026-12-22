@@ -53,6 +53,8 @@ type Status =
      * WAC. The rule is the product owner's criterion of 2026-09-22 — a number is personal
      * when it lets you infer what the user owns, and these do not. Mirrors
      * `AmountSensitivity = 'public'` in `frontend/src/lib/utils/privacy/maskable.ts`.
+     * One exception (U9 of project 67): the average cost of a position in the planner is masked, as the quantity beside it
+     * is — it is what the user paid (`PositionCostBasisCell`, the Review's cost rows).
      */
     | 'public'
     /** Real money outside the channel, deliberately not fixed yet. Named, not forgotten. */

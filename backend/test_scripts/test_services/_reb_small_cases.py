@@ -1,4 +1,4 @@
-"""The small Rebalancer cases computed by hand (specifica-REB §11): T1, T4, T5, T6 and their reduced variants.
+"""The small Rebalancer cases computed by hand (specifica-REB §11): T1, T2, T4, T5, T6, T7 and their reduced variants.
 
 Not collected by pytest (leading underscore), like ``_pac_exhaustive_oracle.py``. One builder per case returns the exact
 scenario; the numbers each case expects are written next to the test that reads them, as exact fractions. Lot B1 of project
@@ -6,11 +6,13 @@ scenario; the numbers each case expects are written next to the test that reads 
 
 Every case: valuation currency EUR, one Broker ``broker:x``, Assets priced 1 EUR a unit, so a holding of ``q`` units is
 worth ``q`` EUR and the arithmetic of the specification reads off directly. Purchases go by amount, in steps of
-``amount_step`` EUR, with a fixed fee of 5 EUR an order. Sales are not part of «Invest only».
+``amount_step`` EUR, with a fixed fee of 5 EUR an order. T2 and T7 are «Invest and sell»: a sale goes the way a purchase
+of the same Asset does, with the same fee.
 """
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime
 
 from backend.app.services.pac_allocator import models as pac_models
@@ -62,6 +64,26 @@ def buy_decision(asset_id: str) -> str:
     return f"buy:route:buy:{asset_id}"
 
 
+def sell_decision(asset_id: str, suffix: str = "") -> str:
+    """The decision ID of the sale route of ``asset_id``."""
+    return f"sell:route:sell:{asset_id}{suffix}"
+
+
+def sell_context(holdings, brokers, *, costs: dict[str, ExactRatio] | None = None, tax_rate: ExactRatio = ZERO, **fields) -> pac_models.ExactSellContext:
+    """The fiscal facts of ``holdings`` sold at ``brokers``: a cost of 1 EUR a unit unless ``costs`` says otherwise (by holding),
+    one rate for every Asset, no basket; every Broker sets the tax aside."""
+    return pac_models.ExactSellContext(
+        **(
+            {
+                "cost_basis": tuple(sorted((pac_models.ExactCostBasis(holding_id=item.holding_id, average_unit_cost=money((costs or {}).get(item.holding_id, ONE)), provenance_id=PROVENANCE) for item in holdings), key=lambda item: item.holding_id)),
+                "asset_tax": tuple(pac_models.ExactAssetTax(asset_id=asset_id, gain_basket_id=None, loss_basket_id=None, tax_rate=tax_rate, foreign_withholding_rate=ZERO, provenance_id=PROVENANCE) for asset_id in sorted({item.asset_id for item in holdings})),
+                "broker_tax": tuple(pac_models.ExactBrokerTax(broker_id=broker_id, tax_regime="declarative", provenance_id=PROVENANCE) for broker_id in sorted(brokers)),
+            }
+            | fields
+        )
+    )
+
+
 def scenario(
     name: str,
     *,
@@ -75,9 +97,15 @@ def scenario(
     caps: dict[str, ExactRatio] | None = None,
     fee_rate: ExactRatio = ZERO,
     fee_cap: ExactRatio | None = None,
+    fixed_fee: ExactRatio = FEE,
+    sells: tuple[str, ...] = (),
+    sell_caps: dict[str, ExactRatio] | None = None,
+    costs: dict[str, ExactRatio] | None = None,
+    tax_rate: ExactRatio = ZERO,
     **scenario_fields,
 ) -> pac_models.ExactPlannerScenario:
-    """A Rebalancer «Invest only» scenario on one Broker, by the conventions of the module docstring.
+    """A Rebalancer scenario on one Broker, by the conventions of the module docstring: «Invest only», or «Invest and sell»
+    when ``sells`` names the Assets it may sell (``sell_caps`` bound a sale by amount, ``costs`` are by holding).
 
     ``whole_units`` buy by whole units instead of by amount; ``usd_asset`` names an Asset quoted in USD (weight zero), whose
     buy route gives the Broker an EUR → USD conversion decision. ``caps`` bound the purchase of an Asset by amount (EUR), which
@@ -92,14 +120,14 @@ def scenario(
     if usd_asset:
         capabilities.append(pac_models.ExactOrderCapability(capability_id="capability:usd-units", kind="whole_quantity", order_step=ONE))
     fees = []
-    for capability in capabilities:
+    for capability, side in [(capability, side) for capability in capabilities for side in (("buy", "sell") if sells else ("buy",))]:
         currency = "USD" if capability.capability_id.startswith("capability:usd") else "EUR"
         fees.append(
             pac_models.ExactFeeSchedule(
-                fee_schedule_id=f"fee:{capability.capability_id}",
+                fee_schedule_id=f"fee:{capability.capability_id}" if side == "buy" else f"fee:sell:{capability.capability_id}",
                 capability_id=capability.capability_id,
-                side="buy",
-                fixed_fee=money(FEE, currency),
+                side=side,
+                fixed_fee=money(fixed_fee, currency),
                 proportional_rate=fee_rate,
                 minimum_fee=money(ZERO, currency),
                 maximum_fee=None if fee_cap is None else money(fee_cap, currency),
@@ -118,27 +146,29 @@ def scenario(
     )
     assets = [_asset(asset_id, price_by_asset[asset_id], "USD" if asset_id == usd_asset else "EUR") for asset_id in weights]
     routes = []
-    for asset_id in weights:
+    for asset_id, side in [*((asset_id, "buy") for asset_id in weights), *((asset_id, "sell") for asset_id in sells)]:
         capability_id = "capability:usd-units" if asset_id == usd_asset else "capability:eur-units" if asset_id in whole_units else "capability:eur-amount"
+        cap = ((caps if side == "buy" else sell_caps) or {}).get(asset_id)
         routes.append(
             pac_models.ExactOrderRoute(
-                route_id=f"route:buy:{asset_id}",
+                route_id=f"route:{side}:{asset_id}",
                 broker_id=BROKER,
                 asset_id=asset_id,
                 capability_id=capability_id,
-                fee_schedule_id=f"fee:{capability_id}",
-                side="buy",
+                fee_schedule_id=f"fee:{capability_id}" if side == "buy" else f"fee:sell:{capability_id}",
+                side=side,
                 minimum_if_active=pac_models.ExactOrderMinimum(kind="none", value=ZERO, currency=None),
-                cap=pac_models.ExactOrderCap(kind="notional", value=caps[asset_id], currency="EUR") if caps and asset_id in caps else None,
+                cap=None if cap is None else pac_models.ExactOrderCap(kind="quantity", value=cap, currency=None) if asset_id in whole_units else pac_models.ExactOrderCap(kind="notional", value=cap, currency="EUR"),
                 execution_margin_rate=ZERO,
                 priority=0,
                 provenance_id=PROVENANCE,
             )
         )
+    held = tuple(sorted((_holding(asset_id, quantity) for asset_id, quantity in holdings.items() if quantity), key=lambda item: item.holding_id))
     return pac_models.ExactPlannerScenario(
         snapshot=pac_models.ExactSnapshot(snapshot_id=f"reb-small:{name}", draft_revision=1, captured_at=CAPTURED_AT),
         product="rebalancer",
-        policy="invest_only",
+        policy="invest_and_sell" if sells else "invest_only",
         as_of_date=AS_OF,
         valuation_currency="EUR",
         currency_specs=tuple(pac_models.ExactCurrencySpec(currency=currency, minor_unit=CENT) for currency in sorted(currencies)),
@@ -148,13 +178,13 @@ def scenario(
         fx_spread_rate=R(1, 100) if usd_asset else ZERO,
         assets=tuple(sorted(assets, key=lambda item: item.asset_id)),
         brokers=(broker,),
-        holdings=tuple(sorted((_holding(asset_id, quantity) for asset_id, quantity in holdings.items() if quantity), key=lambda item: item.holding_id)),
+        holdings=held,
         existing_cash=((pac_models.ExactExistingCash(cash_id="cash:x:eur", broker_id=BROKER, available=money(cash), selected=money(cash), provenance_id=PROVENANCE),) if cash else ()),
         contributions=(),
         funding_routes=(),
         order_routes=tuple(sorted(routes, key=lambda item: item.route_id)),
         target_weights=tuple(sorted((pac_models.ExactTargetWeight(asset_id=asset_id, weight=weight) for asset_id, weight in weights.items()), key=lambda item: item.asset_id)),
-        sell_context=None,
+        sell_context=sell_context(held, (BROKER,), costs=costs, tax_rate=tax_rate) if sells else None,
         **({"target_fidelity": pac_models.BALANCED_FIDELITY} | scenario_fields),
     )
 
@@ -165,6 +195,43 @@ HALF = R(1, 2)
 def t1(**fields) -> pac_models.ExactPlannerScenario:
     """T1: A 5 040, B 4 960, no cash; the best plan is no operation."""
     return scenario("t1", holdings={"asset:a": R(5040), "asset:b": R(4960)}, cash=ZERO, weights={"asset:a": HALF, "asset:b": HALF}, **fields)
+
+
+def t2(*, amount_step: ExactRatio = ONE, **fields) -> pac_models.ExactPlannerScenario:
+    """T2: A 5 600, B 4 400, no cash, every sale open and nothing gained; the best plan sells 605 of A and buys 595 of B."""
+    return scenario("t2", holdings={"asset:a": R(5600), "asset:b": R(4400)}, cash=ZERO, weights={"asset:a": HALF, "asset:b": HALF}, amount_step=amount_step, **({"sells": ("asset:a", "asset:b")} | fields))
+
+
+BROKER_Y = "broker:y"
+T7_ON_Y = ":y"
+
+
+def t7(*, amount_step: ExactRatio = ONE, tax_rate: ExactRatio = ZERO, shares: ExactRatio = R(30), held_b: ExactRatio = R(4000), **fields) -> pac_models.ExactPlannerScenario:
+    """T7: A at 100 EUR a share, 30 shares on ``broker:x`` (cost 80) and 30 on ``broker:y`` (cost 120), B 4 000 EUR on
+    ``broker:x``, half and half, no fee; cash moves freely between the two Brokers. Ten shares of A become 1 000 EUR of B.
+    The sale route of A on ``broker:y`` ends with ``T7_ON_Y``; ``shares`` (on each Broker) and ``held_b`` make it smaller."""
+    base = scenario(
+        "t7",
+        holdings={"asset:a": shares, "asset:b": held_b},
+        cash=ZERO,
+        weights={"asset:a": HALF, "asset:b": HALF},
+        prices={"asset:a": R(100)},
+        whole_units=frozenset({"asset:a"}),
+        amount_step=amount_step,
+        fixed_fee=ZERO,
+        sells=("asset:a",),
+        **fields,
+    )
+    held = tuple(sorted((*base.holdings, replace(_holding("asset:a", shares), holding_id="holding:asset:a:y", broker_id=BROKER_Y)), key=lambda item: item.holding_id))
+    (sell,) = (route for route in base.order_routes if route.side == "sell")
+    return replace(
+        base,
+        brokers=(*base.brokers, replace(base.brokers[0], broker_id=BROKER_Y, name=BROKER_Y)),
+        holdings=held,
+        order_routes=tuple(sorted((*base.order_routes, replace(sell, route_id=f"{sell.route_id}{T7_ON_Y}", broker_id=BROKER_Y)), key=lambda item: item.route_id)),
+        transfer_lanes=(pac_models.ExactTransferLane(source_broker_id=BROKER, destination_broker_id=BROKER_Y, currency="EUR"), pac_models.ExactTransferLane(source_broker_id=BROKER_Y, destination_broker_id=BROKER, currency="EUR")),
+        sell_context=sell_context(held, (BROKER, BROKER_Y), costs={"holding:asset:a": R(80), "holding:asset:a:y": R(120)}, tax_rate=tax_rate),
+    )
 
 
 def t4(*, amount_step: ExactRatio = ONE, weights_override: dict[str, ExactRatio] | None = None, **fields) -> pac_models.ExactPlannerScenario:
@@ -212,3 +279,76 @@ def t4_cash_over_target(*, fee_rate: ExactRatio = ZERO, fee_cap: ExactRatio | No
         fee_cap=fee_cap,
         **({"cash_entries": (pac_models.ExactCashEntry(broker_id=BROKER, currency="EUR", minimum=None, maximum=None, weight=R(1, 50)),)} | fields),
     )
+
+
+def with_cash(base: pac_models.ExactPlannerScenario, amounts: dict[str, ExactRatio]) -> pac_models.ExactPlannerScenario:
+    """``base`` with more cash on the first Broker, one amount per currency it has none in."""
+    rows = [pac_models.ExactExistingCash(cash_id=f"cash:x:{currency.lower()}", broker_id=BROKER, available=money(amount, currency), selected=money(amount, currency), provenance_id=PROVENANCE) for currency, amount in amounts.items()]
+    return replace(base, existing_cash=tuple(sorted((*base.existing_cash, *rows), key=lambda item: item.cash_id)))
+
+
+def with_taxes(
+    base: pac_models.ExactPlannerScenario,
+    *,
+    rules: dict[str, dict],
+    baskets: dict[str, ExactRatio] | None = None,
+    withholding: tuple[str, ...] = (),
+    carried: dict[tuple[str | None, str], ExactRatio] | None = None,
+) -> pac_models.ExactPlannerScenario:
+    """``base`` with its taxes (PN-C2). ``rules`` gives the fields of an Asset's tax (``tax_rate``, ``gain_basket_id``,
+    ``loss_basket_id``, ``foreign_withholding_rate``), ``baskets`` their reference rate, ``withholding`` the Brokers that keep
+    the tax, ``carried`` the losses of earlier years by scope (``None``: the declared income) and basket."""
+    context = base.sell_context
+    return replace(
+        base,
+        sell_context=replace(
+            context,
+            asset_tax=tuple(replace(item, **rules.get(item.asset_id, {})) for item in context.asset_tax),
+            baskets=tuple(pac_models.ExactTaxBasket(basket_id=basket_id, reference_rate=rate) for basket_id, rate in sorted((baskets or {}).items())),
+            broker_tax=tuple(replace(item, tax_regime="administered" if item.broker_id in withholding else "declarative") for item in context.broker_tax),
+            carried_losses=tuple(pac_models.ExactCarriedLoss(broker_id=broker_id, basket_id=basket_id, amount=money(amount), provenance_id=PROVENANCE) for (broker_id, basket_id), amount in sorted((carried or {}).items(), key=lambda item: (item[0][0] or "", item[0][1]))),
+        ),
+    )
+
+
+RATE = R(26, 100)
+OTHER = "basket:other"
+
+
+def t3(*, amount_step: ExactRatio = ONE, withholding: tuple[str, ...] = (), **fields) -> pac_models.ExactPlannerScenario:
+    """T3: T2 with a gain of 30 % on what A is worth (cost 0.70 EUR a unit) and none on B, at 26 %, no basket."""
+    base = t2(amount_step=amount_step, costs={"holding:asset:a": R(7, 10)}, **fields)
+    return with_taxes(base, rules=dict.fromkeys(("asset:a", "asset:b"), {"tax_rate": RATE}), withholding=withholding)
+
+
+def fund_and_stock(*, fund_cost: ExactRatio, stock_cost: ExactRatio, fund: dict, stock: dict, withholding: tuple[str, ...] = (BROKER,), carried: dict | None = None, **fields) -> pac_models.ExactPlannerScenario:
+    """T8, T9 and T10: a fund and a stock, 1 000 EUR of each, no fee, and C to buy. ``fund`` and ``stock`` are their tax rules,
+    at 26 % unless they say otherwise; «other» is the only basket."""
+    names = ("asset:fund", "asset:stock")
+    defaults = {
+        "holdings": dict.fromkeys(names, R(1000)),
+        "cash": ZERO,
+        "weights": {"asset:c": ONE, **dict.fromkeys(names, ZERO)},
+        "amount_step": R(100),
+        "fixed_fee": ZERO,
+        "sells": names,
+        "costs": {"holding:asset:fund": fund_cost, "holding:asset:stock": stock_cost},
+        "caps": dict.fromkeys(names, R(100)),
+    }
+    base = scenario("fund-and-stock", **(defaults | fields))
+    return with_taxes(base, rules={"asset:fund": {"tax_rate": RATE} | fund, "asset:stock": {"tax_rate": RATE} | stock}, baskets={OTHER: RATE}, withholding=withholding, carried=carried)
+
+
+def t8(**fields) -> pac_models.ExactPlannerScenario:
+    """T8: the fund loses 300 into «other», the stock gains 300 in «other»: sold together, on a Broker that withholds, no tax."""
+    return fund_and_stock(fund_cost=R(13, 10), stock_cost=R(7, 10), fund={"loss_basket_id": OTHER}, stock={"gain_basket_id": OTHER, "loss_basket_id": OTHER}, **fields)
+
+
+def t9(**fields) -> pac_models.ExactPlannerScenario:
+    """T9: the fund gains 300, which no basket takes, and the stock loses 300: 78 of tax, and a loss of 300 left."""
+    return fund_and_stock(fund_cost=R(7, 10), stock_cost=R(13, 10), fund={"loss_basket_id": OTHER}, stock={"gain_basket_id": OTHER, "loss_basket_id": OTHER}, **fields)
+
+
+def t10(**fields) -> pac_models.ExactPlannerScenario:
+    """T10: the stock cost nothing and gains 1 000; 10 % is kept abroad, then 26 %: 100 and 234."""
+    return fund_and_stock(fund_cost=ONE, stock_cost=ZERO, fund={}, stock={"foreign_withholding_rate": R(1, 10)}, **fields)

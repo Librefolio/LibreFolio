@@ -44,6 +44,10 @@ backend/app/services/financial_math/
 ├── fees.py                  a broker's fee on an order: fixed + clamp(rate × notional, floor, cap),
 │                            nothing for a zero notional (calculate_fee, any number type): the fees of
 │                            the PAC allocator and the Portfolio rebalancer
+├── taxes.py                 the tax on sales, any number type and no country's rule: a sale's gain, the
+│                            foreign withholding, the offset of gains and losses in a basket with the
+│                            carried losses first (basket_tax), each sale's part of it: the taxes of the
+│                            Portfolio rebalancer
 ├── interest.py              day count conventions (ACT/365, ACT/360, ACT/ACT, 30/360), simple interest
 │                            and daily compounding over a span in closed form, at a cost independent of
 │                            the span (compound_growth, memoized): the primitives the Scheduled

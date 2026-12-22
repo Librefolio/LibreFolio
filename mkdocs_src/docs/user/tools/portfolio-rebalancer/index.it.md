@@ -15,11 +15,11 @@ Il **Ribilanciatore di portafoglio** risponde a una domanda:
 
 Apri **Strumenti** dalla barra laterale e fai clic sulla scheda del Ribilanciatore di portafoglio: si apre un pianificatore guidato. Descrivi uno scenario passo per passo, premi **Calcola piano** e ottieni un piano da valutare. È una simulazione: non viene acquistato nulla e nessun ordine viene inviato a un broker.
 
-Il ribilanciatore è lo stesso pianificatore dell'[allocatore PAC](../pac-allocator/index.md), con una differenza che cambia tutto il resto: parte dalle **posizioni che possiedi**. Il PAC suddivide il nuovo denaro come se il portafoglio fosse vuoto; il ribilanciatore conta insieme le tue posizioni, la tua liquidità e i tuoi contributi, e sposta l'insieme il più vicino possibile agli obiettivi. Oggi lo fa **solo acquistando**: non vende nulla (vedi [Strategia](strategy.md#strategy){: #strategy }).
+Il ribilanciatore è lo stesso pianificatore dell'[allocatore PAC](../pac-allocator/index.md), con una differenza che cambia tutto il resto: parte dalle **posizioni che possiedi**. Il PAC suddivide il nuovo denaro come se il portafoglio fosse vuoto; il ribilanciatore conta insieme le tue posizioni, la tua liquidità e i tuoi contributi, e sposta l'insieme il più vicino possibile agli obiettivi. Lo fa comprando e, se scegli **Investi e vendi**, anche vendendo (vedi [Strategia](strategy.md#strategy){: #strategy }).
 
 ## 🗺️ Usare il pianificatore
 
-Il pianificatore ha gli stessi passaggi dell'allocatore PAC, nello stesso ordine. Il passaggio **FX** compare solo quando lo scenario richiede tassi di cambio. Le pagine seguenti descrivono ciò che qui è diverso; dove un passaggio funziona esattamente come nel PAC, rimandano all'[allocatore PAC](../pac-allocator/index.md) invece di ripeterlo.
+Il pianificatore ha gli stessi passaggi dell'allocatore PAC, nello stesso ordine. Il passaggio **FX** compare solo quando lo scenario richiede tassi di cambio, e un passaggio in più, **Fisco**, solo quando il piano può vendere. Le pagine seguenti descrivono ciò che qui è diverso; dove un passaggio funziona esattamente come nel PAC, rimandano all'[allocatore PAC](../pac-allocator/index.md) invece di ripeterlo.
 
 - 🎬 **[1. Scenario, liquidità, broker e posizioni](scenario.md)** — inclusi [asset e posizioni](scenario.md#assets-and-positions){: #assets-and-positions }
 - 🔀 **[2. Route e obiettivi](routing-targets.md)** — dove viene acquistato ogni asset, e i suoi [obiettivi](routing-targets.md#targets){: #targets }
@@ -29,7 +29,7 @@ Il pianificatore ha gli stessi passaggi dell'allocatore PAC, nello stesso ordine
 ## ⚠️ Limiti da conoscere {: #limits }
 
 - **Serve un portafoglio da cui partire.** Senza posizioni, o con posizioni che valgono zero, il calcolo non parte: segnala che le posizioni mancano o che il portafoglio attuale non ha valore. Per pianificare un nuovo investimento da un portafoglio vuoto, usa l'[allocatore PAC](../pac-allocator/index.md).
-- **Per ora acquista soltanto.** **Investi soltanto** è l'unica strategia disponibile; le vendite non sono ancora disponibili. Una posizione al di sopra del proprio obiettivo resta tale, anche con un obiettivo di $0\%$: il piano acquista soltanto, per avvicinare le altre righe, quindi un obiettivo basso non è un ordine di vendita.
+- **Con Investi soltanto non vende mai.** Una posizione al di sopra del proprio obiettivo resta tale, anche con un obiettivo di $0\%$: il piano acquista soltanto, per avvicinare le altre righe, quindi un obiettivo basso non è un ordine di vendita. Per permettere al piano di vendere, scegli **Investi e vendi**.
 - **La liquidità sotto la soglia resta dov'è.** Se investire una certa somma costa più di quanto essa avvicini il portafoglio agli obiettivi, come mostra la tabella **Costo massimo accettabile**, il piano non la sposta. Per fare in modo che il piano investa su scostamenti più piccoli, scegli una fedeltà più alta, fino a **Target prima di tutto**.
 - **La fedeltà è un costo massimo accettabile, non un tetto di spesa.** Indica quanto il piano può spendere in termini di costi per rimettere al posto giusto una determinata somma mal posizionata; oltre quella soglia, lascia il denaro dov'è. **Personalizzato** ti consente di scrivere tu stesso quel valore.
 - **Target prima di tutto non ha un massimo.** Paga qualsiasi costo pur di avvicinarsi, ed è per questo che non ha una colonna nella tabella.

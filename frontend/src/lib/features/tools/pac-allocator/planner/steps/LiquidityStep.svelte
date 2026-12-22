@@ -245,6 +245,12 @@
     {:else}
         <p class={NOTICE.info} data-testid={testId('liquidity-empty', profile)}>{$t('tools.pacAllocator.planner.liquidity.empty', {default: 'No cash yet: pick one of the sources above.'})}</p>
     {/if}
+    <!-- PN §9.8: no money is not a problem of this step for the Rebalancer, which may sell to buy. -->
+    {#if profile.positions && draft.data.cash.length === 0 && draft.data.contributions.length === 0}
+        <p class={NOTICE.info} data-testid={testId('liquidity-no-money', profile)}>
+            {$t('tools.portfolioRebalancer.planner.liquidity.noMoney', {default: 'With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step).'})}
+        </p>
+    {/if}
     <p class={HINT}>{$t('tools.pacAllocator.planner.liquidity.noConversion', {default: 'Each amount stays in its own currency; conversions, if needed, are worked out by the plan.'})}</p>
 </div>
 

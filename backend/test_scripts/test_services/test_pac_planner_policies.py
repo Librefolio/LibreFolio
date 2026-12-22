@@ -88,6 +88,7 @@ from backend.app.services.pac_allocator.constraints import (
     order_prices,
     valuation_rate,
 )
+from backend.app.services.pac_allocator.constraints import cells as cells_module
 from backend.app.services.pac_allocator.constraints import facts as constraints_facts
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
@@ -879,7 +880,7 @@ def test_scope_opens_for_the_rebalancer_primary_view() -> None:
 
 @pytest.mark.parametrize(
     "build_scenario",
-    [pytest.param(_two_asset_pac_scenario, id="two-asset"), pytest.param(_coarse_funding_fx_scenario, id="coarse-funding-fx")],
+    [pytest.param(_two_asset_pac_scenario, id="two-asset"), pytest.param(_coarse_funding_fx_scenario, id="coarse-funding-fx"), pytest.param(cases.t2, id="invest-and-sell")],
 )
 def test_compiled_variables_match_view_and_routes(build_scenario) -> None:
     scenario = build_scenario()
@@ -900,6 +901,8 @@ def test_compiled_variables_match_view_and_routes(build_scenario) -> None:
     assert set(program.variables.buy_active) == buy_route_ids
     assert set(program.variables.buy_fee) == buy_route_ids
     assert set(program.variables.funding_active) == funding_route_ids
+    sell_route_ids = {route.route_id for route in scenario.order_routes if route.side == "sell"}
+    assert set(program.variables.sell_active) == set(program.variables.sell_fee) == sell_route_ids
 
 
 # --------------------------------------------------------------------------
@@ -1046,43 +1049,32 @@ def test_exact_fx_credit_tie_posts_its_floor_and_not_one_quantum_more() -> None:
 # --------------------------------------------------------------------------
 
 
-def test_rounded_family_guard_fails_closed_on_unmodelled_sell_families() -> None:
+def test_rounded_family_guard_models_every_family(monkeypatch: pytest.MonkeyPatch) -> None:
     """The guard exists so that an unmodelled rounded family ERRORs rather
     than silently falling back to its exact expression -- the exact
     degradation that caused the Step3 §16.11 defect.
 
     Three properties: (1) every rounded family in `ledger.py` has a detector
-    here, so a family added there without one trips immediately; (2) the
-    baseline PAC scenario, which posts only modelled BUY/FX families, passes;
-    (3) adding a SELL route makes the four SELL/tax families reachable, and
-    since this build does not model them the guard raises.
+    here and is modelled, the taxes since PN-C2, so a family added there
+    without either trips immediately; (2) no scenario is refused; (3) were a
+    tax family not modelled, a sale that can owe it would be refused by its
+    name, and by no other.
     """
     # (1) fail-closed on an undetectable family.
     assert set(_ROUNDED_FAMILIES) <= set(_ROUNDED_FAMILY_DETECTORS)
-    assert _MODELLED_ROUNDED_FAMILIES == frozenset({"fx_credit", "buy_debit", "buy_fee"})
+    assert _MODELLED_ROUNDED_FAMILIES == frozenset(_ROUNDED_FAMILIES)
 
-    # (2) the baseline PAC scenario posts only modelled families -> no error.
-    baseline = _pac_scenario()
-    baseline_facts = build_scenario_facts(baseline)
-    _require_modelled_rounded_families(baseline, baseline_facts)  # must not raise
+    # (2) only modelled families -> no error.
+    for scenario in (_pac_scenario(), cases.t2(), cases.t3(), cases.t10()):
+        _require_modelled_rounded_families(scenario, build_scenario_facts(scenario))  # must not raise
 
-    # (3) a SELL route makes the four unmodelled SELL/tax families reachable.
-    buy_route = baseline.order_routes[0]
-    sell_route = replace(buy_route, route_id="route:sell:usd", side="sell")
-    sell_scenario = replace(baseline, order_routes=tuple(sorted((buy_route, sell_route), key=lambda route: route.route_id)))
-    # The facts carry the evaluator's FX list since A2, so building them validates the scenario like the evaluator does, and
-    # this hand-made SELL route (the BUY route's fee schedule, no sell context) is not a valid one. The guard's SELL detectors
-    # read the scenario's routes, not the facts, so the baseline's facts serve unchanged.
-    sell_facts = baseline_facts
-
-    with pytest.raises(LedgerPostingScopeError) as excinfo:
-        _require_modelled_rounded_families(sell_scenario, sell_facts)
-    message = str(excinfo.value)
-    for unmodelled_family in ("gross_sell_credit", "sell_fee", "broker_withheld_tax", "self_reserved_tax"):
-        assert unmodelled_family in message
-    # ... and it never blames a family this build actually models.
-    for modelled_family in _MODELLED_ROUNDED_FAMILIES:
-        assert modelled_family not in message
+    # (3) each tax family is reachable only where a sale can owe it: by the Broker's regime, or from abroad.
+    monkeypatch.setattr(cells_module, "_MODELLED_ROUNDED_FAMILIES", frozenset(_ROUNDED_FAMILIES) - {"self_reserved_tax", "broker_withheld_tax", "foreign_withholding_tax"})
+    _require_modelled_rounded_families(cases.t2(), build_scenario_facts(cases.t2()))
+    for scenario, families in ((cases.t3(), {"self_reserved_tax"}), (cases.t3(withholding=(cases.BROKER,)), {"broker_withheld_tax"}), (cases.t10(), {"broker_withheld_tax", "foreign_withholding_tax"})):
+        with pytest.raises(LedgerPostingScopeError) as excinfo:
+            _require_modelled_rounded_families(scenario, build_scenario_facts(scenario))
+        assert {family for family in _ROUNDED_FAMILIES if family in str(excinfo.value)} == families
 
 
 # --------------------------------------------------------------------------

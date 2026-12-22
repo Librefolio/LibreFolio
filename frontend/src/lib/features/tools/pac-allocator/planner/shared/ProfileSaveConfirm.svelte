@@ -2,7 +2,7 @@
   «Save to the broker profile» (P3 of project 67, N4), before and after the write. Before anything is written, the project's
   confirmation modal (R1-C of project 67: the developer asked for «la classica modale nostra di conferma» in place of a
   yellow banner) lists, for each currency of the scenario, whether the broker's profile gets it new or updated, and the
-  conversion mode when it changes. «Cancel» closes it and writes nothing; «Confirm» asks the caller to write. The other
+  conversion mode and the tax regime when they change. «Cancel» closes it and writes nothing; «Confirm» asks the caller to write. The other
   phases are a line in the window: reading, nothing to save, writing, a read that failed, a refused or incomplete write, a
   save done. The line carries `data-phase` in every phase, hidden while the modal asks. It writes nothing itself.
 -->
@@ -36,11 +36,15 @@
 
     function changeText(change: ProfileSaveChange): string {
         if (change.kind === 'conversion') return change.mode === 'automatic' ? $t(`${P}.conversionAutomatic`) : $t(`${P}.conversionManual`);
+        if (change.kind === 'taxRegime') {
+            const regime = change.regime === 'administered' ? $t('brokers.operatingProfile.taxAdministered') : $t('brokers.operatingProfile.taxDeclarative');
+            return $t(`${P}.taxRegime`, {values: {regime}});
+        }
         return change.change === 'created' ? $t(`${P}.created`, {values: {currency: change.currency}}) : $t(`${P}.updated`, {values: {currency: change.currency}});
     }
 
     function changeKey(change: ProfileSaveChange): string {
-        return change.kind === 'conversion' ? 'conversion' : change.currency;
+        return change.kind === 'currency' ? change.currency : change.kind;
     }
 </script>
 
@@ -48,7 +52,7 @@
     {#snippet details()}
         <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium text-lf-primary" data-testid={testId('profile-save-changes', profile)}>
             {#each changes as change (changeKey(change))}
-                <li data-testid={testId('profile-save-change', profile)} data-currency={change.kind === 'currency' ? change.currency : undefined} data-change={change.kind === 'currency' ? change.change : 'conversion'}>{changeText(change)}</li>
+                <li data-testid={testId('profile-save-change', profile)} data-currency={change.kind === 'currency' ? change.currency : undefined} data-change={change.kind === 'currency' ? change.change : change.kind}>{changeText(change)}</li>
             {/each}
         </ul>
     {/snippet}

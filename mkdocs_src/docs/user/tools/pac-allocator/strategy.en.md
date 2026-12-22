@@ -44,9 +44,10 @@ So the table is not a budget the plan spends: it is the price above which the pl
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy.
-    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset $i$
-      after the plan, $w_i$ its target and $N$ the part of the base that ends in no Asset. Values are at the quote
+    - $R$ is the **Base of the targets**: the cash you chose that can reach a Broker where it can buy, or a
+      [cash with a target](routing-targets.md#cash-as-a-target).
+    - $D$ is the distance from the targets, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, with $V_i$ the value of Asset (or
+      cash with a target) $i$ after the plan, $w_i$ its target and $N$ the part of the base that ends in none of them. Values are at the quote
       price, without fees or margin. $D/R$ is the **Distance in money** of the result.
     - $C$ is **Costs and fees**: fees, exchange spreads, price margins and rounding.
     - $\lambda$ is $1/4$ for **Cost-aware**, $1$ for **Balanced**, $4$ for **Faithful to the target**; for
@@ -78,14 +79,50 @@ A last check before the calculation:
 </div>
 
 ## ⏳ While it calculates {: #while-it-calculates }
-The planner shows **Calculation in progress** and locks the configuration. **Stop waiting** stops only the wait: the
-server may finish anyway, and that answer is discarded.
+The planner shows **Calculation in progress** and locks the configuration. **Stop the calculation**
+ends it; the configuration stays as it is.
+
+The calculation runs three searches. On a server with fewer than three usable processors they take turns, and the
+panel says which turn it is on.
 
 If you change the draft after a result, a **Result not up to date** banner appears: the old figures stay readable,
 but no longer describe the draft.
 
 - **Back to Review** returns to the last step.
 - **Discard the previous result** removes the old result and takes you there too.
+
+### 🔁 Keep searching, or keep the plan {: #keep-searching }
+
+When the search stops at its time limit with a plan it could not prove the best, the page shows that plan and asks
+what to do. When it is known, it also says how far at most the plan is from the best possible.
+
+- **Keep searching** runs one more round, from where the last one stopped and with the whole time again.
+- **This is fine** keeps the plan. During a further round this button takes the place of **Stop the calculation**, and keeps
+  the plan already found.
+
+With no answer in 2 minutes, the search is closed and the plan stays. A further round can only improve the plan: you
+never lose the one you see.
+
+<!-- [Screenshot Placeholder: pac-search-paused — the strip above a plan not proven the best, with Keep searching and This is fine] -->
+
+!!! example "One more round"
+
+    The first round stops with a plan at most 4.20 € from the best possible. You click **Keep searching**, and the
+    second round brings that to 0.90 €. You click **This is fine**: another wait could improve the plan by 0.90 € at
+    most.
+
+The page asks only about a plan that more searching can improve: never about a **Proven optimal** one, nor when there
+is no plan.
+
+??? info "Why a search closes early"
+
+    The plan stays, and a line says why the search was closed:
+
+    - another calculation needed its place on the server;
+    - you asked for a new plan in another tab;
+    - the server had no memory for another round;
+    - the next search stopped on an error;
+    - you went back to the configuration, or changed it.
 
 ---
 

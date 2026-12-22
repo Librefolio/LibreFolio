@@ -37,6 +37,7 @@ from backend.app.services.pac_allocator.models import (
     ExactConflict,
     ExactConstraintEvaluation,
     ExactEvaluation,
+    ExactLedgerPosting,
     ExactObjectiveEvaluation,
     ExactPlannerScenario,
     ExactPolicyPurpose,
@@ -62,8 +63,8 @@ def build_exact_policy_view(
 ) -> ExactPolicyView:
     """Build the canonical solver-neutral exact view for one purpose.
 
-    ``primary`` serves every policy and starts from the zero vector; its sells stay disabled until the sale lot (C1 of
-    project 67) opens them. ``deployment`` freezes all primary funding, FX, transfer and SELL decisions and exposes BUY
+    ``primary`` serves every policy and starts from the zero vector; it may sell only for ``invest_and_sell``.
+    ``deployment`` freezes all primary funding, FX, transfer and SELL decisions and exposes BUY
     decisions as additive-only; its caller supplies the already exact-verified primary candidate.
     """
     check_budget(checkpoint)
@@ -85,12 +86,13 @@ def build_exact_policy_view(
     validate_primary_baseline(purpose=purpose, baseline_quanta=baseline_quanta)
     decision_tuple = build_decision_accesses(
         purpose=purpose,
+        policy=scenario.policy,
         rows=rows,
         upper_bounds=upper_bounds,
         baseline_quanta=baseline_quanta,
         checkpoint=checkpoint,
     )
-    objectives = build_objective_refs(scenario, purpose)
+    objectives = build_objective_refs(scenario, index, purpose)
     fingerprint = exact_scenario_fingerprint(scenario)
     result = ExactPolicyView(
         view_id=(
@@ -153,6 +155,7 @@ def _validated_policy_decisions(
     )
     expected_decisions = build_decision_accesses(
         purpose=view.purpose,
+        policy=scenario.policy,
         rows=expected_rows,
         upper_bounds=upper_bounds,
         baseline_quanta=baseline_quanta,
@@ -192,6 +195,7 @@ def _validate_policy_view(
         raise ExactPolicyContractError("policy view constraint refs do not match the exact catalogue")
     expected_objectives = build_objective_refs(
         scenario,
+        index,
         view.purpose,
     )
     if view.objectives != expected_objectives:
@@ -322,6 +326,7 @@ def evaluate_exact_candidate(
         holdings=state.holdings,
         assets=state.assets,
         cash_targets=state.cash_targets,
+        tax_scopes=state.tax_scopes,
         accounting=state.accounting,
         costs=state.costs,
         canonical_tie_decision_ids=canonical_tie_decision_ids,
@@ -429,6 +434,12 @@ def _require_rounding_only_rejection(evaluation: ExactEvaluation, tolerated: fro
     return codes
 
 
+def _is_whole_tax(posting: ExactLedgerPosting) -> bool:
+    """A tax posted in whole minor units, as a share of one several cells pay always is: it rounds nothing, so it explains no
+    missing cash."""
+    return posting.family in {"broker_withheld_tax", "self_reserved_tax"} and posting.rounding_delta == _EXACT_ZERO
+
+
 def rounding_top_ups(
     scenario: ExactPlannerScenario,
     evaluation: ExactEvaluation,
@@ -456,7 +467,7 @@ def rounding_top_ups(
         return ()
     codes = _require_rounding_only_rejection(evaluation, tolerated)
     index = build_scenario_index(scenario)
-    rounded_postings = Counter((posting.broker_id, posting.currency) for posting in evaluation.postings if posting.quantum is not None)
+    rounded_postings = Counter((posting.broker_id, posting.currency) for posting in evaluation.postings if posting.quantum is not None and not _is_whole_tax(posting))
     top_ups = []
     for ledger in evaluation.ledgers:
         if ledger.final_spendable >= _EXACT_ZERO:

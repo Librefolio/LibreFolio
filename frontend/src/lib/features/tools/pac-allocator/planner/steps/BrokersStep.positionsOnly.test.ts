@@ -192,3 +192,11 @@ describe('a Broker with positions only', () => {
         expect(screen.queryByTestId('rebalancer-planner-brokers-notice')).toBeNull();
     });
 });
+
+describe('a Broker card of the Rebalancer (F3b of project 67)', () => {
+    it('shows the sale fee of each order mode beside the purchase one', () => {
+        mount();
+
+        expect(screen.getAllByTestId('rebalancer-planner-broker-mode-sale-fee')).toHaveLength(screen.getAllByTestId('rebalancer-planner-broker-mode-fee').length);
+    });
+});

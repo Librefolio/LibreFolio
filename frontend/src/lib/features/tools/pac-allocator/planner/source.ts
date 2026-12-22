@@ -82,6 +82,14 @@ export interface SourceHolding {
     quantity: SourceHoldingQuantity | null;
 }
 
+/** The average cost of one unit of a position, in the currency the read asked for; `null` when LibreFolio has none. */
+export interface SourceWacContext {
+    holding_id: string;
+    unit_cost: string | null;
+    currency: string;
+    provenance_id: string;
+}
+
 /** What a read keeps besides what every Tool needs: the quantities held, for a Tool that works on positions. */
 export interface SourceReadOptions {
     positions?: boolean;
@@ -173,6 +181,8 @@ export interface PlannerSource {
     assets: SourceAsset[];
     brokers: SourceBroker[];
     holdings: SourceHolding[];
+    /** The average cost of each position (F3b of project 67): the Rebalancer's reads that ask `wac_contexts`. */
+    wacContexts?: SourceWacContext[];
     cash: SourceCash[];
     prices: SourcePrice[];
     classifications: SourceClassification[];
@@ -263,6 +273,7 @@ function mapResponse(raw: RawResponse, options: SourceReadOptions): PlannerSourc
             // Canonical form (G5-3): the ledger serves its scale, `7.0000000000`; the planner shows and compares `7`.
             quantity: options.positions ? {custody: canonicalServed(row.custody_quantity), ownershipShare: canonicalServed(row.ownership_share), economic: canonicalServed(row.economic_quantity)} : null,
         })),
+        wacContexts: options.positions ? (raw.wac_contexts ?? []).map((row) => ({holding_id: row.holding_id, unit_cost: typeof row.unit_cost === 'string' ? canonicalServed(row.unit_cost) : null, currency: row.target_currency, provenance_id: row.provenance_id})) : [],
         cash: raw.cash_balances.map((row) => ({
             cash_id: row.cash_id,
             broker_id: row.broker_id,

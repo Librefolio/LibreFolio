@@ -5,7 +5,8 @@
  * Under the Rebalancer's profile the targets table holds the Assets and the cash entries in one `DataTable`: «Add a cash
  * entry» offers the scenario's Broker × currency pairs; a cash row has the cash icon (the Broker's logo with the currency's
  * circle), a target and the limits of F2, and the total counts it. The cash without a target of its own has no row (TL-2):
- * the plan counts it, the table does not show it. Under the PAC's profile none of this exists in F3a. Mounted below a Tool wrapper in miniature
+ * the plan counts it, the table does not show it. The PAC's cash entries have the same target and limits since PN-CASSA
+ * of release 1.5. Mounted below a Tool wrapper in miniature
  * (`../../__tests__/ProfileHarness.svelte`); driven through test ids.
  */
 import {flushSync, tick} from 'svelte';
@@ -160,7 +161,7 @@ describe('the targets table and the cash entries', () => {
         expect(screen.getAllByTestId('rebalancer-planner-target-bar')).toHaveLength(1);
     });
 
-    it('the PAC adds cash rows with limits only: no target, outside the total (step 14, U8)', async () => {
+    it('the PAC adds a cash entry as a row with a target and limits, counted in the total (PN-CASSA of release 1.5)', async () => {
         const {draft, brokerKey} = scenario(PAC_PLANNER_PROFILE);
         mount(null, draft);
 
@@ -175,9 +176,14 @@ describe('the targets table and the cash entries', () => {
 
         const key = cashEntryKey(brokerKey, 'EUR');
         expect(draft.data.cashEntries.map((entry) => entry.key)).toEqual([key]);
-        // The row has its limits and no target field; the total stays the Assets'.
         expect(screen.getAllByTestId('pac-planner-limit').map((cell) => cell.getAttribute('data-asset-key'))).toContain(key);
-        expect(screen.getAllByTestId('pac-planner-target').map((cell) => cell.getAttribute('data-asset-key'))).toEqual(['asset:probe']);
-        expect(draft.targetTotal).toBe('90');
+        expect(screen.getAllByTestId('pac-planner-target').map((cell) => cell.getAttribute('data-asset-key'))).toEqual(['asset:probe', key]);
+        const inputs = screen.getAllByTestId('pac-planner-target-input');
+        await fireEvent.input(inputs[1], {target: {value: '10'}});
+        flushSync();
+
+        expect(draft.data.targets[key]).toBe('10');
+        expect(draft.targetTotal).toBe('100');
+        expect(screen.getByTestId('pac-planner-targets-control').getAttribute('data-state')).toBe('balanced');
     });
 });
