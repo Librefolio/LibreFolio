@@ -68,6 +68,7 @@ Every reset link also leaves a `Password reset link created` line, with `user_id
 
 | The log says | Level | When |
 | --- | --- | --- |
+| `The instance owner's link was not sent: repair the email and run user owner-link` | `warning` | On a managed instance, the link for the owner's new address, or for its password after a restore, did not go: `reason` says why ([Send the Owner's Link Again](../users/command_line/owner_link.md#owner-link)). The link is not in the line. |
 | `Email change notice sent to the previous address` | `info` | The notice went to the old address. The line has `user_id` and `language`, neither address. |
 | `Email change notice sent to the new address` | `info` | The confirmation went to the new address. The line has `user_id` and `language`, neither address. |
 | `Email change notice: email is off, nothing sent` | `info` | Email is off: nothing to send, nothing wrong. |
