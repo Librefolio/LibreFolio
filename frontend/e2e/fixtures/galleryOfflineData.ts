@@ -22,10 +22,11 @@ export interface OfflineCurrentPrice {
 
 /**
  * The assets the populate seeds with a provider and no price history (populate_mock_data.py,
- * `populate_asset_provider_assignments`): their cards and table rows draw only what the live poll answers. The
- * values are the ones the real poll returned on the lane on 2026-10-08 at 12:49 UTC — what it wrote into the test
- * database then, under `provider:justetf`, `provider:css_scraper` and `provider:scheduled_investment`. The guard
- * dates them today, as the real poll dates a fresh quote.
+ * `populate_asset_provider_assignments`): their cards and table rows draw only what the live poll answers. The values
+ * are simulated: invented figures, not quotations, so that neither the guide's pictures nor the public demo publish a
+ * market price. The last one was never a quotation: it is what the invented schedule of `BTP Italia 2028` is worth on
+ * 2026-10-08. `source` stays the provider the real poll asks, as the app shows it; the demo hides it
+ * (`scripts/demo/showcase.mjs`). The guard dates them today, as the real poll dates a fresh quote.
  *
  * Every other asset is left out of the answer, which the pages read as "no live value": the seeded ones (Apple,
  * Microsoft, Tesla, Bitcoin, Ethereum, the two loans, the two indices) then show the last close of their seeded
@@ -33,11 +34,11 @@ export interface OfflineCurrentPrice {
  * no price at all (NVIDIA, the KRW stock) show none.
  */
 export const OFFLINE_CURRENT_PRICES: readonly OfflineCurrentPrice[] = [
-    {displayName: 'Amundi Core MSCI World UCITS ETF Acc', value: '164.73', currency: 'EUR', source: 'provider:justetf'},
-    {displayName: 'Amundi MSCI Semiconductors UCITS ETF Acc', value: '121.71', currency: 'EUR', source: 'provider:justetf'},
-    {displayName: 'iShares Core MSCI World UCITS ETF USD (Acc)', value: '146.47', currency: 'USD', source: 'provider:justetf'},
-    {displayName: 'BTP Più Sc Fb33 EUR', value: '94.40', currency: 'EUR', source: 'provider:css_scraper'},
-    {displayName: 'Gold Spot Price', value: '4116.60', currency: 'USD', source: 'provider:css_scraper'},
+    {displayName: 'Amundi Core MSCI World UCITS ETF Acc', value: '152.40', currency: 'EUR', source: 'provider:justetf'},
+    {displayName: 'Amundi MSCI Semiconductors UCITS ETF Acc', value: '98.75', currency: 'EUR', source: 'provider:justetf'},
+    {displayName: 'iShares Core MSCI World UCITS ETF USD (Acc)', value: '118.30', currency: 'USD', source: 'provider:justetf'},
+    {displayName: 'BTP Più Sc Fb33 EUR', value: '101.20', currency: 'EUR', source: 'provider:css_scraper'},
+    {displayName: 'Gold Spot Price', value: '2850.00', currency: 'USD', source: 'provider:css_scraper'},
     {displayName: 'BTP Italia 2028', value: '10956.03', currency: 'EUR', source: 'provider:scheduled_investment'},
 ];
 
