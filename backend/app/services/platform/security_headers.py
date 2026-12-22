@@ -33,9 +33,11 @@ response:
   pinned jsDelivr files they load with Subresource Integrity (R5);
 - a **script of the build** (JavaScript under ``/_app/``) gets ``worker_policy()``: a browser applies it only to a worker
   started from that script (R4): the build's own modules, ``connect-src`` like the pages, nothing from elsewhere;
-- with ``LIBREFOLIO_FRAME_PROTECTION`` (on in the managed profile), every response also gets ``frame-ancestors 'self'``
-  and ``X-Frame-Options: SAMEORIGIN``: only the app's own pages may frame it. Off, framing stays free: embedding the app
-  (a Home Assistant panel) is a legitimate self-hosted use.
+- with ``LIBREFOLIO_FRAME_PROTECTION`` (on in every profile unless switched off), every response also gets
+  ``frame-ancestors 'self'`` and ``X-Frame-Options: SAMEORIGIN``: only the app's own pages may frame it. The origins of
+  ``LIBREFOLIO_FRAME_ANCESTORS`` (a dashboard of the owner, such as a Home Assistant web page) follow ``'self'`` in
+  every ``frame-ancestors``, and ``X-Frame-Options``, which cannot express a list, is then left out. Switched off,
+  framing is free and the list has no effect.
 
 No ``default-src`` and no ``style-src``, ``img-src``, ``font-src`` or ``frame-src`` are enforced: styles, images (asset
 icons set by URL), fonts and frames stay free. ``LIBREFOLIO_CSP_REPORT_ONLY`` (on in the managed profile) adds, on the
@@ -88,12 +90,11 @@ _CSP_FIELD = b"content-security-policy"
 _CSP_REPORT_ONLY_FIELD = b"content-security-policy-report-only"
 _X_FRAME_OPTIONS = (b"x-frame-options", b"SAMEORIGIN")
 
-#: Enforced on every response when frame protection is on: only the app's own pages may frame it.
+#: Enforced on every response when frame protection is on: only the app's own pages may frame it, and the origins of
+#: ``LIBREFOLIO_FRAME_ANCESTORS``, appended to it.
 FRAME_ANCESTORS = "frame-ancestors 'self'"
 #: Enforced on every document, in every profile (H-42, H-55 v2): three directives that touch no script.
 DOCUMENT_DIRECTIVES: tuple[str, ...] = ("object-src 'none'", "base-uri 'self'", "form-action 'self'")
-#: The enforced policy of a document when frame protection is on.
-PAGE_POLICY = "; ".join((FRAME_ANCESTORS, *DOCUMENT_DIRECTIVES))
 #: The ``script-src`` of a page of the web app, before the hashes of the build's inline scripts. WebAssembly compiles for
 #: the PDF viewer; ``'report-sample'`` puts the first 40 characters of a blocked script or eval in the page's own
 #: violation event (no report endpoint: if one is ever added, those characters leave the browser with the report).
@@ -137,16 +138,17 @@ def _with_sources(directives: Iterable[str], extra: dict[str, Iterable[str]]) ->
     return "; ".join(joined)
 
 
-def report_only_policy(script_hashes: Iterable[str], connect_sources: Iterable[str] = ()) -> str:
-    """``CSP_REPORT_ONLY_POLICY`` with ``script_hashes`` (``'sha256-…'``) appended to its ``script-src`` and
-    ``connect_sources`` to its ``connect-src``, in the order given."""
-    return _with_sources(CSP_REPORT_ONLY_POLICY.split("; "), {"script-src": tuple(script_hashes), "connect-src": tuple(connect_sources)})
+def report_only_policy(script_hashes: Iterable[str], connect_sources: Iterable[str] = (), ancestor_origins: Iterable[str] = ()) -> str:
+    """``CSP_REPORT_ONLY_POLICY`` with ``script_hashes`` (``'sha256-…'``) appended to its ``script-src``,
+    ``connect_sources`` to its ``connect-src`` and ``ancestor_origins`` to its ``frame-ancestors``, in the order given."""
+    extra = {"script-src": tuple(script_hashes), "connect-src": tuple(connect_sources), "frame-ancestors": tuple(ancestor_origins)}
+    return _with_sources(CSP_REPORT_ONLY_POLICY.split("; "), extra)
 
 
-def web_app_policy(script_hashes: Iterable[str], connect_sources: Iterable[str], frame_protection: bool) -> str:
+def web_app_policy(script_hashes: Iterable[str], connect_sources: Iterable[str], frame_ancestors: str | None) -> str:
     """The enforced policy of a page of the web app: the document's directives, ``script-src`` with the hashes,
-    ``worker-src`` and ``connect-src`` with ``connect_sources``; ``frame-ancestors`` first when frame protection is on."""
-    directives = ((FRAME_ANCESTORS,) if frame_protection else ()) + DOCUMENT_DIRECTIVES + (WEB_APP_SCRIPT_SRC, WEB_APP_WORKER_SRC, "connect-src 'self'")
+    ``worker-src`` and ``connect-src`` with ``connect_sources``; the ``frame_ancestors`` directive first, if any."""
+    directives = ((frame_ancestors,) if frame_ancestors else ()) + DOCUMENT_DIRECTIVES + (WEB_APP_SCRIPT_SRC, WEB_APP_WORKER_SRC, "connect-src 'self'")
     return _with_sources(directives, {"script-src": tuple(script_hashes), "connect-src": tuple(connect_sources)})
 
 
@@ -154,11 +156,11 @@ def web_app_policy(script_hashes: Iterable[str], connect_sources: Iterable[str],
 API_DOCS_PAGES = frozenset({DOCS_PATH, REDOC_PATH})
 
 
-def api_docs_policy(frame_protection: bool) -> str:
+def api_docs_policy(frame_ancestors: str | None) -> str:
     """The enforced policy of the API's documentation pages: the document's directives, and scripts only of the instance
     and of the pinned files of jsDelivr the pages load with their integrity hashes (``api_docs.LIBRARIES``); ReDoc's
     search worker from a blob; the OpenAPI document from the instance."""
-    directives = ((FRAME_ANCESTORS,) if frame_protection else ()) + DOCUMENT_DIRECTIVES + (f"script-src 'self' {LIBRARY_ORIGIN}", WEB_APP_WORKER_SRC, "connect-src 'self'")
+    directives = ((frame_ancestors,) if frame_ancestors else ()) + DOCUMENT_DIRECTIVES + (f"script-src 'self' {LIBRARY_ORIGIN}", WEB_APP_WORKER_SRC, "connect-src 'self'")
     return "; ".join(directives)
 
 
@@ -168,7 +170,7 @@ SCRIPT_MEDIA_TYPES = frozenset({"text/javascript", "application/javascript"})
 APP_ASSETS_PREFIX = "/_app/"
 
 
-def worker_policy(connect_sources: Iterable[str], frame_protection: bool) -> str:
+def worker_policy(connect_sources: Iterable[str], frame_ancestors: str | None) -> str:
     """The enforced policy of a script of the web app's build, for when a browser runs it as a worker (R4).
 
     A browser applies a script response's policy only to a worker it starts from that script (``priceProcessing.worker``
@@ -176,7 +178,7 @@ def worker_policy(connect_sources: Iterable[str], frame_protection: bool) -> str
     where the pages connect, and start workers of its own from the build or a blob. The PDF engine's worker starts from a
     blob and keeps the page's policy.
     """
-    directives = ((FRAME_ANCESTORS,) if frame_protection else ()) + ("script-src 'self'", "connect-src 'self'", WEB_APP_WORKER_SRC, "object-src 'none'", "base-uri 'self'")
+    directives = ((frame_ancestors,) if frame_ancestors else ()) + ("script-src 'self'", "connect-src 'self'", WEB_APP_WORKER_SRC, "object-src 'none'", "base-uri 'self'")
     return _with_sources(directives, {"connect-src": tuple(connect_sources)})
 
 
@@ -309,15 +311,21 @@ class SecurityHeadersMiddleware:
         self.app = app
         # Read once: the settings cannot change while the app runs
         settings = get_settings()
-        self.frame_protection = settings.LIBREFOLIO_FRAME_PROTECTION
-        frame = (_X_FRAME_OPTIONS,) if self.frame_protection else ()
-        self.headers = ALWAYS_HEADERS + frame + (((_CSP_FIELD, FRAME_ANCESTORS.encode()),) if self.frame_protection else ())
-        self.document_headers = ALWAYS_HEADERS + frame + ((_CSP_FIELD, (PAGE_POLICY if self.frame_protection else "; ".join(DOCUMENT_DIRECTIVES)).encode()),)
+        protected = settings.LIBREFOLIO_FRAME_PROTECTION
+        # With the protection off the list has no effect (the startup check says so)
+        self.ancestor_origins = settings.frame_ancestor_origins if protected else ()
+        frame_ancestors = " ".join((FRAME_ANCESTORS, *self.ancestor_origins)) if protected else None
+        self.frame_ancestors = frame_ancestors
+        # X-Frame-Options cannot express a list of origins: with one, frame-ancestors alone says who may frame the app
+        self.frame_options = (_X_FRAME_OPTIONS,) if protected and not self.ancestor_origins else ()
+        document_policy = "; ".join(((frame_ancestors,) if frame_ancestors else ()) + DOCUMENT_DIRECTIVES)
+        self.headers = ALWAYS_HEADERS + self.frame_options + (((_CSP_FIELD, frame_ancestors.encode()),) if frame_ancestors else ())
+        self.document_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, document_policy.encode()),)
         # A 304 carries no policy (H-45): the browser keeps the one of the response it cached
-        self.not_modified_headers = ALWAYS_HEADERS + frame
+        self.not_modified_headers = ALWAYS_HEADERS + self.frame_options
         self.connect_sources = connect_sources(settings.LIBREFOLIO_PROFILE)
-        self.api_docs_headers = ALWAYS_HEADERS + frame + ((_CSP_FIELD, api_docs_policy(self.frame_protection).encode()),)
-        self.script_headers = ALWAYS_HEADERS + frame + ((_CSP_FIELD, worker_policy(self.connect_sources, self.frame_protection).encode()),)
+        self.api_docs_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, api_docs_policy(frame_ancestors).encode()),)
+        self.script_headers = ALWAYS_HEADERS + self.frame_options + ((_CSP_FIELD, worker_policy(self.connect_sources, frame_ancestors).encode()),)
         self.csp_report_only = settings.LIBREFOLIO_CSP_REPORT_ONLY
         self.script_hashes = _BuildScriptHashes()
         self._page_policies: tuple[tuple[str, ...], tuple[tuple[bytes, bytes], ...]] | None = None
@@ -336,9 +344,9 @@ class SecurityHeadersMiddleware:
     def _web_app_policies(self, hashes: tuple[str, ...]) -> tuple[tuple[bytes, bytes], ...]:
         """The policy fields of a page of the web app for ``hashes``: rebuilt only when they change."""
         if self._page_policies is None or self._page_policies[0] != hashes:
-            fields = [(_CSP_FIELD, web_app_policy(hashes, self.connect_sources, self.frame_protection).encode())]
+            fields = [(_CSP_FIELD, web_app_policy(hashes, self.connect_sources, self.frame_ancestors).encode())]
             if self.csp_report_only:
-                fields.append((_CSP_REPORT_ONLY_FIELD, report_only_policy(hashes, self.connect_sources).encode()))
+                fields.append((_CSP_REPORT_ONLY_FIELD, report_only_policy(hashes, self.connect_sources, self.ancestor_origins).encode()))
             self._page_policies = (hashes, tuple(fields))
         return self._page_policies[1]
 
@@ -347,7 +355,7 @@ class SecurityHeadersMiddleware:
         if status == 304:
             return self.not_modified_headers
         if _is_web_app_page(path, headers):
-            return ALWAYS_HEADERS + ((_X_FRAME_OPTIONS,) if self.frame_protection else ()) + self._web_app_policies(await self._script_hashes())
+            return ALWAYS_HEADERS + self.frame_options + self._web_app_policies(await self._script_hashes())
         if _is_app_script(path, headers):
             return self.script_headers
         if path in API_DOCS_PAGES and _media_type(headers) == "text/html":
