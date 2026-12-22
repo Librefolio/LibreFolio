@@ -759,7 +759,7 @@ def build_typecheck_tsconfig(debug: bool, environ=None) -> str:
 
 def cmd_fe_build(args):
     """Build frontend for production."""
-    # Before anything that runs npm or npx: the API client generation and svelte-check below go through npx.
+    # Before anything that runs npm or npx, such as the svelte-check below.
     deps_result = require_frontend_dependencies(FRONTEND_BUILD_BINARIES, purpose="the frontend build")
     if deps_result != 0:
         return deps_result
