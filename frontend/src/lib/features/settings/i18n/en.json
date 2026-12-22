@@ -494,6 +494,15 @@
       "security": "How this instance protects sign-ins and connections: the checks it runs, and what to fix when one fails."
     },
     "pluginSystemEnricher": "Enrichers",
-    "enrichers": "Enrichers"
+    "enrichers": "Enrichers",
+    "myData": {
+      "title": "Your data",
+      "description": "A ZIP with the transactions of every broker, the reports, the prices, the exchange rates and the files you uploaded, all of which can be imported again",
+      "action": "Download my data",
+      "started": "Download started: with a lot of data it can take a few minutes.",
+      "running": "A download of your data is already in progress.",
+      "recent": "You have just downloaded your data. You can do it again in {minutes} min.",
+      "failed": "The download could not start. Try again."
+    }
   }
 }

@@ -494,6 +494,15 @@
       "security": "Comment cette instance protège les connexions : les contrôles qu'elle effectue et quoi corriger quand l'un échoue."
     },
     "pluginSystemEnricher": "Enrichisseurs",
-    "enrichers": "Enrichisseurs"
+    "enrichers": "Enrichisseurs",
+    "myData": {
+      "title": "Vos données",
+      "description": "Un ZIP avec les transactions de chaque courtier, les rapports, les prix, les taux de change et les fichiers que vous avez téléversés, tous réimportables",
+      "action": "Télécharger mes données",
+      "started": "Téléchargement lancé : avec beaucoup de données, il peut durer quelques minutes.",
+      "running": "Un téléchargement de vos données est déjà en cours.",
+      "recent": "Vous venez de télécharger vos données. Vous pourrez recommencer dans {minutes} min.",
+      "failed": "Le téléchargement n'a pas pu démarrer. Réessayez."
+    }
   }
 }
