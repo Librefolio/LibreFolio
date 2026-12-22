@@ -2,8 +2,9 @@
  * planProfileSave (P3 of project 67, D18, N4): what «Save to the broker profile» writes, and the list the confirm banner
  * shows, from the profile read again and the scenario's modes. Pure.
  *
- * D18: only the scenario's currencies and the conversion mode are merged in; the profile's other currencies, its sale
- * fees and its tax regime stay as stored. N4: the banner lists, per scenario currency, whether it is created or updated.
+ * D18: only the scenario's currencies and the conversion mode are merged in; the profile's other currencies stay as
+ * stored. What the window does not show stays as stored too: the PAC shows neither the sale fee nor the tax regime; the
+ * Rebalancer shows the sale fee, and the regime with «Invest and sell» (F3b of project 67). N4: the banner lists, per scenario currency, whether it is created or updated.
  * Fact 9: a currency the user did not fill is never invented.
  */
 import {describe, expect, it, vi} from 'vitest';
@@ -120,5 +121,38 @@ describe('planProfileSave', () => {
 
         expect(plan.changes).toEqual([]);
         expect(fee(plan.document, 'EUR', 'sell')?.fixed_fee).toEqual({amount: '5', currency: 'EUR'});
+    });
+
+    it('the Rebalancer writes both sides as its window shows them', () => {
+        const sold: DraftMode = {...EUR, sale: {fixedFee: '7', ratePercent: '0', floor: '0', cap: ''}};
+
+        const plan = planProfileSave(STORED, [sold], 'manual', {sale: true});
+
+        expect(plan.changes).toEqual([{kind: 'currency', currency: 'EUR', change: 'updated'}]);
+        expect(fee(plan.document, 'EUR', 'sell')?.fixed_fee).toEqual({amount: '7', currency: 'EUR'});
+        // «Same as the purchase» in the window replaces a stored sale fee of its own.
+        const same = planProfileSave(STORED, [EUR], 'manual', {sale: true});
+        expect(same.changes).toEqual([{kind: 'currency', currency: 'EUR', change: 'updated'}]);
+        expect(fee(same.document, 'EUR', 'sell')).toEqual({...fee(same.document, 'EUR', 'buy'), fee_schedule_id: 'fee:EUR:sell', side: 'sell'});
+        // A new currency takes the window's sale fee too.
+        const created = planProfileSave({profile_version: 1, conversion_mode: 'manual'}, [sold], 'manual', {sale: true});
+        expect(fee(created.document, 'EUR', 'sell')?.fixed_fee).toEqual({amount: '7', currency: 'EUR'});
+    });
+
+    it('the regime is written only when the window shows it and it changes', () => {
+        const sold: DraftMode = {...EUR, sale: {fixedFee: '5', ratePercent: '0', floor: '0', cap: ''}};
+
+        const hidden = planProfileSave(STORED, [sold], 'manual', {sale: true});
+        expect(hidden.changes).toEqual([]);
+        expect(hidden.document?.tax_regime).toBe('administered');
+
+        const changed = planProfileSave(STORED, [sold], 'manual', {sale: true, taxRegime: 'declarative'});
+        expect(changed.changes).toEqual([{kind: 'taxRegime', regime: 'declarative'}]);
+        expect(changed.document?.tax_regime).toBe('declarative');
+
+        // Not chosen in the window: the account's regime stays. «Declarative» over no regime changes nothing.
+        expect(planProfileSave(STORED, [sold], 'manual', {sale: true, taxRegime: null}).changes).toEqual([]);
+        const none: OperatingProfileDocument = {...STORED, tax_regime: undefined};
+        expect(planProfileSave(none, [sold], 'manual', {sale: true, taxRegime: 'declarative'}).changes).toEqual([]);
     });
 });
