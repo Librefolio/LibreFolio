@@ -17,6 +17,7 @@
     import {formatBytes, uploadFile} from '$lib/utils/files/upload';
     import StorageLimitRefusal from '$lib/components/ui/feedback/StorageLimitRefusal.svelte';
     import {storageLimitNumbersOfError, type StorageLimitNumbers} from '$lib/utils/files/storageLimit';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
     import type {UploadScope} from '$lib/types';
     import ModalBase from '$lib/components/ui/modals/ModalBase.svelte';
     import ConfirmModal from '$lib/components/ui/modals/ConfirmModal.svelte';
@@ -135,7 +136,7 @@
 
             oncomplete?.({url: uploadedUrl, file: renamedFile});
         } catch (err) {
-            console.error('Upload failed:', err);
+            logLocalError('Upload failed:', err);
             error = err instanceof Error ? err.message : $_('uploads.uploadFailed');
             refusal = storageLimitNumbersOfError(err);
             onerror?.({message: error});
