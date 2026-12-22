@@ -11,13 +11,16 @@ The PAC keeps its own writing (``fixed_l2``, released in 1.3.0): rewritten the s
 case ``r-3x3`` and its node-1 incumbent got worse, and its sums are short (two or three variables per Asset). Whether to
 harden it is a separate decision, with the A1 probe.
 
-Two guards:
+Three guards:
 - the shape, on the compiled models: every quadratic row of the Rebalancer's distance squares exactly one variable, with no
   bilinear term (its score and the «Target first» chain);
 - the behaviour, on the G5 request with the random seed that misled the search (shift 11), read at the solver: on the old
   model the first stage closed at 799.72 €, above a valid plan of the same scenario. That plan scores 796.70 € exactly: the as-is G5 plan
   found with Broker 1's purchases forbidden in the model, replayed against the full scenario
-  (``67_rebalancer/notes/67-G5-diagnosis/result-as_is-broker1-buys-forbidden.json``). No bound may sit above it.
+  (``67_rebalancer/notes/67-G5-diagnosis/result-as_is-broker1-buys-forbidden.json``). No bound may sit above it;
+- the same, on three large portfolios traded in cents under «Target first» (journal ``01_planner/notes/diagnosi-prova-falsa.md``
+  of release 1.5): a cMIR cut of SCIP's aggregation separator asked a yes/no variable for at least 1.001, so the root closed
+  and the plan held was «optimal». The Rebalancer runs without that separator (``solver._apply_engine_settings``).
 """
 
 from __future__ import annotations
@@ -30,9 +33,12 @@ import pytest
 
 from backend.app.schemas.pac_allocator.preview import REBALANCER_TOOL_INPUT_ADAPTER
 from backend.app.services.pac_allocator.compiler import compile_policy_program
-from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
+from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate, rounding_top_ups
+from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
+from backend.app.services.pac_allocator.models import CandidateActionVector, CandidateDecision
 from backend.app.services.pac_allocator.normalize import normalize_rebalancer_plan
 from backend.app.services.pac_allocator.solver import solve_policy_program
+from backend.test_scripts.test_services._reb_small_requests import request, selling
 
 G5_REQUEST = Path(__file__).resolve().parents[1] / "fixtures" / "pac_allocator" / "rebalancer_plan_request.g5-browser.2-0-0.json"
 # The exact score of a valid plan of the G5 scenario, «Balanced» (module docstring): no bound of the first stage may exceed it.
@@ -86,3 +92,58 @@ def test_the_seed_that_misled_the_search_no_longer_bounds_the_score_above_a_vali
     dual = Fraction(stage.dual) / stage.scale
     # A lower bound above a valid plan is false. Its quadratic rows let the stage sit below the truth by its band, never above.
     assert dual <= VALID_G5_PLAN_SCORE, f"stage 1 bounds the score at {float(dual):.2f} €, above a valid plan of {float(VALID_G5_PLAN_SCORE):.2f} €"
+
+
+WEIGHTS = {"asset-a": "0.5", "asset-b": "0.25", "asset-c": "0.25"}
+
+
+def _in_cents(holdings: tuple[str, str, str], cash: str, *, sells: bool) -> dict:
+    """Three Assets at 1 € a unit, traded in cents for 0.19 %, «Target first»: large amounts in the smallest steps."""
+    payload = request("in-cents", holdings=dict(zip(WEIGHTS, holdings, strict=True)), cash=cash, weights=WEIGHTS, amount_step="0.01", fidelity={"kind": "target_first"})
+    for fee in payload["brokers"][0]["fee_schedules"]:
+        fee |= {"fixed_fee": {"amount": "0", "currency": "EUR"}, "rate": "0.0019"}
+    return selling(payload, assets=tuple(WEIGHTS)) if sells else payload
+
+
+@pytest.mark.parametrize(
+    ("payload", "seed", "valid_plan"),
+    [
+        pytest.param(
+            _in_cents(("10000", "95000", "20000"), "617", sells=True),
+            1,
+            {"buy:route-buy-asset-a": 5272729, "buy:route-buy-asset-c": 1132285, "sell:route-sell-asset-b": 6367585},
+            id="sales-10000-95000",
+        ),
+        pytest.param(
+            _in_cents(("31000", "70001", "20000"), "617", sells=True),
+            2,
+            {"buy:route-buy-asset-a": 2975829, "buy:route-buy-asset-c": 1035349, "sell:route-sell-asset-b": 3964635},
+            id="sales-31000-70001",
+        ),
+        pytest.param(
+            _in_cents(("31000", "30001", "20000"), "50617", sells=False),
+            1,
+            {"buy:route-buy-asset-a": 3477693, "buy:route-buy-asset-b": 287159, "buy:route-buy-asset-c": 1287246},
+            id="invest-only",
+        ),
+    ],
+)
+def test_no_cut_closes_the_distance_above_a_valid_plan(payload: dict, seed: int, valid_plan: dict[str, int]) -> None:
+    """Each seed closed the first stage on a worse plan before the separator was switched off, by 320 to 157 000 €².
+
+    The bound may pass the plan by the stage's own ``band`` (about 0.5 €² here), within which the engine compares its searches."""
+    scenario = normalize_rebalancer_plan(REBALANCER_TOOL_INPUT_ADAPTER.validate_python(payload)).normalized
+    view = build_exact_policy_view(scenario)
+    decisions = tuple(sorted((CandidateDecision(decision_id=access.decision_id, quanta=valid_plan.get(access.decision_id, 0)) for access in view.decisions), key=lambda decision: decision.decision_id))
+    plan = evaluate_exact_candidate(scenario, view, CandidateActionVector(view_id=view.view_id, candidate_id="valid-plan", decisions=decisions))
+    assert plan.candidate_valid
+    rounding_top_ups(scenario, plan)  # raises when the plan could not be published
+
+    program = compile_policy_program(scenario, view)
+    band = Fraction(program.objective_stages[0].band) / program.objective_stages[0].scale
+    stage = solve_policy_program(program, seed=seed, time_budget_seconds=1.5).stages[0]
+
+    score = solver_view_objectives(scenario, view, plan)[stage.objective_code]
+    assert stage.dual is not None
+    dual = Fraction(stage.dual) / stage.scale
+    assert dual <= Fraction(score.numerator, score.denominator) + band, f"the first stage bounds the distance at {float(dual):.1f}, above a valid plan of {float(score.numerator / score.denominator):.1f}"

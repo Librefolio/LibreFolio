@@ -407,7 +407,7 @@ def _unfinished_report(stage: ObjectiveStage, ordinal: int, scope: Literal["glob
     )
 
 
-def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit: int | None, *, seed: int | None = None) -> list[SolverSetting]:
+def _apply_engine_settings(program: CompiledProgram, time_budget_seconds: float, node_limit: int | None, *, seed: int | None = None) -> list[SolverSetting]:
     """Apply the settings that survive the whole run, and report only those.
 
     ``limits/time`` is deliberately **not** listed here: it is re-armed before
@@ -421,13 +421,22 @@ def _apply_engine_settings(model: Model, time_budget_seconds: float, node_limit:
     its distance back into products after simplifying. Without it, on G5 «one
     route» with money continuous, 4 closures of 10 were «optimal» up to 0.98 €
     above a plan of the same model; with it, 10 of 10 closed on the same value.
+
+    The Rebalancer runs without SCIP's aggregation separator (release 1.5). On large amounts traded in cents its cMIR cuts
+    asked a yes/no variable for at least 1.001: the root closed on whatever plan was held, «optimal». Under «Target first»
+    36 searches of 48 closed on a worse plan, none without it. The PAC still runs with it, and the same happens there (3
+    large requests of 24): without it some of its plans of equal score change, a decision of its own.
     """
+    model = program.model
     settings = [SolverSetting(name="time_budget", value=f"{time_budget_seconds:g}")]
     if node_limit is not None:
         model.setParam("limits/nodes", node_limit)
         settings.append(SolverSetting(name="limits/nodes", value=str(node_limit)))
     model.setParam("expr/pow/expandmaxexponent", 1)
     settings.append(SolverSetting(name="expr/pow/expandmaxexponent", value="1"))
+    if program.scenario.product == "rebalancer":
+        model.setParam("separating/aggregation/freq", -1)
+        settings.append(SolverSetting(name="separating/aggregation/freq", value="-1"))
     if seed is not None:
         # Lot SEEDS of project 67: one of the Rebalancer's runs, its seed on record so the run can be replayed.
         model.setParam("randomization/randomseedshift", seed)
@@ -459,7 +468,7 @@ def solve_policy_program(
     raises ``SolverStageError`` (lot CR of project 67).
     """
     model = program.model
-    settings = _apply_engine_settings(model, time_budget_seconds, node_limit, seed=seed)
+    settings = _apply_engine_settings(program, time_budget_seconds, node_limit, seed=seed)
     tolerances = _read_tolerances(model)
     started = time.monotonic()
     cascade = _Cascade(program=program, checkpoint=checkpoint, reports=[])
@@ -1051,7 +1060,7 @@ class PausableSearch:
             raise RuntimeError("a search that closed has no further round")
         clock = _Clock(time.monotonic(), time_budget_seconds)
         self._rounds += 1
-        settings = _apply_engine_settings(self.program.model, time_budget_seconds, self.node_limit, seed=self._seed)
+        settings = _apply_engine_settings(self.program, time_budget_seconds, self.node_limit, seed=self._seed)
         if self._rounds > 1:
             settings.append(SolverSetting(name="rounds", value=str(self._rounds)))
         # A round that fails leaves a model nobody can go on from.
@@ -1089,7 +1098,7 @@ class PausableSearch:
         copy = compile_policy_program(paused.program.scenario, paused.program.view, outer=paused.program.outer)
         # The copy's own stages from here on: an expression of the search's model inside the copy crashes SCIP.
         stage = copy.objective_stages[pause.index]
-        _apply_engine_settings(copy.model, clock.budget, self.node_limit, seed=self._seed)
+        _apply_engine_settings(copy, clock.budget, self.node_limit, seed=self._seed)
         tail = _Cascade(program=copy, checkpoint=self._checkpoint, reports=list(paused.reports), best=paused.best, best_values=paused.best_values, held_unpublishable_at=paused.held_unpublishable_at, outcome=paused.outcome, anomaly=paused.anomaly)
         for (_stage, value), copied in zip(paused.pins, copy.objective_stages, strict=False):
             _add_pin(tail, copied, value)

@@ -289,6 +289,9 @@ epigraph variable per residual squares it (`squared ≥ r²`), so the distance S
   within it.
 - Both Tools set `expr/pow/expandmaxexponent = 1` (`solver._apply_engine_settings`), so SCIP never expands the square
   back into products.
+- The Rebalancer sets `separating/aggregation/freq = -1`: on large amounts traded in cents, a cut of that SCIP separator
+  asked a yes/no variable for at least 1.001, and the first stage closed on a plan that was not the best. The PAC still
+  runs with the separator, so its first stage can close too early in the same way.
 
 The tie-breaks:
 
