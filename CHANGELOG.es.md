@@ -57,6 +57,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - La guía tiene una página de Privacidad: sin analítica ni cookies, y la lista de lo que la guía guarda en tu navegador.
 - Para los proveedores de alojamiento: el panel de alojamiento ahora informa del espacio ocupado por las copias de seguridad, el espacio contado en el límite de almacenamiento, cuándo cambiaron los datos por última vez y si el enlace de recuperación del propietario se envió por correo.
 - Copias de seguridad: una copia sellada indica cuántas personas pueden abrirla («Sellada · la pueden abrir 2 personas»).
+- **Un disco casi lleno rechaza lo que lo llenaría**: con un límite de espacio o sin él, una subida de archivo, un informe del bróker, una copia de seguridad iniciada a mano o una restauración se rechazan cuando dejarían menos de 64 MB libres en el disco; el mensaje indica cuánto liberar.
+- **Una comprobación sin espacio dice cuánto liberar.** Cuando a la carpeta de trabajo le falta espacio para comprobar un archivo, la tarjeta de restauración indica cuánto espacio liberar allí antes de comprobarlo de nuevo.
+- **Los paneles de hosting ven qué disco se queda sin espacio.** `GET /api/v1/panel/status` da `space_needed`: lo que el volumen de datos y la carpeta de trabajo aún deben ganar para los trabajos detenidos por falta de espacio, o `null`.
 
 ### 🔄 Cambios
 
@@ -144,6 +147,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - La guía ya no carga Google Fonts, y el botón del café lo sirve la propia guía.
 - Actualizadas las bibliotecas del front-end (Axios, DOMPurify, KaTeX, Svelte y otras) para resolver la mayoría de los avisos de seguridad conocidos.
+- Las copias de seguridad y las comprobaciones de restauración trabajan ahora en una carpeta fuera de la carpeta de datos (`LIBREFOLIO_WORK_DIR`, por defecto en la carpeta temporal del sistema), y las fuentes de los PDF se guardan en una caché fuera de ella (`LIBREFOLIO_CACHE_DIR`). El disco de datos solo contiene tus datos y las copias que conservas.
+- **Una restauración ya no necesita una segunda copia de tus datos en el disco.** El arranque que la aplica hace primero una copia de seguridad previa de los datos actuales y luego coloca las carpetas restauradas. Si se interrumpe, el arranque siguiente devuelve tus datos desde esa copia de seguridad, que se borra cuando la restauración termina. La confirmación muestra cuánto espacio ocupa; sin espacio, la restauración espera y lo dice.
+- **La imagen Docker vuelve a arrancar LibreFolio en el sitio tras una restauración**, sin detener el contenedor, también con varios workers.
 
 ### 🐛 Corregido
 

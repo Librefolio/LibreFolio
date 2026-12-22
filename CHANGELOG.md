@@ -57,6 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The guide has a Privacy page: no analytics and no cookies, and the list of what the guide keeps in your browser.
 - For hosting providers: the hosting panel now reports the space kept by backups, the space counted against the storage limit, when data last changed, and whether the owner's recovery link was emailed.
 - Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
+- **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
+- **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
+- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`.
 
 ### 🔄 Changed
 
@@ -144,6 +147,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The guide no longer loads Google Fonts, and the coffee button is served by the guide itself.
 - Updated front-end libraries (Axios, DOMPurify, KaTeX, Svelte and others) to clear most known security advisories.
+- Backups and restore checks now work in a folder outside the data directory (`LIBREFOLIO_WORK_DIR`, by default in the system's temporary folder), and the PDF fonts are cached outside it (`LIBREFOLIO_CACHE_DIR`). The data disk holds only your data and the backups you keep.
+- **A restore needs no second copy of your data on the disk.** The start that applies it first makes a safety backup of the current data, then puts the restored folders in place. If it is cut short, the next start puts your data back from that safety backup, and the safety backup goes once the restore is settled. The confirmation shows how much room it takes; without room the restore waits and says so.
+- **The Docker image starts LibreFolio again in place after a restore**, without stopping the container, also with several workers.
 
 ### 🐛 Fixed
 

@@ -57,6 +57,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - La guida ha una pagina Privacy: nessuna analisi di utilizzo, nessun cookie, e l'elenco di ciò che la guida conserva nel tuo browser.
 - Per i fornitori di hosting: il pannello di hosting ora segnala lo spazio occupato dai backup, lo spazio contato nel limite di archiviazione, quando i dati sono cambiati l'ultima volta e se il link di recupero del proprietario è stato inviato per email.
 - Backup: un backup sigillato dice quante persone possono aprirlo («Sigillato · apribile da 2 persone»).
+- **Un disco quasi pieno rifiuta ciò che lo riempirebbe**: con un limite di spazio o senza, un caricamento, un report del broker, un backup avviato a mano o un ripristino vengono rifiutati quando lascerebbero meno di 64 MB liberi sul disco; il messaggio dice quanto liberare.
+- **Un controllo senza spazio dice quanto liberare.** Quando nella cartella di lavoro manca lo spazio per controllare un archivio, la scheda del ripristino dice quanto spazio liberare lì prima di controllarlo di nuovo.
+- **I pannelli di hosting vedono quale disco è a corto di spazio.** `GET /api/v1/panel/status` dà `space_needed`: quanto devono ancora guadagnare il volume dei dati e la cartella di lavoro per i lavori fermati per mancanza di spazio, oppure `null`.
 
 ### 🔄 Modifiche
 
@@ -144,6 +147,9 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - La guida non carica più Google Fonts, e il pulsante del caffè è servito dalla guida stessa.
 - Aggiornate le librerie del front-end (Axios, DOMPurify, KaTeX, Svelte e altre) per risolvere la maggior parte degli avvisi di sicurezza noti.
+- I backup e le verifiche di ripristino ora lavorano in una cartella fuori dalla cartella dei dati (`LIBREFOLIO_WORK_DIR`, di default nella cartella temporanea del sistema), e i font dei PDF stanno in una cache fuori da essa (`LIBREFOLIO_CACHE_DIR`). Il disco dei dati contiene solo i tuoi dati e i backup che conservi.
+- **Un ripristino non chiede più una seconda copia dei dati sul disco.** L'avvio che lo applica fa prima un backup di sicurezza dei dati di adesso, poi mette al loro posto le cartelle ripristinate. Se viene interrotto, l'avvio successivo rimette i tuoi dati da quel backup di sicurezza, che sparisce quando il ripristino è concluso. La conferma mostra quanto spazio occupa; senza spazio il ripristino aspetta e lo dice.
+- **L'immagine Docker fa ripartire LibreFolio sul posto dopo un ripristino**, senza fermare il container, anche con più worker.
 
 ### 🐛 Corretto
 
