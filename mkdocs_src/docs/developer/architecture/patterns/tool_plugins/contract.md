@@ -43,7 +43,7 @@ One package may expose multiple complete service definitions and tool codes:
 
 These identities share the generic `/api/v1/tools/*` transport routes, not a service-specific backend endpoint.
 
-`PacAllocatorTool` (`contract_version` `2.1.0`, `implementation_version` `2.1.0`) declares two services, each with its own name, description, category/icon, input/output models, UI descriptor, and documentation descriptor:
+`PacAllocatorTool` (`contract_version` `2.1.0`, `implementation_version` `2.1.1`) declares two services, each with its own name, description, category/icon, input/output models, UI descriptor, and documentation descriptor:
 
 | Service | `tool_code` | Input / output | `ui.component_key` / `ui.version` | `documentation.path` |
 |---------|-------------|----------------|-----------------------------------|----------------------|
