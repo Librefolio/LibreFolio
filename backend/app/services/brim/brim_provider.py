@@ -58,6 +58,10 @@ def _link_view(tx_type: Any, broker_id: int, asset_id: Optional[int], link_uuid:
 # Latin-1 last, because it decodes any byte sequence and so always succeeds.
 TEXT_ENCODINGS: Tuple[str, ...] = ("utf-8-sig", "cp1252", "latin-1")
 
+#: How much of a file its recognition reads at most: every plugin is asked about every report uploaded, so none may read a
+#: large one whole to look at its header
+HEAD_SIZE = 256 * 1024
+
 # =============================================================================
 # EXCEPTIONS
 # =============================================================================
@@ -197,7 +201,7 @@ class BRIMProvider(PluginSettingsMixin, ABC):
 
         Tries ``TEXT_ENCODINGS`` in order: UTF-8 (with or without BOM), then
         Windows-1252, then Latin-1. Line endings are normalised to LF, as in any
-        text-mode read.
+        text-mode read. Never more than ``HEAD_SIZE`` characters, however long a line is.
 
         Args:
             file_path: Path to the file
@@ -210,11 +214,13 @@ class BRIMProvider(PluginSettingsMixin, ABC):
             try:
                 with open(file_path, encoding=encoding) as f:
                     lines = []
+                    room = HEAD_SIZE
                     for _ in range(num_lines):
-                        line = f.readline()
+                        line = f.readline(room)
                         if not line:
                             break
                         lines.append(line)
+                        room -= len(line)
                     return "".join(lines)
             except (UnicodeDecodeError, UnicodeError):
                 continue
@@ -232,7 +238,10 @@ class BRIMProvider(PluginSettingsMixin, ABC):
         read fails on its first accented byte. The BOM, if any, is dropped; line
         endings are returned untouched.
         """
-        raw = Path(file_path).read_bytes()
+        return BRIMProvider._decode(Path(file_path).read_bytes())
+
+    @staticmethod
+    def _decode(raw: bytes) -> str:
         for encoding in TEXT_ENCODINGS[:-1]:
             try:
                 return raw.decode(encoding)
@@ -250,6 +259,24 @@ class BRIMProvider(PluginSettingsMixin, ABC):
         ``open``; pass ``newline=""`` to keep line endings for the ``csv`` module.
         """
         return io.StringIO(BRIMProvider._read_text(file_path), newline=newline)
+
+    @staticmethod
+    def _open_head(file_path: Path, *, newline: Optional[str] = None) -> io.StringIO:
+        """``_open_text`` on the beginning of the file: what ``can_parse`` reads a header from.
+
+        At most ``HEAD_SIZE`` bytes, cut at the end of the last whole line, so that no row and no letter is cut in two (of an
+        endless line, no letter).
+        """
+        with open(file_path, "rb") as f:
+            raw = f.read(HEAD_SIZE + 1)
+        if len(raw) > HEAD_SIZE:
+            cut = max(raw.rfind(b"\n", 0, HEAD_SIZE), raw.rfind(b"\r", 0, HEAD_SIZE)) + 1
+            if not cut:  # one endless line: back to where its last letter begins
+                cut = HEAD_SIZE
+                while cut and raw[cut] & 0xC0 == 0x80:
+                    cut -= 1
+            raw = raw[:cut]
+        return io.StringIO(BRIMProvider._decode(raw), newline=newline)
 
     @property
     def icon_url(self) -> Optional[str]:

@@ -9,9 +9,11 @@
  *   `style.widthPx`), never by its raw code («arrow», «width 2»). The one in force is checked; a click hands the key and
  *   the value to `onstylechange`.
  * - `simplified` drops the marker groups; `hideLineType` drops the line-type group.
+ * - A colour dragged in the picker is handed over 100 ms after the last move; closing the editor hands over the one
+ *   still waiting, once (FM-5).
  * Names are read by key; the style is the test's own.
  */
-import {beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {get} from 'svelte/store';
 import {fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {_} from '$lib/i18n';
@@ -170,5 +172,53 @@ describe('SignalStyleEditor — where the popover opens and how it closes (FS-P3
         expect(pressed).not.toHaveBeenCalled();
         under.remove();
         restore();
+    });
+});
+
+describe('SignalStyleEditor — the colour picker hands over the last colour, once (FM-5)', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    function mountPicker() {
+        const onstylechange = vi.fn();
+        const {container, unmount} = render(SignalStyleEditor, {style: STYLE, onstylechange});
+        const picker = container.querySelector<HTMLInputElement>('input[type="color"]')!;
+        return {onstylechange, picker, unmount};
+    }
+
+    it('while dragging: only the last colour, 100 ms after the last move', async () => {
+        const {onstylechange, picker} = mountPicker();
+        await fireEvent.input(picker, {target: {value: '#111111'}});
+        vi.advanceTimersByTime(99);
+        await fireEvent.input(picker, {target: {value: '#222222'}});
+        vi.advanceTimersByTime(99);
+        expect(onstylechange).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(onstylechange.mock.calls).toEqual([['color', '#222222']]);
+    });
+
+    it('closed before the wait ends: the last colour is handed over at the closing, and nothing afterwards', async () => {
+        const {onstylechange, picker, unmount} = mountPicker();
+        await fireEvent.input(picker, {target: {value: '#111111'}});
+        await fireEvent.input(picker, {target: {value: '#222222'}});
+        unmount();
+        expect(onstylechange.mock.calls).toEqual([['color', '#222222']]);
+        vi.advanceTimersByTime(1000);
+        expect(onstylechange).toHaveBeenCalledTimes(1);
+    });
+
+    it('confirmed before the wait ends: handed over once', async () => {
+        const {onstylechange, picker, unmount} = mountPicker();
+        await fireEvent.input(picker, {target: {value: '#222222'}});
+        await fireEvent.change(picker);
+        vi.advanceTimersByTime(1000);
+        unmount();
+        expect(onstylechange.mock.calls).toEqual([['color', '#222222']]);
+    });
+
+    it('closed with nothing waiting: nothing is handed over', () => {
+        const {onstylechange, unmount} = mountPicker();
+        unmount();
+        expect(onstylechange).not.toHaveBeenCalled();
     });
 });

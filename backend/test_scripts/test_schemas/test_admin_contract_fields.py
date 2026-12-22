@@ -170,6 +170,27 @@ def test_the_panel_report_still_shows_the_backup_s_origin_and_revisions():
     assert "foreign_key_violations_before" not in panel
 
 
+STORAGE_FIELDS = ("storage_reason", "storage_required_bytes", "storage_disk_missing_bytes")
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        pytest.param({}, (None, None, 0), id="no-blocker"),
+        pytest.param({"blockers": ["storage_limit"], "storage_reason": "disk", "storage_required_bytes": 9_000, "storage_disk_missing_bytes": 4_000}, ("disk", 9_000, 4_000), id="disk"),
+        pytest.param({"blockers": ["storage_limit"], "storage_reason": "limit", "storage_limit_mb": 5, "storage_required_bytes": 9_000}, ("limit", 9_000, 0), id="limit"),
+    ],
+)
+def test_the_panel_report_says_why_the_room_blocks_a_restore_and_how_much_is_missing(changes, expected):
+    """Release 1.5, asked by the cloud: the three fields as the administrator's report holds them, of the same types; the
+    limit itself stays out (the hosting provider set it)."""
+    panel = PanelRestoreStageReport.of(_report(**changes)).model_dump(mode="json")
+    assert tuple(panel.get(name, "<missing>") for name in STORAGE_FIELDS) == expected
+    assert "storage_limit_mb" not in panel
+    for name in STORAGE_FIELDS:
+        assert PanelRestoreStageReport.model_fields[name].annotation == RestoreStageReport.model_fields[name].annotation, name
+
+
 def test_the_panel_status_still_says_how_the_restore_was_confirmed():
     status = RestoreStatus(state="pending", stage_id="stage_a", confirmed_by="cli", confirmed_via="panel")
     assert "confirmed_via" not in status.model_dump(mode="json")

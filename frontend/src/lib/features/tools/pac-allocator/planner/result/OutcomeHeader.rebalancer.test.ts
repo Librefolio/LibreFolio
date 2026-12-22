@@ -41,7 +41,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const contract = toolContractMap.portfolio_rebalancer['2.0.0'];
+const contract = toolContractMap.portfolio_rebalancer['2.1.0'];
 const P = 'rebalancer-planner';
 
 function mounted(fixture: {result: unknown}, parse = true): RebalancerSolution['score'] {
@@ -50,7 +50,7 @@ function mounted(fixture: {result: unknown}, parse = true): RebalancerSolution['
         props: {
             profile: REBALANCER_PLANNER_PROFILE,
             child: OutcomeHeader,
-            childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+            childProps: {result, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
         },
     });
     flushSync();
@@ -145,7 +145,7 @@ describe('the header of a result with no plan', () => {
             props: {
                 profile,
                 child: OutcomeHeader,
-                childProps: {result: result as unknown as PlannerReadyResult, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(browser.result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+                childProps: {result: result as unknown as PlannerReadyResult, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(browser.result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
             },
         });
         flushSync();
@@ -158,13 +158,13 @@ describe('the header of a result with no plan', () => {
 /** SLIP-D3b of project 67: the PAC's header shows its score too, as the Rebalancer's (the developer's principle, 03/12). */
 describe('the PAC result header shows the score (SLIP-D3b)', () => {
     it('one badge, the score J, then the notes', () => {
-        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const pacContract = toolContractMap.pac_allocator['2.1.0'];
         const result = pacContract.output.parse(pacNoroad.result) as unknown as PlannerReadyResult;
         render(ProfileHarness, {
             props: {
                 profile: PAC_PLANNER_PROFILE,
                 child: OutcomeHeader,
-                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+                childProps: {result, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
             },
         });
         flushSync();
@@ -183,13 +183,13 @@ describe('the PAC result header shows the score (SLIP-D3b)', () => {
 describe('the PAC «Target first» header (SLIP-D3b)', () => {
     it("the distance, then the money lost with the PAC's costs help", async () => {
         vi.useFakeTimers();
-        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const pacContract = toolContractMap.pac_allocator['2.1.0'];
         const result = pacContract.output.parse(pacTargetFirst.result) as unknown as PlannerReadyResult;
         render(ProfileHarness, {
             props: {
                 profile: PAC_PLANNER_PROFILE,
                 child: OutcomeHeader,
-                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+                childProps: {result, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
             },
         });
         flushSync();
@@ -216,13 +216,13 @@ describe('the PAC «Target first» header (SLIP-D3b)', () => {
 describe('the PAC distance help (SLIP-D3b2)', () => {
     it("the distance badge of the PAC carries the PAC's help", async () => {
         vi.useFakeTimers();
-        const pacContract = toolContractMap.pac_allocator['2.0.0'];
+        const pacContract = toolContractMap.pac_allocator['2.1.0'];
         const result = pacContract.output.parse(pacTargetFirst.result) as unknown as PlannerReadyResult;
         render(ProfileHarness, {
             props: {
                 profile: PAC_PLANNER_PROFILE,
                 child: OutcomeHeader,
-                childProps: {result, revision: 1, apiVersion: '2.0.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
+                childProps: {result, revision: 1, apiVersion: '2.1.0', digits: catalogCurrencyDigits(result.catalogs.currencies), disabled: false, onedit: vi.fn(), oncalculate: vi.fn(), ongotoproof: vi.fn()},
             },
         });
         flushSync();

@@ -4,7 +4,8 @@ This page covers three things about a deployed instance:
 
 - **TLS at the proxy**: LibreFolio does not handle HTTPS; a reverse proxy or a tunnel does.
 - **The client's address**: how the app finds the visitor's address behind that proxy, for the limits per client.
-- **The container image check**: how the update check knows a release's Docker image can be pulled.
+- **The update check**: when it runs, how the server reads the latest release, and how it knows the Docker image can
+  be pulled.
 
 ---
 
@@ -221,13 +222,34 @@ The update check reports a new release only once its Docker image can be pulled 
 
 - **Superusers only, after login** (`frontend/src/routes/(app)/+layout.svelte`).
 - **Self-hosted only.** `checkForNewerRelease()` awaits `instanceConfig.load()`. Unless `GET /system/instance`
-  answered `profile: selfhosted`, it asks nothing of GitHub or of the registry and writes nothing to its cache. A
-  managed instance is updated by its hosting provider; a failed configuration request skips the check too.
-- **Cached for one hour.** The release lookup is cached in `localStorage` (`librefolio-update-check`) for
-  `CHECK_INTERVAL_MS`; **Skip this version** is stored in the same entry.
-- **The manual check.** **Check for updates** in the changelog modal bypasses both the cache and the dismissal, and
-  reports errors. `ChangelogModal` shows that button only once `GET /system/instance` has answered
-  `profile: selfhosted`: not on a managed instance, not before the answer, and not when the request failed.
+  answered `profile: selfhosted`, it asks nothing and writes nothing to its cache. A managed instance is updated by its
+  hosting provider, and there `GET /system/latest-release` and `GET /system/container-image-status` answer `404`
+  (`self_hosted_only()`, `backend/app/api/v1/system/profile_gate.py`).
+- **The switch** is the global setting `update_check_enabled` (on by default, pinned off on a managed instance). Off,
+  the automatic check asks nothing, and the route answers `disabled` without any network call, except to a superuser
+  with `manual=true`.
+- **Cached for one hour** in the browser, in `localStorage` (`librefolio-update-check`, `CHECK_INTERVAL_MS`).
+  **Skip this version** is stored in the same entry.
+- **The manual check.** **Check for updates** in the changelog modal bypasses both that cache and the dismissal, and
+  reports errors. `ChangelogModal` shows the button only on a self-hosted instance: to everyone while the switch is on,
+  to administrators only while it is off.
+
+### 🛰️ Asking GitHub {: #github-probe }
+
+The browser never contacts GitHub. It calls `GET /api/v1/system/latest-release?manual=` (signed in), and
+`latest_release()` (`backend/app/services/platform/release_check.py`) reads
+`https://api.github.com/repos/Librefolio/LibreFolio/releases/latest`. The request carries no version and nothing about
+the instance. The client waits 5 s and does not follow redirects.
+
+| `status` | When |
+|---|---|
+| `released` | A stable release, with its `version`, `tag`, `url` and `name` |
+| `none` | GitHub has no stable release (`404`). In test mode, always, without any request |
+| `disabled` | The switch is off and the call is not a superuser's manual check |
+| `error` | Anything else: GitHub out of reach, a draft or prerelease, a tag that is not `X.Y.Z`, a page outside `https://github.com/Librefolio/` |
+
+The answer stays in memory for one hour, an error for one minute. A manual check reads again, at most once a minute.
+Calls that arrive together share one request.
 
 ### 📦 Asking GHCR {: #ghcr-probe }
 

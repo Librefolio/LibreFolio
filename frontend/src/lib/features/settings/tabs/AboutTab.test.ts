@@ -215,8 +215,8 @@ function onPlainHttp() {
 
 /**
  * A local-storage stand-in. jsdom under this Node build exposes no usable
- * `localStorage`, and the component reads `librefolio-locale` from it in three
- * different places, so the test owns one rather than skipping those branches.
+ * `localStorage`, so the test owns one. The tab does not read the language from
+ * it: it shows and reports the one in force, chosen or not.
  */
 const stored = new Map<string, string>();
 const localStorageStub = {
@@ -441,7 +441,7 @@ describe('AboutTab — the system facts it reports', () => {
         expect(screen.getByText('settings.language').closest('div')!.parentElement).toHaveTextContent('English');
     });
 
-    it('reports the stored locale by its display name', async () => {
+    it('reports the language in force by its display name', async () => {
         setLocale('it');
         await mount();
 
@@ -483,6 +483,32 @@ describe('AboutTab — copy for issue', () => {
         expect(payload).toContain('  - European Central Bank');
         expect(payload).toContain('  - DEGIRO');
         expect(payload).toContain('Generated: ');
+    });
+
+    it('reports the language seen, not English, when none was ever chosen (FM-4b)', async () => {
+        // Nothing stored: the interface follows the browser's language, here Italian.
+        language.store?.set('it');
+        await mount();
+        expect(stored.has('librefolio-locale')).toBe(false);
+        expect(screen.getByText('settings.language').closest('div')!.parentElement).toHaveTextContent('Italiano');
+
+        await fireEvent.click(copyButton());
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        expect(writeText.mock.calls[0][0]).toContain('Language: Italiano (it)');
+    });
+
+    it('reports the language seen when another one is stored (FM-4b)', async () => {
+        // What is stored and what is on screen part when the browser refuses the write that follows a choice.
+        stored.set('librefolio-locale', 'it');
+        language.store?.set('fr');
+        await mount();
+        expect(screen.getByText('settings.language').closest('div')!.parentElement).toHaveTextContent('Français');
+
+        await fireEvent.click(copyButton());
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+        expect(writeText.mock.calls[0][0]).toContain('Language: Français (fr)');
     });
 
     it('says Docker in the report when that is how it runs', async () => {

@@ -3407,14 +3407,15 @@ class TestFrontendInputsRecorded:
 #: The variable a lane's settings travel in, to every process of the lane: spelled here, pinned to
 #: ``cli_base.TEST_LANE_SETTINGS`` by a test below.
 LANE_SETTINGS_ENV = "LIBREFOLIO_TEST_LANE_SETTINGS"
-#: The only names a lane may set: the managed profile and the two protections it turns on. Pinned to
+#: The only names a lane may set: the managed profile, the two protections it turns on and the origins that may frame
+#: the app (PV-F1). Pinned to
 #: ``cli_base.TEST_LANE_SETTABLE`` by a test below.
-LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY"})
+LANE_SETTABLE = frozenset({"LIBREFOLIO_PROFILE", "LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY", "LIBREFOLIO_FRAME_ANCESTORS"})
 #: A developer's own managed configuration of those names, in the shell or the dotenv file.
-DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true"}
+DEVELOPER_MANAGED = {"LIBREFOLIO_PROFILE": "managed", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://ha.example.test:8123"}
 #: A developer's configuration of those names with values no lane below asks for, so that a lane's value and a
 #: developer's can be told apart.
-DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true"}
+DEVELOPER_SELFHOSTED = {"LIBREFOLIO_PROFILE": "selfhosted", "LIBREFOLIO_FRAME_PROTECTION": "true", "LIBREFOLIO_CSP_REPORT_ONLY": "true", "LIBREFOLIO_FRAME_ANCESTORS": "https://dev.example.test"}
 LANE_SETTINGS_PORT = 6175
 #: Not a LIBREFOLIO_* name, which a lane drops: hydrated from the dotenv file and left there, proof the file was read.
 LANE_SETTINGS_PROBE = "RUNTIME_ISOLATION_LANE_SETTINGS_PROBE"

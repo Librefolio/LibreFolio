@@ -1,43 +1,68 @@
 # 🖼️ Frame Protection {: #frame-protection }
 
-It decides whether a page at **another address** may show LibreFolio in a frame. Another address is another host
-name, or the same one on another port: a Home Assistant dashboard at `http://homeassistant.local:8123` that shows
-LibreFolio from `http://homeassistant.local:6040`.
+Another site could show LibreFolio inside a hidden frame and have you click in it without knowing. So only
+LibreFolio's own pages may show it in a frame. Every other page is refused by the browser, unless you list its address.
 
-| `LIBREFOLIO_FRAME_PROTECTION` | Effect |
-| --- | --- |
-| `false`, the default on an install of your own | Any page may show LibreFolio in a frame. |
-| `true` | Only LibreFolio's own pages may show it in a frame; anywhere else, the browser refuses to display it. |
+| Setting | What it does | Default |
+| --- | --- | --- |
+| `LIBREFOLIO_FRAME_PROTECTION` | Only allowed pages may show LibreFolio in a frame. | `true` |
+| `LIBREFOLIO_FRAME_ANCESTORS` | The addresses of the other pages that are allowed. | none |
 
-**When to turn it on:**
+## 🏠 Show LibreFolio in Home Assistant {: #frame-home-assistant }
 
-- **A page of yours shows LibreFolio in a frame**, such as a Home Assistant dashboard: leave it off. With the switch on,
-  the browser would refuse to show it there.
-- **None of your pages does**: turn it on. No other site will be able to show LibreFolio inside its own pages.
-
-1. **In the `.env` file**, add:
+1. **In LibreFolio's `.env` file**, add the address of **Home Assistant**, not of LibreFolio:
 
     ```env
-    LIBREFOLIO_FRAME_PROTECTION=true
+    LIBREFOLIO_FRAME_ANCESTORS=https://ha.example.org:8123
     ```
 
 2. Restart LibreFolio. With Docker Compose, run `docker compose up -d`.
-   Every answer now carries `X-Frame-Options: SAMEORIGIN` and `Content-Security-Policy: frame-ancestors 'self'`, the
-   same rule in the older header and in the newer one.
 
-With the switch on:
+3. **In Home Assistant**, open **Settings › Dashboards › Add dashboard**, choose the webpage dashboard and give it
+   **LibreFolio's** address, such as `https://ha.example.org:6040`. Home Assistant explains it in
+   [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
-- the same `Content-Security-Policy` also carries the three rules that [LibreFolio enforces on its pages](csp.md#csp) in
-  every profile (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`): they do not depend on this switch.
-  A PDF keeps `frame-ancestors 'self'` alone, so that the browser can still show it;
-- a `304 Not Modified` answer gets only `X-Frame-Options`, so that the browser keeps the policy of the copy it
-  already has.
+!!! warning "Signing in works only when both addresses are of the same site"
 
-It is the `platform.frame_protection` check of the [startup checks](startup_checks.md#startup-checks). It always passes, and the log says
-nothing about it; **Settings › Administration › Security** lists it among the
-[passed checks](../settings/security_tab.md#security-passed):
+    - **Same scheme**: both `https` or both `http`. A Home Assistant in `https` cannot show a LibreFolio in `http` at
+      all.
+    - **Same name, or same domain**: one name with two ports (`ha.example.org:8123` and `ha.example.org:6040`), or two
+      names of one domain of yours (`ha.example.org` and `folio.example.org`).
 
-| Switch | The tab says |
-| --- | --- |
-| On | *Only LibreFolio's own pages can show it in a frame.* |
-| Off, on an install of your own | *Pages at another address, such as your dashboards, can show LibreFolio in a frame: the default of an install of your own.* |
+    Otherwise the frame shows the sign-in page and signing in does not work: the browser keeps the sign-in of one site
+    out of another's frame. Two names under a shared domain, such as `duckdns.org`, are two different sites.
+
+## ✍️ Write the list {: #frame-ancestors }
+
+One or more addresses, separated by commas, each as `http://name`, `https://name`, with `:port` when it is not the
+usual one:
+
+```env
+LIBREFOLIO_FRAME_ANCESTORS=https://ha.example.org:8123,http://dashboard.lan:3000
+```
+
+Nothing goes after the name and port, not even a `/`, and there are no `*` wildcards. A name holds letters, digits, `-`
+and `.`; write an IP address as `192.168.1.10`, never as an IPv6 one. A value that is not valid stops the server at
+startup and says which address it is.
+
+With a list, LibreFolio sends `Content-Security-Policy: frame-ancestors 'self' …` with your addresses, and no
+`X-Frame-Options`, an older header that cannot name them. Without a list it sends both headers.
+
+## 🔓 Turn the protection off {: #frame-protection-off }
+
+`LIBREFOLIO_FRAME_PROTECTION=false` lets **any** page show LibreFolio in a frame, and the list then has no effect.
+Prefer the list: it opens the door only to your own pages.
+
+## 🩺 What the checks say {: #frame-protection-check }
+
+It is the `platform.frame_protection` check of the [startup checks](startup_checks.md#startup-checks), also listed in
+**Settings › Administration › Security**:
+
+| Protection | List | The check |
+| --- | --- | --- |
+| On | with or without | Passed, among the [passed checks](../settings/security_tab.md#security-passed). |
+| Off | none | An information: any site can show LibreFolio in a frame. |
+| Off | with addresses | A warning: the list has no effect. |
+
+The rules that [LibreFolio enforces on its pages](csp.md#csp) (`object-src`, `base-uri`, `form-action`) do not depend
+on these settings.

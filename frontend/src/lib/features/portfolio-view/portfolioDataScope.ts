@@ -25,6 +25,15 @@ export interface PortfolioScope {
     fullShare: boolean;
 }
 
+/**
+ * «All» has no first day of its own: it stays `"min"` until the report's history brings one. While that report is on its
+ * way, a question asked with `"min"` is asked again a moment later with the real day, so the asker waits (ALF-4). Once the
+ * report is over without a day (it failed, or there is no history) `"min"` is the question to ask.
+ */
+export function waitsForFirstDay(start: string | undefined, reportLoading: boolean): boolean {
+    return start === 'min' && reportLoading;
+}
+
 /** One call of `fetchReport` / `peekReport`: the scope and what is asked of it. */
 export interface ReportCall {
     brokerIds: number[] | undefined;

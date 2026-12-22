@@ -9236,9 +9236,16 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         return `${parts[1] === '+' ? '\\+' : '[-\\u2212]'}${parts[2]}[.,]${parts[3]}`;
     }
 
-    /** The summary's percent, matched whole: `+42.42%` (English; Italian with a comma), `+42,42 %` (French, Spanish: a no-break space before the sign). */
-    function percentShown(figure: string): RegExp {
-        return new RegExp(`^\\s*${signedFigure(figure)}\\s?%\\s*$`);
+    /**
+     * The summary's percent reads `figure`, a signed decimal such as `+42.42`: the percentage with no sign, matched whole
+     * (`42.42%`; Italian with a comma; French and Spanish with a no-break space before the `%`), and the direction its
+     * icon draws, published as `data-direction` (FM-1b).
+     */
+    async function expectPercent(percent: Locator, figure: string, message: string): Promise<void> {
+        const parts = /^([+-])(\d+)\.(\d+)$/.exec(figure);
+        if (!parts) throw new Error(`expectPercent: ${figure} is not a signed decimal such as +42.42`);
+        await expect(percent, message).toHaveText(new RegExp(`^\\s*${parts[2]}[.,]${parts[3]}\\s?%\\s*$`), {timeout: 10_000});
+        await expect(percent, `${message}: its direction`).toHaveAttribute('data-direction', parts[1] === '+' ? 'up' : 'down');
     }
 
     /** The summary's absolute change, matched whole: `(+12.34)`, `(+12,34)`. */
@@ -9493,7 +9500,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
 
         const summary = priceSummary(page);
         await expect(summary.price, 'the summary shows the last close of the range').toBeVisible();
-        await expect(summary.percent, 'change_ratio 0.4242, as a percent').toHaveText(percentShown(SERIES.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, SERIES.percent, 'change_ratio 0.4242, as a percent');
         await expect(summary.abs, 'change_abs 12.34').toHaveText(absShown(SERIES.abs), {timeout: 10_000});
         await expect(summary.percent, 'the day the answer measures from (CF-2)').toHaveAttribute('data-reference-date', /^\d{4}-\d{2}-\d{2}$/);
     });
@@ -9514,7 +9521,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         // Presence first: the Δ is drawn from an answer, so its absence below is an answer's doing, not a page that has not
         // drawn it yet.
         await expect(summary.price).toBeVisible();
-        await expect(summary.percent, 'change_ratio 0.4242, as a percent').toHaveText(percentShown(SERIES.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, SERIES.percent, 'change_ratio 0.4242, as a percent');
         await expect(summary.abs, 'change_abs 12.34').toHaveText(absShown(SERIES.abs), {timeout: 10_000});
 
         // The Refresh asks again for the same asset, range and currency: the Δ on screen stays until the answer replaces it.
@@ -9549,7 +9556,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         expect(traffic.liveAsked, 'every live poll asks the Δ from the first day of the range on screen, in the asset’s own currency').toEqual(traffic.liveAsked.map(() => liveAsk(assetId, range)));
 
         await expect(summary.price, 'the summary shows the live quote').toHaveText(priceShown(LIVE_PRICE), {timeout: 10_000});
-        await expect(summary.percent, 'the quote’s change_ratio -0.1313, not the series’ 0.4242').toHaveText(percentShown(LIVE.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, LIVE.percent, 'the quote’s change_ratio -0.1313, not the series’ 0.4242');
         await expect(summary.abs, 'the quote’s change_abs -7.77, not the series’ 12.34').toHaveText(absShown(LIVE.abs), {timeout: 10_000});
     });
 
@@ -9572,7 +9579,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         await seriesAnswersApplied(page, traffic, 1);
         expect(lastSeriesAsk(), 'in EUR the series’ Δ is asked natively').toEqual([seriesAsk(assetId, range)]);
         await expect.poll(lastLiveAsk, {message: 'in EUR the live quote is asked natively', timeout: 15_000}).toEqual(liveAsk(assetId, range));
-        await expect(summary.percent, 'the quote’s own Δ').toHaveText(percentShown(LIVE.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, LIVE.percent, 'the quote’s own Δ');
 
         // GBP: the EUR-GBP pair is configured, so the chart is converted and the summary converts the quote.
         await chooseDisplayCurrency(page, 'GBP');
@@ -9581,7 +9588,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         await seriesAnswersApplied(page, traffic, traffic.seriesAsked.length);
         expect(traffic.failures, 'the routes answered every request they saw').toEqual([]);
         await expect(summary.price, 'the quote converted to GBP').toHaveText(priceShown(LIVE_PRICE_IN_GBP), {timeout: 10_000});
-        await expect(summary.percent, 'the Δ answered in GBP').toHaveText(percentShown(LIVE_IN_GBP.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, LIVE_IN_GBP.percent, 'the Δ answered in GBP');
         await expect(summary.abs).toHaveText(absShown(LIVE_IN_GBP.abs), {timeout: 10_000});
 
         // JPY: offered (an end of the GBP-JPY route), but EUR-JPY is not configured: nothing is converted, and neither
@@ -9592,7 +9599,7 @@ test.describe('Asset detail — the price summary shows the backend’s Δ over 
         await seriesAnswersApplied(page, traffic, traffic.seriesAsked.length);
         expect(traffic.failures, 'the routes answered every request they saw').toEqual([]);
         await expect(summary.price, 'the quote left in EUR').toHaveText(priceShown(LIVE_PRICE), {timeout: 10_000});
-        await expect(summary.percent, 'the Δ answered natively').toHaveText(percentShown(LIVE.percent), {timeout: 10_000});
+        await expectPercent(summary.percent, LIVE.percent, 'the Δ answered natively');
         await expect(summary.abs).toHaveText(absShown(LIVE.abs), {timeout: 10_000});
     });
 });

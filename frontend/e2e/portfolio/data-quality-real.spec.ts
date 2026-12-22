@@ -447,7 +447,7 @@ async function revealColumn(page: Page, panel: Locator, table: Locator, columnId
         await expect(menu).toBeVisible({timeout: 5_000});
         await menu.getByTestId(`column-visibility-item-${columnId}`).click();
         await expect(header).toBeVisible({timeout: 5_000});
-        // The menu closes on a click outside it, which lands on its own full-screen backdrop; the menu keeps at
+        // The menu closes on a click outside it, which goes no further (`dismissOnOutsideClick`); the menu keeps at
         // least 8px from every edge, so the corner is always outside it.
         await page.mouse.click(2, 2);
         await expect(menu).toBeHidden({timeout: 5_000});

@@ -2176,7 +2176,7 @@ async def test_wac_context_does_not_read_or_mutate_process_cache(
 
 
 @pytest.mark.asyncio
-async def test_wac_contexts_call_canonical_runtime_sequentially_and_keep_fiscal_missing(
+async def test_wac_contexts_call_canonical_runtime_sequentially_without_a_fiscal_warning(
     monkeypatch,
 ):
     calls: list[tuple[int, int, bool]] = []
@@ -2239,18 +2239,8 @@ async def test_wac_contexts_call_canonical_runtime_sequentially_and_keep_fiscal_
     )
     assert all(row["target_currency"] == "EUR" for row in by_asset.values())
     assert all(row["fiscal_currency"] is None for row in by_asset.values())
-    assert {(issue.code, issue.path.entity_id, issue.path.field) for issue in issues} == {
-        (
-            "allocation.fiscal_currency_missing",
-            "wac:asset:10:broker:7:2026-09-15:EUR",
-            "fiscal_currency",
-        ),
-        (
-            "allocation.fiscal_currency_missing",
-            "wac:asset:20:broker:8:2026-09-15:EUR",
-            "fiscal_currency",
-        ),
-    }
+    # The engine reads no fiscal currency: a copied position with its cost has nothing to warn about (PN-V of release 1.5).
+    assert issues == []
 
 
 def _converted_wac_result(
@@ -2349,9 +2339,7 @@ async def test_wac_fx_evidence_is_exact_deterministic_and_deduplicated(
             "status": "available",
         }
     ]
-    assert {issue.code for issue in issues} == {
-        "allocation.fiscal_currency_missing",
-    }
+    assert issues == []
 
 
 @pytest.mark.asyncio
@@ -2455,10 +2443,7 @@ async def test_warm_wac_result_with_changed_saved_fx_fails_closed(
             "status": "missing",
         }
     ]
-    assert {issue.code for issue in issues} == {
-        "allocation.fiscal_currency_missing",
-        "allocation.wac_fx_missing",
-    }
+    assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
     compute.assert_awaited_once()
 
 
@@ -2514,14 +2499,11 @@ async def test_wac_fx_row_at_the_rate_date_must_carry_the_rate_the_cost_used(
         assert evidence.rate is not None
         assert abs(evidence.rate - Decimal("0.8")) <= Decimal("1e-24")
         assert row.unit_cost == Decimal("80.0000")
-        assert {issue.code for issue in issues} == {"allocation.fiscal_currency_missing"}
+        assert issues == []
     else:
         assert (evidence.rate, evidence.reference_date, evidence.source) == (None, None, None)
         assert row.unit_cost is None
-        assert {issue.code for issue in issues} == {
-            "allocation.fiscal_currency_missing",
-            "allocation.wac_fx_missing",
-        }
+        assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
 
 
 @pytest.mark.asyncio
@@ -2571,10 +2553,7 @@ async def test_wac_fx_without_a_saved_row_at_the_rate_date_fails_closed_even_if_
             "status": "missing",
         }
     ]
-    assert {issue.code for issue in issues} == {
-        "allocation.fiscal_currency_missing",
-        "allocation.wac_fx_missing",
-    }
+    assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
 
 
 @pytest.mark.asyncio
@@ -2656,14 +2635,11 @@ async def test_wac_fx_row_at_the_rate_date_with_an_unusable_rate_fails_closed(
     if expected_status == "available":
         assert (evidence.rate, evidence.reference_date, evidence.source) == (Decimal("1.25"), date(2026, 1, 1), "SAVED_AT_RATE_DATE")
         assert row.unit_cost == Decimal("125.0000")
-        assert {issue.code for issue in issues} == {"allocation.fiscal_currency_missing"}
+        assert issues == []
     else:
         assert (evidence.rate, evidence.reference_date, evidence.source) == (None, None, None)
         assert row.unit_cost is None
-        assert {issue.code for issue in issues} == {
-            "allocation.fiscal_currency_missing",
-            "allocation.wac_fx_missing",
-        }
+        assert {issue.code for issue in issues} == {"allocation.wac_fx_missing"}
 
 
 @pytest.mark.asyncio

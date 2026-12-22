@@ -1,6 +1,6 @@
 <script lang="ts">
     /**
-     * Portfolio rebalancer 2.0.0 renderer: the planner's shell under the Rebalancer profile (F3a of project 67).
+     * Portfolio rebalancer 2.1.0 renderer: the planner's shell under the Rebalancer profile (F3a of project 67).
      *
      * The registry mounts this component for `portfolio_rebalancer` (`T/registry.ts`). It only sets the Rebalancer profile,
      * which every planner component below reads once at birth, and hands its props to the common shell (plan §3 n. 4: the
@@ -11,7 +11,7 @@
     import PlannerShell from '../pac-allocator/planner/PlannerShell.svelte';
 
     interface Props {
-        descriptor: CompatibleToolDescriptor<'portfolio_rebalancer', '2.0.0'>;
+        descriptor: CompatibleToolDescriptor<'portfolio_rebalancer', '2.1.0'>;
         accountGeneration: number;
     }
 

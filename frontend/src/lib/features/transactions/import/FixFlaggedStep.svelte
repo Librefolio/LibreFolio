@@ -34,6 +34,7 @@
     import {splitRowCharges, type ChargeDraft, type ChargeKind} from '$lib/features/transactions/import/splitRowCharges';
     import type {BrimEvidence} from '$lib/types';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
     import {resolveBrimSplitSuggestions, resolveBrimTodoEvidence, resolveBrimTodoMessage} from '$lib/features/transactions/resolveBrimNotice';
 
     interface FlaggedTodo {
@@ -425,8 +426,9 @@
     function money(amount: string, code: string, negative: boolean): string {
         const n = Number(amount);
         if (!Number.isFinite(n)) return '—';
-        const decimals = Math.min(8, Math.max(2, amount.split('.')[1]?.length ?? 0));
-        const text = Math.abs(n).toLocaleString(uiLocale(), {minimumFractionDigits: 2, maximumFractionDigits: decimals});
+        const digits = cldrCurrencyDigits(code);
+        const decimals = Math.min(8, Math.max(digits, amount.split('.')[1]?.length ?? 0));
+        const text = Math.abs(n).toLocaleString(uiLocale(), {minimumFractionDigits: digits, maximumFractionDigits: decimals});
         const symbol = getCurrencyInfo(code)?.symbol || code;
         return `${negative ? '−' : ''}${text} ${symbol}`;
     }

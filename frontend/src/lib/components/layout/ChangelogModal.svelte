@@ -22,6 +22,7 @@
     import {notify} from '$lib/stores/app/notify.svelte';
     import {zodiosApi} from '$lib/api';
     import {checkForUpdates, type UpdateCheckResult} from '$lib/features/update-check/updateCheck';
+    import {instanceConfig} from '$lib/features/instance/instanceConfig.svelte';
     import {selfHostedConfirmed} from '$lib/features/instance/profile';
     import {updateAvailable} from '$lib/features/update-check/updateCheckStore.svelte';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
@@ -230,6 +231,10 @@
     let checkGeneration = 0;
     let admins = $state<Array<{username: string; email: string | null}>>([]);
     const isAdmin = $derived($auth.user?.is_superuser === true);
+    // Only once the server said self-hosted: a managed instance is updated by its operator (F05, workstream A), and
+    // nothing shows before the answer or after a failed request. With the check switched off (`update_check_enabled`,
+    // PV-U1), only an administrator may still check by hand.
+    const offersCheck = $derived(selfHostedConfirmed() && (instanceConfig.config.update_check_enabled !== false || isAdmin));
 
     onDestroy(() => {
         checkGeneration++;
@@ -273,6 +278,12 @@
             checkedVersion = info.app_version;
             const result = await checkForUpdates(checkedVersion, {force: true, ignoreDismissed: true});
             if (generation !== checkGeneration || !open) return;
+            if (result.status === 'disabled') {
+                // Switched off since the page read the configuration: read it again, and the button follows.
+                checkState = 'idle';
+                void instanceConfig.load({force: true});
+                return;
+            }
             lastCheck = result;
             reportCheck(result);
             if (result.status !== 'update-available' || !result.latest) {
@@ -332,10 +343,8 @@
                 />
             </div>
             <div class="flex items-center gap-1 shrink-0 order-4 sm:order-4 ml-auto sm:ml-0">
-                <!-- Update check (F14): force a fresh result, retaining the login flow's gates. Only once the server said
-                     self-hosted: a managed instance is updated by its operator (F05, workstream A), and nothing shows
-                     before the answer or after a failed request. -->
-                {#if selfHostedConfirmed()}
+                <!-- Update check (F14): force a fresh result, retaining the login flow's gates. -->
+                {#if offersCheck}
                     <!-- The word hides on a phone as before (`hidden sm:inline` = `hideWordBelow="sm"`); busy while it checks. -->
                     <Button label={$_('changelog.checkNow')} icon={RefreshCw} display="auto" hideWordBelow="sm" size="sm" busy={checkState === 'checking'} onclick={handleCheckNow} data-testid="changelog-check-update" />
                 {/if}

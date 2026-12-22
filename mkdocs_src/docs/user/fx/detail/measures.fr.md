@@ -24,7 +24,7 @@ Cliquez sur un point d’un autre jour. La mesure est ajoutée et le mode mesure
 
 ??? tip "➕ Toute la période en un clic — pratique sur un téléphone"
 
-    Le bouton **+** de la barre **Mesures** mesure la période sélectionnée depuis son premier taux jusqu’à son dernier, sans cliquer sur le graphique.
+    **+ Ajouter une mesure** sur la barre **Mesures** (sur téléphone, seulement **+**) mesure la période sélectionnée depuis son premier taux jusqu’à son dernier, sans cliquer sur le graphique.
 
 ---
 

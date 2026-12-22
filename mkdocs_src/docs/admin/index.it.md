@@ -34,11 +34,15 @@ Per chi installa e gestisce LibreFolio. Quasi tutto si fa in uno di tre posti: d
 
 ## 🔔 Notifiche di aggiornamento {: #update-notifications }
 
-Quando un amministratore accede, LibreFolio controlla su GitHub se esiste una versione **stabile** più recente. Se esiste, la finestra **Nuova versione disponibile** mostra la tua versione e la più recente affiancate, con i link **Come aggiornare** ([guida all'aggiornamento](../user/installation.md#updating)) e **Note di rilascio su GitHub**.
+Quando un amministratore apre LibreFolio, il server chiede a GitHub l'ultima versione **stabile** e conserva la risposta per un'ora. La richiesta non porta nulla sulla tua istanza né sui suoi utenti.
+
+Se ne esiste una più recente, la finestra **Nuova versione disponibile** mostra la tua versione e la più recente affiancate, con i link **Come aggiornare** ([guida all'aggiornamento](../user/installation.md#updating)) e **Note di rilascio su GitHub**.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="auth" data-name="update-available-modal" alt="Finestra modale di aggiornamento disponibile con la versione corrente e la più recente">
 </div>
+
+Per fermare il controllo automatico, disattiva [Controlla se c'è una nuova versione](settings/what_each_setting.md#setting-check-for-a-new-version).
 
 | Pulsante | Effetto |
 | --- | --- |

@@ -200,7 +200,7 @@ export async function linkChosenEvent(row: Pick<ReconciliationRow, 'transactionI
 
 /**
  * The value of an event as the window writes it (77 SEL-C; the designer, 20/11). An event describes the asset, not the
- * portfolio, so its value is public (as in the transactions' event tooltip). Every digit it has, at least 2 decimals
+ * portfolio, so its value is public (as in the transactions' event tooltip). Every digit it has, at least the currency's decimals
  * (DF-8: `AssetEvent.value` keeps 15 significant digits, every decimal place within them), so two candidates a fraction
  * apart never read the same — `0.1234567` and `0.1234568` both show whole; a SPLIT's value is a ratio, written as the lots
  * chart does («2:1»), with no currency, every digit of it too.

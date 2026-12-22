@@ -10,6 +10,7 @@
     import {_ as t} from '$lib/i18n';
     import {CalendarSync, ChartLine, Percent} from 'lucide-svelte';
     import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
+    import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import {compactPlotWidth, type ChartResolution} from '$lib/components/charts/timeSeriesAggregation';
     import AssetIcon from './AssetIcon.svelte';
@@ -269,16 +270,9 @@
             <span class="text-xs text-lf-muted">{asset.currency}</span>
             {#snippet rangeDelta()}
                 {#if cardViewMode === 'absolute' && deltaAbs !== null}
-                    <span class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince}>
-                        {deltaAbs >= 0 ? '▲' : '▼'}
-                        {formatPrice(deltaAbs, {signed: true})}
-                        {asset.currency}
-                    </span>
+                    <TrendFigure value={deltaAbs} text="{formatPrice(Math.abs(deltaAbs))} {asset.currency}" class="text-sm font-medium {signTone(deltaAbs, 'market')}" data-testid="asset-range-delta" data-mode="absolute" data-reference-date={deltaSince} />
                 {:else if deltaPercent !== null}
-                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince}>
-                        {deltaPercent >= 0 ? '▲' : '▼'}
-                        {formatPercent(Number(deltaPercent))}
-                    </span>
+                    <TrendFigure value={deltaPercent} text={formatPercent(Math.abs(deltaPercent), {signed: false})} class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="asset-range-delta" data-mode="percentage" data-reference-date={deltaSince} />
                 {/if}
             {/snippet}
             {#if deltaSince && ((cardViewMode === 'absolute' && deltaAbs !== null) || deltaPercent !== null)}

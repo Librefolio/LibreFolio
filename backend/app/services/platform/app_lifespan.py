@@ -36,6 +36,7 @@ from backend.app.services.brim.registry import BRIMProviderRegistry
 from backend.app.services.enrichers.registry import EnricherRegistry
 from backend.app.services.files.pdf_fonts import remove_legacy_cache
 from backend.app.services.files.static_uploads import seed_default_avatars
+from backend.app.services.files.upload_leftovers import sweep_upload_leftovers
 from backend.app.services.financial_math.portfolio.engine import shutdown_engine_executor
 from backend.app.services.fx.registry import FXProviderRegistry
 from backend.app.services.icons.service import shutdown_icons
@@ -309,6 +310,8 @@ STARTUP_STEPS: tuple[Step, ...] = (
     # What runs killed outright left in clear: a check's decrypted archive, an inspect's folder, a backup's work files
     # (B-23, N66). Once the restore is settled; it never raises: after restore-commit, a step that raises stops every start
     Step("backup-leftovers", lambda: asyncio.to_thread(sweep_backup_leftovers)),
+    # The uploads a run killed outright left half written (UP-1); it never raises, for the same reason
+    Step("upload-leftovers", lambda: asyncio.to_thread(sweep_upload_leftovers)),
     # The check value of the instance key: written on the first start, a mismatch said in the log, a deliberate change
     # accepted by LIBREFOLIO_INSTANCE_KEY_ACCEPT (H5-7). Runs while awaiting a restore too; it never raises. Before
     # plugin-secrets-check, which must stand right before the background starts (stored-currencies, E-19a); it reads the

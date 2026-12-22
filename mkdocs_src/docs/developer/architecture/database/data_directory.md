@@ -49,7 +49,13 @@ Paths are relative to the data directory; the writers are under `backend/app/`.
 - **Sidecar.** Each `<uuid>.json` holds `id`, `original_name`, `extension`, `mime_type`, `size_bytes`, `uploaded_at`,
   `uploaded_by_user_id`, `description` and `scope`
   ([Uploaded Files: Common and Personal](../security/requests-and-errors.md#upload-scope)).
-- **Atomic write.** The sidecar is written to a temporary file, then renamed
+- **In blocks.** `store_stream()` (`backend/app/utils/runtime/upload_files.py`) copies the received file to its folder in
+  blocks of 1 MiB, never whole in memory. The broker reports are stored the same way.
+- **Provisional name.** Until it is whole, the file is `.<uuid>.<ext>.part` beside its final name; then it is synced and
+  renamed. An error leaves nothing. An instance backup skips the provisional files (`is_provisional_upload()`).
+- **After a kill.** The writer holds an `flock` on the provisional file. The startup step `upload-leftovers` removes
+  those nobody holds.
+- **Atomic sidecar.** The sidecar is written to a temporary file, then renamed
   ([File Upload](../../frontend/components/core-ui/file-upload.md)).
 - **Default avatars.** The avatars of `backend/staticResources/Avatars/` (PNG in the repository, WebP in the Docker
   image) are copied with uploader `0` (system). Without the `.avatars_seeded` marker, the next start copies them again.

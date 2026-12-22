@@ -9,6 +9,8 @@ its file name. It stands where the old single ``SAMPLE_DIR`` stood: ``SAMPLE_DIR
 from __future__ import annotations
 
 import os
+import re
+import zipfile
 from pathlib import Path
 from typing import Iterator, List
 
@@ -60,3 +62,17 @@ class SampleDir(os.PathLike):
 
     def iterdir(self) -> Iterator[Path]:
         yield from sorted((path for folder in sample_dirs() for path in folder.iterdir()), key=lambda path: path.name)
+
+
+def declare_sheet_size(path: Path, size: str) -> None:
+    """Rewrite the size every sheet of the workbook declares, as the programs that write ``A1`` on a full sheet do."""
+    with zipfile.ZipFile(path) as archive:
+        entries = {name: archive.read(name) for name in archive.namelist()}
+    changed = 0
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, content in entries.items():
+            if name.startswith("xl/worksheets/sheet"):
+                content, count = re.subn(rb'<dimension ref="[^"]*"', f'<dimension ref="{size}"'.encode(), content)
+                changed += count
+            archive.writestr(name, content)
+    assert changed, "premise: the workbook declares a size"

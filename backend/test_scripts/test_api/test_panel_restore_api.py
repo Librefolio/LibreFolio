@@ -24,7 +24,7 @@ Under test, all of it written by H-62 and missing today:
   ``LIBREFOLIO_BACKUP_MAX_UPLOAD_MB`` → 413 ``backup_too_large`` with ``limit_mb``; R3: a ticket that expires while the
   body is still arriving → 201 all the same.
 - The check: a wrong password → 400 ``wrong_password``, the upload kept, the right one then 202; the report seen by the
-  panel is ``PanelRestoreStageReport`` (``extra="forbid"``, exactly 20 fields): a real check of a backup with two
+  panel is ``PanelRestoreStageReport`` (``extra="forbid"``, exactly 23 fields): a real check of a backup with two
   administrators and differences in the control totals answers ``administrators_count == 2`` and no username, no email,
   no amount, currency or broker of the differences.
 - Confirm: 202 ``pending``, ``confirmed_via == "panel"``, no ``confirmed_by``; again → 202, the same status; another
@@ -220,6 +220,10 @@ REPORT_FIELDS = frozenset(
         "restorable",
         "expires_at",
         "administrators_count",
+        # Release 1.5, asked by the cloud: with the blocker ``storage_limit``, why and how much room is missing.
+        "storage_required_bytes",
+        "storage_disk_missing_bytes",
+        "storage_reason",
     }
 )
 STAGE_FIELDS = frozenset({"stage_id", "status", "phase", "done_bytes", "total_bytes", "created_at", "finished_at", "error_code", "missing_bytes", "report"})  # CLD-3d: missing_bytes
@@ -1007,10 +1011,10 @@ async def test_a_wrong_password_is_400_and_keeps_the_upload_for_the_right_one(pa
 
 
 @pytest.mark.asyncio
-async def test_the_panels_report_has_its_twenty_fields_and_no_data_of_the_portfolio(panel, archives):
+async def test_the_panels_report_has_its_twenty_three_fields_and_no_data_of_the_portfolio(panel, archives):
     """PR-031, R1 (§5): a real check of a backup with two administrators (canary usernames) and three differences in the
     control totals. Barrier: the admin's report of that check names both administrators and holds the differences. The
-    panel's ``GET …/stage/{id}``: ``report`` has exactly the 20 fields, ``administrators_count == 2``, ``control_totals``
+    panel's ``GET …/stage/{id}``: ``report`` has exactly the 23 fields, ``administrators_count == 2``, ``control_totals``
     ``changed`` with 3 differences, restorable; the raw text holds no username or email, no amount, currency or broker
     of the differences."""
     print_section("H-62 R1: the panel's report of a real check")
@@ -1024,7 +1028,7 @@ async def test_the_panels_report_has_its_twenty_fields_and_no_data_of_the_portfo
     response = await poll(panel, stage_id)
     report = response.json().get("report") or {}
 
-    assert set(report) == REPORT_FIELDS, f"the panel's report is exactly the 20 fields of PanelRestoreStageReport: missing {sorted(REPORT_FIELDS - set(report))}, extra {sorted(set(report) - REPORT_FIELDS)}"
+    assert set(report) == REPORT_FIELDS, f"the panel's report is exactly the 23 fields of PanelRestoreStageReport: missing {sorted(REPORT_FIELDS - set(report))}, extra {sorted(set(report) - REPORT_FIELDS)}"
     assert (report["administrators_count"], report["control_totals"], report["control_totals_differences_count"], report["restorable"]) == (2, "changed", 3, True), f"administrators_count 2, totals changed with 3 differences, restorable: {report}"
     leaked = [value for value in (CANARY_MARK, archives.bumped, EXTRA_BALANCE, EXTRA_CURRENCY, '"broker_id"', '"asset_id"', "example.test") if value in response.text]
     assert leaked == [], f"the panel's answer holds data of the portfolio or of a person: {leaked}"
@@ -1032,7 +1036,7 @@ async def test_the_panels_report_has_its_twenty_fields_and_no_data_of_the_portfo
 
 
 def test_the_panel_views_have_exactly_their_fields_and_forbid_any_other():
-    """PR-032 (§5, R1): ``PanelRestoreStageReport`` (``extra="forbid"``) has exactly the 20 fields;
+    """PR-032 (§5, R1): ``PanelRestoreStageReport`` (``extra="forbid"``) has exactly the 23 fields;
     ``PanelRestoreStage`` its nine, the report typed as the panel's; ``PanelRestoreStatus`` its twelve, ``confirmed_via``
     and never ``confirmed_by``."""
     report_model = h62(SCHEMAS_MODULE, "PanelRestoreStageReport")
