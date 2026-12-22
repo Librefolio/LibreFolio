@@ -984,7 +984,7 @@
     "last_translated": "2026-10-10T00:06:38.634108+00:00"
   },
   "admin/index.en.md": {
-    "md5": "fa5137cc8a08c25e967094c7d1f53ff4",
+    "md5": "239b8573944c627d4448cbb9911f2553",
     "langs_done": [
       "es",
       "fr",
@@ -1003,7 +1003,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1077.6,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1016,7 +1016,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 886.8,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1029,7 +1029,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 872.5,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -16926,7 +16926,7 @@
     }
   },
   "admin/settings/what_each_setting.en.md": {
-    "md5": "16fe47985f6574e3d59af1eb2fdcb823",
+    "md5": "85b7bc49b8fc43a95512daea13bd579d",
     "langs_done": [
       "es",
       "fr",
@@ -16935,15 +16935,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21088,11 +21088,11 @@
     }
   },
   "user/settings/about/changelog.en.md": {
-    "md5": "87b5d4e45d3559157352dcf2a961e268",
+    "md5": "6a0a4fb7014ccec2e273925d5bb8f1b4",
     "langs_done": [
       "es",
-      "it",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:58:47.484890+00:00",
     "analysis": "[{\"name\": \"changelog modal\", \"keywords\": [\"UI \\\"modal\\\" definition overlay dialog; changelog UI component; translate \\\"modal\\\" vs \\\"dialog\\\" vs \\\"popup\\\"\"]}, {\"name\": \"modal / dialog / window / popup (four distinct overlay terms used in the same text)\", \"keywords\": [\"UI terminology difference modal dialog popup window; localization glossary overlay components\"]}, {\"name\": \"release (most recent release, stable release, that release)\", \"keywords\": [\"software release definition versioning; \\\"release\\\" translation software lifecycle; GitHub release vs version\"]}, {\"name\": \"changelog\", \"keywords\": [\"changelog definition release notes; keep English \\\"changelog\\\" localization convention\"]}, {\"name\": \"interface language\", \"keywords\": [\"UI language locale settings; \\\"interface language\\\" translation software\"]}, {\"name\": \"version number at the bottom of the sidebar\", \"keywords\": [\"sidebar UI component definition; app version display sidebar footer\"]}, {\"name\": \"version label under the title\", \"keywords\": [\"UI label definition; version badge under page title\"]}, {\"name\": \"About tab\", \"keywords\": [\"About page UI tab; application about section version license\"]}, {\"name\": \"tab (the About tab) vs. new tab (browser)\", \"keywords\": [\"UI tab vs browser tab different words; tab localization ambiguity\"]}, {\"name\": \"screenshot carousel\", \"keywords\": [\"carousel UI component definition; image carousel slider localization\"]}, {\"name\": \"foldable releases / its sections and sub-sections fold too\", \"keywords\": [\"collapsible accordion UI pattern; fold unfold expand collapse translation\"]}, {\"name\": \"Expand all / Collapse all\", \"keywords\": [\"accordion \\\"expand all\\\" \\\"collapse all\\\" button localization standard wording\"]}, {\"name\": \"version chip\", \"keywords\": [\"chip UI component material design; chip vs badge vs tag translation\"]}, {\"name\": \"scrolls to it / jumps to the exact spot\", \"keywords\": [\"scroll to element UI behavior; anchor scroll translation\"]}, {\"name\": \"Not translated yet\", \"keywords\": [\"translation status badge UI string; fallback to English label\"]}, {\"name\": \"Check for updates\", \"keywords\": [\"check for updates button UI string standard localization\"]}, {\"name\": \"stable release\", \"keywords\": [\"stable release vs beta prerelease channel; software release channel terminology\"]}, {\"name\": \"Docker image is on the registry\", \"keywords\": [\"Docker image container registry publish; registry translation \\\"registro\\\" \\\"registre\\\"\"]}, {\"name\": \"Update Notifications\", \"keywords\": [\"update notification feature docs; admin update alerts\"]}, {\"name\": \"up to date (LibreFolio is up to date)\", \"keywords\": [\"\\\"up to date\\\" software version status idiom; already latest version message\"]}, {\"name\": \"confirmation toast\", \"keywords\": [\"toast notification UI pattern definition; toast snackbar localization\"]}, {\"name\": \"warning / error (severity of messages)\", \"keywords\": [\"UI message severity levels info warning error; toast severity translation\"]}, {\"name\": \"admin / administrator / administrators of the instance\", \"keywords\": [\"admin role definition self-hosted app; administrator translation user roles\"]}, {\"name\": \"instance (the instance's administrators)\", \"keywords\": [\"software instance definition self-hosted deployment; \\\"instance\\\" translation server install\"]}, {\"name\": \"self-hosted (implied product context: \\\"running here\\\", \\\"on your own server\\\")\", \"keywords\": [\"self-hosted definition software deployment; self-hosted translation \\\"auto-hébergé\\\" \\\"self-hosted\\\"\"]}, {\"name\": \"New version available modal\", \"keywords\": [\"update available dialog UI; modal title localization\"]}, {\"name\": \"How to update\", \"keywords\": [\"how to update link label; upgrade vs update distinction in software\"]}, {\"name\": \"Release notes on GitHub\", \"keywords\": [\"release notes definition GitHub; release notes vs changelog difference\"]}, {\"name\": \"Skip this version\", \"keywords\": [\"skip this version update dialog button; standard localization wording\"]}, {\"name\": \"Remind me later\", \"keywords\": [\"remind me later dialog button standard UI string localization\"]}, {\"name\": \"prompting again for that release\", \"keywords\": [\"to prompt verb UI notification; prompt translation reminder dialog\"]}, {\"name\": \"sign-in (at sign-in, next sign-in)\", \"keywords\": [\"sign in vs log in terminology; sign-in translation authentication\"]}, {\"name\": \"Update available — contact an administrator\", \"keywords\": [\"non-admin update dialog string; contact administrator message\"]}, {\"name\": \"mailto link and a copy button\", \"keywords\": [\"mailto link HTML; copy to clipboard button UI string\"]}, {\"name\": \"Users who are not admins are never checked automatically\", \"keywords\": [\"automatic update check permissions non-admin users\"]}, {\"name\": \"What's new in LibreFolio (window)\", \"keywords\": [\"\\\"what's new\\\" dialog release highlights UI; what's new translation\"]}, {\"name\": \"Full changelog\", \"keywords\": [\"full changelog link label GitHub; complete changelog button\"]}, {\"name\": \"Got it\", \"keywords\": [\"\\\"Got it\\\" button idiom localization; acknowledge dismiss button wording\"]}, {\"name\": \"Esc and a click outside it\", \"keywords\": [\"click outside modal dismiss; escape key close dialog UI convention\"]}, {\"name\": \"If LibreFolio cannot record that you closed it, for example because the connection dropped\", \"keywords\": [\"connection dropped idiom network failure; persist dismissal state client-side\"]}, {\"name\": \"donation popup\", \"keywords\": [\"donation popup prompt open source project; popup vs modal distinction\"]}, {\"name\": \"update notice\", \"keywords\": [\"update notice banner vs modal; notification ordering UI\"]}, {\"name\": \"It waits until no guide and no other window is open\", \"keywords\": [\"guide meaning documentation page MkDocs; modal queue ordering UI\"]}, {\"name\": \"A new account never sees it: it starts with the version it was created on\", \"keywords\": [\"new account first login baseline version; \\\"starts with\\\" meaning initializes at\"]}, {\"name\": \"Data from an earlier version (MkDocs admonition title)\", \"keywords\": [\"MkDocs admonition info block title; legacy account no last seen version\"]}, {\"name\": \"no last version seen\", \"keywords\": [\"last seen version state tracking per user; \\\"version seen\\\" concept naming\"]}, {\"name\": \"read again at once rather than from the automatic check's hourly memory\", \"keywords\": [\"\\\"at once\\\" meaning immediately idiom; in-memory cache hourly refresh; cache vs memory translation\"]}, {\"name\": \"hourly memory\", \"keywords\": [\"cached result TTL refresh interval; literal translation pitfall \\\"memory\\\"\"]}, {\"name\": \"A release counts only once its Docker image is on the registry\", \"keywords\": [\"\\\"counts\\\" meaning is considered/valid; release availability gating condition\"]}, {\"name\": \"a warning says so / an error asks you to try again / A failed check never reports that you are up to date\", \"keywords\": [\"check failed messaging; never claim up to date on failure semantics\"]}, {\"name\": \"marked **Not translated yet**\", \"keywords\": [\"marked meaning labelled with badge; UI marker translation\"]}, {\"name\": \"Only the most recent release starts open\", \"keywords\": [\"default expanded state accordion; \\\"starts open\\\" initial state wording\"]}, {\"name\": \"version (running version vs new version side by side)\", \"keywords\": [\"current version vs latest version UI; version translation consistent with release\"]}, {\"name\": \"license and system information (About page)\", \"keywords\": [\"software license vs licence spelling; about page system info\"]}, {\"name\": \"Related (section heading)\", \"keywords\": [\"related links section docs heading; \\\"Related\\\" vs \\\"See also\\\" heading convention\"]}, {\"name\": \"GitHub (brand, and changelog file on GitHub)\", \"keywords\": [\"GitHub brand name keep untranslated; file on GitHub repository link\"]}]",
@@ -21107,7 +21107,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Pronoun agreement:** In “**Ricordamelo più tardi** la fa ricomparire al prossimo accesso”, “la” does not agree with “il modale **Nuova versione disponibile**” used immediately before. Replace with “**Ricordamelo più tardi** lo fa ricomparire al prossimo accesso” or, more explicitly, “**Ricordamelo più tardi** fa ricomparire il modale al prossimo accesso”.\n- **Unnatural syntax:** “Un chip di versione in alto espande quella release e vi scorre fino” is not idiomatic Italian. Use “Un chip di versione in alto espande quella release e scorre fino a essa” or “e porta a quella release”.\n- **Grammar/agreement:** “Attende che non ci siano guide e nessun'altra finestra aperta” mixes plural and singular and is ungrammatical. Correct to “Attende che non ci sia aperta nessuna guida né nessun'altra finestra” or “Attende che non ci siano né guide né altre finestre aperte”.\n- **Semantic clarity in the admonition:** “Un account più vecchio di questa finestra non ha un'ultima versione vista: la finestra mostra la parte della versione in esecuzione” is too literal and confusing. “An account older than this window” means an account created before this feature/window existed. Use: “Un account creato prima dell'introduzione di questa finestra non ha una versione vista l'ultima volta: la finestra mostra la parte relativa alla versione in esecuzione.”\n- **Semantic accuracy for update checks:** “Gli amministratori vengono controllati automaticamente anche all'accesso” and “Gli utenti che non sono amministratori non vengono mai controllati automaticamente” sound as if the users themselves are checked/screened. Rephrase so the object is the update check: “Anche per gli amministratori viene eseguito automaticamente un controllo all'accesso” and “Per gli utenti non amministratori non viene mai eseguito automaticamente il controllo”.\n- **Standard spelling:** “sotto-sezioni” should be “sottosezioni” in Italian.\n- **UI naturalness:** “release pieghevoli” / “sezioni e sotto-sezioni sono pieghevoli” is a literal rendering of “foldable”; in UI Italian it is clearer to say “release espandibili/comprimibili” and “anche le sue sezioni e sottosezioni si possono comprimere”. Also “una ancora in fase di build” is clearer as “una release ancora in fase di build”.\n- **Minor clarity:** In “e così fanno anche <kbd>Esc</kbd> e un clic all'esterno”, expand “all'esterno” to “all'esterno della finestra” to preserve the source’s “outside it”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 230.0
+        "elapsed_s": 230.0,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:58:47.484890+00:00",
@@ -21118,7 +21120,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term `modal` → `modale`.** The translation consistently uses bare `fenêtre` for “modal”, which violates the glossary. Replace: `# 📜 Fenêtre Changelog` → `# 📜 Modale Changelog`; `La **fenêtre Changelog** affiche...` → `La **modale Changelog** affiche...`; `Fenêtre Changelog avec...` → `Modale Changelog avec...`; `Recherche de la fenêtre Changelog...` → `Recherche de la modale Changelog...`; `L'en-tête de la fenêtre comporte...` → `L'en-tête de la modale comporte...`; `la fenêtre **Nouvelle version disponible** s'ouvre...` → `la modale **Nouvelle version disponible** s'ouvre...`. Keep `fenêtre` for source “window” and `boîte de dialogue` for source “dialog”.\n- **Grammar/readability:** `Seule la version la plus récente est ouverte au départ ; ses sections et sous-sections se replient aussi. **Tout déplier** et **Tout replier** les ouvrent ou les ferment toutes.` The final clause is clumsy. Suggest: `... **Tout déplier** et **Tout replier** permettent de toutes les ouvrir ou de toutes les fermer.`\n- **Semantic accuracy:** `Une version ne compte qu'une fois son image Docker présente sur le registre` is ambiguous and less natural. Suggest: `Une version n'est prise en compte que lorsque son image Docker est disponible sur le registre ; une version encore en cours de construction n'est donc pas encore proposée.`\n- **Idiomatic accuracy:** `relue immédiatement plutôt que depuis la mémoire horaire de la vérification automatique` — “mémoire horaire” is not idiomatic. Suggest: `relue immédiatement plutôt que depuis le cache horaire de la vérification automatique` or `... plutôt que de reprendre le résultat mémorisé pendant une heure par la vérification automatique.`\n- **Admonition accuracy:** `Un compte plus ancien que cette fenêtre n'a pas de dernière version vue : la fenêtre affiche la partie de la version en cours d'exécution.` This is too literal and omits “changelog”. Suggest: `Un compte qui existait avant cette fenêtre n'a pas de dernière version consultée : la fenêtre affiche la partie du changelog correspondant à la version en cours d'exécution.`\n- **Naturalness:** `passe avant la [fenêtre de don]...` is less natural than `apparaît avant la [fenêtre de don]...`. Also, `la fois suivante où vous l'ouvrez` could read more naturally as `la prochaine fois que vous l'ouvrez`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 230.0
+        "elapsed_s": 230.0,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:22.902969+00:00",
@@ -21129,7 +21133,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term: `modal` → `modal`.** The translation repeatedly uses “ventana modal,” which is not the required term. Replace it with “modal” and adjust articles/pronouns consistently: title “# 📜 Ventana modal del registro de cambios” → “# 📜 Modal del registro de cambios”; “La **ventana modal del registro de cambios**” → “El **modal del registro de cambios**”; “Ábrela” → “Ábrelo”; “El encabezado de la ventana modal” → “El encabezado del modal”; “la ventana modal **Nueva versión disponible**” → “el modal **Nueva versión disponible**”. Apply the same correction to the alt text: “Ventana modal...” → “Modal...” and “Búsqueda en la ventana modal...” → “Búsqueda en el modal...”. As written, “ventana modal... nunca lo ve” is also a gender mismatch; using masculine “modal” makes “lo ve” correct. Do not change genuine “window” occurrences, such as the “What’s new in LibreFolio” window.\n- **Mandatory glossary term: `dashboard` → `panel`.** In the screenshot alt text, “sobre el panel de control” must be “sobre el panel.” Correct phrase: “El diálogo Nueva versión disponible sobre el panel, como al iniciar sesión...”.\n- **Redundant “todavía … todavía.”** The sentence “así que una que todavía se está compilando todavía no se ofrece” is awkward and repetitive. Correct to “así que una que todavía se está compilando aún no se ofrece” or “así que una que aún se está compilando no se ofrece todavía.”\n- **Ambiguous scroll subject.** “Un chip de versión en la parte superior despliega esa versión y se desplaza hasta ella” says the chip scrolls itself. The source means the page/view scrolls to the release. Correct to “Un chip de versión en la parte superior despliega esa versión y desplaza la vista hasta ella” or “...y hace que la página se desplace hasta ella.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.8
+        "elapsed_s": 575.8,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },
