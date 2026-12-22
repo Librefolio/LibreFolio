@@ -409,3 +409,33 @@ describe('PlannerPreview', () => {
         preview.dispose();
     });
 });
+
+describe('PlannerPreview: the gains of the positions (PN-PL)', () => {
+    const rows = [{holding_id: 'h1', unrealized_gain: {kind: 'unavailable', reason: 'allocation.wac_missing'}}];
+    const needsInput: PreviewAnswer = {kind: 'answer', result: {operation: 'preview', result_state: 'preview_needs_input', availability: 'needs_input', issues: [{code: 'allocation.price_missing'}], positions: rows}};
+
+    async function answered(preview: PlannerPreview, pending: ReturnType<typeof controlled>['pending'], draft: PlannerDraft, answer: PreviewAnswer) {
+        preview.schedule(draft);
+        vi.advanceTimersByTime(PREVIEW_DELAY_MS);
+        pending[pending.length - 1].resolve(answer);
+        await preview.settled();
+    }
+
+    it('keeps them from any answer that carries them, stale while a newer draft waits, and drops them on a failure', async () => {
+        const draft = draftOf();
+        const {call, pending} = controlled();
+        const preview = new PlannerPreview({call, blocked: () => false});
+
+        await answered(preview, pending, draft, needsInput);
+        expect([preview.state, preview.numbers, preview.positions, preview.positionsStale]).toEqual(['error', null, rows, false]);
+
+        preview.schedule(draft);
+        expect([preview.positions, preview.positionsStale]).toEqual([rows, true]);
+
+        await answered(preview, pending, draft, ready('100', {positions: rows}));
+        expect([preview.state, preview.positions, preview.positionsStale]).toEqual(['ready', rows, false]);
+
+        await answered(preview, pending, draft, {kind: 'tool_error', code: 'queue_full'});
+        expect([preview.positions, preview.positionsStale]).toEqual([null, false]);
+    });
+});
