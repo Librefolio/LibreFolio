@@ -472,6 +472,12 @@ and colours written from scratch: then what is approved looks like what ships.
 - **The pieces look like ours:** the app's Tailwind classes do not exist in a page on its own, so each component is
   drawn with a little CSS on the roles, copying the structure and the measures of the real component (its markup,
   paddings, radius, states), not imitated by eye.
+- **What is compared stays in sight** (developer, 22/12/2026): the controls that switch between the options sit in a header
+  that stays visible while the page scrolls, compact on a phone, so comparing never means going up and down. One question
+  at a time: choosing it shows its options and scrolls to its example.
+- **Every question has its example:** each question put to the developer has a control and a place on the page where the
+  difference shows, with one line saying what to do and what to look at. The proposal is marked. What needs no answer
+  comes after, under a title that says so.
 - **Offline:** no CDN; what the mockup needs is inlined or read from the repository.
 - **A gap is said:** where the mockup cannot reuse a piece, a note beside it says so, so the gap is not mistaken for
   the design.
