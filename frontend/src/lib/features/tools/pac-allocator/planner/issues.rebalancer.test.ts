@@ -94,3 +94,20 @@ describe('the Rebalancer issues and their step', () => {
         expect(stepOfWirePath(['target_fidelity', 'lambda'])).toBe('strategy');
     });
 });
+
+describe('the tax facts and their step (F3b of project 67)', () => {
+    const step = (path: PlannerIssue['path'], code: string) => presentIssue(issue(path, code), scenario().draft).step;
+
+    it('a tax fact the backend asks for leads to the Tax step; the average cost of a position to the Assets step', () => {
+        expect(step({section: 'brokers', entity_kind: 'broker', entity_id: 'broker:1'} as PlannerIssue['path'], 'portfolio_rebalancer.tax_data_missing')).toBe('tax');
+        expect(step({section: 'assets', entity_kind: 'asset', entity_id: 'asset:11'} as PlannerIssue['path'], 'portfolio_rebalancer.tax_rate_missing')).toBe('assets');
+        expect(step({section: 'routing'} as PlannerIssue['path'], 'portfolio_rebalancer.tax_basket_unknown')).toBe('tax');
+        expect(step({section: 'holdings', entity_kind: 'holding', entity_id: 'holding:asset:11:broker:9'} as PlannerIssue['path'], 'portfolio_rebalancer.tax_data_missing')).toBe('assets');
+        expect(step({section: 'wac_contexts'} as PlannerIssue['path'], 'allocation.wac_missing')).toBe('assets');
+    });
+
+    it('a wire path under `tax` leads to the Tax step, its cost bases to the Assets step', () => {
+        expect(stepOfWirePath(['tax', 'assets', 0, 'tax_rate'])).toBe('tax');
+        expect(stepOfWirePath(['tax', 'cost_bases', 0])).toBe('assets');
+    });
+});

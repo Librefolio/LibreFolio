@@ -45,6 +45,8 @@ const SECTION_STEPS: Record<string, PlannerStep | null> = {
     fx: 'fx',
     targets: 'targets',
     policy: 'strategy',
+    // The tax facts of the sales (F3b of project 67); the average costs are the Assets step's.
+    tax: 'tax',
     // Source sections (allocation-source copy issues)
     prices: 'assets',
     classifications: 'assets',
@@ -56,6 +58,9 @@ const SECTION_STEPS: Record<string, PlannerStep | null> = {
     proof: null,
     result: null,
 };
+
+/** A tax fact the backend asks for or refuses: the Tax step, unless its path names the Assets step (F3b of project 67). */
+const TAX_CODES: ReadonlySet<string> = new Set(['portfolio_rebalancer.tax_data_missing', 'portfolio_rebalancer.tax_basket_unknown', 'portfolio_rebalancer.tax_rate_missing']);
 
 function pathSection(path: AnyPath): string | null {
     return 'section' in path ? path.section : null;
@@ -171,7 +176,8 @@ export function presentIssue(issue: AnyIssue, draft: PlannerDraft, ids?: Request
         code: issue.code,
         severity: issue.severity,
         kind: issue.kind,
-        step: issueStep(issue.path),
+        // A tax fact the Assets step holds (the average cost of a position) stays there.
+        step: TAX_CODES.has(issue.code) && issueStep(issue.path) !== 'assets' ? 'tax' : issueStep(issue.path),
         entity: entityLabel(draft, entity, ids),
         field: pathField(issue.path),
         messageKey: issueMessageKey(issue.code, text),
