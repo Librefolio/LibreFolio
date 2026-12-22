@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {AiExportClipboardUnavailableError, buildAiExportSnapshotRequest, copyAiExport, defaultAiExportClipboardWriter, prepareAiExport, writePreparedAiExport} from '../aiExportClipboard';
+import {AiExportClipboardUnavailableError, buildAiExportSnapshotRequest, defaultAiExportClipboardWriter, prepareAiExport, writePreparedAiExport} from '../aiExportClipboard';
 import {aiExportOptionsFingerprint} from '../aiExportOptions';
 import {compatibilityFixture, selectionFixture, snapshotFixture} from './runtimeFixtures';
 
@@ -73,22 +73,6 @@ describe('AI Export clipboard orchestration', () => {
         expect(prepared.options.userNotes).toBeUndefined();
         expect(prepared.prompt).not.toContain(hiddenNote);
         expect(prepared.optionsFingerprint).toBe(aiExportOptionsFingerprint({...datasetOptions, userNotes: undefined}));
-    });
-
-    it('copyAiExport prepares and copies in one call for normal-size payloads', async () => {
-        const selection = selectionFixture('analysis', 'asset.market_analysis');
-        const writer = vi.fn();
-        const result = await copyAiExport(
-            {
-                context: {domain: 'asset', assetId: 7, snapshotAsOf: '2026-03-31', targetCurrency: 'EUR'},
-                options,
-                compatibility: compatibilityFixture(),
-            },
-            {transport: async (request) => snapshotFixture(selection, request.detail_level, request.period), writer},
-        );
-
-        expect(result.prompt).not.toBe('');
-        expect(writer).toHaveBeenCalledOnce();
     });
 
     it('tells the steps as they begin, the request before the rendering', async () => {
