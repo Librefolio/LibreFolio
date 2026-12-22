@@ -307,21 +307,10 @@ export function getCurrencyMinMaxByCode<T>(column: ColumnDef<T>, rows: T[]): Map
 }
 
 /**
- * The labels of the old `relative` format, gone in FS-E11 (no column used it). FS-A8/FM: remove with the callers that
- * still pass them to `formatCellDate`.
- */
-export interface RelativeDateLabels {
-    today: string;
-    yesterday: string;
-}
-
-/**
  * Render a date cell's value for display: `time`, `datetime` and the default, written in the interface locale
  * (`uiLocale()`, M-18).
- *
- * `_labels` is ignored: it served the `relative` format, removed in FS-E11. FS-A8/FM: remove with the callers.
  */
-export function formatCellDate(value: Date | string, format?: string, _labels?: RelativeDateLabels): string {
+export function formatCellDate(value: Date | string, format?: string): string {
     const date = value instanceof Date ? value : new Date(value);
     if (format === 'time') {
         return date.toLocaleTimeString(uiLocale());
