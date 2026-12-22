@@ -74,11 +74,47 @@ Un ultimo controllo prima del calcolo:
 Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi attesa** ferma solo l'attesa: il
 server può comunque finire, e quella risposta viene scartata.
 
+Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
+che turno è.
+
 Se modifichi la bozza dopo un risultato, compare un banner **Risultato non aggiornato**: le vecchie cifre restano leggibili,
 ma non descrivono più la bozza.
 
 - **Torna a Riepilogo** ti riporta all'ultimo passaggio.
 - **Scarta il risultato precedente** elimina il vecchio risultato e ti porta lì anche in questo caso.
+
+### 🔁 Continuare a cercare, o tenere il piano {: #keep-searching }
+
+Quando la ricerca si ferma al limite di tempo con un piano che non ha potuto dimostrare essere il migliore, la pagina
+mostra quel piano e chiede che cosa fare. Quando lo sa, dice anche quanto dista al massimo il piano dal migliore possibile.
+
+- **Continua a cercare** esegue un altro giro, da dove si era fermato il precedente e con tutto il tempo da capo.
+- **Va bene così** tiene il piano. Durante un altro giro questo pulsante prende il posto di **Interrompi attesa**, e tiene
+  il piano già trovato.
+
+Senza una risposta entro 2 minuti la ricerca si chiude e il piano resta. Un altro giro può solo migliorare il piano: quello
+che vedi non lo perdi mai.
+
+<!-- [Screenshot Placeholder: pac-search-paused — la fascia sopra un piano non dimostrato ottimo, con Continua a cercare e Va bene così] -->
+
+!!! example "Un altro giro"
+
+    Il primo giro si ferma con un piano che dista al massimo 4,20 € dal migliore possibile. Fai clic su **Continua a
+    cercare**, e il secondo giro porta la distanza a 0,90 €. Fai clic su **Va bene così**: un'altra attesa potrebbe
+    migliorare il piano di 0,90 € al massimo.
+
+La pagina lo chiede solo per un piano che un'altra ricerca può migliorare: mai per un **Ottimo dimostrato**, né quando non
+c'è un piano.
+
+??? info "Perché una ricerca si chiude prima"
+
+    Il piano resta, e una riga dice perché la ricerca è stata chiusa:
+
+    - un altro calcolo aveva bisogno del suo posto sul server;
+    - hai chiesto un piano nuovo in un'altra scheda;
+    - il server non aveva memoria per un altro giro;
+    - la ricerca successiva si è fermata per un errore;
+    - sei tornato alla configurazione, o l'hai cambiata.
 
 ---
 

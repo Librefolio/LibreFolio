@@ -82,7 +82,12 @@ La fase **Riepilogo**, il modo in cui i valori copiati vengono contrassegnati
 e riletti e il pannello **Calcolo in corso** funzionano come nel PAC: vedi
 [Riepilogo](../pac-allocator/strategy.md#review),
 [Valori copiati o digitati](../pac-allocator/index.md#copied-or-typed-values) e
-[Mentre calcola](../pac-allocator/strategy.md#while-it-calculates) nell'allocatore PAC. Prima di un calcolo, le
+[Mentre calcola](../pac-allocator/strategy.md#while-it-calculates) nell'allocatore PAC.
+Lo stesso vale per la scelta di
+[continuare a cercare](../pac-allocator/strategy.md#keep-searching) quando un piano non è
+dimostrato il migliore.
+
+Prima di un calcolo, le
 posizioni che hai copiato e non modificato vengono rilette da LibreFolio, come
 prezzi, tassi e saldi; una posizione copiata che LibreFolio non ha più viene
 letta come chiusa, a zero. Una quantità che hai modificato resta come l'hai
@@ -100,7 +105,8 @@ casuale. Un piano è contrassegnato come **Ottimo dimostrato** solo quando almen
 due di esse hanno chiuso la ricerca sullo stesso valore migliore; altrimenti il
 miglior piano trovato viene pubblicato come **Ottimo locale**. Allo stesso modo,
 **Infattibilità dimostrata** richiede due ricerche che siano arrivate a quel
-verdetto. Ogni ricerca ha un limite di tempo, oggi 30 secondi. Su un server con
+verdetto. Ogni ricerca ha un limite di tempo, oggi 30 secondi, e
+di nuovo tutto intero a ogni altro giro. Su un server con
 meno di tre processori utilizzabili le ricerche procedono a turni, quindi
 l'attesa può essere più lunga.
 

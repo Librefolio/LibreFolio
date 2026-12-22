@@ -48,13 +48,15 @@ Parmi les plans ayant le même score, le calcul privilégie le plus petit nombre
 
 ## ✅ Récapitulatif, copies et attente
 
-L'étape **Récapitulatif**, la façon dont les valeurs copiées sont marquées et relues, et le panneau **Calcul en cours** fonctionnent comme dans le PAC : voir [Récapitulatif](../pac-allocator/strategy.md#review), [Valeurs copiées ou saisies](../pac-allocator/index.md#copied-or-typed-values) et [Pendant le calcul](../pac-allocator/strategy.md#while-it-calculates) dans l'allocateur PAC. Avant un calcul, les positions que vous avez copiées et non modifiées sont relues depuis LibreFolio, comme les prix, les taux et les soldes ; une position copiée que LibreFolio n'a plus est lue comme clôturée, à zéro. Une quantité que vous avez modifiée reste telle que vous l'avez saisie.
+L'étape **Récapitulatif**, la façon dont les valeurs copiées sont marquées et relues, et le panneau **Calcul en cours** fonctionnent comme dans le PAC : voir [Récapitulatif](../pac-allocator/strategy.md#review), [Valeurs copiées ou saisies](../pac-allocator/index.md#copied-or-typed-values) et [Pendant le calcul](../pac-allocator/strategy.md#while-it-calculates) dans l'allocateur PAC. Il en va de même pour le choix de [continuer à chercher](../pac-allocator/strategy.md#keep-searching) quand un plan n'est pas prouvé le meilleur.
+
+Avant un calcul, les positions que vous avez copiées et non modifiées sont relues depuis LibreFolio, comme les prix, les taux et les soldes ; une position copiée que LibreFolio n'a plus est lue comme clôturée, à zéro. Une quantité que vous avez modifiée reste telle que vous l'avez saisie.
 
 ## 🧮 Ce que fait le moteur de calcul
 
 Le moteur est celui de l'allocateur PAC, avec vos positions intégrées. Ses trois propriétés valent aussi ici : il achète par incréments de chaque courtier, ses chiffres publiés proviennent d'une arithmétique exacte, et il ne fait jamais passer un plan non prouvé pour optimal.
 
-Chaque calcul lance **trois recherches**, chacune avec son propre point de départ aléatoire. Un plan n'est marqué **Optimum prouvé** que lorsque au moins deux d'entre elles ont terminé leur recherche sur la même meilleure valeur ; sinon, le meilleur plan trouvé est publié comme **Optimum local**. De la même manière, **Impossibilité prouvée** nécessite deux recherches ayant atteint ce verdict. Chaque recherche a une limite de temps, 30 secondes aujourd'hui. Sur un serveur doté de moins de trois processeurs utilisables, les recherches s'exécutent à tour de rôle, ce qui peut allonger l'attente.
+Chaque calcul lance **trois recherches**, chacune avec son propre point de départ aléatoire. Un plan n'est marqué **Optimum prouvé** que lorsque au moins deux d'entre elles ont terminé leur recherche sur la même meilleure valeur ; sinon, le meilleur plan trouvé est publié comme **Optimum local**. De la même manière, **Impossibilité prouvée** nécessite deux recherches ayant atteint ce verdict. Chaque recherche a une limite de temps, 30 secondes aujourd'hui, de nouveau entière à chaque tour de plus. Sur un serveur doté de moins de trois processeurs utilisables, les recherches s'exécutent à tour de rôle, ce qui peut allonger l'attente.
 
 ---
 
