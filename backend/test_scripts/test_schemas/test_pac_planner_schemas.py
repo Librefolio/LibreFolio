@@ -4051,17 +4051,18 @@ def test_distinct_deployment_rejects_identity_count_coverage_and_arithmetic_erro
 # PN-PL (release 1.5) moves the Rebalancer's alone: the description of ``tax``, whose average costs travel with both strategies.
 # PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
 # ``cash_rows``, whose rows with a weight are items.
+# PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 PLANNER_FULL_SCHEMA_FINGERPRINT_CASES = (
     pytest.param(
         PAC_PLAN_INPUT_ADAPTER,
         PAC_PLAN_OUTPUT_ADAPTER,
-        "9f177ea50f4b577a9fbb5ade7fa441114d6fb6a82f159e4f6af80dedfbcf37fa",
+        "330f7347c6800bd506b298ba2df476edf02cb6084c25d59426daa0bbbc7f0d1f",
         id="pac",
     ),
     pytest.param(
         REBALANCER_PLAN_INPUT_ADAPTER,
         REBALANCER_PLAN_OUTPUT_ADAPTER,
-        "4366160d7f70165be5cdde75fa78ee52fda5a6e2d8fd433abe79c213f30b0276",
+        "909d02778e2c739bf3f9f7e346070bb9ee4809749a3c5e3b6fb06d345b30063e",
         id="rebalancer",
     ),
 )
@@ -4429,6 +4430,17 @@ TAX_PART_ADAPTERS = {
 }
 
 
+def test_a_tax_row_with_no_basket_offsets_nothing() -> None:
+    """PN §9.11 of release 1.5: gains outside every basket, with their tax; a loss has no place there."""
+    zero = {"value": {"kind": "finite_decimal", "value": "0"}, "currency": "EUR"}
+    row = deepcopy(_rebalancer_incumbent_result()["primary_solution"]["tax_basket_rows"][0])
+    row |= {"basket_id": None, "taxable": deepcopy(row["weighted_gains"])} | {name: deepcopy(zero) for name in ("weighted_losses", "carried_losses_used", "loss_left")}
+    adapter = TAX_PART_ADAPTERS["tax_basket_rows"]
+    _strict_roundtrip(adapter, row)
+    for name in ("weighted_losses", "carried_losses_used", "loss_left"):
+        _reject_because(adapter, row | {name: {"value": {"kind": "finite_decimal", "value": "1"}, "currency": "EUR"}}, "Gains outside every basket offset nothing")
+
+
 @pytest.mark.parametrize("section", sorted(TAX_PART_ADAPTERS))
 def test_tax_summary_shapes_round_trip(section: str) -> None:
     """B3 test 22 (contract §6.4): each tax part of the hand-written medium plan makes a strict roundtrip on its own; a reserve
@@ -4760,9 +4772,10 @@ def test_a_fixed_order_may_be_not_applied_after_a_rejected_named_tie_break() -> 
 # and ``tax`` has a new description. The PAC's failures keep their own classes, so its fingerprint stays.
 # PN-CASSA (release 1.5) moves both: two issue codes in place of one and the texts of the cash weight; in the PAC also
 # ``cash_rows``, whose rows with a weight are items.
+# PN §9.11 (release 1.5) moves both: ``basket_id`` of a tax row may be null. The PAC's list of these rows stays always empty.
 TOOL_SCHEMA_FINGERPRINT_CASES = (
-    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "a12e65d74bd7df420d16cf8d73a3939df4a30e445c9b1b48aafa8a0cf2e08dcf", id="pac"),
-    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "9c2dd51b743e74e3b7266dce3efb4bbc5fe55e4b28f9e9835688dc7be24a341d", id="rebalancer"),
+    pytest.param("pac_allocator", PAC_TOOL_INPUT_ADAPTER, PAC_TOOL_OUTPUT_ADAPTER, "41d685066a1927f1b6dc9cb52de239d94d4bc9e6724595558641c99a36863309", id="pac"),
+    pytest.param("portfolio_rebalancer", REBALANCER_TOOL_INPUT_ADAPTER, REBALANCER_TOOL_OUTPUT_ADAPTER, "8550709b13f98051856411d09063c90c9651d47f78b6b3839d8cc86f06666928", id="rebalancer"),
 )
 
 
