@@ -1317,6 +1317,15 @@ def e2e_backup_roundtrip(verbose: bool = False, test_names: list = None) -> bool
     return run_command(cmd, "Backup round trip E2E tests", verbose=verbose)
 
 
+def e2e_backup_restore_interrupted(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a restore applied in place whose start is killed half way: the safety backup and the way back (CLD-3c)."""
+    print_section("E2E: Backup Restore Interrupted (CLD-3c)")
+    print_info("Testing: replace.make_safety_backup, replace.replace_folder, replace.restore_from_safety_backup, a start killed with SIGKILL in a fresh process")
+    print_info("Tests: committed and no safety backup left; killed after the first folder → rolled back as before; killed while the safety backup is made → untouched, retried")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_e2e/test_backup_restore_interrupted.py", test_names)
+    return run_command(cmd, "Backup restore interrupted E2E tests", verbose=verbose)
+
+
 def e2e_backup_roundtrip_l3(verbose: bool = False, test_names: list = None) -> bool:
     """Test the sealed nightly backup restored through the hosting panel: two real servers on Unix sockets (contract L3)."""
     print_section("E2E: Sealed Backup Restored by the Panel (L3)")
@@ -2053,6 +2062,18 @@ Complete workflow tests via REST API:
         # PURE: the source, the target and the archives are data directories under tmp_path, made by child processes in
         # test mode pointed at them (populate, alembic, the start); the lane's data directory, database and server are
         # never read nor written (the shared conftest's session fixture aside, as for every pure unit).
+        isolation="pure",
+    )
+    add_test(
+        e2e,
+        "backup-restore-interrupted",
+        e2e_backup_restore_interrupted,
+        name="Backup Restore Interrupted",
+        desc="CLD-3c: a restore applied in place onto an instance with data of its own (accounts, a broker, files), the archive the populated source of backup-roundtrip, confirmed with backup_cli.py restore --yes, then a start in a fresh process (work-folders … backup-leftovers). Committed, the archive's rows and files in place, no pre-restore backup left; a start killed by SIGKILL after the first folder replaced leaves it half replaced with its safety backup on disk, and the next start rolls it back from it (rolled_back, safety_backup_restored), the data as before, the safety backup gone; a start killed while the safety backup is written, or right after it is made, leaves the data untouched and the restore pending, and the next start applies it again and commits it, with no half-written archive and no safety backup left",
+        tests="Restore --yes → Start (killed) → Start → Committed or rolled back, nothing left",
+        # PURE: the source, the target, the archives and the work folders are under tmp_path, made by child processes in
+        # test mode pointed at them (populate, alembic, the start, the killed start); the lane's data directory, database
+        # and server are never read nor written (the shared conftest's session fixture aside, as for every pure unit).
         isolation="pure",
     )
     add_test(

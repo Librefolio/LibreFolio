@@ -153,6 +153,7 @@ from backend.app.services.platform.instance_backup import restore_jobs
 from backend.app.services.platform.instance_backup import staging as staging_service
 from backend.app.services.platform.instance_backup.jobs import _RunLock
 from backend.app.services.platform.instance_backup.paths import (
+    DATABASE_ENTRY,
     RESTORE_FOLDER,
     STAGE_DATA_FOLDER,
     STAGE_LOCK_FILE,
@@ -163,6 +164,7 @@ from backend.app.services.platform.instance_backup.paths import (
     ensure_private_dir,
     ensure_uploads_dir,
     restore_dir,
+    stage_data_dir,
     stage_dir,
     stages_dir,
     upload_path,
@@ -1041,7 +1043,7 @@ async def test_a_check_runs_on_a_copy_and_reports_what_a_restore_would_do(instan
     assert (state["done_bytes"], state["total_bytes"]) == (unpacked, unpacked), f"a finished check reports what it unpacked, every entry of the archive ({unpacked} bytes), not 0/0: {state['done_bytes']}/{state['total_bytes']}"
 
     assert files_in(uploads_dir(root)) == [], f"the upload is removed once checked: the copy is what a restore uses: {files_in(uploads_dir(root))}"
-    assert files_in(stage_dir(root, stage_id)) == [STAGE_DATA_FOLDER, STAGE_REPORT_FILE], "the copy and its report are kept"
+    assert files_in(stage_dir(root, stage_id)) == [STAGE_REPORT_FILE] and (stage_data_dir(root, stage_id) / DATABASE_ENTRY).is_file(), "the copy and its report are kept"
     assert files_in(checks_dir(root)) == [f"{stage_id}.json"], f"one state file, no partial beside it: {files_in(checks_dir(root))}"
     if cases.POSIX:
         assert oct(cases.mode(check_state_path(root, stage_id))) == "0o600", "the state of a check is for the server only"
@@ -1477,7 +1479,7 @@ async def test_a_check_whose_server_stopped_reads_as_interrupted_and_its_copy_is
     stage_id = (await start(upload_id)).json()["stage_id"]
     [thread] = instance.threads.held
     thread.lock.release()
-    partial = stage_dir(root, stage_id) / STAGE_DATA_FOLDER / "sqlite"
+    partial = stage_data_dir(root, stage_id) / "sqlite"
     partial.mkdir(parents=True)
     (partial / "app.db").write_bytes(b"half of every user's data")
     if first_request == "drop":
@@ -1495,6 +1497,12 @@ async def test_a_check_whose_server_stopped_reads_as_interrupted_and_its_copy_is
     assert upload_id not in files_in(uploads_dir(root)), "and its upload"
 
 
+def copy_left(root: Path, stage_id: str) -> bool:
+    """Whether anything of a check's copy is left: its report's folder (``.restore/stage/<id>``, written when it ends)
+    or its unpacked data (in the work folder since CLD-3c, ``stage_data_dir``)."""
+    return stage_dir(root, stage_id).exists() or stage_data_dir(root, stage_id).exists()
+
+
 @pytest.mark.asyncio
 async def test_prune_drops_ended_checks_older_than_24_hours_never_a_running_one(instance, head_archive):
     """(c) A done and a failed check, then a check still running (holding the lock, part of its copy written). Exactly
@@ -1506,11 +1514,11 @@ async def test_prune_drops_ended_checks_older_than_24_hours_never_a_running_one(
     failed = await ended(b"not a zip")
     instance.threads.hold = True
     running = await started(head_archive.path.read_bytes())
-    partial = stage_dir(root, running["stage_id"]) / STAGE_DATA_FOLDER
+    partial = stage_data_dir(root, running["stage_id"])
     partial.mkdir(parents=True)
 
     def kept(state: dict) -> tuple[bool, bool]:
-        return check_state_path(root, state["stage_id"]).is_file(), stage_dir(root, state["stage_id"]).is_dir()
+        return check_state_path(root, state["stage_id"]).is_file(), copy_left(root, state["stage_id"])
 
     end = moment(done["finished_at"])
     restore_jobs.prune(root, now=end + STAGE_LIFETIME)
@@ -1568,16 +1576,16 @@ async def test_prune_ends_a_check_its_stopped_server_left_running_and_keeps_its_
     instance.threads.hold = True
     upload_id = await uploaded(head_archive.path.read_bytes())
     stage_id = (await start(upload_id)).json()["stage_id"]
-    partial = stage_dir(root, stage_id) / STAGE_DATA_FOLDER / "sqlite"
+    partial = stage_data_dir(root, stage_id) / "sqlite"
     partial.mkdir(parents=True)
     (partial / "app.db").write_bytes(b"half of every user's data")
     restore_jobs.prune(root)
-    running = (restore_jobs.read_check(stage_id).status, stage_dir(root, stage_id).is_dir(), upload_path(root, upload_id).is_file())
+    running = (restore_jobs.read_check(stage_id).status, copy_left(root, stage_id), upload_path(root, upload_id).is_file())
     assert running == ("running", True, True), f"while its lock is held the check runs: untouched: {running}"
     [thread] = instance.threads.held
     thread.lock.release()
     restore_jobs.prune(root)
-    left = (stage_dir(root, stage_id).exists(), upload_path(root, upload_id).exists(), check_state_path(root, stage_id).is_file())
+    left = (copy_left(root, stage_id), upload_path(root, upload_id).exists(), check_state_path(root, stage_id).is_file())
     assert left == (False, False, True), f"ended: (its copy, its upload, its state): {left}"
     state = (await poll(stage_id)).json()
     assert (state["status"], state["error_code"]) == ("failed", "restore_interrupted"), f"its end, to read: {state}"
@@ -1592,7 +1600,7 @@ async def test_prune_drops_a_check_interrupted_long_ago_with_its_copy(instance, 
     stage_id = (await started(head_archive.path.read_bytes()))["stage_id"]
     [thread] = instance.threads.held
     thread.lock.release()
-    partial = stage_dir(root, stage_id) / STAGE_DATA_FOLDER / "sqlite"
+    partial = stage_data_dir(root, stage_id) / "sqlite"
     partial.mkdir(parents=True)
     (partial / "app.db").write_bytes(b"half of every user's data")
     restore_jobs.prune(root, now=datetime.now(UTC) + 2 * STAGE_LIFETIME)
