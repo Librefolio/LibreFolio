@@ -93,8 +93,9 @@ its source.
 
 ## 🖼️ Favicons {: #favicons }
 
-Set `icon_url` to the broker's favicon (`https://<domain>/favicon.ico`). The app's **Settings → Import** UI loads it
-from the broker's site, so it must be embeddable **cross-origin**. The guide's import page shows it too.
+Set `icon_url` to the broker's favicon (`https://<domain>/favicon.ico`). The app shows it through the instance, which
+downloads it and keeps a copy ([Icons Served by the Instance](../../security/icons.md)). The guide's import page shows
+it too.
 
 **Which icon a broker shows.** It is also the icon of every broker that uses the plugin as its default import plugin
 and has no custom icon: it comes before the favicon of the broker's **Portal URL**. A generic fallback plugin
@@ -102,19 +103,9 @@ and has no custom icon: it comes before the favicon of the broker's **Portal URL
 for every broker (`FALLBACK_PLUGIN_PRIORITY_LIMIT` in `frontend/src/lib/utils/brim/pluginKind.ts`, used by
 `brokerIconChain.svelte.ts` and `getBrokerIconCandidates`).
 
-Two failure modes to check for:
-
-- **Cloudflare / bot block**: the domain returns `403`/`404` to non-browser requests but the icon still loads in a
-  real browser. `curl -sI` is *not* conclusive here; if it renders in the UI, keep it.
-- **`cross-origin-resource-policy: same-origin`**: the icon downloads fine with `curl`, but the browser refuses to
-  embed it from another origin, so it renders **nowhere** in-app (Delta's favicon is such a case). Check for it in a
-  terminal:
-
-    ```bash
-    curl -sI -L https://<domain>/favicon.ico | grep -i cross-origin-resource-policy
-    ```
-
-    If it reports `same-origin`, such an icon does not render in the app: the fallback takes its place.
+**A site that refuses the download** (a bot block, for example) leaves the instance without a copy: the browser is
+then sent to the site itself. So `curl -sI` is *not* conclusive; if the icon renders in the app, keep it. A site that
+also sends `cross-origin-resource-policy: same-origin` renders nowhere in that case, and the fallback takes its place.
 
 Always write the real address of the site, **never a third-party proxy** such as Google's favicon service: a proxy
 learns which broker a person looks at.

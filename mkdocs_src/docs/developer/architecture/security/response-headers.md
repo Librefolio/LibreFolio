@@ -101,6 +101,7 @@ flowchart TD
 | Response | Enforced directives | Constant |
 |----------|---------------------|----------|
 | A document (`_is_document()`), not a PDF | `object-src 'none'; base-uri 'self'; form-action 'self'` (the trio) | `DOCUMENT_DIRECTIVES` |
+| An SVG icon of `GET /api/v1/icons/{token}` | The route's own, `default-src 'none'; style-src 'unsafe-inline'; sandbox`, in place of the middleware's: no `frame-ancestors` in it (`X-Frame-Options` is added as on any response) | `SVG_POLICY` (`backend/app/api/v1/icons.py`) |
 | A page of the web app (`_is_web_app_page()`) | The trio, plus `script-src 'self' 'wasm-unsafe-eval' 'report-sample'` with the build's hashes; `worker-src 'self' blob:`; `connect-src` (below) | `WEB_APP_SCRIPT_SRC`, `WEB_APP_WORKER_SRC`, `web_app_policy()`, `connect_sources()` |
 | A script of the build (`_is_app_script()`) | `script-src 'self'`; `connect-src` as the pages; `worker-src 'self' blob:; object-src 'none'; base-uri 'self'` ([below](#csp-worker-scripts)) | `SCRIPT_MEDIA_TYPES`, `APP_ASSETS_PREFIX`, `worker_policy()` |
 | [Swagger UI and ReDoc](response-headers-third-party.md#api-docs-pages), where they are on | The trio, plus `script-src 'self' https://cdn.jsdelivr.net`; `worker-src 'self' blob:`; `connect-src 'self'` | `API_DOCS_PAGES`, `api_docs_policy()`, `WEB_APP_WORKER_SRC` |
@@ -126,8 +127,9 @@ API docs (`text/javascript`, outside `/_app/`) and `openapi.json` keep the plain
 The API's documentation pages and the PDF viewer's fonts, which need files from jsDelivr, are in
 [Third-Party Files](response-headers-third-party.md).
 
-**Never in the enforced header**: `default-src`, `style-src`, `img-src`, `font-src`, `frame-src`. Styles, images
-(asset and broker icons are set by URL), fonts and frames stay free. Whether another page may frame the app (a Home
+**Never in the middleware's enforced header**: `default-src`, `style-src`, `img-src`, `font-src`, `frame-src`. Styles,
+images, fonts and frames stay free: an icon the instance has no copy of is a redirect to its own site, and the preview
+of an address being typed loads it directly. Whether another page may frame the app (a Home
 Assistant web page) is frame protection and its list of origins alone.
 
 ### 🎯 What Each Directive Is For {: #csp-directives }
@@ -246,7 +248,7 @@ console. There is no `report-uri`, `report-to`, `Report-To` or `Reporting-Endpoi
 | `default-src` | `'self'` | Every fetch directive the policy does not name falls back to the app's own origin |
 | `script-src` | As enforced | Script files from the app's origin, an inline script only by its hash |
 | `style-src` | `'self' 'unsafe-inline'` | The app's inline styles are allowed |
-| `img-src` | `'self' data: blob: https:` | Images from any HTTPS address: asset and broker icons are set by URL |
+| `img-src` | `'self' data: blob: https:` | Images from any HTTPS address: an icon without a copy on the instance redirects to its site, and a typed address is previewed from it |
 | `font-src` | `'self' data:` | Fonts from the app's origin, or inlined as `data:` URLs |
 | `connect-src` | As enforced | `fetch`, XHR and WebSockets |
 | `worker-src` | `'self' blob:` | Workers, the service worker included |
