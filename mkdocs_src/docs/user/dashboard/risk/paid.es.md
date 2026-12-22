@@ -24,7 +24,12 @@ Solo merece la pena asumir riesgo si compensa. Este bloque contrasta la rentabil
 - **La tasa libre de riesgo** junto a **En comparación con** dibuja el inicio de la línea discontinua y entra en Sharpe y Sortino → [La tasa libre de riesgo](index.md#risk-free-rate)
 - **Por encima de la línea discontinua**, un punto estaba mejor remunerado por su riesgo que el índice de referencia o, si no hay ninguno, que tu cartera.
 - **Haz clic** en el título de una columna para ordenar la tabla, o en una fila para encontrar su punto en el gráfico. Pasa el cursor por un título (en un teléfono, mantén pulsado) para ver qué mide.
-- **La fila Cartera** (*Cartera, posiciones de hoy*) reproduce las posiciones de hoy, con los pesos de hoy, durante el periodo —el título dice *sobre la composición actual*—, así que no es el historial de tus operaciones. Por ahora, las rentabilidades proceden solo de los precios, sin dividendos ni cupones.
+- **La fila Cartera** sigue la cartera tal como la tuviste de verdad, día a día, con tus compras y ventas: sus cifras son *sobre el historial real*. Los dividendos y los intereses cuentan en ella.
+- **La fila de una posición** lee el precio de ese activo durante el periodo: los dividendos y los cupones aún no se cuentan.
+
+??? info "Beta y correlación de la cartera cercanas a cero"
+
+    Una cartera con mucha liquidez se mueve poco con el mercado. Lo mismo ocurre con una con muchos movimientos que no son movimientos de mercado: transferencias entre brókeres que tienes en porcentajes distintos, ajustes, compras alejadas del precio de mercado. Su beta y su correlación quedan entonces cerca de cero, y esa es la cifra correcta.
 
 ---
 

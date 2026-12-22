@@ -89,6 +89,7 @@ Un valore di rischio è affidabile solo quanto i prezzi su cui si basa. Quando i
 
 - **La scheda della Dashboard copre il tuo portafoglio** — ogni broker di cui possiedi una quota superiore allo 0%, nella misura della tua quota — nell'intervallo di date e nella valuta della Dashboard. Un filtro broker la restringe come restringe le altre schede: il rischio è allora quello dei broker mantenuti dal filtro, e un sottotitolo lo dice.
 - **Nella pagina di un broker**, la scheda mostra gli stessi blocchi solo per quel broker.
+- **Passato e oggi.** Le perdite, i movimenti e la riga Portafoglio di **Mi pagano per questo rischio?** seguono il portafoglio che hai avuto davvero. Il contributo al rischio ed **E se…?** lavorano sulle posizioni che hai oggi.
 - **Cambiare il periodo o la valuta** ricalcola ogni blocco e cancella i risultati di E se…?: rieseguili.
 - **Dettagli di calcolo**, ripiegati in fondo a ogni blocco, mostrano su quanti dati si basano i valori.
 

@@ -23,8 +23,7 @@ L'altro lato di *Quanto può fare male?*: i momenti migliori del periodo e com'e
 - **L'importo** accanto al giorno migliore, ai trenta giorni buoni e al rialzo più ampio è quel guadagno applicato al tuo patrimonio netto di oggi; il rialzo più ampio lo dice, come fa la caduta peggiore.
 - **Un trattino dice perché**: un periodo senza giorni in guadagno non ha giorno migliore, né giorno medio in rialzo, né sequenza; uno senza giorni in perdita non ha giorno medio in ribasso; uno senza giorni sotto il tuo tasso privo di rischio non ha guadagni contro perdite; la riga sotto il valore ne indica il motivo.
 - **Un rialzo dello 0,0%**, senza date, significa che il portafoglio non è mai risalito da un minimo nel periodo: uno zero misurato, non un valore mancante.
-- **Volatilità, rendimento annuo, Sharpe e Sortino** sono nella tabella di [Mi pagano per questo rischio?](paid.md), misurati sul portafoglio come lo detieni oggi. Questo blocco legge il periodo come l'hai vissuto.
-- **L'oscillazione accanto alla semi-deviazione** può quindi differire dalla volatilità di quella tabella, e il suo tooltip lo dice. Nella pagina di un asset le due sono la stessa serie.
+- **Volatilità, rendimento annuo, Sharpe e Sortino** sono nella tabella di [Mi pagano per questo rischio?](paid.md), nella sua riga Portafoglio: lo stesso storico che legge questo blocco, il portafoglio come l'hai avuto davvero.
 
 ---
 

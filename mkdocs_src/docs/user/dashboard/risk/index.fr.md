@@ -89,6 +89,7 @@ Un indicateur de risque ne vaut que ce que valent les prix qui le sous-tendent. 
 
 - **L'onglet du Tableau de bord couvre votre portefeuille** — chaque courtier que vous détenez avec une part supérieure à 0 %, à votre quote-part — sur la plage de dates et dans la devise du Tableau de bord. Un filtre de courtier le restreint comme il restreint les autres onglets : le risque est alors celui des courtiers conservés par le filtre, et un sous-titre l'indique.
 - **Sur la page d'un courtier**, l'onglet affiche les mêmes blocs pour ce courtier uniquement.
+- **Passé et présent.** Les pertes, les mouvements et la ligne Portefeuille de **Suis-je rémunéré pour ce risque ?** suivent le portefeuille que vous avez réellement détenu. La contribution au risque et **Et si… ?** portent sur les positions que vous détenez aujourd'hui.
 - **Changer la période ou la devise** recalcule chaque bloc et efface les résultats de l'outil Et si… ? : relancez-les.
 - **Les détails de calcul**, repliés en bas de chaque bloc, indiquent sur combien de données reposent les chiffres.
 
