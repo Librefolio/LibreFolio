@@ -291,6 +291,28 @@ def annualized_expected_return(
     return math.fsum(values) / len(values) * positive_annualization_factor(annualization_factor)
 
 
+def _observation_count(n_observations: int) -> int:
+    if n_observations < 1:
+        raise ValueError("a standard error requires at least one observation")
+    return n_observations
+
+
+def volatility_standard_error(annual_volatility: float, n_observations: int) -> float:
+    """How uncertain a volatility measured on ``n`` observations is: ``volatility / sqrt(2n)``, one standard error.
+
+    Exact for independent, normal returns; a market's fat tails make it a little optimistic.
+    """
+    return annual_volatility / math.sqrt(2 * _observation_count(n_observations))
+
+
+def expected_return_standard_error(annual_volatility: float, n_observations: int, annualization_factor: float) -> float:
+    """How uncertain :func:`annualized_expected_return` is: ``volatility / sqrt(years)``, with ``n / factor`` years observed.
+
+    It depends on how long the window is, never on how often it was observed: a short window says little about a mean.
+    """
+    return annual_volatility / math.sqrt(_observation_count(n_observations) / positive_annualization_factor(annualization_factor))
+
+
 def daily_risk_free_rate(annual_rate: float, periods_per_year: float) -> float:
     """Convert an effective annual risk-free rate into an effective per-observation rate.
 
@@ -1356,6 +1378,7 @@ __all__ = [
     "covariance_matrix",
     "current_buy_and_hold_returns",
     "daily_risk_free_rate",
+    "expected_return_standard_error",
     "extreme_day_ratio",
     "gain_threshold",
     "historical_var_cvar",
@@ -1379,6 +1402,7 @@ __all__ = [
     "sample_variance",
     "summarize_drawdown",
     "underwater_drawdown",
+    "volatility_standard_error",
     "wealth_index",
     "worst_horizon_window",
 ]
