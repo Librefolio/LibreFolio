@@ -662,7 +662,7 @@ describe('Component colour tokens — defined once in their area file, loaded by
                 'src/themeComponentTokens.gate.test.ts': false,
                 'src/lib/components/table/DataTable.test.ts': false,
                 'src/lib/utils/core/__tests__/escapeHtml.test.ts': false,
-                'src/__tests__/harness/TooltipProbe.svelte': false,
+                'src/__tests__/harness/DataTableStub.svelte': false,
                 'src/__tests__/palettes.ts': false,
                 'src/__mocks__/$app/navigation.ts': false,
                 'src/routes/designer-lab/+page.svelte': false,

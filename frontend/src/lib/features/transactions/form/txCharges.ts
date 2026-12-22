@@ -5,14 +5,15 @@
  * DEPOSIT or WITHDRAWAL: the type's `chargeRole`). The form of a parent lists its charges in a section of its own: the
  * rows already saved, the rows added in this form, and what the user unlinked or deleted. Every voice is only itself: the
  * parent's amount never holds its charges, and the charges are rows of their own in the batch (developer decisions of
- * 12/11/2026). This module is the section's model, pure: the rows from what the API returns, the rows the form adds, the
- * read-only total under them, and the creates, updates and deletes the batch sends.
+ * 12/11/2026). This module is the section's model, pure: the rows from what the API returns, the rows the form adds and
+ * the read-only total under them. The form saves nothing itself: the Bulk editor turns the drafts into its operations
+ * (`bulk/bulkChargeDrafts.ts`) and sends them (`bulk/bulkPayloads.ts`).
  *
- * The form shows magnitudes and the type carries the sign (`buildSignedCash`), as for every other amount of the form.
+ * The form shows magnitudes and the type carries the sign (`buildSignedCash`, on the way out), as for every other amount
+ * of the form.
  */
 import type {TXReadItem} from '../types';
-import {buildSignedCash, exactDecimalEqual, magnitudeForRule} from '$lib/features/transactions/txPayloadHelpers';
-import type {TypeRule} from '$lib/features/transactions/transactionTypeStore';
+import {magnitudeForRule} from '$lib/features/transactions/txPayloadHelpers';
 import {tradeTotalWithCharges, type CashDirection, type CurrencyTotal} from './txTradeAmount';
 
 export type ChargeType = 'FEE' | 'TAX';
@@ -126,23 +127,6 @@ export function bulkRowOf(key: string): string | null {
     return key.startsWith('op-') ? key.slice(3) : null;
 }
 
-/** What a new charge takes from its parent: the broker and the asset (rules 2 and 3), and the date it starts from. */
-export interface ChargesParent {
-    broker_id: number;
-    asset_id: number | null;
-    date: string;
-}
-
-/** How the batch names the parent: the `ref` of its create in the same batch, or its saved id. */
-export type ChargesParentLink = {parent_ref: string} | {parent_transaction_id: number};
-
-/** The operations of the charges, to join the parent's in one batch. */
-export interface ChargesBatch {
-    creates: Record<string, unknown>[];
-    updates: Record<string, unknown>[];
-    deletes: number[];
-}
-
 export function isChargeType(type: string): type is ChargeType {
     return type === 'FEE' || type === 'TAX';
 }
@@ -225,48 +209,6 @@ export function brokenSavedLinks<T>(current: LinkContext, next: LinkContext, cha
 /** The section's state as one string, for the form's unsaved-changes baseline and its anti-bounce. */
 export function chargesKey(charges: readonly ChargeDraft[]): string {
     return JSON.stringify(charges.map((charge) => [charge.key, charge.state, charge.type, charge.cash?.amount ?? null, charge.cash?.code ?? null, charge.description, charge.linkNew === true]));
-}
-
-function sameCash(a: ChargeCash | null, b: ChargeCash | null): boolean {
-    if (a === null || b === null) return a === b;
-    return a.code === b.code && exactDecimalEqual(a.amount, b.amount);
-}
-
-/**
- * The creates, updates and deletes of the charges, for the batch of their parent. A linked new row is a create named to
- * its parent (`link`); a saved row sends only what changed; an unlinked one sends its changes with
- * `parent_transaction_id: 0` in one update (nothing the user typed is lost); a deleted one is a delete.
- */
-export function buildChargesBatch(charges: readonly ChargeDraft[], parent: ChargesParent, link: ChargesParentLink, rules: Record<ChargeType, TypeRule>): ChargesBatch {
-    const batch: ChargesBatch = {creates: [], updates: [], deletes: []};
-    for (const charge of charges) {
-        if (charge.state === 'delete') {
-            if (charge.id !== null) batch.deletes.push(charge.id);
-            continue;
-        }
-        const cash = buildSignedCash(charge.cash, rules[charge.type].cashSign);
-        const description = charge.description.trim();
-        if (charge.id === null) {
-            const create: Record<string, unknown> = {broker_id: parent.broker_id, asset_id: parent.asset_id, type: charge.type, date: parent.date, cash, ...link};
-            if (description !== '') create.description = description;
-            batch.creates.push(create);
-            continue;
-        }
-        const original = charge.original;
-        const update: Record<string, unknown> = {id: charge.id};
-        if (!original || original.type !== charge.type) update.type = charge.type;
-        if (!original || !sameCash(original.cash, charge.cash)) update.cash = cash;
-        if (!original || original.description.trim() !== description) update.description = description;
-        if (charge.linkNew) {
-            // Picked in this form: never linked, so an unlink sends nothing, a linked one always sends the link.
-            if (charge.state === 'unlink') continue;
-            batch.updates.push({...update, ...link});
-            continue;
-        }
-        if (charge.state === 'unlink') update.parent_transaction_id = 0;
-        if (Object.keys(update).length > 1) batch.updates.push(update);
-    }
-    return batch;
 }
 
 /** A type's place in a link (`TypeRule.chargeRole`): a charge, a parent (a REWARD too, IP-7a), or neither (the pair types, ADJUSTMENT). */
