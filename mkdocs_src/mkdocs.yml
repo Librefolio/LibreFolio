@@ -2318,6 +2318,7 @@ nav:
                   - Logs and Output: developer/architecture/security/logs-and-output.md
                   - Response Headers: developer/architecture/security/response-headers.md
                   - Third-Party Files: developer/architecture/security/response-headers-third-party.md
+                  - Icons Served by the Instance: developer/architecture/security/icons.md
                   - HTTPS and Deployment: developer/architecture/security/deployment.md
               - Users & Roles: developer/architecture/users_and_brokers.md
               - 🔐 Access Control & User Admin:

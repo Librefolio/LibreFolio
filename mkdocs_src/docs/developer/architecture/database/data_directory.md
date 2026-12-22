@@ -159,9 +159,15 @@ so a folder that breaks a rule stops the start ([Startup](../overview/startup.md
 their sha256 matches `pdf_font_hashes.json` ([The PDF Viewer's CJK Fonts](../security/response-headers-third-party.md#pdf-fonts)).
 
 - A font is written to a temporary name in the same folder, then renamed; a file of the wrong size is fetched again.
-- LibreFolio never empties the cache folder. It is safe to delete, and never archived by a backup.
+- LibreFolio never removes a font. The cache folder is safe to delete, and never archived by a backup.
 - At every start, `remove_legacy_cache()` (`services/files/pdf_fonts.py`) removes `cache/pdf-fonts/` from the data
   directory when it finds one, and `cache/` when left empty; it logs the bytes freed. Nothing through a link.
+
+### 🎨 Icon Cache {: #icon-cache }
+
+`<cache>/icons/` holds the instance's copies of icons of other sites, two files per icon (`.img`, `.json`) named after the
+sha256 of the address ([The Copies on Disk](../security/icons.md#icon-cache)). LibreFolio keeps it within 20 MB, removing
+the entries used least recently; deleting it only means the icons are fetched again.
 
 ## ♻️ Restore Folder {: #restore-folder }
 
