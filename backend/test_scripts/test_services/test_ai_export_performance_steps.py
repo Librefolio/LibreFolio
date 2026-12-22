@@ -1,16 +1,19 @@
 """MF-P4b (cure B of D-P4), AI Export side: the performance buckets and the average NAV read the portfolio history as STEPS
-and answer what they answered when it had one point for every day.
+and answer what they answer on one point for every day.
 
 Why. The report's ``history`` becomes one point for each stretch of days on which nothing changed: each point holds from its
 ``date`` to its ``through``, both included (``CONTRATTO-P4b.md`` §1, §6). Three AI Export components read it day by day:
 ``build_performance_bucket_rows`` (``payloads/portfolio_broker.py``, called by ``portfolio_financial`` and ``broker_financial``)
-and ``broker_cost_efficiency._average_nav``. Their datasets must not move by one digit.
+and ``broker_cost_efficiency._average_nav``. Steps or days, their datasets must not differ by one digit.
 
 The contract pinned here:
 
 1. **Buckets.** ``build_performance_bucket_rows(steps, buckets, currency_code=…)`` gives, for a history of steps, the rows the
-   frozen copy of the day-by-day function below (``day_by_day_bucket_rows``) gives for the same history expanded to one point per
-   day. Every field: the first and last value of a bucket, the lowest and highest NAV **and the day each is reached** (the
+   day-by-day function below (``day_by_day_bucket_rows``) gives for the same history expanded to one point per day. That copy is
+   frozen at 004bce169 but for the origin of two fields: since version 2 of the components (TJ-P0b) ``return_from_first_ratio``
+   and ``normalized_index_base_100`` count from the period's opening, 0, and not from the first TWRR point. What that origin
+   must be is pinned by ``test_ai_export_components_portfolio_broker_financial.py``; here only that steps and days agree.
+   Every field: the first and last value of a bucket, the lowest and highest NAV **and the day each is reached** (the
    first day, on a tie; a step starts reaching its value on ``max(step.date, bucket.start_date)``), the previous close's
    **day** (the last day of the previous bucket that has data, not the first day of its step), the flow, the P&L, the return,
    the index to base 100. The date of a row is a day, never the ``date`` of a step.
@@ -102,11 +105,14 @@ def expand(steps: list[Step]) -> list[Step]:
 
 
 def day_by_day_bucket_rows(history, buckets, *, currency_code: str) -> tuple[PerformanceBucketRow, ...]:
-    """``build_performance_bucket_rows`` at 004bce169, frozen here: one point for every day. The reference the steps are measured against."""
+    """One point for every day: the reference the steps are measured against.
+
+    Frozen: ``build_performance_bucket_rows`` at 004bce169, every field but two. Not frozen: ``return_from_first_ratio``, which is
+    the closing TWRR of the bucket, and ``normalized_index_base_100``, the same on an index that opens the period at 100 (v2).
+    """
     ordered_history = tuple(sorted(history, key=lambda point: point.date))
     previous_close = None
     rows: list[PerformanceBucketRow] = []
-    first_twrr_observation = next((point for point in ordered_history if point.twrr is not None), None)
     for bucket in buckets:
         bucket_points = tuple(point for point in ordered_history if bucket.start_date <= point.date <= bucket.end_date)
         if not bucket_points:
@@ -143,12 +149,8 @@ def day_by_day_bucket_rows(history, buckets, *, currency_code: str) -> tuple[Per
                 net_external_flow=net_external_flow,
                 period_pnl=period_pnl,
                 return_percent=return_percent,
-                normalized_index_base_100=(
-                    (Decimal(1) + Decimal(end_point.twrr)) / (Decimal(1) + Decimal(first_twrr_observation.twrr)) * Decimal("100")
-                    if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None and Decimal(1) + Decimal(first_twrr_observation.twrr) != 0
-                    else None
-                ),
-                return_from_first_ratio=(price_return(Decimal(1) + Decimal(first_twrr_observation.twrr), Decimal(1) + Decimal(end_point.twrr)) if first_twrr_observation is not None and first_twrr_observation.twrr is not None and end_point.twrr is not None else None),
+                normalized_index_base_100=(Decimal(100) * (Decimal(1) + Decimal(end_point.twrr)) if end_point.twrr is not None else None),
+                return_from_first_ratio=(Decimal(end_point.twrr) if end_point.twrr is not None else None),
                 reconciliation_diff=reconciliation_diff,
             )
         )
