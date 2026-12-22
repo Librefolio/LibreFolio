@@ -19,7 +19,7 @@ meno che tu non ne elenchi l'indirizzo.
 
 2. Riavvia LibreFolio. Con Docker Compose, esegui `docker compose up -d`.
 
-3. **In Home Assistant**, apri **Impostazioni › Plance › Aggiungi plancia**, scegli la plancia di tipo pagina web e dalle
+3. **In Home Assistant**, apri **Settings › Dashboards › Add dashboard**, scegli la dashboard di tipo pagina web e dalle
    l'indirizzo di **LibreFolio**, come `https://ha.example.org:6040`. Home Assistant lo spiega in
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 

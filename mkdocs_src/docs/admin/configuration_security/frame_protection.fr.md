@@ -19,7 +19,7 @@ vous listez son adresse.
 
 2. Redémarrez LibreFolio. Avec Docker Compose, exécutez `docker compose up -d`.
 
-3. **Dans Home Assistant**, ouvrez **Paramètres › Tableaux de bord › Ajouter un tableau de bord**, choisissez le tableau
+3. **Dans Home Assistant**, ouvrez **Settings › Dashboards › Add dashboard**, choisissez le tableau
    de bord de type page web et donnez-lui l'adresse de **LibreFolio**, par exemple `https://ha.example.org:6040`. Home
    Assistant l'explique dans [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
