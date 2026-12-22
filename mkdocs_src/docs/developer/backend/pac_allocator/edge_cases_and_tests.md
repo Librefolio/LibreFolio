@@ -65,7 +65,7 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 
 - **Shared fixtures**: `test_services/_pac_synthetic_requests.py`, `_pac_reference_values.py`, `_pac_fx_decisions.py`,
   and the oracle `_pac_exhaustive_oracle.py`.
-- **Diagnostics, not tests**: `diagnostics/pac_solver_robustness_probe.py`, `diagnostics/rebalancer_seed_probe.py`, and
+- **Diagnostics, not tests**: `diagnostics/pac_solver_robustness_probe.py`, `diagnostics/rebalancer_seed_probe.py`, `diagnostics/rebalancer_sales_probe.py` (time, proof and memory with sales and taxes), and
   `diagnostics/pac_reference_recorder.py`, which wrote the reference file once.
 - **Frontend**: Vitest next to the code under `frontend/src/lib/features/tools/pac-allocator/planner/`.
 
