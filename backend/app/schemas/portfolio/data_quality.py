@@ -49,6 +49,7 @@ class DataQualityExclusionReason(StrEnum):
     MISSING_PRICE = "missing_price"
     MISSING_FX = "missing_fx"
     INVALID_CURRENCY = "invalid_currency"
+    ZERO_PRICE = "zero_price"
 
 
 class DataQualityExcludedAsset(StrictModel):

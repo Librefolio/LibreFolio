@@ -1494,6 +1494,7 @@ def test_excluded_assets_get_one_warning_per_reason_with_its_own_key():
             RiskExcludedAsset(asset_id=1, reason="missing_price"),
             RiskExcludedAsset(asset_id=5, reason="invalid_currency"),
             RiskExcludedAsset(asset_id=4, reason="insufficient_history"),
+            RiskExcludedAsset(asset_id=6, reason="zero_price"),
         )
     )
 
@@ -1506,6 +1507,7 @@ def test_excluded_assets_get_one_warning_per_reason_with_its_own_key():
         "missing_fx": ("risk.warnings.assets_excluded_missing_fx", [2]),
         "invalid_currency": ("risk.warnings.assets_excluded_invalid_currency", [5]),
         "insufficient_history": ("risk.warnings.assets_excluded_insufficient_history", [4]),
+        "zero_price": ("risk.warnings.assets_excluded_zero_price", [6]),
     }
     assert assets_excluded_warnings(()) == []
 
@@ -2542,6 +2544,7 @@ async def test_a_missing_price_is_qualified_by_one_statement_that_asks_both_fact
     [
         pytest.param(DataQualityExclusionReason.MISSING_FX, "missing_fx", id="missing-fx"),
         pytest.param(DataQualityExclusionReason.INVALID_CURRENCY, "invalid_currency", id="invalid-currency"),
+        pytest.param(DataQualityExclusionReason.ZERO_PRICE, "zero_price", id="zero-price"),
         pytest.param(None, "insufficient_history", id="no-return-series"),
     ],
 )

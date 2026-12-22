@@ -61,6 +61,8 @@ class HeldHistory:
     # The assets held on some day of the range read
     held_in_range: tuple[int, ...] = ()
     sold_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    # Those of the assets still held that the series preparation leaves out: with no series of their own, read as the sold ones
+    excluded_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
     # The first and the last quote of each asset held in the range, in its whole history up to the range's end
     quoted_spans: Mapping[int, tuple[date, date]] = field(default_factory=dict)
     opens_from_zero: bool = False

@@ -39,7 +39,7 @@ from backend.app.services.risk.base import RiskComputation, RiskExecutionContext
 from backend.app.services.risk.plan import PORTFOLIO_TRACK, AnalyticPlan
 from backend.app.services.risk.portfolio_track import PortfolioTrack, build_portfolio_track, load_portfolio_reading
 from backend.app.services.risk.results import assets_excluded_warnings, never_held_warnings
-from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, window_samples
+from backend.app.services.risk.rolling import DatedWindows, WindowSamples, dated_windows, holding_a_day, window_samples
 from backend.app.services.risk.scope import ScopeInputs, excluded_assets_of, load_never_priced_asset_ids, portfolio_reference, read_observed_prices
 
 MIN_WINDOW_DAYS = 91
@@ -184,7 +184,8 @@ def _asset_track(series: UnionAssetSeries, calendar: Sequence[date], windows: Da
     own_quotes = set(series.prepared.quote_dates)
     quoted_before = np.concatenate(([0], np.cumsum([day in own_quotes for day in calendar], dtype="int64")))
     sessions = tuple((quoted_before[windows.first_index + windows.counts] - quoted_before[windows.first_index]).tolist())
-    reasons = [_absence_reason(close is not None, count) for close, count in zip(baseline_closes, sessions, strict=True)]
+    zeros = holding_a_day(windows, series.zero_price_days)
+    reasons = [_absence_reason(close is not None, zero, count) for close, zero, count in zip(baseline_closes, zeros, sessions, strict=True)]
     return AssetTrack(
         asset_id=series.asset_id,
         series=series,
@@ -194,10 +195,12 @@ def _asset_track(series: UnionAssetSeries, calendar: Sequence[date], windows: Da
     )
 
 
-def _absence_reason(full_window: bool, sessions: int) -> Optional[RiskTrajectoryAbsenceReason]:
-    """Why an asset has no point: first a price to start from (decision A4), then enough quotes of its own (R5)."""
+def _absence_reason(full_window: bool, holds_zero: bool, sessions: int) -> Optional[RiskTrajectoryAbsenceReason]:
+    """Why an asset has no point: first a price to start from (decision A4), none of them zero, then enough quotes of its own (R5)."""
     if not full_window:
         return RiskTrajectoryAbsenceReason.NO_FULL_WINDOW
+    if holds_zero:
+        return RiskTrajectoryAbsenceReason.ZERO_PRICE
     if sessions < RISK_MIN_OBSERVATIONS:
         return RiskTrajectoryAbsenceReason.TOO_FEW_OBSERVATIONS
     return None

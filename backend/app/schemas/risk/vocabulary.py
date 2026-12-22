@@ -83,13 +83,14 @@ class RiskTrajectoryRole(StrEnum):
 
 
 class RiskTrajectoryAbsenceReason(StrEnum):
-    """Why a subject has no point on an instant: no price at the window's start, or too few quotes of its own inside it.
+    """Why a subject has no point on an instant: no price at the window's start, a price of zero in it, or too few quotes of its own.
 
     The last three are the portfolio's alone: a day of the window whose value nobody knows, nothing held or a value at or
     below zero on the instant itself, a day of the window that lost everything.
     """
 
     NO_FULL_WINDOW = "no_full_window"
+    ZERO_PRICE = "zero_price"
     TOO_FEW_OBSERVATIONS = "too_few_observations"
     UNKNOWN_VALUE = "unknown_value"
     NO_VALUE = "no_value"
@@ -179,6 +180,7 @@ class RiskHistoricalReplayExclusionReason(StrEnum):
     STALE_AT_WINDOW_START = "stale_at_window_start"
     STALE_AT_WINDOW_END = "stale_at_window_end"
     MISSING_FX = "missing_fx"
+    ZERO_PRICE = "zero_price"
 
 
 class RiskSimulationProcess(StrEnum):
@@ -264,7 +266,7 @@ class RiskEligibilityLevel(StrEnum):
 
 
 class RiskEligibilityReason(StrEnum):
-    """Why an asset is ineligible (the first four) or eligible with a warning (the last two).
+    """Why an asset is ineligible (the first five) or eligible with a warning (the last two).
 
     `no_price_history` (never quoted) is told apart from `no_prices` (no quote in the period, some
     elsewhere), because only the second can be mended by choosing another period.
@@ -274,5 +276,6 @@ class RiskEligibilityReason(StrEnum):
     NO_PRICES = "no_prices"
     TOO_FEW_QUOTES = "too_few_quotes"
     MISSING_FX = "missing_fx"
+    ZERO_PRICE = "zero_price"
     STARTS_LATE = "starts_late"
     STALE_AT_END = "stale_at_end"
