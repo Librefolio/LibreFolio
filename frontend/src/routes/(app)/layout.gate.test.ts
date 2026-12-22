@@ -22,7 +22,9 @@
  *     the settlement are mocks too, and every gate test asserts that neither ran, so a branch
  *     change can only have come from the template gate.
  *   - every child component is a no-op, and every store or API the layout touches is a stub. None
- *     of them is the subject, and each would otherwise start network, storage or observer work.
+ *     of them is the subject, and each would otherwise start network, storage or observer work. Two are
+ *     real, for the toast cases at the end: `ToastContainer` and `OnboardingBootstrapBlock`.
+ *   - `page` is a writable that every case starts at `/dashboard`; only the welcome case moves it.
  *   - `i18nLoading` is a writable that every case starts at `false` (the dictionary is ready); only
  *     the workstream O case below flips it, to stand for a later catalogue load.
  *   - `instanceBlock` (workstream H, CP6) is a fake of the real store's shape, an enumerable getter over
@@ -46,8 +48,9 @@ const mocks = await vi.hoisted(async () => {
         block: reactiveBox<{blocked: boolean}>({blocked: false}),
         // The account limit (A5-7): off unless a case turns it on.
         limit: reactiveBox<{exceeded: boolean}>({exceeded: false}),
-        authLogout: vi.fn(() => Promise.resolve()).mockName('auth.logout'),
+        authLogout: vi.fn(() => Promise.resolve(true)).mockName('auth.logout'),
         i18nLoading: writable(false),
+        page: writable({route: {id: '/(app)/dashboard'}, url: new URL('http://librefolio.test/dashboard')}),
         resolveDestination: vi.fn<(path: string) => string>(),
         goto: vi.fn(() => Promise.resolve()),
         // Never settles: were it ever started, it still could not navigate behind the assertions.
@@ -58,10 +61,7 @@ const mocks = await vi.hoisted(async () => {
 
 vi.mock('$app/environment', () => ({browser: false, dev: true, building: false, version: 'test'}));
 vi.mock('$app/navigation', () => ({goto: mocks.goto, afterNavigate: vi.fn(), beforeNavigate: vi.fn(), onNavigate: vi.fn(), preloadCode: vi.fn(() => Promise.resolve())}));
-vi.mock('$app/stores', async () => {
-    const {readable} = await import('svelte/store');
-    return {page: readable({route: {id: '/(app)/dashboard'}, url: new URL('http://librefolio.test/dashboard')})};
-});
+vi.mock('$app/stores', () => ({page: mocks.page}));
 vi.mock('$lib/i18n', async () => {
     const {readable} = await import('svelte/store');
     return {_: readable((key: string) => key), i18nLoading: mocks.i18nLoading, initI18n: vi.fn()};
@@ -118,8 +118,6 @@ vi.mock('$lib/api', () => ({zodiosApi: {get_system_info_api_v1_system_info_get: 
 vi.mock('$lib/features/instance/instanceConfig.svelte', () => ({instanceConfig: {load: vi.fn(() => new Promise<void>(() => {}))}}));
 vi.mock('$lib/components/layout/Sidebar.svelte', () => ({default: mocks.noopComponent}));
 vi.mock('$lib/components/layout/Header.svelte', () => ({default: mocks.noopComponent}));
-vi.mock('$lib/components/ui/feedback/ToastContainer.svelte', () => ({default: mocks.noopComponent}));
-vi.mock('$lib/features/onboarding/components/OnboardingBootstrapBlock.svelte', () => ({default: mocks.noopComponent}));
 vi.mock('$lib/features/onboarding/components/OnboardingBootstrapBanner.svelte', () => ({default: mocks.noopComponent}));
 vi.mock('$lib/features/onboarding/components/OnboardingOverlayHost.svelte', () => ({default: mocks.noopComponent}));
 vi.mock('$lib/features/onboarding/components/DeferredAppPopups.svelte', () => ({default: mocks.noopComponent}));
@@ -145,8 +143,9 @@ vi.mock('$lib/features/instance/userLimit.svelte', () => ({
 }));
 vi.mock('$lib/features/instance/components/UserLimitPage.svelte', async () => ({default: (await import('$test/harness/UserLimitPageStub.svelte')).default}));
 
-import {cleanup, fireEvent, render, screen, within} from '$test/component';
+import {cleanup, fireEvent, render, screen, waitFor, within} from '$test/component';
 import {assertEffectsRun} from '$test/runes.svelte';
+import {toasts} from '$lib/stores/app/toastStore.svelte';
 import AppLayoutGateHarness from '$test/harness/AppLayoutGateHarness.svelte';
 import layoutSource from './+layout.svelte?raw';
 
@@ -183,6 +182,8 @@ beforeEach(() => {
     mocks.limit.exceeded = false;
     mocks.authLogout.mockClear();
     mocks.i18nLoading.set(false);
+    mocks.page.set({route: {id: '/(app)/dashboard'}, url: new URL('http://librefolio.test/dashboard')});
+    toasts.clear();
     mocks.resolveDestination.mockReset();
     mocks.goto.mockClear();
     mocks.runOwnedSettlement.mockClear();
@@ -190,6 +191,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    toasts.clear();
 });
 
 describe('(app) layout route gate — the bootstrap settling re-runs the gate (workstream J)', () => {
@@ -257,6 +259,8 @@ describe('(app) layout — the instance block wins over the bootstrap (workstrea
         for (const testId of ['app-bootstrap-loading', 'onboarding-redirecting', 'welcome-shell', 'app-shell', 'app-layout-requested-page']) {
             expect(screen.queryByTestId(testId), `${testId} is on screen beside the block page`).toBeNull();
         }
+        // The page holds its own toast container (its stand-in here holds none): the layout adds no second one.
+        expect(screen.queryAllByTestId('toast-region')).toHaveLength(0);
     }
 
     it.each(['loading', 'blocked', 'ready', 'degraded'] as const)('shows the block page, not the app, while the bootstrap is %s', async (state) => {
@@ -302,6 +306,47 @@ describe('(app) layout — the instance block wins over the bootstrap (workstrea
     });
 });
 
+// A sign-out that fails leaves the user where they were and says so with a toast: each screen of the layout that can
+// ask for one needs a toast container, and two would show the message twice.
+describe('(app) layout — one toast container on each screen that signs out', () => {
+    async function expectOneToast(): Promise<void> {
+        toasts.error('owned fixture');
+
+        expect(screen.queryAllByTestId('toast-region'), 'one toast container on this screen').toHaveLength(1);
+        await waitFor(() => expect(screen.queryAllByTestId('toast-error')).toHaveLength(1));
+    }
+
+    it('on the welcome screen', async () => {
+        mocks.resolveDestination.mockImplementation((path) => path);
+        mocks.page.set({route: {id: '/(app)/welcome'}, url: new URL('http://librefolio.test/welcome')});
+        mocks.bootstrap.state = 'ready';
+        render(AppLayoutGateHarness);
+        await tick();
+        expect(within(screen.getByTestId('welcome-shell')).getByTestId('app-layout-requested-page'), 'premise: the welcome branch is on screen').toBeInTheDocument();
+
+        await expectOneToast();
+    });
+
+    it('on the screen of a setup that cannot be loaded', async () => {
+        mocks.bootstrap.state = 'blocked';
+        render(AppLayoutGateHarness);
+        await tick();
+        expect(screen.getByTestId('onboarding-bootstrap-blocked'), 'premise: the blocked screen is on screen').toBeInTheDocument();
+
+        await expectOneToast();
+    });
+
+    it('in the running app', async () => {
+        mocks.resolveDestination.mockImplementation((path) => path);
+        mocks.bootstrap.state = 'ready';
+        render(AppLayoutGateHarness);
+        await tick();
+        expect(screen.getByTestId('app-shell'), 'premise: the app shell is on screen').toBeInTheDocument();
+
+        await expectOneToast();
+    });
+});
+
 // The two pages replace the app in rare states only, and the block page carries the backups and their table: the
 // layout, which every page loads, names them with `import()` alone.
 describe('(app) layout — the instance pages are loaded only when they are shown (FS-A4)', () => {
@@ -323,6 +368,7 @@ describe('(app) layout — the instance pages are loaded only when they are show
 
         expect(await screen.findByTestId('user-limit-page-stub')).toBeInTheDocument();
         expect(screen.queryByTestId('instance-blocked-page-stub')).toBeNull();
+        expect(screen.queryAllByTestId('toast-region'), 'the page holds its own toast container: the layout adds none').toHaveLength(0);
         expect(screen.queryByTestId('app-shell')).toBeNull();
         expectNothingNavigated();
     });
