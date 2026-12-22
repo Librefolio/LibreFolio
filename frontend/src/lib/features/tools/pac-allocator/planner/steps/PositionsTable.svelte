@@ -4,7 +4,8 @@
   user's share of a shared account are facts of the copy; the share is the Broker page's badge beside the Broker's name, with
   the user's role (R1-D of project 67). Quantities are personal: masked in privacy mode
   (`formatPlannerQuantity`), the quantity field included (it shows the masked quantity until privacy is off). The average cost
-  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is.
+  of one unit (`PositionCostBasisCell`, F3b of project 67) is the user's to correct, and masked as the quantity is. Where
+  the plan would sell and there is no cost in the valuation currency, a line under the table says so.
 -->
 <script lang="ts">
     import {MediaQuery} from 'svelte/reactivity';
@@ -13,7 +14,7 @@
     import DataTable from '$lib/components/table/DataTable.svelte';
     import type {ColumnDef} from '$lib/components/table/types';
     import {compareDecimal, fractionToPercent} from '$lib/utils/core/exactDecimal';
-    import type {DraftPosition, PlannerDraft} from '../draft.svelte';
+    import {positionCostBasis, type DraftPosition, type PlannerDraft} from '../draft.svelte';
     import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
     import PositionBrokerCell from '../shared/PositionBrokerCell.svelte';
     import PositionCostBasisCell from '../shared/PositionCostBasisCell.svelte';
@@ -34,6 +35,8 @@
 
     const phone = new MediaQuery('max-width: 768px');
     const positions = $derived(draft.positionsOf(assetKey));
+    /** Positions the plan may sell whose average cost is unknown: the tax on their sale cannot be estimated. */
+    const withoutCost = $derived(positions.filter((position) => draft.sellsOn(position.assetKey, position.brokerKey) && positionCostBasis(position, draft.data.valuationCurrency) === ''));
 
     /** The user's share of a shared account, as shown; null for a whole account (its badge is not drawn). */
     function shareText(position: DraftPosition): string | null {
@@ -114,5 +117,10 @@
             enableActions={false}
             tableLayout="auto"
         />
+        {#each withoutCost as position (position.key)}
+            <p class="rounded-md border border-lf-warning-line bg-lf-warning-soft px-2.5 py-1.5 text-xs text-lf-warning-on-soft" data-testid={testId('position-cost-missing', profile)} data-position-key={position.key}>
+                {$t(`${KEY}.costBasisMissing`, {values: {broker: position.brokerName}})}
+            </p>
+        {/each}
     </div>
 {/if}
