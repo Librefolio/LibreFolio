@@ -16,8 +16,8 @@ The pagination bar (`DataTablePagination.svelte`) floats in a balloon that stick
 - **Below 480 px** the words «per page» leave the balloon and stay in the selector's accessible name («25 per page»).
   The balloon is then a row that wraps, so with few pages the size, the total and the pages share one line.
 
-**The page-size menu** is positioned with **fixed** coordinates computed from its trigger (`getFixedDropdownPosition`,
-`lib/utils/layout/dropdownPosition.ts`). It opens below the trigger, or above it when there is no room, stays inside
+**The page-size menu** is positioned with **fixed** coordinates computed from its trigger (`placeAgainst`,
+`lib/utils/layout/anchoredPanel.ts`, with the `FIXED_DROPDOWN` preset). It opens below the trigger, or above it when there is no room, stays inside
 the viewport, scrolls internally when taller than the screen, and follows the trigger on resize and on any scroll. So
 in a short table inside a scrollable modal the menu is not clipped, and every option stays reachable.
 

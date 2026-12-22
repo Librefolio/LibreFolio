@@ -405,7 +405,14 @@
         const m = mode;
         const row = items?.[0] ?? null;
         const typesAtOpen = untrack(() => isTypesLoaded());
-        hydrateOnOpen(m, row, typesAtOpen, $currentLanguage);
+        // The language read untracked: tracked, a language change filled the open form again and threw away what was typed.
+        // The currency names still follow it: the currency select asks for them itself.
+        hydrateOnOpen(
+            m,
+            row,
+            typesAtOpen,
+            untrack(() => $currentLanguage),
+        );
     });
 
     // -------------------------------------------------------------------------

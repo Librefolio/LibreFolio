@@ -1,0 +1,5 @@
+{
+  "prices": "date;open;high;low;close;volume;currency;source_plugin_key;fetched_at\r\n2025-01-02;10.500000;11.000000;10.000000;10.750000;1500000.000000;EUR;manual;2026-01-02T03:04:05+00:00\r\n2025-01-03;;;;1.2345E-8;;EUR;yfinance;2026-01-02T03:04:05+00:00\r\n",
+  "events": "date;type;value;currency;source;provider_assignment_id;notes;created_at;updated_at\r\n2025-01-02;DIVIDEND;1.250000;EUR;MANUAL;;\"first; \"\"quoted\"\" second\";2026-01-02T03:04:05+00:00;2026-01-02T03:04:05+00:00\r\n2025-01-03;PRICE_ADJUSTMENT;-2.500000;EUR;MANUAL;;'=1+1;2026-01-02T03:04:05+00:00;2026-01-02T03:04:05+00:00\r\n",
+  "rates": "date;base;quote;EUR>USD;source;fetched_at\r\n2025-01-02;EUR;USD;1.091200;ECB;2026-01-02T03:04:05+00:00\r\n2025-01-03;EUR;USD;0.000098765;MANUAL;2026-01-02T03:04:05+00:00\r\n"
+}

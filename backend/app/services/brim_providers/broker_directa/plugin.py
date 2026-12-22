@@ -239,11 +239,11 @@ class DirectaBrokerProvider(BRIMProvider):
             return False
 
         try:
-            rows = io.read_rows(file_path)
+            rows = io.read_head_rows(file_path, 20)
         except Exception:
             return False
 
-        blob = " \n ".join(io.cell_str(c).lower() for row in rows[:20] for c in row)
+        blob = " \n ".join(io.cell_str(c).lower() for row in rows for c in row)
 
         # Must have all the distinctive column-header labels …
         required_patterns = ["data operazione", "tipo operazione", "isin", "importo euro"]

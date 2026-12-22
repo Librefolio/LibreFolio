@@ -172,7 +172,7 @@
 
         // Clear container
         if (containerElement) {
-            containerElement.innerHTML = '';
+            containerElement.replaceChildren();
         }
 
         if (!imageSrc || !containerElement) {
@@ -214,8 +214,8 @@
             return;
         }
 
-        // Append image to container
-        containerElement.appendChild(imgElement);
+        // The image takes the container's place, whatever it held
+        containerElement.replaceChildren(imgElement);
 
         // Small delay to ensure DOM is ready
         await new Promise((resolve) => setTimeout(resolve, 50));

@@ -25,9 +25,9 @@ export type TypeRuleResolver = (type: string) => TypeRule;
  * prevents false positives between unrelated transactions that only share
  * type and date proximity but have different amounts.
  *
- * Both sides first take the sign their type implies (`buildSignedCash`, the canonicalisation
- * `signedCashAmount` applies too), so the answer is the same whether a row came from the import
- * pool (already signed) or from the database (normalised to a magnitude by the edit form).
+ * Both sides first take the sign their type implies (`buildSignedCash`), so the answer is the
+ * same whether a row came from the import pool (already signed) or from the database (normalised
+ * to a magnitude by the edit form).
  * Comparing the stored strings instead made a DEPOSIT of +11 and a WITHDRAWAL of -11 read as
  * +11 and +11: the pairing worked during an import and never worked between two saved
  * transactions.

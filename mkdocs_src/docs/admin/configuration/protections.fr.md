@@ -2,15 +2,21 @@
 
 ## `LIBREFOLIO_FRAME_PROTECTION` {: #librefolio-frame-protection }
 
-Laissez-la non définie sur votre propre installation. `true` permet uniquement aux pages de LibreFolio de l'afficher dans un cadre. Voir [Protection contre l'encadrement](../configuration_security/frame_protection.md#frame-protection).
+Laissez-la non définie : seules les pages propres à LibreFolio, et celles que vous listez ci-dessous, peuvent l'afficher dans un cadre. Voir [Protection des cadres](../configuration_security/frame_protection.md#frame-protection).
 
-**Valeur par défaut**: `false`.
+**Valeur par défaut**: `true`.
 
-**`LIBREFOLIO_FRAME_PROTECTION`** non définie : des tableaux de bord à une autre adresse, comme les panneaux Home Assistant, peuvent afficher LibreFolio dans un cadre. `true` ajoute `X-Frame-Options: SAMEORIGIN` et `Content-Security-Policy: frame-ancestors 'self'` à chaque réponse.
-
-Les trois règles `object-src 'none'; base-uri 'self'; form-action 'self'` ne dépendent pas de cette option : les pages de LibreFolio les portent toujours ([La Content-Security-Policy](../configuration_security/csp.md#csp)).
+Chaque réponse porte `X-Frame-Options: SAMEORIGIN` et `Content-Security-Policy: frame-ancestors 'self'`. `false` retire les deux, et n'importe quelle page peut alors afficher LibreFolio dans un cadre.
 
 Valeurs valides : `true` ou `false` ; `1`/`0`, `yes`/`no` et `on`/`off` fonctionnent aussi, quelle que soit la casse ; toute autre valeur arrête le serveur au démarrage.
+
+## `LIBREFOLIO_FRAME_ANCESTORS` {: #librefolio-frame-ancestors }
+
+Les adresses des autres pages autorisées à afficher LibreFolio dans un cadre, comme votre Home Assistant : séparées par des virgules, `http(s)://name[:port]`. Voir [Afficher LibreFolio dans Home Assistant](../configuration_security/frame_protection.md#frame-home-assistant).
+
+**Valeur par défaut**: aucune.
+
+Avec une liste, `frame-ancestors` les nomme après `'self'` et `X-Frame-Options` n'est pas envoyé. Une valeur qui n'est pas une adresse arrête le serveur au démarrage.
 
 ## `LIBREFOLIO_CSP_REPORT_ONLY` {: #librefolio-csp-report-only }
 

@@ -200,11 +200,6 @@ export function transferPairId(fragmentId: string): string | null {
     return fragmentId.match(/\/transfer:([^/]+)/)?.[1] ?? null;
 }
 
-/** Whether a segment is part of a transfer (by fragment id or in-transit custody). */
-export function isTransferFragment(segment: {fragmentId: string; custodyType: 'BROKER' | 'IN_TRANSIT'}): boolean {
-    return segment.fragmentId.includes('/transfer:') || segment.custodyType === 'IN_TRANSIT';
-}
-
 /**
  * The lane key for a (lotId, fragmentId): transfer fragments collapse onto a
  * shared `lot:<lotId>/transfer:<pairId>` lane; everything else keys by its own

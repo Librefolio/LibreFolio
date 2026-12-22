@@ -359,12 +359,12 @@
 
     /**
      * When "All" (MAX) is pending resolution, extract the real earliest date
-     * across ALL loaded pairs (global minimum) and update dateStart/
-     * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set by the date range controller) so the
-     * "All" selection survives reloads/shares instead of freezing to a
-     * specific historical date. No-op once already resolved or if no pair
-     * has any rate data yet.
+     * across ALL loaded pairs (global minimum) and settle "All" on it (the
+     * range's start and the one the picker shows, `dateRange`). The URL is left
+     * untouched — it keeps showing the generic "min"/"max" sentinel (set by the
+     * date range controller) so the "All" selection survives reloads/shares
+     * instead of freezing to a specific historical date. No-op once already
+     * resolved or if no pair has any rate data yet.
      */
     function resolveMaxStartFromPairs() {
         const settled = settleOnListedDays(dateRange.allPeriod, 'fx', () => pairs.map((pair) => ({id: pair.config.slug, firstDay: pair.data?.[0]?.date, loading: pair.loading})));

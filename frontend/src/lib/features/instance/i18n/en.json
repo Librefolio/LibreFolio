@@ -30,9 +30,10 @@
         "publicForwarding": "Forwarding headers from a public address were ignored ({headers}). If a proxy on a public address forwards the requests, list it in FORWARDED_ALLOW_IPS; otherwise there is nothing to do."
       },
       "frameProtection": {
-        "on": "Only LibreFolio's own pages can show it in a frame.",
-        "offSelfHosted": "Pages at another address, such as your dashboards, can show LibreFolio in a frame: the default of an install of your own.",
-        "offManaged": "Frame protection is off in the managed profile: any site can show LibreFolio in a frame. Turn LIBREFOLIO_FRAME_PROTECTION on, as the managed profile does by default."
+        "on": "Other sites cannot show LibreFolio in a frame: only its own pages, and the addresses listed in LIBREFOLIO_FRAME_ANCESTORS.",
+        "offSelfHosted": "Frame protection is off: any site can show LibreFolio in a frame. To allow only your own dashboards, turn LIBREFOLIO_FRAME_PROTECTION back on and list their addresses in LIBREFOLIO_FRAME_ANCESTORS.",
+        "offManaged": "Frame protection is off in the managed profile: any site can show LibreFolio in a frame. Turn LIBREFOLIO_FRAME_PROTECTION on, as the managed profile does by default.",
+        "offWithList": "Frame protection is off, so LIBREFOLIO_FRAME_ANCESTORS has no effect: any site can show LibreFolio in a frame. Turn LIBREFOLIO_FRAME_PROTECTION on."
       },
       "cspReportOnly": {
         "on": "Besides the policy always enforced, the pages of the web app carry a wider report-only Content-Security-Policy: the browser lists in its console what it would also block, and blocks none of it.",

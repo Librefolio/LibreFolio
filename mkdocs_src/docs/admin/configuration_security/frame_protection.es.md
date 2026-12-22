@@ -1,43 +1,70 @@
 # 🖼️ Protección de marcos {: #frame-protection }
 
-Decide si una página en **otra dirección** puede mostrar LibreFolio en un marco. Otra dirección es otro nombre de
-host, o el mismo en otro puerto: un panel de Home Assistant en `http://homeassistant.local:8123` que muestra
-LibreFolio desde `http://homeassistant.local:6040`.
+Otro sitio podría mostrar LibreFolio dentro de un marco oculto y hacer que hagas clic en él sin saberlo. Por eso solo
+las páginas propias de LibreFolio pueden mostrarlo en un marco. El navegador rechaza cualquier otra página, salvo que
+incluyas su dirección en la lista.
 
-| `LIBREFOLIO_FRAME_PROTECTION` | Efecto |
-| --- | --- |
-| `false`, el valor predeterminado en una instalación propia | Cualquier página puede mostrar LibreFolio en un marco. |
-| `true` | Solo las páginas propias de LibreFolio pueden mostrarlo en un marco; en cualquier otro sitio, el navegador se niega a mostrarlo. |
+| Opción | Qué hace | Valor predeterminado |
+| --- | --- | --- |
+| `LIBREFOLIO_FRAME_PROTECTION` | Solo las páginas permitidas pueden mostrar LibreFolio en un marco. | `true` |
+| `LIBREFOLIO_FRAME_ANCESTORS` | Las direcciones de las demás páginas permitidas. | ninguna |
 
-**Cuándo activarla:**
+## 🏠 Mostrar LibreFolio en Home Assistant {: #frame-home-assistant }
 
-- **Una página tuya muestra LibreFolio en un marco**, como un panel de Home Assistant: déjala desactivada. Con el interruptor activado,
-  el navegador se negaría a mostrarlo ahí.
-- **Ninguna página tuya lo hace**: actívala. Ningún otro sitio podrá mostrar LibreFolio dentro de sus propias páginas.
-
-1. **En el archivo `.env`**, añade:
+1. **En el archivo `.env` de LibreFolio**, añade la dirección de **Home Assistant**, no la de LibreFolio:
 
     ```env
-    LIBREFOLIO_FRAME_PROTECTION=true
+    LIBREFOLIO_FRAME_ANCESTORS=https://ha.example.org:8123
     ```
 
 2. Reinicia LibreFolio. Con Docker Compose, ejecuta `docker compose up -d`.
-   Cada respuesta lleva ahora `X-Frame-Options: SAMEORIGIN` y `Content-Security-Policy: frame-ancestors 'self'`, la
-   misma regla en la cabecera antigua y en la nueva.
 
-Con el interruptor activado:
+3. **En Home Assistant**, abre **Settings › Dashboards › Add dashboard**, elige el panel de tipo página web y dale la
+   dirección **de LibreFolio**, como `https://ha.example.org:6040`. Home Assistant lo explica en
+   [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
-- el mismo `Content-Security-Policy` también lleva las tres reglas que [LibreFolio aplica en sus páginas](csp.md#csp) en
-  todos los perfiles (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`): no dependen de este interruptor.
-  Un PDF conserva solo `frame-ancestors 'self'`, de modo que el navegador aún puede mostrarlo;
-- una respuesta `304 Not Modified` recibe solo `X-Frame-Options`, para que el navegador conserve la política de la
-  copia que ya tiene.
+!!! warning "Iniciar sesión solo funciona cuando ambas direcciones son del mismo sitio"
 
-Es la comprobación `platform.frame_protection` de las [comprobaciones al arrancar](startup_checks.md#startup-checks). Siempre pasa, y
-el registro no dice nada al respecto; **Configuración › Administración › Seguridad** la incluye entre las
-[comprobaciones superadas](../settings/security_tab.md#security-passed):
+    - **Mismo esquema**: ambas `https` o ambas `http`. Un Home Assistant en `https` no puede mostrar de ninguna manera
+      un LibreFolio en `http`.
+    - **Mismo nombre, o mismo dominio**: un nombre con dos puertos (`ha.example.org:8123` y `ha.example.org:6040`), o
+      dos nombres de un mismo dominio tuyo (`ha.example.org` y `folio.example.org`).
 
-| Interruptor | La pestaña dice |
-| --- | --- |
-| Activado | *Solo las páginas propias de LibreFolio pueden mostrarlo en un marco.* |
-| Desactivado, en una instalación propia | *Las páginas en otra dirección, como tus paneles, pueden mostrar LibreFolio en un marco: el valor predeterminado de una instalación propia.* |
+    De lo contrario, el marco muestra la página de inicio de sesión y el inicio de sesión no funciona: el navegador no
+    permite que la sesión de un sitio entre en el marco de otro. Dos nombres bajo un dominio compartido, como
+    `duckdns.org`, son dos sitios distintos.
+
+## ✍️ Escribir la lista {: #frame-ancestors }
+
+Una o varias direcciones, separadas por comas, cada una como `http://name`, `https://name`, con `:port` cuando no es el
+habitual:
+
+```env
+LIBREFOLIO_FRAME_ANCESTORS=https://ha.example.org:8123,http://dashboard.lan:3000
+```
+
+Después del nombre y el puerto no va nada, ni siquiera una `/`, y no hay comodines `*`. Un nombre contiene letras,
+dígitos, `-` y `.`; escribe una dirección IP como `192.168.1.10`, nunca como una IPv6. Un valor que no es válido detiene
+el servidor al arrancar e indica de qué dirección se trata.
+
+Con una lista, LibreFolio envía `Content-Security-Policy: frame-ancestors 'self' …` con tus direcciones, y ningún
+`X-Frame-Options`, una cabecera más antigua que no puede nombrarlas. Sin lista envía ambas cabeceras.
+
+## 🔓 Desactivar la protección {: #frame-protection-off }
+
+`LIBREFOLIO_FRAME_PROTECTION=false` permite que **cualquier** página muestre LibreFolio en un marco, y entonces la lista
+no tiene efecto. Es preferible la lista: abre la puerta solo a tus propias páginas.
+
+## 🩺 Qué dicen las comprobaciones {: #frame-protection-check }
+
+Es la comprobación `platform.frame_protection` de las [comprobaciones al arrancar](startup_checks.md#startup-checks), que
+aparece también en **Configuración › Administración › Seguridad**:
+
+| Protección | Lista | La comprobación |
+| --- | --- | --- |
+| Activada | con o sin lista | Superada, entre las [comprobaciones superadas](../settings/security_tab.md#security-passed). |
+| Desactivada | ninguna | Una información: cualquier sitio puede mostrar LibreFolio en un marco. |
+| Desactivada | con direcciones | Una advertencia: la lista no tiene efecto. |
+
+Las reglas que [LibreFolio aplica en sus páginas](csp.md#csp) (`object-src`, `base-uri`, `form-action`) no dependen de
+estas opciones.

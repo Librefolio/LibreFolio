@@ -117,7 +117,7 @@ class InvestEngineBrokerProvider(BRIMProvider):
         if file_path.suffix.lower() != ".csv":
             return False
         try:
-            with self._open_text(file_path, newline="") as f:
+            with self._open_head(file_path, newline="") as f:
                 header = next(csv.reader(f, delimiter=","), [])
             return header == EXPECTED_HEADER
         except Exception:

@@ -10,9 +10,11 @@ but ``selfhosted``, for a variable the profile does not list (H-37). The contrac
 
 (a) ``PROFILE_DEFAULTS`` maps each profile ``LIBREFOLIO_PROFILE`` accepts, and no other, to the values that profile gives
     the fields it lists. ``selfhosted`` lists none: an install run by its owner keeps every code default. ``managed``
-    lists four: ``RISK_SIMULATION_IDLE_TIMEOUT_SECONDS`` and ``RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS`` at 60.0 (F27),
-    ``LIBREFOLIO_FRAME_PROTECTION`` and ``LIBREFOLIO_CSP_REPORT_ONLY`` on (D5). Those two are new fields of ``Settings``:
-    booleans, ``False`` in the code.
+    lists five: ``RISK_SIMULATION_IDLE_TIMEOUT_SECONDS`` and ``RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS`` at 60.0 (F27),
+    ``LIBREFOLIO_FRAME_PROTECTION`` and ``LIBREFOLIO_CSP_REPORT_ONLY`` on (D5), ``LIBREFOLIO_FRAME_ANCESTORS`` empty.
+    ``LIBREFOLIO_CSP_REPORT_ONLY`` is a boolean ``False`` in the code; ``LIBREFOLIO_FRAME_PROTECTION`` is ``True`` in
+    the code since PV-F1 and the list is empty: the managed entries of these two equal the code default and are there
+    because every security setting states its managed value (H-39).
 (b) The active profile's value goes to every field it lists that was not set, neither in the environment nor in ``.env``
     (``model_fields_set``). A set value always wins, whatever the profile: also one equal to the code default (``600``,
     ``false``), and ``0`` (idle workers never stop). The other listed fields still take the profile's value.
@@ -115,9 +117,10 @@ MANAGED_DEFAULTS: dict[str, object] = {
     "RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS": 60.0,
     "LIBREFOLIO_FRAME_PROTECTION": True,
     "LIBREFOLIO_CSP_REPORT_ONLY": True,
+    "LIBREFOLIO_FRAME_ANCESTORS": "",
 }
-#: The two switches D5 adds to Settings, off in the code.
-NEW_SWITCHES = ("LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_CSP_REPORT_ONLY")
+#: H-39: the managed entries that equal the code default: stated, so they change nothing (PV-F1).
+DECLARED_AT_CODE_DEFAULT = frozenset({"LIBREFOLIO_FRAME_PROTECTION", "LIBREFOLIO_FRAME_ANCESTORS"})
 #: (f), (g): the largest archive a restore accepts, read by backup_max_upload_mb() (workstream B, config/backup.py).
 UPLOAD_LIMIT_VARIABLE = "LIBREFOLIO_BACKUP_MAX_UPLOAD_MB"
 #: H-17 (decision 43): the value the managed profile gives each variable a section module of backend/app/config/ reads
@@ -523,15 +526,22 @@ def test_managed_lists_the_values_of_d5_and_f27() -> None:
     print_success(f"✓ {MANAGED_DEFAULTS}")
 
 
-@pytest.mark.parametrize("name", NEW_SWITCHES)
-def test_the_new_switch_is_a_boolean_off_in_the_code(name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "kind", "default"),
+    [
+        pytest.param("LIBREFOLIO_FRAME_PROTECTION", bool, True, id="frame-protection-on"),
+        pytest.param("LIBREFOLIO_FRAME_ANCESTORS", str, "", id="no-other-origin"),
+        pytest.param("LIBREFOLIO_CSP_REPORT_ONLY", bool, False, id="report-only-off"),
+    ],
+)
+def test_the_security_setting_has_its_type_and_code_default(name: str, kind: type, default: object) -> None:
     print_section(f"Settings.{name}")
 
     info = field(name)
 
-    assert info.annotation is bool, f"Settings.{name} is a {info.annotation!r}, not a bool"
-    assert info.default is False, f"Settings.{name} defaults to {info.default!r} in the code: it is off unless a profile or the environment turns it on"
-    print_success("✓ bool, False")
+    assert info.annotation is kind, f"Settings.{name} is a {info.annotation!r}, not a {kind.__name__}"
+    assert same(info.default, default), f"Settings.{name} defaults to {info.default!r} in the code, decided {default!r}"
+    print_success(f"✓ {kind.__name__}, {default!r}")
 
 
 # =============================================================================
@@ -539,7 +549,7 @@ def test_the_new_switch_is_a_boolean_off_in_the_code(name: str) -> None:
 # =============================================================================
 
 
-@pytest.mark.parametrize("name", MANAGED_FIELDS)
+@pytest.mark.parametrize("name", [name for name in MANAGED_FIELDS if name not in DECLARED_AT_CODE_DEFAULT])
 def test_managed_gives_its_value_to_a_field_nobody_set(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     print_section(f"LIBREFOLIO_PROFILE=managed, {name} unset")
     values = profile_values("managed")
@@ -564,7 +574,8 @@ SET_UNDER_MANAGED: dict[str, tuple[str, str, object]] = {
     "simulation-idle-600-the-code-default": ("RISK_SIMULATION_IDLE_TIMEOUT_SECONDS", "600", 600.0),
     "optimization-idle-600-the-code-default": ("RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS", "600", 600.0),
     "optimization-idle-0-never-stop": ("RISK_OPTIMIZATION_IDLE_TIMEOUT_SECONDS", "0", 0.0),
-    "frame-protection-false-the-code-default": ("LIBREFOLIO_FRAME_PROTECTION", "false", False),
+    "frame-protection-false": ("LIBREFOLIO_FRAME_PROTECTION", "false", False),
+    "frame-ancestors-one-origin": ("LIBREFOLIO_FRAME_ANCESTORS", "https://ha.casa.lan:8123", "https://ha.casa.lan:8123"),
     "csp-report-only-false-the-code-default": ("LIBREFOLIO_CSP_REPORT_ONLY", "false", False),
 }
 
@@ -590,7 +601,8 @@ def test_managed_keeps_a_value_the_environment_sets(monkeypatch: pytest.MonkeyPa
 
 #: Set in the environment under selfhosted, the profile unset: the switches work without the managed profile.
 SET_UNDER_SELFHOSTED: dict[str, tuple[str, str, object]] = {
-    "frame-protection-true": ("LIBREFOLIO_FRAME_PROTECTION", "true", True),
+    "frame-protection-false": ("LIBREFOLIO_FRAME_PROTECTION", "false", False),
+    "frame-ancestors-one-origin": ("LIBREFOLIO_FRAME_ANCESTORS", "https://ha.casa.lan:8123", "https://ha.casa.lan:8123"),
     "csp-report-only-true": ("LIBREFOLIO_CSP_REPORT_ONLY", "true", True),
     "simulation-idle-60": ("RISK_SIMULATION_IDLE_TIMEOUT_SECONDS", "60", 60.0),
 }

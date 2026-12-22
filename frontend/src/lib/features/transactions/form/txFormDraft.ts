@@ -189,6 +189,9 @@ export function dualCreatesOf(pairLayout: PairFormLayout, fields: TxFields, to: 
 /**
  * Build 2 TXUpdateItem payloads for dual-form edit mode.
  * Only include PATCHABLE fields that actually changed vs the original.
+ *
+ * The items are payloads of a creation, which leave an empty note and empty tags out. An update that leaves them out keeps
+ * the saved ones, so they are put back empty: `diffDualItem` then sends them only for a row that held some.
  */
 export function dualUpdatesOf(items: Record<string, unknown>[], pairLayout: PairFormLayout | null, mainRow: TXReadItem, partnerRow: TXReadItem, costBasisMode: CostBasisMode): Record<string, unknown>[] {
     // Determine which original row maps to which item (From=items[0], To=items[1])
@@ -211,7 +214,8 @@ export function dualUpdatesOf(items: Record<string, unknown>[], pairLayout: Pair
         }
     }
 
-    const allItems = [diffDualItem(items[0], fromOrig as unknown as TxOriginal, null), diffDualItem(items[1], toOrig as unknown as TxOriginal, costBasisMode)];
+    const [fromItem, toItem] = items.map((item) => ({description: null, tags: [], ...item}));
+    const allItems = [diffDualItem(fromItem, fromOrig as unknown as TxOriginal, null), diffDualItem(toItem, toOrig as unknown as TxOriginal, costBasisMode)];
     // Only include items that have actual changes (more than just `id`)
     return allItems.filter((item) => Object.keys(item).length > 1);
 }

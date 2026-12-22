@@ -105,6 +105,16 @@ class ContainerImageStatusResponse(StrictModel):
         return self
 
 
+class LatestReleaseResponse(StrictModel):
+    """``GET /system/latest-release``: the latest stable release of LibreFolio, as the server read it on GitHub (PV-U1)."""
+
+    status: Literal["released", "none", "disabled", "error"] = Field(description="released: the fields below hold the release; none: no release is published; disabled: the check is switched off; error: GitHub could not be read, or answered something that is not a release")
+    version: str | None = Field(default=None, description="The version of the release, without a leading v")
+    tag: str | None = Field(default=None, description="The tag of the release")
+    url: str | None = Field(default=None, description="The page of the release on the project's GitHub")
+    name: str | None = Field(default=None, description="The title of the release, empty when it has none")
+
+
 class ConnectionSecurityResponse(StrictModel):
     """How the server sees the current request, for the connection-security indicator."""
 
@@ -149,6 +159,10 @@ class InstanceConfigResponse(StrictModel):
         description="Where users ask for help, such as an asset the search does not find (LIBREFOLIO_SUPPORT_URL, workstream H): an http(s) page or mailto: and one email address; null when it is not set or not valid, and the asset search then offers a new issue on the project's GitHub on a self-hosted instance, and no report link on a managed one",
     )
     legal: LegalInstanceConfig = Field(default_factory=LegalInstanceConfig, description="The legal pages of the instance, linked by the legal notice (workstream A)")
+    update_check_enabled: bool = Field(
+        default=True,
+        description="Whether LibreFolio looks for a newer release on its own (the update_check_enabled setting, PV-U1): off, only an administrator is offered «Check now»; always false on a managed instance",
+    )
     client_log_level: Literal["error", "debug"] = Field(
         default="error",
         description="How much the web app writes to the browser console about failed API calls (workstream H): error, server errors, network failures and answers that break their schema; debug, every 4xx too. debug when the instance's LOG_LEVEL is DEBUG or TRACE",

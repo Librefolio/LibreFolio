@@ -1,7 +1,7 @@
 /**
  * The page policy of H-42 in a browser: the web app and the documentation keep working under the three directives the
- * backend enforces on every HTML document, beside `frame-ancestors 'self'` when frame protection is on — the managed
- * profile's default:
+ * backend enforces on every HTML document, beside `frame-ancestors 'self'` when frame protection is on — the default of
+ * every profile since PV-F1:
  *
  *     Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
  *
@@ -21,11 +21,20 @@
  * origin.
  *
  * The header is the lane's own: nothing is injected, every lane sends the enforced policy (H-55 v2). What a lane may
- * differ in is frame protection, off on a self-hosted lane unless it is started with
- * `--lane-setting LIBREFOLIO_FRAME_PROTECTION=true` (or `LIBREFOLIO_PROFILE=managed`; H-43, `TEST_LANE_SETTABLE`).
- * So the spec reads the lane's header and checks its trio — `object-src 'none'`, `base-uri 'self'`,
- * `form-action 'self'` — whatever the lane, and `frame-ancestors 'self'` exactly when the response says frame
- * protection is on (`X-Frame-Options: SAMEORIGIN`), absent otherwise.
+ * differ in is frame protection (`--lane-setting LIBREFOLIO_FRAME_PROTECTION=false` switches it off) and the origins
+ * that may frame it (`--lane-setting LIBREFOLIO_FRAME_ANCESTORS=…`; H-43, `TEST_LANE_SETTABLE`). So the spec reads the
+ * lane's header and checks its trio — `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` — whatever the lane,
+ * and `frame-ancestors`: `'self'` with `X-Frame-Options: SAMEORIGIN`, `'self'` and the listed origins without it, absent
+ * with the protection off.
+ *
+ * PV-F1, framing from another origin (the guide's Home Assistant example): a page on another port of the lane's host
+ * name, served by a small server of the spec's own, frames the app. It draws the sign-in page and signs in when the lane
+ * allows that origin — listed, or protection off —, and the browser refuses the frame otherwise. The same test covers
+ * both: run it on a plain lane (refused) and with `--lane-setting LIBREFOLIO_FRAME_ANCESTORS=http://localhost:8123`
+ * (framed, signed in). The server listens on the listed origin's port when the lane lists one, on any free port
+ * otherwise. It is a real listener on purpose: Chromium does not let a page answered by `page.route` load a frame from
+ * the loopback lane (`net::ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`, its Local Network Access checks), so no request
+ * leaves, whatever the lane's headers say. Each branch therefore checks that the lane did answer the frame's request.
  *
  * How, before the first navigation of every test:
  *   - service workers are blocked: the spec reads the policy of the document the lane sent over the network, and the
@@ -74,7 +83,9 @@
  * Needs: the documentation built (`./dev.py mkdocs build`; the lane's server builds a missing site). An unbuilt site
  * answers «Documentation not generated» on every `/mkdocs/` path: a red precondition here, never a skip.
  */
-import {expect, test, type BrowserContext, type Page, type Response} from '../fixtures/playwright';
+import {createServer, type Server} from 'node:http';
+import type {AddressInfo} from 'node:net';
+import {expect, test, type BrowserContext, type Page, type Request, type Response} from '../fixtures/playwright';
 import {navigateTo} from '../fixtures/auth-helpers';
 import {waitForSettled} from '../fixtures/app-events';
 import {TEST_USER} from '../fixtures/test-users';
@@ -200,21 +211,23 @@ function parsePolicy(policy: string): Map<string, string> {
 /**
  * What is wrong with the policy a document reached the browser with, read from the lane's own header (H-55 v2): exactly
  * one `Content-Security-Policy` field, its trio — `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` — and
- * `frame-ancestors 'self'` exactly when the response says frame protection is on (`X-Frame-Options: SAMEORIGIN`),
- * no `frame-ancestors` otherwise. The trio is `DOCUMENT_DIRECTIVES` in backend/app/services/platform/security_headers.py,
+ * `frame-ancestors`: `'self'` when the response also sends `X-Frame-Options: SAMEORIGIN`, `'self'` and more origins when
+ * the lane lists them (then no `X-Frame-Options`), absent with the protection off. The trio is `DOCUMENT_DIRECTIVES` in backend/app/services/platform/security_headers.py,
  * which the backend test `services managed-headers` pins. Empty when nothing is wrong.
  */
 function policyProblems(document: MainDocument): string[] {
     if (document.policies.length !== 1) return [`${document.policies.length} Content-Security-Policy fields, one expected: ${JSON.stringify(document.policies)}`];
     const directives = parsePolicy(document.policies[0]);
-    const frameProtection = document.frameOptions?.trim().toUpperCase() === 'SAMEORIGIN';
+    const sameOriginOnly = document.frameOptions?.trim().toUpperCase() === 'SAMEORIGIN';
+    const ancestors = directives.get('frame-ancestors');
+    const listed = document.frameOptions === null && ancestors?.startsWith("'self' ") ? ancestors : undefined;
     const expected: Array<[string, string | undefined]> = [
         ['object-src', "'none'"],
         ['base-uri', "'self'"],
         ['form-action', "'self'"],
-        ['frame-ancestors', frameProtection ? "'self'" : undefined],
+        ['frame-ancestors', sameOriginOnly ? "'self'" : listed],
     ];
-    return expected.filter(([name, sources]) => directives.get(name) !== sources).map(([name, sources]) => `${name}: ${sources === undefined ? 'absent (frame protection is off)' : sources} expected, got ${directives.get(name) ?? 'absent'}`);
+    return expected.filter(([name, sources]) => directives.get(name) !== sources).map(([name, sources]) => `${name}: ${sources === undefined ? 'absent (no X-Frame-Options, no listed origin)' : sources} expected, got ${directives.get(name) ?? 'absent'}`);
 }
 
 /**
@@ -553,5 +566,81 @@ test.describe('The page policy of H-42, as the lane itself sends it: the app and
         await expect(dashboard.getByTestId('dashboard-overview-tab'), 'the Dashboard drew its main view: the overview, the tab /dashboard opens on with no ?tab=').toBeVisible();
 
         await expectNoEnforcedViolation(page, log, '/dashboard', 'the app shell and the Dashboard');
+    });
+});
+
+/** A server answering every request with `html`: the page that frames the app, an origin of its own. */
+async function serveParent(host: string, port: number, html: string): Promise<Server> {
+    const server = createServer((_request, response) => response.writeHead(200, {'content-type': 'text/html; charset=utf-8'}).end(html));
+    await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(port, host, resolve);
+    });
+    return server;
+}
+
+test.describe('LibreFolio framed by a page of another origin (PV-F1)', () => {
+    let parentServer: Server | undefined;
+
+    test.afterEach(async () => {
+        const server = parentServer;
+        parentServer = undefined;
+        if (!server) return;
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    });
+
+    test('a page on another port of the same name frames the app and signs in when the lane allows it; otherwise the browser refuses the frame', async ({page, baseURL}) => {
+        const lane = laneOrigin(baseURL);
+        const {hostname} = new URL(lane);
+
+        // What the lane allows, read from its own answer: its list names another port of its host name, or it sends no frame-ancestors.
+        const answer = await page.request.get(`${lane}/`);
+        const ancestors = parsePolicy(answer.headers()['content-security-policy'] ?? '').get('frame-ancestors');
+        const listed = ancestors?.split(' ').find((source) => source.startsWith(`http://${hostname}:`) && source !== lane);
+        const allowed = ancestors === undefined || listed !== undefined;
+
+        // The listed origin's port, or any free one (0).
+        parentServer = await serveParent(hostname, listed ? Number(new URL(listed).port) : 0, `<!doctype html><title>dashboard</title><iframe data-testid="lf-frame" src="${lane}/" style="width:100%;height:700px"></iframe>`);
+        const parent = `http://${hostname}:${(parentServer.address() as AddressInfo).port}`;
+        test.info().annotations.push({type: 'frame', description: allowed ? `${parent} may frame the app` : `${parent} may not (frame-ancestors ${ancestors})`});
+
+        // What became of the frame's request for the app, as the browser saw it.
+        const frameRequest: string[] = [];
+        const ofTheFrame = (request: Request) => request.url() === `${lane}/` && request.frame() !== page.mainFrame();
+        page.on('response', (response) => {
+            if (ofTheFrame(response.request())) frameRequest.push(`response ${response.status()}`);
+        });
+        page.on('requestfailed', (request) => {
+            if (ofTheFrame(request)) frameRequest.push(`failed ${request.failure()?.errorText}`);
+        });
+
+        await page.goto(`${parent}/`, {timeout: PAGE_TIMEOUT_MS});
+
+        const app = page.frameLocator('[data-testid="lf-frame"]');
+        if (!allowed) {
+            // The lane answered and the browser would not show the answer: a frame stopped for any other reason is not this refusal.
+            await expect.poll(() => frameRequest, {message: 'the lane answered the frame', timeout: PAGE_TIMEOUT_MS}).toContainEqual(expect.stringMatching(/^(response 200|failed net::ERR_BLOCKED_BY_RESPONSE)$/));
+            // Chromium replaces a refused frame with its error page.
+            await expect
+                .poll(
+                    () =>
+                        page
+                            .frames()
+                            .find((frame) => frame !== page.mainFrame())
+                            ?.url(),
+                    {message: 'the browser refused the frame', timeout: PAGE_TIMEOUT_MS},
+                )
+                .toBe('chrome-error://chromewebdata/');
+            await expect(app.getByTestId('login-page')).toHaveCount(0);
+            return;
+        }
+        await expect.poll(() => frameRequest, {message: 'the lane answered the frame', timeout: PAGE_TIMEOUT_MS}).toContain('response 200');
+        await expect(app.getByTestId('login-page'), 'the framed app drew its sign-in page').toBeVisible({timeout: PAGE_TIMEOUT_MS});
+        await app.getByTestId('login-username').fill(TEST_USER.username);
+        await app.getByTestId('login-password').fill(TEST_USER.password);
+        await app.getByTestId('login-submit').click();
+        // The session cookie is SameSite=Lax: same name, another port, is the same site, so the framed app keeps it.
+        await expect(app.getByTestId('app-shell').or(app.getByTestId('welcome-shell')), 'signed in inside the frame').toBeVisible({timeout: 30_000});
     });
 });

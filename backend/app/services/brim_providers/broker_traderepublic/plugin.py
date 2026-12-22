@@ -133,7 +133,7 @@ class TradeRepublicBrokerProvider(BRIMProvider):
             return False
 
     def _is_dutch_csv(self, file_path: Path) -> bool:
-        with self._open_text(file_path, newline="") as f:
+        with self._open_head(file_path, newline="") as f:
             header = next(csv.reader(f, delimiter=";"), [])
         return header == EXPECTED_HEADER
 

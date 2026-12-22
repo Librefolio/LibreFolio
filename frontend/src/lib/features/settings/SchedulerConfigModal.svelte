@@ -16,7 +16,7 @@
     import CloseButton from '$lib/components/ui/button/CloseButton.svelte';
     import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {notify} from '$lib/stores/app/notify.svelte';
-    import {Clock, Calendar, Search, Lightbulb, Plus, X, Globe, FileText} from 'lucide-svelte';
+    import {Clock, Calendar, Search, Plus, X, Globe, FileText} from 'lucide-svelte';
 
     import {numericArrows} from '$lib/actions/numericArrows';
     interface Props {
