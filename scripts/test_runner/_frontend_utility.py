@@ -193,6 +193,8 @@ def front_utility_unit(verbose: bool = False, ui: bool = False, headed: bool = F
             "src/lib/features/signals/components/chartSignalsHelpers.test.ts",
             "src/lib/components/charts/lineChartHelpers.sessionGaps.test.ts",
             "src/lib/components/charts/scatterChartHelpers.test.ts",
+            "src/lib/components/charts/scatterTrajectory.test.ts",
+            "src/lib/components/charts/scatterTrajectoryOption.test.ts",
             "src/lib/components/charts/timelineLanes.test.ts",
             "src/lib/components/charts/returnHistogramChartHelpers.test.ts",
             "src/lib/components/charts/ReturnHistogramChart.test.ts",
