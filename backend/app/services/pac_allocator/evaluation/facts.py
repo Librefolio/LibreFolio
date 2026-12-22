@@ -369,34 +369,15 @@ def _order_constraint_facts(
                 quanta=quanta,
             )
         )
-        if route.side == "sell":
-            action = actions.get(route.route_id)
-            net = action.posted_cash_amount - action.posted_fee - action.posted_tax_reserve if action is not None else _EXACT_ZERO
-            facts[
-                _constraint_id(
-                    "SELL_NET_POSITIVE",
-                    route.route_id,
-                )
-            ] = _ConstraintFact(
-                value=net,
-                lower_bound=_EXACT_ZERO,
-                upper_bound=None,
-                satisfied=action is None or net > _EXACT_ZERO,
-            )
-        else:
-            action = actions.get(route.route_id)
-            posted_debit = action.posted_cash_amount if action is not None else _EXACT_ZERO
-            facts[
-                _constraint_id(
-                    "BUY_DEBIT_POSITIVE",
-                    route.route_id,
-                )
-            ] = _ConstraintFact(
-                value=posted_debit,
-                lower_bound=_EXACT_ZERO,
-                upper_bound=None,
-                satisfied=(action is None or posted_debit > _EXACT_ZERO),
-            )
+        # An order that happens moves at least one minor unit: a purchase never comes for free, a sale never gives an Asset away.
+        action = actions.get(route.route_id)
+        posted_cash = action.posted_cash_amount if action is not None else _EXACT_ZERO
+        facts[_constraint_id("BUY_DEBIT_POSITIVE" if route.side == "buy" else "SELL_CREDIT_POSITIVE", route.route_id)] = _ConstraintFact(
+            value=posted_cash,
+            lower_bound=_EXACT_ZERO,
+            upper_bound=None,
+            satisfied=(action is None or posted_cash > _EXACT_ZERO),
+        )
     return facts
 
 
@@ -442,8 +423,8 @@ def _position_constraint_facts(
         facts[_constraint_id("SELL_WITHIN_INVENTORY", constraint_key)] = _ConstraintFact(
             value=holding.sell_quantity,
             lower_bound=_EXACT_ZERO,
-            upper_bound=(holding.initial_quantity + holding.buy_quantity),
-            satisfied=(holding.sell_quantity <= holding.initial_quantity + holding.buy_quantity),
+            upper_bound=holding.initial_quantity,
+            satisfied=holding.sell_quantity <= holding.initial_quantity,
         )
     asset_rows = {item.asset_id: item for item in state.assets}
     for asset in scenario.assets:

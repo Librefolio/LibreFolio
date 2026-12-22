@@ -1,11 +1,10 @@
-"""Order constraints: the zero-or-at-least activation floor of a buy route."""
+"""Order constraints: the zero-or-at-least activation floor of an order route."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, _minimum_value, as_float
-from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
+from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, _minimum_value, as_float, order_active, order_quanta, orders_by_side
 from backend.app.services.pac_allocator.models import ExactPlannerScenario
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
@@ -13,10 +12,11 @@ if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt imp
 
 
 def add_order_activation_constraints(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables) -> None:
-    """``ORDER_MIN_IF_ACTIVE``: a BUY route's measure is either exactly zero
-    or at least ``max(order_step, minimum_if_active)`` — a disjunction, so it
-    needs the ``buy_active`` binary (also reused by the fee epigraph and by
-    ``route_priority``/``active_order_rows`` in ``objectives.py``).
+    """``ORDER_MIN_IF_ACTIVE``: an order route's measure is either exactly
+    zero or at least ``max(order_step, minimum_if_active)`` — a disjunction,
+    so it needs the route's binary (``buy_active``, ``sell_active``; also
+    reused by the fee epigraph, the cash reserves and the tie-breaks in
+    ``objectives.py``).
 
     Every finite bound used below (``measure_upper``) comes straight from
     the route's own ``upper_quanta`` (read back off the SCIP variable via
@@ -25,13 +25,11 @@ def add_order_activation_constraints(model: Model, scenario: ExactPlannerScenari
     positive since ``order_step`` itself must be positive (enforced by
     ``ExactOrderCapability.__post_init__``), so the floor row always applies.
     """
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
+    for route in orders_by_side(scenario):
         capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
         order_step = as_float(capability.order_step)
-        decision = variables.quanta[exact_decision_id("buy_quantum", route.route_id)]
-        active = variables.buy_active[route.route_id]
+        decision = order_quanta(variables, route)
+        active = order_active(variables, route)
         measure_upper = order_step * decision.getUbOriginal()
         model.addCons(order_step * decision <= measure_upper * active, name=f"order_active_upper:{route.route_id}")
         active_floor = max(order_step, _minimum_value(route, "minimum_if_active"))

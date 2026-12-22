@@ -148,6 +148,28 @@ class CompiledVariables:
     # stays the one of A3; a lane a PAC test sets by hand stays a plain decision.
     fx_active: dict[str, Variable] = field(default_factory=dict)  # fx decision_id -> binary var
     pool: PoolVariables | None = None
+    # «Invest and sell» only (PN-C1): a sale has what a purchase has, and an Asset that can go both ways says which one it goes.
+    sell_active: dict[str, Variable] = field(default_factory=dict)  # sell order_route_id -> binary var
+    sell_fee: dict[str, Variable] = field(default_factory=dict)  # sell order_route_id -> continuous fee var (quote currency)
+    asset_side: dict[str, Variable] = field(default_factory=dict)  # asset_id with both sides -> binary var, 1 = it may sell
+
+
+def orders_by_side(scenario: ExactPlannerScenario) -> tuple[ExactOrderRoute, ...]:
+    """Every order route, the purchases first and then the sales, each in the scenario's order: a scenario without sales writes
+    its rows as it did before sales existed."""
+    return (*(route for route in scenario.order_routes if route.side == "buy"), *(route for route in scenario.order_routes if route.side == "sell"))
+
+
+def order_quanta(variables: CompiledVariables, route: ExactOrderRoute) -> Variable:
+    return variables.quanta[exact_decision_id("buy_quantum" if route.side == "buy" else "sell_quantum", route.route_id)]
+
+
+def order_active(variables: CompiledVariables, route: ExactOrderRoute) -> Variable:
+    return (variables.buy_active if route.side == "buy" else variables.sell_active)[route.route_id]
+
+
+def order_fee(variables: CompiledVariables, route: ExactOrderRoute) -> Variable:
+    return (variables.buy_fee if route.side == "buy" else variables.sell_fee)[route.route_id]
 
 
 def _minimum_value(route: ExactOrderRoute, field: str) -> float:
@@ -157,16 +179,14 @@ def _minimum_value(route: ExactOrderRoute, field: str) -> float:
     return as_float(getattr(route, field).value)
 
 
-def buy_measure_expr(facts: ScenarioFacts, variables: CompiledVariables, route: ExactOrderRoute) -> LinearTerm:
+def order_measure_expr(facts: ScenarioFacts, variables: CompiledVariables, route: ExactOrderRoute) -> LinearTerm:
     capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
-    order_step = as_float(capability.order_step)
-    decision = variables.quanta[exact_decision_id("buy_quantum", route.route_id)]
-    return order_step * decision
+    return as_float(capability.order_step) * order_quanta(variables, route)
 
 
-def buy_mid_value_expr(facts: ScenarioFacts, route: ExactOrderRoute, measure: LinearTerm) -> LinearTerm:
+def order_mid_value_expr(facts: ScenarioFacts, route: ExactOrderRoute, measure: LinearTerm) -> LinearTerm:
     """Mirrors evaluator.py's ``native_mid_value`` -> ``mid_value`` (valuation
-    currency) chain for one BUY route, as a function of its own ``measure``.
+    currency) chain for one order route, as a function of its own ``measure``.
     """
     capability = facts.capability_by_key[(route.broker_id, route.capability_id)]
     mid_native, execution_native = order_prices(facts, route)
@@ -181,11 +201,12 @@ def buy_mid_value_expr(facts: ScenarioFacts, route: ExactOrderRoute, measure: Li
 def asset_final_value_exprs(scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables) -> dict[str, LinearTerm]:
     """The final value of every Asset in the valuation currency, as a linear expression of the decisions.
 
-    What the Asset is worth today (``V⁰``, zero in the PAC, which holds nothing) plus the mid values of its own buy routes. It
-    lived in ``objectives.py``; V5 reads it too (A3, project 67), and the Rebalancer's distance (B2), so it is here, shared.
+    What the Asset is worth today (``V⁰``, zero in the PAC, which holds nothing) plus the mid values of its purchases, less
+    those of its sales. It lived in ``objectives.py``; V5 reads it too (A3, project 67), and the Rebalancer's distance (B2),
+    so it is here, shared.
     """
     values: dict[str, LinearTerm] = {asset_id: facts.current_value_by_asset.get(asset_id, 0.0) for asset_id in facts.assets_by_id}
-    for route in scenario.order_routes:
-        if route.side == "buy":
-            values[route.asset_id] = values[route.asset_id] + buy_mid_value_expr(facts, route, buy_measure_expr(facts, variables, route))
+    for route in orders_by_side(scenario):
+        mid_value = order_mid_value_expr(facts, route, order_measure_expr(facts, variables, route))
+        values[route.asset_id] = values[route.asset_id] + mid_value if route.side == "buy" else values[route.asset_id] - mid_value
     return values
