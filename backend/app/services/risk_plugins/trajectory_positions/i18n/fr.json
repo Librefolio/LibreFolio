@@ -1,0 +1,10 @@
+{
+  "risk": {
+    "analytics": {
+      "trajectoryPositions": {
+        "name": "Trajectoire : positions",
+        "description": "Volatilité annualisée contre rendement attendu de chaque actif, à chaque date de la période."
+      }
+    }
+  }
+}

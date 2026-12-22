@@ -80,7 +80,7 @@ export function makeRiskRequestKey(request: RiskQueryRequest): CacheKey {
  * settling through `then(fn, fn)` keeps a rejected request from surfacing as an
  * unhandled rejection while still rejecting for its real callers.
  */
-function releaseWhenSettled(promise: Promise<unknown>, release: () => void): void {
+export function releaseWhenSettled(promise: Promise<unknown>, release: () => void): void {
     promise.then(release, release);
 }
 

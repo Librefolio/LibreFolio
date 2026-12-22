@@ -274,6 +274,12 @@ class DailyStateValuationMixin:
             return valuation
         return _valued_at_cost(cost_value)
 
+    def _priced_value(self, position: tuple[int, int], qty: Decimal, dt: date_type, cost_pool: dict[tuple[int, int], CostStep]) -> Decimal | None:
+        """What ``qty`` units of a held position (asset, broker) are worth by a price; None when they count at cost or have
+        no value."""
+        valuation = self._value_held_position(*position, qty, dt, cost_pool)
+        return None if valuation.source == ValuationSource.ESTIMATED_AT_COST else valuation.market_value
+
     @staticmethod
     def _book_cost_value(position_cost: CostStep | None, qty: Decimal) -> Decimal | None:
         """The report-currency book cost of ``qty`` units of a pool, or None when the pool's cost is not known."""
