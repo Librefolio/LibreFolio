@@ -1,4 +1,4 @@
-# :heart: Supporta LibreFolio
+# ❤️ Supporta LibreFolio
 
 LibreFolio è un progetto **open-source**, licenziato sotto AGPL-3.0. Il codice sorgente è liberamente disponibile e chiunque abbia le competenze e l'infrastruttura necessaria può installarlo ed eseguirlo indipendentemente — questa è la bellezza dell'open source.
 
@@ -6,7 +6,7 @@ Se utilizzi LibreFolio e lo trovi prezioso, apprezzeremmo molto il tuo supporto 
 
 ---
 
-## :coffee: Offrimi un caffè
+## ☕ Offrimi un caffè
 
 Se LibreFolio ti aiuta a gestire meglio i tuoi investimenti, considera di supportare lo sviluppo con un caffè:
 
@@ -18,11 +18,11 @@ Dentro LibreFolio, lo stesso link del caffè si trova accanto ai pulsanti che co
 
 ---
 
-## :rocket: Contributi ad alto impatto
+## 🚀 Contributi ad alto impatto
 
 Per noi, **una grande idea o un contributo al codice ha lo stesso valore di una donazione**. Ecco le aree in cui il tuo aiuto può fare la differenza maggiore:
 
-### :electric_plug: Nuovi Plugin
+### 🔌 Nuovi Plugin
 
 LibreFolio utilizza un [Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md) con auto-discovery. Aggiungere un nuovo plugin è uno dei contributi più impattanti che puoi offrire:
 
@@ -36,11 +36,11 @@ LibreFolio utilizza un [Registry & Plugin System](../developer/architecture/patt
 * **Se non sei uno sviluppatore**: puoi richiederne l'implementazione compilando il nostro [Modulo di Richiesta Plugin](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). Oltre ai dettagli della richiesta, ci serve un esempio mascherato (es. file CSV o Excel) del report del tuo broker per capirne il formato: il modulo spiega come mascherarlo e a chi inviarlo per email, mai allegarlo in pubblico.
 * **Se sei uno sviluppatore**: puoi procedere direttamente per conto tuo alla loro implementazione. Consulta la [Guida al Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md), quindi segui la guida pertinente sopra — inclusa la [Guida Plugin Segnali](../developer/architecture/patterns/signal_plugin_guide/index.md) per i nuovi indicatori tecnici.
 
-### :art: Idee UI/UX
+### 🎨 Idee UI/UX
 
 Miglioramenti estetici, suggerimenti per il layout, potenziamenti dell'accessibilità — se vedi qualcosa che potrebbe apparire o funzionare meglio, diccelo inviando una segnalazione tramite il nostro [Modulo di Suggerimenti UX/Idee](https://github.com/Librefolio/LibreFolio/issues/new?template=idea.yml) su GitHub.
 
-### :bug: Segnalazione Bug
+### 🐛 Segnalazione Bug
 
 Trovare e segnalare chiaramente i problemi è incredibilmente utile. Apri una nuova segnalazione utilizzando il nostro [Modulo di Report Bug](https://github.com/Librefolio/LibreFolio/issues/new?template=bug_report.yml) su GitHub.
 
@@ -48,7 +48,7 @@ Il modulo ti guiderà nell'inserimento delle informazioni sul browser, del metod
 
 ---
 
-## :rocket: Richieste di Funzionalità
+## 🚀 Richieste di Funzionalità
 
 Proponi funzionalità specifiche con casi d'uso chiari compilando il nostro [Modulo di Richiesta Feature](https://github.com/Librefolio/LibreFolio/issues/new?template=feature_request.yml) su GitHub.
 
@@ -56,7 +56,7 @@ Ogni richiesta sarà valutata e presa in considerazione non appena ci sarà la c
 
 ---
 
-## :computer: Contribuire con il Codice
+## 💻 Contribuire con il Codice
 
 Se sei uno sviluppatore e vuoi contribuire direttamente:
 
@@ -80,7 +80,7 @@ Consulta il [Manuale dello Sviluppatore](../developer/index.md) per i dettagli s
 
 ---
 
-## :star: Metti una Stella al Progetto
+## ⭐ Metti una Stella al Progetto
 
 Un modo semplice ma potente per aiutare: **metti una stella al repository** su GitHub! Aumenta la visibilità e aiuta altri utenti a scoprire LibreFolio.
 
@@ -90,4 +90,4 @@ Un modo semplice ma potente per aiutare: **metti una stella al repository** su G
 
 !!! tip "Grazie!"
 
-    Ogni forma di supporto — codice, idee, segnalazioni di bug o donazioni — è profondamente apprezzata. Insieme possiamo costruire il miglior tracker di portafoglio self-hosted! :rocket:
+    Ogni forma di supporto — codice, idee, segnalazioni di bug o donazioni — è profondamente apprezzata. Insieme possiamo costruire il miglior tracker di portafoglio self-hosted! 🚀

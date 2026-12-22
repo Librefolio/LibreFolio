@@ -1,4 +1,4 @@
-# :heart: Support LibreFolio
+# ❤️ Support LibreFolio
 
 LibreFolio is an **open-source** project, licensed under AGPL-3.0. The source code is freely available, and anyone with the skills and infrastructure can install and run it independently — that's the beauty of open source.
 
@@ -6,7 +6,7 @@ If you use LibreFolio and find it valuable, we'd love your support — whether t
 
 ---
 
-## :coffee: Buy Me a Coffee
+## ☕ Buy Me a Coffee
 
 If LibreFolio helps you manage your investments better, consider supporting development with a coffee:
 
@@ -18,11 +18,11 @@ Inside LibreFolio, the same coffee link sits next to buttons that share the proj
 
 ---
 
-## :rocket: High-Impact Contributions
+## 🚀 High-Impact Contributions
 
 For us, **a great idea or a code contribution is just as valuable as a donation**. Here are the areas where your help can make the biggest difference:
 
-### :electric_plug: New Plugins
+### 🔌 New Plugins
 
 LibreFolio uses a [Registry & Plugin System](../developer/architecture/patterns/registry_pattern.md) with auto-discovery. Adding a new plugin is one of the most impactful contributions you can make:
 
@@ -36,11 +36,11 @@ LibreFolio uses a [Registry & Plugin System](../developer/architecture/patterns/
 * **If you are not a developer**: You can request a new plugin using our [Plugin Request Form](https://github.com/Librefolio/LibreFolio/issues/new?template=plugin_request.yml). In addition to the request details, we need a masked example of the broker report file (e.g. CSV or Excel) to understand the format: the form says how to mask it and where to send it by email, never attach it in public.
 * **If you are a developer**: You can implement the plugin directly. Start with the [Registry & Plugin System Guide](../developer/architecture/patterns/registry_pattern.md), then follow the relevant guide above — including the [Signal Plugin Guide](../developer/architecture/patterns/signal_plugin_guide/index.md) for new technical indicators.
 
-### :art: UI/UX Ideas
+### 🎨 UI/UX Ideas
 
 Aesthetic improvements, layout suggestions, accessibility enhancements — if you see something that could look or work better, tell us by opening a ticket using our [UX Idea & Suggestions Form](https://github.com/Librefolio/LibreFolio/issues/new?template=idea.yml) on GitHub.
 
-### :bug: Bug Reports
+### 🐛 Bug Reports
 
 Finding and clearly reporting issues is incredibly helpful. Open a new report using our [Bug Report Form](https://github.com/Librefolio/LibreFolio/issues/new?template=bug_report.yml) on GitHub.
 
@@ -48,7 +48,7 @@ The form will guide you in providing browser information, deployment method, and
 
 ---
 
-## :rocket: Feature Requests
+## 🚀 Feature Requests
 
 Propose specific features with clear use cases by filling out our [Feature Request Form](https://github.com/Librefolio/LibreFolio/issues/new?template=feature_request.yml) on GitHub.
 
@@ -56,7 +56,7 @@ Every request will be evaluated and taken on as soon as there's capacity to deve
 
 ---
 
-## :computer: Contribute Code
+## 💻 Contribute Code
 
 If you're a developer and want to contribute directly:
 
@@ -80,7 +80,7 @@ Check the [Developer Manual](../developer/index.md) for architecture details, co
 
 ---
 
-## :star: Star the Project
+## ⭐ Star the Project
 
 A simple but powerful way to help: **star the repository** on GitHub! It increases visibility and helps other users discover LibreFolio.
 
@@ -90,4 +90,4 @@ A simple but powerful way to help: **star the repository** on GitHub! It increas
 
 !!! tip "Thank you!"
 
-    Every form of support — code, ideas, bug reports, or donations — is deeply appreciated. Together we can build the best self-hosted portfolio tracker! :rocket:
+    Every form of support — code, ideas, bug reports, or donations — is deeply appreciated. Together we can build the best self-hosted portfolio tracker! 🚀
