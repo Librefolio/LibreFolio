@@ -120,6 +120,7 @@ All are non-negative integers ("quanta") with finite bounds from `evaluation/bou
 | `buy:<route_id>` | `buy_quantum` | the capability's `order_step` (units, or an amount) | resource bound over the execution price (whole quantity) or the resource bound (amount), capped by the route `cap` |
 | `transfer:<key>` | `broker_transfer` | the currency's minor unit | the resource bound, converted to that currency (Rebalancer lanes only) |
 | `sell:<route_id>` | `sell_quantum` | the capability's `order_step` | the position held on that Broker, capped by the route `cap`; the decision is open only under `invest_and_sell` |
+| `tax:<key>` | `tax_share` | the currency's minor unit | the most a cell can pay of a tax that several cells may pay ([taxes](#taxes)); left out of the tie-break |
 
 - **Resource bound**: the value already invested plus the selected funding plus a small margin, all in the valuation
   currency (`_total_resource_bound`).
@@ -156,6 +157,9 @@ The rows the model writes (`constraints.compile_hard_constraints`):
 | `SELL_CREDIT_POSITIVE` | `cells.py` | a sale that happens posts a non-zero credit |
 | `SELL_WITHIN_INVENTORY` | `inventory.py` | the sale routes of one position together sell no more than what is held; one route alone is bounded by its variable |
 | `NO_ASSET_BUY_AND_SELL` | `inventory.py` | an Asset is bought or sold, never both, over all its routes (an `asset_side` binary, only for an Asset with both sides) |
+| `TAX_SHARES_COVER` | `taxes.py` | the shares of a tax add up to it, or to less than one minor unit per cell more |
+| `TAX_SHARE_WITHIN_GAINS` | `taxes.py` | a Broker that withholds takes from a cell no more than the full tax of the gains it credited there |
+| gains, losses and basket taxes | `taxes.py` | see [taxes](#taxes) |
 | `ORDER_MIN_IF_ACTIVE` | `orders.py` | the route's measure is zero or at least its active floor (a `buy_active` or `sell_active` binary) |
 | fee epigraph | `fees.py` | linearizes the fee `fixed + clamp(rate·notional, floor, cap)`; a `fee_capped` binary exists where the cap can bind |
 | `FX_NO_RELAY` | `fx.py` | on a Broker, a currency either receives conversions or gives them, never both |
@@ -168,12 +172,35 @@ an arbitrary constant.
 ### 💶 Money: continuous, less a reserve per posting
 
 The replay rounds every posting against the plan (see [Rounding](solving.md#rounding)). The model takes each
-`buy_debit`, `buy_fee`, `fx_credit`, `gross_sell_credit` and `sell_fee` at its exact amount less one minor unit where it can round
+`buy_debit`, `buy_fee`, `fx_credit`, `gross_sell_credit`, `sell_fee` and tax at its exact amount less one minor unit where it can round
 (`posting_reserve.posting_reserves`, `RESERVE_ENABLED = True` in both Tools). So a plan the model holds never ends a
 cell short after rounding.
 
-Only those five rounded families are modelled (`_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`). A scenario
-that would post another one (the tax families) fails closed with `LedgerPostingScopeError`.
+The modelled families are in `_MODELLED_ROUNDED_FAMILIES` (`constraints/cells.py`): all of them today. A scenario that
+would post one missing from it fails closed with `LedgerPostingScopeError`.
+
+### 🧾 Taxes of a plan {: #taxes }
+
+A tax belongs to the plan, not to a sale. `evaluation/tax_lines.py` reads from the request, before any plan, which sales
+meet and which cells may pay; the replay (`evaluation/taxes.py`) and the model (`constraints/taxes.py`) both use it.
+
+1. **Foreign withholding**, first: a part of each gain, out of the sale's cell, whatever the Broker's regime.
+2. **Offset**, by scope and basket. Each `administered` Broker is a scope of its own; all the `declarative` ones are one, the
+   declared income. In a basket the losses of earlier years are used first, then the plan's.
+3. **Domestic tax** on what is left. A gain that no basket takes is taxed whole.
+
+| Who pays | From which cell | Posting |
+|---|---|---|
+| `administered` Broker | the cell of the gain; with gains in several currencies, the plan splits the tax among those cells | `broker_withheld_tax`: the money leaves |
+| `declarative` Brokers | any of their cells; with more than one, the plan chooses | `self_reserved_tax`: the money stays on the account and cannot be spent |
+
+!!! example "One basket, one loss"
+
+    A sale gains 300 EUR, 100 EUR of losses are carried, the rate is 26 %: 200 EUR are taxable and the tax is 52 EUR.
+
+Every tax has **one** value in the model, from below and from above. A tax above its formula would help a plan that wants less
+cash, and the replay would refuse it. This is why the offset of a basket needs a binary, only where a loss can reach it, and
+a sale whose sign the data do not say needs another, so that it never gains and loses at once.
 
 ### 🧭 The prudent model and the wide one
 
