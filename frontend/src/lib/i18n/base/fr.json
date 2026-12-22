@@ -421,10 +421,6 @@
     "selectRow": "Sélectionner la ligne",
     "toggle": "Activer ou désactiver"
   },
-  "date": {
-    "today": "Aujourd'hui",
-    "yesterday": "Hier"
-  },
   "header": {
     "privacy": {
       "hide": "Masquer les montants",

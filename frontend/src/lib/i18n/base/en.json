@@ -421,10 +421,6 @@
     "selectRow": "Select row",
     "toggle": "Toggle"
   },
-  "date": {
-    "today": "Today",
-    "yesterday": "Yesterday"
-  },
   "header": {
     "privacy": {
       "hide": "Hide amounts",
