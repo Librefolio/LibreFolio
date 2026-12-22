@@ -8519,17 +8519,21 @@ test.describe('Gallery Screenshots', () => {
                 }
 
                 // What did each of these pay for its risk?: the S&P 500 confirmed and its comparison back whole, the table
-                // opened by its tinted row, the period line, and the chart with its diamond and the line through it.
+                // opened by its tinted row, the time bar, and the chart with its diamond and the line through it.
                 const paid = panel.getByTestId('risk-asset-set-paid');
                 const benchmark = paid.getByTestId('risk-asset-set-benchmark-control');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(ids.sp500));
                 await expect(paid.getByTestId('risk-asset-set-l3'), 'the S&P 500 comparison did not come back whole').toHaveAttribute('data-benchmark', 'true', {timeout: 30_000});
+                // The view through time (release 1.5, Trajectory), every question answered.
+                await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(paid.getByTestId('risk-asset-set-l3')).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
                 await expect(paid.getByTestId('risk-asset-set-l3-loading')).toHaveCount(0);
                 const paidTable = paid.getByTestId('risk-asset-set-l3-table');
                 await expect(paidTable).toHaveAttribute('data-reference-count', '1');
                 await expect(paidTable.locator(`[data-testid="risk-asset-set-l3-ref-name"][data-reference="benchmark"][data-asset-id="${ids.sp500}"]`)).toBeVisible();
-                await expect(paid.getByTestId('risk-asset-set-l3-period')).toBeVisible();
+                await expect(paid.getByTestId('risk-asset-set-l3-period-annualized')).toBeVisible();
+                await expect(paid.getByTestId('risk-asset-set-l3-time')).toBeVisible();
                 const scatter = paid.getByTestId('risk-asset-set-l3-scatter');
                 await waitForChart(scatter, 30_000);
                 await expect(scatter).toHaveAttribute('data-dropped-count', '0');
@@ -8696,7 +8700,8 @@ test.describe('Gallery Screenshots', () => {
 
                 // The notice: amber, one cause — the stale price — and the six partial measurements of the two levels: L1°'s
                 // bad day, bad month, drawdown and, since RN-19, the KPI of «How did each one move?», on L1°'s own calendar;
-                // L3°'s KPI and risk/return. Named, not only counted, so a measurement added or lost says which.
+                // the two layers of L3°'s view through time (release 1.5, Trajectory), which stands in for its KPI and risk/return.
+                // Named, not only counted, so a measurement added or lost says which.
                 const notice = panel.getByTestId('risk-partial-notice');
                 await expect(notice).toBeVisible();
                 await expect(notice).toHaveAttribute('data-tone', 'warning');
@@ -8704,9 +8709,7 @@ test.describe('Gallery Screenshots', () => {
                 const measurements = notice.getByTestId('risk-partial-measurements');
                 await expect(measurements).toHaveAttribute('data-count', '6');
                 const instances = await measurements.getByTestId('risk-partial-measurement').evaluateAll((chips) => chips.map((chip) => chip.getAttribute('data-instance') ?? '').sort());
-                expect(instances, 'the partial measurements of the two levels').toEqual(
-                    ['base-historical-asset_set_var', 'base-historical-asset_set_var-monthly', 'base-historical-asset_set_drawdown', 'base-historical-asset_set_kpi-move', 'base-historical-asset_set_kpi', 'base-historical-asset_set_risk_return'].sort(),
-                );
+                expect(instances, 'the partial measurements of the two levels').toEqual(['base-historical-asset_set_var', 'base-historical-asset_set_var-monthly', 'base-historical-asset_set_drawdown', 'base-historical-asset_set_kpi-move', 'positions', 'ratios'].sort());
                 // Above it the banner, folded as every load opens it; under it the matrix's own banner, naming the measurement
                 // that did not come back, and why. No other section banner, and no period offer, in the shot: the selection's
                 // eligibility answer keeps the engine's suggestion, which over a year of fresh prices is none.
