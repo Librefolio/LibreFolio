@@ -48,6 +48,7 @@ import {
 import {buildBaseAnalytics, normalizeQualityIssue, resultByCode} from '$lib/features/risk/riskAnalysisHelpers';
 import type {DataQualityIssue} from '$lib/components/ui/feedback/DataQualityBanner.svelte';
 import {finiteNumber as numberOrNull} from '$lib/utils/core/finiteNumber';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 
 /** The four analyses the user launches by hand, as opposed to the base wave. */
 export type OnDemandAnalysis = 'comparison' | 'stress' | 'replay' | 'simulation';
@@ -531,7 +532,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
             currentResults = current?.items ?? [];
             shownQuestion = question;
         } catch (error) {
-            console.error('[Risk] Failed to load base analytics:', error);
+            logLocalError('[Risk] Failed to load base analytics:', error);
             if (generation === requestGeneration) {
                 // Figures of another question (the period or the currency before the change) must
                 // not stay under the new inputs: only the refresh of the very question on screen
@@ -597,7 +598,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
             setResult(analysis, outcome.kind === 'answered' ? outcome.result : null);
             discarded[analysis] = outcome.kind === 'discarded';
         } catch (error) {
-            console.error(`[Risk] ${analysis} failed:`, error);
+            logLocalError(`[Risk] ${analysis} failed:`, error);
             if (generation === generations[analysis]) setResult(analysis, null);
         } finally {
             if (generation === generations[analysis]) setLoading(analysis, false);
@@ -650,7 +651,7 @@ export function createRiskPanelController(inputs: () => RiskControllerInputs, op
         try {
             scenarioCatalog = await fetchRiskScenarioCatalog();
         } catch (error) {
-            console.error('[Risk] Failed to load scenario catalog:', error);
+            logLocalError('[Risk] Failed to load scenario catalog:', error);
         } finally {
             scenarioCatalogLoading = false;
         }
