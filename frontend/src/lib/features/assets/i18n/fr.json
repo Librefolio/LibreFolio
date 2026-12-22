@@ -258,7 +258,8 @@
       "enrichersReview": "Vérifier ou modifier",
       "enrichersReading": "Leurs données sont en cours de lecture.",
       "enrichersReadingWaiting": "Trop de demandes : leurs données seront lues d'elles-mêmes dans un instant.",
-      "enrichersTickerOnly": "Trouvé seulement par son ticker, à vérifier : {names}. Ajoutez-le depuis « Enrichisseurs » avec « + »."
+      "enrichersTickerOnly": "Trouvé seulement par son ticker, à vérifier : {names}. Ajoutez-le depuis « Enrichisseurs » avec « + ».",
+      "savedPricesNotUpdated": "Actif enregistré, mais ses prix n'ont pas pu être mis à jour : synchronisez-les depuis la page de l'actif."
     },
     "provider": {
       "assignment": "Attribution du Fournisseur",
