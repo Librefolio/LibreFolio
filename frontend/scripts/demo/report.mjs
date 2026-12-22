@@ -82,7 +82,7 @@ export function writeReport(proof) {
     lines.push(
         '## Confronto dei dati, campo per campo',
         '',
-        'Che cosa darebbe la demo contro che cosa ha ricevuto la pagina dal vivo. Il solo campo escluso è `computed_at`, l’ora del calcolo.',
+        'Che cosa darebbe la demo contro che cosa ha ricevuto la pagina dal vivo. È esclusa solo l’ora del calcolo: `computed_at`, e `as_of` della sola domanda `POST /api/v1/assets/profile/query`.',
         '',
         '| Domanda | Risposte | Valori letti | Con riepilogo per broker | Diverse | Stessa domanda con altri punti |',
         '|---|---|---|---|---|---|',

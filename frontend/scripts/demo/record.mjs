@@ -2,6 +2,7 @@
  * The recording: walks the live Dashboard in two periods and two widths, keeps every answer, then asks whole what the
  * demo will cut (the report, the positions, the transactions) and checks each cut against what the page really got.
  */
+import {countValues, differences} from './compare.mjs';
 import {BACKEND, say} from './lane.mjs';
 import {VIEWPORTS, WALKED_PERIODS, openContext, walk, watch} from './walk.mjs';
 
@@ -19,26 +20,6 @@ export function scrub(path, value) {
     const answer = clean(value);
     if (path === '/api/v1/auth/me' && answer?.user) Object.assign(answer.user, {username: 'Demo', email: 'demo@example.com', is_superuser: false});
     return answer;
-}
-
-/** The one field that says when an answer was computed: two answers to one question differ there. */
-const CLOCK_FIELDS = new Set(['computed_at']);
-
-/** How many values an answer holds: what a comparison has really read. */
-export const countValues = (node) => (node !== null && typeof node === 'object' ? Object.values(node).reduce((sum, one) => sum + countValues(one), 0) : 1);
-
-/** Where two answers differ, field by field, as paths; at most `limit` of them. */
-export function differences(a, b, limit = 5, at = '') {
-    if (Object.is(a, b)) return [];
-    if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return [`${at || '.'}: ${JSON.stringify(a)?.slice(0, 80)} ≠ ${JSON.stringify(b)?.slice(0, 80)}`];
-    if (Array.isArray(a) && a.length !== b.length) return [`${at || '.'}: ${a.length} ≠ ${b.length} entries`];
-    const found = [];
-    for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
-        if (CLOCK_FIELDS.has(name)) continue;
-        found.push(...differences(a[name], b[name], limit - found.length, `${at}.${name}`));
-        if (found.length >= limit) break;
-    }
-    return found;
 }
 
 export async function signIn(context) {
@@ -209,7 +190,7 @@ function compareWithLive(demo, frame, asked, answers) {
         const route = `${one.method} ${one.path}`;
         const row = (compared[route] ??= {answers: 0, values: 0, byBroker: 0, otherPoints: 0, different: 0});
         const handed = cut(one.whole ?? answers[key]);
-        const found = differences(handed, one.json, 50);
+        const found = differences(handed, one.json, {limit: 50, route});
         // The same question at another width has fewer points: the demo hands out the richer answer, on purpose.
         const twin = asked.some((other) => other !== one && other.path === one.path && JSON.stringify(other.body) !== JSON.stringify(one.body) && pointsOf(other.body) === pointsOf(one.body));
         if (found.length > 0 && twin) {
