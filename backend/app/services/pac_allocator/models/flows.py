@@ -161,10 +161,14 @@ class ExactOrderEvaluation:
     posted_fee: ExactRatio
     mid_value: ExactRatio
     execution_margin_loss: ExactRatio
+    # A sale only (zero on a purchase). The cost and the gain, negative for a loss, in the valuation currency, exact: the taxes
+    # are counted there. ``exact_foreign_withholding`` and ``exact_tax`` too; the posted ones are in the native currency.
     cost_basis: ExactRatio
-    taxable_gain: ExactRatio
-    exact_tax_reserve: ExactRatio
-    posted_tax_reserve: ExactRatio
+    realized_gain: ExactRatio
+    exact_foreign_withholding: ExactRatio
+    posted_foreign_withholding: ExactRatio
+    exact_tax: ExactRatio
+    posted_tax: ExactRatio
     withholding_kind: Literal["broker_withheld", "self_reserved"] | None
 
     def __post_init__(self) -> None:
@@ -193,9 +197,10 @@ class ExactOrderEvaluation:
             ("mid_value", self.mid_value),
             ("execution_margin_loss", self.execution_margin_loss),
             ("cost_basis", self.cost_basis),
-            ("taxable_gain", self.taxable_gain),
-            ("exact_tax_reserve", self.exact_tax_reserve),
-            ("posted_tax_reserve", self.posted_tax_reserve),
+            ("exact_foreign_withholding", self.exact_foreign_withholding),
+            ("posted_foreign_withholding", self.posted_foreign_withholding),
+            ("exact_tax", self.exact_tax),
+            ("posted_tax", self.posted_tax),
         ):
             _require_nonnegative(value, field)
         _require_positive(
@@ -209,9 +214,11 @@ class ExactOrderEvaluation:
                 value != ExactRatio(0)
                 for value in (
                     self.cost_basis,
-                    self.taxable_gain,
-                    self.exact_tax_reserve,
-                    self.posted_tax_reserve,
+                    self.realized_gain,
+                    self.exact_foreign_withholding,
+                    self.posted_foreign_withholding,
+                    self.exact_tax,
+                    self.posted_tax,
                 )
             ):
                 raise ValueError("BUY evaluations cannot carry SELL tax values")
@@ -245,6 +252,8 @@ class ExactBrokerLedgerEvaluation:
     # A2 (project 67): money moved between Brokers, exact both ways. Defaults keep every hand-built row valid.
     transfer_in: ExactRatio = ExactRatio(0)
     transfer_out: ExactRatio = ExactRatio(0)
+    # PN-C2: what a foreign source kept of a sale's gain; it never reaches the cell, so it is in neither balance.
+    foreign_withholding_tax: ExactRatio = ExactRatio(0)
 
     def __post_init__(self) -> None:
         _require_text(self.broker_id, "ledger broker_id")
@@ -263,9 +272,12 @@ class ExactBrokerLedgerEvaluation:
             "self_reserved_tax",
             "transfer_in",
             "transfer_out",
+            "foreign_withholding_tax",
         ):
             _require_nonnegative(getattr(self, field), field)
-        expected_spendable = self.initial_selected + self.funding_in + self.fx_credit + self.gross_sell_credit + self.transfer_in - self.funding_out - self.fx_debit - self.buy_debit - self.buy_fees - self.sell_fees - self.broker_withheld_tax - self.self_reserved_tax - self.transfer_out
+        expected_spendable = (
+            self.initial_selected + self.funding_in + self.fx_credit + self.gross_sell_credit + self.transfer_in - self.funding_out - self.fx_debit - self.buy_debit - self.buy_fees - self.sell_fees - self.foreign_withholding_tax - self.broker_withheld_tax - self.self_reserved_tax - self.transfer_out
+        )
         if self.final_spendable != expected_spendable:
             raise ValueError("ledger final_spendable does not reconcile")
         if self.final_physical != self.final_spendable + self.self_reserved_tax:

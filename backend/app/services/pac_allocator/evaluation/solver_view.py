@@ -19,9 +19,10 @@ from collections import defaultdict
 from backend.app.services.pac_allocator.evaluation.facts import rebalancer_score_of
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, to_valuation
+from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
 from backend.app.services.pac_allocator.models import ExactEvaluation, ExactObjectiveCode, ExactPlannerScenario, ExactPolicyView
 from backend.app.services.pac_allocator.numeric import ExactRatio
-from backend.app.services.pac_allocator.posting_reserve import RESERVED_FAMILIES, posting_reserves
+from backend.app.services.pac_allocator.posting_reserve import RESERVED_FAMILIES, posting_reserves, tax_postings_at_stake
 
 _EXACT_ZERO = ExactRatio(0)
 
@@ -31,6 +32,7 @@ def solver_view_objectives(scenario: ExactPlannerScenario, view: ExactPolicyView
 
     A posting that happens (its exact amount positive) is a debit taken out at ``exact + reserve`` or a credit coming in at
     ``exact − reserve``, instead of its posted amount; its reserve is ``posting_reserves``'s, zero where it cannot round.
+    A tax posting keeps its reserve as soon as a sale that can owe it happens (``tax_postings_at_stake``).
     The difference moves its cell's final cash, and with it the cash items' residuals, the uninvested ``N`` and the final
     wealth ``W``; the Assets do not move.
     """
@@ -41,6 +43,13 @@ def solver_view_objectives(scenario: ExactPlannerScenario, view: ExactPolicyView
     index = build_scenario_index(scenario)
     reserves = posting_reserves(scenario)
     moved: dict[tuple[str, str], ExactRatio] = defaultdict(lambda: _EXACT_ZERO)
+    lines = tax_lines(scenario, index)
+    at_stake = tax_postings_at_stake(lines, {order.route_id for order in evaluation.orders if order.side == "sell"})
+    happened = {posting.posting_id for posting in evaluation.postings}
+    # A tax an offset brought to zero posts nothing, and the model kept its reserve all the same.
+    for posting_id, cell in at_stake.items():
+        if posting_id not in happened:
+            moved[cell] -= to_valuation(index, reserves[posting_id], cell[1])
     for posting in evaluation.postings:
         if posting.family not in RESERVED_FAMILIES or posting.exact_amount <= _EXACT_ZERO:
             continue

@@ -13,8 +13,10 @@ from backend.app.services.pac_allocator.evaluation.bounds import current_value_b
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id, fx_pair_key
 from backend.app.services.pac_allocator.evaluation.reachability import FxDecisionSpec, fx_decision_specs
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
+from backend.app.services.pac_allocator.evaluation.tax_lines import TaxLines, tax_lines
 from backend.app.services.pac_allocator.models import ExactFeeSchedule, ExactOrderCapability, ExactOrderRoute, ExactPlannerScenario
 from backend.app.services.pac_allocator.numeric import ExactRatio
+from backend.app.services.pac_allocator.posting_reserve import shared_tax_steps
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
     from pyscipopt import Expr, Variable
@@ -56,6 +58,10 @@ class ScenarioFacts:
     fx_decisions: tuple[FxDecisionSpec, ...]  # the evaluator's one list (``reachability.fx_decision_specs``), never re-derived here
     # What each held Asset is worth today, V⁰ (B2 of project 67): empty in the PAC, which holds nothing.
     current_value_by_asset: dict[str, float] = field(default_factory=dict)
+    # Who may owe which tax and which cell pays it (PN-C2), exact: the evaluator's own structure, as ``fx_decisions`` is.
+    tax_lines: TaxLines = TaxLines()
+    # What the shares of a tax can miss it by at least (``posting_reserve.shared_tax_steps``).
+    shared_tax_steps: dict[str, ExactRatio] = field(default_factory=dict)
 
 
 def fx_rate(facts: ScenarioFacts, source_currency: str, destination_currency: str) -> float:
@@ -132,6 +138,8 @@ def build_scenario_facts(scenario: ExactPlannerScenario) -> ScenarioFacts:
         fee_by_key=fee_by_key,
         fx_decisions=fx_decision_specs(scenario, scenario_index, None),
         current_value_by_asset={asset_id: as_float(value) for asset_id, value in current_value_by_asset(scenario, scenario_index).items()},
+        tax_lines=tax_lines(scenario, scenario_index),
+        shared_tax_steps=shared_tax_steps(scenario),
     )
 
 

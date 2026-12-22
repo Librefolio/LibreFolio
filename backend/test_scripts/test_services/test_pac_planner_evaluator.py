@@ -3123,9 +3123,9 @@ def test_sell_replay_uses_exact_wac_gain_tax_and_withholding_once(
     assert order.exact_fee == R(3)
     assert order.posted_fee == R(3)
     assert order.cost_basis == R(10)
-    assert order.taxable_gain == R(7)
-    assert order.exact_tax_reserve == R(7, 4)
-    assert order.posted_tax_reserve == R(7, 4)
+    assert order.realized_gain == R(7)
+    assert order.exact_tax == R(7, 4)
+    assert order.posted_tax == R(7, 4)
     assert order.withholding_kind == withholding_kind
     assert tax_posting.family == tax_family
     assert tax_posting.exact_amount == R(7, 4)

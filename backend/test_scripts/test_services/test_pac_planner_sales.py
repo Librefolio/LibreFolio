@@ -18,7 +18,6 @@ import pytest
 from backend.app.services.financial_math.fees import calculate_fee
 from backend.app.services.pac_allocator import models as pac_models
 from backend.app.services.pac_allocator.compiler import CompiledProgram, compile_policy_program
-from backend.app.services.pac_allocator.constraints import LedgerPostingScopeError
 from backend.app.services.pac_allocator.evaluation.bounds import transfer_decision_id
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view, evaluate_exact_candidate
 from backend.app.services.pac_allocator.evaluation.solver_view import solver_view_objectives
@@ -101,7 +100,11 @@ def _objectives(view: ExactPolicyView, evaluation) -> dict[str, Fraction]:
 
 
 def _constraint_names(scenario: ExactPlannerScenario, *, outer: bool = False) -> set[str]:
-    return {item.name for item in compile_policy_program(scenario, build_exact_policy_view(scenario), outer=outer).model.getConss()}
+    # The program is held while its rows are read: PySCIPOpt gives empty names once the model is gone.
+    program = compile_policy_program(scenario, build_exact_policy_view(scenario), outer=outer)
+    names = {item.name for item in program.model.getConss()}
+    assert "" not in names, "PREMISE: every row has a name"
+    return names
 
 
 def with_limits(scenario: ExactPlannerScenario, asset_id: str, *, minimum=None, maximum=None) -> ExactPlannerScenario:
@@ -272,15 +275,6 @@ def test_a_sale_credits_at_least_one_minor_unit() -> None:
         assert evaluation.conflict_codes == (() if expected else ("SELL_CREDIT_POSITIVE",))
     exact_cent = rounding_sales(**dust | {"prices": {A: R(1, 100)}})
     assert replay(exact_cent, {SELL_A: 1}).feasible and holds(exact_cent, {SELL_A: 1})
-
-
-def test_a_taxed_sale_still_fails_closed() -> None:
-    """The taxes are not modelled yet: a sold Asset with a rate above zero is refused at compile time, by name; the same sale at
-    a zero rate compiles."""
-    compile_policy_program(cases.t7(), build_exact_policy_view(cases.t7()))
-    taxed = cases.t7(tax_rate=R(26, 100))
-    with pytest.raises(LedgerPostingScopeError, match="self_reserved_tax"):
-        compile_policy_program(taxed, build_exact_policy_view(taxed))
 
 
 # --------------------------------------------------------------------------

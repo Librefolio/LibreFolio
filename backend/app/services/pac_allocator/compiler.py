@@ -10,8 +10,7 @@ solving are deliberately separate responsibilities.
 Scope: PAC ``proportional`` and the Rebalancer (B2 of project 67), ``primary``
 purpose only. ``compile_policy_program`` raises ``PolicyProgramScopeError`` for
 ``min_fragmentation`` and ``deployment`` rather than silently building an
-incomplete or wrong model. A Rebalancer scenario with a taxed sale fails closed
-in the ledger guard (``LedgerPostingScopeError``) until the taxes are modelled.
+incomplete or wrong model.
 
 ``ObjectiveInputs`` (``fixed_reference``/per-Asset ``target_value``) are
 obtained by one probe call to the public ``evaluate_exact_candidate`` rather

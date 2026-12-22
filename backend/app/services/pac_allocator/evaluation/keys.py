@@ -20,6 +20,7 @@ _DECISION_PREFIX: dict[DecisionFamily, str] = {
     "buy_quantum": "buy",
     "sell_quantum": "sell",
     "broker_transfer": "transfer",
+    "tax_share": "tax",
 }
 
 

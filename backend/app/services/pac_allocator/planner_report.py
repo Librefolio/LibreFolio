@@ -24,6 +24,7 @@ reuses the shared builders here.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
 
@@ -57,11 +58,10 @@ from backend.app.schemas.pac_allocator.rows import (
     TieBreakResult,
     WholeQuantityInstruction,
 )
-from backend.app.services.financial_math.returns import realized_gain
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.pac_allocator.evaluation.economics import final_cash_by_cell
 from backend.app.services.pac_allocator.evaluation.limits import plan_reference, resolve_scenario_limits
-from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint, to_valuation
+from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index, exact_scenario_fingerprint
 from backend.app.services.pac_allocator.models import (
     ExactAsset,
     ExactEvaluation,
@@ -534,8 +534,9 @@ def build_conversions(scenario: ExactPlannerScenario, evaluation: ExactEvaluatio
     return conversions
 
 
-def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, sequence: _SequenceAllocator) -> list[PlannerBuyOrderRow | PlannerSellOrderRow]:
-    """Project the posted orders. A PAC never sells: a sale in one is a defect.
+def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, sequence: _SequenceAllocator, *, orders: tuple[ExactOrderEvaluation, ...] | None = None, sale_keys: Mapping[str, list[str]] | None = None) -> list[PlannerBuyOrderRow | PlannerSellOrderRow]:
+    """Project the posted orders. A PAC never sells: a sale in one is a defect. ``orders`` are the evaluation's in the order to
+    list them, ``sale_keys`` the notes of each sale by route (both ``tax_report``'s).
 
     The cash of an order (``cash_debit``, ``gross_credit``, ``fee``) is the
     **posted** amount, what the ledger reconciles against; ``mid_value`` and
@@ -544,7 +545,7 @@ def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
     provenance_by_route = {route.route_id: route.provenance_id for route in scenario.order_routes}
     capability_by_route = {route.route_id: _capability_for(scenario, route) for route in scenario.order_routes}
     rows: list[PlannerBuyOrderRow | PlannerSellOrderRow] = []
-    for order in evaluation.orders:
+    for order in evaluation.orders if orders is None else orders:
         if order.side == "sell" and scenario.product == "pac":
             raise ValueError(f"PAC results cannot contain a {order.side} order ({order.route_id})")
         common = {
@@ -560,7 +561,7 @@ def build_order_rows(scenario: ExactPlannerScenario, evaluation: ExactEvaluation
             "mid_value": _money(order.mid_value, scenario.valuation_currency),
             "execution_margin_cost": _money(order.execution_margin_loss, scenario.valuation_currency),
             "fee": _nonnegative_money(order.posted_fee, order.native_currency),
-            "explanation_keys": [],
+            "explanation_keys": (sale_keys or {}).get(order.route_id, []),
         }
         execution_price = ratio_to_price(order.execution_unit_price, order.native_currency, _EXACT_ONE)
         provenance = {provenance_by_route[order.route_id], _asset_by_id(scenario, order.asset_id).quote.provenance_id}
@@ -587,18 +588,15 @@ def _sale_parts(scenario: ExactPlannerScenario, evaluation: ExactEvaluation, ord
 
     ``loss_offset`` is a label, never a rule of the engine: a sale at a loss of an Asset that was not above its target before the
     plan. The targets do not ask for it, so its loss is what explains it."""
-    index = build_scenario_index(scenario)
-    cost = to_valuation(index, order.cost_basis, order.native_currency)
-    gain = realized_gain(to_valuation(index, order.exact_cash_amount - order.exact_fee, order.native_currency), cost)
+    gain = order.realized_gain
     (asset,) = [row for row in evaluation.assets if row.asset_id == order.asset_id]
-    tax = order.posted_tax_reserve
     return {
-        "cost_basis": _money(cost, scenario.valuation_currency),
+        "cost_basis": _money(order.cost_basis, scenario.valuation_currency),
         "realized_gain": _money(gain, scenario.valuation_currency),
-        "foreign_withholding_tax": _nonnegative_money(_EXACT_ZERO, order.native_currency),
-        "tax": _nonnegative_money(tax, order.native_currency),
+        "foreign_withholding_tax": _nonnegative_money(order.posted_foreign_withholding, order.native_currency),
+        "tax": _nonnegative_money(order.posted_tax, order.native_currency),
         "tax_handling": "withheld" if order.withholding_kind == "broker_withheld" else "reserved",
-        "net_credit": _signed_money(order.posted_cash_amount - order.posted_fee - tax, order.native_currency),
+        "net_credit": _signed_money(order.posted_cash_amount - order.posted_fee - order.posted_foreign_withholding - order.posted_tax, order.native_currency),
         "reason": "loss_offset" if gain < _EXACT_ZERO and asset.current_value <= asset.target_value else "rebalancing",
     }
 
@@ -635,8 +633,7 @@ def build_ledger_rows(evaluation: ExactEvaluation) -> list[PlannerLedgerRow]:
                 buy_fees=ratio_to_fixed_decimal(ledger.buy_fees),
                 sell_fees=ratio_to_fixed_decimal(ledger.sell_fees),
                 broker_withheld_tax=ratio_to_fixed_decimal(ledger.broker_withheld_tax),
-                # The engine posts no foreign withholding yet (C2 of project 67 adds the posting family): the column is zero until then.
-                foreign_withholding_tax=ratio_to_fixed_decimal(_EXACT_ZERO),
+                foreign_withholding_tax=ratio_to_fixed_decimal(ledger.foreign_withholding_tax),
                 self_reserved_tax=ratio_to_fixed_decimal(ledger.self_reserved_tax),
                 rounding_delta=ratio_to_exact_number(ledger.raw_rounding_delta),
                 final_spendable=ratio_to_fixed_decimal(ledger.final_spendable),
@@ -713,8 +710,7 @@ def build_costs(scenario: ExactPlannerScenario, evaluation: ExactEvaluation) -> 
         execution_margin_cost=_money(costs.execution_margin_loss, currency),
         broker_withheld_tax=_money(costs.broker_withheld_tax, currency),
         self_reserved_tax=_money(costs.self_reserved_tax, currency),
-        # No foreign withholding is posted yet (see ``build_ledger_rows``): the line is zero until C2.
-        foreign_withholding_tax=_money(_EXACT_ZERO, currency),
+        foreign_withholding_tax=_money(costs.foreign_withholding_tax, currency),
     )
 
 
@@ -737,8 +733,7 @@ def build_plan_accounts(scenario: ExactPlannerScenario, evaluation: ExactEvaluat
             execution_margin_cost=_money(costs.execution_margin_loss, currency),
             broker_withheld_tax=_money(costs.broker_withheld_tax, currency),
             self_reserved_tax=_money(costs.self_reserved_tax, currency),
-            # No foreign withholding is posted yet (C2 of project 67): the entry is zero until then.
-            foreign_withholding_tax=_money(_EXACT_ZERO, currency),
+            foreign_withholding_tax=_money(costs.foreign_withholding_tax, currency),
             rounding=_money(accounting.rounding_adjustment + accounting.identity_delta, currency),
         ),
         uninvested=_money(accounting.uninvested, currency),

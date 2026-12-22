@@ -2,9 +2,9 @@
 
 Scope: the ``primary`` purpose of both Tools, the PAC ``proportional`` and
 the Rebalancer (B2 of project 67), which sells only under «Invest and sell»
-(PN-C1). The rows of a sale exist only where there is a sale route, so a plan
-that only buys compiles to the model it had. A taxed sale fails closed in the
-ledger guard (``LedgerPostingScopeError``) until the taxes are modelled.
+(PN-C1) and pays its taxes (``taxes``, PN-C2). The rows of a sale exist only
+where there is a sale route, those of a tax only where one can be owed, so a
+plan that only buys compiles to the model it had.
 
 Every ``ExactConstraintCode`` that ``evaluator.py`` enforces at replay time
 falls into exactly one of three buckets here:

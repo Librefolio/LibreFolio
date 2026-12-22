@@ -16,8 +16,9 @@ Greedy is not a search: it can refuse a plan that has an order, when cash leaves
 of a cell's euros taken first, while a transfer out and back would have come before it). No engine plan has shown it;
 ``test_the_known_limit_cash_that_returns_to_its_cell`` pins it.
 
-A sale is one flow, its ``net_credit``: what it leaves in its cell once the fee is paid. Where the fee is more than the sale
-brings, that net is negative and the sale is a step that spends: its cell must hold the difference.
+A sale is one flow: what it leaves in its cell once the fee and what is withheld are paid. That is its ``net_credit``, plus the
+tax the plan sets aside, which stays on the account until it is due. Where the fee is more than the sale brings, that net
+is negative and the sale is a step that spends: its cell must hold the difference.
 
 ``assert_executable`` is the invariant, checked on every plan the report builds: it replays the published steps in their
 numbers and refuses a balance below zero, or final balances that differ from the ledger's. A plan the counter cannot
@@ -80,7 +81,8 @@ def step_flows(funding_actions: Iterable, transfers: Iterable, conversions: Iter
         flows.append(PlanStepFlow(transfer.transfer_id, "transfer", (((transfer.source_broker_id, currency), amount),), (((transfer.destination_broker_id, currency), amount),), sequence=transfer.sequence))
     for order in order_rows:
         if order.kind == "sell":
-            cell, net = (order.broker_id, order.net_credit.currency), _fraction(order.net_credit.amount)
+            # A tax the plan sets aside stays on the account: only a Broker that withholds takes it.
+            cell, net = (order.broker_id, order.net_credit.currency), _fraction(order.net_credit.amount) + (_fraction(order.tax.amount) if order.tax_handling == "reserved" else 0)
             flows.append(PlanStepFlow(order.order_id, "sell", ((cell, -net),) if net < 0 else (), ((cell, net),) if net > 0 else (), sequence=order.sequence))
             continue
         cell = (order.broker_id, order.cash_debit.currency)
