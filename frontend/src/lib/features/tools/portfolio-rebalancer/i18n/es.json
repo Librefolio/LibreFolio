@@ -124,7 +124,18 @@
         "result": {
           "plan": {
             "buysAt": "Compras en {broker}",
-            "sequenceHint": "Sigue los números: primero los depósitos, las transferencias y los cambios, en el orden indicado, y después las compras."
+            "sequenceHint": "Sigue los números: primero los depósitos, las transferencias y los cambios, en el orden indicado, y después las compras.",
+            "sellsAt": "Ventas en {broker}",
+            "sequenceHintSales": "Sigue los números, en el orden indicado: las ventas van antes de lo que pagan.",
+            "lossesFirst": "En cada bróker, las ventas con pérdida van primero.",
+            "proceeds": "Ingreso",
+            "proceedsHelp": "Lo que la venta aporta a la liquidez del bróker, antes de la comisión y los impuestos.",
+            "gain": "Plusvalía o minusvalía",
+            "gainHelp": "Lo que ganas o pierdes con la venta: el ingreso menos la comisión y el coste de compra de los títulos vendidos, en la divisa de valoración. Se calcula con los importes exactos, antes de redondear al céntimo.",
+            "tax": "Impuesto",
+            "taxHelp": "El impuesto estimado de esta venta, tras compensar plusvalías y minusvalías. La retención extranjera va aparte, en el detalle.",
+            "offset": "compensación",
+            "taxCurrenciesNote": "En este bróker una minusvalía compensa plusvalías en varias divisas. El bróker sigue su propio orden: puede retener el mismo total en ventas distintas de las indicadas aquí."
           },
           "allocation": {
             "beforeShare": "Parte hoy",
@@ -134,7 +145,7 @@
             "targetShareHelp": "La parte que elegiste para esta partida en el paso Objetivos, sobre toda la cartera.",
             "targetValueHelp": "Lo que valdría la partida con exactamente su parte objetivo de toda la cartera de hoy.",
             "finalShareHelp": "Su valor después del plan, como parte de toda la cartera de hoy, liquidez incluida. Lo que el plan gasta en comisiones e impuestos está en la fila «Costes y comisiones».",
-            "finalValueHelp": "Lo que vale la partida después del plan: las participaciones que tienes más las compradas, o la liquidez restante.",
+            "finalValueHelp": "Lo que vale la partida después del plan: las participaciones que tienes más las compradas y menos las vendidas, o la liquidez restante.",
             "boughtHelp": "El valor de lo que el plan compra de este Activo, al precio de cotización: sin comisiones ni margen sobre el precio.",
             "residualHelp": "Valor después del plan menos valor ideal: positivo si la partida acaba por encima de su parte, negativo si por debajo.",
             "minimum": "Mínimo",
@@ -145,7 +156,9 @@
             "untargetedCash": "Liquidez sin objetivo",
             "untargetedCashHelp": "La liquidez sin objetivo propio y las aportaciones que el plan no usa. Antes del plan es todo lo que no está en un Activo ni en una liquidez con objetivo; después, lo mismo sin el dinero que el plan gasta en costes.",
             "costs": "Costes y comisiones",
-            "costsHelp": "Lo que el plan gasta: comisiones, diferenciales de cambio, márgenes de precio, impuestos y redondeos. Nada antes del plan. Junto con la liquidez sin objetivo forma lo que no se invierte."
+            "costsHelp": "Lo que el plan gasta: comisiones, diferenciales de cambio, márgenes de precio, impuestos y redondeos. Nada antes del plan. Junto con la liquidez sin objetivo forma lo que no se invierte.",
+            "sold": "Valor vendido",
+            "soldHelp": "El valor de lo que el plan vende de este activo, al precio de mercado: antes de comisiones, margen de precio e impuestos."
           },
           "kpi": {
             "valueToday": "Vale hoy",
@@ -168,7 +181,9 @@
             "beforePointsItem": "antes: {value} puntos, {item} al {weight} frente a {target}",
             "cashItem": "Liquidez {broker} {currency}",
             "finalCash": "Queda en liquidez",
-            "finalCashHelp": "Toda la liquidez al final del plan, en la divisa de valoración: las liquideces con y sin objetivo y las aportaciones no usadas. Debajo, divisa por divisa y cada una en la suya: cuánta había al inicio y cuánta queda."
+            "finalCashHelp": "Toda la liquidez al final del plan, en la divisa de valoración: las liquideces con y sin objetivo y las aportaciones no usadas. Debajo, divisa por divisa y cada una en la suya: cuánta había al inicio y cuánta queda.",
+            "sells": "{count, plural, one {# venta} other {# ventas}}",
+            "buys": "{count, plural, one {# compra} other {# compras}}"
           },
           "header": {
             "score": "Puntuación {value}",
@@ -187,7 +202,11 @@
               "transfer_out": "Lo que sale de esta liquidez hacia otro bróker del plan.",
               "funding_in": "Los depósitos de tus aportaciones en esta liquidez.",
               "funding_out": "Siempre 0 en el Reequilibrador: el dinero pasa de un bróker a otro con transferencias, en sus propias columnas.",
-              "alwaysZeroInvestOnly": "Siempre 0 con «Solo invertir»: el plan solo compra."
+              "gross_sell_credit": "Lo que las ventas del plan añaden a esta liquidez, antes de comisiones e impuestos.",
+              "sell_fees": "Las comisiones del bróker de esas ventas.",
+              "broker_withheld_tax": "El impuesto estimado de las ventas que el bróker toma de esta liquidez (régimen administrado).",
+              "foreign_withholding_tax": "Lo que se retiene en el extranjero sobre las plusvalías, antes de que el dinero llegue aquí.",
+              "self_reserved_tax": "El impuesto estimado que se queda en esta liquidez, reservado: lo declaras tú (régimen declarativo)."
             }
           },
           "proof": {
@@ -230,6 +249,47 @@
             "mapAbove": "Por encima del objetivo",
             "mapBelow": "Por debajo del objetivo",
             "mapEqual": "En línea con el objetivo"
+          },
+          "text": {
+            "sellUnits": "vender {quantity} {count, plural, one {título} other {títulos}}",
+            "sellAmount": "vender por {amount}"
+          },
+          "detail": {
+            "sellPrice": "Precio de venta",
+            "grossCredit": "Ingreso bruto",
+            "costBasis": "Coste de compra de los títulos vendidos",
+            "taxWithheld": "{amount} · retenido por el bróker",
+            "taxReserved": "{amount} · por reservar",
+            "netCredit": "Neto que puedes gastar",
+            "reason": "Motivo",
+            "reasonRebalancing": "reequilibrio",
+            "reasonOffset": "compensación: una venta con pérdida de un activo que no estaba por encima de su objetivo"
+          },
+          "taxes": {
+            "title": "Impuestos del plan",
+            "estimates": "estimaciones prudentes",
+            "disclaimer": "Son estimaciones prudentes, no un cálculo fiscal.",
+            "where": "Dónde · cesta",
+            "gains": "Plusvalías",
+            "gainsHelp": "Las plusvalías que van a esta cesta, menos la retención extranjera, cada una ponderada por el tipo de su activo frente al de la cesta.",
+            "losses": "Minusvalías",
+            "lossesHelp": "Las minusvalías del plan que van a esta cesta, ponderadas del mismo modo.",
+            "carried": "Minusvalías anteriores usadas",
+            "carriedHelp": "Cuánto usa el plan de las minusvalías que ya tenías. Se usan primero.",
+            "taxable": "Base imponible",
+            "taxableHelp": "Lo que queda por gravar tras las minusvalías.",
+            "tax": "Impuesto",
+            "taxHelp": "La base imponible al tipo de la cesta.",
+            "left": "Minusvalías restantes",
+            "leftHelp": "Las minusvalías que el plan te deja para compensar más adelante.",
+            "noBasketNote": "Las plusvalías sin cesta tributan enteras: su impuesto está en los totales de arriba.",
+            "byType": "Plusvalías y minusvalías por tipo de activo",
+            "byTypeHelp": "Cada venta se reparte según la composición de su activo. La retención extranjera no está incluida.",
+            "noType": "Sin tipo",
+            "reserves": "Por reservar",
+            "reservesHelp": "El impuesto que queda en la cuenta de un bróker que no retiene nada: lo pagas tú al declararlo.",
+            "noReserves": "Nada por reservar.",
+            "withholdingInSales": "La retención extranjera está en el detalle de cada venta."
           }
         },
         "objectives": {

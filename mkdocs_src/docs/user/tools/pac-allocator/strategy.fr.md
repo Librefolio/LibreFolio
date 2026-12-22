@@ -63,7 +63,7 @@ Une dernière vérification avant le calcul :
 </div>
 
 ## ⏳ Pendant le calcul {: #while-it-calculates }
-Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter l’attente** arrête seulement l’attente : le serveur peut quand même terminer, et cette réponse est écartée.
+Le planificateur affiche **Calcul en cours** et verrouille la configuration. **Arrêter le calcul** y met fin ; la configuration reste telle quelle.
 
 Le calcul lance trois recherches. Sur un serveur doté de moins de trois processeurs utilisables, elles se relaient, et le panneau indique où elles en sont.
 
@@ -77,7 +77,7 @@ Si vous modifiez le brouillon après un résultat, une bannière **Résultat non
 Quand la recherche s’arrête à sa limite de temps avec un plan qu’elle n’a pas pu prouver le meilleur, la page affiche ce plan et demande quoi faire. Quand elle le sait, elle indique aussi à quelle distance maximale il se trouve du meilleur plan possible.
 
 - **Continuer à chercher** lance un tour de plus, là où le précédent s’était arrêté et avec de nouveau tout le temps.
-- **C’est bon ainsi** garde le plan. Pendant un tour de plus, ce bouton prend la place d’**Arrêter l’attente** et garde le plan déjà trouvé.
+- **C’est bon ainsi** garde le plan. Pendant un tour de plus, ce bouton prend la place d’**Arrêter le calcul** et garde le plan déjà trouvé.
 
 Sans réponse dans les 2 minutes, la recherche est fermée et le plan reste. Un tour de plus ne peut qu’améliorer le plan : vous ne perdez jamais celui que vous voyez.
 

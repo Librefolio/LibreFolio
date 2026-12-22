@@ -6,9 +6,11 @@
  * The fixtures are engine answers, never edited:
  *   - `rebalancer-browser.json`, the G5 browser scenario: seven Assets, two cash entries with a target, no limit;
  *   - `rebalancer-t11-limits.json`, specification case T11 with a minimum on the Asset and a maximum on the cash.
+ *   - `rebalancer-sales.json`, a plan that sells, invented data (lot PN-F4b of release 1.5): four Assets sold, one bought.
  * Every cell is a published field, compared with the planner's own formatter: nothing is computed and no translated
  * sentence is read. The minimum and maximum columns exist only when an entry carries a limit.
  */
+import {get} from 'svelte/store';
 import {flushSync} from 'svelte';
 import {beforeAll, describe, expect, it, vi} from 'vitest';
 
@@ -18,13 +20,16 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {render, screen, setupI18n} from '$test/component';
+import {t} from '$lib/i18n';
 import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft} from '../draft.svelte';
 import {catalogCurrencyDigits, formatExactMoneyPlain, formatExactPercent} from '../format';
-import {REBALANCER_PLANNER_PROFILE} from '../profile';
+import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerReadyResult, RebalancerSolution} from '../types';
+import pacNoroad from './__fixtures__/pac-noroad-100.json';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import t11 from './__fixtures__/rebalancer-t11-limits.json';
 import {resultNames} from './model';
 import RebalancerAllocationTable from './RebalancerAllocationTable.svelte';
@@ -101,5 +106,34 @@ describe('the Rebalancer allocation table', () => {
         expect(cellText(asset.asset_id, 'minimum')).toBe(formatExactMoneyPlain(asset.minimum!));
         expect(cellText(`cash:${cash.broker_id}:${cash.currency}`, 'maximum')).toBe(formatExactMoneyPlain(cash.maximum!));
         expect(cellText(asset.asset_id, 'maximum')).toBe('');
+    });
+});
+
+describe('the value sold (lot PN-F4b)', () => {
+    it('a plan that sells has a column for it: the published value on every Asset, none on the other rows', () => {
+        const solution = mounted(sales);
+        expect(solution.asset_rows.filter((row) => formatExactMoneyPlain(row.sell_mid_value) !== formatExactMoneyPlain(row.buy_mid_value)).length, 'PREMISE: sold and bought differ').toBe(solution.asset_rows.length);
+        expect(screen.getByTestId('dt-header-sold').textContent).toContain(get(t)('tools.portfolioRebalancer.planner.result.allocation.sold'));
+        for (const row of solution.asset_rows) {
+            expect(cellText(row.asset_id, 'sold'), row.asset_id).toBe(formatExactMoneyPlain(row.sell_mid_value));
+            expect(cellText(row.asset_id, 'bought'), row.asset_id).toBe(formatExactMoneyPlain(row.buy_mid_value));
+        }
+        expect(cellText('costs', 'sold')).toBe('');
+    });
+
+    it('a plan that only buys has no such column', () => {
+        mounted(browser);
+        expect(screen.getByTestId('dt-header-bought')).toBeTruthy();
+        expect(screen.queryByTestId('dt-header-sold')).toBeNull();
+    });
+
+    it('nor has the PAC, not even among the columns it hides', () => {
+        const result = toolContractMap.pac_allocator['2.1.0'].output.parse(pacNoroad.result) as unknown as PlannerReadyResult;
+        const solution = (result as unknown as {primary_solution: RebalancerSolution}).primary_solution;
+        const draft = new PlannerDraft('EUR', 'invest_only', PAC_PLANNER_PROFILE);
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: RebalancerAllocationTable, childProps: {solution, names: resultNames(result), digits: catalogCurrencyDigits(result.catalogs.currencies), draft}}});
+        flushSync();
+        expect(screen.getByTestId('dt-header-target')).toBeTruthy();
+        expect(screen.queryByTestId('dt-header-sold')).toBeNull();
     });
 });

@@ -71,8 +71,8 @@ Un ultimo controllo prima del calcolo:
 </div>
 
 ## ⏳ Mentre calcola {: #while-it-calculates }
-Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi attesa** ferma solo l'attesa: il
-server può comunque finire, e quella risposta viene scartata.
+Il pianificatore mostra **Calcolo in corso** e blocca la configurazione. **Interrompi il calcolo** lo
+ferma; la configurazione resta com'è.
 
 Il calcolo esegue tre ricerche. Su un server con meno di tre processori utilizzabili fanno a turno, e il pannello dice a
 che turno è.
@@ -89,7 +89,7 @@ Quando la ricerca si ferma al limite di tempo con un piano che non ha potuto dim
 mostra quel piano e chiede che cosa fare. Quando lo sa, dice anche quanto dista al massimo il piano dal migliore possibile.
 
 - **Continua a cercare** esegue un altro giro, da dove si era fermato il precedente e con tutto il tempo da capo.
-- **Va bene così** tiene il piano. Durante un altro giro questo pulsante prende il posto di **Interrompi attesa**, e tiene
+- **Va bene così** tiene il piano. Durante un altro giro questo pulsante prende il posto di **Interrompi il calcolo**, e tiene
   il piano già trovato.
 
 Senza una risposta entro 2 minuti la ricerca si chiude e il piano resta. Un altro giro può solo migliorare il piano: quello

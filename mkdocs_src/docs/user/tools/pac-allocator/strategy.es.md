@@ -78,8 +78,8 @@ Una última comprobación antes del cálculo:
 </div>
 
 ## ⏳ Mientras se calcula {: #while-it-calculates }
-El planificador muestra **Cálculo en curso** y bloquea la configuración. **Dejar de esperar** detiene solo la espera: el
-servidor puede terminar de todos modos, y esa respuesta se descarta.
+El planificador muestra **Cálculo en curso** y bloquea la configuración. **Detener el cálculo** lo
+termina; la configuración se queda como está.
 
 El cálculo ejecuta tres búsquedas. En un servidor con menos de tres procesadores utilizables se turnan, y el panel indica
 en qué turno está.
@@ -96,7 +96,7 @@ Cuando la búsqueda se detiene en su límite de tiempo con un plan que no ha pod
 muestra ese plan y pregunta qué hacer. Cuando lo sabe, indica también a qué distancia está, como máximo, del mejor posible.
 
 - **Seguir buscando** ejecuta una ronda más, desde donde se detuvo la anterior y otra vez con todo el tiempo.
-- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Dejar de esperar** y conserva
+- **Está bien así** conserva el plan. Durante una ronda más, este botón ocupa el lugar de **Detener el cálculo** y conserva
   el plan ya encontrado.
 
 Sin respuesta en 2 minutos, la búsqueda se cierra y el plan se queda. Una ronda más solo puede mejorar el plan: nunca

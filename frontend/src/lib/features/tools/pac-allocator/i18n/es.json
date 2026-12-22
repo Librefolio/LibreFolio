@@ -118,8 +118,8 @@
           "locked": "La configuración está bloqueada mientras esta solicitud está activa.",
           "searching": "Validando y buscando el plan operativo…",
           "snapshot": "Instantánea rev. {revision} · {assets, plural, one {# activo} other {# activos}} · {brokers, plural, one {# bróker operativo} other {# brókeres operativos}} · {routes, plural, one {# ruta BUY} other {# rutas BUY}} · {pairs, plural, one {# par de cambio} other {# pares de cambio}}",
-          "stop": "Dejar de esperar",
-          "stopHint": "Detener solo detiene la espera: el servidor puede terminar de todos modos, y esa respuesta se descarta.",
+          "stop": "Detener el cálculo",
+          "stopHint": "Detener termina el cálculo; la configuración se queda como está.",
           "title": "Cálculo en curso",
           "refreshing": "Releyendo de LibreFolio los datos copiados…",
           "elapsed": "Esperando {elapsed} s de un máximo de {limit} s",
@@ -930,8 +930,8 @@
           "tax": "Fiscalidad"
         },
         "stopped": {
-          "body": "Has dejado de esperar. Si el servidor termina, su respuesta se descarta. La configuración está intacta.",
-          "previous": "Has dejado de esperar: el plan de abajo es el anterior.",
+          "body": "Has detenido el cálculo. La configuración está intacta.",
+          "previous": "Has detenido el cálculo: el plan de abajo es el anterior.",
           "title": "Cálculo detenido"
         },
         "strategy": {

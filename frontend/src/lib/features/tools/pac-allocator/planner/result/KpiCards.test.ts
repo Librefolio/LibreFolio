@@ -14,6 +14,7 @@
  * unmasked again, while points and counts stay public. Figures are compared with the planner's own formatters; no
  * translated sentence is read.
  */
+import {get} from 'svelte/store';
 import {flushSync, tick} from 'svelte';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 
@@ -23,6 +24,7 @@ vi.mock('$lib/api', () => ({
 }));
 
 import {cleanup, render, screen, setupI18n} from '$test/component';
+import {t} from '$lib/i18n';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
@@ -31,6 +33,7 @@ import {resultNames} from './model';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE} from '../profile';
 import type {PlannerReadyResult} from '../types';
 import browser from './__fixtures__/rebalancer-browser.json';
+import sales from './__fixtures__/rebalancer-sales.json';
 import t5 from './__fixtures__/rebalancer-t5.json';
 import targetFirst from './__fixtures__/rebalancer-t4-target-first.json';
 import contribution from './__fixtures__/rebalancer-t4-contribution.json';
@@ -346,5 +349,28 @@ describe('the rounds of the search', () => {
 
     it.each([null, '1'])('one round (%s) has no row', (value) => {
         expect(rounds(pacNoroad.result, value, 'pac')).toBeNull();
+    });
+});
+
+/**
+ * A plan that sells (lot PN-F4b of release 1.5): under «Orders», how many sales and how many purchases. On
+ * `rebalancer-sales.json`, an engine answer to a scenario with invented data, never edited: four sales and a purchase.
+ */
+describe('the orders of a Rebalancer plan that sells', () => {
+    const count = (id: 'sells' | 'buys', value: number) => get(t)(`tools.portfolioRebalancer.planner.result.kpi.${id}`, {values: {count: value}});
+
+    it('counts the sales and the purchases apart, under all the orders', () => {
+        mounted(structuredClone(sales.result) as Json);
+        expect(value('orders')).toBe('5');
+        expect(chip('orders', 'sells')).toBe(count('sells', 4));
+        expect(chip('orders', 'buys')).toBe(count('buys', 1));
+        expect(chip('orders', 'sells')).toContain('4');
+    });
+
+    it('a plan that only buys has neither: its orders are its purchases', () => {
+        mounted(structuredClone(browser.result) as Json);
+        expect(chip('orders', 'transfers')).not.toBeNull();
+        expect(chip('orders', 'sells')).toBeNull();
+        expect(chip('orders', 'buys')).toBeNull();
     });
 });

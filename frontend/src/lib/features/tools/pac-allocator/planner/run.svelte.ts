@@ -2,8 +2,8 @@
  * One calculation at a time (C4, D7, D15).
  *
  * The run keeps the request it sent, so the result is always shown against
- * the draft revision it describes. Stopping only stops the wait: the server
- * may finish, and that answer is discarded.
+ * the draft revision it describes. Stopping closes the stream, which ends the
+ * calculation on the server; a late answer is discarded.
  *
  * A plan not proven the best may pause the calculation after a round (lot PN-P3 of release 1.5): the plan is shown at
  * once, and the user searches on or keeps it. From then on a plan is on screen and is never lost: whatever ends the
@@ -43,7 +43,7 @@ export class PlannerRun {
     busy = $state.raw<BuiltRequest | null>(null);
     /** The last plan or answer that came, a paused round's included. A stopped wait leaves the previous one in place. Raw: immutable. */
     outcome = $state.raw<RunOutcome | null>(null);
-    /** Set when the user stopped waiting; cleared by the next run. */
+    /** Set when the user stopped the calculation; cleared by the next run. */
     stopped = $state(false);
     /**
      * The phase the calculation last reported (V3 of project 67), as the service names it; `null` before the first message,
