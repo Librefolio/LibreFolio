@@ -75,6 +75,8 @@ class _Search:
     candidate: CandidateActionVector | None
     solver: SolverRunResult
     program: CompiledProgram | None = None
+    #: ``candidate`` is not the solver's own plan but that one finished, with the score the solver proved (``planner._finished``).
+    same_score: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +109,7 @@ def _conclude(view: ExactPolicyView, search: _Search, *, published: CandidateAct
     ``published`` is the candidate this result publishes — SCIP's, after the
     Decimal replay accepted it — or ``None`` when nothing is published.
     """
-    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer)
+    return conclude_with_solver(search.solver, objective_codes=_objective_codes(view), published=published, outer_model=search.program is not None and search.program.outer, same_score=search.same_score)
 
 
 def _ready_result(

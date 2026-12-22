@@ -197,6 +197,20 @@ def test_a_run_answering_just_past_the_limit_still_votes(monkeypatch) -> None:
     assert [(run.seed, run.result, run.failure) for run in runs] == [(1, 1, None), (2, 2, None)]
 
 
+@pytest.mark.parametrize(("settle", "answered"), [({}, "RunPastDeadline"), ({"settle_seconds": 6.0}, None)], ids=["default", "asked-for-longer"])
+def test_a_task_that_works_on_after_its_limit_asks_for_a_longer_settle(monkeypatch, settle: dict, answered: str | None) -> None:
+    """Plan §9.16 of release 1.5: a run may finish its plan past its limit. Without the argument nothing changes."""
+    monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 30.0)
+
+    def second_works_on(seed: int, progress, budget=None) -> int:
+        if seed == 2:
+            time.sleep(0.5 + seed_runs._SETTLE_SECONDS + 1.0)
+        return seed
+
+    runs = seed_runs.run_seeds(second_works_on, seeds=(1, 2), time_budget_seconds=0.5, **settle)
+    assert [run.failure for run in runs] == [None, answered]
+
+
 def test_when_the_first_run_fails_the_others_keep_the_whole_grace(monkeypatch) -> None:
     """With no first answer, the others are what the request has: they are waited for up to the limit and the grace."""
     monkeypatch.setattr(seed_runs, "_GRACE_SECONDS", 30.0)
