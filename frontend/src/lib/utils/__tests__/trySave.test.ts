@@ -17,6 +17,8 @@
  * and *whether* a toast is raised, not how the toast store renders it.
  */
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {z} from 'zod';
+import {axiosFailure, watchConsole} from '$test/consoleSecrets';
 import {extractErrorMessage, extractStatusCode, extractValidationIssues, formatValidationIssues, trySave, type ValidationIssueExtracted} from '../trySave';
 
 const {errorToast} = vi.hoisted(() => ({errorToast: vi.fn()}));
@@ -375,15 +377,59 @@ describe('trySave', () => {
         });
     });
 
-    it('logs every failure, even the ones it does not announce', async () => {
-        // The toast is optional; the stack trace in DevTools is not.
-        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // FM-13a. An API failure holds the request's body: it reaches the caller whole, and the console not at all (the API
+    // client has already written its own safe line).
+    const SECRET = 'Zz-secret-91!-invented';
+    const apiFailure = () => axiosFailure(400, {detail: 'quiet'}, JSON.stringify({current_password: SECRET}));
+
+    it.each<[string, () => Error]>([
+        ['an AxiosError', apiFailure],
+        ['an AxiosError wrapped as a cause', () => new Error('wrapped', {cause: apiFailure()})],
+    ])('%s: result.error is that very error, and the console gets nothing', async (_label, make) => {
+        const console_ = watchConsole();
+        const failure = make();
+
+        for (const options of [{toast: false}, {}, {onError: () => true}]) {
+            const result = await trySave(async () => {
+                throw failure;
+            }, options);
+            expect(result.status === 'error' ? result.error : null).toBe(failure);
+        }
+
+        expect(console_.leaked([SECRET])).toEqual([]);
+        expect(console_.calls()).toEqual([]);
+    });
+
+    it('a failure that is not the API’s is still logged, the error itself included, announced or not', async () => {
+        const console_ = watchConsole();
+        const defect = new TypeError('boom');
+
         await trySave(
             async () => {
-                throw axiosError(400, {detail: 'quiet'});
+                throw defect;
             },
             {toast: false},
         );
-        expect(spy).toHaveBeenCalled();
+
+        expect(console_.calls()).toHaveLength(1);
+        const [[method, tag, ...rest]] = console_.calls();
+        expect(method).toBe('error');
+        expect(tag).toMatch(/^\[trySave\]/);
+        expect(rest).toContain(defect);
+    });
+
+    it('a schema error read by hand is logged without the value it received', async () => {
+        const console_ = watchConsole();
+        const zodError = z.enum(['known']).safeParse(SECRET).error!;
+
+        await trySave(
+            async () => {
+                throw zodError;
+            },
+            {toast: false},
+        );
+
+        expect(console_.calls()).toHaveLength(1);
+        expect(console_.leaked([SECRET])).toEqual([]);
     });
 });
