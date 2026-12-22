@@ -20,7 +20,7 @@
     import CalendarMonth from './CalendarMonth.svelte';
     import {parseTypedDate} from '$lib/utils/core/parseTypedDate';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {placeAgainst, followViewport} from '$lib/utils/layout/anchoredPanel';
+    import {followSize, followViewport, placeOnScreen} from '$lib/utils/layout/anchoredPanel';
     import {dateArrowStep, resetDateArrowHold} from '$lib/utils/core/dateArrowStep';
 
     // =========================================================================
@@ -111,6 +111,8 @@
     let inputEl = $state<HTMLInputElement | null>(null);
     let triggerEl: HTMLElement | null = $state(null);
     let popoverStyle = $state('');
+    /** The open calendar's panel, measured to keep it on screen. */
+    let calendarPanelEl: HTMLElement | null = $state(null);
     /** What the user is typing. `null` means the field just shows `value`. */
     let typed = $state<string | null>(null);
 
@@ -208,17 +210,17 @@
         onchange('');
     }
 
-    /** The calendar's size for its placement: 280 px wide (`w-[280px]`), about 330 high (estimated, not measured). */
+    /** The calendar's size for its placement: 280 px wide (`w-[280px]`), counted 330 high; the measured height counts when it is larger. */
     const CALENDAR = {width: 280, height: 330};
 
     /**
      * The placement engine (FS-P3): 4 px under the field, or over it when the room below (less 8 px) is under the
-     * calendar's height and the room above is larger; its left edge on the field's, 4 px from both side edges.
+     * calendar's height and the room above is larger; its left edge on the field's, 4 px from both side edges. Always all
+     * on screen, 8 px from the top and bottom edges (`placeOnScreen`, FM-5c).
      */
     function updatePopoverPosition() {
         if (!triggerEl) return;
-        const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: CALENDAR.height, gap: 4, margin: 8, crossMargin: 4}, CALENDAR);
-        popoverStyle = `position: fixed; top: ${placed.top}px; left: ${placed.left}px; z-index: 9999;`;
+        popoverStyle = `${placeOnScreen(triggerEl, calendarPanelEl, CALENDAR, {gap: 4, margin: 8, crossMargin: 4})} z-index: 9999;`;
     }
 
     function openCalendar() {
@@ -257,6 +259,11 @@
                 updatePopoverPosition();
             }
         });
+    });
+
+    $effect(() => {
+        if (!calendarPanelEl) return;
+        return followSize(calendarPanelEl, updatePopoverPosition);
     });
 
     function handleDayClick(iso: string) {
@@ -448,7 +455,7 @@
     </div>
 
     {#if calendarOpen}
-        <div class="sdp-popover bg-lf-card rounded-xl shadow-2xl shadow-lf-shadow border border-lf-raised p-4 w-[280px]" style={popoverStyle} data-testid="{tid}-popover">
+        <div bind:this={calendarPanelEl} class="sdp-popover bg-lf-card rounded-xl shadow-2xl shadow-lf-shadow border border-lf-raised p-4 w-[280px] overflow-y-auto" style={popoverStyle} data-testid="{tid}-popover">
             <CalendarMonth year={calYear} month={calMonth} {weekdayLabels} {monthLabels} onDayClick={handleDayClick} onPrevMonth={prevMonth} onNextMonth={nextMonth} onSetMonth={setMonth} onSetYear={setYear} onGoToToday={goToToday} highlights={{selected: previewIso}} {disabledDates} {allowFuture} />
         </div>
     {/if}

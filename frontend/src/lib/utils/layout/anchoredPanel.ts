@@ -1,8 +1,9 @@
 /**
  * anchoredPanel.ts — the DOM side of the placement engine (`anchoredPlacement.ts`, FS-B12).
  *
- * Three small things every floating panel did by hand: measure the anchor and the panel against the window, place
- * again while the page scrolls or the window resizes, and close on a click outside the way a full-screen backdrop did.
+ * The small things every floating panel did by hand: measure the anchor and the panel against the window, keep a tall
+ * one inside the screen, place again while the page scrolls, the window resizes or the panel grows, and close on a click
+ * outside the way a full-screen backdrop did.
  */
 import {isOutsideClick} from '$lib/utils/core/clickOutside';
 import {anchoredPlacement, type Placement, type PlacementOptions, type Size} from './anchoredPlacement';
@@ -15,6 +16,41 @@ export function placeAgainst(anchor: Element, panel: Element | null | undefined,
     const box = panel?.getBoundingClientRect();
     const size = box ? {width: box.width, height: box.height} : unmeasured;
     return anchoredPlacement(anchor.getBoundingClientRect(), size, {width: window.innerWidth, height: window.innerHeight}, options);
+}
+
+/** How a panel kept on screen sits against its anchor: the engine's distances. */
+export type OnScreenOptions = Required<Pick<PlacementOptions, 'gap' | 'margin'>> & Pick<PlacementOptions, 'crossMargin'>;
+
+/**
+ * The inline style of a `position: fixed` panel that is always all on screen: the two calendars (FM-5b, FM-5c).
+ *
+ * It opens under the anchor, or over it when the room below is under its height and above is larger. That height is
+ * `counted`, a fixed size that keeps the place steady, or the measured one when it is larger. Where that place would cut
+ * the measured panel, the panel moves back to `margin` from the edge, over the anchor if it must; a screen shorter than
+ * the panel caps its height, and it scrolls inside (the panel carries `overflow-y-auto`).
+ */
+export function placeOnScreen(anchor: Element, panel: HTMLElement | null | undefined, counted: Size, options: OnScreenOptions): string {
+    const {margin} = options;
+    // The height of its whole content, whatever cap it has now, with its borders; 0 before it is laid out.
+    const measured = panel ? panel.scrollHeight + panel.offsetHeight - panel.clientHeight : 0;
+    const height = Math.max(counted.height, measured);
+    const placed = placeAgainst(anchor, null, {side: 'bottom', flip: 'room', enoughRoom: height, ...options}, {width: counted.width, height});
+    const maxHeight = window.innerHeight - margin * 2;
+    const shownHeight = Math.min(measured || height, maxHeight);
+    const top = Math.max(margin, Math.min(placed.top, window.innerHeight - margin - shownHeight));
+    // Only a cut panel keeps the wheel and the finger to itself; over any other the page scrolls, as ever.
+    const overscroll = measured > maxHeight ? ' overscroll-behavior: contain;' : '';
+    return `position: fixed; top: ${top}px; left: ${placed.left}px; max-height: ${maxHeight}px;${overscroll}`;
+}
+
+/**
+ * Runs `update` when `panel` changes size: its height is known only once drawn, and can change while it is open. Returns
+ * the cleanup, ready for an `$effect`.
+ */
+export function followSize(panel: Element, update: () => void): () => void {
+    const observer = new ResizeObserver(() => update());
+    observer.observe(panel);
+    return () => observer.disconnect();
 }
 
 /**

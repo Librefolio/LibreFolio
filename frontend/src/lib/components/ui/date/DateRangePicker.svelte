@@ -29,7 +29,7 @@
     import {attachLayoutDebugExtra, type LayoutMode} from '$lib/utils/layout/responsiveLayout.svelte';
     import {parseTypedDate} from '$lib/utils/core/parseTypedDate';
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
-    import {dismissOnOutsideClick, followViewport, placeAgainst} from '$lib/utils/layout/anchoredPanel';
+    import {dismissOnOutsideClick, followSize, followViewport, placeOnScreen} from '$lib/utils/layout/anchoredPanel';
     import {dateArrowStep, resetDateArrowHold} from '$lib/utils/core/dateArrowStep';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     // =========================================================================
@@ -255,9 +255,8 @@
      * from every viewport edge; under the fields, or over them when the room below is under that height and above is
      * larger; the left edge on the fields', slid back to stay inside.
      *
-     * Always all on screen (FM-5b), a phone on its side included: where that place would cut the measured panel, it moves
-     * back to 8 px from the edge, over the fields if it must; a screen shorter than the calendar caps its height, and it
-     * scrolls inside.
+     * Always all on screen (FM-5b), a phone on its side included: over the fields if it must, and scrolling inside on a
+     * screen shorter than itself (`placeOnScreen`).
      */
     function updatePopoverPosition() {
         if (!triggerEl) return;
@@ -267,16 +266,8 @@
 
         // Determine if single-column layout is needed
         singleColumn = vw < DUAL_W + MARGIN * 2;
-        // The height of its whole content, whatever cap it has now, with its borders; 0 before it is laid out.
-        const measured = calendarPanelEl ? calendarPanelEl.scrollHeight + calendarPanelEl.offsetHeight - calendarPanelEl.clientHeight : 0;
-        const calendar = singleColumn ? {width: Math.min(280, vw - 16), height: Math.max(420, measured)} : {width: DUAL_W, height: Math.max(380, measured)};
-        const placed = placeAgainst(triggerEl, null, {side: 'bottom', flip: 'room', enoughRoom: calendar.height, gap: MARGIN, margin: MARGIN}, calendar);
-        const maxHeight = window.innerHeight - MARGIN * 2;
-        const shownHeight = Math.min(measured || calendar.height, maxHeight);
-        // Only a cut calendar keeps the wheel and the finger to itself; over any other the page scrolls, as ever.
-        const scrolls = measured > maxHeight;
-        const top = Math.max(MARGIN, Math.min(placed.top, window.innerHeight - MARGIN - shownHeight));
-        popoverStyle = `position: fixed; top: ${top}px; left: ${placed.left}px; width: ${calendar.width}px; max-height: ${maxHeight}px;${scrolls ? ' overscroll-behavior: contain;' : ''} z-index: 99999;`;
+        const counted = singleColumn ? {width: Math.min(280, vw - 16), height: 420} : {width: DUAL_W, height: 380};
+        popoverStyle = `${placeOnScreen(triggerEl, calendarPanelEl, counted, {gap: MARGIN, margin: MARGIN})} width: ${counted.width}px; z-index: 99999;`;
     }
 
     function openCalendar() {
@@ -315,9 +306,7 @@
     // date, one column or two when a phone turns.
     $effect(() => {
         if (!calendarPanelEl) return;
-        const observer = new ResizeObserver(() => updatePopoverPosition());
-        observer.observe(calendarPanelEl);
-        return () => observer.disconnect();
+        return followSize(calendarPanelEl, updatePopoverPosition);
     });
 
     // Moved to the document body (`usePortal`), the calendar had a full-screen backdrop that took the click outside and
