@@ -24,6 +24,8 @@ Then run just the BRIM suite:
 ./dev.py test external brim-providers --providers broker_mybroker   # one plugin
 ```
 
+- `SAMPLE_PLUGINS` in `test_services/test_brim_detection.py` names the exact plugins that accept each sample: add the line
+  of yours. If the line of another sample changes, your `can_parse` accepts a file that is not its own.
 - `test_all_plugins_used_at_least_once` and `test_specific_broker_detection_via_plugin_pattern` fail if the sample is
   missing or if `can_parse` collides with another plugin: keep the header check specific.
 - A report-set plugin's members are never parsed alone: declare its samples as sets in `test_sample_sets`

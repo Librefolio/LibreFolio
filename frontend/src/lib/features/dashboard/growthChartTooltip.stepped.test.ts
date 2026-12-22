@@ -10,7 +10,7 @@
 import {describe, expect, it} from 'vitest';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import type {AggregatedResolutionData} from './growthChartData';
-import {buildGrowthTooltip, type GrowthTooltipView} from './growthChartTooltip';
+import {buildGrowthTooltip, signedValueColor, type GrowthTooltipView} from './growthChartTooltip';
 
 const THEME = {bg: '#fff', border: '#ccc', textColor: '#111', mutedColor: '#777'};
 const eurLabels = {bookAssetLike: 'Assets', bookAssetLikeTooltip: 'Assets', cashContributed: 'Contributed', cashGenerated: 'Generated', nav: 'NAV', capitalBaseline: 'Baseline', capitalBaselineTooltip: 'Baseline'};
@@ -83,6 +83,21 @@ describe('the Abs tooltip', () => {
     it('does not use the pointed day under the ladder, whose axis is made of buckets', () => {
         const html = buildGrowthTooltip(nearest(2), view({ladderActive: true, viewMode: 'pnl', pnlSubmode: 'line', pointedDay: '2026-01-12'}));
         expect(html).toContain(money(60));
+    });
+});
+
+describe('the currency’s own decimals (FMT-1)', () => {
+    it('writes a JPY amount without decimals', () => {
+        const html = buildGrowthTooltip(nearest(0), view({baseCurrency: 'JPY'}));
+        const whole = (1010).toLocaleString(uiLocale(), {maximumFractionDigits: 0});
+        expect(html).toContain(`JPY ${whole}`);
+        expect(html).not.toContain(`JPY ${money(1010)}`);
+    });
+
+    it('is neutral under half a unit of the currency, which prints as zero', () => {
+        expect(signedValueColor(0.3, false, 'neutral', 'JPY')).toBe('neutral');
+        expect(signedValueColor(0.002, false, 'neutral', 'EUR')).toBe('neutral');
+        expect(signedValueColor(0.002, false, 'neutral', 'KWD')).not.toBe('neutral');
     });
 });
 

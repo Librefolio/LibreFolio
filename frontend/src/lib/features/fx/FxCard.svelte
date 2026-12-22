@@ -10,6 +10,7 @@
     import {currentLanguage} from '$lib/stores/app/language';
     import {ArrowLeftRight, CalendarSync, ChartLine, Percent} from 'lucide-svelte';
     import EntityCardFooter from '$lib/components/ui/display/EntityCardFooter.svelte';
+    import TrendFigure from '$lib/components/ui/display/TrendFigure.svelte';
     import PriceChartCompact from '$lib/components/charts/PriceChartCompact.svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {displayFxRate, type FxDataPoint} from '$lib/features/fx/fxStoreRegistry';
@@ -238,10 +239,7 @@
                     {formatPrice(lastRate, {minDecimals: 4})}
                 </span>
                 {#if deltaPercent !== null}
-                    <span class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta">
-                        {deltaPercent >= 0 ? '▲' : '▼'}
-                        {formatPercent(deltaPercent)}
-                    </span>
+                    <TrendFigure value={deltaPercent} text={formatPercent(Math.abs(deltaPercent), {signed: false})} class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta" />
                 {/if}
             </div>
         {:else if loading}

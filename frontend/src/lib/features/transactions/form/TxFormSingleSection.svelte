@@ -281,7 +281,7 @@
                     <p class="mt-1 text-xs text-lf-danger" data-testid="tx-form-cash-significant-error">{$t('transactions.errors.significantDigitsExceeded', {values: {max: REAL_SIGNIFICANT_DIGITS}})}</p>
                 {/if}
                 {#if showTradePrice && derivedCash}
-                    <TxCashDerived mode={derivedCash.mode} value={derivedCash.value} base={derivedCash.base} />
+                    <TxCashDerived mode={derivedCash.mode} value={derivedCash.value} base={derivedCash.base} currency={cashCellValue?.code} />
                 {:else if cashHint}
                     <span class="text-[10px] text-lf-muted" data-testid="tx-form-cash-hint">{cashHint}</span>
                 {/if}

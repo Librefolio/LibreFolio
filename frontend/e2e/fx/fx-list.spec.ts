@@ -995,9 +995,11 @@ function amountCell(figure: string): RegExp {
     return new RegExp(`^\\s*${parts[1] === '+' ? '\\+' : '[-\\u2212]'}${parts[2]}[.,]${parts[3]}\\s*$`);
 }
 
-/** A card's Δ as any of the four languages writes it, matched whole: the arrow of its sign (▲, ▼), then the percentage as `percentCell` reads it. */
+/** A card's Δ as any of the four languages writes it, matched whole: the arrow of its sign (▲, ▼), then the percentage with no sign (FM-1). */
 function arrowedPercent(figure: string): RegExp {
-    return new RegExp(`^\\s*${figure.startsWith('-') ? '▼' : '▲'}${percentCell(figure).source.slice(1)}`);
+    const parts = /^([+-])(\d+)\.(\d+)$/.exec(figure);
+    if (!parts) throw new Error(`arrowedPercent: ${figure} is not a signed decimal such as +1.25`);
+    return new RegExp(`^\\s*${parts[1] === '+' ? '▲' : '▼'}\\s*${parts[2]}[.,]${parts[3]}\\s?%\\s*$`);
 }
 
 /**

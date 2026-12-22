@@ -35,6 +35,14 @@ describe('tweenedAmountCell — an animated amount of a table, compact (DF-8h-5)
         expect(cell.props.class).toContain('font-medium');
     });
 
+    it('the frames and the copy take the currency’s decimals (FMT-1)', () => {
+        expect(tweenedAmountCell(1000, 'JPY').props.format(1000)).toBe('1,000');
+        expect(tweenedAmountCell(12.5, 'KWD').props.format(12.3456)).toBe('12.346');
+        expect(tweenedAmountCell(12.3456, 'KWD').props.copyText).toBe('12.3456');
+        expect(tweenedAmountCell(2345.5, 'JPY').props.format(2345.5)).toBe('2,346');
+        expect(tweenedAmountCell(2345.5, 'JPY').props.copyText).toBe('2,345.5');
+    });
+
     it('under privacy a personal amount is masked and copies nothing; a public one keeps its copy', () => {
         setPrivacyEnabled(true);
         expect(tweenedAmountCell(1100.256, 'EUR').props.copyText).toBeNull();

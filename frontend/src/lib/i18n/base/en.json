@@ -160,7 +160,10 @@
     "clipboardSizeK": "({count}K characters)",
     "tryAgain": "Try again",
     "copyEmail": "Copy email",
-    "emailCopied": "Email copied to clipboard"
+    "emailCopied": "Email copied to clipboard",
+    "play": "Play",
+    "pause": "Pause",
+    "lastDate": "Last date"
   },
   "csvImport": {
     "title": "Import CSV Data",

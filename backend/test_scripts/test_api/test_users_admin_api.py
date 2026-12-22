@@ -347,7 +347,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from secrets import token_urlsafe
-from typing import Any, Optional, Union
+from typing import Annotated, Any, Optional, Union
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -355,6 +355,7 @@ import pytest
 import pytest_asyncio
 import structlog
 from fastapi import FastAPI
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import delete, event, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -382,6 +383,7 @@ from backend.app.services.brokers.broker_service import BrokerService
 from backend.app.services.email import verification as email_verification
 from backend.app.utils.datetime_utils import utcnow
 from backend.app.utils.runtime.rate_window import SlidingWindowLimiter
+from backend.test_scripts.icon_addresses import stored_icon
 from backend.test_scripts.test_db.test_autoincrement_schema import _alembic_upgrade_head
 from backend.test_scripts.test_db_config import verify_test_database
 from backend.test_scripts.test_server_helper import _TestingServerManager
@@ -560,6 +562,7 @@ def _user_item_violations(item: Any, account: _Account, *, active: bool, superus
     ``pending_setup`` is lot A7b's flag (C5), true only for the account waiting for its F02 setup (UADM-060 to UADM-064); false unless the case made one.
     ``pending_verification`` is lot E-7's flag (point 21), true only for an inactive account holding a verification link neither consumed nor revoked, live or expired (UADM-VER-01 to UADM-VER-04); false unless the case made one. ``holds_place`` is then its own: true only with a live link.
     ``avatar_url`` is lot N69-4's field (point 20), the account's avatar as its user settings store it; None — null — unless the case gave the account one (UADM-AV-01 to UADM-AV-03).
+    It is compared as its settings store it: one at an address outside the app comes served by the instance (PV-I3, ``_avatar_of``).
     """
     if not isinstance(item, dict) or set(item) != USER_ITEM_KEYS:
         return [f"{account.username}: an account must be exactly {sorted(USER_ITEM_KEYS)}, no hash and no secret: {item}"]
@@ -575,7 +578,7 @@ def _user_item_violations(item: Any, account: _Account, *, active: bool, superus
         "pending_verification": pending_verification,
         "avatar_url": avatar_url,
     }
-    found = {key: item[key] for key in expected}
+    found = {**{key: item[key] for key in expected}, "avatar_url": _avatar_of(item)}
     violations = [] if found == expected else [f"{account.username}: expected {expected}, got {found}"]
     _expect(violations, _instant(item["created_at"]) is not None, f"{account.username}: created_at is not a timestamp: {item['created_at']!r}")
     return violations
@@ -4939,10 +4942,13 @@ def _linked_avatar() -> str:
 
 
 def _avatar_of(item: Any) -> Any:
-    """``avatar_url`` of an account as listed or answered; ``<missing>`` when the item lacks the field (before N69-4), ``<not listed>`` when there is no item."""
+    """``avatar_url`` of an account as listed or answered; ``<missing>`` when the item lacks the field (before N69-4), ``<not listed>`` when there is no item.
+
+    As the account's settings store it (PV-I3, Privacy): an address outside the app is answered as the one the instance serves it
+    at, and gives here its original; answered as it is, it gives a text that says so, equal to no avatar."""
     if not isinstance(item, dict):
         return "<not listed>"
-    return item.get("avatar_url", "<missing>")
+    return stored_icon(item["avatar_url"]) if "avatar_url" in item else "<missing>"
 
 
 async def _live_set_avatar(member: _Signed, avatar_url: Optional[str]) -> None:
@@ -5066,19 +5072,25 @@ class TestAccountAvatarsInProcess:
 
     # red until N69-4
     def test_admin_user_read_declares_avatar_url_null_by_default(self) -> None:
-        """UADM-AV-04: AdminUserRead declares ``avatar_url: Optional[str]``, null by default — an AdminUserRead built without it, as UADM-064 builds one, has no avatar —, and nothing else changes: its fields are exactly the ten an account is listed with."""
+        """UADM-AV-04: AdminUserRead declares ``avatar_url``, a text or null (its JSON is ``schemas icon-address``' subject), null by default — an AdminUserRead built without it, as UADM-064 builds one, has no avatar —, and nothing else changes: its fields are exactly the ten an account is listed with."""
         print_section("UADM-AV-04: AdminUserRead.avatar_url")
         declared = AdminUserRead.model_fields.get("avatar_url")
         assert declared is not None, f"AdminUserRead must declare avatar_url (lot N69-4, point 20); it declares {sorted(AdminUserRead.model_fields)}"
         built = AdminUserRead(id=1, username="built", email="built@example.com", is_active=True, is_superuser=False, created_at=utcnow(), protected=False)
 
         violations: list[str] = []
-        _expect(violations, declared.annotation == Optional[str], f"avatar_url must be an Optional[str]: {declared.annotation!r}")
+        accepted = TypeAdapter(Annotated[declared.annotation, *declared.metadata] if declared.metadata else declared.annotation)
+        for value in ("https://example.org/a.png", "/api/v1/uploads/file/3", None):
+            _expect(violations, accepted.validate_python(value) == value, f"avatar_url must take {value!r}: {declared.annotation!r}")
+        try:
+            violations.append(f"avatar_url must be a text or null: it takes a number, and reads {accepted.validate_python(5)!r}")
+        except ValidationError:
+            pass
         _expect(violations, not declared.is_required() and declared.default is None, f"avatar_url must default to null: required {declared.is_required()}, default {declared.default!r}")
         _expect(violations, getattr(built, "avatar_url", "<missing>") is None, f"an account built without it must have no avatar: {getattr(built, 'avatar_url', '<missing>')!r}")
         _expect(violations, set(AdminUserRead.model_fields) == USER_ITEM_KEYS, f"AdminUserRead must be exactly {sorted(USER_ITEM_KEYS)}: {sorted(AdminUserRead.model_fields)}")
         assert not violations, f"AdminUserRead.avatar_url broke its contract:{_verdict(violations)}"
-        print_success("an Optional[str], null by default, ten fields")
+        print_success("a text or null, null by default, ten fields")
 
 
 # ============================================================================

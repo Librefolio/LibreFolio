@@ -120,6 +120,22 @@ export function chartNeutrals(dark: boolean, scope?: Element | null) {
         price: {baseline: input, pendingEditPointRing: card},
         /** The risk-return scatter chart: its axes and the capital market line. Its points: `RISK_RETURN_COLORS`. */
         riskReturn: {axis: subtle, axisText: secondary, capitalMarketLine: input},
+        /**
+         * The moving risk/return chart, beside `riskReturn`: the four quadrant tints and their captions, the 0 % line and
+         * the lines through the centre, the names beside the dots and their halo, the fill of a dot not held that day.
+         */
+        trajectory: {
+            efficient: roles.color('--lf-quadrant-efficient'),
+            volatile: roles.color('--lf-quadrant-volatile'),
+            defensive: roles.color('--lf-quadrant-defensive'),
+            stress: roles.color('--lf-quadrant-stress'),
+            quadrantLabel: secondary,
+            zeroLine: input,
+            centreLine: muted,
+            name: primary,
+            halo: card,
+            hollow: translucent(card, 0),
+        },
         /** The returns histogram: the bars outside the tail and the cut, the axis, and the band behind the bar under the pointer. The cut and the tail: `RETURN_HISTOGRAM_COLORS`. */
         returnHistogram: {bar: roles.color('--lf-surface-neutral'), axis: subtle, axisText: muted, hoverBand: translucent(muted, 0.16, 0.14), hitArea: translucent(muted, 0)},
         /** The allocation charts: the gap between slices and rings, the captions outside the outer ring, the labels on the history's areas and their halo. */

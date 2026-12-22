@@ -52,6 +52,7 @@ from backend.app.schemas.common import (
     Currency,
     DateRangeModel,
     FxConversionIssue,
+    IconAddress,
     MinStartDateRangeModel,
     SafeDecimal,
     StrictModel,
@@ -88,7 +89,7 @@ class FXProviderInfo(StrictModel):
     description_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider descriptions {lang_code: description}")
     warning_i18n: dict[str, str] = Field(default_factory=dict, description="Multilingual provider warnings/caveats {lang_code: warning}. Empty = no warning.")
     warning_level: Literal["info", "warning"] = Field("warning", description="How serious warning_i18n is: 'warning' (⚠️, a data limit that can mislead) or 'info' (ℹ️, a fact worth knowing)")
-    icon_url: Optional[str] = Field(None, description="Provider icon URL (hardcoded)")
+    icon_url: Optional[IconAddress] = Field(None, description="Provider icon URL (hardcoded)")
     docs_url: Optional[str] = Field(None, description="URL to documentation page for this provider")
     configured: bool = Field(True, description="False when a required setting of the plugin, or of a shared group it reads, has no value for the caller: every call would answer NOT_CONFIGURED (plan 76, N1). The same rule as the call")
     missing_settings: list[str] = Field(default_factory=list, description="The settings to set, `<group>.<field>` for a shared group's; in the managed profile a field an environment variable locks is never named (decision N2)")

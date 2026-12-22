@@ -75,7 +75,7 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
   to `facts.objective_value_map`, and its SCIP expression to `objectives._rebalancer_cascade`. Decide whether it is a
   tie-break (`tie_break=True`: it may stay open without downgrading the proof) and whether it is integral.
 - **Sales («Invest and sell»)** are modelled but unreachable ([scope](index.md)); the request already carries `tax`.
-  The gates a sale must pass: the `invest_only` policy and its SELL-route validator in `RebalancerPlannerRequest`;
+  The gates a sale must pass: the two validators of `RebalancerPlannerRequest`, on `policy` and on SELL routes;
   `sell_context=None` in the normalizer's `build_scenario`; the `sell_quantum` decisions `disabled` in
   `evaluation/policy.py`; the SELL families outside `_MODELLED_ROUNDED_FAMILIES` in `constraints/cells.py`; the empty
   tax lists of `planner_composition._solution_parts`.

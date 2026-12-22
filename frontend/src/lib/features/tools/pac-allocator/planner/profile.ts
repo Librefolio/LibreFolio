@@ -71,7 +71,7 @@ export const PAC_PLANNER_PROFILE: PlannerProfile = Object.freeze({
  */
 export const REBALANCER_PLANNER_PROFILE: PlannerProfile = Object.freeze({
     toolCode: 'portfolio_rebalancer',
-    contractVersion: '2.0.0',
+    contractVersion: '2.1.0',
     testIdPrefix: 'rebalancer-planner',
     correlationPrefix: 'reb-rev',
     events: Object.freeze({completed: 'tool.rebalancer-plan.completed', failed: 'tool.rebalancer-plan.failed'}),

@@ -33,7 +33,7 @@ graph TD
 | `lib/components/ui/date/DateRangePicker.svelte` | the date picker |
 | `lib/components/ui/date/DateRangePresets.svelte` | its preset buttons and the measured "jolly" badges |
 | `lib/utils/layout/labelShrink.ts` | shared linear label auto-shrink |
-| `lib/utils/layout/dropdownPosition.ts` | shared fixed-position dropdown helper |
+| `lib/utils/layout/dropdownPosition.ts` | the fixed-dropdown preset (`FIXED_DROPDOWN`) and `clamp()` |
 
 ---
 
@@ -223,8 +223,8 @@ end), without the oversized gap `justify-between` leaves between small, unrelate
    attribute queryable).
 4. Give any other element sharing the `filters` row with the picker (currency selector, search box, etc.) `shrink-0`:
    only the `DateRangePicker` itself shrinks or sheds badges under pressure.
-5. For a hand-rolled dropdown panel, reuse `getFixedDropdownPosition()`/`clamp()` from
-   `lib/utils/layout/dropdownPosition.ts` rather than plain `position: absolute`: fixed positioning escapes
+5. For a hand-rolled dropdown panel, place it with `placeAgainst(trigger, panel, FIXED_DROPDOWN, UNMEASURED_PANEL)`
+   (`lib/utils/layout/anchoredPanel.ts`; the two presets are in `dropdownPosition.ts`) rather than plain `position: absolute`: fixed positioning escapes
    `PageToolbar`'s own `overflow-hidden` card wrapper.
 
 **See also**: [Date Pickers](datePickers.md) for `DateRangePicker`'s own preset/badge-fill mechanics.

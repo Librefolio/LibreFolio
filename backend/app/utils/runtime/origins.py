@@ -48,3 +48,9 @@ def canonical_origin(url: str | None) -> str | None:
         if not _HOST_NAME.fullmatch(host):
             return None
     return f"{scheme}://{host}" if port in (None, _DEFAULT_PORTS[scheme]) else f"{scheme}://{host}:{port}"
+
+
+def favicon_address(url: str | None) -> str | None:
+    """Where the site of ``url`` usually keeps its icon: ``/favicon.ico`` at its origin; None when it has no origin."""
+    origin = canonical_origin(url)
+    return f"{origin}/favicon.ico" if origin else None

@@ -19,11 +19,11 @@ function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void} {
     return {promise, resolve};
 }
 
-/** A verified catalog that serves `tools` (the PAC alone by default), each from its compiled 2.0.0 contract. */
+/** A verified catalog that serves `tools` (the PAC alone by default), each from its compiled 2.1.0 contract. */
 function makeCatalog(tools: readonly ('pac_allocator' | 'portfolio_rebalancer')[] = ['pac_allocator']): VerifiedToolCatalog {
-    const contracts = tools.map((tool) => getCompiledToolContract(tool, '2.0.0'));
+    const contracts = tools.map((tool) => getCompiledToolContract(tool, '2.1.0'));
     if (contracts.some((contract) => !contract)) {
-        throw new Error(`the compiled 2.0.0 contracts of ${tools.join(', ')} must be generated`);
+        throw new Error(`the compiled 2.1.0 contracts of ${tools.join(', ')} must be generated`);
     }
     return validateToolCatalog(
         {
@@ -97,7 +97,7 @@ function makeCatalog(tools: readonly ('pac_allocator' | 'portfolio_rebalancer')[
 }
 
 function registration(load: () => Promise<{default: Component}> = vi.fn(async () => ({default: fakeComponent}))) {
-    return defineToolRenderer('pac_allocator', '2.0.0', {
+    return defineToolRenderer('pac_allocator', '2.1.0', {
         componentKey: 'pac-allocator',
         uiVersion: '2.0.0',
         load,
@@ -125,14 +125,14 @@ describe('compiled tool renderer registry', () => {
             binding: {
                 descriptor: {
                     tool_code: 'pac_allocator',
-                    contract_version: '2.0.0',
+                    contract_version: '2.1.0',
                     ui: {kind: 'custom', component_key: 'pac-allocator', version: '2.0.0'},
                 },
             },
         });
     });
 
-    it('resolves the compiled pac_allocator 2.0.0 planner renderer', () => {
+    it('resolves the compiled pac_allocator 2.1.0 planner renderer', () => {
         // The shipped registry must bind the v2 planner UI: a missing entry would put the
         // tool back in the renderer_missing state the developer saw after the P1 removal.
         const resolution = resolveToolRenderer(catalog, 'pac_allocator');
@@ -142,7 +142,7 @@ describe('compiled tool renderer registry', () => {
             binding: {
                 descriptor: {
                     tool_code: 'pac_allocator',
-                    contract_version: '2.0.0',
+                    contract_version: '2.1.0',
                     ui: {kind: 'custom', component_key: 'pac-allocator', version: '2.0.0'},
                 },
             },
@@ -157,7 +157,7 @@ describe('compiled tool renderer registry', () => {
         expect(resolution).toMatchObject({
             status: 'unavailable',
             reason: 'renderer_missing',
-            descriptor: {tool_code: 'pac_allocator', contract_version: '2.0.0'},
+            descriptor: {tool_code: 'pac_allocator', contract_version: '2.1.0'},
         });
     });
 
@@ -195,7 +195,7 @@ describe('compiled tool renderer registry', () => {
     it('keeps registration metadata guarded against the compiled descriptor', () => {
         // Only the component key deviates from the compiled contract, so the guard this
         // asserts is the component key one and nothing else.
-        const invalid = defineToolRenderer('pac_allocator', '2.0.0', {
+        const invalid = defineToolRenderer('pac_allocator', '2.1.0', {
             componentKey: 'not-the-compiled-component',
             uiVersion: '2.0.0',
             load: async () => ({default: fakeComponent}),
@@ -227,20 +227,20 @@ describe('compiled tool renderer registry', () => {
 
     it('two tools bind two renderers with distinct component keys (F3a of project 67)', () => {
         const both = makeCatalog(['pac_allocator', 'portfolio_rebalancer']);
-        const rebalancer = getCompiledToolContract('portfolio_rebalancer', '2.0.0');
+        const rebalancer = getCompiledToolContract('portfolio_rebalancer', '2.1.0');
 
         // The shipped registry: each Tool resolves to its own renderer, key and UI version taken from the compiled contract.
         expect(resolveToolRenderer(both, 'pac_allocator')).toMatchObject({status: 'ready', binding: {descriptor: {ui: {component_key: 'pac-allocator', version: '2.0.0'}}}});
         expect(resolveToolRenderer(both, 'portfolio_rebalancer')).toMatchObject({
             status: 'ready',
-            binding: {descriptor: {tool_code: 'portfolio_rebalancer', contract_version: '2.0.0', ui: {kind: 'custom', component_key: rebalancer?.componentKey, version: rebalancer?.uiVersion}}},
+            binding: {descriptor: {tool_code: 'portfolio_rebalancer', contract_version: '2.1.0', ui: {kind: 'custom', component_key: rebalancer?.componentKey, version: rebalancer?.uiVersion}}},
         });
         expect(rebalancer).toMatchObject({componentKey: 'portfolio-rebalancer', uiVersion: '1.0.0'});
     });
 
     it('one component key claimed by two tools blocks both', () => {
         const both = makeCatalog(['pac_allocator', 'portfolio_rebalancer']);
-        const thief = defineToolRenderer('portfolio_rebalancer', '2.0.0', {componentKey: 'pac-allocator', uiVersion: '1.0.0', load: vi.fn(async () => ({default: fakeComponent}))});
+        const thief = defineToolRenderer('portfolio_rebalancer', '2.1.0', {componentKey: 'pac-allocator', uiVersion: '1.0.0', load: vi.fn(async () => ({default: fakeComponent}))});
         const registry = createToolRendererRegistry([registration(), thief]);
 
         expect(registry.resolve(both, 'pac_allocator')).toMatchObject({status: 'unavailable', reason: 'renderer_collision'});

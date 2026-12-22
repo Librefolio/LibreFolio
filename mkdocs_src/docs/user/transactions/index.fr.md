@@ -80,8 +80,8 @@ transaction copie aussi ses frais liés ([Cloner](linked-charges/list.md#clone))
 
 Cochez les lignes et ouvrez **Copier** dans la barre de sélection : **Copier N lignes** ou **Copier N lignes avec en-tête**. Cela copie chaque
 ligne que vous avez cochée, y compris sur d'autres pages, sous forme de texte pour un tableur, avec les valeurs telles que l'écran les affiche, sauf
-les nombres : le tableau les affiche courts (2 décimales, ou les 2 premiers chiffres significatifs d'un nombre plus petit :
-0,026 pour 0,02600996), et **Copier** copie tous les chiffres.
+les nombres : le tableau les affiche courts (les montants avec les décimales de leur devise, les autres nombres avec 2,
+et les 2 premiers chiffres significatifs d'un nombre plus petit : 0,026 pour 0,02600996), et **Copier** copie tous les chiffres.
 
 Sur un téléphone, **Copier** se trouve dans la barre en bas, et le menu d'une ligne cochée le propose aussi.
 

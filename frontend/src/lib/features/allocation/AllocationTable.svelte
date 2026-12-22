@@ -3,6 +3,7 @@
   of the portfolio and how many assets make it up. What is excluded stays at the bottom, struck, with no share.
 
   A click on a slice opens it in place: the assets that make it up, each with its amount and its share of the slice (no modal).
+  The keyboard does the same (ALF-5b): the rows take the focus, and Enter or Space on a row is its click.
   Everything is the backend's; a share it did not send (base at or below zero) shows as «—». Amounts are personal money:
   masked with the privacy toggle (the columns are built again when it flips, so the cells follow it), the percentages stay.
 
@@ -214,6 +215,7 @@
         emptyMessage={$_('allocation.table.empty')}
         getRowClass={rowClass}
         onRowClick={toggle}
+        focusableRows={true}
     />
     <p class="mt-2 text-center text-xs italic text-lf-muted" data-testid="{testId}-hint">{hint}</p>
 </div>

@@ -31,8 +31,8 @@ flowchart LR
 | 2 | `preload_and_authorize()` | Load referenced rows, collect touched brokers, and require `EDITOR` access |
 | 3 | `apply_deletes()` | Stage valid deletions |
 | 4 | `apply_splits()` | Split linked pairs before any dependent update |
-| 5 | `apply_updates()` | Apply and validate merged update state (an explicit `cost_basis_override: null`: see [Persisted Cost Basis](../wac/persisted_cost_basis.md#an-explicit-null-in-an-update)) |
-| 6 | `validate_updated_pairs()` | Re-check shared description and tags on updated linked pairs |
+| 5 | `apply_updates()` | Apply and validate merged update state. A field left out keeps the stored value; `description` or `tags` sent empty (`null`, `[]`, spaces only) clears it. For an explicit `cost_basis_override: null` see [Persisted Cost Basis](../wac/persisted_cost_basis.md#an-explicit-null-in-an-update) |
+| 6 | `validate_updated_pairs()` | Re-check shared description and tags on updated linked pairs: emptying them on one row alone is refused |
 | 6b | `warn_inverted_updated_pairs()` | Warn when an update leaves a pair's arrival before its departure (see [Linked Pairs](pairs.md#linked-pairs)) |
 | 7 | `apply_creates()` | Add and flush valid creates so generated IDs are available |
 | 8 | `apply_promotes()` | Resolve saved or same-batch rows and promote them in place |

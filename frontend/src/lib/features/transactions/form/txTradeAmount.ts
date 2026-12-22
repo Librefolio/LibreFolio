@@ -44,8 +44,6 @@ import {decimalDigitCounts, ratioToSignificantDigits as ratio, REAL_SIGNIFICANT_
 
 /** The two values that can be typed. */
 export type TradeAmountDriver = 'amount' | 'unit_price';
-/** What the user touched: a field of the pair, or what the pair depends on. */
-export type TradeAmountEdit = 'amount' | 'unit_price' | 'quantity' | 'asset';
 /** Which value is calculated: the amount from the unit price, or the unit price from the amount. */
 export type TradeAmountMode = 'price_to_amount' | 'amount_to_price';
 
@@ -63,13 +61,6 @@ export interface TradeAmountInput {
 export interface TradeAmountResult {
     mode: TradeAmountMode;
     result: string;
-}
-
-/** The driver after the user touched something. */
-export function driverAfterEdit(current: TradeAmountDriver, edit: TradeAmountEdit): TradeAmountDriver {
-    if (edit === 'amount') return 'amount';
-    if (edit === 'unit_price') return 'unit_price';
-    return current;
 }
 
 /** A value to calculate from: a canonical positive decimal of at most 15 significant digits, every decimal place within
