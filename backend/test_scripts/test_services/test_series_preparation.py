@@ -16,6 +16,7 @@ from backend.app.schemas.prices import (
 )
 from backend.app.services import market_series
 from backend.app.services.assets.manager import AssetSourceManager
+from backend.app.services.fx.stretch_conversion import rate_not_found_error
 from backend.app.services.market_series import prepare_asset_series_set
 from backend.app.services.platform.data_quality_thresholds import STALE_PRICE_THRESHOLD_DAYS
 from backend.test_scripts.fixtures.risk.held import held
@@ -898,3 +899,22 @@ class TestThePreparationFromReadingsIsTheDensePreparation:
 
         assert r1_prepare(results, requested_range=one_day)[1] == r1_prepare(results, requested_range=one_day)[0]
         assert r1_prepare([])[1] == r1_prepare([])[0]
+
+
+@pytest.mark.parametrize("prepare_name", ["prepare_asset_series_set_from_readings", "prepare_union_calendar_series"])
+def test_each_prepared_series_carries_the_errors_of_its_own_reading(prepare_name):
+    """Its own, and only the texts: a missing rate is data quality, not a warning. The set lists them all."""
+    days = quotes(weekdays(date(2026, 2, 27), R1_END))
+    missing_rate = rate_not_found_error(0, "USD", "EUR", R1_START)
+    errors = {1: ["first source: two rows skipped", missing_rate], 2: [], 3: ["third source: slow answer"]}
+    readings = [DenseReading(dense_asset(asset_id, days).model_copy(update={"errors": texts})) for asset_id, texts in errors.items()]
+    # The last reading has no price: its errors belong to no series.
+    readings.append(DenseReading(FAPriceQueryResult(asset_id=4, prices=[], errors=["fourth source: no answer"])))
+
+    prepared = getattr(market_series, prepare_name)(readings, requested_range=R1_RANGE, target_currency="EUR")
+
+    series = [getattr(item, "prepared", item) for item in prepared.series]
+    expected = {1: ["first source: two rows skipped"], 2: [], 3: ["third source: slow answer"]}
+    assert {item.valuations.asset_id: item.valuations.warnings for item in series} == expected
+    assert {item.returns.asset_id: item.returns.warnings for item in series} == expected
+    assert {"first source: two rows skipped", "third source: slow answer", "fourth source: no answer"} <= set(prepared.warnings)
