@@ -212,7 +212,7 @@ export function resolveIssueMessage(issue: ResolvableIssue, t: (key: string, opt
 
     // Format balance with currency if both present
     if (rawParams.balance != null && rawParams.currency) {
-        // Every digit of the balance, at least 2 decimals (DF-8): a message is read, not scanned.
+        // Every digit of the balance, at least the currency's decimals (DF-8): a message is read, not scanned.
         enriched.formattedBalance = escapeHtml(formatExactCurrencyAmountPlain(String(rawParams.balance), rawParams.currency, {showSign: true}));
     } else if (rawParams.balance != null) {
         const num = parseFloat(rawParams.balance);

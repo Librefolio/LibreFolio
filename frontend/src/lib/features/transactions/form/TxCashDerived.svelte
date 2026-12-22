@@ -10,6 +10,7 @@
     import {_ as t} from '$lib/i18n';
     import {formatExactDecimal} from '$lib/utils/core/formatFixed';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+    import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
 
     interface Props {
         /** What is shown: the total, or the unit price. */
@@ -18,12 +19,15 @@
         value: string;
         /** The asset's `quote_base_quantity`, for the unit price's «per N units». */
         base: number;
+        /** The currency of the cash: its decimals are the least shown (two when absent). */
+        currency?: string;
     }
 
-    let {mode, value, base}: Props = $props();
+    let {mode, value, base, currency}: Props = $props();
 
-    // Every digit of the computed value (DF-8: no decimal limit, 15 significant digits); at least 2, as money is read.
-    let shown = $derived(formatExactDecimal(value, {minFrac: 2, maxFrac: NO_DECIMAL_CAP}));
+    // Every digit of the computed value (DF-8: no decimal limit, 15 significant digits); at least the currency's, as money
+    // is read.
+    let shown = $derived(formatExactDecimal(value, {minFrac: currency ? cldrCurrencyDigits(currency) : 2, maxFrac: NO_DECIMAL_CAP}));
 </script>
 
 <span class="text-[10px] text-lf-muted" data-testid="tx-form-cash-derived" data-mode={mode} data-value={value}>

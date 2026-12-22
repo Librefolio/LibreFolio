@@ -58,21 +58,35 @@ a site's range: the data editor passes `{minDecimals: 0, floorDecimals: 4}`, the
 - `priceFractionDigits` gives the same `{min, max}` to a formatter that writes the amount itself
   (`formatCurrencyAmountPlain`'s `minFraction`/`maxFraction`).
 
+### 💱 The decimals of a currency {: #currency-decimals }
+
+An amount takes **its currency's decimals**, from CLDR through the browser's `Intl`: JPY none, KWD three, two for a
+code `Intl` does not take. `cldrCurrencyDigits(code)` (`lib/utils/currency/currencyDigits.ts`) is the one function that
+gives them.
+
+- The shared money formatters read it themselves. A formatter that writes the number alone takes the code in its
+  `currency` option.
+- A site that writes an amount by hand calls it too; so does a rule that depends on what prints as zero.
+- Only the screen changes: no stored or computed number does.
+
 ### 📏 Compact table numbers {: #compact-table-numbers }
 
 The transactions' tables show a stored value **compact**; the detail shows every digit. A value keeps every decimal
 place within its 15 significant digits.
 
-The rule, on the value's decimal text (`compactDecimalText(text, minFraction)`):
+The rule, on the value's decimal text (`compactDecimalText(text, minFraction, unitPlaces)`):
 
-1. **Decimals**: 2 when the integer part is not zero; otherwise as many as the first 2 significant digits need.
+1. **Decimals**: `unitPlaces` when the integer part is not zero: 2, or the currency's own for an amount. Below one
+   unit, as many as the first 2 significant digits need, and never fewer than `unitPlaces`.
 2. **Rounding**: half-up on the text (`halfExpand`), never through a float.
-3. **Trailing zeros** dropped, down to `minFraction`: 2 for an amount or a price, 0 for a quantity.
+3. **Trailing zeros** dropped, down to `minFraction`: the currency's decimals for an amount, 2 for a number written
+   without a currency, 0 for a quantity.
 
 !!! example "Compact numbers"
 
-    An amount of `12.345` shows `12.35`, `0.02600996` shows `0.026`, `0.0995` shows `0.10` and `0.020000` shows
-    `0.02`. A quantity of `10` shows `10`, one of `1.5` shows `1.5`.
+    An amount in EUR of `12.345` shows `12.35`, `0.02600996` shows `0.026`, `0.0995` shows `0.10` and `0.020000`
+    shows `0.02`. In JPY `1234.56` shows `1,235` and `0.45` shows `0.45`; in KWD `12.3456` shows `12.346`. A quantity of `10` shows `10`, one of
+    `1.5` shows `1.5`.
 
 **Shown half-up, stored half-even.** The display rounds half-up, a tie away from zero. The backend rounds a value it
 computes half-even at its 15th significant digit, and so do the frontend helpers that compute a value to send. The two
@@ -80,14 +94,14 @@ never meet: a compact cell is only text.
 
 | Helper | File | Gives |
 |:-------|:-----|:------|
-| `compactDecimalText(text, minFraction)` | `lib/utils/core/formatFixed.ts` | The compact canonical text (`.` separator, `-` sign), or `null` for a text that is no decimal |
-| `compactDecimalParts(text, {minFraction, locale})` | `lib/utils/core/formatFixed.ts` | `{negative, shown, whole}`: the compact magnitude and, when it drops digits, the whole one (`null` otherwise), both in the locale |
+| `compactDecimalText(text, minFraction, unitPlaces)` | `lib/utils/core/formatFixed.ts` | The compact canonical text (`.` separator, `-` sign), or `null` for a text that is no decimal |
+| `compactDecimalParts(text, {minFraction, unitPlaces, locale})` | `lib/utils/core/formatFixed.ts` | `{negative, shown, whole}`: the compact magnitude and, when it drops digits, the whole one (`null` otherwise), both in the locale |
 | `formatCompactDecimal(text, {minFraction, locale})` | `lib/utils/core/formatFixed.ts` | The compact number as plain text, `-` below zero |
 | `padDecimalFraction(text, min)`, `localeDecimalText(text, locale)` | `lib/utils/core/formatFixed.ts` | The building blocks: pad a fraction with zeros; write a canonical decimal in the locale, handed to `Intl` as a string |
-| `compactAmountText(text)` | `lib/utils/currency/currencyFormat.ts` | `compactDecimalText` with 2 decimals at least |
+| `compactAmountText(text, currency)` | `lib/utils/currency/currencyFormat.ts` | `compactDecimalText` with the currency's decimals (two without a currency) |
 | `formatCompactCurrencyAmountHtml`, `formatCompactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | A compact amount with its currency, masked under privacy |
 | `formatTxQuantityHtml(qty)` | `lib/features/transactions/txDisplayHelpers.ts` | A transaction quantity, compact, signed, with its 📈 / 📉 |
-| `formatExactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | An amount with every digit and 2 decimals at least, for a detail |
+| `formatExactCurrencyAmountHtml`, `formatExactCurrencyAmountPlain` | `lib/utils/currency/currencyFormat.ts` | An amount with every digit and the currency's decimals at least, for a detail |
 
 **Where it applies.** The compact formatters write:
 
@@ -183,8 +197,8 @@ trap is behind the
   Export Data's reply sentence (`aiExport.replyInstructions.dataReceived`).
 - **The AI Export panel's** token count, byte size and copied message are ordinary figures.
 - **Currency minor digits**: `new Intl.NumberFormat('en', {style: 'currency', currency})` only reads
-  `maximumFractionDigits` (`lib/features/ai-export/templates/snapshot/numbers.ts`,
-  `lib/features/tools/pac-allocator/planner/format.ts`); it writes nothing.
+  `maximumFractionDigits` (`lib/utils/currency/currencyDigits.ts`, see [The decimals of a currency](#currency-decimals));
+  it writes nothing.
 - **The time zone**: `Intl.DateTimeFormat().resolvedOptions().timeZone`
   (`lib/features/settings/tabs/GlobalSettingsTab.svelte`) reads the browser's zone, not a notation.
 
