@@ -364,7 +364,7 @@ class TestCells:
         assert _portfolio(payload, PortfolioRow.TODAYS_HOLDINGS).recent_volatility_ratio == 0.30, "the portfolio's recent figure still includes it"
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("reason", [RiskEligibilityReason.NO_PRICES, RiskEligibilityReason.MISSING_FX, RiskEligibilityReason.NO_PRICE_HISTORY])
+    @pytest.mark.parametrize("reason", [RiskEligibilityReason.NO_PRICES, RiskEligibilityReason.MISSING_FX, RiskEligibilityReason.NO_PRICE_HISTORY, RiskEligibilityReason.ZERO_PRICE])
     async def test_every_blocking_reason_withholds_the_cell(self, session, reason):
         _Answers.eligibility = _verdicts({2: (RiskEligibilityLevel.INELIGIBLE, [reason], 0)}, window_start=LONG_START)
         payload = await _build(session)

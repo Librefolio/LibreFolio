@@ -357,9 +357,9 @@ def test_the_floor_counts_the_assets_own_quotes(own_quotes, stored, present):
 
 
 def foreign_with_holes(asset_id: int, days: Sequence[date], *holes: date) -> Reading:
-    """A USD asset with a close of 0 on ``holes``, which the price query leaves unconverted: those days are nobody's."""
+    """A USD asset quoted on ``holes`` in a currency without a rate, which the price query leaves unconverted: those days are nobody's."""
     dense = dense_asset(asset_id, closes(days, asset_id), usd={days[0]: "0.90"}, first=days[0])
-    return Reading(FAPriceQueryResult(asset_id=asset_id, prices=[FAPricePoint(date=point.date, close=Decimal("0"), currency="USD", source_plugin_key="fixture") if point.date in holes else point for point in dense.prices]))
+    return Reading(FAPriceQueryResult(asset_id=asset_id, prices=[FAPricePoint(date=point.date, close=point.close, currency="GBP", source_plugin_key="fixture") if point.date in holes else point for point in dense.prices]))
 
 
 def test_a_quote_on_a_day_left_out_of_the_calendar_is_no_session():

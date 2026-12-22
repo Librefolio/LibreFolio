@@ -36,6 +36,7 @@ from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.financial_math.portfolio.perimeter_returns import perimeter_returns
+from backend.app.services.risk import portfolio_track as portfolio_track_module
 from backend.app.services.risk import scope as risk_scope_module
 from backend.app.services.risk import service as risk_service_module
 from backend.app.services.risk.scope import ScopeInputs
@@ -75,6 +76,7 @@ def no_market_holidays(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(risk_service_module, "ensure_market_holidays", _none)
     monkeypatch.setattr(price_query, "ensure_market_holidays", _none)
+    monkeypatch.setattr(portfolio_track_module, "ensure_market_holidays", _none)
 
 
 @pytest.fixture

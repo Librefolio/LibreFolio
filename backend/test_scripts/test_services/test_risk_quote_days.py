@@ -1,7 +1,9 @@
 """``quote_days``: the days several assets are quoted on, in one reading.
 
 THE JUDGE is what it replaced: the series preparation, asked for one asset at a time. An asset sold since takes no part in the
-scope of a risk request; only its quote days are needed, and they must mean there what they mean for the assets still held.
+scope of a risk request, nor does one the preparation leaves out; only its quote days are needed, and they must mean there what
+they mean for the assets with a series. TWO DIFFERENCES ARE WANTED: an asset the preparation leaves out keeps the days that
+convert, and a close of zero, for which the preparation leaves the asset out, is a quote like any other.
 
 Invented numbers. Isolation: PURE — a private SQLite file per test, no lane database, no server.
 Runs in ``./dev.py test services risk-quote-days``.
@@ -18,7 +20,6 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 from sqlalchemy import event, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -27,6 +28,7 @@ from sqlalchemy.pool import NullPool
 from backend.app.db.base import SQLModel  # imports every model
 from backend.app.db.models import Asset, AssetType, FxRate, PriceHistory
 from backend.app.schemas.common import DateRangeModel
+from backend.app.schemas.portfolio.data_quality import DataQualityExclusionReason
 from backend.app.schemas.risk.vocabulary import RiskResultStatus
 from backend.app.services.risk import eligibility
 from backend.app.services.risk.eligibility import load_price_window_facts
@@ -123,8 +125,6 @@ CASES = {
     "a-rate-too-large-to-be-one-is-no-rate": Case(WEEK, {MONDAY, date(2025, 2, 11)}, {"USD": {FRIDAY: "1e19", MONDAY: "1.1"}}),
     "a-first-rate-after-the-range": Case(WEEK, set(), {"USD": {END + timedelta(days=1): "1.1"}}),
     "no-rate-at-all": Case(WEEK, set()),
-    # Nothing converts to a value: the asset has none that day
-    "a-close-of-zero-to-convert": Case([(FRIDAY, "10", "USD"), (MONDAY, "0", "USD"), (date(2025, 2, 11), "9", "USD")], {FRIDAY, date(2025, 2, 11)}, {"USD": {START: "1.1"}}),
 }
 
 
@@ -156,20 +156,18 @@ def random_rows(generator: random.Random) -> list[Row]:
                 close = generator.choice((0, 100, 101, 102))
             if generator.random() < 0.05:
                 currency = generator.choice(CURRENCIES)
-            if currency == "EUR" and close == 0:
-                close = 100  # the preparation cannot be asked: see the test on a close of zero
             rows.append((day, str(close), currency))
         day += timedelta(days=1)
     return with_a_value_at_the_end(rows)
 
 
 def with_a_value_at_the_end(rows: list[Row]) -> list[Row]:
-    """The same rows, the last of the range one that converts if any does. Without a value on its last day the preparation
-    leaves the whole asset out, the days it was quoted before included: nothing to compare with (that case is pinned below)."""
+    """The same rows, the last of the range one whose currency converts if any does. Without a value on its last day the
+    preparation leaves the whole asset out, the days it was quoted before included: nothing to compare with (pinned below)."""
     last = max((index for index, row in enumerate(rows) if row[0] <= END), default=None)
     if last is not None:
         day, close, currency = rows[last]
-        rows[last] = (day, "100" if close == "0" else close, currency if len({row[2] for row in rows}) == 1 else "EUR")
+        rows[last] = (day, close, currency if len({row[2] for row in rows}) == 1 else "EUR")
     return rows
 
 
@@ -187,30 +185,36 @@ def random_rates(generator: random.Random) -> dict[str, dict[date, str]]:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", range(10))
 async def test_random_assets_have_the_days_of_the_preparation(tmp_path, seed):
+    """The preparation is asked for the same rows with a cent in the place of each zero, which it would leave out: a zero is a
+    quote where any other close is, and a repeat of it on a closed day is none."""
     generator = random.Random(seed)
-    async with stored(tmp_path, [random_rows(generator) for _asset in range(12)], random_rates(generator)) as (db, ids):
-        wanted = await judged(db, ids)
+    assets = [random_rows(generator) for _asset in range(12)]
+    worth_a_cent = [[(day, "0.01" if close == "0" else close, currency) for day, close, currency in rows] for rows in assets]
+    async with stored(tmp_path, [*assets, *worth_a_cent], random_rates(generator)) as (db, ids):
+        ids, twins = ids[:12], ids[12:]
+        wanted = await judged(db, twins)
         assert sum(map(bool, wanted.values())) >= 4, "premise: some of them are quoted in the range"
 
-        assert await read(db, ids) == wanted
+        assert await read(db, ids) == dict(zip(ids, wanted.values(), strict=True))
 
 
 @pytest.mark.asyncio
-async def test_a_close_of_zero_is_a_quote_where_the_preparation_has_no_answer(tmp_path):
-    """The preparation refuses to build a value of zero, so one such row of an asset sold since stopped the whole request."""
-    async with stored(tmp_path, [euros((2, 7, "10"), (2, 10, "0"))]) as (db, ids):
-        with pytest.raises(ValidationError):
-            await judged(db, ids)
+@pytest.mark.parametrize("currency", ["EUR", "USD"])
+async def test_a_close_of_zero_is_a_quote_of_an_asset_the_preparation_leaves_out(tmp_path, currency):
+    """DIFFERENT FROM THE PREPARATION ON PURPOSE: no return can be computed from a price of zero, so the asset has no series. It
+    was quoted, and held, on that day as on the others."""
+    rows = [(FRIDAY, "10", currency), (MONDAY, "0", currency), (date(2025, 2, 11), "9", currency)]
+    async with stored(tmp_path, [rows], {"USD": {START: "1.1"}}) as (db, ids):
+        assert await judged(db, ids) == {ids[0]: frozenset()}, "premise: the preparation leaves it out"
 
-        assert await read(db, ids) == {ids[0]: on(2, 7, 10)}
+        assert await read(db, ids) == {ids[0]: on(2, 7, 10, 11)}
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("last", [(MONDAY, "0", "USD"), (MONDAY, "9", "GBP")], ids=["a-close-of-zero", "a-currency-without-a-rate"])
-async def test_a_last_value_that_does_not_convert_keeps_the_days_before_it(tmp_path, last):
+async def test_a_last_value_that_does_not_convert_keeps_the_days_before_it(tmp_path):
     """DIFFERENT FROM THE PREPARATION ON PURPOSE: it leaves the whole asset out, since it has no value on the last day. The asset
     was held and quoted on the days before, and what was held then is read on them."""
-    async with stored(tmp_path, [[(date(2025, 2, 6), "11", "USD"), (FRIDAY, "10", "USD"), last]], {"USD": {START: "1.1"}}) as (db, ids):
+    async with stored(tmp_path, [[(date(2025, 2, 6), "11", "USD"), (FRIDAY, "10", "USD"), (MONDAY, "9", "GBP")]], {"USD": {START: "1.1"}}) as (db, ids):
         assert await judged(db, ids) == {ids[0]: frozenset()}, "premise: the preparation leaves it out"
 
         assert await read(db, ids) == {ids[0]: on(2, 6, 7)}
@@ -254,6 +258,46 @@ async def test_the_facts_of_a_window_count_the_quotes_they_counted(tmp_path, see
         up_to_end = [day for day in quotes if day <= END]
         assert (found.first_quote, found.last_quote, found.quotes_in_window, found.first_quote_in_window) == (min(up_to_end, default=None), max(up_to_end, default=None), len(inside), min(inside, default=None))
         assert (found.last_quote_before_start, found.first_quote_ever, found.last_quote_ever) == (max((day for day in quotes if day < START), default=None), min(quotes, default=None), max(quotes, default=None))
+
+
+def with_a_run_of_zeros(generator: random.Random) -> list[Row]:
+    """Random rows without a zero, then none or one run of closes at zero or below, wherever it falls."""
+    rows = [(day, "100" if close == "0" else close, currency) for day, close, currency in random_rows(generator)]
+    if rows and generator.random() < 0.8:
+        first = generator.randrange(len(rows))
+        for index in range(first, min(first + generator.choice((1, 1, 3, 10)), len(rows))):
+            rows[index] = (rows[index][0], generator.choice(("0", "0", "-1")), rows[index][2])
+    return rows
+
+
+def first_zero_read(rows: list[Row], window: DateRangeModel) -> date | None:
+    """The day of the first quote not above zero, from the last one before the window on. A repeat on a closed day is no quote."""
+    rows = sorted(rows)
+    quotes = [row for index, row in enumerate(rows) if not index or row[1:] != rows[index - 1][1:] or not (row[0].weekday() >= 5 or row[0] in HOLIDAYS)]
+    read = [row for row in quotes if row[0] < window.start][-1:] + [row for row in quotes if window.start <= row[0] <= window.end]
+    return next((day for day, close, _currency in read if Decimal(close) <= 0), None)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seed", range(6))
+async def test_the_facts_of_a_window_and_the_preparation_see_the_same_prices_of_zero(tmp_path, seed):
+    """The eligibility reads the facts and the analysis reads the preparation: an asset one of them leaves out for a price of zero,
+    inside the window or carried into it, is left out by the other. The facts say which row to correct first."""
+    generator = random.Random(200 + seed)
+    seen = set()
+    assets = [with_a_run_of_zeros(generator) for _asset in range(16)]
+    async with stored(tmp_path, assets, random_rates(generator)) as (db, ids):
+        rows = dict(zip(ids, assets, strict=True))
+        for start, length in [(START, 55), *((START + timedelta(days=generator.randrange(40)), generator.choice((1, 5, 15))) for _window in range(3))]:
+            window = DateRangeModel(start=start, end=start + timedelta(days=length))
+            facts = await load_price_window_facts(db, asset_ids=ids, window_start=window.start, window_end=window.end, target_currency="EUR", market_holidays=HOLIDAYS)
+            for asset_id in ids:
+                prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=window, target_currency="EUR", market_holidays=HOLIDAYS)
+                left_out = DataQualityExclusionReason.ZERO_PRICE in {item.reason for item in prepared.data_quality.unusable_assets}
+                assert facts[asset_id].zero_price_date == first_zero_read(rows[asset_id], window), (asset_id, window)
+                assert (facts[asset_id].zero_price_date is not None) is left_out, (asset_id, window)
+                seen.add(left_out)
+    assert seen == {True, False}, "premise"
 
 
 @pytest.mark.asyncio

@@ -37,6 +37,8 @@ from backend.app.utils.asset.geo import normalize_country_to_iso3
 from backend.app.utils.asset.sector import FinancialSector
 
 _GROUP_BUCKET_PATTERN = re.compile(r"^[a-z0-9]+(?:_[a-z0-9]+)*$")
+# Why the preparation left an asset without a series, as the replay says it; anything else is an asset without prices
+_PREPARATION_REASONS = {reason.value: reason for reason in (RiskHistoricalReplayExclusionReason.MISSING_FX, RiskHistoricalReplayExclusionReason.ZERO_PRICE)}
 _SECTOR_BUCKETS = {sector.value.casefold(): sector.value for sector in FinancialSector}
 
 
@@ -150,6 +152,8 @@ def _replay_exclusion_warning(
             message_i18n_key="risk.warnings.historical_replay_excluded_stale_at_end",
             message_params={**params, "days": STALE_PRICE_THRESHOLD_DAYS},
         )
+    if reason == RiskHistoricalReplayExclusionReason.ZERO_PRICE:
+        return RiskWarning(code=code, message="Historical replay excluded assets with a price of zero in the replay window.", details=details, message_i18n_key="risk.warnings.historical_replay_excluded_zero_price", message_params=params)
     return RiskWarning(code=code, message="Historical replay excluded assets whose currency cannot be converted over the replay window.", details=details, message_i18n_key="risk.warnings.historical_replay_excluded_missing_fx", message_params=params)
 
 
@@ -501,8 +505,7 @@ class StressAnalytic(RiskAnalytic):
                             "reason": unusable_reasons.get(source_asset_id, "insufficient_history"),
                         },
                     )
-                missing_fx = unusable_reasons.get(source_asset_id) == "missing_fx"
-                auto_excluded[asset_id] = RiskHistoricalReplayExclusionReason.MISSING_FX if missing_fx else RiskHistoricalReplayExclusionReason.NO_PRICES_IN_WINDOW
+                auto_excluded[asset_id] = _PREPARATION_REASONS.get(unusable_reasons.get(source_asset_id), RiskHistoricalReplayExclusionReason.NO_PRICES_IN_WINDOW)
                 continue
             selected[asset_id] = (
                 source_asset_id,

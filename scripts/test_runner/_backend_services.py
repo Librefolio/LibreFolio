@@ -140,6 +140,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_risk_warnings_i18n.py",
     "backend/test_scripts/test_services/test_risk_eligibility.py",
     "backend/test_scripts/test_services/test_risk_quote_days.py",
+    "backend/test_scripts/test_services/test_risk_zero_price.py",
     "backend/test_scripts/test_services/test_risk_exclusion_reasons.py",
     "backend/test_scripts/test_services/test_risk_price_day_budget.py",
     "backend/test_scripts/test_services/test_risk_replay_range_bounds.py",
@@ -553,6 +554,15 @@ def services_risk_quote_days(verbose: bool = False, test_names: list = None) -> 
     print_info("Testing: risk/eligibility.py, quote_days and the facts of a window, and the statements of load_held_history")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_quote_days.py", test_names)
     return run_command(cmd, "Risk quote days tests", verbose=verbose)
+
+
+def services_risk_zero_price(verbose: bool = False, test_names: list = None) -> bool:
+    """Test a held asset with a price of zero through every surface of the risk page (TJ-B6)."""
+    print_section("Services: Risk Of An Asset With A Price Of Zero (TJ-B6)")
+    print_info("Testing: RiskService.execute and asset_eligibility, and the risk signals of the price query")
+    print_info("Tests: every request answers, the portfolio keeps the days of the asset left out, the tracks lose only the windows that hold the zero, the weight left out (private SQLite files)")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_risk_zero_price.py", test_names)
+    return run_command(cmd, "Risk of an asset with a price of zero tests", verbose=verbose)
 
 
 def services_risk_sliced_portfolio(verbose: bool = False, test_names: list = None) -> bool:
@@ -3737,6 +3747,15 @@ Note: No backend server required.
         services_risk_quote_days,
         name="Risk Quote Days",
         desc="The quote days of the assets sold since, read together: the days the series preparation gives each one alone (closed-day repeats, rates that start late, unusable rates, mixed currencies), the facts of a window read from the same rows, and a history that costs the same statements however many assets were sold",
+        # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "risk-zero-price",
+        services_risk_zero_price,
+        name="Risk Of An Asset With A Price Of Zero",
+        desc="A held asset with a price of zero: every analytic answers and says it left the asset out, the portfolio is still measured on its quote days, a track or a comparison with a benchmark loses only the windows that hold the zero, and the risk signals are unavailable beside the prices",
         # PURE: a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
