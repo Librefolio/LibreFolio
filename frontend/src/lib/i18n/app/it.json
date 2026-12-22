@@ -112,5 +112,9 @@
     "disclaimerShort": "Non è una consulenza finanziaria.",
     "terms": "Termini di servizio",
     "privacy": "Informativa sulla privacy"
+  },
+  "trend": {
+    "up": "in aumento",
+    "down": "in calo"
   }
 }
