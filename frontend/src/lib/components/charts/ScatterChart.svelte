@@ -32,6 +32,11 @@
      * - `data-chart-ready`, via `attachChartReady`: without it an E2E has no
      *   signal to wait on and goes back to sleeping for a fixed number of
      *   milliseconds, which is how a suite becomes slow and flaky at once.
+     *
+     * Handed `trajectory` instead of `points` it draws the same chart over time (release 1.5, «Trajectory»): the
+     * option comes from `scatterTrajectoryOption.ts`, and this file keeps what only a live chart can — the zoom, set
+     * once and kept while time runs, the way back to the whole picture, and two fingers to move it on a phone. It then
+     * publishes `data-instant` (the published date nearest to the position) and `data-zoomed`.
      */
     import {tick} from 'svelte';
     import {formatPercent} from '$lib/utils/core/formatPercent';
@@ -41,9 +46,17 @@
     import {buildTooltipTheme, tooltipPositionAboveFinger} from './echartsTooltipHelpers';
     import {buildScatterOption, type RiskReturnPoint} from './scatterChartHelpers';
     import {uiLocale} from '$lib/stores/app/uiLocale';
+    import Button from '$lib/components/ui/button/Button.svelte';
+    import {buildXYDataZoom, readZoomPercent} from './chartCoreHelpers';
+    import {attachDataZoomTouchPan} from './echartsDataZoomTouchPan';
+    import {nearestInstant, type Coordinates} from './scatterTrajectory';
+    import {buildTrajectoryOption, trajectoryTooltip, type TrajectoryOptionInput, type TrajectoryView} from './scatterTrajectoryOption';
 
     interface Props {
-        points: readonly RiskReturnPoint[];
+        /** The still chart's points; left out when `trajectory` is given. */
+        points?: readonly RiskReturnPoint[];
+        /** The subjects over time and the position of the time bar: the chart then moves. */
+        trajectory?: TrajectoryView;
         /**
          * Axis titles and the line's name, already translated. The component
          * takes no i18n dependency of its own: the caller owns the catalogue
@@ -64,26 +77,72 @@
         onpointclick?: (id: string) => void;
     }
 
-    let {points, labels, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
+    let {points = [], trajectory, labels, height = '420px', testId = 'risk-return-scatter', emptyLabel = '—', selectedId = null, onpointclick}: Props = $props();
+
+    const moving = $derived(trajectory !== undefined);
+    /** The drawing's size, known once there is a chart: a narrow one gets short names and smaller marks. */
+    let width = $state(800);
+    let heightPx = $state(420);
+    let zoomed = $state(false);
+    /** The window the zoom belongs to. */
+    let zoomKey: string | undefined;
 
     let container: HTMLDivElement | undefined = $state(undefined);
     const host = createEChartHost({
         name: () => testId,
         // Once per instance: `render()` runs on every option change, and a listener added each time would report one
         // click as many. The line's datum is a bare pair and carries no id, so only a dot answers.
-        setup: (chart) => {
+        setup: (chart, element) => {
             chart.on('click', (params) => {
                 const id = (params?.data as {id?: unknown} | undefined)?.id;
                 if (typeof id === 'string') onpointclick?.(id);
             });
+            if (!moving) return;
+            // Before the first option is read: a phone's first frame is already the narrow one.
+            measure(chart);
+            zoomed = false;
+            chart.on('datazoom', () => {
+                const zooms = (chart.getOption()?.dataZoom ?? []) as {start?: unknown; end?: unknown}[];
+                zoomed = zooms.map(readZoomPercent).some((window) => window.start > 0 || window.end < 100);
+            });
+            const pan = attachDataZoomTouchPan(chart, element, {axes: 'xy'});
+            return () => pan.dispose();
+        },
+        onResize: (chart) => {
+            chart.resize();
+            if (moving) measure(chart);
         },
     });
+
+    function measure(chart: ECharts): void {
+        width = chart.getWidth();
+        heightPx = chart.getHeight();
+    }
+
+    /** What the moving chart's option and tooltip are built from. */
+    function trajectoryInput(view: TrajectoryView): TrajectoryOptionInput {
+        const chart = host.chart;
+        return {
+            trajectory: view.data,
+            position: view.position,
+            centre: view.centre,
+            selectedId,
+            dark: host.dark,
+            scope: container,
+            labels: {...labels, ...view.labels},
+            size: {width, height: heightPx},
+            toPixel: chart ? (point: Coordinates) => chart.convertToPixel({gridIndex: 0}, point) as Coordinates : undefined,
+        };
+    }
 
     /** Rebuilt on a theme switch and on the Designer Lab's colour edits (C4): its roles are read again. */
     let built = $derived.by(() => {
         void host.colorsRevision;
-        return buildScatterOption({points, dark: host.dark, labels, selectedId});
+        if (trajectory) return {moving: true as const, ...buildTrajectoryOption(trajectoryInput(trajectory))};
+        return {moving: false as const, ...buildScatterOption({points, dark: host.dark, labels, selectedId})};
     });
+    const pointCount = $derived(built.moving ? built.dotCount : points.length - built.droppedCount);
+    const instant = $derived(trajectory?.data.dates[nearestInstant(trajectory.data.dates, trajectory.position)]);
 
     $effect(() => {
         void built;
@@ -108,17 +167,21 @@
     }
 
     function render(element: HTMLDivElement): void {
-        host.draw(element, (chart) => draw(chart, element));
+        host.draw(element, (chart, first) => draw(chart, element, first));
     }
 
-    function draw(chart: ECharts, element: HTMLDivElement): void {
+    function draw(chart: ECharts, element: HTMLDivElement, first: boolean): void {
         const {xAxis, yAxis, ...rest} = built.option;
         const box = buildTooltipTheme(host.dark, element);
+        // The zoom is handed over once: a later option without it leaves the reader's window where it is. One finger
+        // scrolls the page, so it drags the chart only where the pointer is not one.
+        const zoom = built.moving && first ? {dataZoom: buildXYDataZoom(!(globalThis.matchMedia?.('(pointer: coarse)').matches ?? false))} : {};
 
         chart.setOption(
             {
                 ...CHART_ANIMATION_CONFIG,
                 ...rest,
+                ...zoom,
                 // The helper leaves the numbers as fractions; turning 0.1 into "10.0%"
                 // is presentation, so it is applied here rather than baked into the
                 // option builder that the unit tests assert on.
@@ -131,8 +194,9 @@
                     backgroundColor: box.bg,
                     borderColor: box.border,
                     textStyle: {color: box.textColor},
-                    formatter: (params: {data?: {name?: string; value?: [number, number]; detail?: string}}) => {
+                    formatter: (params: {data?: {id?: string; name?: string; value?: [number, number]; detail?: string}}) => {
                         const item = params.data;
+                        if (trajectory) return item?.id ? trajectoryTooltip(trajectoryInput(trajectory), item.id) : '';
                         if (!item?.value) return '';
                         const [volatility, annualReturn] = item.value;
                         const nameHtml = escapeHtml(String(item.name ?? ''));
@@ -145,10 +209,25 @@
             },
             CHART_SET_OPTION_OPTS,
         );
+        if (!trajectory) return;
+        if (!first && trajectory.zoomKey !== zoomKey) showAll();
+        zoomKey = trajectory.zoomKey;
+    }
+
+    /** Back to the whole picture, on both axes. */
+    function showAll(): void {
+        host.chart?.dispatchAction({
+            type: 'dataZoom',
+            batch: [
+                {dataZoomIndex: 0, start: 0, end: 100},
+                {dataZoomIndex: 1, start: 0, end: 100},
+            ],
+        });
+        zoomed = false;
     }
 </script>
 
-<div class="w-full" data-testid={testId} data-point-count={points.length - built.droppedCount} data-dropped-count={built.droppedCount} data-selected-id={selectedId ?? ''}>
+<div class="relative w-full" data-testid={testId} data-point-count={pointCount} data-dropped-count={built.moving ? 0 : built.droppedCount} data-selected-id={selectedId ?? ''} data-instant={instant} data-zoomed={moving ? zoomed : undefined}>
     {#if built.isEmpty}
         <!-- An empty canvas is indistinguishable from a broken one, so the empty
              case says so in words rather than rendering nothing. -->
@@ -156,6 +235,14 @@
             {emptyLabel}
         </div>
     {:else}
-        <div bind:this={container} class="w-full" style:height></div>
+        <!-- A chart set up to move is not the still one: a switch between the two draws a new instance. -->
+        {#key moving}
+            <div bind:this={container} class={moving ? 'w-full touch-pan-y' : 'w-full'} style:height data-testid="{testId}-surface"></div>
+        {/key}
+        {#if zoomed && trajectory}
+            <div class="absolute right-2 top-0">
+                <Button size="xs" label={trajectory.labels.showAll} display="text" onclick={showAll} data-testid="{testId}-show-all" />
+            </div>
+        {/if}
     {/if}
 </div>

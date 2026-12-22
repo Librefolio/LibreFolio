@@ -137,6 +137,13 @@ html.light,
     --lf-shadow-raised: color-mix(in oklab, #0d1110 25%, transparent); /* modals and dropdowns */
     --lf-shadow-card: color-mix(in oklab, #0d1110 7%, transparent); /* the cards of a page: her 6–8% */
 
+    /* The four quadrants of the moving risk/return chart (release 1.5, A10): soft tints, translucent so that the grid shows
+       through. Provisional: mockup v4 of the trajectory, approved 16/12/2026; in light, the values of the state tints */
+    --lf-quadrant-efficient: color-mix(in oklab, #e6f4ed 55%, transparent);
+    --lf-quadrant-volatile: color-mix(in oklab, #fef3c7 55%, transparent);
+    --lf-quadrant-defensive: color-mix(in oklab, #deedff 55%, transparent);
+    --lf-quadrant-stress: color-mix(in oklab, #ffe5e5 55%, transparent);
+
     /* Login illustration (ui/AnimatedBackground.svelte): variables only, no utility. Each layer's strength is the alpha
        of its colour, so the Designer Lab tunes colour and strength in one value. N6: unchanged in light */
     --lf-art-hill-1: color-mix(in oklab, #9caf9c 25%, transparent);
@@ -319,6 +326,12 @@ html.dark,
     /* Shadows (Q8) */
     --lf-shadow-raised: color-mix(in oklab, #0d1110 50%, transparent);
     --lf-shadow-card: color-mix(in oklab, #0d1110 40%, transparent); /* provisional: she gave none for dark cards */
+
+    /* The quadrants (release 1.5, A10): more contrast than the state tints in dark, from mockup v4. Provisional */
+    --lf-quadrant-efficient: color-mix(in oklab, #1f5a41 55%, transparent);
+    --lf-quadrant-volatile: color-mix(in oklab, #5c4410 55%, transparent);
+    --lf-quadrant-defensive: color-mix(in oklab, #1d3f78 55%, transparent);
+    --lf-quadrant-stress: color-mix(in oklab, #642631 55%, transparent);
 
     /* Login illustration (N6): a touch more forest, still dark */
     --lf-art-hill-1: #16221d;
