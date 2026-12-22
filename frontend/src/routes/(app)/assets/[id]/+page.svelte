@@ -58,7 +58,7 @@
     import type {LineDataPoint} from '$lib/components/charts/LineChart.svelte';
     import {buildCalendarChartData, buildCalendarComparisonSignals, buildChartEventMarkers, buildSignalSummaries, groupCalendarComparisonStates, groupCalendarPairStates, hasFactualPeerData, toLineData, type AssetDetailOverlaysInput} from '$lib/features/assets/detail/assetDetailOverlays';
     import {readsRiskFreeRate, type RenderedSignal, type SignalConfig} from '$lib/features/signals';
-    import {detailModesForPrimaryView, resolveLineShape, lineShapeFollowsGlobal, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
+    import {detailModesForPrimaryView, getSettingsForPair} from '$lib/stores/chartSettingsStore.svelte';
     import {createChartPageSettings, trackWhenAsked} from '$lib/features/signals/chartPageSettings';
     import {ensureCurrenciesLoaded, getCurrencyInfo} from '$lib/stores/reference/currencyStore';
     import {fetchFxRoutes, invalidateFxRoutes} from '$lib/stores/reference/fxRoutesStore';
@@ -94,7 +94,6 @@
     import {comparisonAssetIds as comparisonPeerAssetIds, detailPageSignalSources, signalDataContextFingerprint} from '$lib/features/signals/chartPageSignals';
     import {renderBackendResults, renderCalendarPairComparisons, renderLocalSignals, type SignalDataSources} from '$lib/features/signals/chartSignalRendering';
     import {collectConfigurableSecondaryAxes} from '$lib/components/charts/chartCoreHelpers';
-    import {CALENDAR_RETURN_SIGNAL_CODE} from '$lib/features/signals/calendarReturn';
     import {clearAssetPageAnswers} from '$lib/stores/signalResultCache';
     import {AssetDetailLive} from '$lib/features/assets/detail/assetDetailLive.svelte';
     import {catalogueError, createAssetDetailChartLoad} from '$lib/features/assets/detail/assetDetailChartLoad.svelte';
@@ -111,7 +110,7 @@
     import {getClientSessionGeneration, isClientSessionCurrent} from '$lib/stores/app/clientSession';
     import type {FxPairCreatedDetail, FxPairSyncCompleteDetail} from '$lib/services/fxCreationSync';
     import {buildTransactionsFiltersUrl} from '$lib/features/transactions/filterState';
-    import {guideAnchor, guideAnchors} from '$lib/features/onboarding/guideAnchors.svelte';
+    import {guideAnchor} from '$lib/features/onboarding/guideAnchors.svelte';
     import {onboardingGuide} from '$lib/features/onboarding/onboardingGuide.svelte';
 
     const DISABLED_AI_EXPORT_COMPATIBILITY = emptyAiExportCompatibility();
