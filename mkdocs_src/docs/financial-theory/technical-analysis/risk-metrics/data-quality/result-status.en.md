@@ -35,8 +35,8 @@ A result is `partial` when **any** of these holds:
 
 That report is the one of the series the result consumed:
 
-- **A result built from the per-asset series of the scope** — including the KPIs, the Value at Risk figures, the
-  drawdown and the comparison when they are replayed from those series, on the current composition or on a slice — is
+- **A result built from the per-asset series of the scope** — including the KPIs, the Value at Risk figures
+  and the comparison when they are replayed from those series, on the current composition — is
   judged on the report of their preparation. When the scope is a portfolio, that report is merged with the
   portfolio's own.
 - **The KPIs, the Value at Risk figures and the drawdown on a portfolio's TWRR** are judged on the portfolio's own
