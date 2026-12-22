@@ -16,11 +16,39 @@
  * pinches at once still composes naturally.
  */
 import type {ECharts} from 'echarts';
-import {getChartZoomWindow} from './chartCoreHelpers';
+import {getChartZoomWindow, readZoomPercent} from './chartCoreHelpers';
 
 export interface DataZoomTouchPanHandle {
     /** Detach the bridge's touch listeners. Call on chart disposal. */
     dispose: () => void;
+}
+
+/**
+ * Which axes two fingers move: `x` (the default, one dataZoom over time) or `xy`, a value chart zoomed on both axes by
+ * `buildXYDataZoom` — the x component first, then the y one.
+ */
+export interface DataZoomTouchPanOptions {
+    axes?: 'x' | 'xy';
+}
+
+interface Window {
+    start: number;
+    end: number;
+}
+
+/** A window moved by `delta` percent, stopped at the ends of its axis without changing width. */
+function shifted(zoom: Window, delta: number): Window {
+    let start = zoom.start + delta;
+    let end = zoom.end + delta;
+    if (start < 0) {
+        end -= start;
+        start = 0;
+    }
+    if (end > 100) {
+        start -= end - 100;
+        end = 100;
+    }
+    return {start: Math.max(0, start), end: Math.min(100, end)};
 }
 
 /**
@@ -30,17 +58,56 @@ export interface DataZoomTouchPanHandle {
  * @param container The DOM element to listen for touch gestures on (typically the same
  *   element passed to `echarts.init()`).
  */
-export function attachDataZoomTouchPan(chart: ECharts, container: HTMLElement): DataZoomTouchPanHandle {
-    let panState: {x: number} | null = null;
+export function attachDataZoomTouchPan(chart: ECharts, container: HTMLElement, options: DataZoomTouchPanOptions = {}): DataZoomTouchPanHandle {
+    const both = options.axes === 'xy';
+    let panState: {x: number; y: number} | null = null;
 
-    function centroidX(touches: TouchList): number {
+    function centroid(touches: TouchList): {x: number; y: number} {
         let x = 0;
-        for (let i = 0; i < touches.length; i++) x += touches[i].clientX;
-        return x / touches.length;
+        let y = 0;
+        for (let i = 0; i < touches.length; i++) {
+            x += touches[i].clientX;
+            y += touches[i].clientY;
+        }
+        return {x: x / touches.length, y: y / touches.length};
     }
 
     function handleStart(e: TouchEvent) {
-        panState = e.touches.length === 2 ? {x: centroidX(e.touches)} : null;
+        panState = e.touches.length === 2 ? centroid(e.touches) : null;
+    }
+
+    /** The one dataZoom of a time chart, moved by the fingers' horizontal travel. */
+    function panTime(dx: number, e: TouchEvent) {
+        if (dx === 0) return;
+        const zoom = getChartZoomWindow(chart);
+        if (!zoom) return;
+        const width = zoom.end - zoom.start;
+        if (width <= 0) return;
+        // Content follows the finger: dragging right reveals earlier data, i.e. the
+        // visible window shifts backward (start/end decrease) — same convention as
+        // ECharts' own built-in inside-dataZoom drag-pan.
+        const next = shifted(zoom, -(dx / (container.clientWidth || 1)) * width);
+        // Two-finger gestures never compete with native single-finger scroll, so this
+        // preventDefault only ever suppresses the browser's own pinch-zoom-the-page
+        // gesture — it can't block page scroll, which is exactly the point.
+        e.preventDefault();
+        chart.dispatchAction({type: 'dataZoom', ...next});
+    }
+
+    /** Both windows of a value chart. The y axis grows upwards: fingers going down bring higher values into view. */
+    function panBoth(dx: number, dy: number, e: TouchEvent) {
+        if (dx === 0 && dy === 0) return;
+        const zooms = (chart.getOption()?.dataZoom ?? []) as {start?: unknown; end?: unknown}[];
+        if (zooms.length < 2) return;
+        const [x, y] = [readZoomPercent(zooms[0]), readZoomPercent(zooms[1])];
+        e.preventDefault();
+        chart.dispatchAction({
+            type: 'dataZoom',
+            batch: [
+                {dataZoomIndex: 0, ...shifted(x, -(dx / (container.clientWidth || 1)) * (x.end - x.start))},
+                {dataZoomIndex: 1, ...shifted(y, (dy / (container.clientHeight || 1)) * (y.end - y.start))},
+            ],
+        });
     }
 
     function handleMove(e: TouchEvent) {
@@ -51,45 +118,18 @@ export function attachDataZoomTouchPan(chart: ECharts, container: HTMLElement): 
             return;
         }
         if (!panState) return;
-        const x = centroidX(e.touches);
-        const dx = x - panState.x;
-        panState = {x};
-        if (dx === 0) return;
-
-        const zoom = getChartZoomWindow(chart);
-        if (!zoom) return;
-        const width = zoom.end - zoom.start;
-        if (width <= 0) return;
-        const containerWidth = container.clientWidth || 1;
-        // Content follows the finger: dragging right reveals earlier data, i.e. the
-        // visible window shifts backward (start/end decrease) — same convention as
-        // ECharts' own built-in inside-dataZoom drag-pan.
-        const percentDelta = (dx / containerWidth) * width;
-
-        let newStart = zoom.start - percentDelta;
-        let newEnd = zoom.end - percentDelta;
-        if (newStart < 0) {
-            newEnd -= newStart;
-            newStart = 0;
-        }
-        if (newEnd > 100) {
-            newStart -= newEnd - 100;
-            newEnd = 100;
-        }
-        newStart = Math.max(0, newStart);
-        newEnd = Math.min(100, newEnd);
-
-        // Two-finger gestures never compete with native single-finger scroll, so this
-        // preventDefault only ever suppresses the browser's own pinch-zoom-the-page
-        // gesture — it can't block page scroll, which is exactly the point.
-        e.preventDefault();
-        chart.dispatchAction({type: 'dataZoom', start: newStart, end: newEnd});
+        const now = centroid(e.touches);
+        const dx = now.x - panState.x;
+        const dy = now.y - panState.y;
+        panState = now;
+        if (both) panBoth(dx, dy, e);
+        else panTime(dx, e);
     }
 
     function handleEnd(e: TouchEvent) {
         // Re-arm if exactly 2 touches remain (e.g. a 3rd finger lifted back to 2);
         // otherwise stop — a drop to 0 or 1 remaining touch ends the pan gesture.
-        panState = e.touches.length === 2 ? {x: centroidX(e.touches)} : null;
+        panState = e.touches.length === 2 ? centroid(e.touches) : null;
     }
 
     container.addEventListener('touchstart', handleStart, {passive: true});

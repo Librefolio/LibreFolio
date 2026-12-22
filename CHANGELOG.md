@@ -59,7 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups: a sealed backup says how many people can open it («Sealed · opens for 2 people»).
 - **A nearly full disk refuses what would fill it**: with a space limit or without one, an upload, a broker report, a backup started by hand or a restore is refused when it would leave less than 64 MB free on the disk; the message says how much to free.
 - **A check without room says how much to free.** When the work folder lacks space to check an archive, the restore card names how much space to free there before you check it again.
-- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`.
+- **Hosting panels see which disk lacks room.** `GET /api/v1/panel/status` gives `space_needed`: how much the data volume and the work folder must still gain for the jobs stopped for want of space, or `null`. The check of a restore sent by the panel also says whether the space limit or the disk stops it, and how much room is missing.
 
 ### 🔄 Changed
 
@@ -130,6 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A change, gain or return of exactly zero is now shown in a neutral colour, neither green nor red, in tables, lists and cards.
 - The «Discard Changes?» questions of the image editor, the file rename, the broker window and the profile settings now look like every other confirmation, with a ✕ to close.
 - The app opens faster: its first download is about a sixth of what it was. The password strength dictionaries, formulas, the changelog and the currency graph load only when needed, and chart pages fetch only the chart parts they draw; the first formula of a session may show its source text for an instant.
+- Amounts are written with their currency's decimals: none for the Japanese yen, three for the Kuwaiti dinar, two for the euro and the dollar. Tables round to them too. Only the screen changes: stored figures and copies keep every digit.
+- In the PAC planner, countries are coloured as on the Dashboard: an «Other» country takes the colour of the unclassified ones.
 
 #### 📈 Charts
 
@@ -142,6 +144,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Broker filter on the Files page shows each broker in the same colour as the rest of the app.
 - The price table drops its adjusted close column: no source ever filled it, and nothing read it. The database is updated on its own at the first start.
+- **Uploads go to the disk a piece at a time.** A large file on the Files page no longer takes its whole size in the server's memory, and an upload of a file or a broker report that fails half way leaves nothing behind.
 
 #### 🐳 Docker, backups and documentation
 
@@ -190,6 +193,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The weekend profit-and-loss candles no longer depend on an asset you do not own yet.
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
+- On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
+- The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
 
 #### 📦 Assets: list, search and editing
 
@@ -234,6 +239,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🖥️ Interface and accessibility
 
 - Links to the guide now open in the language of the interface, also when it was never chosen by hand and follows the browser's.
+- «Copy cell» and «Copy row» taken while a figure is still moving now copy its final value, not a number seen on the way.
 
 #### 📈 Charts
 
@@ -285,6 +291,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `POST /api/v1/portfolio/lots/analysis` refuses `CUSTODY_HISTORY`, `PRICE_HISTORY` and `PERFORMANCE_HISTORY` with a 422, and its answer no longer has `custody_history`, `price_history` or `performance_history`. `EVENT_HISTORY` gives every custody row in `lot_events`; `MARKET_PRICE_HISTORY` gives the asset's price line.
 - Assets API: fields no screen reads are gone: `FAEnricherInfo.terms`; in `FAProfileChange`, `previous_user_id` and `user_id`; `FAProfileForgetResult.deleted_count`; in `FAProviderInfo`, `supports_meaningful_volume` and `volume_kind`; `FAProviderRemovalResult.deleted_count`; `FAProviderImpactSplit.event_id`; `FAProviderSearchResponse.total_results` (the SSE `done` event keeps it); in `FAPricePoint`, `original_open`, `original_high` and `original_low`; in `FAAssetMergeResponse`, `source_asset_id` and `target_asset_id`.
 - Admin, settings and system answers no longer carry 27 fields no screen reads: `required` of the owner choice; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` and `foreign_key_violations_after` of a restore check; `confirmed_via` of the admin's restore status (the hosting panel still shows these); `completed_at` and `skipped_at` of onboarding; `updated_by` of the global settings; `last_duration_s`, `last_items_ok`, `last_items_err` and `last_items_deferred` of a scheduler job's state, and `asset_id` of its log items; `available` of `email` in `GET /api/v1/system/instance` (`links` stays); `reason`, `job`, `since` and `last_finished_at` of `GET /api/v1/system/price-refresh` (`state` and `last_refreshed` stay); `csv_delimiter` of a file preview; `language` of the currency list.
+- The PAC allocator and Portfolio rebalancer Tools now serve contract `2.1.0`: a request that names `2.0.0` is refused; its parameters stay valid.
 
 ## [1.4.0] - 2026-12-14
 

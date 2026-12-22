@@ -165,7 +165,7 @@ describe('the Review of the Rebalancer', () => {
 /** The side panel's rows at `step`: each row's id, and its value where `withValues` names it. */
 function summaryRows(profile: PlannerProfile, step: PlannerStep, withValues: readonly string[] = []): string[] {
     const draft = scenario(profile);
-    render(ProfileHarness, {props: {profile: profile === PAC_PLANNER_PROFILE ? null : profile, child: SummaryPanel, childProps: {draft, step, apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+    render(ProfileHarness, {props: {profile: profile === PAC_PLANNER_PROFILE ? null : profile, child: SummaryPanel, childProps: {draft, step, apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
     flushSync();
     const rows = screen.getAllByTestId(`${profile.testIdPrefix}-summary-row`).map((row) => {
         const id = row.getAttribute('data-row') ?? '';
@@ -198,7 +198,7 @@ describe('the Review and the side panel on screen', () => {
 
     it('the strategy is named, never shown as its wire code; the Review and the panel say the same', () => {
         const draft = scenario(REBALANCER_PLANNER_PROFILE);
-        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
         flushSync();
         const panel = screen.getByTestId('rebalancer-planner-summary');
         expect(panel.textContent).not.toMatch(/invest_only|balanced|cost_aware/);
@@ -218,7 +218,7 @@ describe('the Review and the side panel on screen', () => {
 
     it("the PAC's strategy and fidelity are named too, the same in the Review and the panel (SLIP-C of project 67)", () => {
         const draft = scenario(PAC_PLANNER_PROFILE);
-        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.0.0', uiVersion: '1.0.0'}}});
+        render(ProfileHarness, {props: {profile: PAC_PLANNER_PROFILE, child: SummaryPanel, childProps: {draft, step: 'strategy', apiVersion: '2.1.0', uiVersion: '1.0.0'}}});
         flushSync();
         const panel = screen.getByTestId('pac-planner-summary');
         expect(panel.textContent).not.toMatch(/proportional|balanced|cost_aware/);

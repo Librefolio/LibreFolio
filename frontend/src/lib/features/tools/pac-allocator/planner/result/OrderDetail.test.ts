@@ -70,7 +70,7 @@ interface Answer {
 /** An engine answer read as the run reads it: both halves through the Tool's codecs. */
 function answer(fixture: {request: unknown; result: unknown}, toolCode: 'pac_allocator' | 'portfolio_rebalancer'): Answer {
     // Both codecs are called the same way; the union of their types is not callable as one.
-    const contract = toolContractMap[toolCode]['2.0.0'] as unknown as {input: {parse: (value: unknown) => unknown}; output: {parse: (value: unknown) => unknown}};
+    const contract = toolContractMap[toolCode]['2.1.0'] as unknown as {input: {parse: (value: unknown) => unknown}; output: {parse: (value: unknown) => unknown}};
     const result = contract.output.parse(fixture.result) as unknown as PlannerReadyResult;
     const request = contract.input.parse(fixture.request) as unknown as PlannerResolvedRequest;
     const names = resultNames(result);
