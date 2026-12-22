@@ -25,11 +25,15 @@
        ./dev.py backup pending shows it; ./dev.py backup pending --cancel drops it.
     ```
 
-    Non è ancora cambiato nulla: il server continua a funzionare sui suoi dati, e la copia verificata attende in `.restore/stage/<id>/`, per tutto il tempo necessario.
+    Non è ancora cambiato nulla: il server continua a funzionare sui suoi dati, e la copia verificata attende nella [cartella di lavoro](../filesystem.md#work-folder), `jobs/stage-<id>/`, per tutto il tempo necessario, finché la cartella di lavoro la conserva.
 
 3. **Riavvia LibreFolio** quando ti è comodo: ferma l'intero server, poi [avvialo di nuovo](../cli_tools/server.md#start-the-server); con Docker, `docker compose restart librefolio` ([Eseguire il backup con Docker](docker.md#backup-docker)). Se il server è fermo, il suo successivo avvio applica il ripristino.
 
     Risultato: quell'avvio applica il ripristino prima di leggere qualsiasi dato (sotto).
+
+    !!! warning "Un riavvio che svuota la cartella di lavoro perde la copia"
+
+        Un container ricreato (`docker compose down`, un `up -d` dopo un aggiornamento) o un riavvio con la cartella di lavoro in RAM rimuove la copia verificata: l'avvio lascia i dati come sono e registra il rollback con `stage_missing`. Esegui di nuovo `backup restore`.
 
 ---
 
@@ -76,22 +80,25 @@ stateDiagram-v2
     Checked --> [*]: not confirmed, copy removed
     Checked --> Waiting: restore
     Waiting --> [*]: backup pending --cancel
-    Waiting --> Swapped: avvio dell'intero server
-    Swapped --> Completed: il primo avvio si completa
-    Swapped --> RolledBack: il primo avvio fallisce
+    Waiting --> Replaced: avvio dell'intero server, dopo il suo backup di sicurezza
+    Replaced --> Completed: il primo avvio si completa
+    Replaced --> RolledBack: il primo avvio fallisce
     RolledBack --> [*]: data as before
     Completed --> [*]
 ```
 
-Finché il primo avvio sui dati ripristinati non si completa, i dati di prima attendono in `.restore/previous/`: per questo un avvio fallito può sempre tornare indietro.
+Finché il primo avvio sui dati ripristinati non si completa, i dati di prima attendono in un backup di sicurezza, fatto dall'avvio prima di rimuovere qualunque cosa: per questo un avvio fallito può sempre tornare indietro.
 
 1. 🛑 **Solo un avvio dell'intero server.** Ogni processo del server mantiene un lock sulla directory dei dati dall'inizio del suo avvio fino all'uscita. Un avvio che la trova occupata da un altro processo lascia il ripristino in attesa (`server_running`): riavvia l'intero server, mai un solo worker.
     - L'altro processo è un worker che uvicorn avvia di nuovo accanto ai suoi fratelli, con `--workers`, o un secondo server sulla stessa directory.
     - Un avvio che trova il ripristino applicato da un altro server ancora in esecuzione, o da un altro avvio, si ferma invece di servire dati il cui ripristino non è completato.
-2. 🔀 **Lo scambio.** Le cartelle `sqlite/`, `custom-uploads/`, `broker_reports/` e `scenario_catalog/` dell'istanza vengono scambiate con quelle della copia: rinomine dentro la directory dei dati, istantanee qualunque sia la dimensione. Le cartelle dell'istanza vanno in `.restore/previous/`.
-3. 🔒 **Cosa resta.** `secrets/`, `logs/`, `scheduler_state.json` e `backups/` non vengono toccati: l'istanza mantiene la sua [chiave dell'istanza](../configuration_secrets/instance_key.md#instance-key), i suoi log e i suoi archivi.
-4. ✅ **Il primo avvio deve completarsi.** Prosegue, sui dati ripristinati, già alla revisione di questo LibreFolio. Una volta completato, prima di rispondere a chiunque, termina ogni sessione, revoca i collegamenti monouso del backup e rimuove i dati precedenti e la copia: il ripristino è completato.
-5. ↩️ **Altrimenti, si torna come prima.** Se quel primo avvio fallisce (una migrazione, un file danneggiato), il successivo avvio riporta da solo i dati com'erano e registra il rollback con la motivazione ([Seguire o annullare un ripristino](pending.md#backup-pending)). Con Docker il container si riavvia da solo; se nulla riavvia il server, avvialo tu.
+2. 🛟 **Il backup di sicurezza.** Un backup dei dati così come sono, in `backups/` (**Prima di un ripristino** nell'elenco, `pre-restore` nel nome della sua cartella), senza password, riletto e verificato prima che venga rimossa qualunque cosa.
+    - Senza spazio sul disco per esso, il ripristino attende (`no_space`): libera spazio, poi riavvia.
+    - Una directory dei dati che non ha mai contenuto dati non ha nulla da proteggere, e non ne riceve.
+3. 🔀 **I dati sostituiti.** Le cartelle `sqlite/`, `custom-uploads/`, `broker_reports/` e `scenario_catalog/` dell'istanza vengono rimosse una a una e sostituite da quelle della copia: una rinomina quando la copia è sullo stesso disco, altrimenti una copia scritta e sincronizzata su disco prima, poi rinominata.
+4. 🔒 **Cosa resta.** `secrets/`, `logs/`, `scheduler_state.json` e `backups/` non vengono toccati: l'istanza mantiene la sua [chiave dell'istanza](../configuration_secrets/instance_key.md#instance-key), i suoi log e i suoi archivi.
+5. ✅ **Il primo avvio deve completarsi.** Prosegue, sui dati ripristinati, già alla revisione di questo LibreFolio. Una volta completato, prima di rispondere a chiunque, termina ogni sessione, revoca i collegamenti monouso del backup ed elimina il backup di sicurezza e la copia: il ripristino è completato.
+6. ↩️ **Altrimenti, si torna come prima.** Se quel primo avvio fallisce (una migrazione, un file danneggiato) o viene interrotto, il successivo avvio rimette da solo i dati dal backup di sicurezza, lo elimina e registra il rollback con la motivazione ([Seguire o annullare un ripristino](pending.md#backup-pending)). Con Docker il container si riavvia da solo; se nulla riavvia il server, avvialo tu.
 
 ---
 
@@ -110,8 +117,9 @@ Finché il primo avvio sui dati ripristinati non si completa, i dati di prima at
 - 🚦 Un ripristino alla volta: mentre uno attende o viene applicato, `backup restore` si ferma prima del controllo con `❌ A restore already waits for the next start: ./dev.py backup pending --cancel drops it (restore_already_pending)`, codice di uscita `1`. `--dry-run` funziona comunque.
 - ❓ Si ferma anche lì quando non riesce a leggere lo stato del ripristino, perché non può dire se uno è in attesa: `❌ The state of the restore cannot be read: <reason> (restore_state_unreadable)`, codice di uscita `1`, nulla verificato.
 - ❌ Se la conferma viene rifiutata, il comando stampa una riga con un codice, rimuove la copia ed esce con `1`: `restore_stage_outdated` (LibreFolio aggiornato tra il controllo e la conferma), `restore_stage_expired` (domanda in attesa da più di 24 ore), `restore_already_pending` (nel frattempo è stato confermato un altro ripristino). Esegui di nuovo il comando; dopo `restore_stage_outdated`, verifica di nuovo l'archivio.
-- 🔗 Mantieni le quattro cartelle come cartelle reali della directory dei dati: una che è un collegamento, o montata separatamente, non può essere scambiata. L'avvio lascia i dati come sono e registra il rollback con `swap_failed`.
-- 💽 Lo scambio non richiede spazio proprio: la copia del controllo diventa i dati dell'istanza, e i dati precedenti vengono rimossi una volta completato il primo avvio.
+- 🔗 Mantieni le quattro cartelle come cartelle reali della directory dei dati, né collegamenti né montate separatamente, con soli file di LibreFolio. Una cartella che è un collegamento, un collegamento al suo interno, o un file in `sqlite/` che non è del database stesso non può entrare nel backup di sicurezza: l'avvio lascia i dati come sono e registra il rollback con `swap_failed`.
+- 💽 L'avvio richiede spazio per il backup di sicurezza, al massimo la dimensione del database e dei file; con la cartella di lavoro su un altro disco, anche per i dati ripristinati copiati. La verifica blocca un ripristino che non ci starebbe ([La riserva del disco](../backup_restore/space.md#disk-reserve)).
+- 🗃️ Per conservare i dati di prima, fai un backup prima di confermare: il backup di sicurezza viene eliminato una volta concluso il ripristino.
 - 🗝️ Il ripristino mantiene la chiave dell'istanza di questa installazione. Il controllo cifra nuovamente con essa i segreti salvati di un archivio di un'altra installazione, quando ne conosce la chiave:
     - l'archivio la contiene: un [archivio sicuro](secure.md#backup-secure), con una chiave generata da LibreFolio;
     - la fornisci con `--instance-key-file` ([La chiave dell'istanza di un'altra installazione](instance_key.md#backup-restore-instance-key)).

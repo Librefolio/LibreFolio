@@ -24,7 +24,7 @@ Per i backup creati senza che nessuno sia alla tastiera, senza una password sul 
 
 ??? info "💽 L'archivio in chiaro sul server, mentre il backup viene creato"
 
-    L'archivio in chiaro viene scritto per primo, nella cartella di lavoro del backup dentro `backups/`, che solo l'utente del server può aprire. Viene rimosso non appena il file `.lfbk` è stato scritto, e anche quando il backup fallisce.
+    L'archivio in chiaro viene scritto per primo, nella [cartella di lavoro](../filesystem.md#work-folder) del backup, fuori dalla cartella dati, che solo l'utente del server può aprire. Viene rimosso non appena il file `.lfbk` è stato scritto, e anche quando il backup fallisce.
 
     Dopo un'interruzione brusca (mancanza di corrente, `kill -9`), all'avvio successivo LibreFolio rimuove ciò che era rimasto in chiaro, e il backup deve essere rifatto. Una verifica decifra il backup allo stesso modo: [Verifica di un backup](check.md#check).
 

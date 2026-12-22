@@ -40,7 +40,7 @@ Une valeur du mauvais type ou hors plage arrête le serveur au démarrage avec u
 
 | Page | Options |
 | --- | --- |
-| [Serveur, données et journaux](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
+| [Serveur, données et journaux](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LIBREFOLIO_WORK_DIR`](server.md#librefolio-work-dir), [`LIBREFOLIO_CACHE_DIR`](server.md#librefolio-cache-dir), [`SQLITE_TMPDIR`](server.md#sqlite-tmpdir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
 | [Sessions de connexion et proxys inverses](sessions.md) | [`JWT_SECRET`](sessions.md#jwt-secret), [`SESSION_COOKIE_SECURE`](sessions.md#session-cookie-secure), [`LIBREFOLIO_CLIENT_IP_HEADER`](sessions.md#librefolio-client-ip-header) |
 | [Protections du navigateur et documentation de l'API](protections.md) | [`LIBREFOLIO_FRAME_PROTECTION`](protections.md#librefolio-frame-protection), [`LIBREFOLIO_CSP_REPORT_ONLY`](protections.md#librefolio-csp-report-only), [`LIBREFOLIO_API_DOCS`](protections.md#librefolio-api-docs) |
 | [Liens de l'instance : assistance, conditions d'utilisation, confidentialité](instance_links.md) | [`LIBREFOLIO_SUPPORT_URL`](instance_links.md#librefolio-support-url), [`LIBREFOLIO_TOS_URL`](instance_links.md#librefolio-tos-url), [`LIBREFOLIO_PRIVACY_URL`](instance_links.md#librefolio-privacy-url) |
@@ -80,6 +80,7 @@ Une variable dont la valeur est incorrecte l'emporte quand même et laisse le pl
 
 - **Production** : `backend/data/prod/`, ou `LIBREFOLIO_DATA_DIR`. Il contient la base de données (`sqlite/app.db`), `custom-uploads/`, `broker_reports/`, `logs/` et, une fois que LibreFolio a créé la [clé d'instance](../configuration_secrets/instance_key.md#instance-key), `secrets/`.
 - **Test** : `backend/data/test/`, ou `LIBREFOLIO_TEST_DATA_DIR`. Même organisation, tenue à l'écart.
+- **Travail et cache** : en dehors du répertoire de données, dans le dossier temporaire du système, ou `LIBREFOLIO_WORK_DIR` et `LIBREFOLIO_CACHE_DIR`.
 
 [Structure du système de fichiers](../filesystem.md) détaille chaque dossier et comment le sauvegarder.
 

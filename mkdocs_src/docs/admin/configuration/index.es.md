@@ -40,7 +40,7 @@ Un valor del tipo incorrecto o fuera de rango detiene el servidor al arrancar co
 
 | Página | Opciones |
 | --- | --- |
-| [Servidor, datos y registros](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
+| [Servidor, datos y registros](server.md) | [`PORT`](server.md#port), [`TEST_PORT`](server.md#test-port), [`LIBREFOLIO_DATA_DIR`](server.md#librefolio-data-dir), [`LIBREFOLIO_WORK_DIR`](server.md#librefolio-work-dir), [`LIBREFOLIO_CACHE_DIR`](server.md#librefolio-cache-dir), [`SQLITE_TMPDIR`](server.md#sqlite-tmpdir), [`LOG_LEVEL`](server.md#log-level), [`PREVIEW_CACHE_MAX_MB`](server.md#preview-cache-max-mb) |
 | [Sesiones de inicio de sesión y proxies inversos](sessions.md) | [`JWT_SECRET`](sessions.md#jwt-secret), [`SESSION_COOKIE_SECURE`](sessions.md#session-cookie-secure), [`LIBREFOLIO_CLIENT_IP_HEADER`](sessions.md#librefolio-client-ip-header) |
 | [Protecciones del navegador y documentación de la API](protections.md) | [`LIBREFOLIO_FRAME_PROTECTION`](protections.md#librefolio-frame-protection), [`LIBREFOLIO_CSP_REPORT_ONLY`](protections.md#librefolio-csp-report-only), [`LIBREFOLIO_API_DOCS`](protections.md#librefolio-api-docs) |
 | [Enlaces de la instancia: soporte, términos de servicio, privacidad](instance_links.md) | [`LIBREFOLIO_SUPPORT_URL`](instance_links.md#librefolio-support-url), [`LIBREFOLIO_TOS_URL`](instance_links.md#librefolio-tos-url), [`LIBREFOLIO_PRIVACY_URL`](instance_links.md#librefolio-privacy-url) |
@@ -80,6 +80,7 @@ Una variable con un valor incorrecto sigue prevaleciendo y deja el plugin sin co
 
 - **Producción**: `backend/data/prod/`, o `LIBREFOLIO_DATA_DIR`. Contiene la base de datos (`sqlite/app.db`), `custom-uploads/`, `broker_reports/`, `logs/` y, una vez que LibreFolio ha creado la [clave de instancia](../configuration_secrets/instance_key.md#instance-key), `secrets/`.
 - **Pruebas**: `backend/data/test/`, o `LIBREFOLIO_TEST_DATA_DIR`. La misma estructura, mantenida aparte.
+- **Trabajo y caché**: fuera del directorio de datos, en la carpeta temporal del sistema, o `LIBREFOLIO_WORK_DIR` y `LIBREFOLIO_CACHE_DIR`.
 
 [Estructura del sistema de archivos](../filesystem.md) detalla cada carpeta y cómo hacer una copia de seguridad de ella.
 

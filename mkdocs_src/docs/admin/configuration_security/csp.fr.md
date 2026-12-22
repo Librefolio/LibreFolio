@@ -35,8 +35,8 @@ suivent le nouveau build : vous n'avez pas besoin de le redémarrer.
 
     La première fois, **le
     serveur** télécharge la police depuis `cdn.jsdelivr.net` (adresse et version fixes), ne la conserve que si sa somme
-    de contrôle (sha256) correspond à la liste livrée avec LibreFolio, et la stocke dans `cache/pdf-fonts/` à
-    l'intérieur du [répertoire de données](../filesystem.md).
+    de contrôle (sha256) correspond à la liste livrée avec LibreFolio, et la stocke dans `pdf-fonts/` du [dossier de cache](../filesystem.md#cache), en dehors du répertoire de
+    données.
 
     - Vous pouvez supprimer ce dossier : les polices sont retéléchargées lorsqu'un PDF en a besoin. Il ne fait pas
       partie d'une sauvegarde.
