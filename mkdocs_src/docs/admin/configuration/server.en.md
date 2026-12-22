@@ -24,7 +24,7 @@ Folder of the database, the uploads, the broker reports and the logs; a relative
 
 Folder of the files a backup or a restore check needs only while it runs: the copy of the database, the archive being built, an uploaded archive. Set it when the default folder is in RAM or on a disk with too little room for a backup. See [The Work Folder](../filesystem.md#work-folder).
 
-**Default**: `librefolio/` in the system's temporary folder (`TMPDIR`, else `/tmp`).
+**Default**: `librefolio-<user id>/` in the system's temporary folder (`TMPDIR`, else `/tmp`), such as `/tmp/librefolio-1000/`: each user of the machine has their own.
 
 - 📁 LibreFolio adds a subfolder per instance, eight characters computed from the path of the data directory: two instances on one machine never share one.
 - 🔒 An absolute path, never inside the data directory nor a folder that holds it. It must be a real folder (not a link), owned by the user LibreFolio runs as, with permissions `0700`; LibreFolio creates it so when it is missing.
@@ -38,7 +38,7 @@ Folder of the files a backup or a restore check needs only while it runs: the co
 
 Folder of the copies LibreFolio can download again, such as the fonts of the PDF preview. See [The Cache Folder](../filesystem.md#cache).
 
-**Default**: `librefolio-cache/` in the system's temporary folder (`TMPDIR`, else `/tmp`).
+**Default**: `librefolio-cache-<user id>/` in the system's temporary folder (`TMPDIR`, else `/tmp`).
 
 The same subfolder per instance and the same rules as [`LIBREFOLIO_WORK_DIR`](#librefolio-work-dir). LibreFolio never empties it.
 

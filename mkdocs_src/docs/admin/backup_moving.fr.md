@@ -240,7 +240,7 @@ Une restauration en attente affiche **Redémarrer et restaurer** et **Annuler la
 | --- | --- |
 | `first_start_failed` | *le premier démarrage qui a suivi n'a pas abouti* |
 | `swap_interrupted` | *le démarrage qui l'appliquait a été interrompu* |
-| `swap_failed` | *ses dossiers n'ont pas pu être mis en place* |
+| `swap_failed` | *sa sauvegarde de sécurité n'a pas pu être faite, ou ses dossiers n'ont pas pu être mis en place* |
 | `stage_missing` | *sa copie vérifiée n'était plus là* |
 | `backup_running` | *Au dernier démarrage, une sauvegarde était en cours…* |
 | `other_data_directory` | *Elle a été confirmée pour un autre dossier de données…* |

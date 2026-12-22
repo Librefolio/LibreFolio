@@ -41,7 +41,7 @@ Lorsqu’un démarrage a trouvé une restauration en attente sans l’appliquer,
 | --- | --- | --- |
 | `first_start_failed` | `the first start after it did not complete` | Le journal de ce démarrage en donne la cause |
 | `swap_interrupted` | `the start that applied it was interrupted` | Rien : un démarrage s’est arrêté pendant l’échange, et le suivant l’a annulé |
-| `swap_failed` | `its folders could not be moved into place` | Faites des quatre dossiers de vrais dossiers du répertoire de données, ni liens ni montages séparés |
+| `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | Faites des quatre dossiers de vrais dossiers du répertoire de données, ni liens ni montages séparés |
 | `stage_missing` | `its checked copy was gone` | La copie dans `.restore/stage/` a été supprimée ou modifiée : vérifiez de nouveau l’archive |
 
 Un retour arrière supprime aussi les données restaurées et la copie : pour réessayer, relancez `backup restore`. Si même le retour aux anciennes données échoue (disque, permissions), LibreFolio ne démarre pas : le journal contient `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, et chaque démarrage réessaie.

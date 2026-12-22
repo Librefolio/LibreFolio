@@ -41,7 +41,7 @@ Quando un avvio ha trovato un ripristino in attesa senza applicarlo, una riga in
 | --- | --- | --- |
 | `first_start_failed` | `the first start after it did not complete` | Il log di quell'avvio ne indica la causa |
 | `swap_interrupted` | `the start that applied it was interrupted` | Nulla: un avvio si è fermato durante lo scambio, e il successivo lo ha annullato |
-| `swap_failed` | `its folders could not be moved into place` | Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati |
+| `swap_failed` | `its safety backup could not be made, or its folders could not be put in place` | Rendi le quattro cartelle cartelle reali della directory dei dati, né collegamenti né mount separati |
 | `stage_missing` | `its checked copy was gone` | La copia in `.restore/stage/` è stata rimossa o modificata: verifica di nuovo l'archivio |
 
 Un rollback rimuove anche i dati ripristinati e la copia: per riprovare, esegui di nuovo `backup restore`. Se anche il ritorno ai dati precedenti fallisce (disco, permessi), LibreFolio non si avvia: il log contiene `The data directory is half restored: the restore could not be undone, and LibreFolio does not start on it`, e ogni avvio riprova.
