@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 
 from backend.app.services.financial_math.fx_rates import oriented_rate
@@ -60,6 +60,8 @@ class ScenarioIndex:
     cost_basis: dict[str, ExactCostBasis]
     asset_tax: dict[str, ExactAssetTax]
     broker_tax: dict[str, ExactBrokerTax]
+    # What is derived once from the scenario and read many times in one evaluation (``tax_lines``), by name.
+    derived: dict[str, object] = field(default_factory=dict, compare=False, repr=False)
 
 
 def exact_scenario_fingerprint(scenario: ExactPlannerScenario) -> str:
@@ -455,3 +457,27 @@ def source_broker(
     if kind == "contribution":
         return None
     raise ExactScenarioContractError(f"unknown funding source kind: {kind}")
+
+
+def ledger_keys(
+    scenario: ExactPlannerScenario,
+    index: ScenarioIndex,
+) -> tuple[tuple[str, str], ...]:
+    """Every Broker and currency cell of the scenario's ledger, whether a plan moves it or not."""
+    keys = {(cash.broker_id, cash.selected.currency) for cash in scenario.existing_cash}
+    keys.update((route.broker_id, route.currency) for route in scenario.funding_routes)
+    keys.update((route.broker_id, index.assets[route.asset_id].quote.price.currency) for route in scenario.order_routes)
+    for lane in scenario.transfer_lanes:
+        keys.update(((lane.source_broker_id, lane.currency), (lane.destination_broker_id, lane.currency)))
+    keys.update((limit.broker_id, limit.currency) for limit in scenario.cash_entries)
+    return tuple(sorted(keys))
+
+
+def sell_quantity_bound(index: ScenarioIndex, route: ExactOrderRoute) -> ExactRatio:
+    """The most a sale route can order, in its own measure (units or amount): the whole holding, or the route's cap below it."""
+    holding = index.holdings.get((route.asset_id, route.broker_id))
+    if holding is None:
+        return _EXACT_ZERO
+    whole = index.capabilities[(route.broker_id, route.capability_id)].kind == "whole_quantity"
+    maximum = holding.planning_quantity if whole else holding.planning_quantity * order_prices(index, route).execution_native
+    return maximum if route.cap is None else min(maximum, route.cap.value)

@@ -73,7 +73,7 @@ lower bound of the runs, posted up to the currency's minor unit.
 `evaluate_exact_candidate` is **always on the path** and its verdict is final. SCIP's incumbent is a floating proposal,
 and nothing is published until exact arithmetic has re-derived it. The replay walks the decision vector and posts the
 movements to Broker × currency ledgers (`ledger.py`): funding in/out, transfers in/out, FX debit/credit, buy debit, buy
-fee, gross sale credit, sale fee. Per order:
+fee, gross sale credit, sale fee, then the [taxes](pipeline.md#taxes), counted once on all the sales. Per order:
 
 - the measure is `order_step × quanta`; for a whole-quantity capability that is the quantity and the cash is
   `quantity × execution price`; for an amount capability the cash is the amount and the quantity is
@@ -88,7 +88,7 @@ fee, gross sale credit, sale fee. Per order:
 
     Every posting rounds **once**, on its exact final amount, **against the plan**: a credit posts its floor and a debit
     its ceiling on the currency's minor unit (`_PLAN_ROUNDING` in `ledger.py`). `fx_credit` and `gross_sell_credit`
-    floor; `buy_debit`, `buy_fee`, `sell_fee` and the two tax families ceiling.
+    floor; `buy_debit`, `buy_fee`, `sell_fee` and the three tax families ceiling.
 
     `initial_selected`, `funding_in`, `funding_out`, `fx_debit`, `transfer_in` and `transfer_out` are exact flows. Each
     adjustment lies in `[0, q)`, so rounding never creates value. Since a sum of floors is at most the floor of the sum,
@@ -183,8 +183,9 @@ common solution form (`planner_composition._solution_parts`):
   cash. Since both Tools share the form, the PAC's solution uses these builders too.
 - **`plan_sequence.py`** renumbers the steps in an order the balances can follow (`_executable_steps`). A plan replayed
   in its numbers never takes a balance below zero and ends at the ledger's final balances, or
-  `PlanNotExecutableError` is raised. Kinds go deposits, sales, conversions, transfers, purchases; a sale moves one
-  amount, its `net_credit`.
-- **The tax lists are empty**: a taxed sale is not modelled yet.
+  `PlanNotExecutableError` is raised. Each number goes to the first step the cash can pay, looking at deposits, sales,
+  conversions, transfers and purchases in that order: a conversion paid by a transfer comes after it. A sale moves one
+  amount, its `net_credit`, plus the tax the plan sets aside, which stays on the account.
+- **`tax_report.py`** builds the four tax lists and lists each Broker's sales at a loss before those at a gain.
 - **`wire_numbers.py`** turns an `ExactRatio` into a `finite_decimal` when it terminates in base 10 and keeps an
   `exact_ratio` otherwise: never lossy, one spelling per value.

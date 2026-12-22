@@ -13,6 +13,9 @@
 | A sale without its rate, regime or cost | `portfolio_rebalancer.tax_data_missing`, `allocation.wac_missing` → `needs_input` |
 | A sale whose fee is more than it brings | allowed: `net_credit` is negative, the cell pays the difference and the score counts the loss; only a limit makes it worth it |
 | A sale whose proceeds round down to zero | refused (`SELL_CREDIT_POSITIVE`), as a conversion that credits zero |
+| Losses that cover every gain | no tax, no posting; what is left is `loss_left`, in the basket's nominal amount |
+| A tax that several cells may pay | integer shares the plan chooses; another split with the same score is an equally good plan |
+| The last cent of a cell that pays a tax | the prudent model keeps one minor unit where the tax can round, so a plan may end a cent short of the exact best |
 | Buying and selling the same Asset | never in one plan, on any Broker (`NO_ASSET_BUY_AND_SELL`) |
 | Limits that contradict each other or today's portfolio | `allocation.bound_min_above_max`, `bounds_min_sum_exceeds_reference`, `bound_max_below_current` → `invalid`; the preview lists them in `limit_problems` |
 | Funding cannot reach any Broker that buys | that cash is "trapped": in the PAC it stays outside `R`, so it does not distort the target |
@@ -40,6 +43,7 @@ Rounding top-ups, cash limits missed by rounding, «infeasible» with limits and
 | `test_services/test_pac_planner_policies.py` | `services pac-planner-policies` | `constraints/`, `objectives.py`, `compiler.py` |
 | `test_services/test_pac_planner_solver.py` | `services pac-planner-solver` | The lexicographic search of one run |
 | `test_services/test_pac_planner_sales.py`, `test_pac_planner_sales_cash.py`, `test_pac_planner_sales_plan.py` | `services pac-planner-sales` | «Invest and sell»: every sale row of the model against the replay, the hand-computed cases, the published rows and steps |
+| `test_services/test_pac_planner_taxes.py`, `test_pac_planner_taxes_model.py`, `test_pac_planner_tax_rows.py` | `services pac-planner-taxes` | The taxes of a plan: the replay on cases computed by hand, the model against it and against the oracle, the published rows |
 | `test_services/test_pac_planner_properties.py` | `services pac-planner-properties` | The score over every plan of a small scenario |
 | `test_services/test_pac_planner_proof.py` | `services pac-planner-proof` | Proof conclusions |
 | `test_services/test_pac_planner_seeds.py` | `services pac-planner-seeds` | The seeded runs and their merge |
@@ -80,9 +84,9 @@ Run an action with `./dev.py test <category> <action>` (see the `testing-backend
 - **A new objective stage.** Add the code to `ExactObjectiveCode` and to `references._objective_codes`, its exact value
   to `facts.objective_value_map`, and its SCIP expression to `objectives._rebalancer_cascade`. Decide whether it is a
   tie-break (`tie_break=True`: it may stay open without downgrading the proof) and whether it is integral.
-- **Taxes on sales.** The facts reach the exact scenario (`normalize/taxes.py`, `ExactSellContext`), but a sale that would
-  post a tax fails closed. What is missing: the two tax families in `_MODELLED_ROUNDED_FAMILIES`
-  (`constraints/cells.py`) with their rows, and the tax lists of `planner_composition._solution_parts`, empty today.
+- **A tax rule.** The formula goes in `financial_math/taxes.py`, who it concerns and which cell pays it in
+  `evaluation/tax_lines.py`. Then the replay (`evaluation/taxes.py`) and the model (`constraints/taxes.py`) apply it: the
+  model's value must be exact from above too.
 - **A rounding family.** Add it to `_FAMILY_DIRECTIONS`/`_PLAN_ROUNDING` in `ledger.py` and a detector in
   `constraints/cells.py` (`_ROUNDED_FAMILY_DETECTORS`). Then add it to `_MODELLED_ROUNDED_FAMILIES` and, if it can
   round, to `posting_reserve.RESERVED_FAMILIES`, or the scenario fails closed.

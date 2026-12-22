@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+from backend.app.services.financial_math.taxes import BasketTax
 from backend.app.services.pac_allocator.models.decisions import ExactConflict
 from backend.app.services.pac_allocator.models.flows import ExactBrokerLedgerEvaluation, ExactFundingSourceEvaluation, ExactFundingTransferEvaluation, ExactFxEvaluation, ExactLedgerPosting, ExactOrderEvaluation
 from backend.app.services.pac_allocator.models.validation import _require_canonical_tuple, _require_currency, _require_nonnegative, _require_positive, _require_text, _require_unique_values, _require_unit_interval
@@ -148,6 +149,7 @@ class ExactCostEvaluation:
     broker_withheld_tax: ExactRatio
     self_reserved_tax: ExactRatio
     explicit_cost: ExactRatio
+    foreign_withholding_tax: ExactRatio = ExactRatio(0)
 
     def __post_init__(self) -> None:
         for field in (
@@ -156,11 +158,38 @@ class ExactCostEvaluation:
             "execution_margin_loss",
             "broker_withheld_tax",
             "self_reserved_tax",
+            "foreign_withholding_tax",
         ):
             _require_nonnegative(getattr(self, field), field)
-        expected = self.buy_fees + self.sell_fees + self.fx_spread_loss + self.execution_margin_loss + self.broker_withheld_tax + self.self_reserved_tax
+        expected = self.buy_fees + self.sell_fees + self.fx_spread_loss + self.execution_margin_loss + self.foreign_withholding_tax + self.broker_withheld_tax + self.self_reserved_tax
         if self.explicit_cost != expected:
             raise ValueError("explicit cost does not reconcile")
+
+
+@dataclass(frozen=True, slots=True)
+class ExactTaxBasketEvaluation:
+    """One basket of one scope on a plan, in the valuation currency (``financial_math.taxes.BasketTax``). ``gain_currencies``:
+    the quote currencies of the sales whose gain it taxed."""
+
+    basket_id: str
+    result: BasketTax[ExactRatio]
+    gain_currencies: tuple[str, ...]
+
+    @property
+    def offsets_across_currencies(self) -> bool:
+        """Whether a loss lowered a tax that several cells could have paid: which one did is the plan's choice, and a Broker that
+        withholds may make another."""
+        return self.result.carried_used + self.result.losses_used > ExactRatio(0) and len(self.gain_currencies) > 1
+
+
+@dataclass(frozen=True, slots=True)
+class ExactTaxScopeEvaluation:
+    """The taxes of one scope on a plan: a Broker that withholds, or ``None``, the declared income. ``loose_tax`` is the tax of
+    the gains no basket takes."""
+
+    broker_id: str | None
+    baskets: tuple[ExactTaxBasketEvaluation, ...]
+    loose_tax: ExactRatio
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,6 +234,7 @@ class ExactEvaluation:
     holdings: tuple[ExactHoldingEvaluation, ...] = ()
     assets: tuple[ExactAssetEvaluation, ...] = ()
     cash_targets: tuple[ExactCashTargetEvaluation, ...] = ()
+    tax_scopes: tuple[ExactTaxScopeEvaluation, ...] = ()
     accounting: ExactAccountingEvaluation | None = None
     costs: ExactCostEvaluation | None = None
     canonical_tie_decision_ids: tuple[str, ...] = ()

@@ -34,7 +34,20 @@ from backend.app.services.pac_allocator.models.inputs import (
     ExactSnapshot,
     ExactTransferLane,
 )
-from backend.app.services.pac_allocator.models.outcome import ExactAccountingEvaluation, ExactAssetEvaluation, ExactCashLimitOvershoot, ExactCashTargetEvaluation, ExactConstraintEvaluation, ExactCostEvaluation, ExactEvaluation, ExactHoldingEvaluation, ExactObjectiveEvaluation, ExactRoundingTopUp
+from backend.app.services.pac_allocator.models.outcome import (
+    ExactAccountingEvaluation,
+    ExactAssetEvaluation,
+    ExactCashLimitOvershoot,
+    ExactCashTargetEvaluation,
+    ExactConstraintEvaluation,
+    ExactCostEvaluation,
+    ExactEvaluation,
+    ExactHoldingEvaluation,
+    ExactObjectiveEvaluation,
+    ExactRoundingTopUp,
+    ExactTaxBasketEvaluation,
+    ExactTaxScopeEvaluation,
+)
 from backend.app.services.pac_allocator.models.scenario import ExactPlannerScenario
 from backend.app.services.pac_allocator.models.targets import BALANCED_FIDELITY, FIDELITY_LEVEL_WEIGHTS, ExactCashEntry, ExactLimit, ExactTargetFidelity, ExactTargetWeight
 from backend.app.services.pac_allocator.models.vocabulary import (
@@ -125,6 +138,8 @@ __all__ = [
     "ExactTargetFidelity",
     "ExactTargetWeight",
     "ExactTaxBasket",
+    "ExactTaxBasketEvaluation",
+    "ExactTaxScopeEvaluation",
     "ExactTransferLane",
     "ExactUnit",
     "ExactUnitKind",

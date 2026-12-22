@@ -100,8 +100,8 @@ def _plan(payload: dict):
 
 
 def test_plan_rebalancing_invest_and_sell_t2() -> None:
-    """The whole way, from the request to the published plan: T2 sells 605 of A, then buys 595 of B, proven best; the tax parts
-    are empty, the two fees are the money lost."""
+    """The whole way, from the request to the published plan: T2 sells 605 of A, then buys 595 of B, proven best; with no
+    rate nothing is owed or set aside, the two fees are the money lost, and the fee of the sale is its loss."""
     result = _plan(reb.t2())
     assert (result.result_state, result.proof.kind, result.scenario_basis.policy) == ("ready_incumbent", "optimal_proven", "invest_and_sell")
     solution = result.primary_solution
@@ -110,7 +110,10 @@ def test_plan_rebalancing_invest_and_sell_t2() -> None:
     (ledger,) = solution.ledger_rows
     assert (ledger.gross_sell_credit, ledger.sell_fees, ledger.buy_debit, ledger.buy_fees, ledger.final_spendable) == ("605", "5", "595", "5", "0")
     assert (money_fraction(solution.costs.sell_fees), money_fraction(solution.costs.buy_fees)) == (5, 5)
-    assert (solution.tax_basket_rows, solution.tax_scope_rows, solution.tax_reserves, solution.asset_type_tax_rows) == ([], [], [], [])
+    assert (solution.tax_basket_rows, solution.tax_reserves) == ([], [])
+    assert [(row.scope.kind, row.nets_across_currencies) for row in solution.tax_scope_rows] == [("declared", False)]
+    (by_type,) = solution.asset_type_tax_rows
+    assert (by_type.asset_class, money_fraction(by_type.realized_gain), money_fraction(by_type.realized_loss), money_fraction(by_type.tax)) == ("equity", 0, 5, 0)
 
 
 def test_plan_rebalancing_with_a_maximum_below_what_is_held() -> None:

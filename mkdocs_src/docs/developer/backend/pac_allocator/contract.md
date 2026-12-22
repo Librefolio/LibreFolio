@@ -59,6 +59,19 @@ Every ready result also carries `snapshot` (with the scenario fingerprint), `cat
 A solution (`PlannerPlanSolution` in `solutions.py`) has `asset_rows`, `cash_rows`, `uninvested_row`,
 `funding_actions`, `conversions`, `transfers`, `order_rows`, `ledger_rows`, `rounding_top_ups`, `exposure_rows`,
 `accounting`, `costs`, `plan_accounts`, `score`, four tax lists and `objectives`, with `validation="decimal_verified"`.
+The tax lists are empty for a plan that sells nothing; otherwise:
+
+| List | One row per | What it holds |
+|---|---|---|
+| `tax_basket_rows` | scope and basket with something in it | gains, losses, carried losses used, taxable, tax, loss left; amounts at the basket's reference rate |
+| `tax_scope_rows` | scope with a sale | `nets_across_currencies`: a loss was used while the gains came in several currencies |
+| `tax_reserves` | Broker and currency | the money the plan sets aside there |
+| `asset_type_tax_rows` | type of Asset with a sale | gains, losses and domestic tax, split by the composition of each Asset; `null` for the part without a type |
+
+A sale's row carries its own `foreign_withholding_tax` and `tax`. Its `explanation_keys` hold
+`portfolio_rebalancer.tax_offset_across_currencies` where a Broker that withholds offset a loss against gains in several
+currencies: which gain paid less is the plan's choice, and the Broker may make another.
+
 `deployment` is always `unavailable` (`allocation.deployment_omitted`): no second "deploy the remainder" optimization
 runs.
 
@@ -111,8 +124,7 @@ The repository rule is one implementation per financial calculation, in
 | Average cost shown in the copies | `services/portfolio/wac.compute_wac_iterative`, built on `financial_math/average_cost`, through `source/wac.py` |
 | Exact rationals, quantum posting (`post_floor`, `post_ceiling`, `ceil_to_quantum_units`) | `pac_allocator/numeric.py` |
 | FX: effective rate `rate·(1 − spread)`, the planning rate capped at the triangle through the valuation currency, the credit | `numeric.calculate_effective_fx_rate`, `calculate_planning_fx_rate`, `calculate_fx_credit` |
-| Realized gain of a sale row, in the valuation currency | `financial_math/returns.realized_gain`, called by `planner_report.py` |
-| Taxable gain and tax reserve (a taxed sale fails closed) | `numeric.calculate_taxable_gain`, `calculate_tax_reserve` |
+| Gain of a sale, foreign withholding, offset in a basket, tax, a sale's part of it | `financial_math/taxes.py`, called by `evaluation/taxes.py` and `evaluation/tax_lines.py` |
 | Valuation, targets, `F`, `W`, `C`, `N`, accounting identity | `evaluation/economics.py` |
 | `D` and `J` | `evaluation/facts.rebalancer_score_of` (read by the replay's objectives, the report's score, and the value «as the solver sees it», `evaluation/solver_view.py`) |
 | Exposure aggregation of the report | `planner_report.build_exposure_rows`, `rebalancer_report.build_rebalancer_exposure_rows` |
