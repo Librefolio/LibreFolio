@@ -1378,6 +1378,16 @@ def services_static_uploads(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "Static uploads service tests", verbose=verbose)
 
 
+def services_upload_files(verbose: bool = False, test_names: list = None) -> bool:
+    """Test how an uploaded file reaches the disk (UP-1): in blocks, never whole in memory."""
+    print_section("Services: Upload Files")
+    print_info("Testing: utils/runtime/upload_files.py, services/files/upload_leftovers.py, the two savers and the two upload routes")
+    print_info("Tests: provisional file and rename, nothing left by a failure, the clean-up at startup, 400/413/507, the memory of a 50 MB upload")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_upload_files.py", test_names)
+    return run_command(cmd, "Upload files tests", verbose=verbose)
+
+
 def services_brim_parse_error(verbose: bool = False, test_names: list = None) -> bool:
     """Test BRIMParseError exception class."""
     print_section("Services: BRIM Parse Error")
@@ -4173,6 +4183,14 @@ Note: No backend server required.
         isolation="pure",
     )
     add_test(cat, "static-uploads", services_static_uploads, name="Static Uploads", desc="File save/list/get/delete, security")
+    add_test(
+        cat,
+        "upload-files",
+        services_upload_files,
+        name="Upload Files",
+        desc="UP-1: an upload goes to the disk in blocks under a provisional name (a failure leaves nothing, a clean-up at startup spares a file being written, a backup never holds it), the type told from the first block, 400/413/507 through real multipart requests, the memory of a 50 MB upload",
+        isolation="pure",
+    )
     add_test(cat, "brim-parse-error", services_brim_parse_error, name="BRIM Parse Error", desc="Exception class tests")
     add_test(
         cat,
