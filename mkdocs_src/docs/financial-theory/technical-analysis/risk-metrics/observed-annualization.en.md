@@ -98,6 +98,8 @@ is under [Data Quality](data-quality/freshness.md#stored-carries).
     In a stretch in cash, or in assets not quoted yet or not quoted any more for over a week, the days on which an asset
     held in the period was quoted count. It chain-links the return of every other day into the next observation day,
     so the cumulative return is unchanged: only the sampling changes.
+    The first day of a portfolio is an observation too when an asset you bought that day was quoted: the series then
+    starts the day before, from zero.
 
     - A portfolio of stocks and funds quoted on trading days contributes roughly 252 returns a year, like the first
       row, although its history has a point for every calendar day.

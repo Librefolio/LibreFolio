@@ -48,7 +48,8 @@ $$
 
 * $V_0$, $V_1$ = the portfolio's value at yesterday's and today's close.
 * $F$ = the day's net deposit.
-* $G$ = what the day's purchases gained from the price you paid to the close, minus the fees and taxes linked to them.
+* $G$ = what the day's purchases gained from the price you paid to the close, minus the day's costs: fees and
+  taxes linked to those purchases, to a deposit or to nothing, and what a currency conversion lost against the day's rate.
 
 !!! example "A large deposit beside a small balance"
 
@@ -65,8 +66,25 @@ $(V_1 - F - V_0) / V_0$.
       deposit, even if older cash paid for it.
     - **The path of the day.** What you already held is measured from close to close, before the purchase is counted. If
       you buy more of a share at yesterday's price and it closes 2 % down, the drop counts in both halves.
-    - **A cost with no link.** A fee or a tax that is not [linked](../../../../user/transactions/linked-charges/index.md)
-      to its purchase counts on the money that was there before the deposit. Link it, and it counts with the purchase.
+    - **An old cost.** A fee with no [link](../../../../user/transactions/linked-charges/index.md) counts on all the money,
+      even when it was the old money's. You hold 1,000 €, deposit 10,000 € and pay a 10 € custody fee: the day reads
+      −0.09 %. Without the deposit it reads −1 %.
+    - **A cost linked to a sale or a dividend** counts with it, on the money that was there before the deposit.
+
+### 🌱 A Day That Starts From Zero {: #zero-start-day }
+
+The first day of a portfolio, or the day you fill an emptied one, has no «before». Only the second half counts:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "The first day"
+
+    You deposit 5,000 € and buy 50 shares at 100 €; they close at 98 €. The day's return is $4,900 / 5,000 - 1 = -2\%$,
+    and the TWRR line starts there, not at 0.
+
+A day that starts below zero, a portfolio in debt, returns 0: a percentage of a debt has no meaning.
 
 ---
 
