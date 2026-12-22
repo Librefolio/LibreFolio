@@ -663,13 +663,16 @@ def _sub_period_return(previous: NAVSnapshot, current: NAVSnapshot, cash_flow: D
     net inflow and purchases that gained or lost (``current.purchase_gain``), the sub-period is cut at the purchase:
     before it the gain of the rest over ``base``, after it the purchases' gain over all the money then at stake, new and
     old. Buying 5 000 at 100 beside 50 of cash, with a close at 98, gives −1.98 %, not −200 %. From a base of exactly 0
-    there is no «before»: a net inflow has the second half alone, anything else returns 0.
+    there is no «before»: a net inflow has the second half alone, anything else returns 0. From a base below 0 (a portfolio
+    in debt) a return has no meaning, and the wrong sign: 0 as well.
     """
+    if base < 0:
+        return Decimal("0")
     gain = current.purchase_gain
     if base == Decimal("0"):
         return _new_money_return(end_base, gain) if cash_flow < 0 else Decimal("0")
     after_purchase = end_base - gain
-    if cash_flow >= 0 or gain == 0 or base < 0 or after_purchase <= 0:
+    if cash_flow >= 0 or gain == 0 or after_purchase <= 0:
         return (current.nav + cash_flow - previous.nav) / base
     before_purchase = (current.nav + cash_flow - gain - previous.nav) / base
     return (Decimal("1") + before_purchase) * (end_base / after_purchase) - Decimal("1")
