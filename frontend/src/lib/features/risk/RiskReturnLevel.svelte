@@ -56,6 +56,8 @@
     import {headerFontsSettled} from './headerFonts.svelte';
     import '$lib/theme/components/table.css';
     import {withRateKey} from './riskFreeRate';
+    import {assetIconFallbackAttributes} from '$lib/utils/icons/genericIcon';
+    import {getAssetInfo} from '$lib/stores/reference/assetStore';
 
     interface Props {
         /** One per asset, in the order the page opens them in. */
@@ -197,7 +199,7 @@
     function referenceNameHtml(row: T, role: 'portfolio' | 'benchmark'): string {
         const prefix = row.added ? `${cellPrefix}-ref` : cellPrefix;
         const icon = role === 'benchmark' ? assetIcons.get(row.assetId) : undefined;
-        const iconHtml = icon ? `<img src="${escapeHtml(icon)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${prefix}-icon" />` : '';
+        const iconHtml = icon ? `<img src="${escapeHtml(icon)}" alt="" class="h-5 w-5 shrink-0 object-contain" data-testid="${prefix}-icon"${assetIconFallbackAttributes(!!icon, getAssetInfo(row.assetId)?.asset_type)} />` : '';
         const assetId = role === 'benchmark' ? ` data-asset-id="${row.assetId}"` : '';
         const reference = row.added ? ` data-reference="${role}"` : '';
         return `<div class="flex min-w-0 items-center gap-2" data-testid="${prefix}-name"${reference}${assetId}>${roleMarkHtml(role)}${iconHtml}<span class="min-w-0 flex-1 text-lf-secondary ${overflowScrollTextClass}">${escapeHtml(row.name)}</span></div>`;

@@ -16,6 +16,7 @@
     import {getCurrencyGraph} from '$lib/stores/currencyGraphStore';
 
     import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface AssetSyncItem {
         id: number;
@@ -149,10 +150,8 @@
 
 {#snippet assetIdentity(pr: SyncResult)}
     {@const asset = assetMap.get(pr.id)}
-    {#if asset?.icon_url}
-        <img src={asset.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
-    {:else if asset?.asset_type}
-        <img src={getAssetTypeIconUrl(asset.asset_type)} alt="" class="w-4 h-4 object-contain shrink-0" />
+    {#if asset?.icon_url || asset?.asset_type}
+        <FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="w-4 h-4 object-contain shrink-0 {asset.icon_url ? 'rounded-sm' : ''}" />
     {/if}
     <span class="truncate" title={asset?.display_name ?? pr.id}>{asset?.display_name ?? `Asset #${pr.id}`}</span>
 {/snippet}
