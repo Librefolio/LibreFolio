@@ -22,7 +22,8 @@ import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset, type DraftPosition, type DraftPrice} from '../draft.svelte';
 import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import {fractionToPercent} from '$lib/utils/core/exactDecimal';
-import {formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
+import {formatExactMoneyPlain, formatPlannerMoneyPlain, formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
+import {PlannerPreview} from '../preview.svelte';
 import PositionsTable from './PositionsTable.svelte';
 
 beforeAll(async () => {
@@ -318,5 +319,68 @@ describe('PositionsTable: the value of a position (F3b of project 67, D3)', () =
         flushSync();
         await tick();
         expect(value().textContent).toContain(usd('6323.2'));
+    });
+});
+
+describe('PositionsTable: the unrealized gain (PN-PL)', () => {
+    const key = (broker: number) => `holding:asset:11:broker:${broker}`;
+    const money = (value: string) => ({value: {kind: 'finite_decimal' as const, value}, currency: 'EUR'});
+    const gain = (broker: number) => screen.getAllByTestId('rebalancer-planner-position-gain').find((item) => item.getAttribute('data-position-key') === key(broker)) as HTMLElement;
+
+    function withPreview(): PlannerPreview {
+        const draft = new PlannerDraft('EUR', 'invest_only', REBALANCER_PLANNER_PROFILE);
+        draft.data.positions.push(position(7, '20', '1', '20'), position(8, '3', '1', '3'));
+        const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: PositionsTable, childProps: {draft, assetKey: ASSET, assetLabel: 'Apple', preview}}});
+        flushSync();
+        return preview;
+    }
+
+    function answer(preview: PlannerPreview, ...rows: Record<string, unknown>[]): void {
+        preview.positions = rows as never;
+        preview.state = 'ready';
+        flushSync();
+    }
+
+    it("shows the server's figure, signed and in its colour; «—» before an answer", () => {
+        const preview = withPreview();
+        expect(gain(7).textContent?.trim()).toBe('—');
+
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'available', value: money('1427.834')}}, {holding_id: key(8), unrealized_gain: {kind: 'available', value: money('-3.5')}});
+
+        expect(gain(7).textContent?.trim()).toBe(formatExactMoneyPlain(money('1427.834'), {signed: true}));
+        expect(gain(7).textContent).toContain('+');
+        expect(gain(7).className).toContain('text-lf-gain');
+        expect(gain(8).textContent?.trim()).toBe(formatExactMoneyPlain(money('-3.5'), {signed: true}));
+        expect(gain(8).className).toContain('text-lf-loss');
+    });
+
+    it('«—» with its reason when the server has no figure', () => {
+        const preview = withPreview();
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'unavailable', reason: 'allocation.fx_rate_missing'}});
+
+        expect(gain(7).getAttribute('data-reason')).toBe('allocation.fx_rate_missing');
+        expect(within(gain(7)).getByRole('button').textContent?.trim()).toBe('—');
+        // A row the answer does not name has no figure and no reason.
+        expect(gain(8).textContent?.trim()).toBe('—');
+        expect(gain(8).getAttribute('data-reason')).toBeNull();
+    });
+
+    it('is muted while a newer draft waits, and masked in privacy mode', () => {
+        const preview = withPreview();
+        answer(preview, {holding_id: key(7), unrealized_gain: {kind: 'available', value: money('1427.834')}});
+
+        preview.state = 'waiting';
+        flushSync();
+        expect(gain(7).getAttribute('data-stale')).toBe('true');
+        expect(gain(7).className).toContain('text-lf-muted');
+
+        setPrivacyEnabled(true);
+        flushSync();
+        expect(gain(7).textContent).toContain(PRIVACY_PLACEHOLDER);
+        expect(gain(7).textContent).not.toContain('427');
+        setPrivacyEnabled(false);
+        flushSync();
+        expect(gain(7).textContent).toContain('427');
     });
 });

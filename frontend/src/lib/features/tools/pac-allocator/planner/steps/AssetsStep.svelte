@@ -30,6 +30,7 @@
     import AssetEditor from './AssetEditor.svelte';
     import OwnedAssetsDialog from './OwnedAssetsDialog.svelte';
     import PositionsTable from './PositionsTable.svelte';
+    import type {PlannerPreview} from '../preview.svelte';
     import {getPlannerProfile, testId} from '../profile';
 
     /** Read once, while the component is created: the Tool's profile (F1 of project 67), the PAC's when none is set. */
@@ -43,9 +44,11 @@
     interface Props {
         draft: PlannerDraft;
         accountGeneration: number;
+        /** The draft's preview: the Rebalancer's positions show its gains; none in a mount without the shell. */
+        preview?: PlannerPreview | null;
     }
 
-    let {draft, accountGeneration}: Props = $props();
+    let {draft, accountGeneration, preview = null}: Props = $props();
 
     // The Rebalancer's reader also copies the user's positions in an Asset added by search (Q-F3a-5a).
     const reader = new AddedAssetFacts({positions: profile.positions});
@@ -335,11 +338,22 @@
                         </dd>
                     </dl>
                     {#if profile.positions}
-                        <PositionsTable {draft} assetKey={asset.key} assetLabel={title(asset)} />
+                        <PositionsTable {draft} {preview} assetKey={asset.key} assetLabel={title(asset)} />
                     {/if}
                 </section>
             {/snippet}
         </OrderableList>
+    {/if}
+
+    <!-- PN §9.6: with no gain at all on screen, the preview says why, in the Targets step's words. -->
+    {#if profile.positions && preview?.state === 'error' && preview.reason && preview.positions === null && draft.data.positions.length > 0}
+        <p class={HINT} role="status" data-testid={testId('assets-preview-reason', profile)} data-reason={preview.reason}>
+            {preview.reason === 'incomplete'
+                ? $t('tools.pacAllocator.planner.targets.previewIncomplete')
+                : preview.reason === 'unavailable'
+                  ? $t('tools.pacAllocator.planner.targets.previewUnavailable')
+                  : $t(`tools.pacAllocator.planner.issues.${preview.reason}`, {default: $t('tools.pacAllocator.planner.targets.previewUnavailable')})}
+        </p>
     {/if}
 
     {#if draft.data.assets.length === 0}
