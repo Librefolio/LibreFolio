@@ -20,6 +20,10 @@ The card and the line of each Dashboard return follow one rule: the line's last 
 **The rule.** No rate when the value is zero or less, or when the net invested capital up to that day is zero or
 less. The net invested capital is the first snapshot's value plus the flows after it.
 
+**A period that opens from zero** opens at `opening_value`: that day's close less its `purchase_gain`
+(`DerivedViewsBuilder.opening_value_from_zero()`), so the card and the line count the first day as the TWRR does. No rate when
+it is zero or less.
+
 **The solve.** Every point of `calculate_mwrr_series()` is the single solve ending on its snapshot, from one starting
 guess. The series gives each point that rate bit for bit, and is faster on long histories:
 
@@ -57,10 +61,24 @@ guess. The series gives each point that rate bit for bit, and is faster on long 
 `period_twrr_series()` is `calculate_twrr_series()` with `None` (`PeriodTWRRPoint.twrr`) wherever the snapshot's NAV is
 zero or less: an emptied portfolio has no time-weighted return, as it has no MWRR.
 
-- The chain keeps compounding through those points (a sub-period starting from 0 returns 0), so after a refill the
+- The chain keeps compounding through those points (from 0 without new money it returns 0), so after a refill the
   line shows its TWRR again.
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
+
+**A day with new money and purchases.** `_sub_period_return()` holds the one formula of a sub-period, for the Dashboard,
+the risk page and the lots history ([the theory](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#new-money-day)).
+
+- Each snapshot carries `NAVSnapshot.purchase_gain`: what the day's purchases gained by the close, minus the day's
+  costs linked to them, to a deposit or to nothing and the slip of its conversions. The replay computes it
+  (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
+- It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
+- Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
+  that closes a short leaves its units out.
+- A charge linked to a sale, an income or a withdrawal follows it: outside the gain, unless the units sold were bought that day.
+- A sub-period that starts from exactly 0 with a net inflow has the second half alone. `opens_from_zero`
+  (`DerivedViewsBuilder.opens_from_zero()`) says it of the period's first snapshot, which then has a point of its own.
+- A sub-period that starts below 0 returns 0.
 
 ### 💶 The Simple ROI's Capital {: #roi-cash-flows }
 

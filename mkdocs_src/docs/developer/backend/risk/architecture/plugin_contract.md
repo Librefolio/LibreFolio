@@ -78,6 +78,9 @@ registry described in [Registry Pattern](../../../architecture/patterns/registry
 | `asset_set_risk_return` | `risk_return_set` | asset_set | historical | 20 | scope assets |
 | `asset_set_comparison` | `comparison_set` | asset_set | historical | 20 | scope assets |
 | `rate_shock` | `rate_shock` | asset | current_composition | 1, never gated (no series read) | the profile's modified duration |
+| `trajectory_positions` | `trajectory_positions` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_ratios` | `trajectory_ratios` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
+| `trajectory_benchmark` | `trajectory_benchmark` | asset, asset_set, portfolio | historical | 20 per window | the tracks |
 
 "20" is `RISK_MIN_OBSERVATIONS`. `stress` covers two methods: `hypothetical` (bucket shocks along
 one dimension) and `historical_replay` (a crisis window, with proxies and exclusions). The five
@@ -99,6 +102,42 @@ first-order estimate with no convexity.
   (`available_observations()` answers `None`).
 - **Without a duration** the answer is `data_unavailable` with
   `details.reason = "no_modified_duration"`, never a zero.
+
+### 🛤️ The Trajectory {: #trajectory }
+
+Three analytics follow each asset through the period: on every *instant* it stands where its last
+`window_days` calendar days put it. They are the layers of one picture, joined by subject
+(`asset:<id>`) and date, so a page asks again only for the one that changed.
+
+| Layer | Each point | Asked again when |
+|---|---|---|
+| `trajectory_positions` | `x` (annualized volatility), `y` (expected annual return), their standard errors `x_err` and `y_err`, `window_return` | the window changes |
+| `trajectory_ratios` | `sharpe`, `sortino`, `capital_market_line_slope` | the rate changes |
+| `trajectory_benchmark` | `beta`, `correlation`, `active_return`, `tracking_error`, `information_ratio` | the benchmark changes, together with the other two |
+
+The calculation is in `risk/trajectory.py`; the plugins only lay out their layer.
+
+- **The window** is `window_days`, from 91 to 1095. Without it, it is the period's own length
+  between those limits, and the answer says which one it used.
+- **The instants** are the first day of the period, the Fridays between, and the last day: at most
+  160. A long period takes one Friday every `step_weeks` weeks, on a grid that does not depend on
+  where the period starts.
+- **The prices** are read from one window before the period, on the union calendar of the scope
+  and the benchmark ([Source Map](source_map.md)). `calendar_id` is its fingerprint: two answers
+  with the same one can be joined.
+- **A missing point.** An asset has one when it has a price at the start of the window and 20
+  quotes of its own inside it. Otherwise the date is not among its `points`, and the positions say
+  why in `absent`: `no_full_window` or `too_few_observations`.
+- **An undefined measure** is `null`. The warnings name the assets for which it is undefined on
+  the last instant.
+- **`x_err`** counts the days the asset itself was quoted, not the ones another asset added to the
+  calendar.
+- **The benchmark** is a subject with `role: "benchmark"` in the first two layers, unless the scope
+  already holds it. It is never compared with itself.
+- **The numbers** have six decimals, and the metadata describe the window of the last instant.
+
+On the period's own window the last instant gives the numbers of `asset_set_risk_return` and
+`asset_set_comparison`, when every asset has a price before the period.
 
 ### 📉 The Drawdown Episode {: #drawdown-episode }
 

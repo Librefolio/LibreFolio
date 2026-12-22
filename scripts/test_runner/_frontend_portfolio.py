@@ -374,6 +374,46 @@ def front_portfolio_risk_unit(verbose: bool = False, ui: bool = False, headed: b
     return False
 
 
+def front_portfolio_trajectory_layers_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory layers unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory layers Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryLayers.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory layers Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory layers Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
+def front_portfolio_trajectory_store_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory store unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory store Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryStore.test.ts", "src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory store Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory store Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
 def front_portfolio_risk_request_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run Risk request-builder unit tests."""
     print(f"\n{Colors.BLUE}Running: Risk request builder Vitest unit tests{Colors.NC}")
@@ -815,6 +855,24 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/privacy-masking.spec.ts",
     )
     add_test(cat, "risk-unit", front_portfolio_risk_unit, test_names=False, name="Risk Store Unit Tests", desc="Request-key cache, account isolation, invalidation and capability checks", tests="src/lib/features/risk/riskStore.test.ts")
+    add_test(
+        cat,
+        "trajectory-layers-unit",
+        front_portfolio_trajectory_layers_unit,
+        test_names=False,
+        name="Trajectory Layers Unit Tests",
+        desc="Layers offered by the catalog, what a write ages, and the join of the answers into one point per asset and day",
+        tests="src/lib/features/risk/trajectoryLayers.test.ts",
+    )
+    add_test(
+        cat,
+        "trajectory-store-unit",
+        front_portfolio_trajectory_store_unit,
+        test_names=False,
+        name="Trajectory Store Unit Tests",
+        desc="Which layers each change asks again, old tracks kept while new ones travel, refusals, failures, shared requests, account isolation, and what a page redraws",
+        tests="src/lib/features/risk/trajectoryStore.test.ts, src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts",
+    )
     add_test(
         cat,
         "risk-request-unit",
