@@ -28,6 +28,8 @@ type ExactObjectiveCode = Literal[
     "target_distance",
     "wealth_loss",
     "operation_count",
+    # Only where a declared tax may be set aside in more than one cell (plan §9.16 of release 1.5).
+    "reserve_outside_sales",
     "explicit_cost",
     "incremental_cost",
     "split_asset_count",

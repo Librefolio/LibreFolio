@@ -13,9 +13,9 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 
 from backend.app.services.financial_math.taxes import BasketTax, SaleTax, basket_tax, gain_tax, share_of_basket_tax, tax_on_sale
-from backend.app.services.pac_allocator.evaluation.keys import entity_refs
+from backend.app.services.pac_allocator.evaluation.keys import entity_refs, floor_units
 from backend.app.services.pac_allocator.evaluation.scenario import ScenarioIndex, to_valuation, valuation_rate_of
-from backend.app.services.pac_allocator.evaluation.tax_lines import TaxCharge, TaxedSale, TaxLines, tax_lines
+from backend.app.services.pac_allocator.evaluation.tax_lines import TaxCharge, TaxedSale, TaxLines, TaxShare, tax_lines
 from backend.app.services.pac_allocator.ledger import append_rounded_posting
 from backend.app.services.pac_allocator.models import ExactLedgerPosting, ExactOrderEvaluation, ExactPlannerScenario, ExactTaxBasketEvaluation, ExactTaxScopeEvaluation
 from backend.app.services.pac_allocator.numeric import ExactRatio, ceil_to_quantum_units
@@ -66,12 +66,28 @@ def share_limits(index: ScenarioIndex, charge: TaxCharge, taxes: PlanTaxes) -> t
     return total, total + sum((to_valuation(index, index.currency_quantum[share.currency], share.currency) for share in charge.shares), _EXACT_ZERO)
 
 
-def withheld_share_limit(index: ScenarioIndex, charge: TaxCharge, currency: str, taxes: PlanTaxes) -> ExactRatio:
-    """The most a Broker withholds from one of its cells, in the valuation currency: the full tax of the gains it credited there,
-    and one minor unit per sale that did not lose. Nothing from a cell that credited no gain."""
-    here = [sale for sale in charge.gain_sales if sale.currency == currency]
+def own_gains_limit(index: ScenarioIndex, charge: TaxCharge, share: TaxShare, taxes: PlanTaxes) -> ExactRatio:
+    """What the sales of one cell can owe by themselves, in the valuation currency: the full tax of the gains credited there,
+    and one minor unit per sale that did not lose. Zero in a cell that credited no gain. A Broker that withholds takes no more
+    than this from the cell; a tax the plan sets aside may, and what is beyond it is ``reserve_outside_sales``."""
+    currency = share.currency
+    here = [sale for sale in charge.gain_sales if (sale.broker_id, sale.currency) == (share.broker_id, currency)]
     rounding = sum(1 for sale in here if sale.route_id in taxes.sales and taxes.sales[sale.route_id].loss == _EXACT_ZERO)
     return taxes.full_tax(here) + rounding * to_valuation(index, index.currency_quantum[currency], currency)
+
+
+def reserve_outside_sales(index: ScenarioIndex, lines: TaxLines, orders: Iterable[ExactOrderEvaluation], quanta: Mapping[str, int]) -> int:
+    """The minor units of declared tax set aside beyond what the sales of their own cell can owe, over every cell: the
+    tie-break that keeps a reserve where its sales are (plan §9.16 of release 1.5)."""
+    taxes = plan_taxes(index, lines, orders)
+    outside = 0
+    for charge in lines.charges:
+        if charge.withheld:
+            continue
+        for share in charge.shares:
+            unit = to_valuation(index, index.currency_quantum[share.currency], share.currency)
+            outside += max(0, quanta[share.decision_id] - floor_units(own_gains_limit(index, charge, share, taxes), unit))
+    return outside
 
 
 def _split_units(units: int, weights: list[ExactRatio]) -> list[int]:

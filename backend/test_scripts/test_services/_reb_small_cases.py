@@ -281,6 +281,12 @@ def t4_cash_over_target(*, fee_rate: ExactRatio = ZERO, fee_cap: ExactRatio | No
     )
 
 
+def with_cash(base: pac_models.ExactPlannerScenario, amounts: dict[str, ExactRatio]) -> pac_models.ExactPlannerScenario:
+    """``base`` with more cash on the first Broker, one amount per currency it has none in."""
+    rows = [pac_models.ExactExistingCash(cash_id=f"cash:x:{currency.lower()}", broker_id=BROKER, available=money(amount, currency), selected=money(amount, currency), provenance_id=PROVENANCE) for currency, amount in amounts.items()]
+    return replace(base, existing_cash=tuple(sorted((*base.existing_cash, *rows), key=lambda item: item.cash_id)))
+
+
 def with_taxes(
     base: pac_models.ExactPlannerScenario,
     *,
