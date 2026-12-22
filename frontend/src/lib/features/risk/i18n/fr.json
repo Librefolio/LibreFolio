@@ -504,7 +504,8 @@
             "expectedWarning": "sur un actif très volatil, celui réellement vécu est plus bas.",
             "lineBenchmark": "La droite part du taux sans risque et passe par l'indice de référence : sa pente est le ratio de Sharpe de l'indice.",
             "priceOnly": "Le rendement de chaque actif vient des seuls prix : les coupons et les dividendes ne sont pas encore inclus.",
-            "lineDocs": "D'où vient la droite, et quel indice de référence choisir"
+            "lineDocs": "D'où vient la droite, et quel indice de référence choisir",
+            "outsideSold": "actifs vendus depuis {share}"
           },
           "tooltip": {
             "weight": "Poids dans le portefeuille : {share}",
@@ -534,6 +535,61 @@
           "note": "Chaque groupe est une année civile ; une année marquée * n'est pas entière (elle commence plus tard, ou va jusqu'à aujourd'hui). Les barres du portefeuille suivent le portefeuille tel que vous l'avez réellement détenu, et composées elles donnent l'écart ci-dessus. Les références sont les actifs marqués « Référence » ; celle choisie en haut vient en premier.",
           "partial": "du {start} au {end}",
           "unavailable": "Non mesurable sur cette période"
+        },
+        "trajectory": {
+          "weightsToday": "pondérations d'aujourd'hui",
+          "weightsOn": "pondérations du {date}",
+          "window": "Fenêtre",
+          "windowHelp": "Combien de jours d'historique mesurent chaque point. Courte : elle réagit tout de suite, mais le rendement moyen relève surtout du hasard.",
+          "period": "Période",
+          "periodHelp": "La fenêtre est aussi longue que la période de la page.",
+          "custom": "Personnalisée",
+          "customAmount": "Longueur de la fenêtre",
+          "customUnit": "Unité de la fenêtre",
+          "customLimits": "De 3 mois à 3 ans.",
+          "span": {
+            "months3": "3 mois",
+            "months6": "6 mois",
+            "year1": "1 an",
+            "days": "{days} jours"
+          },
+          "measuredOn": "Mesuré au {date} · fenêtre {window} ({start} → {date})",
+          "notToday": "· ce n'est pas aujourd'hui : déplacez le curseur à droite pour les chiffres d'aujourd'hui",
+          "centre": {
+            "label": "Centre des quadrants",
+            "benchmark": "Indice de référence",
+            "portfolio": "Portefeuille",
+            "fixed": "Fixe (l'indice d'aujourd'hui)"
+          },
+          "quadrant": {
+            "efficient": "Efficacité",
+            "volatile": "Croissance volatile",
+            "defensive": "Défensif",
+            "stress": "Stress / Inefficace",
+            "stressShort": "Stress"
+          },
+          "points": "points",
+          "windowReturn": "Sur la fenêtre, il a rapporté",
+          "showAll": "Tout voir",
+          "tooltip": {
+            "portfolio": "Ce qui s'est réellement passé, jour après jour",
+            "notHeld": "Absent du portefeuille ce jour-là"
+          },
+          "notHeld": "Absent du portefeuille le {date}",
+          "weightUnknown": "En portefeuille le {date}, mais sans valeur",
+          "absent": {
+            "appears": "{name} n'a pas encore {span} de cours : il apparaît à partir du {date}.",
+            "never": "{name} n'a pas {span} de cours : il n'apparaît pas avec cette fenêtre.",
+            "too_few_observations": "{name} : trop peu de cours dans cette fenêtre.",
+            "unknown_value": "Cette fenêtre contient un jour dont la valeur est inconnue.",
+            "total_loss": "Sur cette fenêtre, le portefeuille a perdu toute sa valeur en un seul jour.",
+            "no_value": "À cette date, le portefeuille n'avait aucune valeur."
+          },
+          "stillCounted": "Il compte quand même dans le portefeuille, depuis les jours où vous le déteniez.",
+          "shortWindow": "Fenêtre courte : le mouvement vertical relève surtout du hasard. Les deux barres disent de combien.",
+          "lineBenchmark": "La droite part du taux sans risque et passe par l'indice de référence du jour ; la plus pâle est la même droite trois mois plus tôt.",
+          "linePortfolio": "La droite part du taux sans risque et passe par le portefeuille du jour ; la plus pâle est la même droite trois mois plus tôt.",
+          "unavailable": "La trajectoire n'est pas arrivée : voici les chiffres de toute la période."
         }
       },
       "l4": {

@@ -20,6 +20,11 @@
   so a second click clears it, as on a row. The portfolio and a benchmark nobody holds have rows
   of their own (`added`), so their dots select too; a dot without a row selects nothing.
 
+  **Over time** (release 1.5, «Trajectory»): a page may hand rows of one instant of a time bar, with the moving chart's
+  `trajectory` in place of the points. A subject absent that day keeps its row, faded, with «–» in every measure; a weight
+  says «not held» («—», the name in italics) apart from «held without a value» («–»); the columns sort by `sortBy`, so the
+  order holds still while the bar moves; a figure of another instant is a jump, never a movement.
+
   **The columns are the reader's to size** (developer's review of 06/10/2026). The table is laid
   out `fixed`, DataTable's default, because only there does a dragged width hold: under `auto`
   a table wider than its box keeps every column at its minimum, and a drag moved nothing. A
@@ -38,6 +43,7 @@
 
     import {_ as t} from '$lib/i18n';
     import ScatterChart from '$lib/components/charts/ScatterChart.svelte';
+    import type {TrajectoryView} from '$lib/components/charts/scatterTrajectoryOption';
     import {capitalMarketLineAnchor, type RiskReturnPoint} from '$lib/components/charts/scatterChartHelpers';
     import DataTable from '$lib/components/table/DataTable.svelte';
     import {RISK_PAGE_SIZE, RISK_PAGE_SIZES} from './riskTablePaging';
@@ -89,9 +95,18 @@
         tableRef?: DataTable<T>;
         /** Whatever the page says under the table, before the chart: the lab's period. */
         afterTable?: Snippet;
+        /** The chart over time: drawn in place of `points`, which then only say what the notes describe. */
+        trajectory?: TrajectoryView;
+        /** Between the chart and its notes: the time bar. */
+        afterChart?: Snippet;
+        /** The page's own note lines, first and last in the list under the chart. */
+        notesLead?: Snippet;
+        notesTail?: Snippet;
+        /** Where the line comes from, in the page's words, when it is not the still chart's. */
+        lineNote?: string;
     }
 
-    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, height, title, outside = null, tableRef = $bindable(), afterTable}: Props = $props();
+    let {rows, points, capabilities, assetIcons, testIdPrefix, cellTestIdPrefix, storageKey, labels, riskFreeRate, height, title, outside = null, tableRef = $bindable(), afterTable, trajectory, afterChart, notesLead, notesTail, lineNote}: Props = $props();
 
     let cellPrefix = $derived(cellTestIdPrefix ?? testIdPrefix);
 
@@ -102,8 +117,9 @@
     let assetRowCount = $derived(rows.filter((row) => !row.added).length);
     let addedRowCount = $derived(rows.length - assetRowCount);
 
-    // Two dots are the least that can show a relationship; one is a fact without a comparison.
-    let hasScatter = $derived(points.length >= 2);
+    // Two dots are the least that can show a relationship; one is a fact without a comparison. Over time, the chart is
+    // there as long as the time bar is: an instant with one dot is still on the way of the others.
+    let hasScatter = $derived(trajectory !== undefined || points.length >= 2);
     let lineAnchor = $derived(capitalMarketLineAnchor(points));
     let notes = $derived(riskReturnNotes({lineAnchor, capabilities, outside}));
     let outsideShown = $derived(outsideParts(outside));
@@ -173,9 +189,8 @@
      * selection still show over it.
      */
     function rowTint(row: T): string {
-        if (row.role === 'portfolio') return 'risk-return-row-portfolio';
-        if (row.role === 'benchmark') return 'risk-return-row-benchmark';
-        return '';
+        const tint = row.role === 'portfolio' ? 'risk-return-row-portfolio' : row.role === 'benchmark' ? 'risk-return-row-benchmark' : '';
+        return [tint, row.blank ? 'risk-return-row-absent' : '', row.notHeld ? 'risk-return-row-unheld' : ''].filter(Boolean).join(' ');
     }
 
     /**
@@ -223,9 +238,18 @@
             width,
             minWidth: width,
             filterable: false,
-            getValue: (row) => figure(row) ?? null,
+            getValue: (row) => (row.sortBy && id in row.sortBy ? row.sortBy[id] : (figure(row) ?? null)),
             cell: (row) => {
                 const testId = `${row.added ? `${cellPrefix}-ref` : cellPrefix}-${id}`;
+                // Over time: no point that day, so no measure; the weight is a fact of the portfolio and stays.
+                if (row.blank && id !== 'weight') {
+                    const why = row.blank;
+                    return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="false" data-absent="true">\u2013</span>`, false, () => why);
+                }
+                if (id === 'weight' && (row.notHeld || row.weightUnknown)) {
+                    const why = row.notHeld ?? row.weightUnknown ?? '';
+                    return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="false" data-held="${row.notHeld ? 'false' : 'unknown'}">${row.notHeld ? '\u2014' : '\u2013'}</span>`, false, () => why);
+                }
                 // The lab's D371, and a benchmark the reader holds: the benchmark's own beta and
                 // correlation are not missing figures but inapplicable — measured against itself
                 // they would be 1 by construction — so its dash says so, in the developer's words.
@@ -246,7 +270,7 @@
                 }
                 const value = raw ?? null;
                 // D-24: a measured figure moves from its old value to the new one; a blank stays the dash that explains itself
-                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}`, testId, class: VALUE_CLASS}};
+                if (value !== null) return {type: 'custom', component: RiskFigureCell, props: {value, format: text, figureKey: `${rowIdOf(row)}|${id}|${row.stamp ?? ''}`, testId, class: VALUE_CLASS}};
                 return figureCell(`<span class="${VALUE_CLASS}" data-testid="${testId}" data-measured="${value !== null}">${value === null ? '\u2014' : text(value)}</span>`, value !== null, () => $t('risk.assetSet.levels.blankNote'));
             },
         };
@@ -352,7 +376,8 @@
 
     {#if hasScatter}
         <div data-testid="{testIdPrefix}-risk-return">
-            <ScatterChart {points} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
+            <ScatterChart points={trajectory ? undefined : points} {trajectory} {labels} {height} testId="{testIdPrefix}-scatter" emptyLabel={$t('risk.states.unavailable')} selectedId={selectedPointId} onpointclick={selectFromPoint} />
+            {@render afterChart?.()}
             <!-- One idea per line, one under the other (developer's review of 05/10/2026: the
                  paragraph was right but read as a wall), each said only where it applies
                  (`riskReturnNotes`). The axis title alone cannot carry the return's line: on a
@@ -361,6 +386,7 @@
                  will not guess that the word "average" was the warning — so the warning is the
                  part in bold. -->
             <ul class="mt-1 space-y-0.5 text-xs text-lf-muted" data-testid="{testIdPrefix}-scatter-note">
+                {@render notesLead?.()}
                 {#each notes as note (note)}
                     {#if note === 'outside'}
                         <li data-testid="{testIdPrefix}-scatter-outside">
@@ -372,6 +398,10 @@
                             {#if outsideShown.unpriced}
                                 <span data-testid="{testIdPrefix}-scatter-unpriced"><span aria-hidden="true">🏷️</span> {$t('risk.levels.l3.scatter.notes.outsideUnpriced', {values: {share: formatShare(outside?.unpriced, 0)}})}</span>
                             {/if}
+                            {#if outsideShown.sold}
+                                {#if outsideShown.cash || outsideShown.unpriced}<span aria-hidden="true">·</span>{/if}
+                                <span data-testid="{testIdPrefix}-scatter-sold"><span aria-hidden="true">📤</span> {$t('risk.levels.l3.scatter.notes.outsideSold', {values: {share: formatShare(outside?.sold, 0)}})}</span>
+                            {/if}
                         </li>
                     {:else if note === 'above'}
                         <li>{$t('risk.levels.l3.scatter.notes.above')}</li>
@@ -381,13 +411,14 @@
                         <li data-testid="{testIdPrefix}-scatter-price-only">{$t('risk.levels.l3.scatter.notes.priceOnly')}</li>
                     {:else if note === 'line'}
                         <li class="flex items-start gap-1" data-testid="{testIdPrefix}-scatter-line" data-anchor={lineAnchor}>
-                            <span>{$t(lineAnchor === 'benchmark' ? 'risk.levels.l3.scatter.notes.lineBenchmark' : 'risk.levels.l3.scatter.notes.line')}</span>
+                            <span>{lineNote ?? $t(lineAnchor === 'benchmark' ? 'risk.levels.l3.scatter.notes.lineBenchmark' : 'risk.levels.l3.scatter.notes.line')}</span>
                             <DocsLink path="financial-theory/technical-analysis/risk-metrics/benchmark-selection/#the-risk-return-line" label={$t('risk.levels.l3.scatter.notes.lineDocs')} size={12} testId="{testIdPrefix}-scatter-line-docs" />
                         </li>
                     {:else if note === 'size'}
                         <li>{$t('risk.levels.l3.scatter.notes.size')}</li>
                     {/if}
                 {/each}
+                {@render notesTail?.()}
             </ul>
         </div>
     {/if}
@@ -424,5 +455,14 @@
      */
     :global(div.risk-return-table table tbody tr.clickable.selected) {
         background: var(--lf-selected);
+    }
+
+    /* Over time: a subject absent that day fades to the muted text, which keeps its contrast; not held reads in italics. */
+    :global(div.risk-return-table table tbody tr.risk-return-row-absent td span) {
+        color: var(--lf-text-muted);
+    }
+
+    :global(div.risk-return-table table tbody tr.risk-return-row-unheld [data-asset-id]) {
+        font-style: italic;
     }
 </style>

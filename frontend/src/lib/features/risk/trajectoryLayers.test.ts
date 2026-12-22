@@ -131,6 +131,37 @@ const benchmark = (head: Head = {}) =>
         subjects: {'asset:1': {points: {[MARCH_6]: {beta: 0.9, correlation: 0.8, active_return: 0.01, tracking_error: 0.04, information_ratio: 0.25}, [MARCH_13]: {beta: null, correlation: null, active_return: 0, tracking_error: 0, information_ratio: null}}}},
     });
 
+const measures = (x: number, y: number, figures: Record<string, number | null>) => ({...position(x, y), sharpe: null, sortino: null, capital_market_line_slope: null, beta: null, correlation: null, active_return: null, tracking_error: null, information_ratio: null, ...figures});
+
+const TRACK = {
+    first_day: '2025-11-03',
+    appears_on: MARCH_6,
+    longest_window_days: 91,
+    points: {
+        [MARCH_6]: measures(0.09, 0.04, {sharpe: 0.2, sortino: 0.3, capital_market_line_slope: 0.6, beta: 0.7, correlation: 0.6, active_return: -0.01, tracking_error: 0.03, information_ratio: -0.3}),
+        [MARCH_13]: measures(0.1, 0.05, {}),
+    },
+    absent: [{reason: 'no_value', first: MARCH_20, last: MARCH_20}],
+};
+
+const portfolio = (head: Head = {}, usedRate: number | null = 0.03, track: unknown = TRACK) =>
+    answered(
+        'portfolio',
+        {
+            kind: 'trajectory_portfolio',
+            ...HEAD,
+            ...head,
+            portfolio: track,
+            subjects: {
+                'asset:1': {asset_id: 1, label: 'World shares', weights: {[MARCH_6]: 0.6, [MARCH_13]: 0.55}, unvalued: []},
+                'asset:2': {asset_id: 2, label: 'Young fund', weights: {[MARCH_6]: 0.2}, unvalued: [MARCH_6, MARCH_13]},
+            },
+            cash_weights: {[MARCH_6]: 0.15, [MARCH_13]: 0.45, [MARCH_20]: null},
+            sold_weights: {[MARCH_6]: 0.05, [MARCH_13]: 0, [MARCH_20]: null},
+        },
+        usedRate,
+    );
+
 /** Freezes a value and everything in it: a write anywhere throws. */
 function frozen<T>(value: T): T {
     if (value !== null && typeof value === 'object') {
@@ -217,18 +248,73 @@ describe('joinTracks', () => {
         expect(joinTracks({positions: positions(), ratios: refused('ratios'), benchmark: benchmark()})).toStrictEqual(joinTracks({positions: positions(), benchmark: benchmark()}));
     });
 
-    it('does not fold the portfolio layer yet', () => {
-        const portfolio = answered('portfolio', {kind: 'trajectory_portfolio', ...HEAD, subjects: {'asset:1': {points: {[MARCH_6]: {weight: 0.6}}}}}, 0.02);
-
-        expect(joinTracks({positions: positions(), portfolio})).toStrictEqual(joinTracks({positions: positions()}));
-    });
-
     it('leaves the answers as they came: they are the memory', () => {
-        const answers = frozen({positions: positions(), ratios: ratios(), benchmark: benchmark()});
+        const answers = frozen({positions: positions(), ratios: ratios(), benchmark: benchmark(), portfolio: portfolio()});
 
         const joined = joinTracks(answers);
 
         expect(joined?.subjects['asset:1'].points[MARCH_6].sharpe).toBe(0.3);
-        expect(answers).toEqual({positions: positions(), ratios: ratios(), benchmark: benchmark()});
+        expect(joined?.portfolio?.points[MARCH_6].line).toEqual({riskFreeRate: 0.03, slope: 0.6});
+        expect(answers).toEqual({positions: positions(), ratios: ratios(), benchmark: benchmark(), portfolio: portfolio()});
+    });
+});
+
+describe('joinTracks: the portfolio layer', () => {
+    // It answers on its own: its own point with every measure, and what it was made of.
+    const PORTFOLIO_TRACK = {
+        firstDay: '2025-11-03',
+        appearsOn: MARCH_6,
+        longestWindowDays: 91,
+        points: {
+            [MARCH_6]: {...position(0.09, 0.04), sharpe: 0.2, sortino: 0.3, line: {riskFreeRate: 0.03, slope: 0.6}, beta: 0.7, correlation: 0.6, active_return: -0.01, tracking_error: 0.03, information_ratio: -0.3},
+            // A slope that does not exist draws no line; without a benchmark the comparisons are not defined.
+            [MARCH_13]: {...position(0.1, 0.05), sharpe: null, sortino: null, beta: null, correlation: null, active_return: null, tracking_error: null, information_ratio: null},
+        },
+        absent: [{reason: 'no_value', first: MARCH_20, last: MARCH_20}],
+        holdings: {
+            'asset:1': {assetId: 1, label: 'World shares', weights: {[MARCH_6]: 0.6, [MARCH_13]: 0.55}, unvalued: []},
+            // Held on both days: without a value on the second, at one broker on the first.
+            'asset:2': {assetId: 2, label: 'Young fund', weights: {[MARCH_6]: 0.2}, unvalued: [MARCH_6, MARCH_13]},
+        },
+        cash: {[MARCH_6]: 0.15, [MARCH_13]: 0.45, [MARCH_20]: null},
+        sold: {[MARCH_6]: 0.05, [MARCH_13]: 0, [MARCH_20]: null},
+    };
+
+    it('gives the portfolio its own track, with the line at the rate its own answer used', () => {
+        const joined = joinTracks({positions: positions(), ratios: ratios(), benchmark: benchmark(), portfolio: portfolio()});
+
+        expect(joined?.portfolio).toStrictEqual(PORTFOLIO_TRACK);
+        // The other subjects stay as the other layers made them.
+        expect(joined?.subjects).toStrictEqual(joinTracks({positions: positions(), ratios: ratios(), benchmark: benchmark()})?.subjects);
+    });
+
+    it('draws no line when its answer says no rate', () => {
+        const point = joinTracks({positions: positions(), portfolio: portfolio({}, null)})?.portfolio?.points[MARCH_6];
+
+        expect(point).not.toHaveProperty('line');
+        expect(point).not.toHaveProperty('capital_market_line_slope');
+    });
+
+    it('reads a date it never had as none', () => {
+        const never = portfolio({}, 0.03, {first_day: null, appears_on: null, longest_window_days: null, points: {}, absent: []});
+
+        expect(joinTracks({positions: positions(), portfolio: never})?.portfolio).toMatchObject({firstDay: null, appearsOn: null, longestWindowDays: null, points: {}, absent: []});
+    });
+
+    it.each<[string, () => RiskAnalyticResult]>([
+        ['refused', () => refused('portfolio')],
+        ['on another calendar', () => portfolio({calendar_id: 'calendar-2'})],
+    ])('is not there when its answer is %s', (_case, answer) => {
+        expect(joinTracks({positions: positions(), portfolio: answer()})).toStrictEqual(joinTracks({positions: positions()}));
+    });
+
+    it('stands alone when the positions are refused: no subject, and the head its own', () => {
+        const joined = joinTracks({positions: refused('positions'), ratios: ratios(), benchmark: benchmark(), portfolio: portfolio()});
+
+        expect(joined).toStrictEqual({windowDays: 91, stepWeeks: 1, calendarId: 'calendar-1', instants: [MARCH_6, MARCH_13, MARCH_20], subjects: {}, portfolio: PORTFOLIO_TRACK});
+    });
+
+    it('has no tracks when the positions and the portfolio are both refused', () => {
+        expect(joinTracks({positions: refused('positions'), portfolio: refused('portfolio')})).toBeNull();
     });
 });

@@ -19,6 +19,8 @@
     import L3Benchmark from './L3Benchmark.svelte';
     import L3BenchmarkBars from './L3BenchmarkBars.svelte';
     import L3RiskAdjusted from './L3RiskAdjusted.svelte';
+    import L3Trajectory from './L3Trajectory.svelte';
+    import {createL3TrajectoryState} from './l3TrajectoryState.svelte';
     import L4WhatIf from './L4WhatIf.svelte';
     import L4Replay from './l4/L4Replay.svelte';
     import {replaySectionView} from './l4/scenarioHelpers';
@@ -110,6 +112,20 @@
         // RN-25: the asset's rates scenario rides in the same wave; the catalogue offers it on one asset only.
         includeRateShock: true,
     });
+    /** The benchmark L3's picker confirmed: the trajectory asks its layers with it. Undefined while it confirms. */
+    let confirmedBenchmark = $state<number | null | undefined>(undefined);
+    // L3 over time (release 1.5, Trajectory): asked when the backend publishes its layers, else L3 stays the still view.
+    const trajectory = createL3TrajectoryState(() => ({
+        scope: withWholeBroker(scope, wholeBroker),
+        dateStart,
+        dateEnd,
+        targetCurrency,
+        riskFreePercent: appliedRiskFreePercent,
+        benchmarkId: confirmedBenchmark,
+        catalog: controller.catalog,
+        // A reload of the page's figures replaces them: what a write made old is asked again with them.
+        reloadMark: controller.historicalResults,
+    }));
     // Cards served from the risk cache appear at their value instead of counting up from 0.
     setTweenHydration(() => controller.hydratedFromCache);
 
@@ -148,10 +164,12 @@
     // L3 declares what it draws (F2b): the benchmark comparison, the portfolio's KPI and the two risk/return answers,
     // the holdings' and the portfolio's. The KPI is the one L1 reads too: it is named once, under the level that shows it
     // first. The portfolio's answer is named by its row, so it is not read as the holdings' one.
-    const L3_LABELS = {...L1_LABELS, 'base-historical-asset_risk_return': 'risk.levels.l3.scatter.portfolioName'};
+    const L3_LABELS = {...L1_LABELS, 'base-historical-asset_risk_return': 'risk.levels.l3.scatter.portfolioName', portfolio: 'risk.levels.l3.scatter.portfolioName'};
     let l3Kpi = $derived(resultByCode(historicalResults, 'historical_kpi'));
     // One asset draws no L3 (81 U29): nothing of it is declared there.
-    let l3Results = $derived(oneAsset ? [] : [controller.comparisonResult, l3Kpi, resultByCode(historicalResults, 'asset_risk_return'), resultByCode(currentResults, 'asset_risk_return')]);
+    // Over time, the trajectory's layers stand where the still view's two risk/return answers stood.
+    let l3Drawn = $derived(trajectory.drawn ? Object.values(trajectory.results) : [resultByCode(historicalResults, 'asset_risk_return'), resultByCode(currentResults, 'asset_risk_return')]);
+    let l3Results = $derived(oneAsset ? [] : [controller.comparisonResult, l3Kpi, ...l3Drawn]);
 
     let l1Health = $derived(degradedResults(l1Results, L1_LABELS));
     // Already resolved by code, so it needs no filter.
@@ -168,7 +186,7 @@
     // holdings' answer names it. The portfolio's is named beside it only when it says something the other does not.
     let holdingsPair = $derived(resultByCode(currentResults, 'asset_risk_return'));
     let portfolioPairAddsNothing = $derived.by(() => {
-        if (holdingsPair?.status !== 'partial') return false;
+        if (trajectory.drawn || holdingsPair?.status !== 'partial') return false;
         const said = new Set(resultReasons([holdingsPair], $t).map((reason) => reason.message));
         return resultReasons([resultByCode(historicalResults, 'asset_risk_return')], $t).every((reason) => said.has(reason.message));
     });
@@ -295,6 +313,11 @@
         divergenceRows.forEach((row) => ids.add(row.assetId));
         const names: Record<number, string> = {};
         for (const assetId of ids) names[assetId] = getAssetInfo(assetId)?.display_name ?? `#${assetId}`;
+        // The trajectory's subjects and holdings, the benchmark included: each carries its own name, used until the store has one.
+        for (const {assetId} of [...Object.values(trajectory.tracks?.subjects ?? {}), ...Object.values(trajectory.tracks?.portfolio?.holdings ?? {})]) {
+            const name = getAssetInfo(assetId)?.display_name;
+            if (name) names[assetId] = name;
+        }
         return names;
     });
 
@@ -333,7 +356,7 @@
     });
 </script>
 
-<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading ? 'true' : 'false'}>
+<div class="space-y-4 text-lf-primary" data-testid="risk-levels-panel" data-scope={scope.kind} data-catalog={controller.catalogState} data-busy={initialLoading || (!loadError && trajectory.loading) ? 'true' : 'false'}>
     <!-- One asset: the Asset Detail toolbar holds the page's one Refresh (Y11, decision 48), so the header draws no sync of its own;
          its docs icon opens the Asset Detail's own page, in the asset's words (RN-17 c). -->
     <RiskPanelHeader {controller} {title} {subtitle} {internalSubset} {assetIds} {dateStart} {dateEnd} {targetCurrency} showActions={!oneAsset} {oneAsset} riskFreeRate={oneAsset} />
@@ -373,8 +396,15 @@
             {/snippet}
 
             <RiskLevelSection level={3} title={$t('risk.levels.l3.title')} testId="risk-level-3" docsPath="financial-theory/technical-analysis/risk-metrics/" health={levelErrorHealth(l3Health)} errorCodes={l3Errors} metadata={l3Metadata} actions={l3Table ? l3Actions : undefined}>
-                <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} />
-                <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                <L3Benchmark {controller} riskFreePercent={appliedRiskFreePercent} period={{start: dateStart, end: dateEnd}} currency={targetCurrency} bind:confirmed={confirmedBenchmark} />
+                {#if trajectory.drawn}
+                    <L3Trajectory {trajectory} benchmarkId={confirmedBenchmark ?? null} {assetNames} {assetIcons} bind:tableRef={l3Table} afterTable={l3Bars} />
+                {:else}
+                    {#if trajectory.available}
+                        <p class="text-xs text-lf-warning" data-testid="risk-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+                    {/if}
+                    <L3RiskAdjusted bind:tableRef={l3Table} {historicalResults} {currentResults} {assetNames} {assetIcons} comparisonResult={controller.comparisonResult} {benchmarkName} loading={initialLoading} afterTable={l3Bars} />
+                {/if}
             </RiskLevelSection>
         {/if}
 

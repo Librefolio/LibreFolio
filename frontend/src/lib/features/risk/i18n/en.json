@@ -504,7 +504,8 @@
             "expectedWarning": "on a very volatile asset, the return actually lived through is lower.",
             "lineBenchmark": "The line starts at the risk-free rate and runs through the benchmark: its slope is the benchmark's Sharpe ratio.",
             "priceOnly": "Each asset's return comes from prices alone: coupons and dividends are not included yet.",
-            "lineDocs": "Where the line comes from, and which benchmark to choose"
+            "lineDocs": "Where the line comes from, and which benchmark to choose",
+            "outsideSold": "assets sold since {share}"
           },
           "tooltip": {
             "weight": "Weight in the portfolio: {share}",
@@ -534,6 +535,61 @@
           "note": "Each group is a calendar year; a year marked * is not whole (it starts later, or runs to today). The portfolio's bars follow the portfolio as you really held it, and compounded they give the difference above. Benchmarks are the assets marked «benchmark»; the one chosen above comes first.",
           "partial": "from {start} to {end}",
           "unavailable": "Cannot be measured over this period"
+        },
+        "trajectory": {
+          "weightsToday": "today's weights",
+          "weightsOn": "weights of {date}",
+          "window": "Window",
+          "windowHelp": "How many days of history measure each point. Short: it reacts at once, but the average return is mostly chance.",
+          "period": "Period",
+          "periodHelp": "The window is as long as the page's period.",
+          "custom": "Custom",
+          "customAmount": "Window length",
+          "customUnit": "Window unit",
+          "customLimits": "From 3 months to 3 years.",
+          "span": {
+            "months3": "3 months",
+            "months6": "6 months",
+            "year1": "1 year",
+            "days": "{days} days"
+          },
+          "measuredOn": "Measured on {date} · window {window} ({start} → {date})",
+          "notToday": "· not today: move the slider to the right for today's figures",
+          "centre": {
+            "label": "Quadrant centre",
+            "benchmark": "Benchmark",
+            "portfolio": "Portfolio",
+            "fixed": "Fixed (today's benchmark)"
+          },
+          "quadrant": {
+            "efficient": "Efficient",
+            "volatile": "Volatile",
+            "defensive": "Defensive",
+            "stress": "Stress / Inefficient",
+            "stressShort": "Stress"
+          },
+          "points": "points",
+          "windowReturn": "In the window it returned",
+          "showAll": "See all",
+          "tooltip": {
+            "portfolio": "As it really went, day by day",
+            "notHeld": "Not in the portfolio that day"
+          },
+          "notHeld": "Not in the portfolio on {date}",
+          "weightUnknown": "In the portfolio on {date}, but without a value",
+          "absent": {
+            "appears": "{name} does not have {span} of prices yet: it appears from {date}.",
+            "never": "{name} does not have {span} of prices: it does not appear with this window.",
+            "too_few_observations": "{name}: too few prices in this window.",
+            "unknown_value": "This window holds a day whose value is unknown.",
+            "total_loss": "In this window the portfolio lost all of its value in one day.",
+            "no_value": "The portfolio had no value on this date."
+          },
+          "stillCounted": "It still counts in the Portfolio, from the days you held it.",
+          "shortWindow": "Short window: the vertical movement is mostly chance. The two error bars say how much.",
+          "lineBenchmark": "The line starts at the risk-free rate and runs through that day's benchmark; the fainter one is the same line three months earlier.",
+          "linePortfolio": "The line starts at the risk-free rate and runs through that day's portfolio; the fainter one is the same line three months earlier.",
+          "unavailable": "The history over time did not arrive: these are the figures of the whole period."
         }
       },
       "l4": {
