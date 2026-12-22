@@ -1,17 +1,28 @@
 // @vitest-environment jsdom
 /**
- * The Assets step and the positions (F3a of project 67, step 5): under the Rebalancer's profile each Asset's card shows
+ * The Assets step, the positions and their exchange rates (F3a of project 67, step 5): under the Rebalancer's profile each Asset's card shows
  * its positions table; under the PAC's it never does, whatever the draft holds. Mounted below a Tool wrapper in miniature
  * (`../../__tests__/ProfileHarness.svelte`). The Asset is a manual one, so the step reads nothing from LibreFolio; the
  * asset catalogue answers empty. Driven through test ids.
+ *
+ * The rates (PN §9.10): the step reads the pending ones with the FX step's reader, so a position in another currency has
+ * its gain on the first pass. The allocation-source endpoint answers the queued snapshot through the real reader, loader
+ * and parser; the Broker scope answers one owned Broker.
  */
 import {flushSync} from 'svelte';
 import {writable} from 'svelte/store';
-import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+
+const allocationSource = vi.hoisted(() => vi.fn());
+const OWNED = vi.hoisted(() => ({id: 7, name: 'Broker probe', role: 'OWNER', share: null, active: true, selectable: true, iconUrl: null, portalUrl: null, pluginCode: null}));
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: new Proxy({}, {get: () => vi.fn(async () => undefined)}),
+    zodiosApi: new Proxy({}, {get: (_target, key) => (key === 'get_portfolio_allocation_source_api_v1_portfolio_allocation_source_post' ? allocationSource : vi.fn(async () => undefined))}),
     axiosInstance: {get: vi.fn(), post: vi.fn()},
+}));
+vi.mock('../scope', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../scope')>()),
+    loadCopyScope: vi.fn(async () => [OWNED]),
 }));
 vi.mock('$lib/stores/reference/assetStore', () => ({
     assetStoreVersion: writable(0),
@@ -20,15 +31,25 @@ vi.mock('$lib/stores/reference/assetStore', () => ({
     getAssetInfo: () => undefined,
 }));
 
-import {cleanup, render, screen, setupI18n} from '$test/component';
+import {cleanup, fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
+import {getClientSessionGeneration, transitionClientSession} from '$lib/stores/app/clientSession';
 import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftAsset} from '../draft.svelte';
 import {PAC_PLANNER_PROFILE, REBALANCER_PLANNER_PROFILE, type PlannerProfile} from '../profile';
 import {PlannerPreview} from '../preview.svelte';
+import {loadCopyScope} from '../scope';
 import AssetsStep from './AssetsStep.svelte';
 
 beforeAll(async () => {
     await setupI18n();
+});
+
+let nextUser = 700;
+
+beforeEach(() => {
+    allocationSource.mockReset();
+    vi.mocked(loadCopyScope).mockClear();
+    transitionClientSession(++nextUser);
 });
 
 afterEach(() => cleanup());
@@ -110,5 +131,144 @@ describe('the Assets step and a preview that could not be asked (PN-PL)', () => 
         preview.positions = [];
         flushSync();
         expect(line()).toBeNull();
+    });
+});
+
+describe('the Assets step and the exchange rates (PN §9.10)', () => {
+    const PAIR = 'EUR/USD';
+    const POSITION = 'holding:probe:broker:7';
+
+    /** The saved EUR/USD rate, or none, as the backend serialises it. */
+    function answer(rate: string | null) {
+        const at = '2026-11-14T09:30:00Z';
+        return {
+            snapshot: {as_of: '2026-11-14', target_currency: 'EUR', generated_at: at},
+            provenance: [{provenance_id: 'source:saved-fx', kind: 'domain_copy', domain: 'fx', source_ref: 'fx_rates', source_label: null, captured_at: at}],
+            assets: [],
+            brokers: [],
+            holdings: [],
+            cash_balances: [],
+            prices: [],
+            classifications: [],
+            fx_quotes: [{fx_quote_id: `fx:${PAIR}:probe`, pair: PAIR, rate, reference_date: rate === null ? null : '2026-11-13', source: rate === null ? null : 'ECB', days_before_requested: rate === null ? null : 1, provenance_id: 'source:saved-fx'}],
+            current_distribution: null,
+            issues: [],
+        };
+    }
+
+    /** A read that waits until the test answers it. */
+    function heldRead(): (rate: string | null) => void {
+        let release: (value: unknown) => void = () => {};
+        allocationSource.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+        return (rate) => release(answer(rate));
+    }
+
+    function setup(currency = 'USD', profile: PlannerProfile = REBALANCER_PLANNER_PROFILE) {
+        const draft = draftWithAPosition(profile);
+        draft.asset('asset:probe')!.price!.currency = currency;
+        const preview = new PlannerPreview({call: vi.fn(), blocked: () => false});
+        preview.state = 'ready';
+        preview.positions = [{holding_id: POSITION, unrealized_gain: {kind: 'unavailable', reason: 'allocation.fx_rate_missing'}}];
+        render(ProfileHarness, {props: {profile, child: AssetsStep, childProps: {draft, accountGeneration: getClientSessionGeneration(), preview}}});
+        flushSync();
+        return {draft, preview};
+    }
+
+    const cell = () => screen.getByTestId('rebalancer-planner-position-gain');
+    const step = () => screen.getByTestId('rebalancer-planner-assets');
+    const read = () => waitFor(() => expect(step().getAttribute('data-busy')).toBe('false'), {timeout: 3_000});
+
+    it('a position in another currency gets its rate on the first pass, without the FX step', async () => {
+        allocationSource.mockResolvedValueOnce(answer('1.0950'));
+
+        const {draft} = setup();
+
+        await waitFor(() => expect(draft.fx(PAIR)?.rate).toBe('1.0950'), {timeout: 3_000});
+        expect(allocationSource).toHaveBeenCalledTimes(1);
+        expect(allocationSource.mock.calls[0][0].fx_pairs).toEqual([PAIR]);
+    });
+
+    it('«missing rate» is said only once the read found none: until then the cell waits', async () => {
+        const release = heldRead();
+        const {preview} = setup();
+
+        await waitFor(() => expect(allocationSource).toHaveBeenCalledTimes(1), {timeout: 3_000});
+        expect(step().getAttribute('data-busy')).toBe('true');
+        expect(cell().hasAttribute('data-reason'), 'not before the read ends').toBe(false);
+        expect(cell().getAttribute('data-stale')).toBe('true');
+
+        release(null);
+        await read();
+        expect(cell().getAttribute('data-reason')).toBe('allocation.fx_rate_missing');
+        expect(cell().getAttribute('data-stale')).toBe('false');
+
+        // An answer about an older draft says nothing about this one: no reason while the next one is awaited.
+        preview.state = 'waiting';
+        flushSync();
+        expect(cell().hasAttribute('data-reason')).toBe(false);
+    });
+
+    it('a figure on screen is shown as waiting while a rate is read', async () => {
+        const release = heldRead();
+        const {preview} = setup();
+        preview.positions = [{holding_id: POSITION, unrealized_gain: {kind: 'available', value: {value: {kind: 'finite_decimal', value: '12'}, currency: 'EUR'}}}];
+        flushSync();
+        await waitFor(() => expect(allocationSource).toHaveBeenCalledTimes(1), {timeout: 3_000});
+        expect(cell().getAttribute('data-stale')).toBe('true');
+
+        release('1.0950');
+        await read();
+        expect(cell().getAttribute('data-stale')).toBe('false');
+    });
+
+    it('a pair that appears while the step is open is read too', async () => {
+        allocationSource.mockResolvedValueOnce(answer('1.0950'));
+        const {draft} = setup('EUR');
+        expect(draft.requiredPairs).toEqual([]);
+        expect(loadCopyScope, 'no pair, no read').not.toHaveBeenCalled();
+
+        draft.asset('asset:probe')!.price!.currency = 'USD';
+        flushSync();
+
+        await waitFor(() => expect(draft.fx(PAIR)?.rate).toBe('1.0950'), {timeout: 3_000});
+    });
+
+    it('a read that fails says so with «Retry», and is not repeated on its own', async () => {
+        allocationSource.mockRejectedValueOnce(new Error('probe'));
+        const {draft} = setup();
+        await waitFor(() => expect(screen.getByTestId('rebalancer-planner-assets-price-error')).toBeTruthy(), {timeout: 3_000});
+        expect(cell().getAttribute('data-reason'), 'the read could not run: the reason stands').toBe('allocation.fx_rate_missing');
+
+        // Another contribution in USD: the pairs are counted again and are the same, so nothing is read.
+        draft.addContribution('USD', 'Savings probe');
+        flushSync();
+        expect(draft.requiredPairs).toEqual([PAIR]);
+        expect(loadCopyScope).toHaveBeenCalledTimes(1);
+
+        allocationSource.mockResolvedValueOnce(answer('1.0950'));
+        await fireEvent.click(screen.getByTestId('rebalancer-planner-assets-read-retry'));
+        await waitFor(() => expect(draft.fx(PAIR)?.rate).toBe('1.0950'), {timeout: 3_000});
+        expect(screen.queryByTestId('rebalancer-planner-assets-price-error')).toBeNull();
+    });
+
+    it('a new pair after a failed read takes the failed one with it: the error never leaves a pair behind', async () => {
+        allocationSource.mockRejectedValueOnce(new Error('probe'));
+        const {draft} = setup();
+        await waitFor(() => expect(screen.getByTestId('rebalancer-planner-assets-price-error')).toBeTruthy(), {timeout: 3_000});
+
+        allocationSource.mockResolvedValueOnce(answer('1.0950'));
+        draft.addContribution('CHF', 'Savings probe');
+        flushSync();
+
+        await waitFor(() => expect(draft.fx(PAIR)?.rate).toBe('1.0950'), {timeout: 3_000});
+        expect([...allocationSource.mock.calls[1][0].fx_pairs].sort()).toEqual(['CHF/EUR', PAIR]);
+    });
+
+    it('the PAC reads no rate here', () => {
+        const {draft} = setup('USD', PAC_PLANNER_PROFILE);
+
+        expect(draft.requiredPairs, 'a pair is waiting').toEqual([PAIR]);
+        expect(loadCopyScope, 'and the step starts no read for it').not.toHaveBeenCalled();
+        expect(screen.getByTestId('pac-planner-assets').getAttribute('data-busy')).toBe('false');
     });
 });

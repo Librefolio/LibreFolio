@@ -23,6 +23,7 @@
     import PositionGainCell from '../shared/PositionGainCell.svelte';
     import PositionQuantityCell from '../shared/PositionQuantityCell.svelte';
     import PositionValueCell from '../shared/PositionValueCell.svelte';
+    import type {FxRateReader} from '../fxRead.svelte';
     import type {PlannerPreview} from '../preview.svelte';
     import {getPlannerProfile, storageKey, testId} from '../profile';
 
@@ -36,9 +37,11 @@
         assetLabel: string;
         /** The draft's preview, for the gains; none in a mount without the shell. */
         preview?: PlannerPreview | null;
+        /** The step's read of the pending rates (PN §9.10): the gains wait for it. */
+        rates?: FxRateReader | null;
     }
 
-    let {draft, assetKey, assetLabel, preview = null}: Props = $props();
+    let {draft, assetKey, assetLabel, preview = null, rates = null}: Props = $props();
 
     const phone = new MediaQuery('max-width: 768px');
     const positions = $derived(draft.positionsOf(assetKey));
@@ -111,7 +114,7 @@
             align: 'right',
             minWidth: 130,
             hiddenByDefault: phone.current,
-            cell: (position) => ({type: 'custom', component: PositionGainCell, props: {preview, positionKey: position.key}}),
+            cell: (position) => ({type: 'custom', component: PositionGainCell, props: {preview, positionKey: position.key, rates}}),
         },
         {
             id: 'custody',
