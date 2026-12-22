@@ -167,15 +167,16 @@ def _protected(data_dir: Path) -> Callable[[KeptBackup], bool]:
 
 
 def remove_stray_safety_backups(data_dir: Path) -> tuple[str, ...]:
-    """Remove the safety backups no restore needs (CLD-3c): one a start made and was killed before it wrote the journal
-    that names it, the retry then settled; or one a settled restore did not get to remove. Only once the state says a
-    restore was settled (``committed`` or ``rolled_back``): a pending restore may be making its safety backup in another
-    process, before its journal names it; and without any state (none, or an unreadable one set aside by
-    ``--recover previous``) a safety backup may be the only copy of the data of before, so it stays as a kept backup.
+    """Remove the safety backups the last restore made and no longer needs (CLD-3c): one a start made and was killed
+    before it wrote the journal that names it, the retry then settled; or the one it did not get to remove. Only once
+    the state says a restore was settled (``committed`` or ``rolled_back``): a pending restore may be making its safety
+    backup in another process, before its journal names it; and without any state (none, or an unreadable one set aside
+    by ``--recover previous``) a safety backup may be the only copy of the data of before, so it stays as a kept backup.
+    Only those made since that restore was confirmed: an older one belongs to an earlier restore, and may be the only
+    copy of the data of before it (the archive restored after ``--recover previous``), so it stays as a kept backup.
     None when the state of the restore cannot be read; the ids removed. Never raises."""
     from backend.app.services.platform.instance_backup.apply import ACTIVE, RestoreStateUnreadableError, read_restore  # noqa: PLC0415 — apply reads this package
 
-    removed: list[str] = []
     try:
         try:
             state = read_restore(data_dir)
@@ -183,18 +184,26 @@ def remove_stray_safety_backups(data_dir: Path) -> tuple[str, ...]:
             return ()
         if state is None or state.status in ACTIVE:
             return ()
-        for item in list_kept(data_dir):
-            if item.job.origin != _SAFETY_ORIGIN:
-                continue
-            try:
-                shutil.rmtree(item.folder)
-            except OSError as exc:
-                logger.warning("A safety backup no restore needs could not be removed", job_id=item.job.job_id, exc_info=exc)
-                continue
-            removed.append(item.job.job_id)
-            logger.info("Safety backup no restore needs removed", job_id=item.job.job_id, size_bytes=item.size)
+        return remove_safety_backups_since(data_dir, state.confirmed_at)
     except Exception as exc:  # noqa: BLE001 — isolation boundary: a clean-up never stops a start
         logger.error("The clean-up of the stray safety backups failed", exc_info=exc)
+    return ()
+
+
+def remove_safety_backups_since(data_dir: Path, since: datetime, *, keep: str | None = None) -> tuple[str, ...]:
+    """Remove the kept safety backups made at ``since`` or later, but the folder ``keep``: those of one restore, confirmed
+    at ``since``. The ids removed; a folder that cannot be removed is logged and stays."""
+    removed: list[str] = []
+    for item in list_kept(data_dir):
+        if item.job.origin != _SAFETY_ORIGIN or item.job.created_at < since or item.folder.name == keep:
+            continue
+        try:
+            shutil.rmtree(item.folder)
+        except OSError as exc:
+            logger.warning("A safety backup no restore needs could not be removed", job_id=item.job.job_id, exc_info=exc)
+            continue
+        removed.append(item.job.job_id)
+        logger.info("Safety backup no restore needs removed", job_id=item.job.job_id, size_bytes=item.size)
     return tuple(removed)
 
 

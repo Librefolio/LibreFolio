@@ -26,6 +26,7 @@ before it puts the restored one in its place. Every way back starts from the saf
 
 from __future__ import annotations
 
+import errno
 import os
 import shutil
 import sqlite3
@@ -221,12 +222,24 @@ def crash_after(monkeypatch: pytest.MonkeyPatch, folders: int) -> list[str]:
 # =============================================================================
 
 
-@pytest.mark.parametrize("other_file_system", [False, True], ids=["rename", "copy"])
+@pytest.mark.parametrize("disks", ["rename", "copy", "bind-mounts"])
 @pytest.mark.parametrize("layout", [base.FULL, base.MIXED, base.OTHER_MIX], ids=["full", "mixed", "other-mix"])
-def test_a_pending_restore_replaces_the_folders_in_place_after_a_safety_backup(tmp_path, databases, checked, monkeypatch, layout, other_file_system):
-    if other_file_system:
+def test_a_pending_restore_replaces_the_folders_in_place_after_a_safety_backup(tmp_path, databases, checked, monkeypatch, layout, disks):
+    """``bind-mounts``: two mounts of one host disk, the same device, yet ``rename`` from the copy refuses (``EXDEV``):
+    the folders are copied as from another disk."""
+    other_file_system = disks != "rename"
+    if disks == "copy":
         monkeypatch.setattr(replace, "_same_file_system", lambda *_args: False)
     instance = build(tmp_path / "instance", databases, checked, layout)
+    if disks == "bind-mounts":
+        rename = os.rename
+
+        def across_mounts(source, target, *args, **kwargs):
+            if Path(source).parent == instance.copy:
+                raise OSError(errno.EXDEV, "Invalid cross-device link")
+            return rename(source, target, *args, **kwargs)
+
+        monkeypatch.setattr(os, "rename", across_mounts)
     confirm(instance)
     boot = base.never_ran(apply)
     state = apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
@@ -405,6 +418,23 @@ def test_without_space_for_the_safety_backup_the_restore_waits_and_nothing_chang
     print_success("no space → waits (no_space), data unchanged; the next start applies it")
 
 
+@pytest.mark.parametrize("code", [errno.ENOSPC, errno.EDQUOT], ids=["ENOSPC", "EDQUOT"])
+def test_a_full_disk_before_the_safety_backup_starts_leaves_the_restore_waiting(tmp_path, databases, checked, monkeypatch, code):
+    """The disk full already at the start of the safety backup (its work folder, its first state, ``jobs._prepare``):
+    the restore waits (``no_space``) as for a disk full during its run, never rolled back; the data unchanged."""
+    instance = build(tmp_path / "instance", databases, checked)
+    confirm(instance)
+
+    def full(*_args, **_kwargs):
+        raise OSError(code, os.strerror(code))
+
+    monkeypatch.setattr(jobs, "_write_state", full)
+    state = apply.apply_pending_restore(instance.root, boot=base.never_ran(apply), now=instance.applied_at)
+    assert (state.status, state.waiting, state.reason) == ("pending", "no_space", None), state
+    assert_back_as_before(instance)
+    print_success(f"{errno.errorcode[code]} at the start of the safety backup → waits (no_space)")
+
+
 def test_a_link_in_a_folder_refuses_the_restore_before_anything_is_removed(tmp_path, databases, checked):
     instance = build(tmp_path / "instance", databases, checked)
     (instance.root / "custom-uploads" / "elsewhere").symlink_to(tmp_path)
@@ -530,25 +560,59 @@ def test_with_a_state_that_cannot_be_read_the_clean_up_removes_no_safety_backup(
     print_success("unreadable state → no safety backup cleaned up")
 
 
-def test_a_safety_backup_no_restore_needs_is_removed_at_the_start_once_a_restore_settled(tmp_path, databases, checked):
+def made_at(monkeypatch, moment):
+    """The backups made from here on are made at ``moment`` (``jobs._now``): the tests confirm at a time of their own."""
+    monkeypatch.setattr(jobs, "_now", lambda: moment)
+
+
+def test_a_safety_backup_no_restore_needs_is_removed_at_the_start_once_a_restore_settled(tmp_path, databases, checked, monkeypatch):
     """A start killed between its safety backup and the journal leaves a safety backup nothing names; the next start
-    retries and commits. The start's sweep then removes it, but never while the restore is pending: a pending one may be
-    making its own in another process."""
+    retries, removes it before it makes its own, and commits. Never while the restore is pending: a pending one may be
+    making its own in another process, so neither the sweep nor the clean-up rules take it."""
     instance = build(tmp_path / "instance", databases, checked)
     confirm(instance)
+    made_at(monkeypatch, instance.confirm_at + timedelta(seconds=30))
     stray = replace.make_safety_backup(instance.root)
     other, other_folder = jobs.run_backup(origin="cli", data_dir=instance.root, clean_up=False)
     assert other.status == "done"
     assert retention.remove_stray_safety_backups(instance.root) == (), "pending: nothing removed"
-    assert stray.folder in kept_names(instance.root)
+    assert apply.protected_backup(instance.root) == apply.EVERY_SAFETY_BACKUP, "pending, no safety backup named: every one is protected"
+    retention.apply_cleanup(instance.root, retention.CleanupPolicy(max_days=1), now=instance.confirm_at + timedelta(days=365))
+    assert stray.folder in kept_names(instance.root), "the clean-up rules never take a safety backup a start may be making"
+    made_at(monkeypatch, instance.applied_at)
     boot = base.never_ran(apply)
-    apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
+    applied = apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
+    assert stray.folder not in kept_names(instance.root), "the start removes the orphan of its own restore before its own"
+    assert applied.safety_backup.folder in kept_names(instance.root)
     assert apply.finish_pending_restore(instance.root, boot=boot, now=instance.committed_at).status == "committed"
     leftovers.sweep_backup_leftovers(instance.root)
     names = kept_names(instance.root)
     assert stray.folder not in names, f"a restore settled: the stray safety backup goes at the start: {names}"
     assert names == [other_folder.name], f"the user's backup stays: {names}"
     print_success("stray safety backup → removed once the restore settled, kept while it is pending")
+
+
+@pytest.mark.parametrize("ending", ["committed", "rolled_back"])
+def test_a_safety_backup_older_than_the_restore_stays_once_it_settled(tmp_path, databases, checked, monkeypatch, ending):
+    """A safety backup made before this restore was confirmed belongs to an earlier one: after ``--recover previous`` it
+    may be the only copy of the data of before, the very archive restored now. Neither the start nor its sweep removes
+    it, whether this restore commits or rolls back; it stays a kept backup."""
+    instance = build(tmp_path / "instance", databases, checked)
+    made_at(monkeypatch, instance.confirm_at - timedelta(minutes=5))
+    older = replace.make_safety_backup(instance.root)
+    confirm(instance)
+    made_at(monkeypatch, instance.applied_at)
+    boot = base.never_ran(apply)
+    applied = apply.apply_pending_restore(instance.root, boot=boot, now=instance.applied_at)
+    assert applied.status == "applied" and older.folder in kept_names(instance.root), "the start keeps it"
+    if ending == "committed":
+        settled = apply.finish_pending_restore(instance.root, boot=boot, now=instance.committed_at)
+    else:
+        settled = apply.apply_pending_restore(instance.root, boot=base.never_ran(apply, 1), now=instance.committed_at)  # the first start died
+    assert settled.status == ending, settled
+    leftovers.sweep_backup_leftovers(instance.root)
+    assert kept_names(instance.root) == [older.folder], f"only the older safety backup is left: {kept_names(instance.root)}"
+    print_success(f"{ending}: the safety backup of an earlier restore stays")
 
 
 @pytest.mark.parametrize("way", ["cancelled", "state-set-aside"])
