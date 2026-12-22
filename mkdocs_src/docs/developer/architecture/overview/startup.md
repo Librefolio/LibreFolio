@@ -295,5 +295,5 @@ middleware outside the ones added before it.
   [Catch-up Progress](../../backend/scheduler/catch_up_progress.md#price-refresh-header)).
 - **`request_id`** also covers the `500` of an exception nobody handled.
 - **`security_headers`** sets `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `Permissions-Policy` on every response. With
-  `LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY` on (as in the managed profile) it adds frame
-  protection and, on the web app's pages, a report-only Content-Security-Policy, each unless the route set its own.
+  `LIBREFOLIO_FRAME_PROTECTION` on (the default) it adds frame protection; with `LIBREFOLIO_CSP_REPORT_ONLY` on (as in
+  the managed profile), a report-only Content-Security-Policy on the web app's pages. Each unless the route set its own.
