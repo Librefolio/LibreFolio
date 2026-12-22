@@ -1,6 +1,7 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import ToastContainer from '$lib/components/ui/feedback/ToastContainer.svelte';
 
     interface Props {
         error?: string | null;
@@ -24,4 +25,6 @@
             <Button label={$_('common.retry')} variant="primary" onclick={onretry} data-testid="onboarding-bootstrap-retry" />
         </div>
     </section>
+    <!-- This screen replaces the app shell, and its container: a sign-out that fails has to be seen here too -->
+    <ToastContainer />
 </div>

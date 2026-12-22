@@ -486,7 +486,7 @@
     // The dialog deleted the account: its session is gone, back to the start page
     async function handleAccountDeleted() {
         debug.log('ProfileTab', 'account deleted');
-        await auth.logout();
+        await auth.logout({accountDeleted: true});
         goto('/');
     }
 

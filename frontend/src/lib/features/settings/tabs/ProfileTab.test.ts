@@ -39,7 +39,7 @@
  *     the admin mode and the error codes are `AccountDeletionDialog.test.ts`'s.
  *     Here only what ProfileTab decides: that dialog, in self mode, under the
  *     `profile-delete` prefix, asking for the user's own preview, and a deletion
- *     that ends the session — `auth.logout()`, then `goto('/')`.
+ *     that ends the session — `auth.logout({accountDeleted: true})`, then `goto('/')`.
  *   - the amber "modified" tint on a row. That is a CSS class, and the observable
  *     half of the same state — the Save button appearing — is asserted instead.
  */
@@ -94,10 +94,10 @@ const notify = vi.fn();
 vi.mock('$lib/stores/app/notify.svelte', () => ({notify: (...args: unknown[]) => notify(...args)}));
 
 const checkAuth = vi.fn(async () => undefined);
-const logout = vi.fn(async () => undefined);
+const logout = vi.fn(async (_options?: {accountDeleted?: boolean}) => true);
 const user = writable<{username: string; email: string; created_at?: string; pending_email_change?: {email: string; expires_at: string} | null} | null>(null);
 vi.mock('$lib/stores/app/auth', () => ({
-    auth: {checkAuth: () => checkAuth(), logout: () => logout()},
+    auth: {checkAuth: () => checkAuth(), logout: (options?: {accountDeleted?: boolean}) => logout(options)},
     currentUser: {subscribe: (run: (v: unknown) => void) => user.subscribe(run)},
 }));
 
@@ -756,6 +756,20 @@ describe('ProfileTab — deleting the account', () => {
         expect(logout).toHaveBeenCalledTimes(1);
         // The session ends before the app is left: logout first, then the navigation.
         expect(logout.mock.invocationCallOrder[0]).toBeLessThan(goto.mock.invocationCallOrder[0]);
+    });
+
+    // A deleted account has no session left to keep: without this flag, a sign-out the server does not answer (network
+    // down, 5xx) keeps the deleted user in the app.
+    it('signs out as a deleted account, so the sign-out cannot keep the user in', async () => {
+        await mount();
+        await openDelete();
+        await type(confirmInput(), 'alice');
+        await waitFor(() => expect(confirmButton()).toBeEnabled());
+
+        await fireEvent.click(confirmButton());
+
+        await waitFor(() => expect(goto).toHaveBeenCalledWith('/'));
+        expect(logout.mock.calls).toEqual([[{accountDeleted: true}]]);
     });
 
     it('keeps the user logged in and explains itself when the deletion is refused', async () => {
