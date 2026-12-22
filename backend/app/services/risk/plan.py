@@ -70,6 +70,11 @@ def series_inputs_of(plan: AnalyticPlan, context: RiskExecutionContext) -> RiskS
     return plan.analytic_class.series_inputs
 
 
+def reads_a_benchmark_beside_the_twrr(plan: AnalyticPlan, context: RiskExecutionContext) -> bool:
+    """Whether the analytic compares the portfolio TWRR with an asset over the period; the trajectory reads days of its own."""
+    return context.primary_return_basis == RiskReturnBasis.TWRR and not is_trajectory_plan(plan) and series_inputs_of(plan, context) == RiskSeriesInputs.PRIMARY_AND_BENCHMARK
+
+
 def reads_the_twrr_alone(plan: AnalyticPlan, context: RiskExecutionContext) -> bool:
     """Whether the analytic reads the portfolio TWRR and no scope asset series (developer's decision of 29/09/2026).
 

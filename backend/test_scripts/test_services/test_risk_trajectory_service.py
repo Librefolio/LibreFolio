@@ -11,11 +11,13 @@ no lane database, no server, no network; the market holiday table is an empty on
 from __future__ import annotations
 
 import importlib
+import statistics
 from collections import Counter
-from collections.abc import AsyncIterator, Iterator, Sequence
+from collections.abc import AsyncIterator, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -430,12 +432,25 @@ class Today:
     book: _Book
     first: int = 30
     observations: int = 86  # the weekdays after day 30, up to day 150
-    compared: bool = True
 
+
+def with_a_late_asset(first: int, **closes: dict[int, str]) -> _Book:
+    """Beside the two brokers' assets K, brought in at its cost, 20, and first quoted on day ``first``."""
+    return _Book([*TWO_BROKERS.rows, _Row(T.ADJUSTMENT, 0, "50", asset="K", unit_cost="20")], {**TWO_BROKERS.closes, "K": quoted(4, first=first, start=21.0), **closes})
+
+
+def without(closes: dict[int, str], days: Iterable[int]) -> dict[int, str]:
+    return {day: close for day, close in closes.items() if day not in days}
+
+
+#: Weekdays on which the benchmark's market is closed and the holdings trade.
+CLOSED = frozenset({37, 44, 52, 60, 72, 101})
+CLOSED_YARDSTICK = without(YARDSTICK, CLOSED)
 
 TODAY = {
-    # K was brought in at its cost, 20, and is first quoted on day 72: today's comparison waits for it, the track does not.
-    "an-asset-first-quoted-inside": Today(_Book([*TWO_BROKERS.rows, _Row(T.ADJUSTMENT, 0, "50", asset="K", unit_cost="20")], {**TWO_BROKERS.closes, "K": quoted(4, first=72, start=21.0)}), compared=False),
+    "an-asset-first-quoted-inside": Today(with_a_late_asset(72)),
+    "an-asset-first-quoted-inside-and-a-benchmark-closed-on-some-weekdays": Today(with_a_late_asset(72, Yardstick=CLOSED_YARDSTICK)),
+    "a-benchmark-closed-on-some-weekdays": Today(_Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Yardstick": CLOSED_YARDSTICK})),
     "an-asset-sold-inside": Today(TWO_BROKERS),
     "a-benchmark-quoted-at-weekends-too": Today(_Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Yardstick": {day: f"{80 + day / 9 + day % 5:.3f}" for day in range(-150, LAST_DAY + 1)}})),
     # Nothing before day 30: 4 100 paid that day for A, which closes elsewhere, and that day is an observation.
@@ -458,10 +473,8 @@ async def test_the_last_point_on_the_window_of_the_period_is_what_the_page_measu
         results = await ask_book(stored, {"track": (PORTFOLIO, against | RATES), "kpi": ("historical_kpi", RATES), "comparison": ("comparison", against)}, case.first)
 
     assert answered(results["kpi"]).metadata.n_observations == case.observations
-    if not case.compared:
-        assert answered(results["comparison"]).output.observations < case.observations, "premise: today's comparison starts late"
     assert answered(results["track"]).output.window_days == LAST_DAY - case.first + 1
-    assert_is_today(results["track"], results["kpi"], results["comparison"] if case.compared else None)
+    assert_is_today(results["track"], results["kpi"], results["comparison"])
 
 
 @pytest.mark.asyncio
@@ -794,3 +807,176 @@ async def test_the_points_of_a_slice_are_what_its_own_series_gives_today(tmp_pat
     assert of_assets(period["track"]) == of_assets(period["kpi"])
     for day, results in windows.items():
         compared_with(points[_day(day)], results["kpi"], results["comparison"])
+
+
+# =============================================================================
+# The comparison of a portfolio, from the beginning of the period (TJ-B5)
+# =============================================================================
+#
+# An asset first quoted inside the period starts the joint calendar of the assets late, and not the portfolio's own history:
+# the benchmark is read from the beginning beside it, while the holdings stay on the days on which every asset has a price.
+
+HELD_AT_THE_END = ("A", "C", "K")
+
+
+def weekdays_in(days: Iterable[int]) -> list[int]:
+    return [day for day in days if day % 7 < 5]
+
+
+def day_with_weekdays_after(count: int) -> int:
+    """The weekday followed by ``count`` more, up to the last day."""
+    return next(day for day in range(LAST_DAY, 0, -1) if day % 7 < 5 and len(weekdays_in(range(day + 1, LAST_DAY + 1))) == count)
+
+
+def against_the_yardstick(closes: Mapping[str, Mapping[int, str]], names: Sequence[str], first: int) -> dict[str, tuple[float, float]]:
+    """Beta and correlation of each asset with the Yardstick from day ``first`` on, from the closes alone: one return per weekday,
+    a closed market at its last close."""
+
+    def returns(name: str) -> list[float]:
+        values = [float(closes[name][max(quote for quote in closes[name] if quote <= day)]) for day in weekdays_in(range(first, LAST_DAY + 1))]
+        return [after / before - 1 for before, after in pairwise(values)]
+
+    benchmark = returns("Yardstick")
+    return {name: (statistics.covariance(returns(name), benchmark) / statistics.variance(benchmark), statistics.correlation(returns(name), benchmark)) for name in names}
+
+
+def holdings_of(stored: _Stored, comparison: RiskAnalyticResult) -> dict[str, tuple[float, float]]:
+    names = {asset_id: name for name, asset_id in stored.assets.items()}
+    return {names[item.asset_id]: (item.beta, item.correlation) for item in answered(comparison).output.items}
+
+
+async def compare(stored: _Stored, benchmark: str = "Yardstick", *, scope: dict[str, object] | None = None, mode: str = "historical", first: int = 30) -> dict[str, RiskAnalyticResult]:
+    """The comparison and the figures it stands beside; the portfolio on its real history, unless said otherwise."""
+    request = {
+        "scope": scope or {"kind": "portfolio"},
+        "date_range": {"start": _day(first), "end": _day(LAST_DAY)},
+        "target_currency": "EUR",
+        "mode": mode,
+        "analytics": [{"instance_id": code, "analytic_code": code, "parameters": parameters} for code, parameters in (("comparison", {"comparison_asset_id": stored.assets[benchmark]}), (HISTORICAL_KPI, {}))],
+    }
+    if mode == "current_composition":
+        request["composition_policy"] = "current_buy_and_hold"
+    response = await RiskService(stored.db).execute(user_id=stored.user_id, request=RiskQueryRequest.model_validate(request))
+    return {item.instance_id: item for item in response.items}
+
+
+def assert_same_days(comparison: RiskAnalyticResult, kpi: RiskAnalyticResult) -> None:
+    """The box of the comparison says the days the KPIs are measured on."""
+    box, days = answered(comparison).output, answered(kpi).metadata
+    end = days.analyzed_range.end
+    assert (box.period_start, box.period_end, box.observations) == (end - timedelta(days=days.calendar_days), end, days.n_observations)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("yardstick", [YARDSTICK, CLOSED_YARDSTICK], ids=["benchmark-always-open", "benchmark-closed-on-some-weekdays"])
+@pytest.mark.parametrize("first", [None, 72], ids=["full-histories", "a-late-asset"])
+async def test_the_whole_is_compared_on_its_own_days_and_the_holdings_on_those_all_have_a_price(tmp_path, own_books, first, yardstick):
+    book = with_a_late_asset(first, Yardstick=yardstick) if first else _Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Yardstick": yardstick})
+    async with _stored(tmp_path, book) as stored:
+        results = await compare(stored)
+        holdings = holdings_of(stored, results["comparison"])
+
+    assert_same_days(results["comparison"], results[HISTORICAL_KPI])
+    assert (results["comparison"].output.period_start, results["comparison"].output.observations) == (_day(30), 86)
+    # Day 29 is the day before the period: with full histories the assets are measured from there.
+    wanted = against_the_yardstick(book.closes, HELD_AT_THE_END if first else HELD_AT_THE_END[:2], first or 29)
+    assert set(holdings) == set(wanted)
+    for name, figures in wanted.items():
+        assert holdings[name] == pytest.approx(figures, rel=1e-9), name
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("shared", "measured"), [(5, False), (19, False), (20, True)])
+async def test_an_asset_first_priced_near_the_end_silences_the_holdings_and_not_the_whole(tmp_path, own_books, shared, measured):
+    """K leaves ``shared`` returns on the days on which every asset has a price: under 20 no holding is measured, the late one or
+    the others, as the whole would not be. The whole has the period."""
+    first = day_with_weekdays_after(shared)
+    book = with_a_late_asset(first)
+    async with _stored(tmp_path, book) as stored:
+        results = await compare(stored)
+        holdings = holdings_of(stored, results["comparison"])
+
+    assert_same_days(results["comparison"], results[HISTORICAL_KPI])
+    assert results["comparison"].output.observations == 86
+    assert holdings == ({name: pytest.approx(figures, rel=1e-9) for name, figures in against_the_yardstick(book.closes, HELD_AT_THE_END, first).items()} if measured else {})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("book", "benchmark", "first"),
+    [(_Book(TWO_BROKERS.rows, {**TWO_BROKERS.closes, "Yardstick": quoted(9, first=60)}), "Yardstick", 60), (with_a_late_asset(72), "K", 72), (with_a_late_asset(72, Yardstick=quoted(9, first=60)), "Yardstick", 60)],
+    ids=["the-benchmark-alone", "the-late-asset-is-the-benchmark", "the-benchmark-and-later-an-asset"],
+)
+async def test_a_benchmark_first_quoted_inside_starts_the_comparison(tmp_path, own_books, book, benchmark, first):
+    """Nothing is made up before its first price: the comparison is the one of a period that starts there."""
+    async with _stored(tmp_path, book) as stored:
+        period, from_there = [answered((await compare(stored, benchmark, first=start))["comparison"]).output for start in (30, first)]
+
+    assert (period.period_start, period.observations) == (_day(first), len(weekdays_in(range(first + 1, LAST_DAY + 1))))
+    assert {name: getattr(period, name) for name in COMPARED} == pytest.approx({name: getattr(from_there, name) for name in COMPARED}, abs=PUBLISHED)
+
+
+@pytest.fixture
+def ranges_read(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, date, date]]:
+    """Each reading of an asset's prices: the asset, the first day and the last."""
+    reads: list[tuple[int, date, date]] = []
+    observed_prices = PriceQueryOperations.observed_prices
+
+    async def noted(request, session):
+        reads.append((request.asset_id, request.date_range.start, request.date_range.end))
+        return await observed_prices(request, session)
+
+    monkeypatch.setattr(PriceQueryOperations, "observed_prices", staticmethod(noted))
+    return reads
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reader", ["todays-composition", "an-asset"])
+async def test_who_reads_prices_alone_starts_where_every_asset_has_one(tmp_path, own_books, ranges_read, reader):
+    """Today's holdings and a single asset have no history of their own to follow: they wait for K, first quoted on day 72, and the
+    benchmark, read once, is asked nothing about the days before it."""
+    stale_before = without(YARDSTICK, range(33, 60))
+    async with _stored(tmp_path, with_a_late_asset(72, Yardstick=stale_before)) as stored:
+        ranges_read.clear()
+        scope, mode = {"todays-composition": (None, "current_composition"), "an-asset": ({"kind": "asset", "asset_id": stored.assets["K"]}, "historical")}[reader]
+        comparison = answered((await compare(stored, scope=scope, mode=mode))["comparison"])
+        read = [item for item in ranges_read if item[0] == stored.assets["Yardstick"]]
+
+    assert (comparison.output.period_start, comparison.output.observations) == (_day(72), len(weekdays_in(range(73, LAST_DAY + 1))))
+    assert (comparison.status, comparison.data_quality.carried_forward_price_points) == (OK, 0)
+    assert read == [(stored.assets["Yardstick"], _day(29), _day(LAST_DAY))]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("late", [False, True], ids=["full-histories", "a-late-asset"])
+async def test_only_the_benchmark_is_read_again_and_only_up_to_the_first_common_day(tmp_path, own_books, ranges_read, late):
+    """Two comparisons with one benchmark, and the KPIs: with full histories each asset is read once; with K first quoted on day 72
+    the benchmark, and nobody else, is read once more, up to that day."""
+    async with _stored(tmp_path, with_a_late_asset(72) if late else TWO_BROKERS) as stored:
+        ranges_read.clear()
+        against = {"comparison_asset_id": stored.assets["Yardstick"]}
+        results = await ask_book(stored, {"one": ("comparison", against), "two": ("comparison", against | RATES), "kpi": (HISTORICAL_KPI, RATES)}, 30)
+
+    assert [answered(result).analytic_code for result in results.values()] == ["comparison", "comparison", HISTORICAL_KPI]
+    whole_period = [(stored.assets[name], _day(29), _day(LAST_DAY)) for name in ("A", "C", "Yardstick", *(["K"] if late else []))]
+    again = [(stored.assets["Yardstick"], _day(29), _day(72))] if late else []
+    assert sorted(ranges_read) == sorted(whole_period + again)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("silent", [range(33, 60), range(61, 95), [*range(33, 60), *range(100, 130)]], ids=["before-the-common-days", "across-the-first-common-day", "before-and-after"])
+async def test_the_days_added_to_the_benchmark_say_when_its_price_is_old(tmp_path, own_books, silent):
+    """A price is old after a week. Each day valued at an old one counts once, on whichever side of day 72 it falls, and the
+    result, partial, names the benchmark."""
+    closes = without(YARDSTICK, silent)
+    async with _stored(tmp_path, with_a_late_asset(72, Yardstick=closes)) as stored:
+        results = await compare(stored)
+        yardstick = stored.assets["Yardstick"]
+    comparison, kpi = answered(results["comparison"]), answered(results[HISTORICAL_KPI])
+
+    assert (kpi.status, kpi.data_quality.carried_forward_price_points) == (OK, 0), "premise: the portfolio's own prices are fresh"
+    old = [day for day in weekdays_in(range(30, LAST_DAY + 1)) if day - max(quote for quote in closes if quote <= day) > 7]
+    assert comparison.status == PARTIAL
+    assert [(warning.code, warning.details["cause"], warning.details["asset_ids"]) for warning in comparison.warnings] == [("data_quality_degraded", "stale_prices", [yardstick])]
+    assert (comparison.data_quality.carried_forward_price_points, comparison.data_quality.carried_forward_price_asset_ids) == (len(old), [yardstick])
+    assert_same_days(comparison, kpi)
