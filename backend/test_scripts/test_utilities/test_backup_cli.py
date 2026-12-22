@@ -107,7 +107,7 @@ from backend.app.config import get_data_dir
 from backend.app.services.platform.instance_backup import jobs
 from backend.app.services.platform.instance_backup.archive import build_archive, check_archive
 from backend.app.services.platform.instance_backup.manifest import BackupManifest
-from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STAGE_LOCK_FILE, STATE_FILE, backups_dir, ensure_private_dir, job_dir, jobs_dir, restore_dir, stages_dir
+from backend.app.services.platform.instance_backup.paths import DATABASE_ENTRY, MANIFEST_ENTRY, STAGE_LOCK_FILE, STATE_FILE, backups_dir, ensure_private_dir, job_dir, jobs_dir, restore_dir, stages_dir, work_jobs_dir
 from backend.app.services.platform.instance_backup.staging import ALEMBIC_INI, AppliedMigration, StagedBackup, StagingReport, TableRows
 from backend.app.utils.runtime.version import get_git_version
 from backend.test_scripts.test_utils import print_section, print_success
@@ -1528,7 +1528,7 @@ def test_a_dry_run_reports_what_a_restore_would_do_and_removes_its_copy(tmp_path
     out = capsys.readouterr().out
     assert code == 0, f"a restorable archive is exit code 0: {out}"
     said = [
-        f"🔎 Checking {archive} on a copy, in {stages_dir(root)}",
+        f"🔎 Checking {archive} on a copy, in {work_jobs_dir(root)}",
         "   … checking",
         "   … unpacking",
         "   … verifying",
