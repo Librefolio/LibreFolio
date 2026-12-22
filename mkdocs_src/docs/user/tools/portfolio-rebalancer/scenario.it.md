@@ -8,7 +8,7 @@ Ribilanci un portafoglio che già possiedi: il calcolo parte dalle posizioni e d
 
 La **Valuta di valutazione** e la data di riferimento funzionano come nel PAC: gli importi vengono confrontati e riepilogati nella valuta di valutazione, il denaro resta nella propria valuta e la data è sempre oggi.
 
-## 💰 Liquidità
+## 💰 Cassa
 
 Le tre fonti sono le stesse del PAC: **Dai tuoi broker** (liquidità già presente sui tuoi broker, con l'indicazione di quanto utilizzarne), **Nuovo versamento** e **Conto esterno**. Conta solo ciò che scegli qui: la liquidità che un broker detiene oltre l'importo da utilizzare resta fuori dal piano.
 
