@@ -355,6 +355,14 @@ def utils_dev_cli_node_heap(verbose: bool = False, test_names: list = None) -> b
     return run_command(cmd, "dev.py node heap tests", verbose=verbose)
 
 
+def utils_dev_cli_demo_build(verbose: bool = False, test_names: list = None) -> bool:
+    """Test that dev.py front build --demo builds the static demo and leaves the normal build alone (SD-2)."""
+    print_section("Utils: dev.py front build --demo")
+    print_info("Testing: dev.py cmd_fe_build; frontend/svelte.config.js; .gitignore, .dockerignore")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_utilities/test_dev_cli_demo_build.py", test_names)
+    return run_command(cmd, "dev.py static demo build tests", verbose=verbose)
+
+
 def utils_dev_cli_build_typecheck(verbose: bool = False, test_names: list = None) -> bool:
     """Test that a plain frontend build type-checks the app's code only, and a debug or CI build the whole project (SC-1)."""
     print_section("Utils: dev.py frontend build and its type check")
@@ -930,6 +938,15 @@ Tests for utility modules and helper functions:
         utils_dev_cli_node_heap,
         name="dev.py frontend jobs and Node's heap",
         desc="svelte-check, the vite builds and front check run with NODE_OPTIONS --max-old-space-size=NODE_HEAP_MB unless the caller set a limit; the test runner reads the same constant",
+        # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "dev-cli-demo-build",
+        utils_dev_cli_demo_build,
+        name="dev.py front build --demo",
+        desc="LF_DEMO is 1 for the static demo and 0 for any other build, also with LF_DEMO=1 in the shell; the demo writes frontend/build-demo/ and none of the marks of frontend/build/",
         # dev.py loaded in-process with its commands stood in for: no build, no Node, no network.
         isolation="pure",
     )
