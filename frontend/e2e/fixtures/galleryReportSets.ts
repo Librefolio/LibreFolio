@@ -37,12 +37,6 @@
  * third-party host — the PDF viewer's CDN, Google Fonts —: the gallery must work without the network. The guard lasts as
  * long as the app does: at the end of a test the page leaves for about:blank before its routes are dropped
  * ({@link leaveGalleryPage}).
- *
- * ## Favicon images, gallery-wide
- *
- * Those routes have a side effect in Playwright: with any route registered, an image whose URL ends in `/favicon.ico`
- * is aborted before a handler runs — every broker logo drawn from its portal, most import plugins' icons, the FED and
- * SNB icons. So the same beforeEach also installs {@link keepFaviconImagesLoading}, which keeps them loading.
  */
 
 import type {APIResponse, Dialog, Route, TestInfo} from '@playwright/test';
@@ -425,9 +419,9 @@ const OFFLINE_SEARCH_ERROR = 'provider not reached: the gallery runs offline';
 /**
  * Hosts no gallery page may reach: jsDelivr (the PDF viewer's engine — pdfium's WASM —, its stamps, its fallback fonts)
  * and Google Fonts (fonts.googleapis.com, the stylesheets of the viewer's UI and signature fonts; fonts.gstatic.com,
- * their files). Nothing else in the app asks them (checked on the built bundle, b7). Exact names, never a suffix: the
- * favicons the gallery shows come from each broker's own site, and Google's favicon service — one import plugin's icon —
- * answers from www.google.com and t*.gstatic.com, not fonts.gstatic.com.
+ * their files). Nothing else in the app asks them (checked on the built bundle, b7). Exact names, never a suffix. An
+ * icon kept on another site is none of the page's requests: it is asked of the instance, and the runner reads the
+ * original for the shot (instanceIcons.ts).
  */
 const THIRD_PARTY_HOSTS = new Set(['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com']);
 
@@ -679,133 +673,6 @@ export async function attachPageSnapshotOnFailure(page: Page, testInfo: TestInfo
     } catch {
         // Evidence, not a verdict: the test's own error says what failed.
     }
-}
-
-// ---------------------------------------------------------------------------
-// Favicon images: kept loading while routes are installed
-// ---------------------------------------------------------------------------
-
-/** The query the gallery gives an image URL that ends in `/favicon.ico`. */
-const FAVICON_MARK = 'lf-gallery';
-
-/**
- * Keep every image whose URL ends in `/favicon.ico` loading, although the gallery has routes installed.
- *
- * Playwright 1.61 takes any request whose URL ends in `/favicon.ico` for the page's own favicon (playwright-core,
- * `coreBundle.js`: `_isFavicon`), and once a route is registered — on the page or its context, whatever it matches —
- * it aborts that request before a single handler runs (`requestStarted`). The outer beforeEach registers routes on every
- * gallery page (hideGalleryTempData, guardGalleryOffline), so every such <img> failed and drew its fallback: the
- * brokers' logos — `BrokerIcon` falls back to the portal's origin + /favicon.ico (brokerIconChain.svelte.ts,
- * brokerHelpers.ts) — most import plugins' icons, and the FED and SNB provider icons. The published 1.1 gallery,
- * taken with no route installed, shows the logos.
- *
- * So the page writes those URLs with a query, `…/favicon.ico?lf-gallery`: Playwright no longer takes it for the
- * favicon, and every host involved answers it with the same bytes. Only the URL written into an image changes — through
- * the `src` property, `setAttribute('src', …)`, and the `src` attributes of HTML set through `innerHTML` (`{@html}`,
- * raw-HTML table cells, Svelte's own templates) — so each is the same live image from the same host, and no product code
- * is touched. A URL that does not end in /favicon.ico (BOE's `favicon.svg?ver=…`) is left alone; the fragment, if any,
- * stays last, and a URL whose query ends in /favicon.ico gets `&lf-gallery` instead.
- *
- * Reads give the URL back as the app wrote it: the `src` property and `getAttribute('src')` drop the query again. The
- * broker icon tells which request answered by comparing the image's `src` attribute with its own URL
- * (brokerIconChain.svelte.ts, `eventUrl`, since 12/10): read with the query, no load and no error was ever acknowledged,
- * and every broker logo drawn from a favicon stayed on its fallback briefcase, in every shot. Read back plain, a favicon
- * that loads is shown, and one the host refuses fails as it would for a user — the icon moves down its chain.
- *
- * An init script applies from the next document on, so the outer beforeEach installs it before the first navigation.
- * {@link expectFaviconImagesLoading} checks it is in force at the end of each test.
- */
-export async function keepFaviconImagesLoading(page: Page): Promise<void> {
-    await page.addInitScript((mark: string) => {
-        const marked = (url: string): string => {
-            const hash = url.indexOf('#');
-            const head = hash < 0 ? url : url.slice(0, hash);
-            if (!/\/favicon\.ico$/i.test(head)) return url;
-            return `${head}${head.includes('?') ? '&' : '?'}${mark}${url.slice(head.length)}`;
-        };
-        // The inverse of `marked`: what the app wrote, for every read of an image's `src`.
-        const unmarked = (url: string): string => {
-            const hash = url.indexOf('#');
-            const head = hash < 0 ? url : url.slice(0, hash);
-            for (const separator of ['?', '&']) {
-                if (head.endsWith(`${separator}${mark}`) && /\/favicon\.ico$/i.test(head.slice(0, -(mark.length + 1)))) return `${head.slice(0, -(mark.length + 1))}${url.slice(head.length)}`;
-            }
-            return url;
-        };
-        const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-        if (src?.get && src.set) {
-            const {get, set} = src;
-            Object.defineProperty(HTMLImageElement.prototype, 'src', {
-                configurable: true,
-                enumerable: src.enumerable,
-                get() {
-                    return unmarked(get.call(this));
-                },
-                set(value: unknown) {
-                    set.call(this, marked(String(value)));
-                },
-            });
-        }
-        const setAttribute = Element.prototype.setAttribute;
-        Element.prototype.setAttribute = function (name: string, value: string): void {
-            setAttribute.call(this, name, this instanceof HTMLImageElement && String(name).toLowerCase() === 'src' ? marked(String(value)) : value);
-        };
-        const getAttribute = Element.prototype.getAttribute;
-        Element.prototype.getAttribute = function (name: string): string | null {
-            const value = getAttribute.call(this, name);
-            return value !== null && this instanceof HTMLImageElement && String(name).toLowerCase() === 'src' ? unmarked(value) : value;
-        };
-        // Only the value of a `src` attribute: a text, or a link, that names /favicon.ico is not an image the page loads.
-        const SRC_ATTRIBUTE = /(\bsrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
-        const innerHTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
-        if (innerHTML?.get && innerHTML.set) {
-            const {get, set} = innerHTML;
-            Object.defineProperty(Element.prototype, 'innerHTML', {
-                configurable: true,
-                enumerable: innerHTML.enumerable,
-                get() {
-                    return get.call(this);
-                },
-                set(value: unknown) {
-                    const html =
-                        typeof value === 'string'
-                            ? value.replace(SRC_ATTRIBUTE, (_all: string, lead: string, double?: string, single?: string, bare?: string) => (double !== undefined ? `${lead}"${marked(double)}"` : single !== undefined ? `${lead}'${marked(single)}'` : `${lead}${marked(bare ?? '')}`))
-                            : value;
-                    set.call(this, html);
-                },
-            });
-        }
-    }, FAVICON_MARK);
-}
-
-/**
- * {@link keepFaviconImagesLoading} is in force in the page's current document: an image given a URL ending in
- * /favicon.ico holds it with the gallery's query, set through `setAttribute` and through the `src` property, and reads
- * it back as it was written, through `getAttribute` and the property. The stored value is read from the attribute node,
- * which the fix leaves alone. The images belong to a document of their own, which has no window, so nothing loads. A
- * page on about:blank has no app document to read: it never loaded one, or it has left it ({@link leaveGalleryPage}) —
- * so the outer afterEach reads this before the page leaves. A closed page has none.
- */
-export async function expectFaviconImagesLoading(page: Page): Promise<void> {
-    if (page.isClosed() || page.url() === 'about:blank') return;
-    const probe = 'https://x.test/favicon.ico';
-    await expect
-        .poll(
-            // A document being replaced has no context to evaluate in: read again, the poll does not retry a throw.
-            () =>
-                page
-                    .evaluate((url) => {
-                        const inert = document.implementation.createHTMLDocument('');
-                        const byAttribute = inert.createElement('img');
-                        byAttribute.setAttribute('src', url);
-                        const byProperty = inert.createElement('img');
-                        byProperty.src = url;
-                        return [byAttribute.getAttributeNode('src')?.value ?? null, byProperty.getAttributeNode('src')?.value ?? null, byAttribute.getAttribute('src'), byProperty.getAttribute('src')];
-                    }, probe)
-                    .catch((error: Error) => [`unreadable: ${error.message}`]),
-            {message: 'the favicon images fix is not in force on this page: keepFaviconImagesLoading must run before the first navigation', timeout: 5_000},
-        )
-        .toEqual([`${probe}?${FAVICON_MARK}`, `${probe}?${FAVICON_MARK}`, probe, probe]);
 }
 
 // ---------------------------------------------------------------------------

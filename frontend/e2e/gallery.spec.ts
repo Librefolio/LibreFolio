@@ -30,7 +30,6 @@ import {
     DANSKE_SAMPLES,
     editorAfterHandoff,
     expectGalleryOffline,
-    expectFaviconImagesLoading,
     expectNoToast,
     expectOfflinePricesDrawn,
     expectUncovered,
@@ -41,7 +40,6 @@ import {
     guardGalleryOffline,
     hideGalleryTempData,
     injectTodosIntoParses,
-    keepFaviconImagesLoading,
     keepOnlyCashRows,
     keepTempDataHiddenUnder,
     leaveGalleryPage,
@@ -135,6 +133,7 @@ import {
 } from './fixtures/galleryPac';
 import {closeProviderCompare, fitScreenToCompareDialog, mockProviderCompare, openProviderCompare, restoreCompareScreen, settleProviderCompareShot} from './fixtures/galleryProviderCompare';
 import {GALLERY_ENRICHER_QUERY, GALLERY_RECOGNIZED_ASSET, serveGalleryEnricherAnswers, serveGalleryEnrichers} from './fixtures/galleryEnrichers';
+import {serveOriginalIcons} from './fixtures/instanceIcons';
 import {serveGalleryCountryHistory} from './fixtures/galleryProfileMap';
 import {serveProfileVersions, versionDays} from './fixtures/profileVersions';
 import {serveGalleryCoupons} from './fixtures/galleryCoupons';
@@ -515,7 +514,7 @@ const GALLERY_LAN_NAME = 'lf-e2e.lan';
 
 // `launchOptions` is worker-scoped: Playwright refuses it inside a describe ("forces a new worker"), so the Security shot's
 // resolver rule is set here, for the whole file, as layout/connection-security.spec.ts sets its own. It maps that one name
-// and nothing else, so every other shot — the baseURL, the sites the favicons come from — resolves as before; the config's
+// and nothing else, so every other shot — the baseURL included — resolves as before; the config's
 // own launch options are kept.
 test.use({
     launchOptions: async ({launchOptions}, use) => {
@@ -564,9 +563,8 @@ test.describe('Gallery Screenshots', () => {
     // serveGallerySecurityChecks): the lane runs with the login limit off, a test lane's warning that the sidebar's
     // connection line (N69b) would draw as a dot on every administrator's page, on the phone's menu button and on the
     // Settings badge with it. Registered after the offline guard, so tried before it.
-    // With any route installed Playwright aborts every image whose URL ends in /favicon.ico — the brokers' logos, most
-    // import plugins' icons, FED's and SNB's — so the pages write those URLs with a query that keeps them loading: an
-    // init script, in force from the next document, so before the first navigation (keepFaviconImagesLoading).
+    // The icons kept on other sites are served by the instance, which in test mode draws a plain square for each: their
+    // route answers with the original picture, so the shots show the real logos (instanceIcons.ts).
     test.beforeEach(async ({page}) => {
         // First, before any request: the shots wait for the page's /api/ requests, and a failed test lists those still in
         // flight (galleryShot.ts). A request that left before this line would never be seen.
@@ -577,35 +575,23 @@ test.describe('Gallery Screenshots', () => {
         await hideGalleryTempData(page);
         await guardGalleryOffline(page);
         await serveGallerySecurityChecks(page);
-        await keepFaviconImagesLoading(page);
+        await serveOriginalIcons(page);
     });
 
     // A failed test first says what its page was still waiting for — the /api/ requests in flight and the slowest that came
     // back (galleryShot.ts) — before anything below touches the page, and attaches the page itself: Playwright snapshots it
     // for error-context.md only after the hooks, and these leave it (attachPageSnapshotOnFailure).
-    // Then the favicon fix was in force on the page the test ended on: read there, before the page goes.
     // Then the page leaves for about:blank, and only then are the routes dropped, what they were still doing ignored
     // (leaveGalleryPage): the offline guard must outlive the app. Dropped first, they left the app polling unguarded until
     // the page closed, and a live-price poll answered by the backend asks the provider and writes today's candle — on 14/10
     // one tick rewrote Apple's from Yahoo, and every Apple-dependent shot of that run after it. A page that cannot leave
     // keeps its routes until it closes.
-    // Then the offline guard's record: a sync attempted, or a call it could not answer as designed, fails the test. A failed
-    // favicon check fails it too, once the rest has run; when both fail, the record leads and the favicon check is its cause.
+    // Then the offline guard's record: a sync attempted, or a call it could not answer as designed, fails the test.
     test.afterEach(async ({page}, testInfo) => {
         logApiOnFailure(page, testInfo);
         await attachPageSnapshotOnFailure(page, testInfo);
-        const favicons = await expectFaviconImagesLoading(page).then(
-            () => null,
-            (error: unknown) => ({error}),
-        );
         await leaveGalleryPage(page, `${testInfo.project.name} › ${testInfo.title}`);
-        try {
-            expectGalleryOffline(page);
-        } catch (offline) {
-            if (!favicons) throw offline;
-            throw new Error(offline instanceof Error ? offline.message : String(offline), {cause: favicons.error});
-        }
-        if (favicons) throw favicons.error;
+        expectGalleryOffline(page);
     });
 
     test.describe('Auth Pages', () => {
