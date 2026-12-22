@@ -51,7 +51,8 @@ const SECTION_STEPS: Record<string, PlannerStep | null> = {
     fx_quotes: 'fx',
     cash_balances: 'liquidity',
     current_distribution: 'targets',
-    wac_contexts: null,
+    // The average cost of a position is shown, and typed, in the Assets step.
+    wac_contexts: 'assets',
     proof: null,
     result: null,
 };

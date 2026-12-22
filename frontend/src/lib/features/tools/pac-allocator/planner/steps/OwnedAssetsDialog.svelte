@@ -62,7 +62,7 @@
             {
                 asOf: draft.data.asOf,
                 targetCurrency: draft.data.valuationCurrency,
-                sections: ['assets', 'brokers', 'holdings'],
+                sections: profile.positions ? ['assets', 'brokers', 'holdings', 'wac_contexts'] : ['assets', 'brokers', 'holdings'],
                 brokerIds: owners,
                 assetIds: null,
                 fxPairs: [],
