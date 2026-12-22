@@ -131,10 +131,10 @@ request, in this order.
 29. `brim-parse-pool`: starts the BRIM parse pool's forkserver when the warm-up is on — see
     [The BRIM parse-pool warm-up](#brim-parse-pool).
 30. `scheduler`: starts the [scheduler](../../backend/scheduler/index.md) task (`scheduler_loop()`).
-31. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup` on
-    the activity record and starts the idle monitor (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The
-    monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
-    `LIBREFOLIO_IDLE_SUSPEND_MINUTES`.
+31. `idle-monitor`: only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`. It registers the busy checks `tools` and `backup`
+    (a backup or the check of an archive for a restore) on the activity record and starts the idle monitor
+    (`start_idle_monitor()`, in `sleep_wake/idle_monitor.py`). The monitor asks Fly.io to suspend the machine when nothing is busy and no user request has come for
+    `LIBREFOLIO_IDLE_SUSPEND_MINUTES`, on a socket the [container's entrypoint](docker.md#fly-api-socket) gives it.
 
 ---
 
