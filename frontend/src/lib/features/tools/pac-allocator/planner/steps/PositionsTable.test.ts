@@ -18,7 +18,9 @@ vi.mock('$lib/api', () => ({
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
 import {setPrivacyEnabled} from '$lib/stores/app/privacyStore.svelte';
 import {PRIVACY_PLACEHOLDER} from '$lib/utils/privacy/maskable';
+import ProfileHarness from '../../__tests__/ProfileHarness.svelte';
 import {PlannerDraft, type DraftPosition} from '../draft.svelte';
+import {REBALANCER_PLANNER_PROFILE} from '../profile';
 import {fractionToPercent} from '$lib/utils/core/exactDecimal';
 import {formatPlannerPercentUnits, formatPlannerQuantity} from '../format';
 import PositionsTable from './PositionsTable.svelte';
@@ -184,5 +186,38 @@ describe('PositionsTable', () => {
 
         expect(within(costCell(7)).queryByTestId('pac-planner-position-cost')).toBeNull();
         expect(within(costCell(7)).getByTestId('pac-planner-position-cost-masked').textContent).toContain(PRIVACY_PLACEHOLDER);
+    });
+});
+
+describe('PositionsTable: the missing average cost (F3b of project 67)', () => {
+    function mountSelling(policy: 'invest_only' | 'invest_and_sell') {
+        const draft = new PlannerDraft('EUR', policy, REBALANCER_PLANNER_PROFILE);
+        const broker = draft.addManualBroker('First');
+        draft.data.positions.push({...position(7, '10', '1', '10'), brokerKey: broker.key});
+        render(ProfileHarness, {props: {profile: REBALANCER_PLANNER_PROFILE, child: PositionsTable, childProps: {draft, assetKey: ASSET, assetLabel: 'Apple'}}});
+        flushSync();
+        return {draft, brokerKey: broker.key};
+    }
+    const missing = () => screen.queryAllByTestId('rebalancer-planner-position-cost-missing');
+
+    it('a line says it only where the plan would sell: «Sell» on, under «Invest and sell»', async () => {
+        const {draft, brokerKey} = mountSelling('invest_and_sell');
+        expect(missing().map((item) => item.getAttribute('data-position-key'))).toEqual(['holding:asset:11:broker:7']);
+
+        draft.setSale(ASSET, brokerKey, {enabled: false});
+        flushSync();
+        expect(missing()).toHaveLength(0);
+
+        draft.setSale(ASSET, brokerKey, {enabled: true});
+        flushSync();
+        await fireEvent.input(screen.getByTestId('rebalancer-planner-position-cost'), {target: {value: '5'}});
+        flushSync();
+        expect(missing()).toHaveLength(0);
+    });
+
+    it('«Invest only» reads no cost and says nothing', () => {
+        mountSelling('invest_only');
+
+        expect(missing()).toHaveLength(0);
     });
 });
