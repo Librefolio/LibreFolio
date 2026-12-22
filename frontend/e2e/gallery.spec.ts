@@ -75,6 +75,7 @@ import {
     currentUserId,
     expectLabClean,
     fitViewportToBlock,
+    resizeViewport,
     forgetWhatIfTools,
     frameBlock,
     frameFromTop,
@@ -9146,6 +9147,8 @@ test.describe('Gallery Screenshots', () => {
             const guard = await guardReadOnly(page);
             const userId = await currentUserId(page);
             const benchmarkId = await assetIdNamed(page, DASHBOARD_BENCHMARK_NAME);
+            const projectScreen = page.viewportSize();
+            if (!projectScreen) throw new Error('the page has no viewport');
             // «Compared with»: the MSCI World Index, chosen in the browser before every load — never in the database.
             await seedDashboardBenchmark(page, userId, benchmarkId);
             await navigateTo(page, '/dashboard');
@@ -9161,6 +9164,10 @@ test.describe('Gallery Screenshots', () => {
                 const benchmark = level.getByTestId('risk-l3-benchmark');
                 await expect(benchmark).toHaveAttribute('data-benchmark-state', 'set', {timeout: 20_000});
                 await expect(benchmark).toHaveAttribute('data-benchmark-id', String(benchmarkId));
+                // The view through time (release 1.5, Trajectory), its question with the benchmark answered.
+                const overTime = level.getByTestId('risk-l3');
+                await expect(overTime).toHaveAttribute('data-trajectory', 'true', {timeout: 60_000});
+                await expect(overTime).toHaveAttribute('data-state', 'ready', {timeout: 60_000});
                 const table = level.getByTestId('risk-l3-table');
                 await expect(table, 'the MSCI World comparison did not come back').toHaveAttribute('data-reference-count', '2', {timeout: 60_000});
                 const portfolioRow = table.locator('[data-testid="risk-l3-row-ref-name"][data-reference="portfolio"]');
@@ -9193,6 +9200,15 @@ test.describe('Gallery Screenshots', () => {
                 for (const part of [level.getByTestId('risk-level-3-title'), benchmark, portfolioRow, benchmarkRow]) await expect(part, 'the top of the block falls outside the shot').toBeInViewport({ratio: 1});
                 await logFrame(page, `${viewport}/${lang}/${theme}/dashboard/risk-paid`, {table, chart: scatter, 'line note': lineNote});
                 await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid');
+
+                // The chart and the time bar that moves it (release 1.5, Trajectory): a shot of their own, on the project's own
+                // screen, since a phone's holds the top of the block alone.
+                if (viewport === 'desktop') await resizeViewport(page, projectScreen);
+                const timeBar = level.getByTestId('risk-l3-time');
+                await frameFromTop(page, scatter, RISK_FRAME_MARGIN);
+                await settleRiskShot(page, level, 'Am I being paid for this risk?, the chart through time');
+                for (const part of [scatter, timeBar]) await expect(part, 'the chart or its time bar falls outside the shot').toBeInViewport({ratio: 1});
+                await screenshot(page, viewport, lang, theme, 'dashboard', 'risk-paid-time');
 
                 await scrollBackToHeader(page);
             });
