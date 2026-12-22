@@ -118,6 +118,7 @@ RISK_SERVICE_TEST_PATHS = (
     "backend/test_scripts/test_services/test_quantlib_smoke.py",
     "backend/test_scripts/test_services/test_market_calendar.py",
     "backend/test_scripts/test_services/test_series_preparation.py",
+    "backend/test_scripts/test_services/test_market_series_union_calendar.py",
     "backend/test_scripts/test_services/test_risk_metrics.py",
     "backend/test_scripts/test_services/test_risk_metrics_oracle.py",
     "backend/test_scripts/test_services/test_risk_registry.py",
@@ -483,6 +484,14 @@ def services_series_preparation(verbose: bool = False, test_names: list = None) 
     print_info("Testing: joint calendar, FX/price provenance, annualization and fingerprints")
     cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_series_preparation.py", test_names)
     return run_command(cmd, "Canonical series preparation tests", verbose=verbose)
+
+
+def services_union_calendar(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the preparation on the union calendar, each asset from its own first price."""
+    print_section("Services: Union Calendar Series")
+    print_info("Testing: union calendar and its id, first price days, reference days, parity with today's mode")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_market_series_union_calendar.py", test_names)
+    return run_command(cmd, "Union calendar series tests", verbose=verbose)
 
 
 def services_signal_registry(verbose: bool = False, test_names: list = None) -> bool:
@@ -3464,6 +3473,7 @@ Note: No backend server required.
     add_test(cat, "risk-oracle", services_risk_oracle, name="Risk Metrics Oracle", desc="riskfolio/NumPy/SciPy reference pins, name traps, undefined windows and matrix consistency", isolation="pure")
     add_test(cat, "risk-all", services_risk_all, name="Risk Analysis", desc="Complete canonical-series, analytic, QuantLib, Riskfolio and worker suite, plus data-quality thresholds, translatable warnings, per-window eligibility/replay coverage and exclusion reasons")
     add_test(cat, "series-preparation", services_series_preparation, name="Canonical Series", desc="Converted valuations, joint calendar, returns, annualization and FX fingerprint")
+    add_test(cat, "union-calendar", services_union_calendar, name="Union Calendar", desc="Series on the days somebody quotes, each asset from its first price, reference days and exact parity with the joint calendar on full histories", isolation="pure")
     add_test(cat, "signal-registry", services_signal_registry, name="Signal Registry", desc="SignalPlugin contract, strict discovery and duplicate rejection")
     add_test(cat, "signal-runtime", services_signal_runtime, name="Signal Runtime", desc="Composite-stack fail-fast and startup integration")
     add_test(cat, "signal-contracts", services_signal_contracts, name="Signal Contracts", desc="Auto-discovered test-only line, band/composite, warm-up, failure and event fixtures")
