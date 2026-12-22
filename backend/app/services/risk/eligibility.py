@@ -56,6 +56,8 @@ class PriceWindowFacts:
     """Latest quote strictly before the window start — the price a replay would start from."""
     quotes_in_window: int
     """Quotes dated inside the window, both ends included."""
+    zero_price_date: Optional[date] = None
+    """The first quote that is not above zero, among those inside the window and the one it starts from: no return can be computed from it."""
     fx_available: bool = True
     """Whether the asset's currency converts into the target currency at both ends of the window."""
     first_quote_in_window: Optional[date] = None
@@ -91,6 +93,8 @@ def analysis_eligibility(facts: PriceWindowFacts, window_start: date, window_end
         blocking.append(RiskEligibilityReason.TOO_FEW_QUOTES)
     if not facts.fx_available:
         blocking.append(RiskEligibilityReason.MISSING_FX)
+    if facts.zero_price_date is not None:
+        blocking.append(RiskEligibilityReason.ZERO_PRICE)
     if blocking:
         return RiskEligibilityLevel.INELIGIBLE, tuple(blocking)
 
@@ -131,6 +135,8 @@ def replay_coverage(facts: PriceWindowFacts, window_start: date, window_end: dat
     the start, not a late starter. Covered at the end: a last quote no older than the threshold; the
     facts stop at the window end, so a gap and a delisting share one neutral reason.
     """
+    if facts.zero_price_date is not None:
+        return RiskHistoricalReplayExclusionReason.ZERO_PRICE
     if not facts.fx_available:
         return RiskHistoricalReplayExclusionReason.MISSING_FX
     has_quote_near_window = facts.quotes_in_window > 0 or (facts.last_quote_before_start is not None and _days(window_start, facts.last_quote_before_start) <= STALE_PRICE_THRESHOLD_DAYS)
@@ -266,18 +272,19 @@ _QUOTE_DAYS_BLOCK = 50
 
 async def quote_days(session: AsyncSession, *, asset_ids: Sequence[int], date_range: DateRangeModel, target_currency: str, market_holidays: AbstractSet[date] = frozenset()) -> dict[int, frozenset[date]]:
     """The days of ``date_range`` on which each asset has a quote that converts into ``target_currency``, the assets read
-    together, :data:`_QUOTE_DAYS_BLOCK` at a time: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value."""
+    together, :data:`_QUOTE_DAYS_BLOCK` at a time: the ``quote_dates`` the series preparation gives each of them, for a caller that needs no value.
+    Unlike it, an asset it leaves out keeps the days that convert, and a close of zero is a quote like any other."""
     last_day = date_range.end or date_range.start
     days: dict[int, frozenset[date]] = {}
     first_rate: dict[str, Optional[date]] = {}
     for ids in batched(sorted(set(asset_ids)), _QUOTE_DAYS_BLOCK, strict=False):
         quotes = _stored_quotes(ids, last_day, market_holidays, same_currency=True)
-        rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency, quotes.c.close != 0).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
-        currencies = {currency for _id, _day, currency, _priced in rows} - first_rate.keys()
+        rows = (await session.execute(select(quotes.c.asset_id, quotes.c.date, quotes.c.currency).where(quotes.c.date >= date_range.start, quotes.c.date <= last_day))).all()
+        currencies = {currency for _id, _day, currency in rows} - first_rate.keys()
         first_rate |= await first_fx_rate_dates(session, currencies=currencies, target_currency=target_currency)
         own: dict[int, set[date]] = {asset_id: set() for asset_id in ids}
-        for asset_id, day, currency, priced in rows:
-            if currency == target_currency or (priced and (first := first_rate.get(currency)) is not None and first <= day):
+        for asset_id, day, currency in rows:
+            if currency == target_currency or ((first := first_rate.get(currency)) is not None and first <= day):
                 own[asset_id].add(day)
         days |= {asset_id: frozenset(found) for asset_id, found in own.items()}
     return days
@@ -316,10 +323,12 @@ async def load_price_window_facts(
                 func.min(case((in_window, quotes.c.date))),
                 func.min(quotes.c.date),
                 func.max(quotes.c.date),
+                func.max(case((and_(quotes.c.date < window_start, quotes.c.close <= 0), quotes.c.date))),
+                func.min(case((and_(in_window, quotes.c.close <= 0), quotes.c.date))),
             ).group_by(quotes.c.asset_id)
         )
     ).all()
-    by_asset = {asset_id: (first, last, before, int(count or 0), first_in, first_ever, last_ever) for asset_id, first, last, before, count, first_in, first_ever, last_ever in rows}
+    by_asset = {asset_id: (first, last, before, int(count or 0), first_in, first_ever, last_ever, zero_before, zero_in) for asset_id, first, last, before, count, first_in, first_ever, last_ever, zero_before, zero_in in rows}
 
     currencies = dict((await session.execute(select(Asset.id, Asset.currency).where(Asset.id.in_(ids)))).all())
     fx_ok: dict[str, bool] = {}
@@ -333,13 +342,14 @@ async def load_price_window_facts(
 
     facts: dict[int, PriceWindowFacts] = {}
     for asset_id in ids:
-        first, last, before, count, first_in, first_ever, last_ever = by_asset.get(asset_id, (None, None, None, 0, None, None, None))
+        first, last, before, count, first_in, first_ever, last_ever, zero_before, zero_in = by_asset.get(asset_id, (None, None, None, 0, None, None, None, None, None))
         currency = currencies.get(asset_id)
         facts[asset_id] = PriceWindowFacts(
             first_quote=first,
             last_quote=last,
             last_quote_before_start=before,
             quotes_in_window=count,
+            zero_price_date=before if before is not None and zero_before == before else zero_in,
             fx_available=True if not currency or currency == target_currency else fx_ok.get(currency, False),
             first_quote_in_window=first_in,
             first_quote_ever=first_ever,

@@ -378,7 +378,9 @@
       "simulation_history_shorter_than_horizon": "La simulation projette {horizon_days} jours à partir de {history_days} jours d'historique : la bande n'est pas plus large que cet historique.",
       "simulation_excluded_short_history": "{names} : {history_days} jours d'historique, moins que l'horizon de {horizon_days} jours : hors de la simulation, son poids compte comme liquidités.",
       "simulation_mostly_excluded": "La simulation ne décrit qu'une partie de votre portefeuille ({covered, number, percent}) : le reste est exclu de la simulation.",
-      "simulation_history_start_moved": "La période choisie commence le {requested_start}, avant l'historique commun des positions : la simulation tire ses jours à partir du {used_start}."
+      "simulation_history_start_moved": "La période choisie commence le {requested_start}, avant l'historique commun des positions : la simulation tire ses jours à partir du {used_start}.",
+      "assets_excluded_zero_price": "{count, plural, one {# actif exclu} other {# actifs exclus}} du calcul : un prix enregistré à zéro — {names}. Si vous le détenez, les mesures du portefeuille comptent encore ce jour-là.",
+      "historical_replay_excluded_zero_price": "Un prix enregistré à zéro dans la fenêtre du rejeu : {names} — {treatment, select, zero_return_residual {poids compté comme liquidités à rendement nul} other {hors du rejeu}}."
     },
     "assetDetail": {
       "overviewTab": "Vue d'ensemble",
@@ -583,7 +585,8 @@
             "too_few_observations": "{name} : trop peu de cours dans cette fenêtre.",
             "unknown_value": "Cette fenêtre contient un jour dont la valeur est inconnue.",
             "total_loss": "Sur cette fenêtre, le portefeuille a perdu toute sa valeur en un seul jour.",
-            "no_value": "À cette date, le portefeuille n'avait aucune valeur."
+            "no_value": "À cette date, le portefeuille n'avait aucune valeur.",
+            "zero_price": "{name} : cette fenêtre contient un prix enregistré à zéro."
           },
           "stillCounted": "Il compte quand même dans le portefeuille, depuis les jours où vous le déteniez.",
           "shortWindow": "Fenêtre courte : le mouvement vertical relève surtout du hasard. Les deux barres disent de combien.",
@@ -689,7 +692,8 @@
         "ratesPointsUnit": "points",
         "ratesStale": "Duration confirmée le {date}, pas à jour.",
         "ratesStep": "Ampleur de la variation des taux",
-        "lead": "Rejeu, choc et simulation portent sur les positions que vous détenez aujourd'hui."
+        "lead": "Rejeu, choc et simulation portent sur les positions que vous détenez aujourd'hui.",
+        "replayReasonZeroPrice": "Un prix enregistré à zéro sur la période"
       },
       "notice": {
         "partialTitle": "Certains résultats sont partiels",
@@ -701,7 +705,8 @@
           "missing_fx": "{count, plural, one {# actif exclu} other {# actifs exclus}} : le taux de change vers votre devise est manquant.",
           "invalid_currency": "{count, plural, one {# actif exclu} other {# actifs exclus}} : la devise de leurs prix n'est pas valide.",
           "insufficient_history": "{count, plural, one {# actif exclu} other {# actifs exclus}} : historique insuffisant sur la période.",
-          "no_price_source": "{count, plural, one {# actif exclu} other {# actifs exclus}} : aucune source de prix n'est assignée et aucun prix n'a jamais été enregistré."
+          "no_price_source": "{count, plural, one {# actif exclu} other {# actifs exclus}} : aucune source de prix n'est assignée et aucun prix n'a jamais été enregistré.",
+          "zero_price": "{count, plural, one {# actif exclu} other {# actifs exclus}} : un prix enregistré à zéro. Si vous le détenez, les mesures du portefeuille comptent encore ce jour-là."
         }
       },
       "move": {
@@ -747,7 +752,8 @@
         "stale_at_end": "Dernier prix le {date}, plus de {days} jours avant la fin",
         "no_price_history": "Aucun prix n'a jamais été enregistré pour cet actif",
         "missing_fx_since": "Aucun taux {pair} au début ou à la fin de la période : le premier taux enregistré date du {date}",
-        "missing_fx_none": "Aucun taux {pair} au début ou à la fin de la période : aucun taux n'est enregistré pour cette paire"
+        "missing_fx_none": "Aucun taux {pair} au début ou à la fin de la période : aucun taux n'est enregistré pour cette paire",
+        "zero_price": "Son prix du {date} est enregistré à zéro : corrigez-le pour inclure l'actif"
       },
       "levels": {
         "ineligible": "Non analysable sur la période",

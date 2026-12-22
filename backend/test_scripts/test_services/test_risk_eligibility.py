@@ -88,6 +88,7 @@ def facts(
     before: date | None = None,
     quotes: int = FLOOR,
     fx: bool = True,
+    zero: date | None = None,
     first_in: date | None = None,
     first_ever: object = SAME_AS_WINDOW,
     last_ever: object = SAME_AS_WINDOW,
@@ -103,6 +104,7 @@ def facts(
         last_quote_before_start=before,
         quotes_in_window=quotes,
         fx_available=fx,
+        zero_price_date=zero,
         first_quote_in_window=first_in,
         first_quote_ever=first if first_ever is SAME_AS_WINDOW else first_ever,
         last_quote_ever=last if last_ever is SAME_AS_WINDOW else last_ever,
@@ -131,6 +133,10 @@ def facts(
         pytest.param(facts(quotes=FLOOR), (Level.ELIGIBLE, ()), id="exactly-the-floor"),
         pytest.param(facts(fx=False), (Level.INELIGIBLE, (Why.MISSING_FX,)), id="missing-fx-alone"),
         pytest.param(facts(quotes=FLOOR - 1, fx=False), (Level.INELIGIBLE, (Why.TOO_FEW_QUOTES, Why.MISSING_FX)), id="missing-fx-with-too-few-quotes"),
+        # A price of zero blocks whatever else is well, and is said beside the other blocking reasons.
+        pytest.param(facts(zero=START), (Level.INELIGIBLE, (Why.ZERO_PRICE,)), id="a-price-of-zero-alone"),
+        pytest.param(facts(quotes=FLOOR - 1, fx=False, zero=START), (Level.INELIGIBLE, (Why.TOO_FEW_QUOTES, Why.MISSING_FX, Why.ZERO_PRICE)), id="a-price-of-zero-with-the-other-reasons"),
+        pytest.param(facts(first=START + days(STALE + 1), zero=START), (Level.INELIGIBLE, (Why.ZERO_PRICE,)), id="a-price-of-zero-leaves-no-warning"),
         pytest.param(facts(first=START + days(STALE)), (Level.ELIGIBLE, ()), id="first-quote-at-the-threshold-after-start"),
         pytest.param(facts(first=START + days(STALE + 1)), (Level.WARNING, (Why.STARTS_LATE,)), id="first-quote-one-day-later"),
         pytest.param(facts(last=END - days(STALE)), (Level.ELIGIBLE, ()), id="last-quote-at-the-threshold-before-end"),
@@ -162,6 +168,7 @@ def test_analysis_eligibility_at_the_boundaries_of_each_rule(window_facts, expec
         pytest.param(facts(first=START + days(STALE + 1), quotes=FLOOR - 1), True, (Why.TOO_FEW_QUOTES,), id="too-few-quotes-hiding-a-late-start"),
         pytest.param(facts(last=END - days(STALE + 1), quotes=FLOOR - 1), True, (Why.TOO_FEW_QUOTES,), id="too-few-quotes-hiding-a-stale-end"),
         pytest.param(facts(first=START + days(STALE + 1), fx=False), True, (Why.MISSING_FX,), id="missing-fx-hiding-a-late-start"),
+        pytest.param(facts(zero=START), False, (Why.ZERO_PRICE,), id="a-price-of-zero-on-a-covered-asset"),
         # Too few quotes over the whole period, fresh at both ends: no period mends that.
         pytest.param(facts(first=START - days(400), before=START - days(3), last=END - days(2), quotes=FLOOR - 5), False, (Why.TOO_FEW_QUOTES,), id="sparse-throughout-not-late-fresh-at-the-end"),
     ],
@@ -214,11 +221,15 @@ DAILY_AFTER_START = (END - START).days
             Excluded.NO_PRICES_IN_WINDOW,
             id="quotes-only-well-before-the-window",
         ),
-        # A missing rate wins over everything else.
+        # A missing rate wins over the dates.
         pytest.param(facts(fx=False), Excluded.MISSING_FX, id="missing-fx-on-a-covered-asset"),
         pytest.param(facts(first=None, last=None, quotes=0, fx=False), Excluded.MISSING_FX, id="missing-fx-wins-over-no-prices"),
         pytest.param(facts(first=START + days(STALE + 1), fx=False), Excluded.MISSING_FX, id="missing-fx-wins-over-a-late-start"),
         pytest.param(facts(first=START - days(30), before=START - days(STALE + 1), fx=False), Excluded.MISSING_FX, id="missing-fx-wins-over-a-gap"),
+        # And a price of zero over a missing rate: the preparation, which looks at the prices first, says the same.
+        pytest.param(facts(zero=START), Excluded.ZERO_PRICE, id="a-price-of-zero-on-a-covered-asset"),
+        pytest.param(facts(fx=False, zero=START), Excluded.ZERO_PRICE, id="a-price-of-zero-wins-over-missing-fx"),
+        pytest.param(facts(last=END - days(STALE + 1), zero=START), Excluded.ZERO_PRICE, id="a-price-of-zero-wins-over-a-stale-end"),
     ],
 )
 def test_replay_coverage_at_the_boundaries_of_each_rule(window_facts, expected):

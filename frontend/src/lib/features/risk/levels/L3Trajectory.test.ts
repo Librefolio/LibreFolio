@@ -20,7 +20,12 @@ const chart = vi.hoisted(() => {
 vi.mock('$lib/components/charts/ScatterChart.svelte', () => ({default: chart.ScatterChartStandIn}));
 
 import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/component';
+import {schemas} from '$lib/api';
 import type {TrajectoryPoint, TrajectoryTracks} from '$lib/features/risk/trajectoryLayers';
+import en from '$lib/i18n/en.json';
+import es from '$lib/i18n/es.json';
+import fr from '$lib/i18n/fr.json';
+import itCatalogue from '$lib/i18n/it.json';
 
 import L3Trajectory from './L3Trajectory.svelte';
 import type {L3TrajectoryState} from './l3TrajectoryState.svelte';
@@ -170,5 +175,16 @@ describe('L3Trajectory — a selection of assets, without a portfolio (the lab)'
 
         expect(document.querySelector('[data-testid="risk-asset-set-l3-weight"]')).toBeNull();
         expect(screen.queryByTestId('risk-asset-set-l3-title')).toBeNull();
+    });
+});
+
+describe('the catalogues say why an asset has no point', () => {
+    it.each(Object.entries({en, it: itCatalogue, fr, es}))('%s.json has a sentence for every reason the engine gives', (_locale, catalogue) => {
+        // «no_full_window» has two of its own, `appears` and `never`: the sentence depends on when the window will be full.
+        const reasons = schemas.RiskTrajectoryAbsenceReason.options.filter((reason) => reason !== 'no_full_window');
+        const sentences: Record<string, string | undefined> = catalogue.risk.levels.l3.trajectory.absent;
+        expect(reasons.filter((reason) => !sentences[reason]?.trim())).toEqual([]);
+        // Beside the name of the asset it is about, as every reason that is not the portfolio's alone.
+        expect(sentences.zero_price).toContain('{name}');
     });
 });

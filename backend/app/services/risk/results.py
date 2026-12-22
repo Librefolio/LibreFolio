@@ -51,6 +51,7 @@ def _portfolio_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: Scope
     quotes: dict[int, frozenset[date]] = {series.returns.asset_id: frozenset(series.quote_dates) for series in prepared.series if series.returns.asset_id in requested}
     if scope_inputs.held_history is not None:
         quotes.update(scope_inputs.held_history.sold_quote_dates)
+        quotes.update(scope_inputs.held_history.excluded_quote_dates)
     return quotes
 
 
@@ -254,6 +255,8 @@ def assets_excluded_warnings(excluded_assets: tuple[RiskExcludedAsset, ...]) -> 
             warnings.append(RiskWarning(code=code, message=message, details=details, message_i18n_key="risk.warnings.assets_excluded_missing_fx"))
         elif reason == "invalid_currency":
             warnings.append(RiskWarning(code=code, message=message, details=details, message_i18n_key="risk.warnings.assets_excluded_invalid_currency"))
+        elif reason == "zero_price":
+            warnings.append(RiskWarning(code=code, message=message, details=details, message_i18n_key="risk.warnings.assets_excluded_zero_price"))
         else:
             warnings.append(RiskWarning(code=code, message=message, details=details, message_i18n_key="risk.warnings.assets_excluded_insufficient_history"))
     return warnings

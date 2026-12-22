@@ -57,6 +57,7 @@ Todo activo excluido lleva un motivo, y cada motivo tiene su propia frase en la 
 | `missing_price` | Tiene una fuente de precios, o precios registrados, pero ningún precio utilizable para el periodo: la fuente no devolvió nada para él, o todos los precios registrados son posteriores al periodo. |
 | `missing_fx` | Sus precios no se pudieron convertir a la divisa de destino. |
 | `invalid_currency` | Sus precios no tienen una divisa válida. |
+| `zero_price` | Tiene un precio a cero en un día que el cálculo lee, o parte de un cero: a partir de él no se puede calcular un rendimiento. La serie de la cartera sigue contando ese día. En el gráfico de riesgo/rentabilidad en el tiempo solo quedan sin punto las ventanas que contienen ese día. |
 | `insufficient_history` | No hay suficiente historial en el periodo para darle una serie de rendimientos utilizable. |
 
 Los precios registrados solo *antes* del periodo nunca causan una exclusión: el último de ellos se arrastra al periodo, como se describe en [Alineación](alignment.md#alignment-what-missing-data-actually-costs).
