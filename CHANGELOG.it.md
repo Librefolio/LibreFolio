@@ -130,6 +130,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 - Una variazione, un guadagno o un rendimento esattamente pari a zero ora è mostrato in un colore neutro, né verde né rosso, in tabelle, elenchi e schede.
 - Le domande «Annullare le Modifiche?» dell'editor di immagini, della rinomina di un file, della finestra del broker e del profilo ora hanno l'aspetto di tutte le altre conferme, con una ✕ per chiudere.
 - L'app si apre più in fretta: il primo download è circa un sesto di prima. I dizionari per la robustezza delle password, le formule, il changelog e il grafo delle valute si caricano solo quando servono, e le pagine con i grafici scaricano solo i pezzi dei grafici che disegnano; la prima formula di una sessione può mostrare per un istante il suo testo sorgente.
+- Gli importi sono scritti con i decimali della loro valuta: nessuno per lo yen giapponese, tre per il dinaro kuwaitiano, due per l'euro e il dollaro. Anche le tabelle arrotondano a quei decimali. Cambia solo ciò che si vede: i valori salvati e le copie tengono tutte le cifre.
+- Nel pianificatore PAC i paesi hanno gli stessi colori della Dashboard: un paese «Other» prende il colore dei non classificati.
 
 #### 📈 Grafici
 

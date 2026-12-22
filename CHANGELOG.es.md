@@ -130,6 +130,8 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Una variación, una ganancia o una rentabilidad exactamente igual a cero se muestra ahora en un color neutro, ni verde ni rojo, en tablas, listas y tarjetas.
 - Las preguntas «¿Descartar Cambios?» del editor de imágenes, del cambio de nombre de un archivo, de la ventana del bróker y del perfil tienen ahora el aspecto de todas las demás confirmaciones, con una ✕ para cerrar.
 - La aplicación se abre más rápido: su primera descarga es aproximadamente una sexta parte de la de antes. Los diccionarios de robustez de las contraseñas, las fórmulas, el registro de cambios y el grafo de divisas se cargan solo cuando hacen falta, y las páginas con gráficos descargan solo las partes de los gráficos que dibujan; la primera fórmula de una sesión puede mostrar un instante su texto fuente.
+- Los importes se escriben con los decimales de su divisa: ninguno para el yen japonés, tres para el dinar kuwaití, dos para el euro y el dólar. Las tablas también redondean a esos decimales. Solo cambia lo que se ve: las cifras guardadas y las copias conservan todos los dígitos.
+- En el planificador PAC, los países tienen los mismos colores que en el Panel: un país «Other» toma el color de los no clasificados.
 
 #### 📈 Gráficos
 
