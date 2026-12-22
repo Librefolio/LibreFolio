@@ -6,7 +6,7 @@
  * flag: so one function builds the scope, and the three questions cannot drift apart.
  */
 import {describe, expect, it} from 'vitest';
-import {contributionCall, lightSummaryCall, mainReportCall, pnlCandlesCall, scopeKey, withLiveLastPoint, type PortfolioScope} from './portfolioDataScope';
+import {contributionCall, lightSummaryCall, mainReportCall, pnlCandlesCall, scopeKey, waitsForFirstDay, withLiveLastPoint, type PortfolioScope} from './portfolioDataScope';
 
 const scope: PortfolioScope = {brokerIds: [3, 1], start: '2026-01-01', end: '2026-10-28', currency: 'EUR', fullShare: false};
 
@@ -95,6 +95,21 @@ describe('the live poll’s question (FB-28)', () => {
 
     it('counts the brokers whole when the page does (MF6-3), like the question it follows', () => {
         expect(lightSummaryCall({...scope, fullShare: true}).options).toEqual({fullShare: true});
+    });
+});
+
+describe('waitsForFirstDay — «All» asks once, with the day the report brings (ALF-4)', () => {
+    it('waits while «All» has no first day and the report that brings it is on its way', () => {
+        expect(waitsForFirstDay('min', true)).toBe(true);
+    });
+
+    it('does not wait once that report is over without a day (failed, or no history): a tab never stays blank', () => {
+        expect(waitsForFirstDay('min', false)).toBe(false);
+    });
+
+    it('does not wait for a period that has its first day, loading or not', () => {
+        expect(waitsForFirstDay('2026-01-01', true)).toBe(false);
+        expect(waitsForFirstDay(undefined, true)).toBe(false);
     });
 });
 
