@@ -26,7 +26,7 @@ The request separately pins the live `descriptor.implementation_version`; the UI
 - A server descriptor never becomes an arbitrary module URL.
 - Incompatibility never falls back to a generic generated financial form.
 
-The compiled registry holds two registrations, both at contract version `2.0.0`:
+The compiled registry holds two registrations, both at contract version `2.1.0`:
 
 | Service | Component key | UI version | Lazy import |
 |---------|---------------|------------|-------------|
