@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, readFileSync, readdirSync} from 'node:fs';
 import path from 'node:path';
 import {FRONTEND, say, weigh} from './lane.mjs';
-import {askPositions, differences} from './record.mjs';
+import {askPositions} from './record.mjs';
 
 const PERIODS = ['1W', '1M', '3M', '6M', '1Y', 'MAX'];
 const DIMENSIONS = ['sector', 'geography', 'type', 'asset'];
@@ -78,7 +78,7 @@ export async function weighDemo(demo, recording) {
             else {
                 // The broker's page counts the broker whole; the Dashboard filtered on it counts the owner's share.
                 const whole = await scale.ask('report, un broker contato intero', () => post(demo.REPORT, {...demo.wholeReportBody(body), apply_ownership_share: false}));
-                if (whole) (wholeEqualsShare[scope.name] ??= []).push(differences({...report, metadata: null}, {...whole, metadata: null}, 1).length === 0);
+                if (whole) (wholeEqualsShare[scope.name] ??= []).push(differences({...report, metadata: null}, {...whole, metadata: null}, {limit: 1}).length === 0);
             }
 
             const rows = [...(report.summary?.holdings ?? []), ...(report.positions_contribution?.positions ?? [])];
