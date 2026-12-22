@@ -28,7 +28,7 @@ from backend.app.services.pac_allocator.constraints import (
     ScenarioFacts,
     valuation_rate,
 )
-from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs
+from backend.app.services.pac_allocator.constraints.facts import as_float, asset_final_value_exprs, order_active, orders_by_side
 from backend.app.services.pac_allocator.evaluation.keys import exact_decision_id
 from backend.app.services.pac_allocator.models import ExactPlannerScenario, ExactPolicyView, ExactTargetFidelity
 
@@ -103,15 +103,13 @@ def build_route_priority_stage(model: Model, scenario: ExactPlannerScenario, fac
     * active)`` — evaluator.py only sums priority for routes whose transfer/
     order actually posted a nonzero amount (``_evaluate_funding``/
     ``_evaluate_orders`` both skip zero-amount rows), which is exactly what
-    ``funding_active``/``buy_active`` represent.
+    ``funding_active``/``buy_active``/``sell_active`` represent.
     """
     total: LinearTerm = 0.0
     for route in scenario.funding_routes:
         total = total + route.priority * variables.funding_active[route.route_id]
-    for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
-        total = total + route.priority * variables.buy_active[route.route_id]
+    for route in orders_by_side(scenario):
+        total = total + route.priority * order_active(variables, route)
     return ObjectiveStage(code="route_priority", expression=total, integral=True)
 
 
@@ -141,7 +139,7 @@ class _RebalancerParts:
 def _rebalancer_parts(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, inputs: ObjectiveInputs, cells: dict) -> _RebalancerParts:
     """``D``, and ``C = F − W``, as SCIP expressions over the decisions.
 
-    Every Asset is worth ``V⁰`` plus its buys (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
+    Every Asset is worth ``V⁰`` plus its purchases, less its sales (``asset_final_value_exprs``). A cash cell is worth the sum of its POSTED terms
     (``add_ledger_balance_constraints``): the same amounts the replay's ledger posts, rounded against the plan. ``W`` is the
     Assets, every cell, and the contributions no route deposited; ``N`` is ``F`` less the Assets and the cells with a
     target. ``D`` squares each residual through one epigraph variable: the square is convex, so minimizing pushes each
@@ -185,7 +183,7 @@ def build_operation_count_stage(scenario: ExactPlannerScenario, variables: Compi
     The transfers come from the cash rule's balances (lot CR of project 67): per currency, the cells that move less one, the
     number of transfers ``pool.derive_transfer_quanta`` makes from them (one when two Brokers share the currency).
     """
-    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values())
+    binaries = (*variables.buy_active.values(), *variables.funding_active.values(), *variables.fx_active.values(), *variables.sell_active.values())
     expression = sum(binaries, 0.0)
     if variables.pool is not None:
         expression = expression + sum(variables.pool.active.values(), 0.0) - sum(variables.pool.moving.values(), 0.0)
