@@ -20250,7 +20250,7 @@
     }
   },
   "user/tools/pac-allocator/strategy.en.md": {
-    "md5": "c9fb3968cafbfe377815c3085c9204c4",
+    "md5": "a5fc061ec6e91ece025acd50f2085257",
     "langs_done": [
       "es",
       "fr",
@@ -20270,7 +20270,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 453.2,
-        "stamped_at": "2026-12-22T15:55:37.057496+00:00",
+        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -20283,7 +20283,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 549.6,
-        "stamped_at": "2026-12-22T15:55:37.057496+00:00",
+        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -20296,7 +20296,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 333.4,
-        "stamped_at": "2026-12-22T15:55:37.057496+00:00",
+        "stamped_at": "2026-12-22T16:22:02.309900+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21850,7 +21850,7 @@
     }
   },
   "user/tools/portfolio-rebalancer/strategy.en.md": {
-    "md5": "6f7ae55834bac3db6e3d293e76fb5e21",
+    "md5": "44ec6fe79c0e67c41a5f1aacaf8949c6",
     "langs_done": [
       "es",
       "fr",
@@ -21870,7 +21870,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 280.2,
-        "stamped_at": "2026-12-22T14:35:38.848104+00:00",
+        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -21883,7 +21883,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 590.5,
-        "stamped_at": "2026-12-22T14:35:38.848104+00:00",
+        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -21896,7 +21896,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 513.1,
-        "stamped_at": "2026-12-22T14:35:38.848104+00:00",
+        "stamped_at": "2026-12-22T16:24:59.938166+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -23982,11 +23982,11 @@
     }
   },
   "user/tools/portfolio-rebalancer/index.en.md": {
-    "md5": "0adc3f92f4b533a1ef2f80da7d29feef",
+    "md5": "51087ac44f04c369dab6d6d37580fc77",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-11T14:10:22.887159+00:00",
     "analysis": "[{\"name\": \"Portfolio rebalancer\", \"keywords\": [\"portfolio rebalancer finance tool rebalance targets LibreFolio\"]}, {\"name\": \"rebalancer\", \"keywords\": [\"rebalancing portfolio tool financial software terminology\"]}, {\"name\": \"targets\", \"keywords\": [\"portfolio target allocation percentage rebalancing target weights\"]}, {\"name\": \"cash\", \"keywords\": [\"cash available liquidity portfolio contributions investment cash\"]}, {\"name\": \"contributions\", \"keywords\": [\"portfolio contribution new money investment cash flow\"]}, {\"name\": \"fees and costs\", \"keywords\": [\"trading fees transaction costs commissions portfolio rebalancing\"]}, {\"name\": \"orders\", \"keywords\": [\"buy sell order trading order brokerage order financial software\"]}, {\"name\": \"Broker\", \"keywords\": [\"broker brokerage account intermediary financial institution LibreFolio\"]}, {\"name\": \"guided planner\", \"keywords\": [\"guided planner wizard step by step UI financial tool\"]}, {\"name\": \"Calculate plan\", \"keywords\": [\"Calculate plan button UI label rebalancer LibreFolio\"]}, {\"name\": \"simulation\", \"keywords\": [\"simulation what-if planning no orders financial tool\"]}, {\"name\": \"PAC allocator\", \"keywords\": [\"PAC allocator dollar cost averaging planned accumulation LibreFolio\"]}, {\"name\": \"PAC\", \"keywords\": [\"PAC piano di accumulo capital accumulation acronym finance\"]}, {\"name\": \"positions\", \"keywords\": [\"portfolio positions holdings existing positions financial instruments\"]}, {\"name\": \"Assets and positions\", \"keywords\": [\"assets positions financial instruments portfolio UI section\"]}, {\"name\": \"Asset\", \"keywords\": [\"asset financial instrument security portfolio asset LibreFolio\"]}, {\"name\": \"Routing\", \"keywords\": [\"routing asset purchase broker route portfolio rebalancer\"]}, {\"name\": \"Strategy\", \"keywords\": [\"strategy investment strategy rebalancer Invest only UI section\"]}, {\"name\": \"FX\", \"keywords\": [\"FX foreign exchange currency exchange rates finance acronym\"]}, {\"name\": \"exchange rates\", \"keywords\": [\"exchange rates FX conversion currency pair financial data\"]}, {\"name\": \"scenario\", \"keywords\": [\"scenario planner inputs simulation financial planning UI step\"]}, {\"name\": \"engine\", \"keywords\": [\"calculation engine rebalancing engine software component\"]}, {\"name\": \"entry by entry and Broker by Broker\", \"keywords\": [\"entry by entry broker by broker detailed plan idiom\"]}, {\"name\": \"Limits\", \"keywords\": [\"Limits column constraints minimum maximum UI label rebalancer\"]}, {\"name\": \"threshold\", \"keywords\": [\"cash threshold minimum amount rebalancer cost threshold\"]}, {\"name\": \"Maximum acceptable cost\", \"keywords\": [\"maximum acceptable cost fidelity table column rebalancer\"]}, {\"name\": \"fidelity\", \"keywords\": [\"fidelity rebalancer maximum acceptable cost precision target tolerance\"]}, {\"name\": \"Target first\", \"keywords\": [\"Target first strategy fidelity option rebalancer UI label\"]}, {\"name\": \"Custom\", \"keywords\": [\"Custom option UI label rebalancer fidelity manual value\"]}, {\"name\": \"spending cap\", \"keywords\": [\"spending cap budget limit maximum spend rebalancer\"]}, {\"name\": \"Minimum purchase\", \"keywords\": [\"minimum purchase minimum order route constraint rebalancer\"]}, {\"name\": \"route\", \"keywords\": [\"route purchase route broker routing asset rebalancer\"]}, {\"name\": \"Transfers between Brokers\", \"keywords\": [\"transfers between brokers brokerage transfer cash securities settlement\"]}, {\"name\": \"free and immediate\", \"keywords\": [\"transfer free immediate no fees instant settlement brokerage\"]}, {\"name\": \"Save to the broker\", \"keywords\": [\"Save to the broker button UI action confirm changes LibreFolio\"]}, {\"name\": \"list of changes\", \"keywords\": [\"confirmation dialog list of changes save broker UI\"]}, {\"name\": \"Review\", \"keywords\": [\"Review step wizard UI label rebalancer PAC allocator\"]}, {\"name\": \"Auto rates\", \"keywords\": [\"Auto rates automatic FX rates UI label LibreFolio\"]}, {\"name\": \"positions only Broker\", \"keywords\": [\"positions only broker broker type planner LibreFolio\"]}, {\"name\": \"privacy mode\", \"keywords\": [\"privacy mode hide values financial app settings LibreFolio\"]}, {\"name\": \"draft\", \"keywords\": [\"draft unsaved planner state browser session rebalancer\"]}, {\"name\": \"sidebar\", \"keywords\": [\"sidebar navigation UI menu LibreFolio\"]}, {\"name\": \"Tools\", \"keywords\": [\"Tools menu sidebar navigation UI LibreFolio\"]}, {\"name\": \"card\", \"keywords\": [\"card UI component Tools rebalancer card\"]}, {\"name\": \"tab\", \"keywords\": [\"browser tab closing reloading UI state draft\"]}, {\"name\": \"signing out or switching account\", \"keywords\": [\"sign out switch account authentication UI session discard draft\"]}, {\"name\": \"stores nothing\", \"keywords\": [\"stores nothing no persistence privacy calculation scenario\"]}, {\"name\": \"submitted with the request\", \"keywords\": [\"request payload scenario submitted calculation privacy\"]}, {\"name\": \"transactions\", \"keywords\": [\"transactions recorded trades financial records portfolio\"]}, {\"name\": \"writes to your Assets or positions\", \"keywords\": [\"write to assets positions data mutation records transactions\"]}, {\"name\": \"copied quantity\", \"keywords\": [\"copied quantity copied values positions data entry planner\"]}, {\"name\": \"by itself\", \"keywords\": [\"by itself automatically on its own portfolio data read\"]}, {\"name\": \"changes everything else\", \"keywords\": [\"changes everything else idiom meaning major difference\"]}, {\"name\": \"stays where it is\", \"keywords\": [\"stays where it is idiom cash remains uninvested\"]}, {\"name\": \"put a given sum in the wrong place back\", \"keywords\": [\"put in the wrong place back idiom correct misallocation rebalancer\"]}, {\"name\": \"by hand\", \"keywords\": [\"by hand manually add position typed entered manually\"]}, {\"name\": \"typed\", \"keywords\": [\"typed manually entered position UI data entry\"]}, {\"name\": \"figure\", \"keywords\": [\"figure number amount value custom fidelity\"]}, {\"name\": \"No required purchase\", \"keywords\": [\"No required purchase limit route minimum purchase condition rebalancer\"]}, {\"name\": \"Invest only\", \"keywords\": [\"Invest only strategy buy only rebalancer UI label\"]}, {\"name\": \"sales\", \"keywords\": [\"sales sell transactions rebalancer not available\"]}, {\"name\": \"not advice and not an instruction\", \"keywords\": [\"not advice not instruction financial disclaimer simulation\"]}]",
@@ -24001,7 +24001,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Glossary: “Routing” must be “Route”.**  \n   `**[2. Instradamento e obiettivi](routing-targets.md)**`  \n   → `**[2. Route e obiettivi](routing-targets.md)**`  \n   The glossary explicitly maps the PAC step “Routing” to “Route”.\n\n2. **Glossary: “route” must not become “rotta”.**  \n   `**Acquisto minimo** su una rotta si applica solo se il piano acquista lì.`  \n   → `**Acquisto minimo** su una route si applica solo se il piano effettua acquisti su quella route.`  \n   “Rotta” means a navigation route; the glossary uses “route” / “route d’ordine”.\n\n3. **Glossary: “asset” must be lowercase.**  \n   Occurrences such as `ogni Asset`, `sull'Asset`, `dell'Asset`, `i tuoi Asset`, `[Asset e posizioni]` should use `asset`:  \n   `ogni asset`, `sull'asset`, `dell'asset`, `i tuoi asset`, `[asset e posizioni]`.\n\n4. **Glossary: “broker” must be lowercase.**  \n   Occurrences such as `a un Broker`, `Broker per Broker`, `i tuoi Broker`, `un Broker **solo posizioni**`, `salvi su un Broker`, `modifica un Broker` should use `broker`:  \n   `a un broker`, `broker per broker`, `i tuoi broker`, `un broker **solo posizioni**`, `salvi su un broker`, `modifica un broker`.\n\n5. **Markdown line-break bug after the apostrophe.**  \n   The current text:  \n   `Il ribilanciatore è lo stesso pianificatore dell'`  \n   `[allocatore PAC](../pac-allocator/index.md)`  \n   In Markdown the line break renders as a space, producing “dell' allocatore”. Keep the link attached:  \n   `Il ribilanciatore è lo stesso pianificatore dell'[allocatore PAC](../pac-allocator/index.md), ...`\n\n6. **Agreement error in “Related”.**  \n   `[Preferenze utente](../../settings/preferences.md), incluse la modalità privacy`  \n   → `[Preferenze utente](../../settings/preferences.md), inclusa la modalità privacy`  \n   “Modalità” is singular; “incluse” is incorrect here.\n\n7. **Syntax/meaning problem in the draft-warning sentence.**  \n   `uscire dal pianificatore, oppure ricaricare o chiudere la scheda con una bozza in corso, ti chiede prima di confermare`  \n   → `uscire dal pianificatore, oppure ricaricare o chiudere la scheda con una bozza in corso, richiede una tua conferma`  \n   or: `ti chiede di confermare prima di procedere`. The infinitive phrase cannot naturally be the subject of “ti chiede” as written.\n\n8. **Unnatural/ambiguous reference in the limits section.**  \n   `Una posizione sopra il suo obiettivo resta sopra di esso`  \n   → `Una posizione al di sopra del proprio obiettivo resta tale`  \n   or: `resta sopra il proprio obiettivo`. “Sopra di esso” is awkward and less clear.\n\n9. **“Scarti” is not the right term for portfolio gaps.**  \n   `Per far investire al piano scarti più piccoli`  \n   → `Per fare in modo che il piano investa su scostamenti più piccoli`  \n   or: `Per indurre il piano a investire anche scostamenti più piccoli`. “Scarti” suggests discards/rejects; “scostamenti” is the appropriate term here.\n\n10. **“Positions cannot be typed” is too literal.**  \n    `Le posizioni non possono essere digitate.`  \n    → `Le posizioni non possono essere inserite manualmente.`  \n    This matches the following sentence about not adding positions by hand.\n\n11. **Idiomatic phrasing: “spendere in costi”.**  \n    `quanto il piano può spendere in costi`  \n    → `quanto il piano può spendere in termini di costi`  \n    The current phrasing is understandable but unnatural in Italian.\n\n12. **Optional UI-label check: “Target first”.**  \n    `**Obiettivo prima**` is a literal calque. If this is not a fixed UI string, a more natural label would be `**Prima gli obiettivi**` or `**Obiettivo prioritario**`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 396.2
+        "elapsed_s": 396.2,
+        "stamped_at": "2026-12-22T16:24:48.274608+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:10:22.887117+00:00",
@@ -24012,7 +24014,9 @@
         "critique": "<translation_critique>\n<improvements>\n**1. Écarts au glossaire (obligatoires)**\n- Remplacer systématiquement **Broker/Brokers** par **courtier/courtiers** : « aucun ordre n'est envoyé à un Broker » → « aucun ordre n'est envoyé à un courtier » ; « Scénario, liquidités, brokers et positions » → « Scénario, liquidités, courtiers et positions » ; « Broker par Broker » → « courtier par courtier » ; « entre Brokers » → « entre courtiers » ; « vos Brokers facturent » → « vos courtiers facturent » ; « aucun Broker » → « aucun courtier » ; « un Broker **positions only** » → « un courtier **positions uniquement** » ; « **Save to the broker** » → « **Enregistrer sur le courtier** ».\n- « [2. Routage et cibles] » → « [2. Routes et cibles] » : le glossaire impose **Routes** pour l'étape « Routing ».\n- « FX, [Stratégie](strategy.md#strategy), Review » → « Change, [Stratégie](strategy.md#strategy), Récapitulatif » ; « L'étape **FX** » → « L'étape **Change** » ; « ouvrez l'étape **FX** » → « ouvrez l'étape **Change** » ; « envoyé depuis **Review** » → « envoyé depuis **Récapitulatif** ». Le glossaire impose **Change** et **Récapitulatif**.\n- « Le **Minimum purchase** d'une route » → « L'**achat minimum** d'une route ». Il faut appliquer le mapping **minimum purchase → achat minimum** et corriger l'élision « Le » → « L' » devant une voyelle.\n- Vérifier la casse de « Actif/Actifs » : hors libellé d'interface, le glossaire donne **actif/actifs**. Écrire par exemple « sur l'actif », « vos actifs ».\n\n**2. Libellés d'interface restés en anglais**\n- « Ouvrez **Tools** » → « Ouvrez **Outils** », cohérent avec « Vue d'ensemble des outils ».\n- « appuyez sur **Calculate plan** » → « appuyez sur **Calculer le plan** ».\n- « **Invest only** est la seule stratégie » → « **Investir uniquement** est la seule stratégie ».\n- « tableau **Maximum acceptable cost** » → « tableau **Coût maximal acceptable** ».\n- « jusqu'à **Target first** » et « **Target first** n'a pas de maximum » → « jusqu'à **Priorité à la cible** » et « **Priorité à la cible** n'a pas de maximum » (ou un libellé français équivalent, mais cohérent).\n- « **Custom** vous permet » → « **Personnalisé** vous permet ».\n- « colonne **Limits** » → « colonne **Limites** ».\n\n**3. Grammaire, syntaxe et précision**\n- « Il n'achète que, pour l'instant. » est incomplet/agrammatical → « Pour l'instant, il ne fait qu'acheter. » ou « Pour l'instant, il achète uniquement. »\n- « le plan n'achète que pour rapprocher les autres lignes » est ambigu → « le plan se contente d'acheter pour rapprocher les autres lignes » ou « le plan n'effectue que des achats, afin de rapprocher les autres lignes ».\n- « Si investir une somme coûte plus qu'elle ne rapproche le portefeuille des cibles » → « Si investir une somme coûte plus que cela ne rapproche le portefeuille de ses cibles » ; « le plan ne la déplace pas » → « le plan ne déplace pas cette somme ».\n- « prend en compte ensemble vos positions » → « prend en compte conjointement vos positions ».\n- « Le PAC répartit l'argent nouveau » → « Le PAC répartit les nouveaux fonds » ou « l'argent apporté ».\n- « quitter le planificateur, ou recharger ou fermer l'onglet, alors qu'un brouillon est en cours, vous demande d'abord une confirmation » → « quitter le planificateur, recharger ou fermer l'onglet alors qu'un brouillon est en cours vous demande de confirmer d'abord ».\n- « n'écrit pas dans vos Actifs ni vos positions » → « n'écrit pas dans vos actifs ni dans vos positions ».\n\n**4. Structure**\n- La structure Markdown est globalement préservée : titres, emoji, liens, IDs `{: #... }`, citation, commentaire de capture et `$0\\%$` sont conservés. Aucun correctif structurel majeur n'est nécessaire de ce côté.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 336.3
+        "elapsed_s": 336.3,
+        "stamped_at": "2026-12-22T16:24:48.274608+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:10:22.887159+00:00",
@@ -24023,7 +24027,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural defects were found in the headings, links, anchors, comment, quote block, emphasis, or inline math. The required fixes are terminology consistency and two wording improvements.\n\n1. **FX step terminology — mandatory glossary mapping.** The glossary requires `FX (PAC allocator step) → Cambio`, but the translation keeps `FX`:\n   - `El paso **FX** aparece...` → `El paso **Cambio** aparece...`\n   - `— FX, [Estrategia], Revisión...` → `— Cambio, [Estrategia], Revisión...`\n   - `abres el paso **FX**...` → `abres el paso **Cambio**...`\n\n2. **Routing step terminology — mandatory glossary mapping.** The glossary requires `Routing (PAC allocator step) → Rutas`, not “Enrutamiento”:\n   - `**[2. Enrutamiento y objetivos](routing-targets.md)**` → `**[2. Rutas y objetivos](routing-targets.md)**`\n\n3. **Overview — mandatory glossary mapping.** The glossary requires `overview → resumen`:\n   - `[Descripción general de Herramientas](../index.md)` → `[Resumen de Herramientas](../index.md)`\n\n4. **Privacy mode — mandatory glossary mapping.** The glossary requires `privacy mode → modo privacidad`:\n   - `incluido el modo de privacidad` → `incluido el modo privacidad`\n\n5. **Required purchase — mandatory glossary mapping.** The glossary requires `required purchase → compra obligatoria`; use the exact term:\n   - `**Ninguna compra es obligatoria.**` → `**No hay compra obligatoria.**`\n\n6. **Semantic clarity for “typed.”** `Las posiciones no se pueden escribir.` can be read as “cannot be written.” The source means they cannot be manually entered/typed into the UI, so a clearer rendering is:\n   - `Las posiciones no se pueden introducir manualmente.`\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 336.7
+        "elapsed_s": 336.7,
+        "stamped_at": "2026-12-22T16:24:48.274608+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

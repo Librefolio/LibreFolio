@@ -8,10 +8,12 @@ Lo mismo que en el PAC: un tipo de cambio por par de divisas, **Auto** o **Manua
 
 ## 🧠 Estrategia {: #strategy }
 
-Se muestran dos estrategias:
+Hay dos estrategias:
 
-- **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada. Es la única estrategia disponible hoy.
-- **Invertir y vender**: se muestra, marcada como *próximamente* y aún no se puede seleccionar.
+- **Solo invertir**: usa el efectivo para comprar lo que está por debajo del objetivo. No vende nada.
+- **Invertir y vender**: también puede vender, en las rutas donde **Vender** está activado, para acercarse más a los objetivos.
+
+Para estimar los impuestos de las ventas, **Invertir y vender** necesita el **Precio medio de compra** de las posiciones que puede vender, en el paso **Activos**, y tus reglas fiscales, en el paso **Fiscalidad**. Son estimaciones prudentes, no un cálculo fiscal.
 
 Debajo de ellas eliges la **Fidelidad al objetivo**, con las mismas cinco opciones que en el PAC: **Atento a los costes**, **Equilibrado** (la opción predeterminada), **Fiel al objetivo**, **El objetivo ante todo** y **Personalizada**.
 
@@ -30,13 +32,13 @@ $$
     $$
 
     donde $V_i$ es el valor del activo $i$ después del plan (las unidades que tienes
-    más las compradas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
+    más las compradas, menos las vendidas, al precio de cotización, sin comisiones ni margen sobre el precio), $K_c$
     el efectivo que queda en la entrada de efectivo $c$, ambos en la divisa de valoración, y $N$
     lo que no acaba en ninguna fila con objetivo: efectivo sin entrada, aportaciones no
     utilizadas y el dinero que gasta el plan. Así, gastar dinero nunca acerca
     el plan a los objetivos.
 
-- $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio y redondeo.
+- $C$ es **Costes y comisiones**: lo que te cuesta el plan, es decir, comisiones, spreads de cambio de divisas, márgenes sobre el precio, impuestos de las ventas y redondeo.
 - $\lambda$ viene de la fidelidad: $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo** y, para **Personalizada**, el valor calculado a partir de la cifra que escribas. **El objetivo ante todo** no tiene $\lambda$: el plan primero hace que $D$ sea lo más pequeño posible y, después, entre esos planes, $C$.
 
 La tabla **Coste máximo aceptable** convierte la fidelidad en dinero, como en el PAC, pero sobre $F$: la línea que hay encima dice *Las cifras valen para tu total de* seguido de $F$. Cada fila es una cantidad de dinero en el lugar equivocado $d$: la fila de **referencia** es la cifra redonda más cercana al $5\%$ de $F$, elegida como en el PAC, y las otras filas son una quinta parte, la mitad y el doble de esta. Cada celda es lo máximo que el plan puede gastar para devolver ese dinero a donde los objetivos quieren que esté:
