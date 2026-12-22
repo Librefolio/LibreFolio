@@ -150,6 +150,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las copias de seguridad y las comprobaciones de restauración trabajan ahora en una carpeta fuera de la carpeta de datos (`LIBREFOLIO_WORK_DIR`, por defecto en la carpeta temporal del sistema), y las fuentes de los PDF se guardan en una caché fuera de ella (`LIBREFOLIO_CACHE_DIR`). El disco de datos solo contiene tus datos y las copias que conservas.
 - **Una restauración ya no necesita una segunda copia de tus datos en el disco.** El arranque que la aplica hace primero una copia de seguridad previa de los datos actuales y luego coloca las carpetas restauradas. Si se interrumpe, el arranque siguiente devuelve tus datos desde esa copia de seguridad, que se borra cuando la restauración termina. La confirmación muestra cuánto espacio ocupa; sin espacio, la restauración espera y lo dice.
 - **La imagen Docker vuelve a arrancar LibreFolio en el sitio tras una restauración**, sin detener el contenedor, también con varios workers.
+- **Instancias gestionadas: los enlaces del propietario, para confirmar su dirección y para su contraseña, nunca se escriben en el registro.** Si el correo no sale, `./dev.py user owner-link` envía un enlace nuevo sin reiniciar. `GET /api/v1/panel/status` da `owner_link`: si el enlace se envió y si ha caducado, o `null`.
 
 ### 🐛 Corregido
 
