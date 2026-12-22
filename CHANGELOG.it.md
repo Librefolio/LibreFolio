@@ -225,6 +225,8 @@ e questo progetto aderisce al [Semantic Versioning](https://semver.org/spec/v2.0
 
 - Grafico rischio/rendimento: la linea tratteggiata prende ora il tasso di partenza e la pendenza dalla stessa risposta del punto per cui passa. Con un benchmark che non possiedi, per un momento dopo che cambi il tasso privo di rischio può partire da un tasso diverso da prima.
 - Analisi del rischio, «Come si è mosso ciascuno?»: il rapporto «Guadagni / perdite» e i «Giorni estremi» ora usano i separatori decimali e delle migliaia della tua lingua.
+- **Un asset che possiedi ancora con un prezzo a zero** non fa più fallire l'intera pagina del rischio, né gli indicatori di rischio sul grafico di un asset. Quell'asset resta fuori dalle misure sui singoli asset, con il motivo, e tutto il resto risponde; le misure sulla storia del portafoglio contano ancora quel giorno. Un prezzo a zero può venire solo dalla versione 1.2 o precedenti: se è un errore, correggilo nella pagina dell'asset e l'asset rientra.
+- **Le misure di rischio sulla storia del portafoglio** non perdono più i giorni di un asset che possiedi ancora quando resta fuori dalle misure sui singoli asset, per esempio perché i suoi ultimi prezzi non hanno un cambio verso la tua valuta.
 
 #### 🤖 AI Export
 
