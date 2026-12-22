@@ -176,7 +176,7 @@ Decided: All provider calls go through _run_provider_in_thread(), no exceptions.
 → File as: wiki/decisions/provider-thread-isolation.md
 → Tags: [backend, providers, async]
 
-Pattern established: EditBuffer<T> for any bidirectional inline editor.
-→ File as: wiki/concepts/edit-buffer-pattern.md
+Pattern established: TimeSeriesStore<T> for any client-side cache of a time series.
+→ File as: wiki/concepts/timeseries-store-pattern.md
 → Tags: [frontend, svelte, pattern]
 ```
