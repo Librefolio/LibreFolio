@@ -160,6 +160,9 @@ class CompiledVariables:
     sell_active: dict[str, Variable] = field(default_factory=dict)  # sell order_route_id -> binary var
     sell_fee: dict[str, Variable] = field(default_factory=dict)  # sell order_route_id -> continuous fee var (quote currency)
     asset_side: dict[str, Variable] = field(default_factory=dict)  # asset_id with both sides -> binary var, 1 = it may sell
+    # Filled by the tax rows (``constraints.taxes``): declared tax-share decision_id -> the minor units it sets aside beyond what
+    # the sales of its cell owe, for ``reserve_outside_sales``. The share itself where no sale of the cell can owe any.
+    reserve_outside: dict[str, Variable] = field(default_factory=dict)
 
 
 def orders_by_side(scenario: ExactPlannerScenario) -> tuple[ExactOrderRoute, ...]:
