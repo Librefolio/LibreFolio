@@ -30,7 +30,7 @@ Todas las respuestas de LibreFolio llevan cabeceras que indican al navegador có
 | `X-Frame-Options` + `frame-ancestors` | Activada de forma predeterminada. `LIBREFOLIO_FRAME_ANCESTORS` en `.env` permite otras páginas | [Protección de marcos](frame_protection.md#frame-protection). |
 | `Content-Security-Policy-Report-Only` | `LIBREFOLIO_CSP_REPORT_ONLY` en `.env`, desactivada en una instalación propia | [La política de solo informe](report_only.md#csp-report-only). |
 
-Los dos interruptores se leen al arrancar: después de un cambio, reinicia LibreFolio. Con Docker Compose, ejecuta
+Estas variables se leen al arrancar: después de un cambio, reinicia LibreFolio. Con Docker Compose, ejecuta
 `docker compose up -d`. Para desarrolladores: [Cabeceras de respuesta](../../developer/architecture/security/response-headers.md#response-headers).
 
 ---

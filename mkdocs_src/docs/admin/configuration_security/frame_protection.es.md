@@ -63,7 +63,7 @@ aparece también en **Configuración › Administración › Seguridad**:
 | Protección | Lista | La comprobación |
 | --- | --- | --- |
 | Activada | con o sin lista | Superada, entre las [comprobaciones superadas](../settings/security_tab.md#security-passed). |
-| Desactivada | ninguna | Una información: cualquier sitio puede mostrar LibreFolio en un marco. |
+| Desactivada | ninguna | Un hallazgo informativo: cualquier sitio puede mostrar LibreFolio en un marco. |
 | Desactivada | con direcciones | Una advertencia: la lista no tiene efecto. |
 
 Las reglas que [LibreFolio aplica en sus páginas](csp.md#csp) (`object-src`, `base-uri`, `form-action`) no dependen de
