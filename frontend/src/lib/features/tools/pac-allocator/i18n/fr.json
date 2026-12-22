@@ -319,7 +319,8 @@
           "pac_allocator": {
             "initial_holding_forbidden": "Cet outil n’accepte pas de positions existantes.",
             "sell_forbidden": "Cet outil ne vend pas.",
-            "cash_weight_unsupported": "Un poids sur les liquidités n’est pas pris en charge dans le PAC ; fixez seulement un minimum ou un maximum."
+            "cash_weight_trapped": "Ces liquidités contiennent de l’argent qu’aucune route ne mène à un achat. Désélectionnez-le, ajoutez une route ou retirez le poids.",
+            "cash_weight_unreachable": "Aucune route n’amène d’argent à ces liquidités : ajoutez une route ou retirez le poids."
           },
           "portfolio_rebalancer": {
             "carried_loss_negative": "La perte reportée ne peut pas être négative.",

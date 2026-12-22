@@ -3,6 +3,7 @@
  * backend will receive. Counts and labels only; no amount is added,
  * converted or compared here.
  */
+import {canonicalInput, decimalSign} from '$lib/utils/core/exactDecimal';
 import {hasLimit} from './limits';
 import {brokerModesModified, costBasisIsManual, daysBetween, positionCostBasis, positionIsCopied, priceIsCopied, rateIsCopied, samePrice, type DraftFidelity, type FactOrigin, type PlannerDraft} from './draft.svelte';
 import {requestPositions} from './request.rebalancer';
@@ -79,8 +80,10 @@ export function sectionCounts(draft: PlannerDraft): SectionCounts {
         return fx && fx.rate.trim() !== '' ? [fx] : [];
     });
     const enabledRoutes = Object.values(data.routes).filter((route) => route.enabled && !draft.broker(route.brokerKey)?.fundingOnly);
-    // The rows that can carry a target: a cash entry can in the Rebalancer, not in the PAC (step 14: limits only).
-    const targetable = draft.targetRows.filter((row) => row.kind === 'asset' || draft.profile.cashEntries === 'full');
+    // The rows counted as entries of the targets: every row in the Rebalancer. In the PAC a cash counts only with a weight,
+    // so a row with limits alone leaves the line about the Assets (PN-CASSA of release 1.5).
+    const weighted = (key: string) => decimalSign(canonicalInput(data.targets[key] ?? '') ?? '0') === 1;
+    const targetable = draft.targetRows.filter((row) => row.kind === 'asset' || draft.profile.text === 'rebalancer' || weighted(row.key));
     return {
         scenario: {currency: data.valuationCurrency},
         liquidity: {sources: selectedCash.length + contributions.length, cash: selectedCash.length, contributions: contributions.length, currencies},
