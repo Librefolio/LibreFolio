@@ -30,9 +30,9 @@ $$
 
     Les rendements utilisés sont ceux de la série préparée par l’analyse (`wealth_index` et `underwater_drawdown`, lus par `summarize_drawdown` et `drawdown_episodes`) :
 
-    - sur un **portefeuille** ou un **courtier**, le [rendement pondéré par le temps](../performance-metrics/portfolio-engine/twrr.md) (TWRR) de chaque jour, qui est neutre vis-à-vis des dépôts et retraits par construction ;
+    - sur un **portefeuille**, un **courtier** ou certains de ses actifs, le [rendement pondéré par le temps](../performance-metrics/portfolio-engine/twrr.md) (TWRR) de chaque jour, qui est neutre vis-à-vis des dépôts et retraits par construction ;
     - sur un **actif**, ses rendements de prix, convertis dans la devise de l’analyse ;
-    - sur un portefeuille restreint à certains de ses actifs, ou dans le mode qui mesure la composition actuelle, les pondérations actuelles étant rejouées sur les rendements passés des actifs — un backtest des positions actuelles, que le résultat déclare dans son `return_basis` (`current_composition_backtest`).
+    - dans le mode qui mesure la composition actuelle, les pondérations actuelles étant rejouées sur les rendements passés des actifs — un backtest des positions actuelles, que le résultat déclare dans son `return_basis` (`current_composition_backtest`).
 
     Le [repli actuel](current-drawdown.md), l’[indice d’Ulcer](ulcer-index.md) et les quantiles de repli parcourent la même courbe.
 

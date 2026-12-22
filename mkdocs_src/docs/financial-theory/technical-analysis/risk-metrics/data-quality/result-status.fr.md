@@ -35,8 +35,8 @@ Un résultat est `partial` lorsque **l’une** des conditions suivantes est remp
 
 Ce rapport est celui des séries que le résultat a consommées :
 
-- **Un résultat construit à partir des séries par actif du périmètre** — y compris les KPI, les chiffres de la valeur à risque, le
-  repli et la comparaison lorsqu’ils sont rejoués à partir de ces séries, sur la composition actuelle ou sur une tranche — est
+- **Un résultat construit à partir des séries par actif du périmètre** — y compris les KPI, les chiffres de la valeur à risque
+  et la comparaison lorsqu’ils sont rejoués à partir de ces séries, sur la composition actuelle — est
   évalué sur le rapport de leur préparation. Lorsque le périmètre est un portefeuille, ce rapport est fusionné avec celui du
   portefeuille.
 - **Les KPI, les chiffres de la valeur à risque et le repli sur le TWRR d’un portefeuille** sont évalués sur le rapport sur les données sources du portefeuille lui-même. Une position qui n’a pas pu être valorisée, un taux de change manquant ou un jour pour lequel la valeur nette n’a pas pu être valorisée intégralement les rendent `partial`.

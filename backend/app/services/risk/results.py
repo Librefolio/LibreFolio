@@ -34,7 +34,7 @@ from backend.app.services.risk.metrics import (
     period_returns_from_cumulative,
 )
 from backend.app.services.risk.plan import AnalyticPlan, is_trajectory_plan, reads_no_price_series, reads_the_twrr_alone
-from backend.app.services.risk.scope import ScopeInputs, scope_exclusions, scope_reference
+from backend.app.services.risk.scope import ScopeInputs, portfolio_reference, scope_exclusions, scope_reference
 from backend.app.utils.datetime_utils import days_through
 
 # What the scope says about its per-asset composition: the assets left without a series, and a
@@ -341,11 +341,11 @@ def build_execution_context(
     coverage = prepared.calendar_coverage
     primary_series_error: Optional[RiskUnavailableError] = None
 
-    # Q-C1: a portfolio TWRR series cannot be sliced — the portfolio report filters by
-    # broker only. A sliced scope therefore takes the weighted-composition branch even
-    # in historical mode, which answers a different question and says so through
-    # return_basis: not "what the portfolio did" but "what today's slice would have done".
-    if request.scope.kind == RiskScopeKind.PORTFOLIO and request.mode == RiskMode.HISTORICAL and not scope_inputs.slice_asset_ids:
+    series_sliced_asset_ids: tuple[int, ...] = ()
+
+    # Historical mode reads what was really held day by day, for the whole portfolio, for its brokers and for a slice
+    # of its assets alike. Today's weights replayed over the past are the other mode.
+    if request.scope.kind == RiskScopeKind.PORTFOLIO and request.mode == RiskMode.HISTORICAL:
         try:
             twrr = portfolio_twrr_returns(scope_inputs.held_history.series if scope_inputs.held_history is not None else (), observation_dates=held_quote_dates(prepared, scope_inputs), opening_observed=opening_day_is_observed(prepared, scope_inputs))
         except RiskUnavailableError as exc:
@@ -354,6 +354,8 @@ def build_execution_context(
             twrr = (None, (), (), 0, None, 0.0)
         primary_baseline_date, primary_return_dates, primary_returns, calendar_days, annualization_factor, coverage = twrr
         primary_return_basis = RiskReturnBasis.TWRR
+        if scope_inputs.slice_asset_ids and scope_inputs.held_history is not None:
+            series_sliced_asset_ids = tuple(sorted({*scope_inputs.slice_asset_ids, *scope_inputs.held_history.held_in_range}))
     elif request.scope.kind == RiskScopeKind.PORTFOLIO:
         rows = {asset_id: tuple(float(point.value) for point in prepared_by_asset[asset_id].returns.points) for asset_id in usable_scope_asset_ids}
         usable_weights = {asset_id: scope_inputs.weights.get(asset_id, 0.0) for asset_id in usable_scope_asset_ids}
@@ -420,6 +422,7 @@ def build_execution_context(
         composition_as_of=scope_inputs.composition_as_of,
         primary_series_error=primary_series_error,
         sliced_asset_ids=scope_inputs.slice_asset_ids,
+        series_sliced_asset_ids=series_sliced_asset_ids,
     )
 
 
@@ -481,6 +484,20 @@ def requires_valid_composition(
     }
 
 
+def _never_held_warnings(warnings: Sequence[RiskWarning], held_asset_ids: AbstractSet[int]) -> tuple[RiskWarning, ...]:
+    """``warnings`` for a reader of the slice's own series: `slice_assets_not_held` names the assets not held at the end,
+    and one held on some day of the range is in that series. It stays for the ones never held."""
+    kept: list[RiskWarning] = []
+    for warning in warnings:
+        if warning.code == "slice_assets_not_held":
+            never_held = [asset_id for asset_id in warning_asset_ids(warning) if asset_id not in held_asset_ids]
+            if not never_held:
+                continue
+            warning = warning.model_copy(update={"details": {**warning.details, "asset_ids": never_held}})
+        kept.append(warning)
+    return tuple(kept)
+
+
 def success_result(
     *,
     plan: AnalyticPlan,
@@ -495,6 +512,7 @@ def success_result(
         context_exclusions = ()
     elif reads_the_twrr_alone(plan, context):
         context_warnings = tuple(warning for warning in context_warnings if warning.code not in _COMPOSITION_WARNING_CODES | _HISTORY_WINDOW_WARNING_CODES)
+        context_warnings = _never_held_warnings(context_warnings, set(context.series_sliced_asset_ids))
         context_exclusions = ()
     warnings = dedupe_warnings(
         (
@@ -535,7 +553,11 @@ def result_metadata(
         annualization_factor = None
 
     analyzed_range = computation.analyzed_range if computation is not None and computation.analyzed_range is not None else context_analyzed_range(context)
-    context_exclusions = () if reads_no_price_series(plan) or reads_the_twrr_alone(plan, context) else context.excluded_assets
+    reads_the_twrr = reads_the_twrr_alone(plan, context)
+    context_exclusions = () if reads_no_price_series(plan) or reads_the_twrr else context.excluded_assets
+    # What this figure was measured on: a slice's own series holds the assets sold since, the per-asset series do not
+    own_slice = context.series_sliced_asset_ids if reads_the_twrr else ()
+    sliced_asset_ids = own_slice or context.sliced_asset_ids
     computation_exclusions = computation.excluded_assets if computation is not None else ()
     exclusions = dedupe_exclusions(
         (
@@ -551,9 +573,9 @@ def result_metadata(
         coverage=max(0.0, min(1.0, coverage)),
         currency=context.target_currency,
         scope=context.scope_kind,
-        scope_reference=context.scope_reference,
+        scope_reference=portfolio_reference(context.broker_ids, own_slice) if own_slice else context.scope_reference,
         broker_ids=(list(context.broker_ids) if context.scope_kind == RiskScopeKind.PORTFOLIO else None),
-        sliced_asset_ids=(list(context.sliced_asset_ids) if context.scope_kind == RiskScopeKind.PORTFOLIO and context.sliced_asset_ids else None),
+        sliced_asset_ids=(list(sliced_asset_ids) if context.scope_kind == RiskScopeKind.PORTFOLIO and sliced_asset_ids else None),
         composition_as_of=(context.composition_as_of if context.scope_kind == RiskScopeKind.PORTFOLIO else None),
         method=computation.method if computation is not None else None,
         params=plan.params.model_dump(mode="json", exclude_none=True),
