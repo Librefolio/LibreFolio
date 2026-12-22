@@ -1,7 +1,7 @@
 """The reserve a Rebalancer posting keeps back for its rounding (row 6 of lot CR, project 67; specification §16.6).
 
-In the Rebalancer's model money is continuous: a buy's cost, its fee and a conversion's credit enter their cash cells as
-exact amounts, with no rounding variable. The exact replay still rounds every posting once, against the plan (a debit up, a
+In the Rebalancer's model money is continuous: a purchase's cost, a sale's proceeds, their fees and a conversion's credit
+enter their cash cells as exact amounts, with no rounding variable. The exact replay still rounds every posting once, against the plan (a debit up, a
 credit down, ``ledger._PLAN_ROUNDING``). So that the rounding never leaves a cell short, each posting that happens keeps
 back the worst case of its rounding: one minor unit of its currency, a debit taken out one unit higher, a credit coming in
 one unit lower. Whatever the true rounding does not use stays in the cell.
@@ -33,7 +33,7 @@ from backend.app.services.pac_allocator.numeric import ExactRatio, calculate_pla
 
 RESERVE_ENABLED: bool = True
 
-RESERVED_FAMILIES: frozenset[str] = frozenset({"buy_debit", "buy_fee", "fx_credit"})
+RESERVED_FAMILIES: frozenset[str] = frozenset({"buy_debit", "buy_fee", "fx_credit", "gross_sell_credit", "sell_fee"})
 
 _EXACT_ZERO = ExactRatio(0)
 
@@ -49,7 +49,7 @@ def _rounds(generators: tuple[ExactRatio, ...], quantum: ExactRatio) -> bool:
 
 def posting_reserves(scenario: ExactPlannerScenario) -> dict[str, ExactRatio]:
     """The reserve of every rounded posting a scenario can make, by the replay's posting id (``buy-debit:<route>``,
-    ``buy-fee:<route>``, ``fx-credit:<key>``): one minor unit where the posting can round, zero where it cannot or when the
+    ``buy-fee:<route>``, ``gross-sell-credit:<route>``, ``sell-fee:<route>``, ``fx-credit:<key>``): one minor unit where the posting can round, zero where it cannot or when the
     reserve is off. Both Tools (the PAC since SLIP of project 67, specification §17.3)."""
     index = build_scenario_index(scenario)
     reserves: dict[str, ExactRatio] = {}
@@ -58,15 +58,14 @@ def posting_reserves(scenario: ExactPlannerScenario) -> dict[str, ExactRatio]:
         reserves[posting_id] = quantum if RESERVE_ENABLED and _rounds(generators, quantum) else _EXACT_ZERO
 
     for route in scenario.order_routes:
-        if route.side != "buy":
-            continue
+        cash, charge = ("buy-debit", "buy-fee") if route.side == "buy" else ("gross-sell-credit", "sell-fee")
         capability = index.capabilities[(route.broker_id, route.capability_id)]
         fee = index.fees[(route.broker_id, route.fee_schedule_id)]
         quantum = index.currency_quantum[index.assets[route.asset_id].quote.price.currency]
         step = capability.order_step if capability.kind == "monetary_amount" else capability.order_step * order_prices(index, route).execution_native
-        keep(f"buy-debit:{route.route_id}", (step,), quantum)
+        keep(f"{cash}:{route.route_id}", (step,), quantum)
         fee_parts = (fee.fixed_fee.amount, fee.minimum_fee.amount, fee.proportional_rate * step, *((fee.maximum_fee.amount,) if fee.maximum_fee is not None else ()))
-        keep(f"buy-fee:{route.route_id}", fee_parts, quantum)
+        keep(f"{charge}:{route.route_id}", fee_parts, quantum)
     for spec in fx_decision_specs(scenario, index, None):
         rate = calculate_planning_fx_rate(
             approved_rate=fx_rate(index.fx_rate_by_pair, spec.source_currency, spec.destination_currency),
