@@ -2,15 +2,16 @@
  * The stand-in for the backend in the static demo: a `fetch` that answers `/api/` from recorded files.
  *
  * Three treatments. A recorded read gets its answer, cut to what was asked and moved to today. A harmless write (a
- * preference) is accepted and kept in the page until it reloads. Anything else is refused: the list says what is allowed,
- * so a route written tomorrow is off by default. A question nobody recorded is refused too, never answered with another
- * one's figures. A request to another site never leaves.
+ * preference, a guide seen: `demoChoices.ts`) is accepted and kept in the page until it reloads. Anything else is refused:
+ * the lists say what is allowed, so a route written tomorrow is off by default. A question nobody recorded is refused too,
+ * never answered with another one's figures. A request to another site never leaves.
  *
  * @module features/demo/demoBackend
  */
 
 import {planShift, shiftDates, type DemoPeriod} from './demoCalendar';
-import {readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
+import {createKeptChoices} from './demoChoices';
+import {answerQuestion, readQuestion, type DemoFrame, type DemoRequest} from './demoQuestion';
 
 export interface DemoManifest {
     /** The day of the recording. */
@@ -18,6 +19,10 @@ export interface DemoManifest {
     periods: DemoPeriod[];
     /** The recorded file of each question, by its key (`demoQuestion.readQuestion`). */
     answers: Record<string, string>;
+    /** What the live app refused, by the question's key: the page has words for it, and the demo says the same. */
+    refusals?: Record<string, {status: number; body: unknown}>;
+    /** Only for the SD-0 proof (`demoCalendar.PERIOD_DRIFT_DAYS`). */
+    startTolerance?: number;
 }
 
 export type DemoOutcome = 'recorded' | 'accepted' | 'quiet' | 'refused' | 'unknown' | 'external';
@@ -43,11 +48,14 @@ export interface DemoBackendInputs {
     filesPath: string;
 }
 
-const PREFERENCES = '/api/v1/settings/user';
 /** The answers whose days are history, not the portfolio's: a crisis of 2008 stays in 2008. */
 const FIXED_DAYS = new Set(['/api/v1/risk/scenario-catalog']);
 /** The polls that hear «nothing new». */
-const QUIET: Readonly<Record<string, unknown>> = {'POST /api/v1/assets/prices/current': {results: [], success_count: 0, errors: []}};
+const QUIET: Readonly<Record<string, unknown>> = {
+    'POST /api/v1/assets/prices/current': {results: [], success_count: 0, errors: []},
+    'GET /api/v1/system/price-refresh': {state: 'idle', last_refreshed: false},
+    'GET /api/v1/system/latest-release': {status: 'disabled', version: null, tag: null, url: null, name: null},
+};
 /** The reads that travel as POST, a question too long for an address. Any other POST is a write. */
 export const READS_BY_POST: ReadonlySet<string> = new Set([
     '/api/v1/portfolio/report',
@@ -60,7 +68,10 @@ export const READS_BY_POST: ReadonlySet<string> = new Set([
     '/api/v1/assets/events/query',
     '/api/v1/assets/profile/query',
     '/api/v1/assets/coupons/query',
+    '/api/v1/assets/prices/period-changes',
     '/api/v1/fx/currencies/convert',
+    '/api/v1/fx/currencies/period-changes',
+    '/api/v1/signals/preview',
 ]);
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers: {'content-type': 'application/json'}});
@@ -83,9 +94,8 @@ async function readRequest(input: RequestInfo | URL, init: RequestInit | undefin
 
 export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, filesPath}: DemoBackendInputs) {
     const shift = planShift(manifest.recordedOn, visitorToday);
-    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, shiftDays: shift.shiftDays};
+    const frame: DemoFrame = {recordedOn: manifest.recordedOn, periods: manifest.periods, shiftDays: shift.shiftDays, startTolerance: manifest.startTolerance};
     const files = new Map<string, Promise<unknown>>();
-    const preferences: Record<string, unknown> = {};
     const log: DemoLogLine[] = [];
 
     function file(name: string): Promise<unknown> {
@@ -102,36 +112,43 @@ export function createDemoBackend({manifest, visitorToday, origin, nativeFetch, 
         return content;
     }
 
+    /** The recorded answer with that name, undefined when there is none. */
+    const recorded = async (key: string): Promise<unknown> => (Object.hasOwn(manifest.answers, key) ? file(manifest.answers[key]) : undefined);
+    const choices = createKeptChoices(async (path) => {
+        const answer = await answerQuestion(readQuestion({method: 'GET', url: path, body: null}, frame), recorded);
+        return 'missing' in answer ? undefined : shiftDates(answer.body, shift.shiftDays);
+    });
+
     async function answer(request: DemoRequest, path: string): Promise<Response> {
         const {method, url} = request;
-        const say = (outcome: DemoOutcome, key?: string) => log.push({outcome, method, url, ...(key === undefined ? {} : {key})});
+        const say = (outcome: DemoOutcome, more: Partial<DemoLogLine> = {}) => log.push({outcome, method, url, ...more});
 
         const quiet = QUIET[`${method} ${path}`];
         if (quiet !== undefined) {
             say('quiet');
             return json(200, quiet);
         }
-        const isPreference = path === PREFERENCES && method === 'PUT';
-        const question = readQuestion(isPreference ? {method: 'GET', url: PREFERENCES, body: null} : request, frame);
-        const recorded = manifest.answers[question.key];
-        if (isPreference && recorded !== undefined) {
-            Object.assign(preferences, request.body);
-            say('accepted');
-        } else if (method !== 'GET' && !(method === 'POST' && READS_BY_POST.has(path))) {
-            say('refused');
-            return refusal(403, 'demo_read_only', 'Turned off in the demo');
+        if (method !== 'GET' && !(method === 'POST' && READS_BY_POST.has(path))) {
+            const kept = await choices.write(method, path, request.body);
+            say(kept ? 'accepted' : 'refused');
+            if (!kept) return refusal(403, 'demo_read_only', 'Turned off in the demo');
+            return kept.body === null ? new Response(null, {status: 204}) : json(200, kept.body);
         }
-        const cut = recorded === undefined ? null : question.cut(await file(recorded));
-        if (cut === null || cut === undefined) {
-            say('unknown', question.key);
+        const question = readQuestion(request, frame);
+        const drifts = question.drifts.length > 0 ? {drifts: question.drifts} : {};
+        const found = await answerQuestion(question, recorded);
+        if ('missing' in found) {
+            const refused = question.pieces.length === 1 ? manifest.refusals?.[found.missing] : undefined;
+            if (refused) {
+                say('recorded', drifts);
+                return json(refused.status, shiftDates(refused.body, shift.shiftDays, question.historic));
+            }
+            say('unknown', {key: found.missing});
             return refusal(404, 'demo_not_recorded', 'Not available in the demo');
         }
-        if (!isPreference) {
-            say('recorded');
-            if (question.drifts.length > 0) log[log.length - 1].drifts = question.drifts;
-        }
-        const moved = FIXED_DAYS.has(path) ? cut : shiftDates(cut, shift.shiftDays);
-        return json(200, path === PREFERENCES ? {...(moved as object), ...preferences} : moved);
+        say('recorded', drifts);
+        const moved = FIXED_DAYS.has(path) ? found.body : shiftDates(found.body, shift.shiftDays, question.historic);
+        return json(found.status, method === 'GET' ? choices.read(path, moved) : moved);
     }
 
     const demoFetch: typeof fetch = async (input, init) => {
