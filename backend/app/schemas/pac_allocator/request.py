@@ -343,7 +343,8 @@ class PlannerAssetTargetInput(AllocationStrictModel):
 class PlannerCashTargetInput(AllocationStrictModel):
     """The target of a Broker's cash in one currency: a weight and optional limits on its final spendable cash.
 
-    The PAC accepts limits only; a weight other than zero is «unsupported» there (contract §5.2).
+    The weights of the Assets and of the cash sum to one in both Tools. In the PAC the money of a cash with a weight must be
+    able to move: the plan refuses a weight on a cash no money can reach, or beside selected cash no purchase can use.
     """
 
     kind: Literal["cash"]

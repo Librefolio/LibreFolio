@@ -6,11 +6,10 @@ from decimal import Decimal
 
 from backend.app.schemas.pac_allocator.base import PlannerMoneyInput
 from backend.app.schemas.pac_allocator.issues import MoneyIssueParam, PlannerIssue
-from backend.app.schemas.pac_allocator.request import RebalancerPlannerRequest
 from backend.app.services.pac_allocator.evaluation.limits import entries_with_limits
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.issues import field_path, make_issue, normalizer_issue_definition, section_path
-from backend.app.services.pac_allocator.limits import check_maximum_below_current, check_minimum_above_maximum, check_minimums_exceed_reference, plan_reference_of, trapped_cash_by_cell
+from backend.app.services.pac_allocator.limits import check_maximum_below_current, check_minimum_above_maximum, check_minimums_exceed_reference, check_weighted_cash, plan_reference_of, trapped_cash_by_cell
 from backend.app.services.pac_allocator.models import FIDELITY_LEVEL_WEIGHTS, ExactLimit, ExactPlannerScenario, ExactTargetFidelity
 from backend.app.services.pac_allocator.normalize.base import _RATIO_WIRE_INTEGER_CHARS, _NormalizerBase
 from backend.app.services.pac_allocator.numeric import ExactRatio
@@ -72,7 +71,7 @@ class _TargetRules(_NormalizerBase):
         cash_weights = self.validate_cash_entries(cash_entries)
         values_valid = values_valid and cash_weights is not None
         if not missing_targets and references_valid and values_valid and len(target_ids) == len(asset_entries):
-            # The Rebalancer's weights of every entry, Assets and cash, sum to one (contract §5.2); the PAC's cash has none.
+            # The weights of every entry, Assets and cash, sum to one (contract §5.2), in both Tools.
             total = sum((*valid_values, *(cash_weights or ())), ExactRatio(0))
             if len(str(abs(total.numerator))) > _RATIO_WIRE_INTEGER_CHARS or len(str(total.denominator)) > _RATIO_WIRE_INTEGER_CHARS:
                 self.issue("allocation.coefficient_envelope_unsupported", section_path("targets"))
@@ -80,10 +79,8 @@ class _TargetRules(_NormalizerBase):
                 self.issue("allocation.target_total_not_one", section_path("targets"))
 
     def validate_cash_entries(self, entries) -> list[ExactRatio] | None:
-        """Cash entries (contract 2.0.0): one per Broker and currency cell, a known Broker, limits as for an Asset. A weight other
-        than zero is the Rebalancer's (B3 of project 67) and unsupported in the PAC. Returns the weights, ``None`` when one is out
-        of range."""
-        rebalancer = isinstance(self.request, RebalancerPlannerRequest)
+        """Cash entries (contract 2.0.0): one per Broker and currency cell, a known Broker, a weight and limits as for
+        an Asset, in both Tools (the PAC's weight since release 1.5). Returns the weights, ``None`` when one is out of range."""
         weights: list[ExactRatio] | None = []
         seen: set[tuple[str, str]] = set()
         for item in entries:
@@ -96,13 +93,11 @@ class _TargetRules(_NormalizerBase):
             weight_path = field_path("targets", "cash", cell, "weight")
             weight = self.ratio(item.weight, weight_path)
             # An entry with no weight and no limit says nothing: its currency needs no rate.
-            if item.minimum is not None or item.maximum is not None or (rebalancer and weight != ExactRatio(0)):
+            if item.minimum is not None or item.maximum is not None or weight != ExactRatio(0):
                 self.currency(item.currency, field_path("targets", "cash", cell, "currency"))
             if not self._ratio_in_unit_interval(weight):
                 self.issue("allocation.target_weight_out_of_range", weight_path)
                 weights = None
-            elif weight != ExactRatio(0) and not rebalancer:
-                self.issue("pac_allocator.cash_weight_unsupported", weight_path)
             elif weights is not None:
                 weights.append(weight)
             self.validate_limit(item.minimum, "cash", cell, "minimum")
@@ -116,6 +111,11 @@ class _TargetRules(_NormalizerBase):
         if limit.kind == "amount":
             return ExactLimit(kind="amount", value=ExactRatio.from_decimal(Decimal(limit.amount.amount)))
         return ExactLimit(kind="share", value=ExactRatio.from_decimal(Decimal(limit.share)))
+
+    @staticmethod
+    def check_cash_weights(scenario: ExactPlannerScenario) -> list[PlannerIssue]:
+        """The PAC's two refusals of a cash weight (``limits.check_weighted_cash``), on the built scenario; each names its cell."""
+        return [make_issue(normalizer_issue_definition(f"pac_allocator.{code}"), field_path("targets", "cash", f"{entry.broker_id}:{entry.currency}", "weight")) for code, entry in check_weighted_cash(scenario)]
 
     def check_limits(self, scenario: ExactPlannerScenario) -> list[PlannerIssue]:
         """The three checks before the calculation (M1, T12), on the built scenario; each names the entries that cause it.

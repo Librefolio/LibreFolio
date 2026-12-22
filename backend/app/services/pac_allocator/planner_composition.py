@@ -216,7 +216,7 @@ def _solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evalu
     purchase that spends what it brings. The tax parts are
     ``tax_report``'s, empty for a plan that sells nothing. The cash and
     exposure rows are the product's: in the Rebalancer the cash items on ``F`` and the whole portfolio with its cash; in the
-    PAC, whose cash never has a target, its limit rows and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
+    PAC the cash items on ``R``, the rows of the cash with limits alone, and the invested value (SLIP-0 §5.2.1, §5.2.2)."""
     sequence = report._SequenceAllocator()
     ledger_rows = report.build_ledger_rows(evaluation)
     top_up_rows = report.build_rounding_top_ups(scenario, top_ups)
@@ -260,9 +260,9 @@ def _rebalancer_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicy
 
 
 def _pac_solution_parts(scenario: ExactPlannerScenario, view: ExactPolicyView, evaluation: ExactEvaluation, top_ups: tuple[ExactRoundingTopUp, ...], solver: SolverRunResult) -> dict:
-    """A PAC solution: the common form, its own cash rows (value and limits) and its exposures on the invested value (SLIP-0
+    """A PAC solution: the common form, its own cash rows (an item when it has a weight, else value and limits) and its exposures on the invested value (SLIP-0
     §5.2.1, §5.2.2: product rules)."""
-    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=report.build_cash_rows(scenario, evaluation), exposure_rows=report.build_exposure_rows(scenario, evaluation))
+    return _solution_parts(scenario, view, evaluation, top_ups, solver, cash_rows=rebalancer_report.build_pac_cash_rows(scenario, evaluation), exposure_rows=report.build_exposure_rows(scenario, evaluation))
 
 
 def _is_rebalancer_no_op(evaluation: ExactEvaluation) -> bool:
