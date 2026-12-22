@@ -2,8 +2,9 @@
 
 A restore of the whole instance comes in two moves, and neither touches the live data:
 
-1. **The check** unpacks an archive into `.restore/stage/<stage id>/`, brings the copy to this LibreFolio's revision
-   and checks it.
+1. **The check** unpacks an archive into a copy in the work folder, `<work>/jobs/stage-<stage id>/`, brings it to
+   this LibreFolio's revision and checks it; its report stays in `.restore/stage/<stage id>/`
+   ([The Copy and Its Room](restore-check.md#restore-copy)).
 2. **The confirmation** records the restore. The next start of the server applies it, before any startup step reads
    the data ([Applying a Restore at Start](backup-restore-apply.md#backup-restore-apply)).
 
@@ -12,7 +13,7 @@ flowchart LR
     A[Upload and check] --> B[Confirm]
     B --> C[("restore.json<br/>pending")]
     C --> D[Restart]
-    D --> E[Start: swap]
+    D --> E[Start: replace]
     E --> F{First start<br/>completes?}
     F -- yes --> G[committed]
     F -- no --> H[rolled_back]
@@ -21,8 +22,9 @@ flowchart LR
 
 | Code | What it holds |
 |------|---------------|
-| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the swap, the rollback, the commit), `restart.py`, `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
+| `backend/app/services/platform/instance_backup/` | `apply.py` (the state, the rollback, the commit), `replace.py` (the safety backup, the replacement, the way back), `restart.py`, `outcome.py` (the ticket of the outcome), `restore_jobs.py` (the checks of the API), `paths.py`, `instance_backup/totals.py` |
 | `backend/app/api/v1/backup/restore.py` | The routes |
+| `backend/app/launcher.py` | The server's process, which starts it again in place |
 | `scripts/backup_cli.py` | The command line |
 
 The administrator's side is «Restore an Archive» in [Command-Line Tools](../../../admin/cli_tools/index.md).
@@ -66,11 +68,13 @@ also the only one in `ALLOWED_WHEN_BLOCKED` ([Instance Block](instance-block.md#
 | `GET /backup/restore/outcome` | No session: the ticket of the restart in the `X-Restore-Ticket` header ([The Outcome Ticket](#backup-restore-outcome)) | `200` `RestoreOutcome`, `Cache-Control: no-store` |
 
 **`RestoreStatus`.** Its `state` is `none`, `pending`, `in_progress` (`applying`, `applied` or `rolling_back`),
-`committed` or `rolled_back`, with `reason`. A restore a start left waiting also carries `waiting`: `backup_running`,
-`other_data_directory`, `server_running` or `instance_blocked`.
+`committed` or `rolled_back`, with `reason`, and `safety_backup_restored` when a rollback put the data back from the
+[safety backup](backup-restore-apply.md#backup-restore-safety-backup). A restore a start left waiting also carries
+`waiting`: `backup_running`, `other_data_directory`, `server_running`, `instance_blocked` or `no_space` (no room for
+the safety backup). The hosting panel's views carry `waiting` and `safety_backup_restored` as they are.
 
-**`RestoreOutcome`** holds `state` (`pending`, `in_progress`, `committed` or `rolled_back`), `reason` and `waiting`
-only. The route answers as often as asked until the ticket expires, a final outcome included.
+**`RestoreOutcome`** holds `state` (`pending`, `in_progress`, `committed` or `rolled_back`), `reason`, `waiting` and
+`safety_backup_restored` only. The route answers as often as asked until the ticket expires, a final outcome included.
 
 ### ❌ Refusals and Failures {: #backup-restore-route-errors }
 
@@ -160,9 +164,10 @@ A restore is applied at a start, never while the server serves.
 
 1. `POST /backup/restore/restart` answers `202` with the restore waiting and the ticket of its outcome
    ([The Outcome Ticket](#backup-restore-outcome)).
-2. Once the answer is sent, a `BackgroundTask` calls `restart.request_restart()`, which logs a warning and sends
-   SIGTERM to the server's root process (`restart.server_pid()`, as for [the boot](backup-restore-apply.md#backup-restore-boot)).
-3. uvicorn's master stops its workers. The shutdown budget bounds the stop («Stopping the Server» in
+2. Once the answer is sent, a `BackgroundTask` calls `restart.request_restart()`, which logs a warning and signals the
+   server's root process (`restart.server_pid()`, as for [the boot](backup-restore-apply.md#backup-restore-boot)):
+   SIGUSR1 when that process is the launcher (`LIBREFOLIO_LAUNCHER_PID`), SIGTERM otherwise.
+3. uvicorn shuts down, its workers included. The shutdown budget bounds the stop («Stopping the Server» in
    [Configuration](../../../admin/configuration_security/shutdown.md#shutdown)).
 
 - **Only to apply a restore.** The route answers `409` `restore_not_pending` unless a restore waits; on a blocked
@@ -173,18 +178,31 @@ A restore is applied at a start, never while the server serves.
   finds no sibling holding the serving lock. uvicorn's `SIGHUP` is not one: it replaces the workers one at a time, each
   new one started before the old one ends, so the restore keeps waiting (`server_running`).
 
-Nothing in LibreFolio starts the server again: whatever supervises it does, after a stop that is not a failure.
+### 🚀 The Launcher {: #backup-restore-launcher }
 
-| Supervisor | Starts it again | Does not |
-|------------|-----------------|----------|
-| Docker | `restart: unless-stopped` (both compose files of the repository) or `always` | `on-failure`, `no` |
-| systemd | `Restart=always` | `Restart=on-failure` |
-| Fly.io Machine | The `always` restart policy | `on-fail`, the default of `fly launch` and `fly deploy` |
+The Docker image's command is `python -m backend.app.launcher <uvicorn's arguments>` (`backend/app/launcher.py`):
+uvicorn in the launcher's own process. `dev.py server` calls the same `main()` (not under coverage), with `--reload`
+or `--workers` as asked; the tests cover a single uvicorn.
 
-In the Docker image, uvicorn is the container's first process and ends with status `0`, or `1` when the shutdown
-budget runs out. A Fly.io Machine stopped under `on-fail` waits for the Fly Proxy to wake it on a request, when its
-service lets it. Without a supervisor the server stays stopped until someone starts it, and the restore is applied
-then.
+- **SIGUSR1** calls uvicorn's own SIGTERM handler, so uvicorn shuts down as for any stop. Once it returned `0`, the
+  launcher replaces itself with a new copy (`os.execve`): the same pid (PID 1 stays PID 1), the same work folder, where
+  the copy waits. `LIBREFOLIO_BOOT_GENERATION` grows by one.
+- **SIGTERM, SIGINT**: uvicorn shuts down, and the launcher exits with `143` or `130`. A stop during a restart's
+  shutdown wins.
+- **A start that fails** (uvicorn's exit code not `0`, such as a first start on the restored data that fails) is never
+  started again: the launcher exits with that code, and the supervisor decides.
+- **Never SIGUSR1 elsewhere.** `request_restart()` sends it only to the launcher's pid: any other process would end
+  without its shutdown. Without SIGUSR1 (Windows) it sends SIGTERM.
+
+Two cases leave the next start to the supervisor:
+
+- **Without the launcher**, as with uvicorn started by hand, the SIGTERM ends the server, and only a supervisor that
+  starts it after any stop (Docker's `restart: unless-stopped`, both compose files of the repository; systemd's
+  `Restart=always`) brings it back.
+- **A start that fails** ends the launcher with uvicorn's code; the rollback happens at the start after it.
+
+Without a supervisor a server that stopped stays stopped until someone starts it, and the restore, or its rollback,
+is applied then.
 
 ## 🎫 The Outcome Ticket {: #backup-restore-outcome }
 
@@ -200,7 +218,7 @@ session, the state of that restore and nothing else.
 - **Kept as a hash.** Only its SHA-256 is stored, in `.restore/outcome-ticket.json` (`OutcomeTicket`), with the stage
   of its restore, `issued_at` and `expires_at`: `0600`, written atomically, never through a link, read only in the
   shape this LibreFolio writes.
-- **Survives the restart.** `.restore` is never swapped, so the ticket outlives the restart, the swap, the commit and a
+- **Survives the restart.** `.restore` is never replaced, so the ticket outlives the restart, the replacement, the commit and a
   rollback.
 - **In a header.** The page sends it in `X-Restore-Ticket`, never in the URL, which the access log records
   ([Request Logs](logs-and-output.md#request-logs)). The route ignores the query string, and a `?ticket=…` typed by
@@ -219,7 +237,8 @@ session, the state of that restore and nothing else.
   nothing: the route removes a ticket only when its own holder presents it expired. The ticket is checked before the
   state of the restore, so a caller without the ticket of a restart not expired never makes LibreFolio read that
   state, nor log that it cannot.
-- **Nothing more.** `RestoreOutcome` holds `state`, `reason` and `waiting`: no name, date, version or path.
+- **Nothing more.** `RestoreOutcome` holds `state`, `reason`, `waiting` and `safety_backup_restored`: no name, date,
+  version or path.
 
 **A ticket file that cannot be read.** Any well-formed ticket reaches the file without a session. So a file that cannot
 be read (a link included) or is not in its shape is logged as an error once per data directory in each server process,
@@ -232,8 +251,9 @@ without the route, a proxy in between), the page falls back on `GET /backup/rest
 
 ## 🧪 Tests {: #backup-restore-tests }
 
-- `./dev.py test services backup-apply`: the state, the swap and the rollback
-  ([Applying a Restore at Start](backup-restore-apply.md#backup-restore-apply-tests)).
+- `./dev.py test services backup-apply` and `backup-replace`: the state, the safety backup, the replacement and the
+  rollback ([Applying a Restore at Start](backup-restore-apply.md#backup-restore-apply-tests)).
+- `./dev.py test services launcher`: the restart in place.
 - `./dev.py test services backup-outcome` (`backend/test_scripts/test_services/test_backup_outcome.py`): the ticket.
 - `./dev.py test api backup-restore-apply`: the routes, the ticket, the signal recorded and never sent.
 - `./dev.py test utils backup-cli-restore`: the command line.

@@ -272,8 +272,8 @@ out of one. Refusing it in a zip would refuse LibreFolio's own output; the rule 
 | Another compression | `unsupported_entry` |
 
 **Never unpacked.** The check reads it into memory (`read_instance_key()` in `archive.py`) before the unpacking;
-`secrets/` is never part of the copy, and the swap never touches the live `secrets/`
-([The Swap](backup-restore-apply.md#backup-restore-swap)).
+`secrets/` is never part of the copy, and the restore never touches the live `secrets/`
+([The Replacement](backup-restore-apply.md#backup-restore-swap)).
 
 ## 🔓 Checking an Envelope {: #envelope-check }
 

@@ -28,19 +28,28 @@ startup steps remove them:
 **`sweep_work_folder()`** removes every entry of `<work>/jobs/`, folders with their content, but:
 
 - the `backup-*` folders while the backups' run lock (`backups/.jobs/.lock`) is held;
-- `upload/` and the `check-*` folders while the lock of the checks (`.restore/stage/.stage.lock`) is held;
+- `upload/`, the `check-*` and the `stage-*` folders while the lock of the checks (`.restore/stage/.stage.lock`) is
+  held;
+- the `stage-<id>` copy of the restore not finished yet (`apply.protected_stage`), and every copy when the restore's
+  state cannot be read;
 - an `inspect-*` last modified less than `DECRYPT_FOLDER_LIFETIME` (one hour) before.
+
+A `stage-<id>` copy it removes takes its check with it (`_forget_check`): the report in `.restore/stage/<id>/` and the
+check's state, so that a check whose copy is gone cannot be confirmed any more. A failure there is a warning; the check
+then goes when it expires.
 
 It never removes the work folder itself, follows no link, and logs `Work folder emptied at startup` with `removed`,
 `backup_running` and `check_running` when it removed something.
 
-`sweep_backup_leftovers()` runs four parts, in this order:
+`sweep_backup_leftovers()` runs five parts, in this order:
 
 1. **`restore`.** `restore_jobs.prune()`, as at the start of a check, then
    `restore_jobs.remove_stray_decrypted_archives()` (below).
 2. **`decrypt_folders`.** `remove_stale_decrypt_folders()` on `backups/` (below).
 3. **`jobs`.** `jobs.end_interrupted_jobs()`, then `jobs.remove_expired_jobs()` (below).
-4. **`kept_backups`.** `retention.apply_cleanup()`: the kept backups the clean-up rules take, as the scheduler applies
+4. **`safety_backups`.** `retention.remove_stray_safety_backups()`: a restore's safety backup that no state names,
+   once a restore was settled ([The Start That Applies It](backup-restore-apply.md)).
+5. **`kept_backups`.** `retention.apply_cleanup()`: the kept backups the clean-up rules take, as the scheduler applies
    them ([Scheduler](../../backend/scheduler/index.md)).
 
 **`prune()`.** While no check runs, a check still recorded as `running` is ended `failed`, `restore_interrupted`, its
@@ -56,7 +65,8 @@ removed too.
   that name stays.
 - **Why the free lock suffices.** A check removes the decrypted archive once unpacked, or the whole copy on any error,
   always under that lock: with the lock free, one still there is what a killed run left.
-- The rest of the copy, its `data/` and its report, stays: `prune()` removes it at its age.
+- The rest of the stage, its report (and the `data/` a check of an earlier version unpacked there), stays: `prune()`
+  removes it at its age.
 
 **`remove_stale_decrypt_folders()`** removes with their content the entries of a folder named with a prefix that are
 folders themselves (`lstat`, never followed) and were last modified more than `DECRYPT_FOLDER_LIFETIME` (one hour)
@@ -126,11 +136,11 @@ forever: the start of a backup, the reads of the tab and the startup sweep inclu
 - **Never raises.** After `restore-commit`, a step that raises stops the start, and a cause that stays would stop every
   start ([Steps and Middleware: the Contract](../overview/startup.md#lifecycle-contract)). Each part runs in its own `try`.
 - **A part that raises** is logged as an error, `A cleanup of backup leftovers failed`, with `part` (`restore`,
-  `decrypt_folders`, `jobs` or `kept_backups`) and `error`, the exception's type name only: no path and no message. The
+  `decrypt_folders`, `jobs`, `safety_backups` or `kept_backups`) and `error`, the exception's type name only: no path and no message. The
   next parts still run.
 - **The log.** When something was ended or removed, one INFO line, `Backup leftovers removed at startup`, with
-  `checks_interrupted`, `decrypted_archives`, `decrypt_folders`, `jobs_interrupted`, `jobs_expired` and
-  `backups_cleaned`, in this order. A clean data directory, or one without `.restore/` and `backups/`, logs nothing.
+  `checks_interrupted`, `decrypted_archives`, `decrypt_folders`, `jobs_interrupted`, `jobs_expired`, `safety_backups`
+  and `backups_cleaned`, in this order. A clean data directory, or one without `.restore/` and `backups/`, logs nothing.
 
 Tests: `./dev.py test services backup-leftovers` (`backend/test_scripts/test_services/test_backup_leftovers.py`: each
 part on its own, the locks held, the links, a part that raises, a clean data directory, the step); the order
