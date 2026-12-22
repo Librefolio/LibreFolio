@@ -281,6 +281,7 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
     // P3 (D11 a): the profile's modes, and only those; none (or no profile) gives the default mode per observed currency.
     const profileModes = modesFromProfile(row.operating_profile, () => draft.nextId('mode'));
     const profileConversion = row.operating_profile ? (row.operating_profile.conversion_mode ?? DEFAULT_CONVERSION_MODE) : null;
+    const profileRegime = row.operating_profile?.tax_regime ?? null;
     if (existing) {
         // Identity facts follow the source; modes and funding are the user's configuration. The copy of the
         // profile follows the source too (D12): «Restore» and the review's «modified» read it.
@@ -292,8 +293,9 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
         existing.observedCurrencies = [...row.observed_currencies];
         existing.stamp = stamp;
         // An unchanged profile keeps its copy as it is, keys included: a re-copy with nothing new changes no fingerprint.
-        if (!(existing.copiedModes && profileModes && sameModes(existing.copiedModes, profileModes))) existing.copiedModes = profileModes;
+        if (!(existing.copiedModes && profileModes && sameModes(existing.copiedModes, profileModes, true))) existing.copiedModes = profileModes;
         existing.copiedConversionMode = profileConversion;
+        existing.copiedTaxRegime = profileRegime;
         return existing;
     }
     const broker: DraftBroker = {
@@ -309,10 +311,12 @@ function upsertBroker(draft: PlannerDraft, row: SourceBroker, copy: CopyRecord):
         observedCurrencies: [...row.observed_currencies],
         stamp,
         enteredAt: nowTimestamp(),
-        modes: profileModes ? profileModes.map((mode) => ({...mode})) : draft.defaultModes(row.observed_currencies),
+        modes: profileModes ? profileModes.map((mode) => ({...mode, ...(mode.sale ? {sale: {...mode.sale}} : {})})) : draft.defaultModes(row.observed_currencies),
         conversionMode: profileConversion ?? DEFAULT_CONVERSION_MODE,
         copiedModes: profileModes,
         copiedConversionMode: profileConversion,
+        taxRegime: profileRegime,
+        copiedTaxRegime: profileRegime,
         funding: [],
     };
     draft.data.brokers.push(broker);
