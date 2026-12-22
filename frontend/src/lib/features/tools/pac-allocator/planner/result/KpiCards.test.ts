@@ -320,3 +320,31 @@ describe('the PAC «Costs and fees» (SLIP-D3b)', () => {
         expect(chips).toEqual(['fx_spread_loss', 'rounding']);
     });
 });
+
+/**
+ * The rounds of a search that paused (lot PN-P3 of release 1.5), as the engine reports them on its stages: a setting
+ * `rounds`, from the second on. The variant is the engine's answer with the setting added here.
+ */
+describe('the rounds of the search', () => {
+    const rounds = (rows: Json, value: string | null, tool: 'pac' | 'rebalancer') => {
+        const result = structuredClone(rows) as Json;
+        if (value !== null) for (const stage of result.solver_evidence.stages) stage.settings.push({name: 'rounds', value});
+        const profile = tool === 'pac' ? PAC_PLANNER_PROFILE : REBALANCER_PLANNER_PROFILE;
+        render(ProfileHarness, {props: {profile, child: KpiCards, childProps: {solution: result.primary_solution, result: result as unknown as PlannerReadyResult, metrics: METRICS, digits: catalogCurrencyDigits(result.catalogs.currencies)}}});
+        flushSync();
+        const row = (name: string) => document.querySelector(`[data-testid="${profile.testIdPrefix}-kpi-compute-row"][data-row="${name}"]`);
+        expect(row('budget'), 'PREMISE: the box of the calculation is drawn').not.toBeNull();
+        return row('rounds');
+    };
+
+    it.each([
+        ['pac', pacNoroad.result],
+        ['rebalancer', browser.result],
+    ] as const)('%s: a search of three rounds says so', (tool, result) => {
+        expect(rounds(result, '3', tool)?.querySelector('dd')?.textContent?.trim()).toBe('3');
+    });
+
+    it.each([null, '1'])('one round (%s) has no row', (value) => {
+        expect(rounds(pacNoroad.result, value, 'pac')).toBeNull();
+    });
+});

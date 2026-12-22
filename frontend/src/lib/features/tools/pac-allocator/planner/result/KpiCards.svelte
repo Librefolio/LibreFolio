@@ -22,7 +22,7 @@
     import {formatExactMoneyPlain, formatExactPercent, formatExactPoints, type CurrencyDigits} from '../format';
     import type {PlannerExactMoney, PlannerReadyResult, PlannerSolution, RebalancerSolution} from '../types';
     import {BADGE, CARD, HINT, SECTION_TITLE} from '../ui';
-    import {exactSign, resultNames} from './model';
+    import {exactSign, resultNames, solverSetting} from './model';
     import {uiLocale} from '$lib/stores/app/uiLocale';
     import {getPlannerProfile, testId} from '../profile';
     import {isTieBreak} from '../policies';
@@ -190,9 +190,10 @@
 
     // -- the «Calcolo» box: backend timings and the solver's own report, no money ----------
     const stages = $derived(result.solver_evidence.stages);
-    const setting = (name: string) => stages.flatMap((stage) => stage.settings).find((entry) => entry.name === name)?.value ?? null;
-    const budget = $derived(setting('time_budget'));
-    const nodeLimit = $derived(setting('limits/nodes'));
+    const budget = $derived(solverSetting(result, 'time_budget'));
+    const nodeLimit = $derived(solverSetting(result, 'limits/nodes'));
+    /** The rounds a paused calculation searched (lot PN-P3 of release 1.5); the engine reports them from the second. */
+    const rounds = $derived(solverSetting(result, 'rounds'));
     const infeasible = $derived(stages.some((stage) => stage.status === 'infeasible'));
     // The tie-breaks are not objectives (F4a of project 67, step 6; the PAC's too since A2b, SLIP-D3): only the score, or
     // the distance and the money lost, are counted.
@@ -302,12 +303,26 @@
                             <span
                                 ><ExplainLabel
                                     text={text('compute.budget', 'Time allowed')}
-                                    help={text('compute.budgetHelp', 'The longest the optimizer may search for each objective. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
+                                    help={text('compute.budgetHelp', 'The longest the optimizer may work on each search. When it runs out before the plan is proven, the best plan found so far is kept and marked «Local optimum».')}
                                     testId={testId('kpi-compute-row-help', profile)}
                                 /></span
                             >
                         </dt>
                         <dd class="font-semibold tabular-nums text-lf-primary">{settingNumber(budget, formats.budget.format)}</dd>
+                    </div>
+                {/if}
+                {#if rounds !== null && Number(rounds) > 1}
+                    <div data-testid={testId('kpi-compute-row', profile)} data-row="rounds">
+                        <dt class="{HINT} flex items-center gap-1">
+                            <span
+                                ><ExplainLabel
+                                    text={text('compute.rounds', 'Rounds')}
+                                    help={text('compute.roundsHelp', 'How many times the search went on, each with the whole time allowed. A new round starts from where the last one stopped.')}
+                                    testId={testId('kpi-compute-row-help', profile)}
+                                /></span
+                            >
+                        </dt>
+                        <dd class="font-semibold tabular-nums text-lf-primary">{rounds}</dd>
                     </div>
                 {/if}
                 {#if !infeasible}
