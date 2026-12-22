@@ -7,6 +7,7 @@
     import {Users} from 'lucide-svelte';
     import {_} from '$lib/i18n';
     import Button from '$lib/components/ui/button/Button.svelte';
+    import ToastContainer from '$lib/components/ui/feedback/ToastContainer.svelte';
 
     interface Props {
         onlogout: () => void;
@@ -36,4 +37,5 @@
             <Button label={$_('auth.logout')} variant="ghost-strong" onclick={onlogout} data-testid="user-limit-logout" />
         </div>
     </section>
+    <ToastContainer />
 </div>

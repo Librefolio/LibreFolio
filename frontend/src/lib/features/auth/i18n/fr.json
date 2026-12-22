@@ -112,6 +112,7 @@
         "blocked": "L'hébergeur a changé l'adresse e-mail du propriétaire pour une adresse déjà utilisée par un autre compte : rien n'a changé. Choisissez une autre adresse et redémarrez."
       }
     },
-    "askAdminToResetPassword": "Demandez à votre administrateur un lien de réinitialisation du mot de passe : il peut en créer un pour votre compte."
+    "askAdminToResetPassword": "Demandez à votre administrateur un lien de réinitialisation du mot de passe : il peut en créer un pour votre compte.",
+    "logoutFailed": "La déconnexion a échoué : vous êtes toujours connecté. Réessayez."
   }
 }

@@ -54,6 +54,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.api.v1.backup import job_views
 from backend.app.api.v1.instance_block import ALLOWED_WHEN_AWAITING_RESTORE, refuse_when_awaiting_restore, refuse_when_blocked
 from backend.app.api.v1.system import wake as wake_module
@@ -278,6 +279,25 @@ async def test_while_interrupted_the_allowed_routes_never_answer_the_refusal(ins
     assert wrong == {}, f"an allowed route answered the interruption's refusal: {wrong}"
     public = {name: answers[name][0] for name in ("backend.app.api.v1.system.health.health_check", "backend.app.api.v1.system.ready.get_readiness", "backend.app.api.v1.system.info.get_system_info", "backend.app.api.v1.system.instance.get_instance_config")}
     assert public == dict.fromkeys(public, 200), f"health, readiness, version and configuration answer 200 while interrupted: {public}"
+
+
+@pytest.mark.asyncio
+async def test_while_interrupted_a_signed_in_browser_signs_out_and_loses_its_cookie(instance):
+    """Only the answer to ``POST /auth/logout`` removes the session cookie (it is HttpOnly): while the restore is
+    interrupted it answers 200 and clears it. Barriers: not interrupted the session reads ``/auth/me``; interrupted, a
+    data route is 423 for it."""
+    session = await signed_in(instance)
+    me = await send(instance, "GET", f"{API_V1_PREFIX}/auth/me", headers=session)
+    assert me.status_code == 200, f"Barrier: not interrupted the session reads /auth/me: {shown(me)}"
+    interrupt(instance)
+    barrier = await send(instance, "GET", f"{API_V1_PREFIX}/brokers", headers=session)
+    assert code(barrier) == (423, INTERRUPTED_CODE), f"Barrier: a data route is 423 while interrupted: {shown(barrier)}"
+
+    response = await send(instance, "POST", f"{API_V1_PREFIX}/auth/logout", headers=session)
+
+    assert response.status_code == 200, f"POST /auth/logout while interrupted: {shown(response)}"
+    cleared = [header for header in response.headers.get_list("set-cookie") if header.startswith(f"{SESSION_COOKIE_NAME}=")]
+    assert len(cleared) == 1 and "max-age=0" in cleared[0].lower(), f"the logout must clear the session cookie: {response.headers.get_list('set-cookie')}"
 
 
 @pytest.mark.asyncio

@@ -42,7 +42,7 @@ sentence applied somewhere:
 | a test that fails and you do not know why | — | `test-triage`. **`flaky` is not a verdict.** |
 | formatting the result | — | `lint-format` (backend) / `lint-format-frontend` (frontend) |
 
-Also run `wiki-search` before touching providers, FIFO, async I/O, EditBuffer or FX:
+Also run `wiki-search` before touching providers, FIFO, async I/O or FX:
 these have history, and rediscovering it costs more than reading it.
 
 ---
