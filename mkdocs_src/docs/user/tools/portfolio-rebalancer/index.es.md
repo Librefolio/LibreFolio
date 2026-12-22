@@ -15,11 +15,11 @@ El **Reequilibrador de cartera** responde a una pregunta:
 Abre **Herramientas** en la barra lateral y haz clic en la tarjeta Reequilibrador de cartera: se abre un planificador guiado. Describes un escenario paso a paso, pulsas **Calcular plan** y obtienes un plan para evaluar. Es una simulación: no se compra nada y no se envía ninguna orden a un bróker.
 
 El reequilibrador es el mismo planificador que el
-[asignador PAC](../pac-allocator/index.md), con una diferencia que cambia todo lo demás: parte de las **posiciones que tienes**. El PAC reparte el dinero nuevo como si la cartera estuviera vacía; el reequilibrador tiene en cuenta en conjunto tus posiciones, tu efectivo y tus aportaciones, y acerca todo ese conjunto lo más cerca posible de los objetivos. Hoy lo hace **comprando únicamente**: no vende nada (véase [Estrategia](strategy.md#strategy){: #strategy }).
+[asignador PAC](../pac-allocator/index.md), con una diferencia que cambia todo lo demás: parte de las **posiciones que tienes**. El PAC reparte el dinero nuevo como si la cartera estuviera vacía; el reequilibrador tiene en cuenta en conjunto tus posiciones, tu efectivo y tus aportaciones, y acerca todo ese conjunto lo más cerca posible de los objetivos. Lo hace comprando y, si eliges **Invertir y vender**, también vendiendo (véase [Estrategia](strategy.md#strategy){: #strategy }).
 
 ## 🗺️ Uso del planificador
 
-El planificador tiene los mismos pasos que el asignador PAC, en el mismo orden. El paso **Cambio** aparece solo cuando el escenario necesita tipos de cambio. Las páginas siguientes describen lo que es diferente aquí; cuando un paso funciona exactamente como en el PAC, remiten al [asignador PAC](../pac-allocator/index.md) en lugar de repetirlo.
+El planificador tiene los mismos pasos que el asignador PAC, en el mismo orden. El paso **Cambio** aparece solo cuando el escenario necesita tipos de cambio, y un paso más, **Fiscalidad**, solo cuando el plan puede vender. Las páginas siguientes describen lo que es diferente aquí; cuando un paso funciona exactamente como en el PAC, remiten al [asignador PAC](../pac-allocator/index.md) en lugar de repetirlo.
 
 - 🎬 **[1. Escenario, efectivo, brókers y posiciones](scenario.md)** — incluidos [Activos y posiciones](scenario.md#assets-and-positions){: #assets-and-positions }
 - 🔀 **[2. Rutas y objetivos](routing-targets.md)** — dónde se compra cada activo y sus [objetivos](routing-targets.md#targets){: #targets }
@@ -29,7 +29,7 @@ El planificador tiene los mismos pasos que el asignador PAC, en el mismo orden. 
 ## ⚠️ Límites a tener en cuenta {: #limits }
 
 - **Necesita una cartera de la que partir.** Sin posiciones, o con posiciones que no valen nada, el cálculo no comienza: indica que faltan las posiciones o que la cartera actual no tiene valor. Para planificar una nueva inversión desde una cartera vacía, usa el [asignador PAC](../pac-allocator/index.md).
-- **Por ahora, solo compra.** **Solo invertir** es la única estrategia disponible; las ventas aún no están disponibles. Una posición por encima de su objetivo sigue por encima de él, incluso con un objetivo de $0\%$: el plan solo compra, para acercar las demás filas, así que un objetivo bajo no es una orden de venta.
+- **Con Solo invertir, nunca vende.** Una posición por encima de su objetivo sigue por encima de él, incluso con un objetivo de $0\%$: el plan solo compra, para acercar las demás filas, así que un objetivo bajo no es una orden de venta. Para que el plan pueda vender, elige **Invertir y vender**.
 - **El efectivo por debajo del umbral se queda donde está.** Si invertir una suma de dinero cuesta más de lo que acerca la cartera a los objetivos, tal como muestra la tabla **Coste máximo aceptable**, el plan no la mueve. Para hacer que el plan invierta diferencias más pequeñas, elige una fidelidad mayor, hasta **El objetivo ante todo**.
 - **La fidelidad es un coste máximo aceptable, no un límite de gasto.** Indica cuánto puede gastar el plan en costes para corregir la colocación incorrecta de una suma determinada; por encima de eso, deja el dinero donde está. **Personalizado** te permite escribir tú mismo esa cifra.
 - **El objetivo ante todo no tiene máximo.** Paga cualquier coste con tal de acercarse, y por eso no tiene columna en la tabla.
