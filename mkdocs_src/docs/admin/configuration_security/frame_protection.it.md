@@ -23,6 +23,9 @@ meno che tu non ne elenchi l'indirizzo.
    l'indirizzo di **LibreFolio**, come `https://ha.example.org:6040`. Home Assistant lo spiega in
    [Dashboards](https://www.home-assistant.io/dashboards/dashboards/).
 
+Se apri Home Assistant a un indirizzo pubblico e l'indirizzo di LibreFolio porta nella tua rete di casa, Chrome può
+bloccare il frame: se chiede il permesso di raggiungere i dispositivi della rete locale, concedilo.
+
 !!! warning "L'accesso funziona solo quando i due indirizzi sono dello stesso sito"
 
     - **Stesso schema**: entrambi `https` o entrambi `http`. Un Home Assistant in `https` non può in alcun modo mostrare

@@ -18496,7 +18496,7 @@
     }
   },
   "admin/configuration_security/frame_protection.en.md": {
-    "md5": "2055c48b32bbc72f53b7275022ff3c30",
+    "md5": "d2ac6c3f75bfc00c5399c4258244659f",
     "langs_done": [
       "es",
       "fr",
@@ -18505,15 +18505,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-22T14:18:19.112220+00:00",
+        "stamped_at": "2026-12-22T17:58:37.542437+00:00",
         "stamped_by": "translate-stamp"
       }
     }
