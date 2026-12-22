@@ -20,13 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import StreamingResponse
 
 from backend.app.api.v1.auth import get_current_user
-from backend.app.db.models import Asset, AssetEvent, FxRate, PriceHistory, User
+from backend.app.db.models import Asset, User
 from backend.app.db.session import get_session_generator
 from backend.app.services.platform.series_export import (
     EVENT_COLUMNS,
     FX_RATE_COLUMNS,
     PRICE_COLUMNS,
     BackupScope,
+    event_rows,
+    fx_rate_rows,
+    price_rows,
     slugify_for_filename,
     stream_rows_as_csv,
     stream_rows_as_json,
@@ -82,23 +85,7 @@ async def backup_asset_prices(
     if not asset:
         raise HTTPException(status_code=404, detail=f"Asset {asset_id} not found")
 
-    stmt = select(PriceHistory).where(PriceHistory.asset_id == asset_id).order_by(PriceHistory.date.asc())
-    rows_orm = list((await session.execute(stmt)).scalars().all())
-
-    def _to_dict(r: PriceHistory) -> dict:
-        return {
-            "date": r.date.isoformat() if r.date else None,
-            "open": r.open,
-            "high": r.high,
-            "low": r.low,
-            "close": r.close,
-            "volume": r.volume,
-            "currency": r.currency,
-            "source_plugin_key": r.source_plugin_key,
-            "fetched_at": r.fetched_at,
-        }
-
-    rows = [_to_dict(r) for r in rows_orm]
+    rows = await price_rows(session, asset_id)
     slug = slugify_for_filename(asset.display_name or f"asset-{asset_id}", f"asset-{asset_id}")
     filename = _build_filename("prices", [slug], format)
 
@@ -139,23 +126,7 @@ async def backup_asset_events(
     if not asset:
         raise HTTPException(status_code=404, detail=f"Asset {asset_id} not found")
 
-    stmt = select(AssetEvent).where(AssetEvent.asset_id == asset_id).order_by(AssetEvent.date.asc(), AssetEvent.id.asc())
-    rows_orm = list((await session.execute(stmt)).scalars().all())
-
-    def _to_dict(e: AssetEvent) -> dict:
-        return {
-            "date": e.date.isoformat() if e.date else None,
-            "type": e.type.value if hasattr(e.type, "value") else str(e.type),
-            "value": e.value,
-            "currency": e.currency,
-            "source": "MANUAL" if e.provider_assignment_id is None else "PROVIDER",
-            "provider_assignment_id": e.provider_assignment_id,
-            "notes": e.notes,
-            "created_at": e.created_at,
-            "updated_at": e.updated_at,
-        }
-
-    rows = [_to_dict(e) for e in rows_orm]
+    rows = await event_rows(session, asset_id)
     slug = slugify_for_filename(asset.display_name or f"asset-{asset_id}", f"asset-{asset_id}")
     filename = _build_filename("events", [slug], format)
 
@@ -203,20 +174,7 @@ async def backup_fx_rates(
     inverted = base_u > quote_u
     stored_base, stored_quote = (quote_u, base_u) if inverted else (base_u, quote_u)
 
-    stmt = select(FxRate).where(FxRate.base == stored_base, FxRate.quote == stored_quote).order_by(FxRate.date.asc())
-    rows_orm = list((await session.execute(stmt)).scalars().all())
-
-    def _to_dict(r: FxRate) -> dict:
-        return {
-            "date": r.date.isoformat() if r.date else None,
-            "base": r.base,
-            "quote": r.quote,
-            "rate": r.rate,
-            "source": r.source,
-            "fetched_at": r.fetched_at,
-        }
-
-    rows = [_to_dict(r) for r in rows_orm]
+    rows = await fx_rate_rows(session, stored_base, stored_quote)
     filename = _build_filename("fx", [stored_base.lower(), stored_quote.lower()], format)
 
     if format == "json":
