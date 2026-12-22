@@ -206,6 +206,26 @@ def test_everything_in_cash_deposits_everything() -> None:
     assert solution.exposure_rows == []
 
 
+def test_everything_in_a_cash_that_already_holds_money_is_accepted() -> None:
+    """No Asset has a weight, so no purchase is falsified: 2 000 EUR already on Directa with no road out, 500 deposited there.
+    ``R`` is 2 500 and the plan makes that one transfer."""
+    solution = _solution(_request(asset_entry(ETF_A, "0"), cash_entry("fineco", "EUR", weight="1"), deposits={"salary": {"fineco": "500"}}, held={("fineco", "EUR"): "2000"}))
+
+    assert money_fraction(solution.accounting.fixed_reference) == 2500
+    assert (solution.order_rows, len(solution.funding_actions)) == ([], 1)
+    (cash,) = solution.cash_rows
+    # The cents SCIP's tolerance may leave at home, as in the test above.
+    assert (money_fraction(cash.target_value), Fraction(249995, 100) <= money_fraction(cash.final_value) <= 2500) == (2500, True)
+
+
+def test_with_cash_weights_alone_a_cell_that_cannot_be_emptied_shows_its_gap() -> None:
+    """Half and half, 2 000 EUR stuck on Fineco and 500 deposited on Directa: nothing is refused, and the table says it."""
+    solution = _solution(_request(asset_entry(ETF_A, "0"), cash_entry("directa", "EUR", weight="0.5"), cash_entry("fineco", "EUR", weight="0.5"), deposits={"salary": {"directa": "500"}}, held={("fineco", "EUR"): "2000"}))
+
+    rows = {row.broker_id: (money_fraction(row.target_value), money_fraction(row.final_value)) for row in solution.cash_rows}
+    assert rows == {"directa": (1250, 500), "fineco": (1250, 2000)}
+
+
 # -- the exposure targets are on the invested part ---------------
 
 
