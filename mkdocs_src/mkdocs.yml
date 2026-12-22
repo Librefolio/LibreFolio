@@ -1677,6 +1677,8 @@ extra_javascript:
   - javascripts/site-lang-selector.js
   # Gallery image loader - auto-resolves screenshot paths on any page
   - javascripts/gallery-img-loader.js
+  # Bank and broker logos: the guide's own copy, then the public guide's, then the real site (hooks/guide_logos.py)
+  - javascripts/logo-fallback.js
   # Anchors that moved when the long admin pages were split (DOC-1): old addresses with an anchor reach the new page
   - javascripts/moved-anchors.js
   # Buy Me a Coffee widget + header button
@@ -2811,6 +2813,7 @@ hooks:
   - hooks/search_language_split.py
   - hooks/developer_english_only.py
   - hooks/shared_nav.py
+  - hooks/guide_logos.py  # logos of banks and brokers from the guide's own copies; before the minifier
   - hooks/minify_html.py
 
 extra_css:
