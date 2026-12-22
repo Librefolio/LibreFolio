@@ -13,6 +13,7 @@
  */
 
 import {axiosInstance, zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {debug, isDebugEnabled} from '$lib/debug';
 import type {AssetChartPrimaryMode} from '$lib/features/assets/detail/AssetChartModeToggle.svelte';
 import {buildChartRequestBody, calendarPeerAssetIds, calendarReturnRequests, chartCurrencies, fxPairTargetsOf, heldPointsToChartPoints} from '$lib/features/assets/detail/assetDetailChartRequest';
@@ -160,7 +161,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             calendarPairViews = viewsOf(answers);
         } catch (e) {
             if (!current()) return;
-            console.error('Failed to load the rolling return of the compared FX pairs:', e);
+            logLocalError('Failed to load the rolling return of the compared FX pairs:', e);
             calendarPairViews = new Map([...viewsOf(split.held), ...split.missing.map((entry) => [entry.configId, emptyCalendarReturnView('error')] as const)]);
         }
     }
@@ -322,7 +323,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
                     try {
                         backendSignalResults = parseBackendSignalResults(rawSignalResults.filter((item) => !isCalendarReturnSignalResult(item, CALENDAR_RETURN_INSTANCE_ID)));
                     } catch (signalError) {
-                        console.error('Invalid signal results:', signalError);
+                        logLocalError('Invalid signal results:', signalError);
                         signalRequestFailed = requestPlan.requests.length > 0;
                     }
                     if (backendSignalResults !== null) applyBackendSignalResults(backendSignalConfigs, requestVersion, backendSignalResults);
@@ -360,7 +361,7 @@ export function createAssetDetailChartLoad(page: AssetDetailChartLoadPage) {
             page.resolveMaxStart();
         } catch (e: any) {
             if (!dataRequestIsCurrent()) return;
-            console.error('Failed to load chart data:', e);
+            logLocalError('Failed to load chart data:', e);
             signalRequestFailed = requestPlan.requests.length > 0;
             if (wantsCalendarReturn && calendarRequestIsCurrent()) {
                 calendarReturnView = emptyCalendarReturnView('error');
