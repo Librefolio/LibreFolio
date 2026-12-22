@@ -43,7 +43,7 @@ export class PlannerRun {
     busy = $state.raw<BuiltRequest | null>(null);
     /** The last plan or answer that came, a paused round's included. A stopped wait leaves the previous one in place. Raw: immutable. */
     outcome = $state.raw<RunOutcome | null>(null);
-    /** Set when the user stopped waiting; cleared by the next run. */
+    /** Set when the user stopped the calculation; cleared by the next run. */
     stopped = $state(false);
     /**
      * The phase the calculation last reported (V3 of project 67), as the service names it; `null` before the first message,

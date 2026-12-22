@@ -387,7 +387,7 @@
         {:else if run.outcome}
             {#if run.stopped}
                 <p class={NOTICE.info} role="status" data-testid={testId('stopped-previous', profile)}>
-                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped waiting: the plan below is the previous one.'})}
+                    {$t(`${PLANNER_KEY}.stopped.previous`, {default: 'You stopped the calculation: the plan below is the previous one.'})}
                 </p>
             {/if}
             {#if refreshNotice && refreshNotice.fingerprint === run.outcome.built.fingerprint}

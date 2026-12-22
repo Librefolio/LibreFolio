@@ -148,7 +148,7 @@
         </p>
     {/if}
     <p class="mt-1 {HINT}">{$t('tools.pacAllocator.planner.busy.locked', {default: 'The configuration is locked while this request is active.'})}</p>
-    <Button label={further ? $t('tools.pacAllocator.planner.pause.accept', {default: 'This is fine'}) : $t('tools.pacAllocator.planner.busy.stop', {default: 'Stop waiting'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
+    <Button label={further ? $t('tools.pacAllocator.planner.pause.accept', {default: 'This is fine'}) : $t('tools.pacAllocator.planner.busy.stop', {default: 'Stop the calculation'})} class="mt-4" data-testid={testId('busy-stop', profile)} onclick={onstop} />
     <p class="mt-1 {HINT}">
         {further ? $t('tools.pacAllocator.planner.busy.acceptHint', {default: 'It closes the search and keeps the plan of round {round}.', values: {round: round - 1}}) : $t('tools.pacAllocator.planner.busy.stopHint', {default: 'Stopping ends the calculation; the configuration stays as it is.'})}
     </p>
