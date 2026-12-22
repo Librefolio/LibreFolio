@@ -15,6 +15,7 @@ el servidor en marcha.
 | `user reset`, `user deactivate`, `user activate` | [Fijar una contraseña, bloquear una cuenta o dejarla volver a entrar](reset_lock.md#reset-a-password-or-lock-an-account) |
 | `user reset-link` | [Imprimir un enlace de restablecimiento de contraseña](reset_link.md#reset-link) |
 | `user setup-link` | [Un nuevo enlace de configuración para el administrador inicial](setup_link.md#setup-link) |
+| `user owner-link` | [Enviar de nuevo su enlace al propietario de una instancia gestionada](owner_link.md#owner-link) |
 | `user set-email` | [Cambiar la dirección de email de una cuenta](set_email.md#set-email) |
 | `user reassign-owner` | [Devolver una instancia gestionada a su propietario](reassign_owner.md#reassign-owner) |
 | `user promote`, `user demote` | [Conceder o retirar derechos de administrador](admin_rights.md#grant-or-remove-administrator-rights) |
