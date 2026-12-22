@@ -77,6 +77,7 @@ Every excluded asset carries one reason, and each reason has a sentence of its o
 | `missing_price` | It has a price source, or prices on record, but no usable price for the period: the source returned nothing for it, or every recorded price falls after the period. |
 | `missing_fx` | Its prices could not be converted into the target currency. |
 | `invalid_currency` | Its prices carry no valid currency. |
+| `zero_price` | It has a price of zero on a day the calculation reads, or starts from one: no return can be computed from it. The portfolio's own series still counts that day. In the risk/return chart through time only the windows that hold that day have no point. |
 | `insufficient_history` | There is not enough history in the period to give it a usable return series. |
 
 Prices recorded only *before* the period never cause an exclusion: the last of them is carried into the period, as
