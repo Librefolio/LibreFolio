@@ -57,7 +57,7 @@ that computes a plan, a proposal to evaluate, from the scenario it is handed. Wh
 | `backend/app/services/pac_allocator/progress.py` | The plan's phases, `PLANNER_PHASES` |
 | `backend/app/services/pac_allocator/source/` | The read-only **planner source** behind the copy actions (the only part that touches the database) |
 | `backend/app/api/v1/portfolio_api.py` | `POST /api/v1/portfolio/allocation-source` |
-| `backend/app/api/v1/tools.py` | `POST /api/v1/tools/compute`, `POST /api/v1/tools/compute/stream`, `GET /api/v1/tools/catalog` (generic, not planner-specific) |
+| `backend/app/api/v1/tools.py` | `POST /api/v1/tools/compute`, `POST /api/v1/tools/compute/stream`, `POST /api/v1/tools/rounds/{execution_id}`, `GET /api/v1/tools/catalog` (generic, not planner-specific) |
 | `frontend/src/lib/features/tools/pac-allocator/planner/` | The planner UI of both Tools: draft, copies, request builder, preview, result views |
 | `frontend/src/lib/features/tools/portfolio-rebalancer/RebalancerPlannerTool.svelte` | The Rebalancer's renderer: sets the Rebalancer profile and mounts the common planner shell |
 

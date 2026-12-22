@@ -1,7 +1,7 @@
 # ⚙️ The Planner Pipeline {: #pipeline }
 
-`plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds)`, and
-`plan_rebalancing` with the same arguments, in `backend/app/services/pac_allocator/planner.py`. The search and what
+`plan_pac_allocation(request, *, checkpoint, solver_time_budget_seconds, solver_window_seconds, progress, seeds,
+between_rounds)`, and `plan_rebalancing` with the same arguments, in `backend/app/services/pac_allocator/planner.py`. The search and what
 follows it are in [Solving and proof](solving.md).
 
 ```mermaid
@@ -11,7 +11,13 @@ flowchart TD
     V --> S["three seeded runs<br/>seed_runs.run_seeds"]
     S --> M["proof.merge_seeded_runs"]
     M --> R["published run's result"]
+    M -. "not proven,<br/>a search still open" .-> Q["between_rounds:<br/>keep searching?"]
+    Q -. "yes" .-> S
+    Q -. "no" .-> R
 ```
+
+The dotted path exists only when the caller passes `between_rounds`; the runs then work through `seed_runs.SeedRounds`
+(see [Searching in rounds](solving.md#rounds)).
 
 One **run** is the whole path below, with its own seed (`_single_run`):
 
