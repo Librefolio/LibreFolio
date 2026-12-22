@@ -151,7 +151,7 @@ class PlannerPlanSolution(AllocationStrictModel):
     costs: PlannerCostTotals
     plan_accounts: PlannerPlanAccounts
     score: RebalancerScoreSummary
-    tax_basket_rows: list[RebalancerTaxBasketRow] = Field(description="Per tax scope and basket; empty when the plan sells nothing.")
+    tax_basket_rows: list[RebalancerTaxBasketRow] = Field(description="Per tax scope and basket, and per tax scope with gains outside every basket; empty when the plan sells nothing.")
     tax_scope_rows: list[RebalancerTaxScopeRow] = Field(description="Per tax scope with a sale; empty when the plan sells nothing.")
     tax_reserves: list[RebalancerTaxReserveRow] = Field(description="Per Broker and currency where the plan sets tax aside; empty when nothing is set aside.")
     asset_type_tax_rows: list[RebalancerAssetTypeTaxRow] = Field(description="Per asset type with a sale; empty when the plan sells nothing.")
