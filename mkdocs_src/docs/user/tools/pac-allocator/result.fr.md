@@ -76,7 +76,7 @@ Le dernier badge indique comment la recherche s'est terminée : **Terminé**, **
    **Frais et commissions** et **Ordres**, chacun avec un **?** qui l'explique. Sous la plupart d'entre eux, les parties qui
    les composent. À côté, l'encadré **Calcul** : combien de temps l'optimiseur a travaillé, avec ses limites
    et, à partir du deuxième tour, le nombre de **Tours**.
-2. **Allocation par ligne** : pour chaque Actif, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
+2. **Allocation par ligne** : pour chaque Actif, et pour chaque ligne de liquidités avec une cible, sa **Part cible** à côté de sa **Part finale**, sa **Valeur idéale**,
    sa **Valeur finale** et son **Écart à l'idéal**. Les deux dernières lignes, **Liquidités libres** et **Coûts de la base**,
    complètent les 100 % de la base. Lorsqu'une ligne a une limite, des colonnes **Minimum** et **Maximum** apparaissent.
 3. **Plan opérationnel** : les étapes à suivre, dans l'ordre : les liquidités (**Liquidités disponibles**, **Virement**,

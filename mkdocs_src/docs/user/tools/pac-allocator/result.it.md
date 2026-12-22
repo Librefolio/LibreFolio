@@ -70,7 +70,7 @@ L'ultimo badge dice come è terminata la ricerca: **Completato**, **Limite di te
    e **Ordini**, ciascuna con un **?** che la spiega. Sotto la maggior parte di esse, le parti che le compongono. Accanto,
    il riquadro **Calcolo**: quanto ha lavorato l'ottimizzatore, con i suoi limiti e, dal secondo
    giro, il numero di **Giri**.
-2. **Allocazione per voce**: per ogni Asset, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
+2. **Allocazione per voce**: per ogni Asset, e per ogni cassa con un obiettivo, la sua **Quota obiettivo** accanto alla sua **Quota finale**, il suo **Valore ideale**,
    il suo **Valore finale** e il suo **Scarto dall'ideale**. Due ultime righe, **Cassa libera** e **Costi della base**, chiudono
    il 100 % della base. Quando una voce ha un limite, compaiono le colonne **Minimo** e **Massimo**.
 3. **Piano operativo**: i passaggi da seguire, in ordine: la liquidità (**Liquidità disponibile**, **Trasferimento**, **Deposito**),

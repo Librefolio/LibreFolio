@@ -44,9 +44,10 @@ Así que la tabla no es un presupuesto que el plan gasta: es el precio por encim
     J = \lambda\,\frac{D}{R} + C
     $$
 
-    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar.
-    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo $i$
-      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ningún activo. Los valores están a precio
+    - $R$ es la **Base de los objetivos**: el efectivo que elegiste, que puede llegar a un bróker en el que pueda comprar, o a una
+      [liquidez con un objetivo](routing-targets.md#cash-as-a-target).
+    - $D$ es la distancia a los objetivos, $D = \sum_i (V_i - w_i\,R)^2 + N^2$, donde $V_i$ es el valor del activo (o de la liquidez con un objetivo) $i$
+      después del plan, $w_i$ su objetivo y $N$ la parte de la base que no acaba en ninguno de ellos. Los valores están a precio
       de cotización, sin comisiones ni margen. $D/R$ es la **Distancia en dinero** del resultado.
     - $C$ son los **Costes y comisiones**: comisiones, diferenciales de cambio, márgenes sobre el precio y redondeo.
     - $\lambda$ es $1/4$ para **Atento a los costes**, $1$ para **Equilibrado**, $4$ para **Fiel al objetivo**; para
