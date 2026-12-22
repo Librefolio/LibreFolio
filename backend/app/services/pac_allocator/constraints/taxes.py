@@ -25,11 +25,11 @@ from typing import TYPE_CHECKING
 
 from backend.app.services.pac_allocator.constraints.facts import CompiledVariables, ScenarioFacts, as_float, order_active, order_fee, order_measure_expr, order_notional, order_prices, valuation_rate
 from backend.app.services.pac_allocator.constraints.fees import _fee_variable_upper
-from backend.app.services.pac_allocator.evaluation.tax_lines import TaxBasketLine, TaxCharge, TaxedSale
+from backend.app.services.pac_allocator.evaluation.tax_lines import TaxBasketLine, TaxCharge, TaxedSale, TaxShare
 from backend.app.services.pac_allocator.models import ExactOrderRoute, ExactPlannerScenario
 
 if TYPE_CHECKING:  # pragma: no cover - typing only, avoids a hard pyscipopt import for readers
-    from pyscipopt import Model
+    from pyscipopt import Model, Variable
 
     from backend.app.services.pac_allocator.constraints.facts import LinearTerm
 
@@ -116,12 +116,24 @@ def _add_share_rows(model: Model, facts: ScenarioFacts, variables: CompiledVaria
     model.addCons(paid <= total + sum(unit.values()) - tightening, name=f"tax_shares_upper:{charge.key}")
     for share in charge.shares:
         cells[(share.broker_id, share.currency)].append(-facts.currency_quantum[share.currency] * variables.quanta[share.decision_id])
-        if not charge.withheld:
-            continue
-        here = [sale for sale in charge.gain_sales if sale.currency == share.currency]
+        here = [sale for sale in charge.gain_sales if (sale.broker_id, sale.currency) == (share.broker_id, share.currency)]
         full = sum(as_float(sale.gain_weight) * terms[sale.route_id].gain for sale in here)
+        if not charge.withheld:
+            variables.reserve_outside[share.decision_id] = _outside_own_gains(model, variables, share, here, full / unit[share.decision_id], terms)
+            continue
         rounding = (unit[share.decision_id] - tightening) * sum(terms[sale.route_id].may_gain for sale in here)
         model.addCons(unit[share.decision_id] * variables.quanta[share.decision_id] <= full + rounding, name=f"tax_share_within_gains:{share.decision_id}")
+
+
+def _outside_own_gains(model: Model, variables: CompiledVariables, share: TaxShare, here: list[TaxedSale], owed_units: LinearTerm, terms: dict[str, _SaleTerms]) -> Variable:
+    """The minor units a declared share sets aside beyond what the sales of its own cell can owe (``evaluation.taxes.
+    own_gains_limit``): a preference, where a Broker that withholds has a rule. Its row asks no tightening: the tax of round
+    amounts sits exactly on it, and there the replay counts nothing outside."""
+    if not here:
+        return variables.quanta[share.decision_id]
+    outside = model.addVar(vtype="I", lb=0, ub=share.upper_quanta, name=f"reserve_outside:{share.decision_id}")
+    model.addCons(outside >= variables.quanta[share.decision_id] - owed_units - sum(terms[sale.route_id].may_gain for sale in here), name=f"reserve_outside_covers:{share.decision_id}")
+    return outside
 
 
 def add_tax_terms(model: Model, scenario: ExactPlannerScenario, facts: ScenarioFacts, variables: CompiledVariables, cells: dict, reserve: dict[str, float], reserves_by_cell: dict | None = None, *, outer: bool = False) -> None:

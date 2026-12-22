@@ -8,7 +8,7 @@ How the two planner services sit on the Tool platform. The generic transport (ex
 ## 🧰 Two services, two operations {: #tool-envelope }
 
 `PacAllocatorTool` (`tool_plugins/pac_allocator/plugin.py`) declares two `ToolService`s on one plugin, so both share its
-`contract_version` (`2.1.0`) and `implementation_version` (`2.0.0`):
+`contract_version` (`2.1.0`) and `implementation_version` (`2.1.0`):
 
 | | `pac_allocator` | `portfolio_rebalancer` |
 |---|---|---|

@@ -277,3 +277,39 @@ def test_the_foreign_withholding_is_in_the_ledger_identity() -> None:
     with pytest.raises(ValueError, match="foreign_withholding_tax"):
         replace(row, foreign_withholding_tax=R(-1))
     assert isinstance(row, pac_models.ExactBrokerLedgerEvaluation)
+
+
+# --------------------------------------------------------------------------
+# Where the declared tax is set aside (plan §9.16 of release 1.5)
+# --------------------------------------------------------------------------
+
+
+def _outside(evaluation) -> object:
+    """The one objective counted in reserves outside: the stage between the operations and the priorities."""
+    (value,) = [item.value for item in evaluation.objectives if item.ref_id.endswith(":reserve_outside_sales")]
+    return value
+
+
+def test_a_reserve_counts_as_outside_only_beyond_what_the_sales_of_its_cell_owe() -> None:
+    """13 on the euros and 13 on the dollars, both sold on X, whose tax the user declares. A cell may hold the full tax of its
+    own gains and one cent per sale; every cent beyond it is outside, and so is all of it where the plan sells nothing."""
+    scenario = two_currencies(withholding=())
+    shares = _shares(scenario)
+    both = {cases.sell_decision("asset:a"): 10, cases.sell_decision("asset:u"): 10}
+    for euros, dollars, outside in ((1300, 1300, 0), (1301, 1300, 0), (1302, 1299, 1), (2600, 0, 1299), (0, 2600, 1299)):
+        evaluation = replay(scenario, both | {shares[(X, "EUR")]: euros, shares[(X, "USD")]: dollars})
+        assert evaluation.feasible, (euros, dollars, evaluation.conflict_codes)
+        assert _outside(evaluation) == R(outside), (euros, dollars)
+    # Only the euros are sold: the dollars hold nothing of theirs, though U could have been sold too.
+    only = {cases.sell_decision("asset:a"): 10}
+    assert _outside(replay(scenario, only | {shares[(X, "EUR")]: 1300})) == ZERO
+    held = cases.with_cash(scenario, {"USD": R(20)})
+    assert _outside(replay(held, only | {_shares(held)[(X, "USD")]: 1300})) == R(1300)
+
+
+def test_only_a_declared_tax_with_a_choice_of_cells_has_the_reserve_stage() -> None:
+    """The PAC, «Invest only», a Broker that withholds and a declared tax with one cell keep the stages they had."""
+    codes = [item.code for item in build_exact_policy_view(two_currencies(withholding=())).objectives]
+    assert codes == ["plan_score", "operation_count", "reserve_outside_sales", "route_priority"]
+    for scenario in (two_currencies(), cases.t3(), cases.t2(), cases.t1()):
+        assert [item.code for item in build_exact_policy_view(scenario).objectives] == ["plan_score", "operation_count", "route_priority"]

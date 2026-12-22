@@ -2,10 +2,11 @@
 
 One cascade for both Tools (B2 of project 67; the PAC since SLIP, which retired the PAC's five stages ``fixed_l2``,
 ``shortfall``, ``route_priority``, ``explicit_cost``, ``active_order_rows``): one score ``J`` (SCIP minimizes ``λ·D/R + C``)
-or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``route_priority`` and the canonical vector as
-tie-breaks (``_rebalancer_cascade``). ``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable
-cash ``fixed_reference`` in the PAC. The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the
-view rather than re-derived, per the same public-contract-only discipline as the exhaustive oracle of the test tree.
+or the «Target first» chain ``D`` then ``C``, then ``operation_count``, ``reserve_outside_sales`` (only where a
+declared tax has a choice of cells), ``route_priority`` and the canonical vector as tie-breaks (``_rebalancer_cascade``).
+``R`` is ``evaluation.limits.plan_reference``: ``F`` in the Rebalancer, the reachable cash ``fixed_reference`` in the PAC.
+The canonical vector is ``view.tie_breaks[0].decision_ids``, read directly off the view rather than re-derived, per the same
+public-contract-only discipline as the exhaustive oracle of the test tree.
 
 Each builder returns an ``ObjectiveStage`` (a name plus the linear/quadratic
 SCIP expression to *minimize* for that stage). The actual lexicographic
@@ -190,6 +191,14 @@ def build_operation_count_stage(scenario: ExactPlannerScenario, variables: Compi
     return ObjectiveStage(code="operation_count", expression=expression, integral=True, tie_break=True)
 
 
+def build_reserve_stage(variables: CompiledVariables) -> list[ObjectiveStage]:
+    """``reserve_outside_sales`` (plan §9.16 of release 1.5): a declared tax stays where the sales that owe it credit their
+    money. No stage where no declared tax has a choice of cells, as in the view (``evaluation.references``)."""
+    if not variables.reserve_outside:
+        return []
+    return [ObjectiveStage(code="reserve_outside_sales", expression=sum(variables.reserve_outside.values(), 0.0), integral=True, tie_break=True)]
+
+
 def _over(wealth: Fraction) -> Fraction:
     """``1/F``, the scale of a stage SCIP sees over ``F``; 1 for an empty portfolio, where nothing is scaled."""
     return 1 / wealth if wealth > 0 else Fraction(1)
@@ -217,7 +226,7 @@ def _rebalancer_cascade(model: Model, scenario: ExactPlannerScenario, facts: Sce
             )
         ]
     priority = build_route_priority_stage(model, scenario, facts, variables, inputs)
-    stages += [build_operation_count_stage(scenario, variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
+    stages += [build_operation_count_stage(scenario, variables), *build_reserve_stage(variables), ObjectiveStage(code=priority.code, expression=priority.expression, integral=True, tie_break=True)]
     stages += [ObjectiveStage(code=stage.code, expression=stage.expression, integral=True, tie_break=True) for stage in build_canonical_tie_stages(variables, view)]
     return stages
 

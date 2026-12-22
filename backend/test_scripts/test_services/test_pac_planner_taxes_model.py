@@ -5,6 +5,7 @@ the value the replay posts, and the solver's plan is the best of all of them.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from fractions import Fraction
 from itertools import product
 
@@ -13,6 +14,7 @@ import pytest
 from backend.app.services.pac_allocator.evaluation.evaluator import build_exact_policy_view
 from backend.app.services.pac_allocator.evaluation.scenario import build_scenario_index
 from backend.app.services.pac_allocator.evaluation.tax_lines import tax_lines
+from backend.app.services.pac_allocator.planner import plan_exact_scenario
 from backend.app.services.pac_allocator.posting_reserve import posting_reserves, shared_tax_steps
 from backend.test_scripts.test_services import _pac_exhaustive_oracle as oracle_module
 from backend.test_scripts.test_services import _reb_small_cases as cases
@@ -318,3 +320,25 @@ def test_a_gain_cannot_feed_a_loss_into_another_basket() -> None:
     assert expected == pytest.approx(float(Fraction(26, 100) * 295)), "PREMISE: 300 less the fund's fee, untouched by the stock"
     ((least, most),) = _range_of(scenario, quanta, "basket_tax:").values()
     assert least == pytest.approx(expected, abs=1e-4) and most == pytest.approx(expected, abs=1e-4)
+
+
+def test_a_declared_tax_stays_in_the_cell_of_the_sale_that_owes_it() -> None:
+    """Plan §9.16 of release 1.5. A is sold in euros with a tax to set aside, and the Broker holds dollars that the plan turns
+    into euros at no cost. Setting the tax aside in dollars and converting less scores the same with the same operations: only
+    the reserve's own tie-break keeps it in euros. Proven, so no seed and no time limit decides it."""
+    base = cases.scenario(
+        "reserve-tie",
+        holdings={"asset:a": R(5600), "asset:b": R(4400)},
+        cash=R(1),
+        weights={"asset:a": cases.HALF, "asset:b": cases.HALF, "asset:u": ZERO},
+        usd_asset="asset:u",
+        fixed_fee=ZERO,
+        sells=("asset:a",),
+        costs={"holding:asset:a": R(1, 2)},
+    )
+    scenario = cases.with_taxes(cases.with_cash(replace(base, fx_spread_rate=ZERO), {"USD": R(400)}), rules={"asset:a": {"tax_rate": cases.RATE}}, withholding=())
+    result = plan_exact_scenario(scenario, solver_time_budget_seconds=30, seeds=(1, 2, 3)).result
+    assert result.proof.kind == "optimal_proven", "PREMISE"
+    solution = result.primary_solution
+    assert [row.kind for row in solution.order_rows] == ["sell", "buy"] and len(solution.conversions) == 1, "PREMISE: one sale, one buy, one conversion"
+    assert [item.amount.currency for item in solution.tax_reserves] == ["EUR"]
