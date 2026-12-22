@@ -7,6 +7,7 @@
 import {get, writable} from 'svelte/store';
 import {browser} from '$app/environment';
 import {zodiosApi} from '$lib/api';
+import {logLocalError} from '$lib/api/apiErrorConsole';
 import {readStorageJson, writeStorage, writeStorageJson} from '$lib/utils/storedValue';
 
 /**
@@ -93,40 +94,8 @@ function createGlobalSettingsStore() {
                     writeStorageJson(STORAGE_KEY, merged);
                 }
             } catch (e) {
-                console.error('Failed to load global settings:', e);
+                logLocalError('Failed to load global settings:', e);
                 // Keep current values
-            }
-        },
-
-        /**
-         * Update a single setting (also updates store)
-         */
-        async updateSetting(key: keyof GlobalSettings, value: string | number | boolean): Promise<boolean> {
-            try {
-                const stringValue = String(value);
-                await zodiosApi.bulk_update_global_settings_api_v1_settings_global_bulk_patch({items: [{key, value: stringValue}]});
-
-                update((current) => {
-                    const updated = {...current};
-                    // Parse value based on type
-                    if (key === 'session_ttl_hours' || key === 'scheduler_current_price_frequency_minutes' || key === 'max_file_upload_mb' || key === 'scheduler_history_sync_horizon_days') {
-                        updated[key] = typeof value === 'number' ? value : parseInt(String(value), 10);
-                    } else if (key === 'scheduler_enabled') {
-                        updated[key] = value === true || value === 'true';
-                    } else {
-                        (updated as any)[key] = value;
-                    }
-
-                    if (browser) {
-                        writeStorageJson(STORAGE_KEY, updated);
-                    }
-                    return updated;
-                });
-
-                return true;
-            } catch (e) {
-                console.error('Failed to update global setting:', e);
-                return false;
             }
         },
 
