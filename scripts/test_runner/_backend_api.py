@@ -1831,7 +1831,13 @@ Tests for REST API endpoints (server auto-started):
     add_test(api, "address-probe", api_address_probe, name="Address Probe API", desc="Admin nonce 401/403/200, public {match} with ACAO * and no-store, Origin from elsewhere through the CORSMiddleware, forged/expired/foreign nonces false, cookies ignored, another instance in process")
     # Write-scoped (the category default): its only rows are the user it registers and deletes. The test mode's icons are
     # drawn in memory: nothing is cached and nothing leaves the lane.
-    add_test(api, "icons", api_icons, name="Icons API", desc="PV-I2: GET /icons/{token}: 401 without a session, a signed address gives a PNG with nosniff and a private day of cache, .invalid and a forged signature 404, never a 302")
+    add_test(
+        api,
+        "icons",
+        api_icons,
+        name="Icons API",
+        desc="PV-I2: GET /icons/{token}: 401 without a session, a signed address gives a PNG with nosniff and a private day of cache, .invalid and a forged signature 404, never a 302; PV-I3: brokers, assets, settings, accesses and user search carry no icon or avatar address of another site, and keep the original when one is sent back; nor do the catalogues of the plugins (price sources, exchange rates, imports, enrichers, plugin settings)",
+    )
     add_test(
         api,
         "address-probe-image",
