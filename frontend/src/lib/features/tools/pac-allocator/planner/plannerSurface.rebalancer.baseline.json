@@ -465,6 +465,7 @@
     "rebalancer-planner-targets-limits-sum": 1,
     "rebalancer-planner-targets-limits-sum-${side}": 1,
     "rebalancer-planner-targets-now-other-cash": 1,
+    "rebalancer-planner-targets-preview-goto": 1,
     "rebalancer-planner-targets-preview-reason": 1,
     "rebalancer-planner-targets-table": 1,
     "rebalancer-planner-targets-total": 1,

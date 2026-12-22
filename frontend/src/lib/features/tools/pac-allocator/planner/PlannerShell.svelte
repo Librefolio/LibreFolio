@@ -481,7 +481,7 @@
                 {:else if step === 'routing'}
                     <RoutingStep {draft} />
                 {:else if step === 'targets'}
-                    <TargetsStep {draft} {accountGeneration} {preview} />
+                    <TargetsStep {draft} {accountGeneration} {preview} ongoto={editStep} />
                 {:else if step === 'fx'}
                     <FxStep {draft} {accountGeneration} />
                 {:else if step === 'strategy'}
