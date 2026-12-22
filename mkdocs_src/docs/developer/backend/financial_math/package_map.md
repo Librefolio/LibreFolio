@@ -124,6 +124,13 @@ backend/app/services/financial_math/
 │   ├── position_series.py   a position's series, as steps, for the Dashboard's positions chart: P&L
 │   │                        since the period's start (the Performance row's, at each day), its base and
 │   │                        the percent on it, from the engine's frames of that position
+│   ├── weights_on_dates.py  the weights of a perimeter (every broker, some, or a slice) on a list of
+│   │                        dates, from the engine's states and frames: an asset's share of the value,
+│   │                        none when not held or held without a value (told apart), and the exact
+│   │                        share of cash with the value in transit
+│   ├── purchase_gain.py     what a day's purchases gained by the close, minus the day's free costs,
+│   │                        read by the TWRR of a day with new money
+│   ├── held_spans.py        the days each asset of a perimeter was held, sold ones and transit included
 │   └── engine.py            PortfolioCalculationEngine: loads a scope, runs the steps, caches
 └── lots/                    lots analysis math, called by lots_analysis_service.py
     ├── __init__.py          docstring only

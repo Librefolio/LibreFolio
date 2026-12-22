@@ -1753,6 +1753,26 @@ def services_ownership_share_option(verbose: bool = False, test_names: list = No
     return run_command(cmd, "Ownership share option tests", verbose=verbose)
 
 
+def services_portfolio_twrr_new_money(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the TWRR of a day whose new money is invested, and the days the risk page reads that series on (TJ-P0b)."""
+    print_section("Services: Portfolio TWRR And New Money (TJ-P0b)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py)")
+    print_info("Tests: the day split at the purchase (linked fees and taxes, same-day sale, split, FX, share), the days that keep the old rule, the observation days, one replay per request, a TWRR at or below -100 % (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_new_money.py", test_names)
+    return run_command(cmd, "Portfolio TWRR and new money tests", verbose=verbose)
+
+
+def services_portfolio_twrr_zero_start(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the TWRR of a day that starts from nothing and of the costs without a link, on card, line, risk page and lots (TJ-P0b)."""
+    print_section("Services: Portfolio TWRR From Zero And Free Costs (TJ-P0b)")
+    print_info("Testing: PortfolioService.get_report (twrr_percent, history), the engine's purchase gain, RiskService.execute (risk/results.py, risk/scope.py), financial_math/lots/histories.py")
+    print_info("Tests: the nine measured cases however the period is asked, the FX slip, the ownership share, the risk baseline and its observations, the lots history (private SQLite files)")
+
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_portfolio_twrr_zero_start_and_free_costs.py", test_names)
+    return run_command(cmd, "Portfolio TWRR from zero and free costs tests", verbose=verbose)
+
+
 def services_closed_by(verbose: bool = False, test_names: list = None) -> bool:
     """Test how a closed position closed: AssetPeriodContribution.closed_by and closed_to_broker_id (MF-CB)."""
     print_section("Services: Closed By (MF-CB)")
@@ -4482,6 +4502,24 @@ Note: No backend server required.
         # skips this action so that the file runs once there.
         in_all=False,
         # PURE: PortfolioService on a private SQLite file under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-twrr-new-money",
+        services_portfolio_twrr_new_money,
+        name="Portfolio TWRR And New Money",
+        desc="TJ-P0b: on a day with a net inflow the return is split at the purchase, its gain from the price paid to the close less its linked FEE and TAX (same-day sale, split, FX conversion, ownership share); idle deposits, withdrawals, transfers and a first day from zero keep the old rule; the risk page reads the series on the quote days of what was held that day, cash days on those of what was held in the period, with one replay per request; a TWRR at or below -100 % makes only its readers undefined_metric",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "portfolio-twrr-zero-start",
+        services_portfolio_twrr_zero_start,
+        name="Portfolio TWRR From Zero And Free Costs",
+        desc="TJ-P0b: a day that starts from exactly 0 and brings money in returns V1 / (V1 - G) - 1, the first day of the history and an emptied account filled again, whatever day the period is asked from; a FEE or TAX without a link and the slip of a conversion with both legs that day join G; the card, the line's first point and the risk page agree; the risk baseline is the day before when an asset held on the opening day is quoted, else the opening day, whose cost goes into the first observation; the lots history includes its first day in the later points",
+        # PURE: the real services on a private SQLite file per test under tmp_path; no lane DB, no server, no network.
         isolation="pure",
     )
     add_test(
