@@ -2,17 +2,21 @@
 
 One component, `portfolio.recent_volatility`, in the internal dataset `portfolio.volatility_evidence`, which only the
 analysis «Market regime and risk management» reads (78 R2). It computes nothing: every figure is Risk's, annualized
-by Risk with the observed factor of its window's joint calendar, so a crypto and a share are never annualized by hand.
+by Risk with the observed factor of its window, so a crypto and a share are never annualized by hand.
 
 Rules, agreed with the AI Export consultant on 01/12/2026 (journal, 78 `R4-analisi-implementazione.md` and
-`regime-AIX.md`, «R4: le risposte della corsia e l'accordo»):
+`regime-AIX.md`, «R4: le risposte della corsia e l'accordo») and, for the history, on 22/12/2026 (journal, Phase 1.5
+`03_trajectory/notes/analisi-TJ-P3.md`):
 
 - **Two windows.** The long one is the risk evidence's 12 months (`risk_evidence_window`); the recent one is the
   last `RECENT_VOLATILITY_WINDOW_DAYS` calendar days up to the end of the export period. Each states its requested and
   its measured range, its observations and its annualization factor.
-- **The portfolio** reads Risk `risk_contribution` in both windows: the long figure is the one
-  `portfolio.risk_concentration` prints (one memoized request), so a prompt holds one portfolio volatility, measured
-  with the same weights in both windows. The holdings are those of that long result.
+- **The portfolio** has one row per `PORTFOLIO_ROWS`, each with its own pair of figures and its own verdict on whether
+  the two compare. `todays_holdings` reads Risk `risk_contribution` in both windows, with the same weights: the long
+  figure is the one `portfolio.risk_concentration` prints (one memoized request), and a change between the two comes
+  from the prices. `portfolio_history` reads Risk `historical_kpi` in historical mode, the time-weighted return the
+  portfolio really had: it also moves with purchases, sales and deposits, so it says nothing of the market's phase.
+  The holdings are those of the long result on today's holdings.
 - **Each holding** reads Risk `asset_set_kpi` (its own series, on the set's joint calendar), and its row carries
   Risk's own eligibility verdict for each window (`RiskService.asset_eligibility`): its real quotes, and the reasons.
   A blocking reason (no price, fewer than `RISK_MIN_OBSERVATIONS` quotes, a missing conversion) withholds that cell;
@@ -41,7 +45,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.logging_config import get_logger
 from backend.app.schemas.common import DateRangeModel, StrictModel
-from backend.app.schemas.risk.outputs import RiskAssetSetKpiOutput, RiskContributionOutput
+from backend.app.schemas.risk.outputs import RiskAssetSetKpiOutput, RiskContributionOutput, RiskKpiOutput
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskQueryResponse
 from backend.app.schemas.risk.scope import (
     AssetSetRiskScope,
@@ -54,14 +58,18 @@ from backend.app.schemas.risk.vocabulary import RiskCompositionPolicy, RiskEligi
 from backend.app.services.ai_export.components.envelope import SectionEnvelope
 from backend.app.services.ai_export.components.payloads.portfolio_broker import export_risk_scope
 from backend.app.services.ai_export.components.risk_evidence import (
+    PORTFOLIO_ROWS,
     REASON_RISK_ERROR,
     REASON_RISK_MISSING,
     RISK_EVIDENCE_WINDOW_MONTHS,
+    PortfolioRow,
     RiskEvidenceExcludedAsset,
     RiskEvidenceShortenedBy,
     RiskEvidenceStatus,
+    portfolio_history_volatility_result,
     risk_concentration_result,
     risk_evidence_window,
+    shortened_by,
 )
 from backend.app.services.ai_export.components.spec import ComponentSpec
 from backend.app.services.ai_export.components.types import BuildScope, Domain, PeriodBehavior, ResourceKey
@@ -89,7 +97,7 @@ ASSET_SET_MAX_ASSETS = 100
 """Risk's limit on an asset set (`AssetSetRiskScope.asset_ids`): beyond it, the holdings' figures are unavailable."""
 
 REASON_HOLDINGS_UNKNOWN = "holdings_unknown"
-"""The long-window portfolio measure is unavailable, so the holdings Risk measures are unknown."""
+"""The long-window measure on today's holdings is unavailable, so the holdings Risk measures are unknown."""
 REASON_TOO_MANY_HOLDINGS = "too_many_holdings"
 REASON_LONG_WINDOW_UNAVAILABLE = "long_window_unavailable"
 REASON_RECENT_WINDOW_UNAVAILABLE = "recent_window_unavailable"
@@ -107,11 +115,12 @@ BLOCKING_ELIGIBILITY_REASONS = frozenset(
 )
 
 VOLATILITY_SEMANTICS = (
-    "Annualized volatility of daily returns of today's holdings, computed by Risk: the sample standard deviation of "
-    "the window's returns, annualized with the observed factor of that window's joint calendar (annualization_factor). "
-    "The portfolio's is the volatility of today's weights over the net worth (cash at zero risk), the figure of "
-    "portfolio.risk_concentration for the long window; each holding's is its own series. Compare a recent figure with "
-    "the long one of the same row only. Volatilities do not add up."
+    "Annualized volatility of daily returns, computed by Risk: the sample standard deviation of the window's returns, "
+    "annualized with the observed factor of that window (annualization_factor). The portfolio has two rows: "
+    "todays_holdings, today's weights over the net worth (cash at zero risk), whose long figure is the one the risk shares "
+    "of portfolio.risk_concentration refer to; portfolio_history, the time-weighted return the portfolio really had, which "
+    "also moves with purchases, sales and deposits. Each holding's is its own series. Compare a recent figure with the "
+    "long one of the same row only. Volatilities do not add up."
 )
 CELL_SEMANTICS = (
     "A holding's *_quotes are its real quotes in that window; *_notes are Risk's eligibility reasons. A blocking reason "
@@ -119,13 +128,15 @@ CELL_SEMANTICS = (
     "it. A holding quoted less often than daily reads carried prices on the other days, so its figure rests on its "
     "quotes, not on n_observations. eligibility_unavailable: Risk's check could not be read for that window, so the "
     "figure is kept unchecked and its quotes are null; it may rest on fewer real quotes than the window suggests. "
-    "The portfolio's recent figure includes the holdings whose own recent figure is withheld."
+    "The portfolio's recent figure on todays_holdings includes the holdings whose own recent figure is withheld."
 )
 NOISE_SEMANTICS = "The noise reading threshold is estimated for this recent window's length; it is a reading threshold, not a measurement: a relative difference between the recent and the long figure below it is within the noise of the recent estimate."
 
 _PORTFOLIO_RECENT_INSTANCE_ID = "ai_export_recent_portfolio_volatility"
+_HISTORY_RECENT_INSTANCE_ID = "ai_export_history_recent_volatility"
 _HOLDINGS_INSTANCE_ID = "ai_export_holding_volatility"
 _PORTFOLIO_RECENT_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.recent_volatility_portfolio_result", RiskQueryResponse)
+_HISTORY_RECENT_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.recent_volatility_history_result", RiskQueryResponse)
 _HOLDINGS_LONG_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.recent_volatility_holdings_long_result", RiskQueryResponse)
 _HOLDINGS_RECENT_RESOURCE: ResourceKey[RiskQueryResponse] = ResourceKey("portfolio.recent_volatility_holdings_recent_result", RiskQueryResponse)
 _ELIGIBILITY_LONG_RESOURCE: ResourceKey[RiskEligibilityResponse] = ResourceKey("portfolio.recent_volatility_eligibility_long", RiskEligibilityResponse)
@@ -138,15 +149,35 @@ class VolatilityWindow(StrEnum):
 
 
 class VolatilityMeasure(StrEnum):
-    PORTFOLIO = "portfolio"
-    HOLDINGS = "holdings"
+    """What a window was measured for: a row of the portfolio (`PortfolioRow`), or each holding on its own series."""
+
+    PORTFOLIO_HISTORY = PortfolioRow.PORTFOLIO_HISTORY.value
+    TODAYS_HOLDINGS = PortfolioRow.TODAYS_HOLDINGS.value
+    EACH_HOLDING = "each_holding"
+
+
+_MEASURE_SUBJECTS: Mapping[VolatilityMeasure, str] = MappingProxyType(
+    {
+        VolatilityMeasure.PORTFOLIO_HISTORY: "volatility of the portfolio's history",
+        VolatilityMeasure.TODAYS_HOLDINGS: "portfolio volatility on today's holdings",
+        VolatilityMeasure.EACH_HOLDING: "volatility of each holding",
+    }
+)
+
+
+def _require_comparability_reason(comparable: bool, reason: str | None) -> None:
+    if comparable == (reason is not None):
+        raise ValueError("a comparability flag carries a reason exactly when it is false")
 
 
 class VolatilityWindowFacts(StrictModel):
-    """One Risk measure (the portfolio's or the holdings') over one window: its status and what it measured."""
+    """One Risk measure over one window: its status and what it measured.
 
+    `window_shortened_by` names holdings, so the portfolio's history never carries it: its start is the portfolio's own.
+    """
+
+    measured_on: VolatilityMeasure
     window: VolatilityWindow
-    measure: VolatilityMeasure
     status: RiskEvidenceStatus
     reason_code: str | None = None
     message: str | None = None
@@ -160,6 +191,8 @@ class VolatilityWindowFacts(StrictModel):
 
     @model_validator(mode="after")
     def _validate_status(self) -> VolatilityWindowFacts:
+        if self.window_shortened_by and self.measured_on is VolatilityMeasure.PORTFOLIO_HISTORY:
+            raise ValueError("the portfolio's history has no holding that shortens it")
         measured = (self.analyzed_start, self.analyzed_end, self.n_observations, self.annualization_factor)
         if self.available:
             if self.reason_code is not None or self.message is not None:
@@ -186,6 +219,21 @@ class VolatilityWindowFacts(StrictModel):
         return (self.analyzed_end - self.analyzed_start).days + 1
 
 
+class PortfolioVolatilityRow(StrictModel):
+    """The portfolio's long and recent volatility measured on one thing, and whether the two compare."""
+
+    measured_on: PortfolioRow
+    long_volatility_ratio: float | None = Field(default=None, ge=0)
+    recent_volatility_ratio: float | None = Field(default=None, ge=0)
+    windows_comparable: bool
+    comparability_reason_code: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_comparability(self) -> PortfolioVolatilityRow:
+        _require_comparability_reason(self.windows_comparable, self.comparability_reason_code)
+        return self
+
+
 class HoldingVolatilityRow(StrictModel):
     """One holding: its long and recent volatility, each with its real quotes and Risk's eligibility reasons."""
 
@@ -199,10 +247,12 @@ class HoldingVolatilityRow(StrictModel):
 
 
 class PortfolioRecentVolatilityPayload(StrictModel):
-    """`portfolio.recent_volatility`: the portfolio's and each holding's volatility, recent beside long (78 R4)."""
+    """`portfolio.recent_volatility`: the portfolio's and each holding's volatility, recent beside long (78 R4).
 
-    status: RiskEvidenceStatus
-    mode: str = RiskMode.CURRENT_COMPOSITION.value
+    The status of each figure is that of its window (`windows`). `composition_as_of` and `excluded_assets` are facts of
+    today's holdings.
+    """
+
     composition_as_of: Date
     calculation_currency: str
     recent_window_days: int = RECENT_VOLATILITY_WINDOW_DAYS
@@ -211,10 +261,7 @@ class PortfolioRecentVolatilityPayload(StrictModel):
     noise_reading_threshold_ratio: float = NOISE_READING_THRESHOLD_RATIO
     comparable_long_window_multiple: int = COMPARABLE_LONG_WINDOW_MULTIPLE
     windows: tuple[VolatilityWindowFacts, ...]
-    portfolio_long_volatility_ratio: float | None = Field(default=None, ge=0)
-    portfolio_recent_volatility_ratio: float | None = Field(default=None, ge=0)
-    portfolio_windows_comparable: bool
-    portfolio_comparability_reason_code: str | None = None
+    portfolio_rows: tuple[PortfolioVolatilityRow, ...]
     holdings_windows_comparable: bool
     holdings_comparability_reason_code: str | None = None
     rows: tuple[HoldingVolatilityRow, ...] = ()
@@ -225,12 +272,9 @@ class PortfolioRecentVolatilityPayload(StrictModel):
 
     @model_validator(mode="after")
     def _validate_comparability(self) -> PortfolioRecentVolatilityPayload:
-        for comparable, reason in (
-            (self.portfolio_windows_comparable, self.portfolio_comparability_reason_code),
-            (self.holdings_windows_comparable, self.holdings_comparability_reason_code),
-        ):
-            if comparable == (reason is not None):
-                raise ValueError("a comparability flag carries a reason exactly when it is false")
+        _require_comparability_reason(self.holdings_windows_comparable, self.holdings_comparability_reason_code)
+        if tuple(row.measured_on for row in self.portfolio_rows) != PORTFOLIO_ROWS:
+            raise ValueError("the portfolio has one row per PORTFOLIO_ROWS, in that order")
         return self
 
 
@@ -262,15 +306,31 @@ def _first(response: RiskQueryResponse | None, instance_id: str) -> RiskAnalytic
     return next((item for item in response.items if item.instance_id == instance_id), None)
 
 
-def _window_facts(result: RiskAnalyticResult | None, *, window: VolatilityWindow, measure: VolatilityMeasure, requested: DateRangeModel, unavailable_reason: str | None = None) -> VolatilityWindowFacts:
-    base = {"window": window, "measure": measure, "requested_start": requested.start, "requested_end": requested.end or requested.start}
-    subject = f"{measure.value} volatility over the {window.value} window"
+async def portfolio_history_recent_volatility_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
+    """The volatility the portfolio had over the recent window (Risk `historical_kpi`, historical mode)."""
+
+    async def _loader(session: AsyncSession) -> RiskQueryResponse:
+        request = RiskQueryRequest(
+            scope=export_risk_scope(scope),
+            date_range=recent_volatility_window(scope),
+            target_currency=scope.target_currency,
+            mode=RiskMode.HISTORICAL,
+            analytics=[RiskAnalyticRequest(instance_id=_HISTORY_RECENT_INSTANCE_ID, analytic_code="historical_kpi")],
+        )
+        return await RiskService(session).execute(user_id=scope.user_id, request=request)
+
+    return _first(await _memoized(context, _HISTORY_RECENT_RESOURCE, _loader, subject="portfolio history recent"), _HISTORY_RECENT_INSTANCE_ID)
+
+
+def _window_facts(result: RiskAnalyticResult | None, *, window: VolatilityWindow, measured_on: VolatilityMeasure, requested: DateRangeModel, unavailable_reason: str | None = None) -> VolatilityWindowFacts:
+    base = {"measured_on": measured_on, "window": window, "requested_start": requested.start, "requested_end": requested.end or requested.start}
+    subject = f"{_MEASURE_SUBJECTS[measured_on]} over the {window.value} window"
     if unavailable_reason is not None:
         return VolatilityWindowFacts(**base, status=RiskEvidenceStatus.UNAVAILABLE, reason_code=unavailable_reason, message=f"The {subject} is unavailable.")
     if result is None:
         return VolatilityWindowFacts(**base, status=RiskEvidenceStatus.FAILED, reason_code=REASON_RISK_ERROR, message=f"The {subject} could not be computed.")
-    shortened = sorted({int(asset_id) for warning in result.warnings if warning.code == "short_history" for asset_id in warning.details.get("asset_ids", []) if isinstance(asset_id, int)})
-    base["window_shortened_by"] = tuple(RiskEvidenceShortenedBy(asset_id=asset_id) for asset_id in shortened)
+    if measured_on is not VolatilityMeasure.PORTFOLIO_HISTORY:
+        base["window_shortened_by"] = shortened_by(result)
     if result.status in {RiskResultStatus.OK, RiskResultStatus.PARTIAL} and result.metadata is not None:
         metadata = result.metadata
         return VolatilityWindowFacts(
@@ -284,7 +344,7 @@ def _window_facts(result: RiskAnalyticResult | None, *, window: VolatilityWindow
     reason = result.error.code.value if result.error is not None else REASON_RISK_MISSING
     if result.status == RiskResultStatus.FAILED:
         return VolatilityWindowFacts(**base, status=RiskEvidenceStatus.FAILED, reason_code=reason, message=f"The {subject} could not be computed.")
-    return VolatilityWindowFacts(**base, status=RiskEvidenceStatus.UNAVAILABLE, reason_code=reason, message=f"The {subject} is unavailable for these holdings over this window.")
+    return VolatilityWindowFacts(**base, status=RiskEvidenceStatus.UNAVAILABLE, reason_code=reason, message=f"The {subject} is unavailable.")
 
 
 def _comparability(long: VolatilityWindowFacts, recent: VolatilityWindowFacts) -> tuple[bool, str | None]:
@@ -315,19 +375,22 @@ def _volatilities(result: RiskAnalyticResult | None) -> dict[int, float]:
     return {item.asset_id: item.volatility for item in result.output.items}
 
 
-async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioRecentVolatilityPayload:  # noqa: C901 — four Risk calls, each with its own refusal
-    del dependencies
-    scope = _require_portfolio_scope(context)
-    long_range = risk_evidence_window(scope)
-    recent_range = recent_volatility_window(scope)
+def _portfolio_volatility(result: RiskAnalyticResult | None) -> float | None:
+    """The portfolio's figure in an available result: the total of the risk shares, or the history's own."""
+    if result is None or result.status not in {RiskResultStatus.OK, RiskResultStatus.PARTIAL}:
+        return None
+    if isinstance(result.output, RiskContributionOutput):
+        return result.output.portfolio_volatility
+    return result.output.volatility if isinstance(result.output, RiskKpiOutput) else None
 
-    # The portfolio: the long figure is portfolio.risk_concentration's (memoized), the recent one the same analytic.
-    long_result = await risk_concentration_result(context, scope)
 
-    async def _portfolio_recent(session: AsyncSession) -> RiskQueryResponse:
+async def _todays_holdings_recent_result(context: BuildContext, scope: BuildScope) -> RiskAnalyticResult | None:
+    """The volatility of today's holdings over the recent window, by the analytic of the long one."""
+
+    async def _loader(session: AsyncSession) -> RiskQueryResponse:
         request = RiskQueryRequest(
             scope=export_risk_scope(scope),
-            date_range=recent_range,
+            date_range=recent_volatility_window(scope),
             target_currency=scope.target_currency,
             mode=RiskMode.CURRENT_COMPOSITION,
             composition_policy=RiskCompositionPolicy.CURRENT_BUY_AND_HOLD,
@@ -335,13 +398,46 @@ async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[
         )
         return await RiskService(session).execute(user_id=scope.user_id, request=request)
 
-    recent_result = _first(await _memoized(context, _PORTFOLIO_RECENT_RESOURCE, _portfolio_recent, subject="portfolio recent"), _PORTFOLIO_RECENT_INSTANCE_ID)
-    portfolio_long = _window_facts(long_result, window=VolatilityWindow.LONG, measure=VolatilityMeasure.PORTFOLIO, requested=long_range)
-    portfolio_recent = _window_facts(recent_result, window=VolatilityWindow.RECENT, measure=VolatilityMeasure.PORTFOLIO, requested=recent_range)
-    long_output = long_result.output if portfolio_long.available and long_result is not None and isinstance(long_result.output, RiskContributionOutput) else None
-    recent_output = recent_result.output if portfolio_recent.available and recent_result is not None and isinstance(recent_result.output, RiskContributionOutput) else None
+    return _first(await _memoized(context, _PORTFOLIO_RECENT_RESOURCE, _loader, subject="portfolio recent"), _PORTFOLIO_RECENT_INSTANCE_ID)
 
-    # The holdings: those Risk measured over the long window, each on its own series.
+
+async def _portfolio_results(context: BuildContext, scope: BuildScope, row: PortfolioRow) -> tuple[RiskAnalyticResult | None, RiskAnalyticResult | None]:
+    """The long and the recent result of one row of the portfolio."""
+    if row is PortfolioRow.PORTFOLIO_HISTORY:
+        return await portfolio_history_volatility_result(context, scope), await portfolio_history_recent_volatility_result(context, scope)
+    return await risk_concentration_result(context, scope), await _todays_holdings_recent_result(context, scope)
+
+
+async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[str, SectionEnvelope]) -> PortfolioRecentVolatilityPayload:  # noqa: C901 — one block per measure, each with its own refusal
+    del dependencies
+    scope = _require_portfolio_scope(context)
+    long_range = risk_evidence_window(scope)
+    recent_range = recent_volatility_window(scope)
+
+    # The portfolio, one row at a time: two results, their windows and whether they compare.
+    portfolio_rows: list[PortfolioVolatilityRow] = []
+    windows: list[VolatilityWindowFacts] = []
+    for row in PORTFOLIO_ROWS:
+        long_figure, recent_figure = await _portfolio_results(context, scope, row)
+        measured_on = VolatilityMeasure(row.value)
+        long_facts = _window_facts(long_figure, window=VolatilityWindow.LONG, measured_on=measured_on, requested=long_range)
+        recent_facts = _window_facts(recent_figure, window=VolatilityWindow.RECENT, measured_on=measured_on, requested=recent_range)
+        comparable, reason = _comparability(long_facts, recent_facts)
+        windows += (long_facts, recent_facts)
+        portfolio_rows.append(
+            PortfolioVolatilityRow(
+                measured_on=row,
+                long_volatility_ratio=_portfolio_volatility(long_figure) if long_facts.available else None,
+                recent_volatility_ratio=_portfolio_volatility(recent_figure) if recent_facts.available else None,
+                windows_comparable=comparable,
+                comparability_reason_code=reason,
+            )
+        )
+
+    # The holdings: those Risk measured today over the long window, each on its own series.
+    long_result = await risk_concentration_result(context, scope)
+    long_measured = long_result is not None and long_result.status in {RiskResultStatus.OK, RiskResultStatus.PARTIAL} and long_result.metadata is not None
+    long_output = long_result.output if long_measured and isinstance(long_result.output, RiskContributionOutput) else None
     asset_ids = sorted(item.asset_id for item in long_output.items) if long_output is not None else []
     holdings_reason = REASON_HOLDINGS_UNKNOWN if long_output is None else (REASON_TOO_MANY_HOLDINGS if len(asset_ids) > ASSET_SET_MAX_ASSETS else None)
     if holdings_reason is None and not asset_ids:
@@ -374,8 +470,8 @@ async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[
     else:
         holdings_long_result = holdings_recent_result = None
         eligibility_long = eligibility_recent = None
-    holdings_long = _window_facts(holdings_long_result, window=VolatilityWindow.LONG, measure=VolatilityMeasure.HOLDINGS, requested=long_range, unavailable_reason=holdings_reason)
-    holdings_recent = _window_facts(holdings_recent_result, window=VolatilityWindow.RECENT, measure=VolatilityMeasure.HOLDINGS, requested=recent_range, unavailable_reason=holdings_reason)
+    holdings_long = _window_facts(holdings_long_result, window=VolatilityWindow.LONG, measured_on=VolatilityMeasure.EACH_HOLDING, requested=long_range, unavailable_reason=holdings_reason)
+    holdings_recent = _window_facts(holdings_recent_result, window=VolatilityWindow.RECENT, measured_on=VolatilityMeasure.EACH_HOLDING, requested=recent_range, unavailable_reason=holdings_reason)
 
     rows: list[HoldingVolatilityRow] = []
     if holdings_reason is None:
@@ -398,21 +494,16 @@ async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[
                 )
             )
 
-    portfolio_comparable, portfolio_reason = _comparability(portfolio_long, portfolio_recent)
     holdings_comparable, holdings_reason_code = _comparability(holdings_long, holdings_recent)
     excluded = ()
     if long_result is not None and long_result.metadata is not None:
         excluded = tuple(RiskEvidenceExcludedAsset(asset_id=item.asset_id, reason=item.reason) for item in long_result.metadata.excluded_assets)
     composition_as_of = long_result.metadata.composition_as_of if long_result is not None and long_result.metadata is not None and long_result.metadata.composition_as_of is not None else scope.period_end
     return PortfolioRecentVolatilityPayload(
-        status=portfolio_long.status,
         composition_as_of=composition_as_of,
         calculation_currency=scope.target_currency,
-        windows=(portfolio_long, portfolio_recent, holdings_long, holdings_recent),
-        portfolio_long_volatility_ratio=long_output.portfolio_volatility if long_output is not None else None,
-        portfolio_recent_volatility_ratio=recent_output.portfolio_volatility if recent_output is not None else None,
-        portfolio_windows_comparable=portfolio_comparable,
-        portfolio_comparability_reason_code=portfolio_reason,
+        windows=(*windows, holdings_long, holdings_recent),
+        portfolio_rows=tuple(portfolio_rows),
         holdings_windows_comparable=holdings_comparable,
         holdings_comparability_reason_code=holdings_reason_code,
         rows=tuple(rows),
@@ -422,7 +513,7 @@ async def _build_recent_volatility(context: BuildContext, dependencies: Mapping[
 
 PORTFOLIO_RECENT_VOLATILITY_COMPONENT = ComponentSpec(
     component_id="portfolio.recent_volatility",
-    version=1,
+    version=2,
     domains=frozenset({Domain.PORTFOLIO}),
     output_model=PortfolioRecentVolatilityPayload,
     builder=_build_recent_volatility,
@@ -449,8 +540,10 @@ __all__ = [
     "RECENT_VOLATILITY_WINDOW_DAYS",
     "HoldingVolatilityRow",
     "PortfolioRecentVolatilityPayload",
+    "PortfolioVolatilityRow",
     "VolatilityMeasure",
     "VolatilityWindow",
     "VolatilityWindowFacts",
+    "portfolio_history_recent_volatility_result",
     "recent_volatility_window",
 ]

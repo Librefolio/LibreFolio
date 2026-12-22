@@ -114,14 +114,24 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
     - las **posiciones que se mueven juntas**: los pares más correlacionados y los menos
       correlacionados.
 
-    Se calculan sobre las posiciones de la fecha de la exportación, durante los 12 meses
-    anteriores a esa fecha, sea cual sea el periodo de IA que elijas.
+    Todas cubren los 12 meses anteriores a la fecha de la exportación, sea cual sea el periodo de
+    IA que elijas. El mal mes aparece dos veces:
 
-    **No son las cifras de la
-    [pestaña Riesgo](../dashboard/risk/index.md)**: la pestaña sigue el periodo del panel y mide el
-    mal mes sobre el historial real de la cartera, mientras que la exportación aplica las
-    posiciones actuales a los últimos 12 meses. Las posiciones sin una serie de precios utilizable
-    quedan fuera de las medidas, y los datos indican cuáles.
+    - **sobre las posiciones actuales**, como si las hubieras tenido siempre: cuánto podría
+      costarte un mal mes ahora;
+    - **sobre el historial de la cartera**, con las posiciones y el efectivo que tenías de verdad
+      cada día: lo que ya has vivido.
+
+    La IA decide según la primera. Una posición sin una serie de precios utilizable queda fuera de
+    las medidas sobre las posiciones actuales, y los datos indican cuál.
+
+    !!! example "Acciones compradas hace dos meses"
+
+        Tenías casi solo efectivo y hace 60 días pusiste la mayor parte en acciones. En tu
+        historial, el mal mes es una pérdida del 0,7%; sobre las posiciones actuales, del 5,8%.
+
+    La [pestaña Riesgo](../dashboard/risk/index.md) muestra la del historial de la cartera, en el
+    periodo del panel, así que su cifra puede ser distinta.
 
 ??? note "🧭 Régimen de mercado y gestión del riesgo — la fase y el rumbo"
 
@@ -139,9 +149,11 @@ y después algunas preguntas de seguimiento que merece la pena plantear.
     - **cubrir** el grupo expuesto (qué cobertura y con qué tamaño es tarea de Estrategias de
       protección).
 
-    La exportación incluye las mismas medidas de riesgo que Estrategias de protección y, para la
-    cartera y cada posición, la **volatilidad reciente de los últimos 60 días** junto a la de
-    hasta un año.
+    La exportación incluye las mismas medidas de riesgo que Estrategias de protección y la
+    **volatilidad reciente de los últimos 60 días** junto a la de hasta un año: para cada posición,
+    y para la cartera tanto sobre las posiciones actuales como sobre su historial. La IA lee la
+    fase en las posiciones actuales, porque el historial también se mueve cuando compras, vendes o
+    depositas.
 
     Los niveles de mercado como el VIX **no** los proporciona LibreFolio: la IA los
     consulta en la web, así que usa un asistente que pueda buscar. Sin él, se le pide a la IA que

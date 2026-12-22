@@ -109,13 +109,23 @@ then a few follow-up questions worth asking.
     - the **loss of a bad month** (95% confidence, 30-day horizon);
     - the **holdings that move together**: the most correlated pairs, and the least correlated ones.
 
-    They are measured on the holdings of the export date, over the 12 months up to it, whatever AI
-    period you choose.
+    All cover the 12 months up to the export date, whatever AI period you choose. The bad month
+    comes twice:
 
-    They are **not the numbers of the [Risk tab](../dashboard/risk/index.md)**: the
-    tab follows the Dashboard period and measures the bad month on the portfolio's real history,
-    while the export applies today's holdings to the last 12 months. Holdings without a usable
-    price series are left out of the measures, and the data says which.
+    - **on today's holdings**, as if you had held them all along: what a bad month could cost now;
+    - **on the portfolio's own history**, with the holdings and cash you really had each day: what
+      you have been through.
+
+    The AI decides on the first. A holding without a usable price series is left out of the
+    measures on today's holdings, and the data says which.
+
+    !!! example "Shares bought two months ago"
+
+        You held almost only cash, then put most of it into shares 60 days ago. On your history the
+        bad month is a loss of 0.7%; on today's holdings it is 5.8%.
+
+    The [Risk tab](../dashboard/risk/index.md) shows the one on the portfolio's history, over the
+    Dashboard period, so its figure can differ.
 
 ??? note "🧭 Market Regime and Risk Management — the phase and the course"
 
@@ -131,9 +141,10 @@ then a few follow-up questions worth asking.
     - **hold cash in stages**, investing it in tranches at levels fixed in advance;
     - **hedge** the exposed group (which hedge and how large is the job of Protection Strategies).
 
-    The export carries the same risk measures as Protection Strategies and, for the portfolio and
-    each holding, the **recent volatility over the last 60 days** next to the one over up to a
-    year.
+    The export carries the same risk measures as Protection Strategies and the **recent volatility
+    over the last 60 days** next to the one over up to a year: for each holding, and for the
+    portfolio both on today's holdings and on its own history. The AI reads the phase from today's
+    holdings, because the history also moves when you buy, sell or deposit.
 
     Market levels such as the VIX are **not** provided by LibreFolio: the AI looks them up
     on the web, so use an assistant that can search. Without it, the AI is asked to say so in its
