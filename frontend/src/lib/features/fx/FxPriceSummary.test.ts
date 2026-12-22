@@ -28,7 +28,9 @@
  * `FxMissingRate.test.ts`.
  */
 import {beforeAll, beforeEach, describe, expect, it} from 'vitest';
-import {render, setupI18n} from '$test/component';
+import {get} from 'svelte/store';
+import {render, setupI18n, within} from '$test/component';
+import {_} from '$lib/i18n';
 import {uiLocale} from '$lib/stores/app/uiLocale';
 import {formatFixed, formatPrice} from '$lib/utils/core/formatFixed';
 import FxPriceSummary from './FxPriceSummary.svelte';
@@ -75,5 +77,24 @@ describe('FxPriceSummary — the rate keeps its significant digits (C-97c-4, D-C
         premise(16000.5, '16,000.5000', '16,000.5000');
 
         expect({eurUsd: rateFor(1.0823), usdIdr: rateFor(16000.5)}).toEqual({eurUsd: '1.0823', usdIdr: '16,000.5000'});
+    });
+});
+
+describe('FxPriceSummary — the trend icon says the direction, the percentage has no sign (FM-1b)', () => {
+    it.each([
+        {what: 'a rise', delta: 5, text: '5.00%', direction: 'up', word: 'trend.up'},
+        {what: 'a fall', delta: -5, text: '5.00%', direction: 'down', word: 'trend.down'},
+        {what: 'no change', delta: 0, text: '0.00%', direction: 'flat', word: null},
+    ])('$what: $text beside its icon, and the direction in words next to it', ({delta, text, direction, word}) => {
+        const {container} = render(FxPriceSummary, {lastRate: 1.08, deltaPercent: delta, layoutMode: 'oneRow', filtersStacked: false});
+        const shown = within(container).getByTestId('fx-price-summary-range-delta');
+
+        expect((shown.textContent ?? '').trim()).toBe(text);
+        expect(shown).toHaveAttribute('data-direction', direction);
+        expect(shown.querySelector('svg'), 'the icon is not read out').toHaveAttribute('aria-hidden', 'true');
+        // The word follows the figure: with a tooltip, inside what it explains.
+        const beside = (shown.parentElement?.textContent ?? '').replace(/\s+/g, ' ');
+        if (word) expect(beside).toContain(`${text} ${get(_)(word)}`);
+        else for (const key of ['trend.up', 'trend.down']) expect(container.textContent).not.toContain(get(_)(key));
     });
 });
