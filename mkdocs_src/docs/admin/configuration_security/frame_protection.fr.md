@@ -63,7 +63,7 @@ C'est la vérification `platform.frame_protection` des [vérifications au démar
 | Protection | Liste | La vérification |
 | --- | --- | --- |
 | Activée | avec ou sans | Réussie, parmi les [contrôles réussis](../settings/security_tab.md#security-passed). |
-| Désactivée | aucune | Un constat d'information : n'importe quel site peut afficher LibreFolio dans un cadre. |
+| Désactivée | aucune | Une information : n'importe quel site peut afficher LibreFolio dans un cadre. |
 | Désactivée | avec des adresses | Un avertissement : la liste n'a aucun effet. |
 
 Les règles que [LibreFolio applique à ses pages](csp.md#csp) (`object-src`, `base-uri`, `form-action`) ne dépendent pas
