@@ -484,7 +484,7 @@ def requires_valid_composition(
     }
 
 
-def _never_held_warnings(warnings: Sequence[RiskWarning], held_asset_ids: AbstractSet[int]) -> tuple[RiskWarning, ...]:
+def never_held_warnings(warnings: Sequence[RiskWarning], held_asset_ids: AbstractSet[int]) -> tuple[RiskWarning, ...]:
     """``warnings`` for a reader of the slice's own series: `slice_assets_not_held` names the assets not held at the end,
     and one held on some day of the range is in that series. It stays for the ones never held."""
     kept: list[RiskWarning] = []
@@ -512,7 +512,7 @@ def success_result(
         context_exclusions = ()
     elif reads_the_twrr_alone(plan, context):
         context_warnings = tuple(warning for warning in context_warnings if warning.code not in _COMPOSITION_WARNING_CODES | _HISTORY_WINDOW_WARNING_CODES)
-        context_warnings = _never_held_warnings(context_warnings, set(context.series_sliced_asset_ids))
+        context_warnings = never_held_warnings(context_warnings, set(context.series_sliced_asset_ids))
         context_exclusions = ()
     warnings = dedupe_warnings(
         (
