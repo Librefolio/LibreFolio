@@ -325,6 +325,9 @@ class DailyPortfolioState:
     # compute_acquisition_funding=True AND at least one BUY happened this day (a
     # genuine "no acquisition today" gap, never a zero-valued contribution).
     acquisition_funding: AcquisitionFundingContribution | None = None
+    # What the day's purchases gained by its end, from the price paid, their linked fees and taxes included
+    # (portfolio.purchase_gain); 0 on a day without one. The TWRR of a day with new money reads it.
+    purchase_gain: Decimal = Decimal("0")
     # Unrealized gain/loss of the held positions (market_value - open_cost_basis) by asset
     # currency, split into asset and exchange-rate effect (see UnrealizedSplit).
     unrealized_by_currency: dict[str, UnrealizedSplit] = field(default_factory=dict)
@@ -339,8 +342,8 @@ class DailyPortfolioState:
 class StateSegment:
     """A computed day's state and the quiet days after it that carry it, up to ``end`` included.
 
-    ``state.date == start`` always. On a quiet day every field keeps its value except three: ``date``,
-    ``external_cash_flow`` (0) and ``acquisition_funding`` (None) — the engine marks dirty every day on which any
+    ``state.date == start`` always. On a quiet day every field keeps its value except four: ``date``,
+    ``external_cash_flow`` (0), ``purchase_gain`` (0) and ``acquisition_funding`` (None) — the engine marks dirty every day on which any
     other field can change (``DailyStateBuilder._collect_dirty_days``). The state is read-only: a reader never
     mutates it or its containers.
     """
@@ -360,6 +363,7 @@ class StateSegment:
             state,
             date=day,
             external_cash_flow=Decimal("0"),
+            purchase_gain=Decimal("0"),
             by_type=dict(state.by_type),
             by_sector=dict(state.by_sector),
             by_geography=dict(state.by_geography),

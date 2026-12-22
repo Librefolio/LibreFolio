@@ -40,6 +40,8 @@ class NAVSnapshot(NamedTuple):
 
     date: date
     nav: Decimal
+    # What the date's purchases gained by its end, from the price paid, their linked fees and taxes included
+    purchase_gain: Decimal = Decimal("0")
 
 
 @dataclass(frozen=True)
@@ -646,6 +648,24 @@ def calculate_twrr(
     return TWRRPoint(date=final.date, twrr=twrr)
 
 
+def _sub_period_return(previous: NAVSnapshot, current: NAVSnapshot, cash_flow: Decimal, *, base: Decimal, end_base: Decimal) -> Decimal:
+    """The return of the sub-period between two snapshots, its flow counted at the end.
+
+    ``base`` is the money at stake at its start and ``end_base`` at its end: the two NAVs, or the two exposures. With a
+    net inflow and purchases that gained or lost (``current.purchase_gain``), the sub-period is cut at the purchase:
+    before it the gain of the rest over ``base``, after it the purchases' gain over all the money then at stake, new and
+    old. Buying 5 000 at 100 beside 50 of cash, with a close at 98, gives −1.98 %, not −200 %.
+    """
+    if base == Decimal("0"):
+        return Decimal("0")
+    gain = current.purchase_gain
+    after_purchase = end_base - gain
+    if cash_flow >= 0 or gain == 0 or base < 0 or after_purchase <= 0:
+        return (current.nav + cash_flow - previous.nav) / base
+    before_purchase = (current.nav + cash_flow - gain - previous.nav) / base
+    return (Decimal("1") + before_purchase) * (end_base / after_purchase) - Decimal("1")
+
+
 def calculate_twrr_period_series(
     nav_snapshots: list[NAVSnapshot],
     cash_flows: list[CashFlowInput],
@@ -660,6 +680,10 @@ def calculate_twrr_period_series(
     Each sub-period's gain is divided by the NAV it starts from, or, with ``exposure_by_date`` (MF-E2, the lots'
     performance with short positions), by the exposure of its first snapshot's date: a NAV that nets a debt against a
     holding can be small or negative while the money at stake is not. A base of 0 gives a sub-period return of 0.
+
+    On a date that brings new money and buys (rule (c) of TJ-P0b, developer decision of 22/12/2026), what the purchases
+    gained after their price was paid belongs to the new money too, so it is not divided by the old money alone: see
+    :func:`_sub_period_return`.
     """
     if len(nav_snapshots) < 2:
         return []
@@ -675,12 +699,10 @@ def calculate_twrr_period_series(
         strict=False,
     ):
         cash_flow = cf_by_date.get(current.date, Decimal("0"))
-        value_before_cash_flow = current.nav + cash_flow
         if exposure_by_date is None:
-            period_return = Decimal("0") if previous.nav == Decimal("0") else (value_before_cash_flow - previous.nav) / previous.nav
+            period_return = _sub_period_return(previous, current, cash_flow, base=previous.nav, end_base=current.nav)
         else:
-            base = exposure_by_date[previous.date]
-            period_return = Decimal("0") if base == Decimal("0") else (value_before_cash_flow - previous.nav) / base
+            period_return = _sub_period_return(previous, current, cash_flow, base=exposure_by_date[previous.date], end_base=exposure_by_date[current.date])
         compound *= Decimal("1") + period_return
         result.append(
             TWRRPeriodPoint(
