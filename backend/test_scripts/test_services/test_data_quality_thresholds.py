@@ -22,6 +22,7 @@ from backend.app.services.platform.data_quality_thresholds import (
     TRANSACTION_IMPLIED_GRACE_DAYS,
 )
 from backend.app.services.portfolio import engine_facts
+from backend.app.services.risk.registry import RiskAnalyticRegistry
 from backend.app.services.risk_plugins.asset_risk_return.plugin import AssetRiskReturnAnalytic
 from backend.app.services.risk_plugins.asset_set_comparison.plugin import AssetSetComparisonAnalytic
 from backend.app.services.risk_plugins.asset_set_kpi.plugin import AssetSetKpiAnalytic
@@ -51,6 +52,8 @@ FLOOR_ANALYTICS = [
     HistoricalVarAnalytic,
     RiskContributionAnalytic,
 ]
+# The layers of the trajectory were born after them; looked up by code, so that one missing fails its own case.
+TRAJECTORY_LAYERS = ["trajectory_benchmark", "trajectory_positions", "trajectory_ratios"]
 
 # Who reads which threshold, and must read it from the shared module.
 CONSUMERS = {
@@ -65,13 +68,18 @@ CONSUMERS = {
     "backend/app/services/assets/crud_list.py": {"QUANTITY_DUST_THRESHOLD"},
     "backend/app/services/market_series.py": {"is_stale"},
     "backend/app/services/risk/eligibility.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
+    # The trajectory asks the floor of each asset's own sessions, window by window.
+    "backend/app/services/risk/trajectory.py": {"RISK_MIN_OBSERVATIONS"},
     "backend/app/services/risk/service.py": {"RISK_MIN_OBSERVATIONS", "STALE_PRICE_THRESHOLD_DAYS"},
     # A risk result's data quality states the threshold in its stale warnings and the banner's FX issue.
     "backend/app/services/risk/data_quality.py": {"STALE_PRICE_THRESHOLD_DAYS"},
     # The two stale replay exclusions state the threshold in their sentence; the replay warns past
     # the excluded share.
     "backend/app/services/risk_plugins/stress/plugin.py": {"STALE_PRICE_THRESHOLD_DAYS", "REPLAY_EXCLUDED_WEIGHT_WARNING_SHARE"},
-    **{f"backend/app/services/risk_plugins/{name}/plugin.py": {"RISK_MIN_OBSERVATIONS"} for name in ("asset_risk_return", "asset_set_comparison", "asset_set_kpi", "asset_set_risk_return", "asset_set_var", "comparison", "correlation", "historical_kpi", "historical_var", "risk_contribution")},
+    **{
+        f"backend/app/services/risk_plugins/{name}/plugin.py": {"RISK_MIN_OBSERVATIONS"}
+        for name in ("asset_risk_return", "asset_set_comparison", "asset_set_kpi", "asset_set_risk_return", "asset_set_var", "comparison", "correlation", "historical_kpi", "historical_var", "risk_contribution", *TRAJECTORY_LAYERS)
+    },
 }
 
 
@@ -157,6 +165,14 @@ def test_the_portfolio_reads_the_shared_dust_threshold_under_its_old_name():
 @pytest.mark.parametrize("analytic", FLOOR_ANALYTICS, ids=lambda analytic: analytic.analytic_code)
 def test_the_statistical_analytics_share_the_project_observation_floor(analytic):
     assert analytic.min_observations == RISK_MIN_OBSERVATIONS
+
+
+@pytest.mark.parametrize("code", TRAJECTORY_LAYERS)
+def test_the_trajectory_layers_share_the_project_observation_floor(code):
+    layer = RiskAnalyticRegistry.get_plugin(code)
+
+    assert layer is not None, f"{code} is not registered"
+    assert layer.min_observations == RISK_MIN_OBSERVATIONS
 
 
 def test_correlation_pairs_default_to_the_project_observation_floor():

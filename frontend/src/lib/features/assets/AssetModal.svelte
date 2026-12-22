@@ -50,11 +50,11 @@
     import {searchResultAssetType, searchResultAssignmentType, searchResultIdentifier, searchResultProviderParams} from './assetSearchSelection';
     import {type CurrencyChangeImpact} from './currencyImpact';
     import {savesEnrichers, type AssetFormFields, type ProviderAssignment} from './assetPayload';
-    import {createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
+    import {cacheSavedFields, createAsset, needsPriceResync, resyncPrices, startFirstPriceSync, updateAsset} from './assetModalSave';
     import {isQuoteBaseQuantityInvalid, quoteBaseQuantityErrorKey, proposeQuoteBase, computeHasProvider, computeProviderDirty, groupImportNotices, blankFormValues, storedFormValues, prefillFormValues, type AssetFormValues, type QuoteBaseSuggestion} from './assetFormState';
     import {getAssetProviderAcceptedTypes, getAssetProviderName, getAssetProviderParamKeys} from '$lib/utils/providerHelpers';
     import type {AssetCreateSyncResult} from '$lib/utils/sync/syncHelpers';
-    import {mergeAssets, invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
+    import {invalidateAfterMutation, loadAssetCatalogue} from '$lib/stores/reference/assetStore';
     import {entityDetailLinkHtml} from '$lib/utils/core/entityLink';
     import {escapeHtml} from '$lib/utils/core/escapeHtml';
     import {createProviderProbeState, providerConfigurationKey, type ProviderConfiguration, type ProviderRequestTicket} from './providerProbeState.svelte';
@@ -1013,9 +1013,11 @@
 
         const impactConfirmed = pendingSaveAssetId === assetId;
         pendingSaveAssetId = null;
-        if (needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode})) await resyncPrices(assetId);
+        const pricesMissed = needsPriceResync({impactConfirmed, providerDirty, noProvider: providerNoProvider, hasProvider, providerCode}) && !(await resyncPrices(assetId));
 
-        toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
+        // One toast: a save whose prices could not be updated says so in place of «saved».
+        if (pricesMissed) toasts.warning($t('assets.modal.savedPricesNotUpdated'));
+        else toasts.success($t('assets.modal.saveSuccess', {values: {name: displayName}}));
         open = false;
         onupdated?.({assetId, enrichersSaved: savesEnrichers(outcome.patchItem)});
     }
@@ -1029,7 +1031,7 @@
         const payload = currencyChangePatchPayload;
         const id = payload && typeof payload.asset_id === 'number' ? payload.asset_id : editData?.id;
         if (payload && typeof payload.asset_id === 'number') {
-            mergeAssets([{id: payload.asset_id, ...payload}]);
+            cacheSavedFields(payload.asset_id, payload);
             invalidateAfterMutation(payload.asset_id);
         }
         open = false;

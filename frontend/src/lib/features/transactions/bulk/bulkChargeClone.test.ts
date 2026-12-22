@@ -5,6 +5,7 @@
  * `bulkCharges.fixture.ts`.
  */
 import {describe, expect, it, vi} from 'vitest';
+import {possibleSplitEntries, remainingTodos} from './bulkTodos';
 import type {TXReadItem} from '../types';
 import type {DraftFields, PendingOp} from './txBulkTypes';
 import {type ImportTodo} from '../txPayloadHelpers';
@@ -590,5 +591,68 @@ describe('TL-3b isUntouchedClone — broker and asset are left out; sameDraftFie
         expect(sameDraftFields(a, {...a, broker_id: NEW_BROKER}), 'broker').toBe(false);
         expect(sameDraftFields(a, {...a, asset_id: NEW_ASSET}), 'asset').toBe(false);
         expect(sameDraftFields(a, {...a, asset_id: null}), 'asset cleared').toBe(false);
+    });
+});
+
+describe('syncNewGroup — a row that leaves its asset leaves the event linked to it', () => {
+    const EVENT = 40;
+    /** The group with its parent linked to an event of the asset it holds. */
+    const linkedGroup = (over: Partial<DraftFields> = {}) => patched(newGroup(), 'n-buy', {asset_event_id: EVENT, ...over});
+    const eventOf = (ops: readonly PendingOp[], tempId: string) => byTempId(ops, tempId).fields.asset_event_id;
+
+    it('the asset changed on a charge: the parent takes it and loses its event', () => {
+        const ops = patched(linkedGroup(), 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-buy').fields.asset_id).toBe(NEW_ASSET);
+        expect(eventOf(out, 'n-buy')).toBeNull();
+    });
+
+    it('every row the change reaches loses its event, not the parent alone', () => {
+        const ops = patched(patched(linkedGroup(), 'n-tax', {asset_event_id: EVENT}), 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(eventOf(out, 'n-tax')).toBeNull();
+    });
+
+    it('the asset taken away from the group: the event goes with it', () => {
+        const ops = patched(patched(linkedGroup(), 'n-fee', {asset_event_id: EVENT}), 'n-buy', {type: 'DEPOSIT' as DraftFields['type'], asset_id: null});
+        const out = syncNewGroup(ops, 'n-buy', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-fee').fields.asset_id).toBeNull();
+        expect(eventOf(out, 'n-fee')).toBeNull();
+    });
+
+    it('the broker changed: the asset stays, and so does the event', () => {
+        const ops = patched(linkedGroup(), 'n-fee', {broker_id: NEW_BROKER});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(byTempId(out, 'n-buy').fields.broker_id).toBe(NEW_BROKER);
+        expect(eventOf(out, 'n-buy')).toBe(EVENT);
+    });
+
+    it('the first asset of a parent that had none: the event stays', () => {
+        const ops = patched(linkedGroup({asset_id: null}), 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', {...OLD, asset_id: null}, syncOpts(ops));
+        expect(byTempId(out, 'n-buy').fields.asset_id).toBe(NEW_ASSET);
+        expect(eventOf(out, 'n-buy')).toBe(EVENT);
+    });
+
+    it('a parent already on that asset keeps its event', () => {
+        const ops = patched(linkedGroup({asset_id: NEW_ASSET}), 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+        expect(eventOf(out, 'n-buy')).toBe(EVENT);
+    });
+});
+
+// A «possible split» row is an ADJUSTMENT, which holds no charges: this is the guarantee of the function, for a row that
+// came to sit in a group under another type.
+describe('syncNewGroup — the «possible split» reminder comes back with the link it loses', () => {
+    it('a parent that carries it, linked and then moved to another asset: the banner lists it again', () => {
+        const split = {field: 'asset_event_id', severity: 'warning', reasonCode: 'possible_split', message: '[[split]]', context: {}} as unknown as ImportTodo;
+        const start = patched(newGroup(), 'n-buy', {asset_event_id: 40});
+        const linked = start.map((op) => (op.tempId === 'n-buy' ? {...op, todos: remainingTodos([split], op.fields)} : op));
+        expect(possibleSplitEntries(linked, String), 'premise: answered').toEqual([]);
+
+        const ops = patched(linked, 'n-fee', {asset_id: NEW_ASSET});
+        const out = syncNewGroup(ops, 'n-fee', OLD, syncOpts(ops));
+
+        expect(possibleSplitEntries(out, String).map((entry) => [entry.tempId, entry.assetId])).toEqual([['n-buy', NEW_ASSET]]);
     });
 });

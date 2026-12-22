@@ -54,6 +54,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.api.v1.auth import SESSION_COOKIE_NAME
 from backend.app.api.v1.backup import job_views
 from backend.app.api.v1.instance_block import ALLOWED_WHEN_AWAITING_RESTORE, refuse_when_awaiting_restore, refuse_when_blocked
 from backend.app.api.v1.system import wake as wake_module
@@ -281,6 +282,25 @@ async def test_while_interrupted_the_allowed_routes_never_answer_the_refusal(ins
 
 
 @pytest.mark.asyncio
+async def test_while_interrupted_a_signed_in_browser_signs_out_and_loses_its_cookie(instance):
+    """Only the answer to ``POST /auth/logout`` removes the session cookie (it is HttpOnly): while the restore is
+    interrupted it answers 200 and clears it. Barriers: not interrupted the session reads ``/auth/me``; interrupted, a
+    data route is 423 for it."""
+    session = await signed_in(instance)
+    me = await send(instance, "GET", f"{API_V1_PREFIX}/auth/me", headers=session)
+    assert me.status_code == 200, f"Barrier: not interrupted the session reads /auth/me: {shown(me)}"
+    interrupt(instance)
+    barrier = await send(instance, "GET", f"{API_V1_PREFIX}/brokers", headers=session)
+    assert code(barrier) == (423, INTERRUPTED_CODE), f"Barrier: a data route is 423 while interrupted: {shown(barrier)}"
+
+    response = await send(instance, "POST", f"{API_V1_PREFIX}/auth/logout", headers=session)
+
+    assert response.status_code == 200, f"POST /auth/logout while interrupted: {shown(response)}"
+    cleared = [header for header in response.headers.get_list("set-cookie") if header.startswith(f"{SESSION_COOKIE_NAME}=")]
+    assert len(cleared) == 1 and "max-age=0" in cleared[0].lower(), f"the logout must clear the session cookie: {response.headers.get_list('set-cookie')}"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("interrupted", [False, True], ids=["readable", "interrupted"])
 async def test_the_public_configuration_says_whether_the_restore_is_interrupted(instance, interrupted):
     """RI-013: ``GET /system/instance`` → 200 with ``restore_interrupted`` as the process's answer, ``mode`` normal
@@ -385,7 +405,7 @@ async def test_while_interrupted_the_panel_status_without_a_restore_answers_200(
 @pytest.mark.parametrize(("accounts", "limit", "over"), [pytest.param(0, None, False, id="no-limit"), pytest.param(3, "2", True, id="over-the-limit")])
 async def test_while_interrupted_the_panel_status_says_whether_the_instance_is_over_its_limit(instance, accounts, limit, over):
     """RI-030c (H5-8): interrupted, ``GET /panel/status`` with its token → 200 carrying ``users_over_limit``, true with three
-    active accounts against ``LIBREFOLIO_MAX_USERS=2``, false with no limit, as on any instance; the twelve keys, mode normal.
+    active accounts against ``LIBREFOLIO_MAX_USERS=2``, false with no limit, as on any instance; the thirteen keys, mode normal.
     Barrier: the accounts are in the database the request reads (``users_used``)."""
     async with AsyncSession(instance.engine) as session:
         for index in range(accounts):
@@ -401,7 +421,7 @@ async def test_while_interrupted_the_panel_status_says_whether_the_instance_is_o
     assert response.status_code == 200, f"the panel's status is allowed while interrupted: {shown(response)}"
     body = response.json()
     assert (body.get("mode"), body.get("users_used")) == ("normal", accounts), f"Barrier: mode normal, the {accounts} accounts counted: {body}"
-    assert set(body) == PANEL_STATUS_KEYS and body.get("users_over_limit") is over, f"H5-8: interrupted, {accounts} active accounts against {limit!r}: users_over_limit is {over!r}, twelve keys: {body}"
+    assert set(body) == PANEL_STATUS_KEYS and body.get("users_over_limit") is over, f"H5-8: interrupted, {accounts} active accounts against {limit!r}: users_over_limit is {over!r}, thirteen keys: {body}"
 
 
 @pytest.mark.asyncio

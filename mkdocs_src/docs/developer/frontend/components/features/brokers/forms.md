@@ -21,7 +21,7 @@ the modal makes the API calls.
 | **Name** | Text input (max 100) | ✅ | Broker display name; unique among all brokers of the instance |
 | **Description** | Textarea (max 500) | ❌ | Optional description |
 | **Default Import Plugin** | [ImportPluginSelect](../../core-ui/select/domain-selects.md#importpluginselect) | ❌ | BRIM parser proposed for this broker's files |
-| **Portal URL** | URL input | ❌ | Broker website; its `/favicon.ico` is an icon fallback |
+| **Portal URL** | URL input | ❌ | Broker website; the icon of its site is an icon fallback |
 | **Icon** | [ImagePickerWrapper](../../core-ui/file-upload.md) (`preset="broker-icon"`) | ❌ | Custom broker icon, previewed with [BrokerIcon](#brokericon) |
 | **Opened at** | [SingleDatePicker](../../core-ui/datePickers.md#singledatepicker) | ❌ | Account opening date, never in the future (`allowFuture={false}`); today for a new broker |
 | **Active** | Toggle | ❌ | `is_active`, on by default |
@@ -105,12 +105,15 @@ a broker-feature one: `frontend/src/lib/components/ui/display/BrokerIcon.svelte`
 `BrokerBadge`.
 
 The chain lives in `lib/utils/broker/brokerIconChain.svelte.ts`: it lists the candidate URLs in
-order and moves to the next one when an image fails to load.
+order and moves to the next one when an image fails to load. An icon kept on another site is an address of the instance
+(`/api/v1/icons/…`, see [Icons Served by the Instance](../../../../architecture/security/icons.md)): the page never builds
+one from the portal's address. The one exception is the preview of a portal typed and not saved yet
+(`typedPortalIconUrl`), which asks that site's `/favicon.ico`.
 
 ```mermaid
 graph LR
     A["1. icon_url<br/><small>Custom uploaded</small>"] -->|not set or fails| B["2. Plugin icon<br/><small>plugin made for a broker</small>"]
-    B -->|not set or fails| C["3. portal_url favicon<br/><small>origin + /favicon.ico</small>"]
+    B -->|not set or fails| C["3. portal_icon_url<br/><small>icon of the portal's site</small>"]
     C -->|not set or fails| D["4. Plugin icon<br/><small>generic fallback plugin (generic CSV)</small>"]
     D -->|not set or fails| E["5. Briefcase<br/><small>Lucide icon</small>"]
 
@@ -141,7 +144,7 @@ invalidated: see [Reference State](../../../state/reference-state.md#broker-icon
 |------|------|-------------|
 | `brokerId` | `number \| null` | Lets the icon fetch missing icon fields from `brokerStore` |
 | `iconUrl` | `string \| null` | Custom icon URL (step 1) |
-| `portalUrl` | `string \| null` | Broker website for favicon (step 3) |
+| `portalIconUrl` | `string \| null` | The icon of the portal's site, the broker's `portal_icon_url` (step 3) |
 | `pluginCode` | `string \| null` | BRIM plugin code for icon (step 2, or step 4 for a generic fallback plugin) |
 | `size` | `'sm' \| 'md' \| 'lg' \| number` | Icon size (default `md`) |
 | `altText` | `string` | Accessible alt text |

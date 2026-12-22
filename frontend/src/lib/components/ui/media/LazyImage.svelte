@@ -27,12 +27,13 @@
         fileId?: string;
         /** Cache mode: full preview URL e.g. `${file.url}?img_preview=120x120` */
         previewUrl?: string;
+        /** What the image's request says about this page: an address typed by the user learns nothing. */
+        referrerpolicy?: ReferrerPolicy;
     }
 
-    let {src = '', alt = '', fallback = '', placeholder = 'generic', width = '100%', height = '100%', rounded = false, circle = false, fileId, previewUrl}: Props = $props();
+    let {src = '', alt = '', fallback = '', placeholder = 'generic', width = '100%', height = '100%', rounded = false, circle = false, fileId, previewUrl, referrerpolicy}: Props = $props();
 
     let loaded = $state(false);
-    let error = $state(false);
     let imgElement: HTMLImageElement | undefined = $state(undefined);
     let resolvedSrc = $state('');
 
@@ -45,7 +46,7 @@
     let placeholderColors = $state(imagePlaceholderColors(chartRoles(isDarkTheme())));
 
     $effect(() => {
-        if (loaded || error) return;
+        if (loaded) return;
         const scope = container;
         const refresh = () => (placeholderColors = imagePlaceholderColors(chartRoles(isDarkTheme(), scope)));
         refresh();
@@ -95,7 +96,6 @@
         if (detectedFileId && detectedWidth > 0) {
             // Auto-detected preview URL → use cache logic
             loaded = false;
-            error = false;
 
             const cached = getCachedPreview(detectedFileId, detectedWidth);
             if (cached) {
@@ -116,10 +116,8 @@
                     cachePreview(detectedFileId, objectUrl, detectedWidth);
                     resolvedSrc = objectUrl;
                 })
-                .catch(() => {
-                    if (controller.signal.aborted) return;
-                    error = true;
-                });
+                // The placeholder stays.
+                .catch(() => {});
 
             return () => {
                 controller.abort();
@@ -129,7 +127,6 @@
         // Plain mode: no caching, just pass src through
         resolvedSrc = src;
         loaded = false;
-        error = false;
     });
 
     // Cache mode: check cache first, then fetch as blob
@@ -142,7 +139,6 @@
 
         // Reset state for new image
         loaded = false;
-        error = false;
 
         // Check cache
         const cached = getCachedPreview(currentFileId, requestedWidth);
@@ -165,10 +161,8 @@
                 cachePreview(currentFileId, objectUrl, requestedWidth);
                 resolvedSrc = objectUrl;
             })
-            .catch(() => {
-                if (controller.signal.aborted) return;
-                error = true;
-            });
+            // The placeholder stays.
+            .catch(() => {});
 
         return () => {
             controller.abort();
@@ -180,19 +174,19 @@
     }
 
     function handleError() {
-        error = true;
-        if (fallback && imgElement) {
+        if (fallback && imgElement && imgElement.getAttribute('src') !== fallback) {
             imgElement.src = fallback;
         }
     }
 </script>
 
 <div bind:this={container} class={containerClass} style="width: {width}; height: {height};">
-    {#if !loaded && !error}
+    <!-- An image that cannot load keeps its placeholder: the circle of an avatar is never left empty. -->
+    {#if !loaded}
         <img src={placeholderDataUrl} {alt} class="placeholder-img" />
     {/if}
 
-    <img {alt} bind:this={imgElement} class="actual-img" class:hidden={!loaded && !error} class:loaded onerror={handleError} onload={handleLoad} src={resolvedSrc} />
+    <img {alt} bind:this={imgElement} class="actual-img" class:hidden={!loaded} class:loaded onerror={handleError} onload={handleLoad} {referrerpolicy} src={resolvedSrc} />
 </div>
 
 <style>

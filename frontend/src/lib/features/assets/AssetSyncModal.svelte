@@ -17,6 +17,8 @@
 
     import ProfileBulkRefreshSection from './profile/ProfileBulkRefreshSection.svelte';
     import {createProfileBulkRefresh} from './profile/profileBulkRefresh.svelte';
+    import {getAssetTypeIconUrl} from '$lib/utils/assetTypes';
+    import FallbackImage from '$lib/components/ui/media/FallbackImage.svelte';
 
     interface AssetSyncItem {
         id: number;
@@ -117,7 +119,7 @@
 {#snippet identity(pr: SyncResult)}
     {@const asset = assetMap.get(pr.id)}
     {#if asset?.icon_url}
-        <img src={asset.icon_url} alt="" class="w-4 h-4 rounded-sm object-contain shrink-0" />
+        <FallbackImage sources={[asset.icon_url, getAssetTypeIconUrl(asset.asset_type)]} class="w-4 h-4 rounded-sm object-contain shrink-0" />
     {/if}
     <span class="truncate" title={asset?.display_name ?? pr.id}>{asset?.display_name ?? `Asset #${pr.id}`}</span>
 {/snippet}

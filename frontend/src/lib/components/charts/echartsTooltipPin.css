@@ -1,0 +1,9 @@
+/*
+ * The details box the reader pinned (J-5, `echartsTooltipPin.ts`): a green outline and nothing else. An outline, because
+ * ECharts writes the box's border colour again at each show. Global, because the box is ECharts' element, and some hang
+ * from the page rather than from their chart.
+ */
+[data-lf-pinned] {
+    outline: 2px solid var(--lf-focus);
+    outline-offset: 1px;
+}

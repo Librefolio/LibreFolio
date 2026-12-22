@@ -229,7 +229,7 @@ Los importadores sin etiqueta se basan en exportaciones reales de usuarios y cub
     </a>
     <a href="delta/" class="card-link" style="flex-direction: column; align-items: stretch; gap: 0.5rem;">
     <div style="display: flex; align-items: center; gap: 0.75rem;">
-    <img src="https://www.google.com/s2/favicons?domain=delta.app&amp;sz=64" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Delta">
+    <img src="https://delta.app/favicon.ico" width="24" height="24" style="object-fit: contain; border-radius: 4px;" alt="favicon de Delta">
     <span class="card-title" style="margin: 0;">Delta</span>
     </div>
     <span class="card-desc">🧪 Beta · Historial de transacciones CSV (cripto)</span>

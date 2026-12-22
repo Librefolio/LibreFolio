@@ -42,8 +42,9 @@ interface FakeChart {
     getHeight(): number;
 }
 
-const {charts, echartsModule, stabilityFix} = vi.hoisted(() => {
+const {charts, echartsModule, stabilityFix, pins, attachPin} = vi.hoisted(() => {
     const charts: FakeChart[] = [];
+    const pins: Array<{chart: unknown; element: unknown; enabled?: unknown; dispose: ReturnType<typeof vi.fn>}> = [];
     function createFakeChart(dom: HTMLElement, theme: unknown, opts: Record<string, unknown>): FakeChart {
         let disposed = false;
         const chart: FakeChart = {
@@ -70,10 +71,18 @@ const {charts, echartsModule, stabilityFix} = vi.hoisted(() => {
         charts,
         echartsModule: {init: (dom: HTMLElement, theme: unknown, opts: Record<string, unknown>) => createFakeChart(dom, theme, opts)},
         stabilityFix: vi.fn(),
+        pins,
+        attachPin: vi.fn((chart: unknown, element: unknown, options: Record<string, unknown>) => {
+            const pin = {chart, element, ...options, dispose: vi.fn()};
+            pins.push(pin);
+            return pin;
+        }),
     };
 });
 
 vi.mock('echarts', () => echartsModule);
+// What the pin does is its own test, on a real chart (echartsTooltipPin.test.ts); here, only the host's part.
+vi.mock('./echartsTooltipPin', async (importOriginal) => ({...(await importOriginal<object>()), attachTooltipPin: attachPin}));
 vi.mock('./echartsTooltipHelpers', async (importOriginal) => ({...(await importOriginal<object>()), scheduleFirstRenderStabilityFix: stabilityFix}));
 
 import {flushSync} from 'svelte';
@@ -134,6 +143,8 @@ beforeEach(() => {
     charts.length = 0;
     FakeResizeObserver.all = [];
     stabilityFix.mockClear();
+    attachPin.mockClear();
+    pins.length = 0;
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     document.documentElement.classList.remove('dark');
 });
@@ -255,6 +266,45 @@ describe('createEChartHost() — one creation', () => {
         expect(host.draw(null, () => {})).toBeNull();
         expect(host.draw(undefined, () => {})).toBeNull();
         expect(charts).toHaveLength(0);
+    });
+});
+
+describe('createEChartHost() — the details box (J-5)', () => {
+    it('gives every chart its pin once, after setup, with the chart’s own say', () => {
+        const order: string[] = [];
+        attachPin.mockImplementationOnce((chart, element, options) => {
+            order.push('pin');
+            const pin = {chart, element, ...options, dispose: vi.fn()};
+            pins.push(pin);
+            return pin;
+        });
+        const tooltipPin = () => false;
+        const tooltipHitTargets = () => null;
+        const {host} = mount({setup: () => void order.push('setup'), tooltipPin, tooltipHitTargets});
+        const element = chartElement();
+
+        host.draw(element, () => {});
+        host.draw(element, () => {});
+
+        expect(order).toEqual(['setup', 'pin']);
+        expect(pins).toHaveLength(1);
+        expect(pins[0]).toMatchObject({chart: charts[0], element, enabled: tooltipPin, hitTargets: tooltipHitTargets});
+        expect(host.tooltipPin).toBe(pins[0]);
+    });
+
+    it('takes the pin away with its chart, and pins the next one anew', () => {
+        const {host, unmount} = mount();
+        const element = chartElement();
+        host.draw(element, () => {});
+
+        host.dispose();
+        expect(pins[0].dispose).toHaveBeenCalledTimes(1);
+        expect(host.tooltipPin).toBeNull();
+
+        host.draw(element, () => {});
+        unmount();
+        expect(pins).toHaveLength(2);
+        expect(pins[1].dispose).toHaveBeenCalledTimes(1);
     });
 });
 

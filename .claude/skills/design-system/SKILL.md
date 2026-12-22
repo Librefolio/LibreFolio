@@ -264,6 +264,9 @@ D-T24): static copies of it, and of a few roles, live outside `tokens.css` (see 
 - **An arrow or a sign, never both**: where an arrow or a trend icon says the direction, the figure has no `+` or `-`
   (`▲ 1.23%`, `▼ 1.23%`); where there is none, the sign stays (tables, the amount in brackets beside a price). Draw it with
   `TrendFigure` (`ui/display/`), which also gives a screen reader the direction in words.
+- **Beside an arrow, the figure shown decides, not the value under it**: a change that reads `0.00%` has no arrow and the
+  neutral colour, `-0.001%` too. Round it once (`roundPercent`, `roundPrice`) and give that number to the figure, the
+  arrow and the colour. Each figure follows its own digits: `▼ 0.0012 EUR` may stand beside a neutral `0.00%`.
 - `success` and `danger`: the outcome of an operation or a check, such as saved, failed or invalid.
 - Today they share their values. They stay separate roles so that the designer can change one without the other:
   never use one for the other.

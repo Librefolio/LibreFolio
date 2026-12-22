@@ -41,8 +41,8 @@ codes already on a ❌ line (``restore_nothing_to_recover``, ``restore_in_use``,
     ``restore_in_use``; ``OSError``/``BackupPathError``: exit 5 ``failed``. Offered: the outcome is cleared; a server
     serves the data directory: nothing else, A not called, exit 0 and one ✅ line; nobody serves: the step runs at once
     (A's function played by a fake behind ``owner._assign_owner``): outcome recorded (``sent`` or ``link_only``), not
-    ``error:`` -> exit 0 and the lines ``_print_owner_outcome`` prints for it (R13: for ``link_only`` one ⚠️ line saying
-    the link is in the instance log, never a link, a path or a token anywhere: the fake result carries a stray
+    ``error:`` -> exit 0 and the lines ``_print_owner_outcome`` prints for it (R13: for ``link_only`` one ⚠️ line naming
+    ``user owner-link``, never a link, a path or a token anywhere: the fake result carries a stray
     ``reset_path`` canary and a stale state may carry an ``owner_reset_path`` key, neither reaches the state file, the
     output or the log); ``error:`` again ->
     exit 5 ``owner_assignment_failed`` and a ❌ line with the code; nothing recorded (A missing, a transient failure) ->
@@ -828,8 +828,8 @@ APPLY_MODULE = "backend.app.services.platform.instance_backup.apply"
 OWNER_ID = 4217
 OWNER_EMAIL = "owner.b51c@example.com"
 #: A stray ``reset_path`` on A's ``link_only`` result and the value of a stale ``owner_reset_path`` key in a state file
-#: of an older LibreFolio: a canary that must reach no state file, no standard stream and no log line (A writes the real
-#: link in the instance log itself).
+#: of an older LibreFolio: a canary that must reach no state file, no standard stream and no log line (the real link is
+#: in A's email only).
 LINK_CANARY = "/reset-password#token=b51c-canary-0123456789abcdef"
 #: The owner's chosen-account codes that must never reach the line.
 FAILED_CODE = "EMAIL_TAKEN"
@@ -1114,7 +1114,7 @@ def text_of(ran: Ran, as_json: bool) -> str:
 def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nobody_serves(tmp_path, monkeypatch, capsys, caplog, outcome, as_json):
     """(g) §9.2: nobody serves the data directory: the outcome is cleared, A's function called once for the chosen account,
     its outcome recorded, exit 0 and the lines ``_print_owner_outcome`` prints for it — for ``link_only`` the ⚠️ line that
-    says the link is in the instance log, never a link: the stray ``reset_path`` of A's result is in no stream, no log
+    names ``user owner-link``, never a link: the stray ``reset_path`` of A's result is in no stream, no log
     line and no state file. A ``--json`` line: committed, no reason, no choice left, ``recover`` done, and ``owner_link``
     ``sent`` or ``not_sent`` (CL-12; exit 0 also when no email went). The human text does not say the key."""
     print_section(f"(g) B5-1b --recover owner: {outcome.value}")
@@ -1136,7 +1136,7 @@ def test_recover_owner_clears_the_outcome_and_assigns_the_owner_at_once_when_nob
     assert LINK_CANARY not in caplog.text, "no link in any log line"
     if outcome is Outcome.LINK_ONLY:
         warned = [line for line in said_lines if line.startswith("⚠️")]
-        assert len(warned) == 1 and "log" in warned[0].lower(), f"link_only: one ⚠️ line that sends to the instance log: {said_lines}"
+        assert len(warned) == 1 and "user owner-link" in warned[0], f"link_only: one ⚠️ line that names the command: {said_lines}"
     if as_json:
         line = the_line(ran)
         assert (line["state"], line["reason"], line["choices"], line["recover"]) == ("committed", None, [], {"choice": "owner", "done": True}), f"the line: {line}"
@@ -1178,17 +1178,18 @@ def test_recover_owner_clears_the_failed_outcome_of_a_command_line_or_panel_rest
     print_success(f"via {via}: recovered")
 
 
-def test_the_link_only_line_sends_to_the_instance_log_and_prints_no_link(capsys):
+def test_the_link_only_line_names_the_command_that_sends_the_link_and_prints_no_link(capsys):
     """(g) R13: the ``link_only`` line of ``_print_owner_outcome`` is one ⚠️ line that says the account is set, no email
-    could be sent and the link is in the instance log: no link, path or token, even when the state object still carries
+    could be sent and ``user owner-link`` sends the link (OD-C6): no link, path or token, even when the state object still carries
     an ``owner_reset_path`` attribute (a stale one is never read)."""
     capsys.readouterr()
     backup_cli._print_owner_outcome(SimpleNamespace(owner_user_id=OWNER_ID, owner_outcome="link_only", owner_reset_path=LINK_CANARY))
     out = capsys.readouterr().out
     lines = [line for line in out.splitlines() if line.strip()]
-    assert len(lines) == 1 and lines[0].startswith("⚠️") and "log" in lines[0].lower(), f"[new] R13: one ⚠️ line that names the instance log: {out!r}"
+    assert len(lines) == 1 and lines[0].startswith("⚠️") and "./dev.py user owner-link" in lines[0], f"one ⚠️ line that names the command: {out!r}"
+    assert " log" not in lines[0].lower(), f"OD-C6: the link is in no log, and the line does not send there: {out!r}"
     assert LINK_CANARY not in out and "reset-password" not in out, f"no link, no path: {out!r}"
-    print_success("link_only: one ⚠️ line, the log, no link")
+    print_success("link_only: one ⚠️ line, the command, no link")
 
 
 @pytest.mark.parametrize("outcome", ["already_issued", "already_done"])

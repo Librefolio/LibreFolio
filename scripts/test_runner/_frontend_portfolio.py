@@ -201,6 +201,18 @@ def front_portfolio_broker_icons(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("portfolio/broker-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_instance_icons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the E2E tests of the icons served by the instance."""
+    print_section("Frontend Instance Icon Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/instance-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_grouping(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «Globale / Broker» switch E2E tests of Dashboard › Positions (project 74)."""
     print_section("Frontend Portfolio Dashboard Grouping Tests")
@@ -356,6 +368,46 @@ def front_portfolio_risk_unit(verbose: bool = False, ui: bool = False, headed: b
         return True
 
     print_error(f"Risk store Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
+def front_portfolio_trajectory_layers_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory layers unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory layers Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryLayers.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory layers Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory layers Vitest unit tests - FAILED (exit code: {result.returncode})")
+    if not verbose:
+        print(result.stdout.decode() if result.stdout else "")
+        print(result.stderr.decode() if result.stderr else "")
+    return False
+
+
+def front_portfolio_trajectory_store_unit(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run trajectory store unit tests."""
+    print(f"\n{Colors.BLUE}Running: Trajectory store Vitest unit tests{Colors.NC}")
+    result = subprocess.run(
+        ["npx", "vitest", "run", "src/lib/features/risk/trajectoryStore.test.ts", "src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts"],
+        cwd="frontend",
+        capture_output=not verbose,
+        env=vitest_env("front-portfolio"),
+    )
+    if result.returncode == 0:
+        print_success("Trajectory store Vitest unit tests - PASSED")
+        return True
+
+    print_error(f"Trajectory store Vitest unit tests - FAILED (exit code: {result.returncode})")
     if not verbose:
         print(result.stdout.decode() if result.stdout else "")
         print(result.stderr.decode() if result.stderr else "")
@@ -692,6 +744,14 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/dashboard-live-prices.spec.ts",
     )
     add_test(cat, "broker-icons", front_portfolio_broker_icons, name="Broker Icon Tests", desc="Dashboard positions broker fallback chain", tests="portfolio/broker-icons.spec.ts")
+    add_test(
+        cat,
+        "instance-icons",
+        front_portfolio_instance_icons,
+        name="Instance Icon Tests",
+        desc="A signed icon draws and its form shows the original address, an unreadable one gives way to the briefcase, and pages that only show things ask no other site for an image",
+        tests="portfolio/instance-icons.spec.ts",
+    )
     add_test(cat, "dashboard-cache", front_portfolio_dashboard_cache, name="Dashboard Page Cache", desc="Return to the Dashboard reuses cached data, shows it while refreshing, owned-broker scope, restored filters, Refresh", tests="portfolio/dashboard-cache.spec.ts")
     add_test(
         cat,
@@ -795,6 +855,24 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/privacy-masking.spec.ts",
     )
     add_test(cat, "risk-unit", front_portfolio_risk_unit, test_names=False, name="Risk Store Unit Tests", desc="Request-key cache, account isolation, invalidation and capability checks", tests="src/lib/features/risk/riskStore.test.ts")
+    add_test(
+        cat,
+        "trajectory-layers-unit",
+        front_portfolio_trajectory_layers_unit,
+        test_names=False,
+        name="Trajectory Layers Unit Tests",
+        desc="Layers offered by the catalog, what a write ages, and the join of the answers into one point per asset and day",
+        tests="src/lib/features/risk/trajectoryLayers.test.ts",
+    )
+    add_test(
+        cat,
+        "trajectory-store-unit",
+        front_portfolio_trajectory_store_unit,
+        test_names=False,
+        name="Trajectory Store Unit Tests",
+        desc="Which layers each change asks again, old tracks kept while new ones travel, refusals, failures, shared requests, account isolation, and what a page redraws",
+        tests="src/lib/features/risk/trajectoryStore.test.ts, src/lib/features/risk/trajectoryStore.reactive.svelte.test.ts",
+    )
     add_test(
         cat,
         "risk-request-unit",

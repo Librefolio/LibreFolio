@@ -38,6 +38,7 @@ from backend.app.db.models import GlobalSetting, User
 from backend.app.db.session import get_async_engine
 from backend.app.schemas.auth import AuthLoginRequest, AuthLoginResponse, AuthRegisterRequest, ChangePasswordRequest
 from backend.app.services.accounts import auth_service, user_service
+from backend.test_scripts.icon_addresses import stored_icon
 from backend.test_scripts.test_server_helper import _TestingServerManager
 from backend.test_scripts.test_utils import print_section, print_success
 
@@ -487,7 +488,7 @@ class TestLogin:
             data = response.json()
             assert data["user"]["username"] == username
             user_settings = data["user_settings"]
-            assert {key: user_settings[key] for key in ("language", "base_currency", "avatar_url", "ui_preferences")} == {
+            assert {**{key: user_settings[key] for key in ("language", "base_currency", "ui_preferences")}, "avatar_url": stored_icon(user_settings["avatar_url"])} == {
                 "language": "fr",
                 "base_currency": "USD",
                 "avatar_url": "https://example.com/avatar.png",

@@ -38,7 +38,7 @@ Quelques règles permettent de saisir rapidement :
 
     - Une date qu'il ne peut pas lire, ou une date dans le futur, reste affichée en rouge ; la date précédente n'est pas utilisée à sa place.
     - Les dates de transaction peuvent remonter jusqu'à l'an 1 et aller jusqu'à demain, mais le formulaire lui-même s'arrête à aujourd'hui. Une date postérieure à demain est refusée avec un message du type *Date : ne doit pas être postérieure au 2026-10-18*, lorsque nous sommes le 17 octobre 2026.
-    - Une date antérieure à 1900 est presque toujours une faute de frappe : une bannière ambre pose la question et **Appliquer** attend que vous cliquiez sur **Oui, la date est correcte**. Changez la date et il redemande ; une fois confirmée, la date est enregistrée comme n'importe quelle autre.
+    - Une date antérieure à 1900 est presque toujours une faute de frappe : le formulaire la signale avec une bannière ambre, et l'[espace de travail groupé](bulk-workspace.md) demande une confirmation quand vous cliquez sur **Enregistrer Tout**.
 
 <div id="cost-basis"></div>
 

@@ -63,11 +63,11 @@ const GENERIC = {code: 'broker_generic_csv', icon_url: '/plugins/generic.svg', d
 /** The list `GET /brokers/import/plugins` answers in these tests. */
 const PLUGINS = [DEDICATED, GENERIC];
 
-const PORTAL = 'https://www.recrowd.com/login';
-const FAVICON = 'https://www.recrowd.com/favicon.ico';
+/** What the API gives as `portal_icon_url`: a path of the instance, never built by the frontend (PV-I4). */
+const FAVICON = '/api/v1/icons/aHR0cHM6Ly93d3cucmVjcm93ZC5jb20vZmF2aWNvbi5pY28.e2e';
 
 /** A broker with a portal and a plugin made for it, and no custom icon: the plugin icon, then the favicon. */
-const PROPS = {portalUrl: PORTAL, pluginCode: DEDICATED.code};
+const PROPS = {portalIconUrl: FAVICON, pluginCode: DEDICATED.code};
 
 const IMAGE = '[data-testid="broker-icon-img"]';
 const BRIEFCASE = '[data-testid="broker-icon-fallback"]';

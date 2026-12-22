@@ -19,7 +19,7 @@ import {cleanup, fireEvent, render, screen, setupI18n, within} from '$test/compo
 import AssetEventPickerInModalHarness from '$test/harness/AssetEventPickerInModalHarness.svelte';
 
 vi.mock('$lib/api', () => ({
-    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: []}]}))},
+    zodiosApi: {query_events_bulk_api_v1_assets_events_query_post: vi.fn(async () => ({items: [{events: []}]})), get_events_by_ids_api_v1_assets_events_get: vi.fn(async () => ({items: []}))},
     ApiError: class ApiError extends Error {},
     axiosInstance: {},
 }));

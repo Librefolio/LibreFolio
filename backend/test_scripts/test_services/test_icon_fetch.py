@@ -30,38 +30,35 @@ The tests, with what each covers:
 - ICF-012: logs: no path, no query, no exception text; one line per failure.
 - ICF-013: the constants and the ``User-Agent``.
 - ICF-014: no switch to reach loopback: the constructor's parameters, no environment variable in the package.
+- ICF-015 (PV-I2): ``FetchFailed.name_unresolved`` says that the fetch ended while a name was being resolved, and only then.
+- ICF-016 (PV-I2): ``shutdown_resolver()`` ends the resolver's threads without waiting for a name, and a later one works again.
 
-How. No network, no server, no database. Every test runs on ``VirtualLoop``, whose clock jumps to the next timer when nothing
-is ready (but ICF-005, the real sockets of ICF-008 and the system resolver, each bounded at 20 real seconds), with an in-memory network backend: a hang is an hour of virtual time, never a real wait, and a wait
-nobody can end is an error. The code must therefore measure time with the event loop's clock (``asyncio.timeout``). A fake
-stream stops after 8 MB or 20 000 reads, so an endless site cannot make a wrong implementation spin. The modules are imported
-when a test runs, so the file collects before they exist.
+How. No network, no server, no database. Every test runs on the virtual clock and the fake sites of ``_icon_lab.py`` (but
+ICF-005, the real sockets of ICF-008 and the system resolver, each bounded at 20 real seconds). The code must therefore
+measure time with the event loop's clock (``asyncio.timeout``). A fake stream stops after 8 MB or 20 000 reads, so an endless
+site cannot make a wrong implementation spin. The modules are imported when a test runs, so the file collects before they
+exist.
 """
 
 import ast
 import asyncio
-import base64
 import contextlib
 import datetime
 import gzip
-import importlib
 import inspect
 import itertools
 import logging
 import re
-import selectors
 import socket
 import ssl
-import struct
 import threading
 import time
 import tracemalloc
 import zlib
-from collections.abc import Callable, Coroutine, Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import FrozenInstanceError, dataclass
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import httpcore
@@ -73,271 +70,7 @@ from cryptography.x509.oid import NameOID
 from structlog.testing import capture_logs
 
 from backend.app.config import PROJECT_ROOT
-
-# =============================================================================
-# THE CONTRACT, SPELLED OUT
-# =============================================================================
-
-PACKAGE = "backend.app.services.icons"
-LIMIT = 512 * 1024
-BUDGET = 5.0
-HOST = "icons.example"
-URL = f"https://{HOST}/a/b.png"
-PUBLIC = "93.184.216.34"
-PUBLIC_2 = "1.1.1.1"
-PUBLIC_V6 = "2606:4700:4700::1111"
-
-
-def _module(name: str) -> ModuleType:
-    return importlib.import_module(f"{PACKAGE}.{name}")
-
-
-# =============================================================================
-# THE VIRTUAL CLOCK
-# =============================================================================
-
-
-class _JumpingSelector(selectors.DefaultSelector):
-    """Instead of waiting for a timer, moves the loop's clock to it; waits for real only while a thread works for the loop."""
-
-    loop: "VirtualLoop"
-
-    def select(self, timeout: float | None = None) -> list:
-        if timeout is not None and timeout <= 0:
-            return super().select(0)
-        if self.loop.threads:
-            events = super().select(30)
-            assert events, "a worker thread did not answer in 30 real seconds"
-            return events
-        if timeout is None:
-            events = super().select(2)
-            assert events, "deadlock: nothing is ready and no timer is set"
-            return events
-        self.loop.now += timeout
-        return super().select(0)
-
-
-class VirtualLoop(asyncio.SelectorEventLoop):
-    """An event loop whose seconds cost nothing."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-        self.threads = 0
-        selector = _JumpingSelector()
-        selector.loop = self
-        super().__init__(selector)
-
-    def time(self) -> float:
-        return self.now
-
-    def run_in_executor(self, executor: Any, func: Callable, *args: Any) -> asyncio.Future:
-        future = super().run_in_executor(executor, func, *args)
-        self.threads += 1
-        future.add_done_callback(lambda _done: setattr(self, "threads", self.threads - 1))
-        return future
-
-    async def shutdown_default_executor(self, timeout: float | None = None) -> None:
-        self.threads += 1
-        try:
-            await super().shutdown_default_executor(timeout)
-        finally:
-            self.threads -= 1
-
-
-def run_virtual[T](coroutine: Coroutine[Any, Any, T]) -> T:
-    with asyncio.Runner(loop_factory=VirtualLoop) as runner:
-        return runner.run(coroutine)
-
-
-# =============================================================================
-# THE FAKE SITES
-# =============================================================================
-
-#: An hour: longer than anything the contract allows, and a timer, so the virtual clock can reach it.
-HANG = 3600.0
-STREAM_CEILING = 8 * 1024 * 1024
-READ_CEILING = 20_000
-
-#: One answer: the bytes of the response, a float being a pause in seconds. A function for the endless ones.
-type Step = bytes | float
-type Reply = Sequence[Step] | Callable[[], Iterable[Step]]
-
-
-@dataclass(frozen=True)
-class Request:
-    address: str
-    tls_name: str | None
-    target: str
-    headers: list[tuple[str, str]]
-
-    def values(self, name: str) -> list[str]:
-        return [value for key, value in self.headers if key == name]
-
-
-async def _pause(seconds: float, timeout: float | None, error: type[Exception]) -> None:
-    if timeout is not None and timeout < seconds:
-        await asyncio.sleep(timeout)
-        raise error("timed out")
-    await asyncio.sleep(seconds)
-
-
-class Web(httpcore.AsyncNetworkBackend):
-    """Every site at once: the requests get the replies in order, the last one again and again."""
-
-    def __init__(self, *replies: Reply, refuse: dict[str, Exception] | None = None, connect_delay: float = 0, tls_delay: float = 0, tls_error: Exception | None = None) -> None:
-        self.replies, self.refuse = replies, refuse or {}
-        self.connect_delay, self.tls_delay, self.tls_error = connect_delay, tls_delay, tls_error
-        self.connects: list[tuple[str, int]] = []
-        self.connect_times: list[float] = []
-        self.requests: list[Request] = []
-        self.served = 0
-        self.reads = 0
-
-    async def connect_tcp(self, host: str, port: int, timeout: float | None = None, local_address: str | None = None, socket_options: Any = None) -> httpcore.AsyncNetworkStream:
-        self.connects.append((host, port))
-        self.connect_times.append(asyncio.get_running_loop().time())
-        await _pause(self.connect_delay, timeout, httpcore.ConnectTimeout)
-        if host in self.refuse:
-            raise self.refuse[host]
-        return _Stream(self, host)
-
-    def answer(self, request: Request) -> Iterator[Step]:
-        self.requests.append(request)
-        reply = self.replies[min(len(self.requests), len(self.replies)) - 1]
-        return iter(reply() if callable(reply) else reply)
-
-
-class _Stream(httpcore.AsyncNetworkStream):
-    def __init__(self, web: Web, address: str) -> None:
-        self.web, self.address = web, address
-        self.tls_name: str | None = None
-        self.incoming = b""
-        self.outgoing = b""
-        self.steps: Iterator[Step] = iter(())
-
-    async def start_tls(self, ssl_context: ssl.SSLContext, server_hostname: str | None = None, timeout: float | None = None) -> httpcore.AsyncNetworkStream:
-        await _pause(self.web.tls_delay, timeout, httpcore.ConnectTimeout)
-        if self.web.tls_error:
-            raise self.web.tls_error
-        self.tls_name = server_hostname
-        return self
-
-    async def write(self, buffer: bytes, timeout: float | None = None) -> None:
-        self.incoming += buffer
-        while b"\r\n\r\n" in self.incoming:
-            head, self.incoming = self.incoming.split(b"\r\n\r\n", 1)
-            first, *lines = head.decode("latin-1").split("\r\n")
-            headers = [(name.strip().lower(), value.strip()) for name, _, value in (line.partition(":") for line in lines)]
-            self.steps = itertools.chain(self.steps, self.web.answer(Request(self.address, self.tls_name, first.split(" ")[1], headers)))
-
-    async def read(self, max_bytes: int, timeout: float | None = None) -> bytes:
-        self.web.reads += 1
-        while not self.outgoing:
-            step = next(self.steps, b"")
-            if isinstance(step, float):
-                await _pause(step, timeout, httpcore.ReadTimeout)
-                continue
-            if not step or self.web.served > STREAM_CEILING or self.web.reads > READ_CEILING:
-                return b""
-            self.outgoing = step
-        chunk, self.outgoing = self.outgoing[:max_bytes], self.outgoing[max_bytes:]
-        self.web.served += len(chunk)
-        return chunk
-
-    async def aclose(self) -> None:
-        self.steps, self.outgoing = iter(()), b""
-
-    def get_extra_info(self, info: str) -> Any:
-        return None
-
-
-class Names:
-    """The resolver: the answers of a name in order, the last one again and again; ``PUBLIC`` for a name not listed."""
-
-    def __init__(self, answers: dict[str, list[Sequence[str] | Exception]] | None = None, delay: float = 0) -> None:
-        self.answers, self.delay = answers or {}, delay
-        self.calls: list[str] = []
-
-    async def __call__(self, host: str) -> Sequence[str]:
-        self.calls.append(host)
-        await asyncio.sleep(self.delay)
-        answers = self.answers.get(host, [(PUBLIC,)])
-        answer = answers[min(self.calls.count(host), len(answers)) - 1]
-        if isinstance(answer, Exception):
-            raise answer
-        return answer
-
-
-def response(status: int = 200, body: bytes = b"", *headers: tuple[str, str], length: bool = True) -> list[Step]:
-    lines = [f"HTTP/1.1 {status} Whatever", *(f"{name}: {value}" for name, value in headers)]
-    if length and status not in (204, 304):
-        lines.append(f"Content-Length: {len(body)}")
-    return ["\r\n".join([*lines, "", ""]).encode("latin-1") + body]
-
-
-def redirect(location: str, status: int = 302, *headers: tuple[str, str]) -> list[Step]:
-    return response(status, b"", ("Location", location), *headers)
-
-
-@dataclass
-class Run:
-    result: Any
-    seconds: float
-    web: Web
-    names: Names
-
-    @property
-    def failure(self) -> str:
-        """The reason of the failure; anything else than a ``FetchFailed`` fails the test."""
-        assert isinstance(self.result, _module("fetch").FetchFailed), f"not a failure: {self.result!r:.300}"
-        return self.result.reason.value
-
-
-def fetch(web: Web, names: Names | None = None, url: str = URL, **validators: str | None) -> Run:
-    names = names or Names()
-
-    async def scenario() -> Run:
-        fetcher = _module("fetch").IconFetcher(resolve=names, network=web)
-        start = asyncio.get_running_loop().time()
-        result = await fetcher.fetch(url, **validators)
-        return Run(result, asyncio.get_running_loop().time() - start, web, names)
-
-    return run_virtual(scenario())
-
-
-# =============================================================================
-# THE IMAGES
-# =============================================================================
-
-
-def png(size: int | None = None) -> bytes:
-    """A real 1x1 PNG, of exactly ``size`` bytes when given (the rest in a private chunk)."""
-
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    head = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"\0\0"))
-    end = chunk(b"IEND", b"")
-    padding = b"" if size is None else chunk(b"prVt", bytes(size - len(head) - len(end) - 12))
-    return head + padding + end
-
-
-def ico(entries: int = 1, offset: int = 22) -> bytes:
-    image = png()
-    return struct.pack("<HHH", 0, 1, entries) + struct.pack("<BBBBHHII", 1, 1, 0, 0, 1, 32, len(image), offset) + image
-
-
-PNG = png()
-SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1z"/></svg>'
-IMAGES = {
-    "image/png": PNG,
-    "image/jpeg": base64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP" + "/" * 86 + "wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z"),
-    "image/gif": base64.b64decode("R0lGODdhAQABAIEAAAAAAAAAAAAAAAAAACwAAAAAAQABAAAIBAABBAQAOw=="),
-    "image/webp": base64.b64decode("UklGRhoAAABXRUJQVlA4TA4AAAAvAAAAAAcQEf0PRET/Aw=="),
-    "image/x-icon": ico(),
-    "image/svg+xml": SVG,
-}
-
+from backend.test_scripts.test_services._icon_lab import BUDGET, HANG, HOST, IMAGES, LIMIT, PACKAGE, PNG, PUBLIC, PUBLIC_2, PUBLIC_V6, SVG, URL, Names, Step, Web, _module, fetch, ico, png, redirect, response, run_virtual
 
 # =============================================================================
 # ICF-001 · 002 · 003 · THE GUARD
@@ -1090,3 +823,70 @@ def test_there_is_no_switch_to_reach_a_private_address() -> None:
     for source in sources:
         names = {getattr(node, field) for node in ast.walk(ast.parse(source.read_text("utf-8"))) for field in ("id", "attr", "name") if isinstance(getattr(node, field, None), str)}
         assert not names & {"environ", "environb", "getenv", "getenvb"}, source.name
+
+
+# =============================================================================
+# ICF-015 · 016 · A NAME THAT DOES NOT RESOLVE, AND THE RESOLVER'S THREADS (PV-I2)
+# =============================================================================
+
+UNKNOWN_NAME = socket.gaierror(-2, "Name or service not known")
+
+#: The site, the resolver, and whether the fetch ended while a name was being resolved.
+NAME_CASES: dict[str, tuple[Callable[[], tuple[Web, Names]], bool]] = {
+    "the-resolver-fails": (lambda: (Web([]), Names({HOST: [UNKNOWN_NAME]})), True),
+    "the-resolver-hangs": (lambda: (Web([]), Names(delay=HANG)), True),
+    "the-name-of-a-redirect-fails": (lambda: (Web(redirect("https://gone.example/")), Names({"gone.example": [UNKNOWN_NAME]})), True),
+    "the-connection-is-refused": (lambda: (Web([], refuse={PUBLIC: httpcore.ConnectError("refused")}), Names()), False),
+    "the-connection-hangs": (lambda: (Web([], connect_delay=HANG), Names()), False),
+    "the-site-never-answers": (lambda: (Web([HANG]), Names()), False),
+    "the-second-connection-hangs": (lambda: (Web(redirect("/next"), [HANG]), Names()), False),
+    "a-private-address": (lambda: (Web([]), Names({HOST: [("10.0.0.5",)]})), False),
+    "a-status": (lambda: (Web(response(404)), Names()), False),
+}
+
+
+@pytest.mark.parametrize("kind", list(NAME_CASES))
+def test_a_failure_says_whether_a_name_was_still_being_resolved(kind: str) -> None:
+    """ICF-015: that failure is kept ten minutes, any other a day."""
+    scene, unresolved = NAME_CASES[kind]
+    run = fetch(*scene())
+    assert run.failure == {"a-private-address": "refused_address", "a-status": "http_status"}.get(kind, "unreachable")
+    assert getattr(run.result, "name_unresolved", "no such field") is unresolved
+
+
+def test_the_resolver_shuts_down_without_waiting_and_works_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ICF-016: with one name hanging. The threads that were idle end; the hung one ends with its name."""
+    guard = _module("guard")
+    shutdown = getattr(guard, "shutdown_resolver", None)
+    assert callable(shutdown), "guard.py gives no shutdown_resolver()"
+    hanging, release, threads = threading.Event(), threading.Event(), {}
+
+    def answer(host: str, port: int, *_args: Any, **_options: Any) -> list[tuple]:
+        threads[host] = threading.current_thread()
+        if host == "hung.example":
+            hanging.set()
+            release.wait(30)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (PUBLIC, port))]
+
+    async def scenario() -> None:
+        assert await guard.resolve_host("first.example") == (PUBLIC,)
+        hung = asyncio.create_task(guard.resolve_host("hung.example"))
+        try:
+            assert await asyncio.to_thread(hanging.wait, 10)
+            shutdown()
+            assert not release.is_set() and threads["hung.example"].is_alive() and not hung.done(), "the shutdown waited for the hung name"
+            assert await guard.resolve_host("later.example") == (PUBLIC,)
+            assert threads["later.example"] not in (threads["first.example"], threads["hung.example"])
+        finally:
+            release.set()
+            await asyncio.gather(hung, return_exceptions=True)
+            shutdown()
+
+    async def bounded() -> None:
+        await asyncio.wait_for(scenario(), 20)
+
+    monkeypatch.setattr(socket, "getaddrinfo", answer)
+    asyncio.run(bounded())
+    for host, thread in threads.items():
+        thread.join(10)
+        assert not thread.is_alive(), f"the thread of {host} is still there"

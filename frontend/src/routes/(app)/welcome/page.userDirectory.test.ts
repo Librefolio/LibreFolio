@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The welcome page and the user directory (PERF-1).
+ * The welcome page and what it leaves in the session: the user directory (PERF-1) and the avatar held (PV-I4).
  *
  * The directory (`userDirectory`) lasts the session and names the uploaders of the files, avatars included. A completed
  * welcome may change the user's avatar, on the first run and on a replay alike, so the directory is read again.
@@ -16,6 +16,7 @@ import {fireEvent, render, screen, setupI18n, waitFor} from '$test/component';
 const api = vi.hoisted(() => ({
     search_users_endpoint_api_v1_users_search_get: vi.fn(),
     update_user_settings_endpoint_api_v1_settings_user_put: vi.fn(),
+    get_user_settings_endpoint_api_v1_settings_user_get: vi.fn(),
 }));
 vi.mock('$lib/api', () => ({zodiosApi: api, ApiError: class ApiError extends Error {}, axiosInstance: {}}));
 
@@ -33,7 +34,7 @@ vi.mock('$lib/features/onboarding/onboardingGuide.svelte', () => ({onboardingGui
 vi.mock('$lib/features/onboarding/onboardingApi', () => ({onboardingApi: {}}));
 vi.mock('$lib/stores/app/auth', async () => {
     const {readable} = await import('svelte/store');
-    return {auth: {logout: vi.fn(async () => undefined)}, currentUser: readable({id: 4107, username: 'perf1-welcome'})};
+    return {auth: {logout: vi.fn(async () => true)}, currentUser: readable({id: 4107, username: 'perf1-welcome'})};
 });
 vi.mock('$lib/features/settings/SettingCurrency.svelte', async () => ({default: (await import('$test/harness/SettingCurrencyProbe.svelte')).default}));
 vi.mock('$lib/components/charts/LineShapePreview.svelte', async () => ({default: (await import('$test/harness/LineShapePreviewProbe.svelte')).default}));
@@ -58,6 +59,7 @@ beforeEach(() => {
     welcome.complete.mockClear();
     api.search_users_endpoint_api_v1_users_search_get.mockReset().mockResolvedValue({items: []});
     api.update_user_settings_endpoint_api_v1_settings_user_put.mockReset().mockResolvedValue(SETTINGS);
+    api.get_user_settings_endpoint_api_v1_settings_user_get.mockReset().mockResolvedValue(SETTINGS);
     userSettings.setDirect(SETTINGS);
 });
 
@@ -79,5 +81,47 @@ describe('welcome page — a completed welcome makes the user directory be read 
 
         await loadUserDirectory();
         expect(directoryReads(), 'the directory held from before the welcome was handed out again').toBe(asked + 1);
+    });
+});
+
+// PV-I4: the answer of a first run carries no settings, and the address typed must not stay in the session's ones.
+describe('welcome page — the avatar held after a first run is the one the instance serves (PV-I4)', () => {
+    const TYPED = 'https://example.test/picked.png';
+    const SERVED = '/api/v1/icons/c2VydmVk.e2e';
+    const settingsReads = () => api.get_user_settings_endpoint_api_v1_settings_user_get.mock.calls.length;
+
+    async function finishWelcome(pickAvatar: boolean) {
+        render(WelcomeRoute);
+        if (pickAvatar) {
+            await fireEvent.click(await screen.findByTestId('welcome-avatar-choose'));
+            await fireEvent.click(screen.getByTestId('image-picker-wrapper-probe-select'));
+        }
+        await fireEvent.click(await screen.findByTestId('welcome-continue'));
+        await waitFor(() => expect(screen.getByTestId('welcome-page')).toHaveAttribute('data-outcome', 'completed'));
+    }
+
+    it('reads the served address of a new avatar', async () => {
+        api.get_user_settings_endpoint_api_v1_settings_user_get.mockResolvedValue({...SETTINGS, avatar_url: SERVED});
+
+        await finishWelcome(true);
+
+        expect(welcome.complete).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({welcome_settings: expect.objectContaining({avatar_url: TYPED})}));
+        expect(userSettings.get()?.avatar_url).toBe(SERVED);
+    });
+
+    it('keeps the avatar of before when that read fails, and goes on', async () => {
+        api.get_user_settings_endpoint_api_v1_settings_user_get.mockRejectedValue(new Error('offline'));
+
+        await finishWelcome(true);
+
+        expect(settingsReads()).toBe(1);
+        expect(userSettings.get()?.avatar_url).toBe(SETTINGS.avatar_url);
+    });
+
+    it('asks nothing when the avatar did not change', async () => {
+        await finishWelcome(false);
+
+        expect(settingsReads()).toBe(0);
+        expect(userSettings.get()?.avatar_url).toBe(SETTINGS.avatar_url);
     });
 });

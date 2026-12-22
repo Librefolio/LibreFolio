@@ -42,6 +42,7 @@
     import {fetchPluginEntry, type PluginSettingsEntry} from '$lib/features/plugin-settings/pluginSettingsApi';
 
     import {numericArrows} from '$lib/actions/numericArrows';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
     // =========================================================================
     // Types
     // =========================================================================
@@ -451,7 +452,7 @@
                             {#snippet item(opt)}
                                 <div class="flex items-center gap-2">
                                     {#if opt.icon}
-                                        <img src={opt.icon} alt="" class="w-4 h-4 rounded-sm object-contain {opt.needsSetup ? 'grayscale' : ''}" />
+                                        <SourceIcon src={opt.icon} class="w-4 h-4 rounded-sm object-contain {opt.needsSetup ? 'grayscale' : ''}" />
                                     {/if}
                                     <span>{opt.label}</span>
                                 </div>
@@ -459,7 +460,7 @@
                             {#snippet selectedItem(opt)}
                                 <div class="flex items-center gap-2">
                                     {#if opt.icon}
-                                        <img src={opt.icon} alt="" class="w-4 h-4 rounded-sm object-contain" />
+                                        <SourceIcon src={opt.icon} class="w-4 h-4 rounded-sm object-contain" />
                                     {/if}
                                     <span>{opt.label}</span>
                                 </div>

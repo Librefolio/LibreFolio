@@ -16,6 +16,7 @@ import asyncio
 import ipaddress
 import re
 import socket
+import threading
 from collections.abc import Awaitable, Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -49,8 +50,9 @@ _DNS_NAME = re.compile(r"(?=.{1,253}\Z)[a-z0-9_-]{1,63}(?:\.[a-z0-9_-]{1,63})*")
 _NUMERIC_LABEL = re.compile(r"[0-9]+|0x[0-9a-f]*")
 
 #: A name that does not resolve holds its thread until the system gives up, and nothing can stop it: these threads are
-#: the icons' own, so the rest of the app never waits behind them.
-_RESOLVER_THREADS = ThreadPoolExecutor(max_workers=4, thread_name_prefix="icon-dns")
+#: the icons' own, so the rest of the app never waits behind them. Made at first use.
+_resolver_threads: ThreadPoolExecutor | None = None
+_RESOLVER_LOCK = threading.Lock()
 
 
 class RefusedAddress(ValueError):
@@ -130,8 +132,26 @@ async def public_addresses(host: str, resolve: Resolver) -> tuple[str, ...]:
 
 async def resolve_host(host: str) -> tuple[str, ...]:
     """The addresses the system gives ``host``, in its order, each once."""
-    found = await asyncio.get_running_loop().run_in_executor(_RESOLVER_THREADS, _system_addresses, host)
+    found = await asyncio.get_running_loop().run_in_executor(_resolver(), _system_addresses, host)
     return tuple(dict.fromkeys(found))
+
+
+def _resolver() -> ThreadPoolExecutor:
+    """The resolver's threads (after a shutdown, new ones)."""
+    global _resolver_threads
+    with _RESOLVER_LOCK:
+        if _resolver_threads is None:
+            _resolver_threads = ThreadPoolExecutor(max_workers=4, thread_name_prefix="icon-dns")
+        return _resolver_threads
+
+
+def shutdown_resolver() -> None:
+    """Drop the names still queued and accept no other; never waits for the one being resolved."""
+    global _resolver_threads
+    with _RESOLVER_LOCK:
+        threads, _resolver_threads = _resolver_threads, None
+    if threads is not None:
+        threads.shutdown(wait=False, cancel_futures=True)
 
 
 def _system_addresses(host: str) -> list[str]:

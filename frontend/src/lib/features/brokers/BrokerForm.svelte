@@ -9,6 +9,8 @@
     import {CurrencySearchSelect, ImportPluginSelect} from '$lib/components/ui/select';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import BrokerIcon from '$lib/components/ui/display/BrokerIcon.svelte';
+    import {typedPortalIconUrl} from '$lib/utils/broker/brokerHelpers';
+    import {originalIconUrl} from '$lib/utils/icons/servedIcon';
     import {ImagePickerWrapper} from '$lib/components/ui/media';
     import SingleDatePicker from '$lib/components/ui/date/SingleDatePicker.svelte';
     import {Info, Plus, Trash2, Upload} from 'lucide-svelte';
@@ -39,6 +41,7 @@
             name?: string;
             description?: string | null;
             portal_url?: string | null;
+            portal_icon_url?: string | null;
             icon_url?: string | null;
             default_import_plugin?: string | null;
             allow_cash_overdraft?: boolean;
@@ -159,6 +162,10 @@
             await userSettings.load();
         }
     });
+
+    // PV-I4: the icon preview asks another site only for what is being typed. A portal left as it was shows the icon the
+    // instance serves; `iconUrl` holds either that address (unchanged) or the one just chosen.
+    const portalIconPreview = $derived(portalUrl.trim() === (initialData.portal_url ?? '').trim() ? (initialData.portal_icon_url ?? null) : typedPortalIconUrl(portalUrl));
 
     // Image picker state (uses ImagePickerWrapper)
     let showImagePicker = $state(false);
@@ -296,6 +303,7 @@
             bind:value={portalUrl}
             class="w-full px-3 py-2 border border-lf-input hover:border-lf-input-hover bg-lf-field text-lf-primary placeholder:text-lf-placeholder rounded-lg focus:ring-2 focus:ring-lf-focus focus:border-lf-focus transition-colors"
             id="broker-portal"
+            data-testid="broker-portal-input"
             placeholder={$_('brokers.portalUrlPlaceholder')}
             type="url"
         />
@@ -309,7 +317,7 @@
         <div class="flex items-center gap-3">
             <!-- The icon preview opens the image picker (85 D15: a Button, no longer a clickable div). -->
             <Button label={$_('uploads.selectIcon')} variant="ghost" inline pill class="group" bind:element={iconTrigger} onclick={() => (showImagePicker = true)} data-testid="broker-icon-trigger">
-                <BrokerIcon altText="" {iconUrl} pluginCode={defaultImportPlugin} {portalUrl} size="lg" />
+                <BrokerIcon altText="" {iconUrl} pluginCode={defaultImportPlugin} portalIconUrl={portalIconPreview} size="lg" />
                 <span class="absolute inset-0 rounded-full bg-lf-overlay opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                     <Upload class="text-lf-on-overlay" size={16} />
                 </span>
@@ -317,7 +325,7 @@
             <div class="flex-1 min-w-0">
                 <p class="text-xs text-lf-muted">{$_('brokers.iconUrlHint')}</p>
                 {#if iconUrl}
-                    <p class="text-xs text-lf-muted mt-0.5 truncate" title={iconUrl}>{iconUrl}</p>
+                    <p class="text-xs text-lf-muted mt-0.5 truncate" title={originalIconUrl(iconUrl)} data-testid="broker-icon-address">{originalIconUrl(iconUrl)}</p>
                 {/if}
             </div>
         </div>

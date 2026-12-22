@@ -9,7 +9,7 @@ instance (``LIBREFOLIO_SMTP_MAX_PER_HOUR``, 50 by default), a sliding window kep
 processes the budget is N times as large. ``smtplib`` blocks, so the SMTP exchange runs in a worker thread, never on
 the event loop. Every outcome is logged with the kind of email, the account and the domain of the recipient; never the
 body, the link it carries, the recipient's full address nor the password of the SMTP server — not even inside the
-server's own words, which often quote the address they refuse.
+server's own words, which often quote the address they refuse, or the link a content filter dislikes.
 
 ``mailbox_budget_key()`` is the key the per-mailbox limits of ``flows`` and ``verification`` count by: the aliases of
 one mailbox share it (backlog E-9).
@@ -225,9 +225,18 @@ def mailbox_budget_key(address: str) -> str:
     return f"{local}@{domain}"
 
 
+#: The value of a link's ``token=`` in the server's words, up to whitespace, a quote or a bracket: whatever its length and
+#: encoding (percent-encoded, or quoted-printable, where ``=`` is written ``=3D`` and a long line is folded by ``=``).
+_LINK_TOKEN = re.compile(r"(token(?:=3D|=|%3D))(?:=\s+|[^\s<>\"'])+", re.IGNORECASE)
+#: A token on its own: 32 random bytes are 43 characters of URL-safe text (``token_service.issue_token``).
+_BARE_TOKEN = re.compile(r"[\w-]{43,}", re.ASCII)
+
+
 def _redacted(detail: str, *, password: str | None, recipient: str) -> str:
-    """The server's words for the log, without the SMTP password or the recipient's address, which servers quote back
-    in their refusals (``550 <alice@example.com>: Recipient address rejected``): only its domain stays."""
+    """The server's words for the log, without the SMTP password, the recipient's address, which servers quote back
+    in their refusals (``550 <alice@example.com>: Recipient address rejected``): only its domain stays, nor the token of
+    a link, which a content filter quotes with the URL it refuses."""
+    detail = _BARE_TOKEN.sub("***", _LINK_TOKEN.sub(r"\1***", detail))
     if password:
         detail = re.sub(re.escape(password), "***", detail, flags=re.IGNORECASE)
     domain = recipient.rpartition("@")[2]

@@ -3,11 +3,12 @@
 Owner: workstream Z. Off unless ``LIBREFOLIO_IDLE_SUSPEND_MODE=fly``: a self-hosted install runs as before. With it, a
 task of the app (``app_lifespan``: started after the scheduler, stopped first at shutdown) checks every
 ``IDLE_CHECK_SECONDS``: when nothing is busy (``ACTIVITY.busy_reasons()``: requests in flight, the scheduler's run, the
-tools' pending jobs, a backup) and no request of the user has arrived for ``LIBREFOLIO_IDLE_SUSPEND_MINUTES`` (5 by
-default; the probes and the scheduled wake-up do not count), it asks Fly to suspend the machine (``suspend.py``).
+tools' pending jobs, a backup or the check of an archive for a restore) and no request of the user has arrived for
+``LIBREFOLIO_IDLE_SUSPEND_MINUTES`` (5 by default; the probes and the scheduled wake-up do not count), it asks Fly to suspend the machine (``suspend.py``).
 After the jobs of a scheduled wake-up a check comes at once (``request_idle_check``), so a machine woken with nobody
-around goes back to sleep. A suspension that fails is logged as a warning and tried again after a growing wait, up to
-``FAILURE_BACKOFF_MAX_SECONDS`` (decision D-S3). After a suspension the next check waits ``RESUME_GRACE_SECONDS``: when
+around goes back to sleep. A suspension that fails is tried again after a growing wait, up to
+``FAILURE_BACKOFF_MAX_SECONDS`` (decision D-S3); in a streak of failures each reason is logged as a warning once, when it
+first appears. After a suspension the next check waits ``RESUME_GRACE_SECONDS``: when
 the machine is resumed, the request that woke it must count first: a check requested before the suspension (its timer
 armed, or already fired while the machine slept) is forgotten with it, so that it cannot cut the grace short.
 
@@ -61,6 +62,8 @@ class IdleMonitor:
         #: No suspension is tried before this ``monotonic()`` instant, after a failure; None when none failed.
         self.retry_not_before: float | None = None
         self._failures = 0
+        #: The reasons already logged as a warning in the current streak of failures.
+        self._warned_reasons: set[str] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._wakeup: asyncio.Event | None = None
         self._check_timer: asyncio.TimerHandle | None = None
@@ -79,21 +82,23 @@ class IdleMonitor:
         try:
             await self.suspender.suspend()
         except SuspendError as exc:
-            return self._failed(exc.reason)
+            return self._failed(exc.reason, str(exc))
         except Exception as exc:
             logger.debug("Idle suspend raised", error=type(exc).__name__)
-            return self._failed("error")
+            return self._failed("error", type(exc).__name__)
         logger.info("Idle suspend requested", idle_s=round(idle), minutes=self.minutes)
         self._failures = 0
+        self._warned_reasons.clear()
         self.retry_not_before = None
         return "suspended"
 
-    def _failed(self, reason: str) -> CheckResult:
+    def _failed(self, reason: str, detail: str) -> CheckResult:
         self._failures += 1
         wait = min(FAILURE_BACKOFF_FIRST_SECONDS * 2 ** (self._failures - 1), FAILURE_BACKOFF_MAX_SECONDS)
         self.retry_not_before = self._monotonic() + wait
-        if self._failures == 1:
-            logger.warning("Idle suspend failed", reason=reason, retry_in_s=wait)
+        if reason not in self._warned_reasons:
+            self._warned_reasons.add(reason)
+            logger.warning("Idle suspend failed", reason=reason, detail=detail, retry_in_s=wait)
         else:
             logger.debug("Idle suspend failed again", reason=reason, retry_in_s=wait, failures=self._failures)
         return "failed"

@@ -18,6 +18,9 @@ edited row's broker and asset as shown (`followedFields`) before the patch, and 
   onto rows whose type takes one. An asset cleared by hand on a type that takes one does not move.
 - **Exception**: a parent turned into a type with no asset (a Buy that becomes a Deposit), after having one, drops it
   with its charges, which become `null` too, the ones that stopped following it included.
+- **The event link** goes with the asset: a row the sync takes off its asset, for another one or for none, loses
+  `asset_event_id`. A first asset keeps it. The Form follows the same rule (`eventAfterAssetChange`,
+  `lib/features/transactions/assetEventLink.ts`).
 - **Import todos.** A row the sync writes loses the import todos its new values answer (`remainingTodos`), as the row of
   the Form does; a todo on another field stays. An imported group whose rows came without an asset is unblocked by the
   asset set on any one of them.

@@ -14,9 +14,11 @@
 -->
 <script lang="ts">
     import {translateOr} from '$lib/utils/core/translateOr';
-    import {onDestroy} from 'svelte';
+    import {onDestroy, untrack} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {ChevronDown, Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
@@ -25,6 +27,8 @@
     import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
     import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
     import {addDays} from '$lib/utils/dateOnly';
+    import {debounce} from '$lib/utils/core/debounce';
+    import {storedValue} from '$lib/utils/storedValue';
     import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {registerPortfolioMutationListener} from '$lib/stores/portfolio/portfolioMutation';
     import {ensureTypesLoaded, getEventTypeEmoji, typesVersion} from '$lib/features/transactions/transactionTypeStore';
@@ -45,15 +49,35 @@
     // State
     // =========================================================================
 
-    const LS_KEY = 'librefolio-event-picker-days';
     const DEFAULT_DAYS = 7;
     const MAX_DAYS = 30;
 
+    /** The width of the window, remembered in this browser. */
+    const savedDays = storedValue<number>({
+        key: 'librefolio-event-picker-days',
+        parse: (raw) => {
+            const days = Number(raw);
+            return raw && days >= 1 && days <= MAX_DAYS ? days : DEFAULT_DAYS;
+        },
+        serialize: String,
+    });
+
     let isOpen = $state(false);
-    let daysRange = $state(loadDays());
-    let events: Array<{id: number; date: string; type: string; amount: string; code: string; notes: string | null}> = $state([]);
+    let daysRange = $state(savedDays.read());
+    type PickerEvent = {id: number; date: string; type: string; amount: string; code: string; notes: string | null};
+
+    /** An event as the server answers it, in the shape the field and the list draw. */
+    function toPickerEvent(e: any): PickerEvent {
+        return {id: e.id, date: e.date, type: e.type, amount: e.value?.amount ?? '0', code: e.value?.code ?? '', notes: e.notes ?? null};
+    }
+
+    let events: PickerEvent[] = $state([]);
     let loading = $state(false);
     let fetchKey = $state('');
+    /** The last read answered with an error: the list says so, and opening it asks again. */
+    let loadFailed = $state(false);
+    /** The newest read; an older one that answers later is ignored. */
+    let latestRead = 0;
     let highlightedIndex = $state(-1);
 
     // DOM refs
@@ -63,23 +87,6 @@
     const PLACEMENT: DropdownPlacementOptions = {position: 'auto', minWidth: 240, enoughRoom: 200, margin: 20, heightRange: [140, 280]};
 
     const _uid = `event-picker-${Math.random().toString(36).slice(2, 8)}`;
-
-    function loadDays(): number {
-        try {
-            const v = localStorage.getItem(LS_KEY);
-            if (v) {
-                const n = Number(v);
-                if (n >= 1 && n <= MAX_DAYS) return n;
-            }
-        } catch {}
-        return DEFAULT_DAYS;
-    }
-
-    function saveDays(n: number) {
-        try {
-            localStorage.setItem(LS_KEY, String(n));
-        } catch {}
-    }
 
     // =========================================================================
     // Event type config
@@ -113,8 +120,6 @@
     // Fetch logic
     // =========================================================================
 
-    let fetchTimer: ReturnType<typeof setTimeout> | null = null;
-
     /** The calendar days ± `days` around `date`: shifted in UTC, so a daylight-saving change never moves an end by a day. */
     function computeDateRange(date: string, days: number): {start: string; end: string} {
         return {start: addDays(date, -days), end: addDays(date, days)};
@@ -124,26 +129,28 @@
         const key = `${aid}:${date}:${days}`;
         if (key === fetchKey) return;
         fetchKey = key;
+        const read = ++latestRead;
         loading = true;
         try {
             const {start, end} = computeDateRange(date, days);
             const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: aid, date_range: {start, end}}])) as any;
             const items = resp?.items?.[0]?.events ?? [];
-            events = items.map((e: any) => ({
-                id: e.id,
-                date: e.date,
-                type: e.type,
-                amount: e.value?.amount ?? '0',
-                code: e.value?.code ?? '',
-                notes: e.notes ?? null,
-            }));
+            if (read !== latestRead) return;
+            loadFailed = false;
+            events = items.map(toPickerEvent);
         } catch (err) {
-            console.error('[AssetEventPicker] fetch failed', err);
+            logLocalError('[AssetEventPicker] fetch failed', err);
+            if (read !== latestRead) return;
             events = [];
+            fetchKey = '';
+            loadFailed = true;
         } finally {
-            loading = false;
+            if (read === latestRead) loading = false;
         }
     }
+
+    /** One read for a burst of changes (a date being typed, the slider being dragged). */
+    const fetchSoon = debounce(fetchEvents, 200);
 
     $effect(() => {
         const aid = assetId;
@@ -152,10 +159,10 @@
         if (!aid || !date) {
             events = [];
             fetchKey = '';
+            loadFailed = false;
             return;
         }
-        if (fetchTimer) clearTimeout(fetchTimer);
-        fetchTimer = setTimeout(() => fetchEvents(aid, date, days), 200);
+        fetchSoon(aid, date, days);
     });
 
     // A write on the asset events (a new event, «Edit this» in the mini modal, the data editor) re-reads the
@@ -163,11 +170,13 @@
     const stopListening = registerPortfolioMutationListener(`asset-event-picker:${_uid}`, (signal) => {
         if (signal.kind !== 'mutation' || !signal.path.startsWith('/api/v1/assets/events')) return;
         fetchKey = '';
+        // The linked event follows each read of the list; without a date there is no list, and it is read alone.
         if (assetId && txDate) void fetchEvents(assetId, txDate, daysRange);
+        else if (value != null) void fetchLinked(value);
     });
 
     onDestroy(() => {
-        if (fetchTimer) clearTimeout(fetchTimer);
+        fetchSoon.cancel();
         stopListening();
     });
 
@@ -206,46 +215,45 @@
     // Selected event data
     // =========================================================================
 
-    // Pinned event: fetched independently when value points to an event outside the slider range
-    let pinnedEvent: {id: number; date: string; type: string; amount: string; code: string; notes: string | null} | null = $state(null);
+    // The linked event is read on its own, by its id: the list only holds the days around the transaction's date.
+    type LinkedRead = {id: number; status: 'found'; event: PickerEvent} | {id: number; status: 'unread' | 'gone'};
+
+    /** Where the last read of a linked event ended. It counts only while its id is the one chosen. */
+    let linkedRead = $state<LinkedRead | null>(null);
+    /** The newest read of the linked event; an older one that answers later is ignored. */
+    let latestLinkedRead = 0;
+
+    let linked = $derived(value != null && linkedRead?.id === value ? linkedRead : null);
 
     let selectedEvent = $derived.by(() => {
         if (value == null) return null;
-        return events.find((e) => e.id === value) ?? pinnedEvent ?? null;
+        return events.find((e) => e.id === value) ?? (linked?.status === 'found' ? linked.event : null);
     });
 
-    // When value changes or events load, if the selected event isn't in the list, fetch it directly
+    async function fetchLinked(wanted: number) {
+        const read = ++latestLinkedRead;
+        try {
+            const resp = (await zodiosApi.get_events_by_ids_api_v1_assets_events_get({queries: {ids: [wanted]}})) as any;
+            if (read !== latestLinkedRead) return;
+            // Grouped by asset.
+            const groups: any[] = resp?.items ?? [];
+            const found = groups.flatMap((group) => group.events ?? []).find((e) => e.id === wanted);
+            // An event whose stored value cannot be read is left out and reported: it exists, it could not be read.
+            if (found) linkedRead = {id: wanted, status: 'found', event: toPickerEvent(found)};
+            else linkedRead = {id: wanted, status: groups.some((group) => group.errors?.length) ? 'unread' : 'gone'};
+        } catch (err) {
+            logLocalError('[AssetEventPicker] linked event read failed', err);
+            // An event already on the field stays there when a later read of it fails.
+            if (read === latestLinkedRead && !(linkedRead?.id === wanted && linkedRead.status === 'found')) linkedRead = {id: wanted, status: 'unread'};
+        }
+    }
+
+    // Read the chosen event when the list does not hold it, and again after each read of the list, which follows the edits.
     $effect(() => {
-        if (value == null) {
-            pinnedEvent = null;
-            return;
-        }
-        if (events.find((e) => e.id === value)) {
-            pinnedEvent = null;
-            return;
-        }
-        if (loading) return;
-        // Fetch the specific event by querying a wide range around txDate
-        if (!assetId || !txDate) return;
-        const fetchPinned = async () => {
-            try {
-                const {start, end} = computeDateRange(txDate, 365);
-                const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: assetId, date_range: {start, end}}])) as any;
-                const items = resp?.items?.[0]?.events ?? [];
-                const found = items.find((e: any) => e.id === value);
-                if (found) {
-                    pinnedEvent = {
-                        id: found.id,
-                        date: found.date,
-                        type: found.type,
-                        amount: found.value?.amount ?? '0',
-                        code: found.value?.code ?? '',
-                        notes: found.notes ?? null,
-                    };
-                }
-            } catch {}
-        };
-        fetchPinned();
+        const wanted = value;
+        if (wanted == null || events.some((e) => e.id === wanted) || loading) return;
+        // Untracked: what the read looks at and writes must not run this again.
+        untrack(() => void fetchLinked(wanted));
     });
 
     // Items list: "none" first, then events
@@ -264,6 +272,12 @@
         if (disabled) return;
         isOpen = true;
         highlightedIndex = -1;
+        // What could not be read is asked again: the list (the linked event follows it), or the linked event alone.
+        if (loading) return;
+        const again = linked?.status === 'unread' && !selectedEvent ? linked.id : null;
+        if (again !== null) linkedRead = null; // the field says it is reading
+        if (loadFailed && assetId && txDate) void fetchEvents(assetId, txDate, daysRange);
+        else if (again !== null) void fetchLinked(again);
     }
 
     function close() {
@@ -331,7 +345,7 @@
     function handleSlider(e: Event) {
         const v = Number((e.currentTarget as HTMLInputElement).value);
         daysRange = v;
-        saveDays(v);
+        savedDays.write(v);
     }
 </script>
 
@@ -366,8 +380,14 @@
                     {#if delta}
                         <span class="text-[10px] font-mono {delta.color} shrink-0">Δ{delta.label}</span>
                     {/if}
-                {:else}
+                {:else if value == null}
                     <span class="text-xs text-lf-muted italic flex-1">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
+                {:else if linked?.status === 'unread'}
+                    <span class="text-xs text-lf-warning flex-1" data-testid="tx-form-event-picker-unread">{$t('transactions.form.eventPickerLoadFailed')}</span>
+                {:else if linked?.status === 'gone'}
+                    <span class="text-xs text-lf-muted flex-1" data-testid="tx-form-event-picker-gone">{$t('transactions.form.eventPickerGone')}</span>
+                {:else}
+                    <span class="text-xs text-lf-muted flex-1" data-testid="tx-form-event-picker-loading">{$t('common.loading')}</span>
                 {/if}
                 <ChevronDown size={14} class="shrink-0 text-lf-muted transition-transform {isOpen ? 'rotate-180' : ''}" aria-hidden="true" />
             </button>
@@ -384,8 +404,8 @@
                 <div class="min-h-0 overflow-y-auto">
                     {#if loading}
                         <div class="px-3 py-4 text-center text-xs text-lf-muted">⏳ {$t('common.loading') || 'Loading...'}</div>
-                    {:else if events.length === 0 && value == null}
-                        <!-- No events + nothing selected: show "none" as only option + empty hint -->
+                    {:else if events.length === 0 && (value == null || loadFailed)}
+                        <!-- No events + nothing selected, or a failed read: "none" as only option + the hint or the notice -->
                         <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover {highlightedIndex === 0 ? 'bg-lf-hover' : ''}" onclick={() => selectItem({type: 'none'})} role="option" aria-selected={value == null}>
                             <div class="flex items-center gap-2 text-lf-muted">
                                 <span class="w-6 h-6 flex items-center justify-center rounded border border-dashed border-lf-subtle text-[10px]">∅</span>
@@ -393,9 +413,15 @@
                                 {#if value == null}<span class="ml-auto text-xs text-lf-link">✓</span>{/if}
                             </div>
                         </button>
-                        <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
-                            😶 {$t('common.noResults') || 'No events found in this range'}
-                        </div>
+                        {#if loadFailed}
+                            <div class="px-3 py-2" data-testid="tx-form-event-picker-error">
+                                <InfoBanner variant="warning" message={$t('transactions.form.eventPickerLoadFailed')} />
+                            </div>
+                        {:else}
+                            <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
+                                😶 {$t('common.noResults') || 'No events found in this range'}
+                            </div>
+                        {/if}
                     {:else}
                         {#each items as item, idx}
                             {#if item.type === 'none'}

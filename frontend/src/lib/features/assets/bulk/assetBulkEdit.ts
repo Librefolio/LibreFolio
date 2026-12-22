@@ -16,6 +16,8 @@
  * value; the others have nothing to remove and are left out.
  */
 
+import {sameIconAddress} from '$lib/utils/icons/servedIcon';
+
 /** The fields of the modal, in the order of its zones. */
 export const FIELD_ORDER = ['icon_url', 'user_url', 'asset_type', 'quote_base_quantity', 'active', 'is_benchmark'] as const;
 
@@ -131,6 +133,11 @@ export function validateQuoteBase(input: string | number | null | undefined): Qu
     return input >= 1 ? 'ok' : 'belowOne';
 }
 
+/** Whether the asset already holds the chosen value; an icon is the same image served by the instance or as typed (PV-I4). */
+function holds(field: BulkFieldKey, current: BulkValue, chosen: BulkValue): boolean {
+    return field === 'icon_url' ? sameIconAddress(current as string | null, chosen as string | null) : current === chosen;
+}
+
 /** The value the draft holds for a field, or `undefined` when the field says «leave as is». */
 function chosenValue(draft: BulkDraft, field: BulkFieldKey): BulkValue | undefined {
     switch (field) {
@@ -239,7 +246,7 @@ export function buildBulkPatch(assets: readonly BulkAsset[], draft: BulkDraft): 
         const item: Record<string, BulkValue> = {};
         for (const field of touched) {
             const chosen = chosenValue(draft, field) as BulkValue;
-            if (currentValue(asset, field) !== chosen) item[field] = chosen;
+            if (!holds(field, currentValue(asset, field), chosen)) item[field] = chosen;
         }
         if (Object.keys(item).length > 0) items.push({asset_id: asset.id, ...item} as BulkPatchItem);
     }
@@ -290,7 +297,7 @@ export function summarizeChanges(assets: readonly BulkAsset[], draft: BulkDraft)
     const touched = touchedFields(draft);
     const fields: FieldImpact[] = touched.map((field) => {
         const after = chosenValue(draft, field) as BulkValue;
-        const alreadyIds = assets.filter((asset) => currentValue(asset, field) === after).map((asset) => asset.id);
+        const alreadyIds = assets.filter((asset) => holds(field, currentValue(asset, field), after)).map((asset) => asset.id);
         return {field, after, changing: assets.length - alreadyIds.length, total: assets.length, alreadyIds};
     });
     const rows: SummaryRow[] = [];
@@ -298,7 +305,7 @@ export function summarizeChanges(assets: readonly BulkAsset[], draft: BulkDraft)
         const cells: SummaryCell[] = touched.map((field) => {
             const before = currentValue(asset, field);
             const after = chosenValue(draft, field) as BulkValue;
-            return {field, before, after, unchanged: before === after};
+            return {field, before, after, unchanged: holds(field, before, after)};
         });
         if (cells.some((cell) => !cell.unchanged)) rows.push({id: asset.id, name: asset.display_name, cells});
     }

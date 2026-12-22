@@ -3,7 +3,7 @@
 
   Icon resolution order (single source: BrokerIcon.svelte / brokerIconChain.svelte.ts):
   1. `icon_url` (custom uploaded icon)
-  2. `portal_url` → origin + /favicon.ico
+  2. `portal_icon_url` — the portal site's icon, served by the instance
   3. `default_import_plugin` → plugin icon (app-hosted, async)
   4. System briefcase icon
 
@@ -51,6 +51,7 @@
             name: broker.name ?? cached?.name,
             icon_url: broker.icon_url ?? cached?.icon_url ?? null,
             portal_url: broker.portal_url ?? cached?.portal_url ?? null,
+            portal_icon_url: broker.portal_icon_url ?? cached?.portal_icon_url ?? null,
             default_import_plugin: broker.default_import_plugin ?? cached?.default_import_plugin ?? null,
         };
     });
@@ -60,7 +61,7 @@
 
 {#snippet badgeContent()}
     <span class="broker-badge {rootClass}" data-testid="broker-badge-{broker.id}" title={name}>
-        <BrokerIcon brokerId={resolvedBroker.id} iconUrl={resolvedBroker.icon_url ?? null} portalUrl={resolvedBroker.portal_url ?? null} pluginCode={resolvedBroker.default_import_plugin ?? null} altText={name} {size} />
+        <BrokerIcon brokerId={resolvedBroker.id} iconUrl={resolvedBroker.icon_url ?? null} portalIconUrl={resolvedBroker.portal_icon_url ?? null} pluginCode={resolvedBroker.default_import_plugin ?? null} altText={name} {size} />
         {#if showName}
             <span class="broker-badge-name {nameClass}">{name}</span>
         {/if}

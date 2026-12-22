@@ -331,7 +331,7 @@
     const _brokerStoreUnsub = brokerStoreVersion.subscribe(() => {
         const list = getEditableBrokers();
         brokers = list;
-        brokerMap = new Map(list.map((b) => [b.id, {id: b.id, name: b.name, icon_url: b.icon_url ?? null, portal_url: b.portal_url ?? null, default_import_plugin: (b as any).default_import_plugin ?? null}]));
+        brokerMap = new Map(list.map((b) => [b.id, {id: b.id, name: b.name, icon_url: b.icon_url ?? null, portal_url: b.portal_url ?? null, portal_icon_url: b.portal_icon_url ?? null, default_import_plugin: (b as any).default_import_plugin ?? null}]));
     });
     onDestroy(() => _brokerStoreUnsub());
 

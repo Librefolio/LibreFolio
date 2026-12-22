@@ -19,6 +19,7 @@
     import {isOutsideClick} from '$lib/utils/core/clickOutside';
     import {anchoredPlacement} from '$lib/utils/layout/anchoredPlacement';
     import {followViewport} from '$lib/utils/layout/anchoredPanel';
+    import SourceIcon from '$lib/components/ui/display/SourceIcon.svelte';
 
     interface Props {
         /** Currently selected value */
@@ -121,11 +122,6 @@
         if (!s) return false;
         return s.startsWith('/') || s.startsWith('http://') || s.startsWith('https://') || s.startsWith('data:');
     }
-    function hideOnError(e: Event) {
-        const img = e.currentTarget as HTMLImageElement | null;
-        if (img) img.style.display = 'none';
-    }
-
     // Item height approximation (px per item)
     const ITEM_HEIGHT = 44;
 
@@ -453,7 +449,7 @@
                     {#if selectedOption.icon && selectedOption.icon !== selectedOption.value}
                         {#if looksLikeUrl(selectedOption.icon)}
                             <span class="shrink-0 w-9 h-9 flex items-center justify-center bg-lf-selected rounded-lg overflow-hidden">
-                                <img src={selectedOption.icon} alt="" class="w-7 h-7 object-contain" onerror={hideOnError} />
+                                <SourceIcon src={selectedOption.icon} class="w-7 h-7 object-contain" />
                             </span>
                         {:else}
                             <span class="text-lg shrink-0 w-9 h-9 flex items-center justify-center bg-lf-selected text-lf-link rounded-lg font-medium emoji-flag">
@@ -541,7 +537,7 @@
                                     {#if option.icon && option.icon !== option.value}
                                         {#if looksLikeUrl(option.icon)}
                                             <span class="shrink-0 w-9 h-9 flex items-center justify-center bg-lf-selected rounded-lg overflow-hidden">
-                                                <img src={option.icon} alt="" class="w-7 h-7 object-contain" onerror={hideOnError} />
+                                                <SourceIcon src={option.icon} class="w-7 h-7 object-contain" />
                                             </span>
                                         {:else}
                                             <span class="text-lg w-9 h-9 flex items-center justify-center bg-lf-selected text-lf-link rounded-lg shrink-0 font-medium emoji-flag">

@@ -91,6 +91,11 @@ of `LIBREFOLIO_ADMIN_EMAIL`. It runs `instance_owner.assign_owner_and_send_reset
 unusable password, sessions ended, links neutralised, one reset link. It refuses on a non-managed profile. The owner's
 address in general: [The Owner's Address](admin_api.md#owner-email-change).
 
+`./dev.py user owner-link` (`cmd_owner_link`) sends the owner's pending link again
+([The Owner's Link](admin_api.md#owner-link)). It has exit codes of its own, so `_run_user_command()` returns them before
+the dispatch that reduces every other command to `0` or `1`; `text_to_stderr()` (`scripts/cli_base.py`), shared with
+`backup pending --json`, keeps stdout for its one JSON line.
+
 ---
 
 ## 🔤 Input Checks

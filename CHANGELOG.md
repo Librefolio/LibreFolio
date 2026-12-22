@@ -45,6 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With a benchmark chosen, the Risk tab shows how the portfolio did against it — the difference over the period, the tracking error and the information ratio — under «Compared with», and the asset lab shows the same three as columns, one value per asset. The worst fall now says the day it was recovered, and the stress scenarios say what they are about.
 - **Return by year on the Risk tab**: under the «Am I being paid for this risk?» table, bars set your portfolio's return in each calendar year beside the benchmarks', the first three lit and each toggled by its badge. The difference, tracking error and information ratio now sit in three boxes, each with a sentence that reads it and the period it covers. A year is starred when the quotes miss its first or last week, and the current year is shown as partial.
 
+#### 📈 Charts
+
+- Charts: click or tap a point to keep its details box in place. Click another point to move it; click the same point again, click outside the chart or press Esc to release it. While you measure between two points it follows the mouse as before.
+
 #### ⚙️ Settings, plugins and accounts
 
 - The broker sharing panel shows the email of everyone who has access, with a link to write to them and a button to copy it.
@@ -102,6 +106,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 📊 Dashboard and Allocation
 
 - In the allocation by type, a family's share is now taken on the family's total, so it can differ by 0.01 from the sum of its parts (66.67% instead of 66.66%).
+- The world map of the geographic allocation now moves smoothly to its new colours when the values change, instead of jumping.
 
 #### 📦 Assets: list, search and editing
 
@@ -137,6 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Amounts are written with their currency's decimals: none for the Japanese yen, three for the Kuwaiti dinar, two for the euro and the dollar. Tables round to them too. Only the screen changes: stored figures and copies keep every digit.
 - In the PAC planner, countries are coloured as on the Dashboard: an «Other» country takes the colour of the unclassified ones.
 - Where an arrow shows whether a value rose or fell, the figure no longer repeats it with a + or −; screen readers say «rising» or «falling».
+- A change too small to show, such as `0.00%`, no longer has an arrow or a gain or loss colour.
+- Icons kept on other sites (brokers, assets, data sources, avatars) now come from your instance; when one cannot be had, a generic icon takes its place.
 
 #### 📈 Charts
 
@@ -162,6 +169,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups and restore checks now work in a folder outside the data directory (`LIBREFOLIO_WORK_DIR`, by default in the system's temporary folder), and the PDF fonts are cached outside it (`LIBREFOLIO_CACHE_DIR`). The data disk holds only your data and the backups you keep.
 - **A restore needs no second copy of your data on the disk.** The start that applies it first makes a safety backup of the current data, then puts the restored folders in place. If it is cut short, the next start puts your data back from that safety backup, and the safety backup goes once the restore is settled. The confirmation shows how much room it takes; without room the restore waits and says so.
 - **The Docker image starts LibreFolio again in place after a restore**, without stopping the container, also with several workers.
+- **Managed instances: the owner's confirmation and password links are never written to the log.** If the email does not go, `./dev.py user owner-link` sends a new link without a restart. `GET /api/v1/panel/status` gives `owner_link`: whether the link was sent and whether it expired, or `null`.
+- The guide now shows the logos of banks, brokers and price services from its own copies, so opening a page no longer contacts their sites (except for a few that do not allow a copy).
 
 ### 🐛 Fixed
 
@@ -195,6 +204,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pressing Esc while the linked-event list is open now closes only the list, not the transaction form or the Bulk editor around it.
 - Changing the language while the transaction window is open no longer clears what you typed.
 - Emptying the description or the tags of a saved transaction now works: they stay empty after saving, on both rows of a transfer or a currency exchange. Before, the old values came back.
+- The linked-event field now shows the event however far its date is from the transaction's. When the asset's events cannot be loaded it says so, instead of an empty list or «no linked event», and tries again when you reopen it.
+- Changing the asset of a new transaction now removes the link to the previous asset's event, also when the change comes from a linked charge, instead of keeping a link the save refused.
+- The «may be a stock split» reminder now comes back when its row loses the event linked to it.
 
 #### 🪙 Rewards in kind (staking, airdrops)
 
@@ -206,6 +218,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dashboard › Your Positions › Map: the value and NAV weight of a broker or an asset type are now the portfolio's own totals — the weight is no longer a sum of rounded percentages, and a position with a negative value is counted.
 - On a phone, the Allocation card's title stays on one line: the «Analyze» badge moves to a row of its own under it.
 - The Allocation table can now be used from the keyboard: Tab reaches a row, Enter or Space opens a slice.
+- **TWRR on a day with a deposit**: what you buy with new money no longer distorts the return of the money you already had. A deposit of 5,000 € invested at once, on an account of 50 €, could show a large gain or loss for a move of a few euros. The TWRR of some portfolios changes, on the Dashboard, in Risk Analysis, in the lots and in the AI Export.
+- **The first day counts**: the TWRR and the MWRR now include the day a portfolio starts, or the day you fill an emptied one, from the price you paid. If you deposit 5,000 €, buy at once and close the day at 4,900 €, both read −2%, where that day was left out before. On a day with a deposit, a fee or a tax with no link and the cost of a currency conversion are now spread over all the money you have that day. A day that starts with the portfolio in debt counts as 0.
 
 #### 📦 Assets: list, search and editing
 
@@ -216,6 +230,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Assets: the Transactions badge on an asset's page, the «Tx» column and the «N tx» on the cards now count only the transactions in brokers you can see, not those of other users.
 - **Interest Schedule**: the «Delete Period» and «Split Period» windows keep the keyboard focus inside; Escape closes only that window, not the asset window under it, and Enter on a button presses that button instead of confirming.
 - **Asset page**: after a save in the data editor widens the period, the period buttons no longer keep the preset chosen before (for example «1M») lit, as on the exchange-rate page.
+- When an asset is saved but its prices cannot be updated, a warning now says so instead of only «saved».
 
 #### 💱 Exchange rates
 
@@ -238,6 +253,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Risk and return chart: the dashed line now takes its starting rate and its slope from the same answer as the dot it runs through. With a benchmark you do not hold, it can start at a different rate than before for a moment after you change the risk-free rate.
 - Risk Analysis, «How did each one move?»: the «Gains / losses» ratio and the «Extreme days» now use the decimal and thousands separators of your language.
+- Risk Analysis: the volatility, Sharpe ratio and drawdown of a portfolio now read its return on the days the assets you held **then** were quoted, not only those you hold today. A return of −100% or less no longer blocks the whole tab: only the figures that need it are unavailable.
 
 #### 🎯 Portfolio rebalancer and PAC allocator
 
@@ -256,6 +272,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Links to the guide now open in the language of the interface, also when it was never chosen by hand and follows the browser's.
 - «Copy cell» and «Copy row» taken while a figure is still moving now copy its final value, not a number seen on the way.
+- The calendars that pick a date or a date range now always stay on the screen, on a phone too; if one is taller than the screen, it scrolls.
+- Choosing a month from the list in a calendar now changes the month instead of closing the calendar, and the calendar no longer covers the list.
 
 #### 📈 Charts
 
@@ -273,12 +291,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The welcome page and the intro tour no longer follow a crafted return link to another site.
 - When the browser refuses to store data, the theme you choose now applies and holds for the visit, and your settings no longer go back to the default ones.
 - Settings, «About»: the system report now names the language you are using, also when you never chose one; it used to say English.
+- The scheduler log now says when it could not be loaded, instead of looking empty or still showing the previous period.
+- **A failed sign-out no longer looks like it worked**: if the server cannot be reached or refuses, you stay signed in and a message asks you to try again, instead of landing on the login and being let back in.
+- When a password change failed, the app wrote the current and the new password in the browser's developer console, since 1.2.0. It no longer does. If you shared a copy of that console, change your password.
+- A broker's share chart is drawn also when an owner has an avatar taken from another site.
 
 #### 🐳 Docker, backups and documentation
 
 - A power cut during a backup or a restore check no longer leaves its progress state empty or half written.
 - A server started with several workers on a new database no longer stops by itself a minute later: one worker creates the database, the others wait for it.
 - A `dev.py` command typed as root inside the container (`docker exec`, `fly ssh console`) now runs as the owner of the data folder, so the files it creates stay writable by the app. `LIBREFOLIO_ALLOW_ROOT=1` keeps root on purpose; `dev.py backup` keeps switching by itself after reading its secret files.
+- **Idle suspension on Fly.io works.** With `LIBREFOLIO_IDLE_SUSPEND_MODE=fly` the machine never suspended itself: the server had no permission to use the socket on which it asks Fly to do it, and the log only said `connection`. The image now gives the server that permission at every start. If you already use this option, update the image and restart: nothing else to change, as long as the container starts as root, the default. Where the permission is missing, the log now says `permission_denied`. Keep one Fly app per instance.
 
 ### ⚠️ Breaking changes
 
