@@ -17,7 +17,9 @@ export function contractPolicies(profile: PlannerProfile = PAC_PLANNER_PROFILE):
     return [];
 }
 
+/** The strategy a new draft starts with. The Rebalancer's contract names two since 2.1.0: it starts from «Invest only». */
 export function defaultPolicy(profile: PlannerProfile = PAC_PLANNER_PROFILE): string {
+    if (profile.positions) return 'invest_only';
     const policies = contractPolicies(profile);
     return policies.length === 1 ? policies[0] : '';
 }
