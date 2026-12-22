@@ -1982,7 +1982,7 @@ describe.each(MEASURE_VIEWS)('PriceChartFull, $view view — the details box sta
         plot.width = DAILY_PLOT_WIDTH;
         const view = render(PriceChartFull, {props});
         await waitFor(() => expect(chartOfView(chartType)).toBeTruthy(), {timeout: 5_000});
-        const element = chartOfView(chartType)!.getDom();
+        const element = chartOfView(chartType)!.getDom() as HTMLElement;
         const mayPin = (): boolean => pinSays.get(element)?.() ?? true;
 
         expect(mayPin()).toBe(true);

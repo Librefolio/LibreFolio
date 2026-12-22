@@ -145,7 +145,7 @@ export function attachTooltipPin(chart: ECharts, element: HTMLElement, options: 
     function tooltipBox(): HTMLElement | null {
         const internal = chart as unknown as TooltipInternals;
         const model = internal.getModel?.()?.getComponent('tooltip');
-        return (model && internal.getViewOfComponentModel?.(model)?._tooltipContent?.el) || null;
+        return model ? (internal.getViewOfComponentModel?.(model)?._tooltipContent?.el ?? null) : null;
     }
 
     /** The mark the outline is drawn from. An attribute: ECharts rewrites the box's style and class at each show. */
