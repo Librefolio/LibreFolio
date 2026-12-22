@@ -15,9 +15,11 @@
 | **Base de datos** | La base de datos y los archivos que guarda junto a ella |
 | **Archivos subidos** | Los archivos subidos en la aplicación, como los de la página **Archivos** |
 | **Informes de brókeres** | Los extractos subidos para importar transacciones |
-| **Copias de seguridad** | Todo en `backups/`: las [copias de seguridad conservadas en el servidor](kept.md#kept-backups), una copia de seguridad en curso, una fallida y una copia de seguridad de un panel de alojamiento todavía no eliminada |
-| **Restauración en curso** | Una [restauración](index.md#restore) aún no terminada o abandonada: el archivo subido y su versión descomprimida |
+| **Copias de seguridad** | Todo en `backups/`: las [copias de seguridad conservadas en el servidor](kept.md#kept-backups) y el estado de las últimas copias |
+| **Restauración en curso** | Una [restauración](index.md#restore) aún no terminada o abandonada: el informe de su comprobación y, mientras el inicio la aplica, una carpeta copiada desde otro disco |
 | **Otros archivos de LibreFolio** | El resto del directorio de datos: registros, estado y similares |
+
+Una copia de seguridad en construcción, la de un panel de alojamiento, un archivo subido para una restauración y su copia descomprimida están en la [carpeta de trabajo](../filesystem.md#work-folder), fuera del directorio de datos: la barra no los cuenta. La copia de seguridad previa que una restauración hace al empezar está en **Copias de seguridad** hasta que la restauración se resuelve.
 
 Contra qué se dibuja la barra:
 
@@ -52,3 +54,32 @@ LibreFolio rechaza lo que añadiría datos: un archivo subido, un informe del br
 - ⚙️ Un administrador encuentra **Abrir la configuración**, que abre **Configuración global** con la fila **Espacio total de LibreFolio (MB)** a la vista y resaltada: desbloquea la pestaña para cambiarlo. Un usuario ve cuánto espacio debe liberar o a qué administrador debe preguntar; con un límite establecido por quien aloja la instancia, el mensaje indica que debe preguntar a quien la aloja.
 - ⚠️ La barra avisa de que se ha superado el límite y pasa a mostrar tus datos, para que no quede ninguna parte fuera: una marca *Límite 20 MB* muestra dónde está el límite, y las líneas rojas posteriores indican cuánto lo superas.
 - 🧹 **Empieza por las copias de seguridad.** Cada copia de seguridad eliminada en **Configuración › Administración › Copia de seguridad** o en **Archivos › Copias de seguridad** acorta **Copias de seguridad** en la barra; la [limpieza automática](kept.md#backup-cleanup) las mantiene a raya a partir de entonces.
+
+## 💽 La reserva del disco {: #disk-reserve }
+
+LibreFolio mantiene siempre 64 MB libres en el disco de sus datos, con límite o sin él. Rechaza las mismas incorporaciones de arriba cuando dejarían menos, incluso por debajo del límite.
+
+- 💬 El mensaje indica cuánto hay que liberar en el disco. No tiene **Abrir la configuración**: un límite más alto no ayudaría.
+- 🧹 Libera espacio eliminando copias de seguridad o archivos en LibreFolio, u otros archivos del mismo disco.
+- ✅ Lo que el límite nunca detiene, la reserva tampoco lo detiene.
+
+!!! example "Un disco casi lleno"
+
+    El disco tiene 100 MB libres y subes un archivo de 50 MB. Después quedarían 50 MB, por debajo de la reserva de 64 MB: la subida se rechaza, y el mensaje te pide liberar al menos 14 MB.
+
+---
+
+## 🛠️ El espacio que necesita una copia de seguridad {: #backup-space }
+
+Una copia de seguridad se construye en la [carpeta de trabajo](../filesystem.md#work-folder), fuera del directorio de datos. Solo una copia conservada en el servidor ocupa entonces espacio en el disco de tus datos.
+
+1. **En el disco de la carpeta de trabajo**, antes de escribir nada: aproximadamente el doble de la base de datos, más los archivos subidos y los informes de brókeres, más 64 MB. Una copia segura necesita de nuevo el tamaño del zip para su `.lfbk`; una sellada, de nuevo el tamaño del `.lfbk` para su `.tar`.
+2. **En el disco de los datos**, para una copia conservada en otro disco: el tamaño del archivo, y que sigan libres los 64 MB de reserva después. Si no, la copia falla con *no hay espacio libre suficiente* y no se escribe nada allí.
+
+Una copia que no se conserva, como `backup create -o` o la de un panel de alojamiento, no ocupa espacio en el disco de los datos; solo un `-o` que no puede recibir el archivo lo deja en `backups/` ([Crear un archivo](../cli_backup/create.md#create-output)).
+
+!!! example "Una base de datos de 300 MB"
+
+    Con 300 MB de base de datos y 100 MB de archivos, la carpeta de trabajo necesita unos 764 MB libres: 600 + 100 + 64. El zip terminado, digamos 250 MB, pasa entonces a `backups/`: el disco de los datos necesita 314 MB libres, el zip más la reserva.
+
+Cuando la carpeta de trabajo está en el mismo disco que los datos, el archivo se mueve sin copia: el paso 2 no necesita espacio adicional.

@@ -24,7 +24,7 @@ Pour les sauvegardes réalisées sans personne au clavier, sans mot de passe sur
 
 ??? info "💽 L'archive en clair sur le serveur, pendant la création de la sauvegarde"
 
-    L'archive en clair est écrite d'abord, dans le dossier de travail de la sauvegarde à l'intérieur de `backups/`, que seul l'utilisateur du serveur peut ouvrir. Elle est supprimée dès que le fichier `.lfbk` est écrit, et en cas d'échec de la sauvegarde.
+    L'archive en clair est écrite d'abord, dans le [dossier de travail](../filesystem.md#work-folder) de la sauvegarde, en dehors du répertoire de données, que seul l'utilisateur du serveur peut ouvrir. Elle est supprimée dès que le fichier `.lfbk` est écrit, et en cas d'échec de la sauvegarde.
 
     Après une interruption brutale (coupure de courant, `kill -9`), le démarrage suivant de LibreFolio supprime ce qui a été laissé en clair, et la sauvegarde doit être refaite. Une vérification déchiffre la sauvegarde de la même manière : [Vérifier une sauvegarde](check.md#check).
 

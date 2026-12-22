@@ -26,21 +26,21 @@ Résultat : l’archive zip, à l’endroit choisi avec les options ci-dessous, 
 
 **L’archive y est copiée**, et rien ne reste dans `backups/`. Un dossier existant reçoit l’archive avec son nom par défaut ; tout autre chemin, même avec un `/` final, est le fichier de l’archive, qui ne doit pas exister et n’est jamais renommé.
 
-**Par défaut** : **l’archive reste sur le serveur**, dans un dossier qui lui est propre dans `backups/` : `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (horodatage, origine `cli`, code court). Rien n’est copié ni déplacé. Elle apparaît dans **Paramètres › Administration › Sauvegarde** et dans le nettoyage automatique : [Sauvegardes conservées sur le serveur](../backup_restore/kept.md#kept-backups).
+**Par défaut** : **l’archive reste sur le serveur**, dans un dossier qui lui est propre dans `backups/` : `backups/librefolio-backup-20261015-121500-cli-1a2b3c4d/librefolio-backup-20261015-121500.zip` (horodatage, origine `cli`, code court), déplacée là depuis le [dossier de travail](../filesystem.md#work-folder) une fois construite. Elle apparaît dans **Paramètres › Administration › Sauvegarde** et dans le nettoyage automatique : [Sauvegardes conservées sur le serveur](../backup_restore/kept.md#kept-backups).
 
 Le chemin est vérifié avant le début de la sauvegarde : la commande doit pouvoir y écrire.
 
 ```mermaid
 flowchart LR
-    B["Construite dans<br/>backups/.jobs/"] --> O{"-o indiqué ?"}
+    B["Construite dans<br/>le dossier de travail"] --> O{"-o indiqué ?"}
     O -- non --> K["Conservée dans son dossier<br/>de backups/"]
     O -- oui --> M{"-o la reçoit ?"}
     M -- oui --> X["Déplacée là"]
     M -- non --> L["Fichier isolé<br/>dans backups/, exit 1"]
-    L -. backups/ refuses too .-> J["Reste dans .jobs/ :<br/>déplacez-la dans l’heure"]
+    L -. backups/ refuses too .-> J["Reste dans le dossier de travail :<br/>déplacez-la maintenant"]
 ```
 
-Chaque archive est d’abord construite dans `backups/`, quoi que dise `-o` : c’est pourquoi `backups/` doit être un vrai dossier avec de la place, même lorsque l’archive va sur un autre disque.
+Chaque archive est d’abord construite dans le [dossier de travail](../filesystem.md#work-folder), en dehors du répertoire de données, quoi que dise `-o` ; son état est écrit dans `backups/.jobs/`, donc `backups/` doit être un vrai dossier même avec `-o`.
 
 ### `--encrypt` {: #create-encrypt }
 
@@ -72,11 +72,11 @@ Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à don
 
 ??? info "💽 Espace, et un `-o` qui échoue"
 
-    - **Espace** : vérifié avant l’écriture, dans le `backups/` du répertoire de données, même avec `-o` : environ deux fois la base de données, plus les fichiers, plus une petite marge. Insuffisant, ou un disque ou un quota qui se remplit pendant la sauvegarde → `❌ Backup failed (backup_no_space): not enough free space`.
-    - Avec `-o` sur un autre disque, l’espace disponible y est vérifié une fois l’archive construite et sa taille connue. Les dossiers manquants de `-o` ne sont créés qu’au déplacement, ainsi une sauvegarde échouée ne laisse aucun dossier vide derrière elle.
+    - **Espace** : vérifié avant l’écriture, dans le dossier de travail, et à nouveau avant qu’une archive conservée soit déplacée dans `backups/` : [L’espace nécessaire à une sauvegarde](../backup_restore/space.md#backup-space). Insuffisant, ou un disque ou un quota qui se remplit pendant la sauvegarde → `❌ Backup failed (backup_no_space): not enough free space`.
+    - Avec `-o` sur un autre disque que le dossier de travail, l’espace disponible y est vérifié une fois l’archive construite et sa taille connue. Les dossiers manquants de `-o` ne sont créés qu’au déplacement, ainsi une sauvegarde échouée ne laisse aucun dossier vide derrière elle.
     - **Un `-o` qui ne peut pas recevoir l’archive terminée** : un fichier portant ce nom est apparu entre-temps, des dossiers qui ne peuvent pas être créés, l’autre disque plein, une erreur d’écriture. L’archive reste dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées et jamais supprimée par le nettoyage automatique. Code de sortie `1`.
     - Un déplacement qui échoue à mi-chemin ne laisse aucun fichier partiel derrière lui.
-    - **`backups/` doit être un vrai dossier**, jamais un lien vers un NAS ou un autre disque : chaque archive y est construite, même avec `-o`. Un lien, ou un fichier, à sa place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
+    - **`backups/` doit être un vrai dossier**, jamais un lien vers un NAS ou un autre disque : chaque sauvegarde y enregistre son état, même avec `-o`. Un lien, ou un fichier, à sa place → `❌ <data dir>/backups is not a plain folder (a link, or a file): …`.
     - Une archive sécurisée se termine par `🔐 Encrypted with your password: only that password opens it, and LibreFolio cannot recover a lost one.`
 
 ??? note "⚠️ Avertissements et erreurs — ce que signifient les messages"
@@ -90,14 +90,15 @@ Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à don
     **Pas à l’endroit demandé** : l’archive est écrite, code de sortie `1`.
 
     - `⚠️ <reason>: the archive was written to <path> instead`, puis les lignes habituelles : `-o` n’a pas pu recevoir l’archive, qui se trouve dans `backups/` comme fichier isolé, hors de la liste des sauvegardes conservées. Déplacez-la où vous voulez.
-    - `❌ <reason>: the archive stays in <path>. Move it within the hour: the next backup after that removes it.` : `backups/` n’a pas pu la recevoir non plus. Elle se trouve dans le dossier de travail, dans `backups/.jobs/`, que la première sauvegarde ou le premier démarrage de LibreFolio après cette heure supprime : déplacez-la avant.
+    - `❌ <reason>: the archive stays in <path>. Move it now: the next start of the server removes it, and so does the next backup after an hour.` : `backups/` n’a pas pu la recevoir non plus. Elle se trouve dans le [dossier de travail](../filesystem.md#work-folder) : déplacez-la avant.
 
     **Erreurs** : aucune archive écrite, code de sortie `1`.
 
     - `❌ No data directory at <path>` ou `❌ No database at <path>: nothing to back up` : la commande utilise le [répertoire de données](../filesystem.md) avec lequel LibreFolio est configuré ; vérifiez `LIBREFOLIO_DATA_DIR`.
     - `❌ <path> already exists: choose another name or folder`, `❌ <path> is not a folder: choose another path` (un fichier se trouve là où le chemin a besoin d’un dossier) ou `❌ cannot write into <folder>: choose another folder, or run the command as a user who can` : `-o` ne peut pas recevoir l’archive. La sauvegarde n’a pas commencé.
-    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …` : refaites de `backups/` un vrai dossier. `❌ The backup could not run in <data dir>/backups: <reason>` : le dossier de travail ne peut pas y être préparé, par exemple parce que le répertoire de données n’est pas accessible en écriture.
-    - `❌ Backup failed (backup_no_space): not enough free space` : espace insuffisant au départ, ou un disque ou un quota qui s’est rempli pendant la sauvegarde, même au milieu d’un fichier. Libérez de l’espace sur le disque du répertoire de données.
+    - `❌ <data dir>/backups is not a plain folder (a link, or a file): …` : refaites de `backups/` un vrai dossier. `❌ The backup could not run in <data dir>/backups: <reason>` : le dossier de la sauvegarde ne peut pas y être créé, par exemple parce que le répertoire de données n’est pas accessible en écriture.
+    - Une ligne `❌` qui nomme un dossier du dossier de travail : il enfreint l’une des règles de [`LIBREFOLIO_WORK_DIR`](../configuration/server.md#librefolio-work-dir) (un lien, un fichier, celui d’un autre utilisateur, lisible par d’autres).
+    - `❌ Backup failed (backup_no_space): not enough free space` : espace insuffisant au départ, ou un disque ou un quota qui s’est rempli pendant la sauvegarde, même au milieu d’un fichier. Libérez de l’espace sur le disque du dossier de travail ou, pour une sauvegarde conservée, sur le disque du répertoire de données.
     - `❌ Backup failed (backup_failed): the cause is in the log above` : toute autre erreur, par exemple une erreur de lecture à mi-chemin d’un fichier en cours de copie dans l’archive.
     - Une partie de fichier ne peut pas être retirée d’un zip, donc toute la sauvegarde s’arrête ; un fichier qui échoue avant la copie est plutôt laissé de côté avec l’avertissement ci-dessus.
 
@@ -105,7 +106,7 @@ Une [archive scellée](sealed.md#backup-sealed) `.tar`, sans mot de passe à don
 
 La commande et l’application laissent les sauvegardes terminées dans `backups/`, un dossier chacune : `librefolio-backup-<date>-<time>-<origin>-<id>`, origine `cli` pour la commande et `ui` pour l’application.
 
-`backups/.jobs/` contient une sauvegarde en cours, une sauvegarde échouée et celle d’un panneau d’hébergement jusqu’à ce que le panneau la supprime, une heure environ après sa fin au plus tard.
+`backups/.jobs/` contient l’état d’une sauvegarde en cours, d’une sauvegarde échouée et de celle d’un panneau d’hébergement jusqu’à ce que le panneau la supprime, une heure environ après sa fin au plus tard. Leurs fichiers sont dans le [dossier de travail](../filesystem.md#work-folder).
 
 | Que faire avec elles | Où |
 | --- | --- |
