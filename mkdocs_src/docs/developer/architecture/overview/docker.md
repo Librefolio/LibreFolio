@@ -74,11 +74,12 @@ The stages of the `Dockerfile`:
 
 1. `entrypoint.sh` starts as root, creates the data directory and hands it to the numeric
    `LIBREFOLIO_UID:LIBREFOLIO_GID` (the `UID`/`GID` build arguments, default `1000:1000`).
-2. `exec gosu` replaces it with the command. The default command is
+2. Only with `LIBREFOLIO_IDLE_SUSPEND_MODE=fly`, it gives that user the [API socket of Fly.io](#fly-api-socket).
+3. `exec gosu` replaces it with the command. The default command is
    `python -m backend.app.launcher backend.app.main:app --host 0.0.0.0 --port 6040`: one worker, run by the
    [launcher](../security/backup-restore.md#backup-restore-launcher) as PID 1 of the container, which starts it again
    in place to apply a restore.
-3. The server runs the same [startup steps](startup.md#startup-steps) as any server, so pending migrations and the
+4. The server runs the same [startup steps](startup.md#startup-steps) as any server, so pending migrations and the
    post-migration fixes are applied before the first request: a container never needs a manual `db upgrade`.
 
 - **The port** is always `6040`, the only port the image `EXPOSE`s. `PORT` only changes the host side of the Compose
@@ -94,3 +95,29 @@ The stages of the `Dockerfile`:
   keeps root. `dev.py backup` is skipped: `scripts/backup_cli.py` reads root-only secrets first, then switches to
   the data directory's owner in-process. Outside the image (not root, no variable, no `gosu`) it changes nothing. The call sits under
   `if __name__ == "__main__"`, so the tests that import `dev.py` never trigger it.
+
+### 💤 The API socket of Fly.io {: #fly-api-socket }
+
+The idle suspension asks Fly.io's Machines API to suspend the machine, on the Unix socket `/.fly/api`. Connecting to a
+Unix socket takes write permission on it, and Fly creates this one `root:root 0755` at every boot. Only root can give it,
+so the entrypoint does, before `gosu`.
+
+| At `/.fly/api` | What `entrypoint.sh` does |
+|---|---|
+| A socket | `chown -h` to `LIBREFOLIO_UID`; group and permissions stay, so no other user can connect |
+| Nothing | Waits 5 seconds at most, writes one line on stderr, goes on |
+| A link, a file or a folder | Leaves it as it is, writes one line on stderr, goes on |
+| A socket it cannot give | Writes why on stderr, goes on |
+
+- **It never stops the boot**: a machine that cannot suspend itself still serves its users.
+- **The wait is short but not zero**: once root is gone, a socket that comes late cannot be given until the next boot.
+- **A container started as a non-root user** has nothing to give. The first attempt then logs `Idle suspend failed` with
+  the reason `permission_denied`; `connection` is any other failure to reach the API.
+
+!!! warning "One Fly app per instance"
+
+    The socket speaks to the Machines API of the Fly app the machine belongs to, and whatever runs as the server's user
+    can use it. Do not count on Fly refusing every call but the suspension: keep nothing else in that app.
+
+`utils entrypoint-fly-socket` runs the real entrypoint against a real `root:root 0755` socket, in containers of a
+LibreFolio image already on the machine. Without Docker or an image its tests are skipped, and say so.
