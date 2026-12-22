@@ -15,8 +15,8 @@ import {toolContractMap} from '$lib/api/tool-contract-map.generated';
 import {canonicalInput, compareDecimal, decimalSign, isWholeDecimal, percentToFraction, sumControlPercentages} from '$lib/utils/core/exactDecimal';
 import {PLANNER_OPERATION} from './defaults';
 import {limitsConflict, parseLimit, shareAboveHundred, wireLimit} from './limits';
-import {cashTargetEntries, positionOnlyBrokers, positionQuantityValid, rebalancerHoldings, wireFidelity} from './request.rebalancer';
-import {priceIsCopied, routeKey, sameExposures, selectionExceedsAvailable, type CopyRef, type DraftAsset, type DraftBroker, type DraftMode, type DraftRoute, type PlannerDraft} from './draft.svelte';
+import {cashTargetEntries, positionOnlyBrokers, positionQuantityValid, rebalancerHoldings, rebalancerTax, taxProblems, wireFidelity} from './request.rebalancer';
+import {priceIsCopied, routeKey, sameExposures, selectionExceedsAvailable, type CopyRef, type DraftAsset, type DraftBroker, type DraftFee, type DraftMode, type DraftRoute, type PlannerDraft} from './draft.svelte';
 import {toPlannerId, toPlannerTimestamp} from './source';
 import type {
     PlannerRequest,
@@ -66,7 +66,7 @@ export interface BuiltRequest {
     ids: RequestIdMap;
     revision: number;
     fingerprint: string;
-    counts: {assets: number; operativeBrokers: number; buyRoutes: number; fxPairs: number};
+    counts: {assets: number; operativeBrokers: number; buyRoutes: number; sellRoutes: number; fxPairs: number};
 }
 
 export type BuildOutcome = {ok: true; built: BuiltRequest} | {ok: false; problems: LocalProblem[]};
@@ -77,8 +77,8 @@ export function capabilityId(brokerKey: string, mode: DraftMode): string {
     return `${brokerKey}/mode:${mode.currency}`;
 }
 
-export function feeScheduleId(brokerKey: string, mode: DraftMode): string {
-    return `${brokerKey}/fee:${mode.currency}:buy`;
+export function feeScheduleId(brokerKey: string, mode: DraftMode, side: 'buy' | 'sell' = 'buy'): string {
+    return `${brokerKey}/fee:${mode.currency}:${side}`;
 }
 
 function copyProvenanceId(stamp: CopyRef): string | null {
@@ -130,24 +130,27 @@ function nonEmpty<T>(items: T[]): T[] | null {
 }
 
 /**
- * The BUY fee schedule of one mode, without its zero fields (§3), or null when
- * every fee is zero: a route with no schedule is a BUY without fees. A
- * rate-only schedule therefore names no currency.
+ * The fee schedule of one side of a mode, without its zero fields (§3). A rate-only
+ * schedule therefore names no currency. For a BUY, null when every fee is zero: a
+ * route with no schedule is a BUY without fees. A SALE route requires its
+ * schedule, so it travels even when every fee is zero; «same as the purchase»
+ * sends the purchase fee.
  */
-function feeSchedule(brokerKey: string, mode: DraftMode): PlannerRequestFeeSchedule | null {
+function feeSchedule(brokerKey: string, mode: DraftMode, side: 'buy' | 'sell' = 'buy'): PlannerRequestFeeSchedule | null {
+    const fee: DraftFee = side === 'sell' ? (mode.sale ?? mode) : mode;
     const money = (text: string) => {
         const amount = nonZero(wireDecimal(text) as string);
         return amount === null ? null : {amount, currency: mode.currency};
     };
-    const cap = mode.cap.trim() === '' ? null : (wireDecimal(mode.cap) as string);
+    const cap = fee.cap.trim() === '' ? null : (wireDecimal(fee.cap) as string);
     const fees = {
-        ...field('fixed_fee', money(mode.fixedFee)),
-        ...field('rate', nonZero(wireFraction(mode.ratePercent) as string)),
-        ...field('variable_floor', money(mode.floor)),
+        ...field('fixed_fee', money(fee.fixedFee)),
+        ...field('rate', nonZero(wireFraction(fee.ratePercent) as string)),
+        ...field('variable_floor', money(fee.floor)),
         ...field('variable_cap', cap === null ? null : {kind: 'amount' as const, amount: {amount: cap, currency: mode.currency}}),
     };
-    if (Object.keys(fees).length === 0) return null;
-    return {fee_schedule_id: feeScheduleId(brokerKey, mode), capability_id: capabilityId(brokerKey, mode), side: 'buy', ...fees};
+    if (side === 'buy' && Object.keys(fees).length === 0) return null;
+    return {fee_schedule_id: feeScheduleId(brokerKey, mode, side), capability_id: capabilityId(brokerKey, mode), side, ...fees};
 }
 
 function exposuresUnchanged(asset: DraftAsset): boolean {
@@ -330,6 +333,11 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
                 if (wireDecimal(value) === null) problems.add('brokers', 'feeFieldMissing', 'A fee field is empty or not a number.', label, {field});
             }
             if (mode.cap.trim() !== '' && wireDecimal(mode.cap) === null) problems.add('brokers', 'feeFieldMissing', 'A fee field is empty or not a number.', label, {field: 'cap'});
+            // A sale fee of its own, where the Tool shows it.
+            const sale = draft.profile.positions ? mode.sale : null;
+            if (sale && ([sale.fixedFee, sale.ratePercent, sale.floor].some((value) => wireDecimal(value) === null) || (sale.cap.trim() !== '' && wireDecimal(sale.cap) === null))) {
+                problems.add('brokers', 'feeFieldMissing', 'A fee field is empty or not a number.', label, {field: 'sale'});
+            }
         }
         for (const funding of broker.funding) {
             if (!funding.enabled) continue;
@@ -363,10 +371,10 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
         if (!positionQuantityValid(position)) problems.add('assets', 'positionQuantityInvalid', 'A position quantity is empty, not a number or below zero.', `${draft.asset(position.assetKey)?.name ?? position.assetKey} · ${position.brokerName}`);
     }
 
-    // Routing
-    const buyRoutes = Object.values(data.routes).filter((route) => route.enabled);
-    if (data.assets.length > 0 && draft.operativeBrokers.length > 0 && buyRoutes.length === 0) problems.add('routing', 'noEnabledRoute', 'No order route is enabled.');
-    for (const route of buyRoutes) {
+    // Routing: a route is checked for the sides the plan can use.
+    const tradedRoutes = Object.values(data.routes).filter((route) => route.enabled || draft.sellsOn(route.assetKey, route.brokerKey));
+    if (data.assets.length > 0 && draft.operativeBrokers.length > 0 && tradedRoutes.length === 0) problems.add('routing', 'noEnabledRoute', 'No order route is enabled.');
+    for (const route of tradedRoutes) {
         const asset = draft.asset(route.assetKey);
         const broker = draft.broker(route.brokerKey);
         const label = `${asset?.name ?? route.assetKey} · ${broker?.name ?? route.brokerKey}`;
@@ -375,8 +383,12 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
             problems.add('routing', 'routeNoMode', 'This Broker has no order mode in {currency}, the price currency of this Asset: add it, or exclude the Asset on this Broker.', label, {currency: asset?.price?.currency ?? ''});
         }
         if (wireInteger(route.priority) === null) problems.add('routing', 'routePriorityInvalid', 'Route priority must be a whole number from 0.', label);
-        if (route.cap.trim() !== '' && wireDecimal(route.cap) === null) problems.add('routing', 'routeCapInvalid', 'The route cap is not a number.', label);
-        if (route.minimumIfActive.trim() !== '' && wireDecimal(route.minimumIfActive) === null) problems.add('routing', 'routeMinimumInvalid', 'A route minimum is not a number.', label);
+        if (route.enabled && route.cap.trim() !== '' && wireDecimal(route.cap) === null) problems.add('routing', 'routeCapInvalid', 'The route cap is not a number.', label);
+        if (route.enabled && route.minimumIfActive.trim() !== '' && wireDecimal(route.minimumIfActive) === null) problems.add('routing', 'routeMinimumInvalid', 'A route minimum is not a number.', label);
+        if (draft.sellsOn(route.assetKey, route.brokerKey)) {
+            const sale = draft.sale(route.assetKey, route.brokerKey);
+            if ([sale.minimum, sale.maximum].some((value) => value.trim() !== '' && wireDecimal(value) === null)) problems.add('routing', 'saleLimitInvalid', 'A sale limit is not a number.', label);
+        }
         if (wireFraction(route.marginPercent) === null) problems.add('routing', 'routeMarginInvalid', 'The execution margin is empty or not a number.', label);
     }
 
@@ -408,6 +420,7 @@ export function localProblems(draft: PlannerDraft): LocalProblem[] {
         const lambda = canonicalInput(data.fidelity.lambda);
         if (lambda === null || decimalSign(lambda) !== 1) problems.add('strategy', 'fidelityCustomMissing', '«Custom»: write how much you accept to spend for the reference row, a figure above zero.');
     }
+    for (const problem of taxProblems(draft)) problems.add(problem.step, problem.key, problem.fallback, problem.entity);
     return problems.items;
 }
 
@@ -502,7 +515,9 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         };
     });
 
-    // Brokers, capabilities, fee schedules. A mode whose fees are all zero sends no schedule.
+    // Brokers, capabilities, fee schedules. A mode whose fees are all zero sends no BUY schedule; a mode a sale uses sends
+    // its SALE schedule all the same.
+    const soldModes = new Set(draft.saleRoutes.map((route) => capabilityId(route.broker.key, draft.modeFor(route.asset.key, route.broker.key) as DraftMode)));
     const sentSchedules = new Set<string>();
     const brokers: PlannerRequestBroker[] = data.brokers.map((broker: DraftBroker) => {
         const provenanceId = broker.origin === 'copied' && broker.stamp ? copied(broker.stamp, 'brokers', broker.key) : manual(broker.key, '', 'manual broker', broker.enteredAt, 'brokers');
@@ -514,7 +529,8 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
                     ? {kind: 'whole_quantity', capability_id: capabilityId(broker.key, mode), quantity_unit: 'asset_unit', quantity_step: wireDecimal(mode.step) as string}
                     : {kind: 'monetary_amount', capability_id: capabilityId(broker.key, mode), order_amount_step: {amount: wireDecimal(mode.step) as string, currency: mode.currency}},
         );
-        const feeSchedules = modes.map((mode) => feeSchedule(broker.key, mode)).filter((schedule): schedule is PlannerRequestFeeSchedule => schedule !== null);
+        const sold = modes.filter((mode) => soldModes.has(capabilityId(broker.key, mode)));
+        const feeSchedules = [...modes.map((mode) => feeSchedule(broker.key, mode)), ...sold.map((mode) => feeSchedule(broker.key, mode, 'sell'))].filter((schedule): schedule is PlannerRequestFeeSchedule => schedule !== null);
         for (const schedule of feeSchedules) sentSchedules.add(schedule.fee_schedule_id);
         return {
             broker_id: broker.key,
@@ -564,33 +580,43 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         }
     }
 
-    // Order routes (BUY only; a disabled route is simply not sent)
+    // Order routes: a side switched off is simply not sent. Both sides of a card share its priority and margin.
     const orderRoutes: PlannerRequestOrderRoute[] = [];
+    const orderRoute = (routeId: string, route: DraftRoute, mode: DraftMode, side: 'buy' | 'sell', minimumText: string, capText: string, scheduleId: string | null): void => {
+        const minimum: NonNullable<PlannerRequestOrderRoute['minimum_if_active']> | null =
+            minimumText.trim() === '' ? null : mode.kind === 'whole_quantity' ? {kind: 'whole_quantity', quantity: wireDecimal(minimumText) as string, unit: 'asset_unit'} : {kind: 'monetary_amount', amount: {amount: wireDecimal(minimumText) as string, currency: mode.currency}};
+        const cap: NonNullable<PlannerRequestOrderRoute['cap']> | null =
+            capText.trim() === '' ? null : mode.kind === 'whole_quantity' ? {kind: 'quantity', quantity: wireDecimal(capText) as string, unit: 'asset_unit'} : {kind: 'notional', amount: {amount: wireDecimal(capText) as string, currency: mode.currency}};
+        const priority = wireInteger(route.priority) as number;
+        ids.routes.set(routeId, {assetKey: route.assetKey, brokerKey: route.brokerKey});
+        orderRoutes.push({
+            route_id: routeId,
+            asset_id: route.assetKey,
+            broker_id: route.brokerKey,
+            capability_id: capabilityId(route.brokerKey, mode),
+            side,
+            ...field('priority', priority === 0 ? null : priority),
+            ...field('minimum_if_active', minimum),
+            ...field('cap', cap),
+            ...field('execution_margin_rate', nonZero(wireFraction(route.marginPercent) as string)),
+            ...field('fee_schedule_id', scheduleId),
+            provenance_id: manual(routeId, '', 'order route', route.enteredAt, 'routing'),
+        } as PlannerRequestOrderRoute);
+    };
     for (const asset of data.assets) {
         for (const broker of draft.operativeBrokers) {
             const route: DraftRoute | undefined = data.routes[routeKey(asset.key, broker.key)];
-            if (!route?.enabled) continue;
+            const sells = draft.sellsOn(asset.key, broker.key);
+            if (!route || !(route.enabled || sells)) continue;
             const mode = draft.modeFor(asset.key, broker.key) as DraftMode;
-            const minimum = (value: string): NonNullable<PlannerRequestOrderRoute['minimum_if_active']> | null =>
-                value.trim() === '' ? null : mode.kind === 'whole_quantity' ? {kind: 'whole_quantity', quantity: wireDecimal(value) as string, unit: 'asset_unit'} : {kind: 'monetary_amount', amount: {amount: wireDecimal(value) as string, currency: mode.currency}};
-            const cap: NonNullable<PlannerRequestOrderRoute['cap']> | null =
-                route.cap.trim() === '' ? null : mode.kind === 'whole_quantity' ? {kind: 'quantity', quantity: wireDecimal(route.cap) as string, unit: 'asset_unit'} : {kind: 'notional', amount: {amount: wireDecimal(route.cap) as string, currency: mode.currency}};
-            const priority = wireInteger(route.priority) as number;
-            const scheduleId = feeScheduleId(broker.key, mode);
-            ids.routes.set(route.wireId, {assetKey: asset.key, brokerKey: broker.key});
-            orderRoutes.push({
-                route_id: route.wireId,
-                asset_id: asset.key,
-                broker_id: broker.key,
-                capability_id: capabilityId(broker.key, mode),
-                side: 'buy',
-                ...field('priority', priority === 0 ? null : priority),
-                ...field('minimum_if_active', minimum(route.minimumIfActive)),
-                ...field('cap', cap),
-                ...field('execution_margin_rate', nonZero(wireFraction(route.marginPercent) as string)),
-                ...field('fee_schedule_id', sentSchedules.has(scheduleId) ? scheduleId : null),
-                provenance_id: manual(route.wireId, '', 'order route', route.enteredAt, 'routing'),
-            });
+            if (route.enabled) {
+                const scheduleId = feeScheduleId(broker.key, mode);
+                orderRoute(route.wireId, route, mode, 'buy', route.minimumIfActive, route.cap, sentSchedules.has(scheduleId) ? scheduleId : null);
+            }
+            if (sells) {
+                const sale = draft.sale(asset.key, broker.key);
+                orderRoute(`${route.wireId}/sell`, route, mode, 'sell', sale.minimum, sale.maximum, feeScheduleId(broker.key, mode, 'sell'));
+            }
         }
     }
 
@@ -609,11 +635,12 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
         ...field('minimum', wireLimit(data.limits[asset.key]?.minimum, data.valuationCurrency)),
         ...field('maximum', wireLimit(data.limits[asset.key]?.maximum, data.valuationCurrency)),
     }));
-    // The Rebalancer (F3a of project 67, step 11): positions, the Brokers that only hold them, cash entries, the fidelity;
-    // `invest_only` always before F3b (S1), and no funding route (contract §5.4).
+    // The Rebalancer (F3a of project 67, step 11, and F3b): positions, the Brokers that only hold them, cash entries, the
+    // fidelity, the chosen strategy, the tax facts when the plan sells; no funding route (contract §5.4).
     const rebalancer = draft.profile.toolCode === 'portfolio_rebalancer';
     const holdings = rebalancer ? rebalancerHoldings(draft, copied, manual) : [];
     const heldOnly = rebalancer ? positionOnlyBrokers(draft, copied) : [];
+    const tax = rebalancer ? rebalancerTax(draft, copied, manual) : null;
     if (late.items.length > 0) return {ok: false, problems: late.items};
     // The key order is the PAC's as before (its tests compare the body as JSON); the Rebalancer's keys take the same places.
     const head = {
@@ -636,8 +663,10 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
                   ...field('holdings', nonEmpty(holdings)),
                   target_weights: [...assetTargets, ...cashTargetEntries(draft)],
                   order_routes: orderRoutes,
-                  policy: 'invest_only',
+                  // A draft with no strategy yet reaches here only for the preview, which answers without one.
+                  policy: data.policy || 'invest_only',
                   target_fidelity: wireFidelity(data.fidelity, preview),
+                  ...field('tax', tax),
               }
             : // The PAC carries the Rebalancer's fidelity (SLIP-A2a and SLIP-C of project 67), in the same place.
               {...head, ...field('funding_routes', nonEmpty(fundingRoutes)), target_weights: [...assetTargets, ...pacCashLimitEntries(draft)], order_routes: orderRoutes, policy: data.policy, target_fidelity: wireFidelity(data.fidelity, preview)}
@@ -661,7 +690,7 @@ export function buildRequest(draft: PlannerDraft, now: Date = new Date(), option
             ids,
             revision: draft.revision,
             fingerprint: draft.fingerprint,
-            counts: {assets: assets.length, operativeBrokers: draft.operativeBrokers.length, buyRoutes: orderRoutes.length, fxPairs: Object.keys(fxRates).length},
+            counts: {assets: assets.length, operativeBrokers: draft.operativeBrokers.length, buyRoutes: orderRoutes.filter((route) => route.side === 'buy').length, sellRoutes: draft.saleRoutes.length, fxPairs: Object.keys(fxRates).length},
         },
     };
 }
@@ -704,6 +733,8 @@ export function stepOfWirePath(path: readonly (string | number)[]): PlannerStep 
         case 'policy':
         case 'target_fidelity':
             return 'strategy';
+        case 'tax':
+            return path[1] === 'cost_bases' ? 'assets' : 'tax';
         default:
             return 'scenario';
     }

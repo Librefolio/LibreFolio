@@ -1,18 +1,21 @@
 // @vitest-environment jsdom
 /**
- * The Rebalancer's request, «Invest only» (F3a of project 67, step 11; contract 2.0.0 §5.2, §5.4; Vitest + jsdom).
+ * The Rebalancer's request (F3a of project 67, step 11, and F3b; contract 2.1.0 §5.2, §5.4; Vitest + jsdom).
  *
  * Subject. Under the Rebalancer's profile `buildRequest` writes the request of `portfolio_rebalancer`, checked by its own
  * compiled codec:
- *   - `policy: invest_only` always (S1: no draft produces `invest_and_sell` before F3b) and the target fidelity (a level,
- *     `custom` with the λ the draft keeps, or `target_first`; «Balanced» by default);
+ *   - `policy` as chosen in the draft, and the target fidelity (a level, `custom` with the λ the draft keeps, or
+ *     `target_first`; «Balanced» by default);
  *   - the user's positions as `holdings` (custody, share, planning quantity); a copied position the user changed travels
  *     as manual;
  *   - the targets as entries: the Assets and the cash entries (weight, minimum, maximum in both forms);
  *   - **no funding route**, whatever the draft holds (contract §5.4);
  *   - a Broker that only holds positions (not among the scenario's Brokers) travels with its identity and no order mode:
  *     it can hold, it cannot buy (Q-F3a-5b, the consultant's (a)); no route touches it;
- *   - no `tax` section (F3b).
+ *   - under «Invest only», no sale route, no sale fee schedule and no `tax` section, whatever «Sell» says;
+ *   - under «Invest and sell», a sale route per position with «Sell» on, its own fee schedule always (even of zeros), its
+ *     sale limits, and the `tax` section: baskets, one row per sellable Asset and per selling Broker (regime always written),
+ *     carried losses and the known average costs; a missing tax fact stays the backend's to name.
  * The PAC's request is unchanged (its own tests, `request.test.ts`). A holding issue belongs to the Assets step.
  *
  * Drafts are built through the real `PlannerDraft` API and the real copies; nothing reads translated text.
@@ -132,7 +135,7 @@ function build(draft: PlannerDraft): Wire {
     return outcome.built.request as unknown as Wire;
 }
 
-describe('the Rebalancer request, «Invest only»', () => {
+describe('the Rebalancer request', () => {
     it('invest_only sends positions and buy routes, no tax section, and passes its own codec', () => {
         const {draft, first} = scenario();
         const wire = build(draft);
@@ -207,13 +210,6 @@ describe('the Rebalancer request, «Invest only»', () => {
         expect(build(draft).target_fidelity).toEqual({kind: 'target_first'});
     });
 
-    it('the rebalancer request is always invest_only before F3b', () => {
-        const {draft} = scenario();
-        draft.data.policy = 'invest_and_sell';
-
-        expect(build(draft).policy).toBe('invest_only');
-    });
-
     it('a copied position edited by the user travels as manual', () => {
         const {draft} = scenario();
         draft.data.positions[0].quantity = '4';
@@ -273,5 +269,193 @@ describe('the Rebalancer request, «Invest only»', () => {
         draft.data.fidelity = {kind: 'custom', lambda: '0.0123'};
         const planned = buildRequest(draft, NOW);
         expect(planned.ok && planned.built.request).toMatchObject({target_fidelity: {kind: 'custom', lambda: '0.0123'}});
+    });
+});
+
+/** The scenario with a position of the First Asset at the operative Broker: something to sell. */
+function selling(policy: 'invest_only' | 'invest_and_sell' = 'invest_and_sell') {
+    const made = scenario();
+    const {draft, brokerKey, first} = made;
+    draft.data.policy = policy;
+    draft.data.positions.push({
+        key: `holding:${first.key}:${brokerKey}`,
+        assetKey: first.key,
+        brokerKey,
+        sourceBrokerId: 1,
+        brokerName: 'Broker probe',
+        brokerIconUrl: null,
+        custody: '10',
+        ownershipShare: '1',
+        accessRole: 'OWNER',
+        quantity: '10',
+        copiedQuantity: '10',
+        copiedCostBasis: null,
+        typedCostBasis: null,
+        costBasisStamp: null,
+        stamp: {copyId: draft.data.positions[0].stamp.copyId, provenanceId: draft.data.positions[0].stamp.provenanceId},
+        enteredAt: `${AS_OF}T10:00:00.000Z`,
+    });
+    return made;
+}
+
+const list = (wire: Wire, key: string) => (wire[key] ?? []) as Wire[];
+const sellRoutes = (wire: Wire) => list(wire, 'order_routes').filter((route) => route.side === 'sell');
+const schedules = (wire: Wire, brokerKey: string) => (list(wire, 'brokers').find((broker) => broker.broker_id === brokerKey)?.fee_schedules ?? []) as Wire[];
+const tax = (wire: Wire) => wire.tax as Record<string, Wire[] | undefined>;
+
+describe('the Rebalancer request, «Invest and sell»', () => {
+    it('«Sell» says nothing under «Invest only»: no sale route, sale fee, tax or exchange rate of its own', () => {
+        const {draft, brokerKey, first} = selling('invest_only');
+        draft.broker(brokerKey)!.modes[0].sale = {fixedFee: '3', ratePercent: '0', floor: '0', cap: ''};
+        draft.setSale(first.key, brokerKey, {minimum: '2'});
+        expect(draft.sellChosen(first.key, brokerKey)).toBe(true);
+
+        const wire = build(draft);
+
+        expect(wire.policy).toBe('invest_only');
+        expect(sellRoutes(wire)).toEqual([]);
+        expect(schedules(wire, brokerKey).filter((schedule) => schedule.side === 'sell')).toEqual([]);
+        expect(wire).not.toHaveProperty('tax');
+    });
+
+    it('sends a sale route per position with «Sell» on, with its limits and its own fee schedule, even of zeros', () => {
+        const {draft, brokerKey, first} = selling();
+        draft.setSale(first.key, brokerKey, {minimum: '2', maximum: '5'});
+
+        const wire = build(draft);
+
+        expect(wire.policy).toBe('invest_and_sell');
+        const [route] = sellRoutes(wire);
+        expect(sellRoutes(wire)).toHaveLength(1);
+        expect(route).toMatchObject({
+            asset_id: first.key,
+            broker_id: brokerKey,
+            side: 'sell',
+            minimum_if_active: {kind: 'whole_quantity', quantity: '2', unit: 'asset_unit'},
+            cap: {kind: 'quantity', quantity: '5', unit: 'asset_unit'},
+        });
+        // The Broker charges nothing: the schedule travels all the same, the route requires one.
+        expect(schedules(wire, brokerKey)).toEqual([{fee_schedule_id: route.fee_schedule_id, capability_id: route.capability_id, side: 'sell'}]);
+    });
+
+    it('a sale fee of its own goes on the sale schedule; «same as the purchase» copies the purchase fee', () => {
+        const {draft, brokerKey} = selling();
+        const mode = draft.broker(brokerKey)!.modes[0];
+        mode.fixedFee = '1';
+        const sent = () => schedules(build(draft), brokerKey).map((schedule) => ({side: schedule.side, fixed: (schedule.fixed_fee as Wire | undefined)?.amount}));
+
+        expect(sent()).toEqual([
+            {side: 'buy', fixed: '1'},
+            {side: 'sell', fixed: '1'},
+        ]);
+        mode.sale = {fixedFee: '5', ratePercent: '0', floor: '0', cap: ''};
+        expect(sent()).toEqual([
+            {side: 'buy', fixed: '1'},
+            {side: 'sell', fixed: '5'},
+        ]);
+    });
+
+    it('the tax facts: no baskets by default, 26% on the Asset, the regime «declarative» when not said, the known cost', () => {
+        const {draft, brokerKey, first} = selling();
+        const position = draft.data.positions.find((item) => item.brokerKey === brokerKey)!;
+        position.typedCostBasis = {amount: '7', currency: 'EUR'};
+
+        const facts = tax(build(draft));
+
+        expect(facts.baskets ?? []).toEqual([]);
+        expect(facts.assets).toEqual([expect.objectContaining({asset_id: first.key, gain_basket_id: null, loss_basket_id: null, tax_rate: '0.26'})]);
+        expect(facts.brokers).toEqual([expect.objectContaining({broker_id: brokerKey, tax_regime: 'declarative'})]);
+        expect(facts.cost_bases).toEqual([expect.objectContaining({holding_id: position.key, average_unit_cost: {amount: '7', currency: 'EUR'}})]);
+        expect(facts.carried_losses ?? []).toEqual([]);
+    });
+
+    it('an unknown cost is left to the backend, not a problem of the page', () => {
+        const {draft} = selling();
+
+        expect(tax(build(draft)).cost_bases ?? []).toEqual([]);
+    });
+
+    it('«Custom»: the baskets, the choices per Asset, the losses carried in each scope', () => {
+        const {draft, brokerKey, first} = selling();
+        draft.setTaxPreset('custom', 'Other income');
+        const [basket] = draft.data.tax.baskets;
+        expect(basket).toMatchObject({name: 'Other income', ratePercent: '26'});
+        draft.setAssetTax(first.key, {lossBasket: basket.key, ratePercent: '12.5', withholdingPercent: '15'});
+        draft.setCarriedLoss('declared', basket.key, '400');
+
+        const facts = tax(build(draft));
+
+        expect(facts.baskets).toEqual([{basket_id: basket.key, name: 'Other income', reference_rate: '0.26'}]);
+        expect(facts.assets).toEqual([expect.objectContaining({gain_basket_id: null, loss_basket_id: basket.key, tax_rate: '0.125', foreign_withholding_rate: '0.15'})]);
+        expect(facts.carried_losses).toEqual([expect.objectContaining({scope: {kind: 'declared'}, basket_id: basket.key, amount: {amount: '400', currency: 'EUR'}})]);
+
+        draft.broker(brokerKey)!.taxRegime = 'administered';
+        draft.setCarriedLoss(brokerKey, basket.key, '10');
+        expect(tax(build(draft)).carried_losses).toEqual([expect.objectContaining({scope: {kind: 'broker', broker_id: brokerKey}, amount: {amount: '10', currency: 'EUR'}})]);
+
+        // «No offsetting» leaves the baskets and the losses out, and keeps them in the draft.
+        draft.setTaxPreset('none');
+        const none = tax(build(draft));
+        expect(none.baskets ?? []).toEqual([]);
+        expect(none.carried_losses ?? []).toEqual([]);
+        expect(draft.data.tax.baskets).toHaveLength(1);
+    });
+
+    it('a basket removed takes its choices and its losses with it', () => {
+        const {draft, first} = selling();
+        draft.setTaxPreset('custom', 'Other income');
+        const [basket] = draft.data.tax.baskets;
+        draft.setAssetTax(first.key, {gainBasket: basket.key});
+        draft.setCarriedLoss('declared', basket.key, '400');
+
+        draft.removeBasket(basket.key);
+
+        expect(draft.assetTax(first.key).gainBasket).toBeNull();
+        expect(draft.data.tax.carried).toEqual({});
+    });
+
+    it('a sale leaves its money at that Broker: the buys there need its currency converted', () => {
+        const {draft, brokerKey, first} = selling('invest_only');
+        draft.broker(brokerKey)!.modes.push(...draft.defaultModes(['USD']));
+        draft.asset(first.key)!.price!.currency = 'USD';
+        expect(draft.conversionPairs).toEqual([]);
+
+        draft.data.policy = 'invest_and_sell';
+
+        expect(draft.conversionPairs).toEqual(['EUR/USD']);
+    });
+
+    it('the page stops what it can see while typing: rates, losses, costs, baskets, sale limits', () => {
+        const {draft, brokerKey, first} = selling();
+        const position = draft.data.positions.find((item) => item.brokerKey === brokerKey)!;
+        draft.setTaxPreset('custom', 'Other income');
+        const [basket] = draft.data.tax.baskets;
+        basket.name = '';
+        draft.setAssetTax(first.key, {ratePercent: '120', withholdingPercent: '-1'});
+        draft.setCarriedLoss('declared', basket.key, '-5');
+        position.typedCostBasis = {amount: '-1', currency: 'EUR'};
+        draft.setSale(first.key, brokerKey, {maximum: 'abc'});
+
+        const found = localProblems(draft).map((problem) => `${problem.step}:${problem.key}`);
+
+        expect(found).toEqual(expect.arrayContaining(['tax:basketIncomplete', 'tax:taxRateOutOfRange', 'tax:withholdingOutOfRange', 'tax:carriedLossNegative', 'assets:costBasisNegative', 'routing:saleLimitInvalid']));
+
+        // Under «Invest only» none of them travels, so none stops the plan.
+        draft.data.policy = 'invest_only';
+        expect(
+            localProblems(draft)
+                .map((problem) => problem.step)
+                .filter((step) => step === 'tax'),
+        ).toEqual([]);
+        expect(localProblems(draft).map((problem) => problem.key)).not.toContain('saleLimitInvalid');
+    });
+
+    it('the Tax step shows only when the plan sells', () => {
+        const {draft} = selling('invest_only');
+        expect(draft.visibleSteps).not.toContain('tax');
+
+        draft.data.policy = 'invest_and_sell';
+        expect(draft.visibleSteps).toContain('tax');
+        expect(draft.visibleSteps.indexOf('tax')).toBe(draft.visibleSteps.indexOf('strategy') + 1);
     });
 });
