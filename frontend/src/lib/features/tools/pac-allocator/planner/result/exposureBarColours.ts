@@ -14,7 +14,7 @@
  *
  * @module features/tools/pac-allocator/planner/result/exposureBarColours
  */
-import {categoryColor, COUNTRY_SEQUENCE, sequenceColor} from '$lib/theme/chartCategories';
+import {categoryColor, countryColors} from '$lib/theme/chartCategories';
 import {familyShade, type ShadePoles} from '$lib/theme/chartShades';
 import {PAC_EXPOSURE_COLORS} from '$lib/theme/chartTheme';
 import {themed} from '$lib/theme/themePair';
@@ -40,9 +40,12 @@ const UNCLASSIFIED_KEY = 'Unknown';
  * Rebalancer's bullets rank theirs (TL-5 of project 67: the PAC's countries as bars too), any other the sectors'.
  */
 export function actualColours(rows: readonly WeightRow[], dimension: string, dark: boolean, poles: ShadePoles): string[] {
+    // The countries as the dashboard colours them (GR5): the uncategorised remainder and a provider's «Other» are both
+    // unclassified, and take no rank.
     if (dimension === 'geography') {
-        let rank = 0;
-        return rows.map((row) => (row.id === UNCATEGORISED_CATEGORY_ID ? categoryColor('sector', UNCLASSIFIED_KEY, dark) : sequenceColor(COUNTRY_SEQUENCE, rank++, dark, poles)));
+        const keys = rows.map((row) => (row.id === UNCATEGORISED_CATEGORY_ID ? UNCLASSIFIED_KEY : row.id));
+        const colours = countryColors(keys, dark, poles);
+        return keys.map((key) => colours.get(key) as string);
     }
     // A sector's id is a planner id: «Health Care» travels as `enc:Health_20Care`, so its colour is looked up by its name.
     if (dimension !== 'asset_type') return rows.map((row) => categoryColor('sector', row.id === UNCATEGORISED_CATEGORY_ID ? UNCLASSIFIED_KEY : fromPlannerId(row.id), dark));

@@ -465,6 +465,23 @@ describe('L3RiskAdjusted — each figure from the part of the payload it belongs
     });
 });
 
+// D-24 (developer, 25/11/2026): a figure of the same row moves from its old value to the new one — the shared animated cell.
+describe('L3RiskAdjusted — a new answer moves a figure of the same row', () => {
+    it('travels to the new value instead of jumping, and ends on it', async () => {
+        const {rerender} = render(L3RiskAdjusted, {props: BASE});
+        expect(normalize(cellOf('ref-portfolio', 'volatility').textContent)).toBe('11.8%');
+
+        const output = {...(RISK_RETURN.output as Record<string, unknown>), portfolio_volatility: 0.318};
+        await rerender({...BASE, currentResults: [{...RISK_RETURN, output} as unknown as RiskAnalyticResult, CURRENT_KPI]});
+        await tick();
+
+        const cell = cellOf('ref-portfolio', 'volatility');
+        expect(normalize(cell.textContent), 'right after the change the figure is still on its way').not.toBe('31.8%');
+        await waitFor(() => expect(normalize(cell.textContent)).toBe('31.8%'), {timeout: 3000});
+        expect(cell).toHaveAttribute('data-measured', 'true');
+    });
+});
+
 describe('L3RiskAdjusted — the columns', () => {
     it('the weight always; beta and correlation only with a measured benchmark', () => {
         mount(BASE);

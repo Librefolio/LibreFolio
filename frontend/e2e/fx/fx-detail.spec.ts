@@ -2406,14 +2406,15 @@ async function routePairRangeChanges(page: Page, stubFor: (asked: FxRangeChanges
 }
 
 /**
- * A percentage as any of the four languages writes it, matched whole, as `percentCell` reads a Δ cell of the lists:
- * `+1.25%` (English), `+1,25%` (Italian), `+1,25 %` (French, Spanish: a no-break space before the sign); a minus may be
- * `-` or `−`. The figure is read, never a translation.
+ * The summary's Δ reads `figure`, a signed decimal such as `+1.25`: the percentage with no sign, matched whole as any of
+ * the four languages writes it (`1.25%` in English, `1,25%` in Italian, `1,25 %` with a no-break space in French and
+ * Spanish), and the direction its icon draws, published as `data-direction` (FM-1b). Never a translation.
  */
-function percentText(figure: string): RegExp {
+async function expectRangeDelta(delta: Locator, figure: string, message: string): Promise<void> {
     const parts = /^([+-])(\d+)\.(\d+)$/.exec(figure);
-    if (!parts) throw new Error(`percentText: ${figure} is not a signed decimal such as +1.25`);
-    return new RegExp(`^\\s*${parts[1] === '+' ? '\\+' : '[-\\u2212]'}${parts[2]}[.,]${parts[3]}\\s?%\\s*$`);
+    if (!parts) throw new Error(`expectRangeDelta: ${figure} is not a signed decimal such as +1.25`);
+    await expect(delta, message).toHaveText(new RegExp(`^\\s*${parts[2]}[.,]${parts[3]}\\s?%\\s*$`), {timeout: 10_000});
+    await expect(delta, `${message}: its direction`).toHaveAttribute('data-direction', parts[1] === '+' ? 'up' : 'down');
 }
 
 /**
@@ -2456,12 +2457,12 @@ test.describe('FX pair page — the summary’s Δ over the range is the backend
             expect(log.asked, 'the page asks the pair from the first day of the range on screen to the last').toContainEqual(expected);
 
             const delta = page.getByTestId('fx-price-summary-range-delta');
-            await expect(delta, 'as configured: change_ratio 0.4242').toHaveText(percentText('+42.42'), {timeout: 10_000});
+            await expectRangeDelta(delta, '+42.42', 'as configured: change_ratio 0.4242');
 
             // The page's own swap: the URL shows the pair inverted, and the summary reads the inverse field.
             await page.getByTestId('fx-detail-swap-btn').click();
             await expect(page).toHaveURL(/\/fx\/USD-EUR(?:\?|$)/, {timeout: 10_000});
-            await expect(delta, 'inverted: inverse_change_ratio -0.2121').toHaveText(percentText('-21.21'), {timeout: 10_000});
+            await expectRangeDelta(delta, '-21.21', 'inverted: inverse_change_ratio -0.2121');
             await expect(page.getByTestId('fx-detail-refresh-btn'), 'what the swap asked is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             expect(log.failures, 'the period changes reached the page').toEqual([]);
             for (const item of log.asked) expect(item, 'whichever way the URL shows the pair, every request asks it canonical over the range on screen').toEqual(expected);
@@ -2483,7 +2484,7 @@ test.describe('FX pair page — the summary’s Δ over the range is the backend
             expect(log.failures, 'the period changes reached the page').toEqual([]);
             expect(log.asked, 'the page asks the pair canonical, EUR first, though the URL shows it inverted').toContainEqual(expected);
 
-            await expect(page.getByTestId('fx-price-summary-range-delta'), 'inverted: inverse_change_ratio -0.2121, not the direct +42.42 %').toHaveText(percentText('-21.21'), {timeout: 10_000});
+            await expectRangeDelta(page.getByTestId('fx-price-summary-range-delta'), '-21.21', 'inverted: inverse_change_ratio -0.2121, not the direct +42.42 %');
             await expect(page.getByTestId('fx-detail-refresh-btn'), 'the load is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             for (const item of log.asked) expect(item, 'every request asks the pair canonical over the range on screen').toEqual(expected);
         } finally {
@@ -2500,7 +2501,7 @@ test.describe('FX pair page — the summary’s Δ over the range is the backend
             const log = await routePairRangeChanges(page, (asked) => (asked.range_start === changed.start ? CHANGED_RANGE_CHANGE : STUBBED_RANGE_CHANGE));
             await openSyntheticDetail(page, `/fx/EUR-USD?start=${range.start}&end=${range.end}`, 'fx-detail-page');
             const delta = page.getByTestId('fx-price-summary-range-delta');
-            await expect(delta, 'the first range: change_ratio 0.4242').toHaveText(percentText('+42.42'), {timeout: 10_000});
+            await expectRangeDelta(delta, '+42.42', 'the first range: change_ratio 0.4242');
             const refresh = page.getByTestId('fx-detail-refresh-btn');
             await expect(refresh, 'the load is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             const askedBefore = log.asked.length;
@@ -2516,7 +2517,7 @@ test.describe('FX pair page — the summary’s Δ over the range is the backend
             await endInput.press('Enter');
             await expect(picker, 'the picker closed on the new range').toHaveAttribute('data-open', 'false');
 
-            await expect(delta, 'the changed range: its own answer, change_ratio -0.1313').toHaveText(percentText('-13.13'), {timeout: 10_000});
+            await expectRangeDelta(delta, '-13.13', 'the changed range: its own answer, change_ratio -0.1313');
             await expect(refresh, 'the reload of the changed range is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             expect(log.failures, 'the period changes reached the page').toEqual([]);
             const askedAfter = log.asked.slice(askedBefore);
@@ -2536,7 +2537,7 @@ test.describe('FX pair page — the summary’s Δ over the range is the backend
             const root = await openSyntheticDetail(page, `/fx/EUR-USD?start=${range.start}&end=${range.end}`, 'fx-detail-page');
             const delta = page.getByTestId('fx-price-summary-range-delta');
             // Presence first: the load's answer is on screen, beside the pair's rate.
-            await expect(delta, 'the load: change_ratio 0.4242').toHaveText(percentText('+42.42'), {timeout: 10_000});
+            await expectRangeDelta(delta, '+42.42', 'the load: change_ratio 0.4242');
             const refresh = page.getByTestId('fx-detail-refresh-btn');
             await expect(refresh, 'the load is over').toHaveAttribute('data-busy', 'false', {timeout: 20_000});
             await expect(refresh).toBeEnabled();

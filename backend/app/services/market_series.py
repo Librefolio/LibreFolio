@@ -5,9 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Protocol
@@ -293,7 +293,7 @@ def _first_converted_day(reading: AssetPriceReading, target_currency: str, end: 
     return low
 
 
-def prepare_asset_series_set_from_readings(  # noqa: C901 — one pass per stage: stored rows, usable assets, the days the preparation needs
+def prepare_asset_series_set_from_readings(
     readings: Sequence[AssetPriceReading],
     *,
     requested_range: DateRangeModel,
@@ -309,10 +309,46 @@ def prepare_asset_series_set_from_readings(  # noqa: C901 — one pass per stage
     """
     target_currency = Currency.validate_code(target_currency)
     requested_end = requested_range.end or requested_range.start
+    inputs = _inputs_from_readings(readings, requested_range=requested_range, target_currency=target_currency, market_holidays=market_holidays)
+    return _prepare_from_inputs(
+        inputs.active,
+        inputs.unusable_assets,
+        inputs.warnings,
+        inputs.missing_fx_pairs,
+        requested_range=requested_range,
+        requested_end=requested_end,
+        target_currency=target_currency,
+    )
+
+
+@dataclass(frozen=True)
+class _ReadingInputs:
+    """What the readings give before a calendar is chosen: the usable assets, and why the others are not."""
+
+    active: list[_AssetSeriesInput]
+    unusable_assets: list[DataQualityExcludedAsset]
+    warnings: set[str]
+    missing_fx_pairs: set[str]
+
+
+def _load_start(requested_range: DateRangeModel) -> date:
+    """The day before the range, the baseline candidate: the first day a preparation reads."""
+    return requested_range.start - timedelta(days=1) if requested_range.start > date.min else requested_range.start
+
+
+def _inputs_from_readings(  # noqa: C901 — one pass per stage: stored rows, usable assets, the days the preparation needs
+    readings: Sequence[AssetPriceReading],
+    *,
+    requested_range: DateRangeModel,
+    target_currency: str,
+    market_holidays: AbstractSet[date],
+) -> _ReadingInputs:
+    """Each asset's points on the days a preparation needs, whichever calendar is built on them."""
+    requested_end = requested_range.end or requested_range.start
     asset_ids = [reading.asset_id for reading in readings]
     if len(asset_ids) != len(set(asset_ids)):
         raise ValueError("price_results must contain unique asset IDs")
-    load_start = requested_range.start - timedelta(days=1) if requested_range.start > date.min else requested_range.start
+    load_start = _load_start(requested_range)
 
     warnings: set[str] = set()
     missing_fx_pairs: set[str] = set()
@@ -378,14 +414,66 @@ def prepare_asset_series_set_from_readings(  # noqa: C901 — one pass per stage
                 quote_dates=tuple(day for day, point in target_points.items() if requested_range.start <= day <= requested_end and _price_is_fresh(point)),
             )
         )
-    return _prepare_from_inputs(
-        active,
-        unusable_assets,
-        warnings,
-        missing_fx_pairs,
-        requested_range=requested_range,
-        requested_end=requested_end,
-        target_currency=target_currency,
+    return _ReadingInputs(active, unusable_assets, warnings, missing_fx_pairs)
+
+
+@dataclass
+class _StaleCarries:
+    """The carried prices and rates older than the staleness threshold, counted while the series are built."""
+
+    price_points: int = 0
+    fx_points: int = 0
+    price_asset_ids: set[int] = field(default_factory=set)
+    fx_pairs: set[str] = field(default_factory=set)
+
+
+def _series_on_days(item: _AssetSeriesInput, valuation_dates: Sequence[date], target_currency: str, stale: _StaleCarries) -> PreparedAssetSeries:
+    """One asset's valuations on ``valuation_dates`` and the simple returns between them; its stale carries go in ``stale``."""
+    valuation_points = [_valuation_point(item.target_points[point_date], target_currency) for point_date in valuation_dates]
+    # TODO(total return): these returns are price-only, so coupons and dividends never enter,
+    # and an income-paying asset (a coupon bond) reads below its total return. The developer's
+    # direction (05/10/2026): add the recorded income where its transactions exist, with the
+    # price as the fallback and the basis declared per asset.
+    return_points = [
+        AssetReturnPoint(
+            date=current.valuation_date,
+            previous_valuation_date=previous.valuation_date,
+            value=float_price_return(previous.target_close, current.target_close),
+        )
+        for previous, current in zip(
+            valuation_points,
+            valuation_points[1:],
+            strict=False,
+        )
+    ]
+    # A carried-forward price or rate is a data-quality problem only once it is older than
+    # the project's staleness threshold: weekends, holidays and an instrument quoted on its
+    # own market calendar are ordinary and must not degrade a result on their own
+    # (developer's decision of 24/09/2026). The baseline is a reference, not an
+    # observation, so it never counts.
+    for index, point in enumerate(valuation_points):
+        if index == 0:
+            continue
+        if point.is_price_carried_forward and is_stale(point.effective_price_date, point.valuation_date):
+            stale.price_points += 1
+            stale.price_asset_ids.add(item.asset_id)
+        if point.is_fx_carried_forward and point.fx_rate_date is not None and is_stale(point.fx_rate_date, point.valuation_date):
+            stale.fx_points += 1
+            stale.fx_pairs.add(f"{point.native_currency}/{point.target_currency}")
+    return PreparedAssetSeries(
+        valuations=AssetValuationSeries(
+            asset_id=item.asset_id,
+            target_currency=target_currency,
+            points=valuation_points,
+            warnings=list(item.warnings),
+        ),
+        returns=AssetReturnSeries(
+            asset_id=item.asset_id,
+            target_currency=target_currency,
+            points=return_points,
+            warnings=list(item.warnings),
+        ),
+        quote_dates=list(item.quote_dates),
     )
 
 
@@ -478,59 +566,9 @@ def _prepare_from_inputs(  # noqa: C901 — sequential pipeline stages with earl
     joint_valuation_dates = [baseline_date, *included_return_dates]
 
     prepared_series: list[PreparedAssetSeries] = []
-    carried_price_asset_ids: set[int] = set()
-    carried_fx_pairs: set[str] = set()
-    carried_price_points = 0
-    carried_fx_points = 0
+    stale = _StaleCarries()
     for item in active:
-        valuation_points = [_valuation_point(item.target_points[point_date], target_currency) for point_date in joint_valuation_dates]
-        # TODO(total return): these returns are price-only, so coupons and dividends never enter,
-        # and an income-paying asset (a coupon bond) reads below its total return. The developer's
-        # direction (05/10/2026): add the recorded income where its transactions exist, with the
-        # price as the fallback and the basis declared per asset.
-        return_points = [
-            AssetReturnPoint(
-                date=current.valuation_date,
-                previous_valuation_date=previous.valuation_date,
-                value=float_price_return(previous.target_close, current.target_close),
-            )
-            for previous, current in zip(
-                valuation_points,
-                valuation_points[1:],
-                strict=False,
-            )
-        ]
-        # A carried-forward price or rate is a data-quality problem only once it is older than
-        # the project's staleness threshold: weekends, holidays and an instrument quoted on its
-        # own market calendar are ordinary and must not degrade a result on their own
-        # (developer's decision of 24/09/2026). The baseline is a reference, not an
-        # observation, so it never counts.
-        for index, point in enumerate(valuation_points):
-            if index == 0:
-                continue
-            if point.is_price_carried_forward and is_stale(point.effective_price_date, point.valuation_date):
-                carried_price_points += 1
-                carried_price_asset_ids.add(item.asset_id)
-            if point.is_fx_carried_forward and point.fx_rate_date is not None and is_stale(point.fx_rate_date, point.valuation_date):
-                carried_fx_points += 1
-                carried_fx_pairs.add(f"{point.native_currency}/{point.target_currency}")
-        prepared_series.append(
-            PreparedAssetSeries(
-                valuations=AssetValuationSeries(
-                    asset_id=item.asset_id,
-                    target_currency=target_currency,
-                    points=valuation_points,
-                    warnings=list(item.warnings),
-                ),
-                returns=AssetReturnSeries(
-                    asset_id=item.asset_id,
-                    target_currency=target_currency,
-                    points=return_points,
-                    warnings=list(item.warnings),
-                ),
-                quote_dates=list(item.quote_dates),
-            )
-        )
+        prepared_series.append(_series_on_days(item, joint_valuation_dates, target_currency, stale))
 
     n_observations = len(included_return_dates)
     final_date = included_return_dates[-1] if included_return_dates else None
@@ -544,10 +582,10 @@ def _prepare_from_inputs(  # noqa: C901 — sequential pipeline stages with earl
 
     data_quality = DataQualityReport(
         incomplete_valuation_ranges=[DateSpan(start=first, end=last) for first, last in merged_spans((day, day) for day in incomplete_valuation_dates)],
-        carried_forward_price_points=carried_price_points,
-        carried_forward_fx_points=carried_fx_points,
-        carried_forward_price_asset_ids=sorted(carried_price_asset_ids),
-        carried_forward_fx_pairs=sorted(carried_fx_pairs),
+        carried_forward_price_points=stale.price_points,
+        carried_forward_fx_points=stale.fx_points,
+        carried_forward_price_asset_ids=sorted(stale.price_asset_ids),
+        carried_forward_fx_pairs=sorted(stale.fx_pairs),
         unresolved_fx_pairs=sorted(missing_fx_pairs),
         unusable_assets=sorted(unusable_assets, key=lambda item: item.asset_id),
         warnings=sorted(warnings),
@@ -578,7 +616,121 @@ def _prepare_from_inputs(  # noqa: C901 — sequential pipeline stages with earl
     )
 
 
+# The union calendar (TJ-B0 of release 1.5): the same readings and the same points as above, without the cut at the
+# youngest asset's first price. For the trajectory, where an asset joins when it has a full window of its own.
+
+
+@dataclass(frozen=True, slots=True)
+class UnionAssetSeries:
+    """One asset on the union calendar, from its first price on.
+
+    ``first_price_day`` is the first day read with a price in the target currency (the day before the range when its
+    history began earlier): a window whose baseline is before it is not full. ``prepared`` holds its valuations on that
+    day and on every calendar day after it. ``reference_closes`` is its value on each reference day asked, no key for a
+    day before its first price.
+    """
+
+    first_price_day: date
+    prepared: PreparedAssetSeries
+    reference_closes: Mapping[date, Decimal]
+
+    @property
+    def asset_id(self) -> int:
+        return self.prepared.returns.asset_id
+
+
+@dataclass(frozen=True, slots=True)
+class UnionCalendarSeriesSet:
+    """The series of a perimeter on the days at least one of its assets is quoted.
+
+    ``calendar_id`` changes when, and only when, those days do: two answers with the same one can be joined by date.
+    """
+
+    requested_range: DateRangeModel
+    target_currency: str
+    calendar: tuple[date, ...]
+    calendar_id: str
+    series: tuple[UnionAssetSeries, ...]
+    data_quality: DataQualityReport
+    fx_fingerprint: str
+    warnings: tuple[str, ...]
+
+
+def calendar_fingerprint(days: Sequence[date]) -> str:
+    """A short code of a calendar, a function of its days alone (never of the prices on them)."""
+    return hashlib.sha256(",".join(day.isoformat() for day in days).encode("utf-8")).hexdigest()[:16]
+
+
+def prepare_union_calendar_series(
+    readings: Sequence[AssetPriceReading],
+    *,
+    requested_range: DateRangeModel,
+    target_currency: str,
+    market_holidays: AbstractSet[date] = frozenset(),
+    reference_days: Sequence[date] = (),
+) -> UnionCalendarSeriesSet:
+    """Prepare each asset from its own first price, on the union of the days some asset quotes.
+
+    Where ``prepare_asset_series_set_from_readings`` starts the calendar once every asset has a price, this one keeps
+    every quoted day and says when each asset joins; with a full history for all, the two give the same series. A closed
+    market carries its last price, and a day on which an asset already started has no converted price is left out for
+    every asset, as there.
+
+    ``reference_days`` are days to value the assets on without making them observations: the baselines of the windows,
+    which may be a holiday on which the exchange rate moved. They lie between the day before the range and its end.
+    """
+    target_currency = Currency.validate_code(target_currency)
+    requested_end = requested_range.end or requested_range.start
+    load_start = _load_start(requested_range)
+    asked_days = sorted(set(reference_days))
+    if asked_days and not (load_start <= asked_days[0] and asked_days[-1] <= requested_end):
+        raise ValueError(f"reference days must lie between {load_start.isoformat()} and {requested_end.isoformat()}")
+
+    inputs = _inputs_from_readings(readings, requested_range=requested_range, target_currency=target_currency, market_holidays=market_holidays)
+    first_days = {item.asset_id: min(item.target_points) for item in inputs.active}
+    quoted_days = sorted({day for item in inputs.active for day in item.quote_dates})
+    calendar = tuple(day for day in quoted_days if all(day in item.target_points or day < first_days[item.asset_id] for item in inputs.active))
+    dropped_days = sorted(set(quoted_days) - set(calendar))
+
+    reading_by_asset = {reading.asset_id: reading for reading in readings}
+    stale = _StaleCarries()
+    series: list[UnionAssetSeries] = []
+    for item in inputs.active:
+        first_day = first_days[item.asset_id]
+        reference_points = {day: reading_by_asset[item.asset_id].point_on(day) for day in asked_days if day >= first_day}
+        series.append(
+            UnionAssetSeries(
+                first_price_day=first_day,
+                prepared=_series_on_days(item, [first_day, *(day for day in calendar if day > first_day)], target_currency, stale),
+                reference_closes={day: point.close for day, point in reference_points.items() if point is not None and point.currency == target_currency},
+            )
+        )
+
+    return UnionCalendarSeriesSet(
+        requested_range=requested_range,
+        target_currency=target_currency,
+        calendar=calendar,
+        calendar_id=calendar_fingerprint(calendar),
+        series=tuple(series),
+        data_quality=DataQualityReport(
+            incomplete_valuation_ranges=[DateSpan(start=first, end=last) for first, last in merged_spans((day, day) for day in dropped_days)],
+            carried_forward_price_points=stale.price_points,
+            carried_forward_fx_points=stale.fx_points,
+            carried_forward_price_asset_ids=sorted(stale.price_asset_ids),
+            carried_forward_fx_pairs=sorted(stale.fx_pairs),
+            unresolved_fx_pairs=sorted(inputs.missing_fx_pairs),
+            unusable_assets=sorted(inputs.unusable_assets, key=lambda item: item.asset_id),
+            warnings=sorted(inputs.warnings),
+        ),
+        fx_fingerprint=fx_content_fingerprint([item.prepared for item in series]),
+        warnings=tuple(sorted(inputs.warnings)),
+    )
+
+
 __all__ = [
+    "UnionAssetSeries",
+    "UnionCalendarSeriesSet",
+    "calendar_fingerprint",
     "date_is_within_range",
     "distance_slots",
     "fx_content_fingerprint",
@@ -586,4 +738,5 @@ __all__ = [
     "mark_market_closed_carries",
     "prepare_asset_series_set",
     "prepare_asset_series_set_from_readings",
+    "prepare_union_calendar_series",
 ]

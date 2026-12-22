@@ -23,7 +23,9 @@ the [About](index.md) tab.
 ## 🔄 Checking for updates
 
 The modal header has a **Check for updates** button: it compares the version running here with the latest
-**stable** release on GitHub, read again at once rather than from the automatic check's hourly memory.
+**stable** release on GitHub, read again rather than taken from the automatic check's hourly memory. Your instance asks GitHub, not your browser.
+
+When an administrator has turned the [automatic check](../../../admin/settings/what_each_setting.md#setting-check-for-a-new-version) off, only administrators see the button.
 
 A release
 counts only once its Docker image is on the registry, so one still being built is not offered yet

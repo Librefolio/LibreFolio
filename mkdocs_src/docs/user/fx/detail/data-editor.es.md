@@ -45,7 +45,7 @@ Si el servidor rechaza algunos de tus tipos de cambio, como uno demasiado grande
 
 ---
 
-## 📤 Exportar los tipos de cambio
+## 📤 Exportar los tipos de cambio {: #export-rates }
 
 1. En el editor, haz clic en **Exportar**.
 2. En **Exportar las tasas**, elige **CSV** o **JSON** y haz clic en **Exportar**.
@@ -86,6 +86,9 @@ date;EUR>USD
 | **Fechas** | `YYYY-MM-DD` |
 | **Tipos de cambio** | Números positivos; `.` o `,` como separador decimal, `_` opcional para los miles (`1_000.50`) |
 
+El archivo CSV que escribe [Exportar](#export-rates) se importa tal cual: sus columnas `base` y `quote` indican el
+sentido, por eso ⇄ está desactivado, y las demás columnas se ignoran.
+
 ### ↔️ Dirección
 
 - `EUR>USD` significa **1 EUR = X USD**; `EUR<USD` es al contrario, **1 USD = X EUR**.
@@ -115,7 +118,7 @@ La ventana de importación marca cada línea incorrecta; solo se importan las l�
 
 | Mensaje | Causa | Solución |
 |---------|-------|-----|
-| **Las divisas del encabezado no coinciden** | Otras divisas en el encabezado, p. ej. `GBP>JPY` en la página EUR/USD | Usa las divisas de este par |
+| **Las divisas del encabezado no coinciden** | Otras divisas en el encabezado, p. ej. `GBP>JPY` en la página EUR/USD, o en un archivo exportado | Usa las divisas de este par |
 | **Se esperaba un encabezado** o **Faltan columnas obligatorias** | No hay fila de encabezado o falta una columna | Empieza con una línea como `date;EUR>USD` |
 | **Formato de fecha no válido** | La fecha no es `YYYY-MM-DD` | Corrige la fecha |
 | **Número no válido** | El tipo de cambio no es un número | Corrige el valor |

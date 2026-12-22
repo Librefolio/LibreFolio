@@ -4,6 +4,7 @@
  *
  * @module components/charts/resolutionSyncTimer
  */
+import {debounce} from '$lib/utils/core/debounce';
 
 /** How long after the last zoom event the chart looks again for the resolution that fits its window. */
 export const RESOLUTION_SYNC_DELAY_MS = 200;
@@ -17,18 +18,6 @@ export interface ResolutionSyncTimer {
 
 /** A debounce for `sync`: a burst of zoom events runs it once, `delayMs` after the last one. */
 export function createResolutionSyncTimer(sync: () => void, delayMs: number = RESOLUTION_SYNC_DELAY_MS): ResolutionSyncTimer {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    return {
-        schedule() {
-            if (timer) clearTimeout(timer);
-            timer = setTimeout(() => {
-                timer = null;
-                sync();
-            }, delayMs);
-        },
-        cancel() {
-            if (timer) clearTimeout(timer);
-            timer = null;
-        },
-    };
+    const run = debounce(() => sync(), delayMs);
+    return {schedule: () => run(), cancel: run.cancel};
 }

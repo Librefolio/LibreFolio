@@ -2673,7 +2673,7 @@ def test_a_stage_error_before_any_plan_is_not_an_execution_failure() -> None:
 
     The gallery's PAC draft of 19/11/2026 (mock data, contract 2.0.0) at EUR/USD 1.0792 with every cash amount and the
     contribution multiplied by 300: SCIP fails inside ``fixed_l2`` in under a second, deterministically, and
-    ``_solve_stages`` raises ``SolverStageError``, which the Tool reports as ``execution_failed`` (consultant REB,
+    ``_optimize_stage`` raises ``SolverStageError``, which the Tool reports as ``execution_failed`` (consultant REB,
     R1-A, ``r1a_err``). It was a known defect, reported as an expected failure until SLIP-A2b of project 67: the PAC's
     ``fixed_l2`` stage is retired with the common cascade, and the same request now answers a plan.
     """

@@ -103,14 +103,14 @@ export const MAX_SYMBOL_PX = 44;
  * How much larger the selected point is drawn than it would be otherwise. Applied past
  * `MAX_SYMBOL_PX` too: the largest bubble must still grow when it is the one selected.
  */
-const SELECTED_SYMBOL_SCALE = 1.5;
+export const SELECTED_SYMBOL_SCALE = 1.5;
 
 /** The selection green, the hue of a selected table row, apart from every role colour. */
-function selectedColor(dark: boolean): string {
+export function selectedColor(dark: boolean): string {
     return themed(RISK_RETURN_COLORS.selected, dark);
 }
 
-const SYMBOL_BY_ROLE: Record<RiskReturnRole, 'circle' | 'diamond'> = {
+export const SYMBOL_BY_ROLE: Record<RiskReturnRole, 'circle' | 'diamond'> = {
     portfolio: 'circle',
     benchmark: 'diamond',
     asset: 'circle',
@@ -123,7 +123,7 @@ const SYMBOL_BY_ROLE: Record<RiskReturnRole, 'circle' | 'diamond'> = {
  * size the diamond would be a third smaller than the circle beside it, and the weight
  * it stands for would read smaller with it; √(π/2) gives it the circle's area back.
  */
-const AREA_SCALE_BY_SYMBOL: Record<'circle' | 'diamond', number> = {
+export const AREA_SCALE_BY_SYMBOL: Record<'circle' | 'diamond', number> = {
     circle: 1,
     diamond: Math.sqrt(Math.PI / 2),
 };
@@ -229,6 +229,39 @@ export interface ScatterOptionResult {
     isEmpty: boolean;
 }
 
+/** The grid and the two value axes of the risk/return chart, still or moving. */
+export function scatterFrame(dark: boolean, labels: {volatility: string; return: string}, scope?: Element | null) {
+    const {riskReturn} = chartNeutrals(dark, scope);
+    const axisColor = riskReturn.axis;
+    const textColor = riskReturn.axisText;
+    return {
+        // `left` is the outer inset, as on the growth chart (`579fed10a`): with
+        // `containLabel` the y labels are added to it, so a pixel constant here was an
+        // empty strip before them. It was there for the axis name, which ECharts centres
+        // on the axis line and `containLabel` does not measure; the name now starts at
+        // the line and runs right, over the plot's top margin, so nothing is left to clip.
+        grid: {left: '3%', right: 28, top: 28, bottom: 52, containLabel: true},
+        xAxis: {
+            type: 'value',
+            name: labels.volatility,
+            nameLocation: 'middle',
+            nameGap: 30,
+            nameTextStyle: {color: textColor},
+            axisLine: {lineStyle: {color: axisColor}},
+            axisLabel: {color: textColor},
+            splitLine: {lineStyle: {color: axisColor, opacity: 0.3}},
+        },
+        yAxis: {
+            type: 'value',
+            name: labels.return,
+            nameTextStyle: {color: textColor, align: 'left'},
+            axisLine: {lineStyle: {color: axisColor}},
+            axisLabel: {color: textColor},
+            splitLine: {lineStyle: {color: axisColor, opacity: 0.3}},
+        },
+    };
+}
+
 export function buildScatterOption(input: ScatterOptionInput): ScatterOptionResult {
     const {points, dark = false, labels, selectedId = null} = input;
 
@@ -261,8 +294,7 @@ export function buildScatterOption(input: ScatterOptionInput): ScatterOptionResu
             });
 
     const {riskReturn} = chartNeutrals(dark);
-    const axisColor = riskReturn.axis;
-    const textColor = riskReturn.axisText;
+    const frame = scatterFrame(dark, labels);
 
     const line = capitalMarketLine(placeable);
 
@@ -298,30 +330,7 @@ export function buildScatterOption(input: ScatterOptionInput): ScatterOptionResu
         droppedCount,
         isEmpty: placeable.length === 0,
         option: {
-            // `left` is the outer inset, as on the growth chart (`579fed10a`): with
-            // `containLabel` the y labels are added to it, so a pixel constant here was an
-            // empty strip before them. It was there for the axis name, which ECharts centres
-            // on the axis line and `containLabel` does not measure; the name now starts at
-            // the line and runs right, over the plot's top margin, so nothing is left to clip.
-            grid: {left: '3%', right: 28, top: 28, bottom: 52, containLabel: true},
-            xAxis: {
-                type: 'value',
-                name: labels.volatility,
-                nameLocation: 'middle',
-                nameGap: 30,
-                nameTextStyle: {color: textColor},
-                axisLine: {lineStyle: {color: axisColor}},
-                axisLabel: {color: textColor},
-                splitLine: {lineStyle: {color: axisColor, opacity: 0.3}},
-            },
-            yAxis: {
-                type: 'value',
-                name: labels.return,
-                nameTextStyle: {color: textColor, align: 'left'},
-                axisLine: {lineStyle: {color: axisColor}},
-                axisLabel: {color: textColor},
-                splitLine: {lineStyle: {color: axisColor, opacity: 0.3}},
-            },
+            ...frame,
             series,
         },
     };

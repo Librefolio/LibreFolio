@@ -47,6 +47,7 @@
     import {riskFreeRate} from '$lib/features/risk/riskFreeRateStore.svelte';
     import {gotoDateRange} from '$lib/utils/url/dateRangeUrl';
     import {todayIso} from '$lib/utils/dateOnly';
+    import {debounce} from '$lib/utils/core/debounce';
     import {readsRiskFreeRate, SignalResultState, type SignalConfig, type SignalInstanceResult} from '$lib/features/signals';
     import {invalidateAssetPriceStore} from '$lib/stores/assetPriceStoreRegistry';
     import {reducedPrices, type ReducedEntry} from '$lib/features/assets/reducedPriceCache';
@@ -252,8 +253,10 @@
     // Only show types that have at least 1 asset
     let availableTypes = $derived(ALL_ASSET_TYPES.filter((t) => (typeCounts[t] ?? 0) > 0));
 
-    // Debounce timer
-    let searchTimer: ReturnType<typeof setTimeout> | undefined;
+    // The search applies once the typing settles
+    const commitSearch = debounce((value: string) => {
+        searchText = value;
+    }, 300);
 
     // Filter bar adaptive layout is now owned by PageToolbar (shared with dashboard/broker-detail)
     // — see the {#snippet filters}/{#snippet actions} below for layoutMode/filtersStacked/
@@ -425,10 +428,7 @@
     function handleSearchInput(e: Event) {
         const val = (e.target as HTMLInputElement).value;
         searchDraft = val;
-        clearTimeout(searchTimer);
-        searchTimer = setTimeout(() => {
-            searchText = val;
-        }, 300);
+        commitSearch(val);
     }
 
     // =========================================================================
@@ -516,16 +516,6 @@
     }
 
     /**
-     * When "All" (MAX) is pending resolution, extract the real earliest date
-     * across ALL loaded assets (global minimum) and update dateStart/
-     * displayDateStart. The URL is left untouched — it keeps showing the
-     * generic "min"/"max" sentinel (set by the date range controller) so the
-     * "All" selection survives reloads/shares instead of freezing to a
-     * specific historical date. No-op once already resolved or if no asset
-     * has any price data yet. The earliest date of an asset is the first day of its fill (`base`):
-     * on a sampled series its first point is the end of the first bucket (Z-29b).
-     */
-    /**
      * An asset's prices changed (a sync, a refresh, a merge): the daily cache and the cards' sampled one forget it, and the risk columns
      * ask again (RN-23; one load per batch of calls, the effect runs once).
      */
@@ -543,6 +533,17 @@
         return asset.base?.date ?? asset.chartData?.[0]?.date;
     }
 
+    /**
+     * When "All" (MAX) is pending resolution, extract the real earliest date
+     * across ALL loaded assets (global minimum) and settle "All" on it (the
+     * range's start and the one the picker shows, `dateRange`). The URL is left
+     * untouched — it keeps showing the generic "min"/"max" sentinel (set by the
+     * date range controller) so the "All" selection survives reloads/shares
+     * instead of freezing to a specific historical date. No-op once already
+     * resolved or if no asset has any price data yet. The earliest date of an
+     * asset is the first day of its fill (`base`): on a sampled series its first
+     * point is the end of the first bucket (Z-29b).
+     */
     function resolveMaxStartFromAssets() {
         // No store is marked here, unlike the FX list: the prices read from `min` are already filed under the range «All» settles
         // on (`filedStart`, `assetListPrices.ts`), so an asset that starts later is not asked again
@@ -702,7 +703,7 @@
     // The cards' widths (Z-29b)
     // =========================================================================
 
-    let widthReloadTimer: ReturnType<typeof setTimeout> | undefined;
+    const reloadByWidth = debounce(reloadCardsOfAnotherStep, 250);
     const widthReloadIds = new Set<number>();
     /** The width and range each card was last reloaded for: a card is read again once for a width, however its answer reads. */
     const widthReloaded = new Map<number, string>();
@@ -717,8 +718,7 @@
     /** Debounced: a resize drag fires many measures, and only the width it settles on matters (MF n2). */
     function scheduleWidthReload(assetIds: Iterable<number>) {
         for (const id of assetIds) widthReloadIds.add(id);
-        clearTimeout(widthReloadTimer);
-        widthReloadTimer = setTimeout(reloadCardsOfAnotherStep, 250);
+        reloadByWidth();
     }
 
     /**
@@ -770,7 +770,8 @@
     });
     onDestroy(() => {
         listActions.dispose();
-        clearTimeout(widthReloadTimer);
+        commitSearch.cancel();
+        reloadByWidth.cancel();
     });
 
     function handleGlobalSettings() {
@@ -861,7 +862,7 @@
     let settingsSignalSources = $derived(signalSourcesFor(settingsTargetId ? Number(settingsTargetId) : null, true));
 
     function clearFilters() {
-        clearTimeout(searchTimer);
+        commitSearch.cancel();
         searchText = '';
         searchDraft = '';
         filterTypes = new Set();

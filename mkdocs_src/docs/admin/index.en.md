@@ -34,11 +34,15 @@ For the people who install and run LibreFolio. Almost everything is done in one 
 
 ## 🔔 Update Notifications {: #update-notifications }
 
-When an administrator signs in, LibreFolio checks GitHub for a newer **stable** release. If there is one, the **New version available** window shows your version and the latest side by side, with the **How to update** ([updating guide](../user/installation.md#updating)) and **Release notes on GitHub** links.
+When an administrator opens LibreFolio, the server asks GitHub for the latest **stable** release, and keeps the answer for an hour. The request carries nothing about your instance or its users.
+
+If there is a newer one, the **New version available** window shows your version and the latest side by side, with the **How to update** ([updating guide](../user/installation.md#updating)) and **Release notes on GitHub** links.
 
 <div class="screenshot-container" style="max-width: 700px; margin: 1rem auto;">
     <img class="gallery-img" data-category="auth" data-name="update-available-modal" alt="Update available modal with the current and the latest version">
 </div>
+
+To stop the automatic check, turn off [Check for a New Version](settings/what_each_setting.md#setting-check-for-a-new-version).
 
 | Button | Effect |
 | --- | --- |

@@ -196,6 +196,73 @@ describe('attachDataZoomTouchPan', () => {
     });
 });
 
+describe('attachDataZoomTouchPan on both axes', () => {
+    function setup(x: {start: number; end: number}, y: {start: number; end: number}) {
+        const el = document.createElement('div');
+        Object.defineProperty(el, 'clientWidth', {value: 1000, configurable: true});
+        Object.defineProperty(el, 'clientHeight', {value: 500, configurable: true});
+        const chart = {getOption: () => ({dataZoom: [x, y]}), dispatchAction: vi.fn()};
+        attachDataZoomTouchPan(chart as never, el, {axes: 'xy'});
+        return {el, chart};
+    }
+
+    function fingers(type: string, points: [number, number][]): TouchEvent {
+        const event = new Event(type, {bubbles: true, cancelable: true}) as unknown as {touches: unknown};
+        event.touches = points.map(([clientX, clientY]) => ({clientX, clientY}));
+        return event as unknown as TouchEvent;
+    }
+
+    it('moves both windows with the content under the fingers', () => {
+        const {el, chart} = setup({start: 20, end: 60}, {start: 30, end: 80});
+        el.dispatchEvent(
+            fingers('touchstart', [
+                [100, 100],
+                [200, 100],
+            ]),
+        );
+        el.dispatchEvent(
+            fingers('touchmove', [
+                [200, 150],
+                [300, 150],
+            ]),
+        );
+        // Right: earlier volatility. Down: higher returns come into view (the value axis grows upwards).
+        expect(chart.dispatchAction).toHaveBeenCalledWith({
+            type: 'dataZoom',
+            batch: [
+                {dataZoomIndex: 0, start: 16, end: 56},
+                {dataZoomIndex: 1, start: 35, end: 85},
+            ],
+        });
+    });
+
+    it('stops at the edges without shrinking a window, and leaves one finger to the page', () => {
+        const {el, chart} = setup({start: 0, end: 40}, {start: 60, end: 100});
+        el.dispatchEvent(fingers('touchstart', [[100, 100]]));
+        el.dispatchEvent(fingers('touchmove', [[300, 300]]));
+        expect(chart.dispatchAction).not.toHaveBeenCalled();
+        el.dispatchEvent(
+            fingers('touchstart', [
+                [100, 100],
+                [100, 100],
+            ]),
+        );
+        el.dispatchEvent(
+            fingers('touchmove', [
+                [200, 200],
+                [200, 200],
+            ]),
+        );
+        expect(chart.dispatchAction).toHaveBeenCalledWith({
+            type: 'dataZoom',
+            batch: [
+                {dataZoomIndex: 0, start: 0, end: 40},
+                {dataZoomIndex: 1, start: 60, end: 100},
+            ],
+        });
+    });
+});
+
 describe('attachTreemapZoomGuard', () => {
     const CONTAINER = {width: 400, height: 300};
 

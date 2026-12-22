@@ -5,7 +5,7 @@
  * (`"5.000000"`), and its wording used to interpolate them as sent. A caller states which params are figures, by NAME,
  * in a `MessageFigures` map — never guessed from a value's look — and `formatMessageFigures` writes each of them:
  *   - `money`: an amount in the currency named by the param `currency` of its entry → the shared exact money formatter
- *     on its text, every digit (2 at least: a message is a detail, DF-8h-5b), `personal`: masked under privacy, the
+ *     on its text, every digit (the currency's decimals at least: a message is a detail, DF-8h-5b), `personal`: masked under privacy, the
  *     currency kept;
  *   - `price`: a unit price in that currency → the same formatter, `public` (never masked);
  *   - `quantity`: units of an asset in a transaction → the locale number, every digit, never masked;

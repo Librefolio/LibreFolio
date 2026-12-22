@@ -45,7 +45,7 @@ Se il server rifiuta alcune delle tue quotazioni, ad esempio una quotazione trop
 
 ---
 
-## 📤 Esporta le quotazioni
+## 📤 Esporta le quotazioni {: #export-rates }
 
 1. Nell'editor, fai clic su **Esporta**.
 2. In **Esporta i tassi**, scegli **CSV** o **JSON**, poi fai clic su **Esporta**.
@@ -86,6 +86,9 @@ date;EUR>USD
 | **Date** | `YYYY-MM-DD` |
 | **Quotazioni** | Numeri positivi; `.` o `,` come separatore decimale, `_` facoltativo per le migliaia (`1_000.50`) |
 
+Il file CSV scritto da [Esporta](#export-rates) si importa così com'è: il verso lo dicono le colonne `base` e
+`quote`, quindi ⇄ è disattivato, e le altre colonne sono ignorate.
+
 ### ↔️ Direzione
 
 - `EUR>USD` significa **1 EUR = X USD**; `EUR<USD` è il contrario, **1 USD = X EUR**.
@@ -115,7 +118,7 @@ La finestra di importazione segnala ogni riga errata; vengono importate solo le 
 
 | Messaggio | Causa | Correzione |
 |---------|-------|-----|
-| **Le valute dell'intestazione non corrispondono** | Altre valute nell'intestazione, ad es. `GBP>JPY` nella pagina EUR/USD | Usa le valute di questa coppia |
+| **Le valute dell'intestazione non corrispondono** | Altre valute nell'intestazione, ad es. `GBP>JPY` nella pagina EUR/USD, o in un file esportato | Usa le valute di questa coppia |
 | **Intestazione attesa** o **Colonne obbligatorie mancanti** | Nessuna riga di intestazione, o una colonna mancante | Inizia con una riga come `date;EUR>USD` |
 | **Formato data non valido** | La data non è `YYYY-MM-DD` | Correggi la data |
 | **Numero non valido** | La quotazione non è un numero | Correggi il valore |

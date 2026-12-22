@@ -171,7 +171,8 @@
 
 <div class="lg:col-span-2 bg-lf-card text-lf-primary rounded-xl border border-lf-subtle shadow-sm shadow-lf-shadow-card p-4 flex flex-col gap-3 min-h-[380px] lg:min-h-0" data-testid="allocation-panel">
     <!-- C4: «Analyze» stays at the right. When the card leaves the dimensions room, it ends their row; otherwise (and on a card
-         without dimensions) it sits in the header right before the view buttons. The layout is the CSS's alone (see the style block). -->
+         without dimensions) it sits in the header right before the view buttons; on a phone, in a row of its own under the
+         header. The layout is the CSS's alone (see the style block). -->
     <div class="alloc-head-box">
         <div class="alloc-head" class:alloc-head-locked={!!lockedTab}>
             <h2 class="alloc-title min-w-0 text-sm font-semibold text-lf-secondary">{$_('dashboard.allocation')}</h2>
@@ -280,6 +281,28 @@
             grid-template-areas:
                 'title title views docs'
                 'dims dims analyze analyze';
+        }
+    }
+    /* C4-375 (developer, 22/12/2026): on a phone the title had about 100 px beside the badge and needs up to 169 (Italian),
+       so it took two lines. There the badge takes a row of its own, at the right, under the title and the buttons. Only
+       below `sm`: a card under 23rem on a wider window (1024–1280 px) keeps the layout above. */
+    @media (width < 40rem) {
+        @container alloc-head (max-width: 23rem) {
+            .alloc-head:has(.alloc-analyze) {
+                grid-template-areas:
+                    'title title views docs'
+                    'analyze analyze analyze analyze'
+                    'dims dims dims dims';
+            }
+            .alloc-head-locked:has(.alloc-analyze) {
+                grid-template-areas:
+                    'title title views docs'
+                    'analyze analyze analyze analyze';
+            }
+            /* Closer to the header than the dimensions are to it: 6 px instead of the row gap. */
+            .alloc-analyze {
+                margin-top: -0.375rem;
+            }
         }
     }
     .alloc-title {

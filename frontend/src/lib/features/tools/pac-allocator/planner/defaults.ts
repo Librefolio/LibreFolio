@@ -32,7 +32,7 @@ export function defaultAsOf(now: Date = new Date()): string {
 
 /** The PAC's identity, read by its profile (`profile.ts`): the default profile of the planner. */
 export const PLANNER_TOOL_CODE = 'pac_allocator';
-export const PLANNER_CONTRACT_VERSION = '2.0.0';
+export const PLANNER_CONTRACT_VERSION = '2.1.0';
 
-/** The only value the 2.0.0 wire accepts for `operation`. */
+/** The wire's `operation` for a calculation; the preview sends `preview`. */
 export const PLANNER_OPERATION = 'plan';

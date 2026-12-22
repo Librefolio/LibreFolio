@@ -5,7 +5,7 @@
  * `TransactionBulkModal` (N rows).
  *
  * Three triggers, all routed to a single `validateFn`:
- * - `'change'`: debounced 1 s, used on every editable-field mutation.
+ * - `'change'`: debounced (500 ms by default), used on every editable-field mutation.
  * - `'manual'`: fires immediately, used by the toolbar `⚡ Validate now` button.
  * - `'idle'`:   auto-fires after 60 s without any `change` (NOT reset by manual).
  *
@@ -19,6 +19,8 @@
  * @module utils/useValidateScheduler
  */
 
+import {debounce} from '$lib/utils/core/debounce';
+
 export type ValidateReason = 'change' | 'manual' | 'idle';
 
 export interface ValidateSchedulerOptions {
@@ -28,7 +30,7 @@ export interface ValidateSchedulerOptions {
     validateFn: (reason: ValidateReason) => Promise<{issuesCount: number}>;
     /** Returns a key representing the current draft state. When unchanged, anti-bounce kicks in. */
     draftKey?: () => string;
-    /** Debounce window after a `change` trigger. Default 1000 ms. */
+    /** Debounce window after a `change` trigger. Default 500 ms. */
     debounceMs?: number;
     /** Idle window before auto-firing without changes. Default 60 000 ms. */
     idleMs?: number;
@@ -88,7 +90,6 @@ export function createValidateScheduler(opts: ValidateSchedulerOptions): Validat
         autoDisabled: !opts.enabled(),
     });
 
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
     /** Monotonic seq# — late responses with stale seq are dropped. */
@@ -96,11 +97,13 @@ export function createValidateScheduler(opts: ValidateSchedulerOptions): Validat
     /** Draft key at the time of the last completed validate call. */
     let lastValidatedDraftKey: string | null = null;
 
+    const runChange = debounce(() => {
+        state.isPending = false;
+        void runValidate('change');
+    }, debounceMs);
+
     function clearDebounce() {
-        if (debounceTimer != null) {
-            clearTimeout(debounceTimer);
-            debounceTimer = null;
-        }
+        runChange.cancel();
         state.isPending = false;
     }
     function clearIdle() {
@@ -178,13 +181,8 @@ export function createValidateScheduler(opts: ValidateSchedulerOptions): Validat
                 clearIdle();
                 return;
             }
-            clearDebounce();
             state.isPending = true;
-            debounceTimer = setTimeout(() => {
-                debounceTimer = null;
-                state.isPending = false;
-                void runValidate('change');
-            }, debounceMs);
+            runChange();
             // Reset idle timer ONLY on a real change.
             rearmIdle();
             return;

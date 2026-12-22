@@ -459,10 +459,9 @@ def detect_role(path: Path) -> Optional[str]:
     if path.suffix.lower() not in (".csv", ".xlsx"):
         return None
     try:
-        rows = _read_table(path)
+        head = io.read_head_rows(path, _HEADER_SCAN_ROWS)
     except Exception:  # noqa: BLE001 — a file that cannot be read is no export of ours: the answer is "no role"
         return None
-    head = rows[:_HEADER_SCAN_ROWS]
     if any(io.cell_str(cell).lower() == "lf_row_kind" for row in head for cell in row):
         return None
     if io.find_header_row(head, SECURITIES_HEADER, max_scan=_HEADER_SCAN_ROWS) is not None:

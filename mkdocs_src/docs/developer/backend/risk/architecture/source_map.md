@@ -27,7 +27,7 @@ Where each part of the [risk engine](index.md) lives.
 | `backend/app/services/risk_plugins/` | The analytics, one folder each: the code in `<analytic_code>/plugin.py`, the `risk.analytics.*` name and description in its `i18n/` fragment. |
 | `backend/app/services/risk/registry.py` | `RiskAnalyticRegistry`. |
 | `backend/app/services/platform/provider_registry.py` | The `register_plugin` decorator and the folder discovery shared by every plugin registry. |
-| `backend/app/services/market_series.py` | Joint calendar, target-currency conversion, carried points (note below). |
+| `backend/app/services/market_series.py` | Joint and union calendars, target-currency conversion, carried points (note below). |
 | `backend/app/services/assets/market_calendar.py` | The market holiday table and the rule that tells a stored carry from a quote. |
 | `backend/app/services/platform/data_quality_thresholds.py` | Thresholds shared with the portfolio's data-quality banner. |
 | `backend/app/config/__init__.py` | `RISK_SIMULATION_*` and `RISK_OPTIMIZATION_*` worker settings. |
@@ -37,6 +37,11 @@ Where each part of the [risk engine](index.md) lives.
 that hold only an asset's observations (`first_point_date`, `observation_dates`, `point_on(day)`).
 It builds points only on the days the preparation uses: the baseline day, the days some asset
 quotes, the first day of each asset's rate, and the stored rows with the day before each.
+
+`prepare_union_calendar_series()` prepares the same readings without waiting for the youngest
+asset. Its calendar holds every day some asset quotes, and each asset starts on its own
+`first_price_day`. `calendar_id` is a short code of those days: two answers with the same code can
+be joined by date. `reference_days` are days the assets are valued on without entering the calendar.
 
 The simple returns (`float_price_return()`) and the observed annualization factor
 (`observed_annualization()`) come from `financial_math/returns.py`
