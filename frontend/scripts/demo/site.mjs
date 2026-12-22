@@ -1,40 +1,29 @@
 /** The static demo: the app's build, the recorded answers, and the script that puts them together. No backend. */
-import {createReadStream, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {createReadStream, cpSync, existsSync, mkdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import path from 'node:path';
-import {FRONTEND, bundleBoot, writeJson} from './lane.mjs';
+import {answerFiles, manifestScript, prepareDemoSite} from './build.mjs';
+import {FRONTEND} from './lane.mjs';
 
 const BUILD = path.join(FRONTEND, 'build');
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain'};
 
-/** `answers` maps a question's key to its answer. Equal answers share a file. Returns the manifest. */
-export async function writeSite(folder, {recordedOn, periods, answers}) {
+/**
+ * The build and the recording, as one site. `rewrite` is what a public demo shows in place of each answer (SD-1's
+ * `showcase`), here and not while recording: a page that received rewritten codes would send them to the live app. The SD-0
+ * proof passes none, as it compares the demo's text with the live one. Returns the manifest.
+ */
+export async function writeSite(folder, {recordedOn, periods, startTolerance, refusals = {}, answers}, rewrite = undefined) {
     rmSync(folder, {recursive: true, force: true});
     mkdirSync(folder, {recursive: true});
     cpSync(BUILD, folder, {recursive: true, filter: (file) => !file.endsWith('.map')});
 
-    const files = new Map();
-    const manifest = {recordedOn, periods, answers: {}};
-    for (const [key, answer] of Object.entries(answers)) {
-        const text = JSON.stringify(answer);
-        if (!files.has(text)) {
-            const name = `${String(files.size + 1).padStart(4, '0')}.json`;
-            files.set(text, name);
-            writeJson(path.join(folder, 'demo/answers', name), answer);
-        }
-        manifest.answers[key] = files.get(text);
-    }
-    // Written inside a <script>: «<» would close it early.
-    const literal = JSON.stringify(manifest).replaceAll('<', '\\u003c');
-    writeFileSync(path.join(folder, 'demo/boot.js'), `globalThis.__LF_DEMO_MANIFEST__=${literal};\n${await bundleBoot()}`);
-    for (const page of ['200.html', 'index.html']) {
-        const file = path.join(folder, page);
-        if (!existsSync(file)) continue;
-        const html = readFileSync(file, 'utf8');
-        const head = '<meta charset="utf-8" />';
-        if (!html.includes(head)) throw new Error(`${page}: no «${head}», where the demo's script goes`);
-        writeFileSync(file, html.replace(head, `${head}\n<script src="/demo/boot.js"></script>`));
-    }
+    const recorded = answerFiles({answers, refusals}, rewrite);
+    mkdirSync(path.join(folder, 'demo/answers'), {recursive: true});
+    for (const [name, text] of recorded.files) writeFileSync(path.join(folder, 'demo/answers', name), text);
+    const manifest = {recordedOn, periods, startTolerance, refusals: recorded.refusals, answers: recorded.answers};
+    await prepareDemoSite(folder);
+    writeFileSync(path.join(folder, 'demo/manifest.js'), manifestScript(manifest));
     return manifest;
 }
 

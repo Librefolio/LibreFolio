@@ -21,6 +21,9 @@ declare global {
 
     /** Designer Lab switch, replaced at build time (vite.config.ts): true in debug builds and `vite dev`, false in release. */
     const __LF_DESIGNER_LAB__: boolean;
+
+    /** Static demo switch, replaced at build time (vite.config.ts): true only for `./dev.py front build --demo`. */
+    const __LF_DEMO__: boolean;
 }
 
 export {};
