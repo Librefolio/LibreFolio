@@ -95,7 +95,7 @@ What reaches `compute` there is an exception raised before the runs (normalizer,
 that order. The planner calls `context.report_progress` before each phase (`report_phase`).
 
 - **`search`** carries `step` and `total` over the named stages of the cascade; the canonical tie-break stages are not
-  counted (`solver._solve_stages`).
+  counted (`solver._run_cascade`).
 - **Several runs.** `seed_runs` forwards the furthest named stage any run has started, as a step of the whole
   (turn × stages + stage).
 - **Content.** A message carries a phase name and at most two counts, never a datum of the scenario.
