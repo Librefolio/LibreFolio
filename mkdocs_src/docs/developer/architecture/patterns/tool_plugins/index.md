@@ -74,7 +74,7 @@ Paths are relative to the repository root.
 | `frontend/scripts/generate-tools-client.mjs` | Strict codec generation and the generated code/version-to-codec map. |
 | `frontend/src/lib/api/tool-contract-map.generated.ts` | Generated (build output) service identities, schema fingerprints, UI versions, and codecs. |
 | `frontend/src/lib/features/tools/contracts.ts` | Runtime catalogue validation, compiled-contract compatibility, and typed execution preparation. |
-| `frontend/src/lib/features/tools/client.ts`, `computeStream.ts` | Compute calls: `POST /tools/compute` through Axios, or the streaming route read line by line when the caller wants progress. |
+| `frontend/src/lib/features/tools/client.ts`, `computeStream.ts` | Compute calls: `POST /tools/compute` through Axios, or the streaming route read line by line when the caller wants progress or the pause between rounds. |
 | `frontend/src/lib/features/tools/registry.ts` | Source-owned compiled renderer registrations and renderer resolution. |
 | `frontend/src/lib/features/tools/ToolsHub.svelte` | One catalogue card per returned service descriptor. |
 | `frontend/src/lib/features/tools/presentation.ts` | Stable `/tools/<tool_code>` frontend route construction. |

@@ -216,7 +216,7 @@ stateDiagram-v2
 
 !!! warning "The pause is guaranteed only with one API process"
 
-    The paused calculation lives in the API process that started it. The Docker image runs one process, so the answer always reaches it. With several (`uvicorn --workers N`), `continue` or `enough` may reach a process that does not know the calculation and refuses it with `409`. The page keeps the plan it shows, and the pause ends on its own at 120 s.
+    The paused calculation lives in the API process that started it. The Docker image runs one process, so the answer always reaches it. With several (`uvicorn --workers N`), `continue` or `enough` may reach a process that does not know the calculation and refuses it with `409`. The page keeps the plan it shows. After `enough` it also closes the stream, which ends the pause; after `continue` the pause ends on its own at 120 s.
 
 ## ⌛ Request deadlines
 
@@ -225,7 +225,7 @@ stateDiagram-v2
 - **Then the batch budget.** The deadline moves to the largest effective `request_timeout_ms` among the batch's resolvable items (`ToolExecutor.batch_request_timeout_ms`), or 20 s when none resolves.
 - **A pausable stream** moves its deadline at every pause and round: to the end of the time to answer, or of the round, plus the cleanup and response reserves.
 - **An answer to a round** has a body, so it opens under the ingress window, then has the 20 s of the read routes.
-- **The client** applies the `client_timeout_ms` of the operation the sent parameters name, read from the live descriptor (and so from the machine's row). This is `clientTimeoutFor` from `prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`, called by `client.ts`. It is a client transport budget, not a throughput or completion guarantee.
+- **The client** applies the `client_timeout_ms` of the operation the sent parameters name, read from the live descriptor (and so from the machine's row). This is `clientTimeoutFor` from `prepareToolRun` in `frontend/src/lib/features/tools/contracts.ts`, called by `client.ts`. With pauses it starts again at every round ([On the page](api.md#rounds-frontend)). It is a client transport budget, not a throughput or completion guarantee.
 
 ## 🧠 Memory limit per job
 
