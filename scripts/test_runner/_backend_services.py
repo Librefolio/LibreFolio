@@ -2406,6 +2406,14 @@ def services_pdf_fonts(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "PDF font tests", verbose=verbose)
 
 
+def services_icon_fetch(verbose: bool = False, test_names: list = None) -> bool:
+    """Test the guard and the downloader of the icons the instance serves (PV-I1): refused addresses, pinned connection, limits, types."""
+    print_section("Services: Icon Fetch")
+    print_info("Testing: backend/app/services/icons/guard.py, fetch.py, image_type.py")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_services/test_icon_fetch.py", test_names)
+    return run_command(cmd, "Icon guard and downloader tests", verbose=verbose)
+
+
 def services_client_address(verbose: bool = False, test_names: list = None) -> bool:
     """Test the client address behind a trusted proxy: LIBREFOLIO_CLIENT_IP_HEADER, client_address and client_rate_key (P17); no function only for the tests (N58)."""
     print_section("Services: Client Address")
@@ -5065,6 +5073,15 @@ Note: No backend server required.
         name="PDF Fonts",
         desc="H-55: the CJK fonts of the PDF viewer served by the instance: the list of 26 files with their sha256 (pdf_font_hashes.json), only exact names of it; fetched once from the fixed source, checked before writing, renamed atomically into the cache folder outside the data directory (CLD-3b: <cache>/pdf-fonts, 0700), one fetch per file under concurrency, the copies of DATA_DIR/cache/pdf-fonts an earlier version kept removed once (bytes freed logged, nothing through a link), a wrong size fetched again; a wrong hash thrown away and logged (502 pdf_font_mismatch), the source unreachable (503 pdf_font_unavailable); the route needs a session, answers font/otf private immutable, runs off the event loop, and stays out of the OpenAPI schema",
         # PURE: a data directory of its own under tmp_path, the network replaced by a fake fetch, fresh apps in process.
+        isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-fetch",
+        services_icon_fetch,
+        name="Icon Fetch",
+        desc="PV-I1 (security, SSRF): the guard and the downloader of the icons: only https on port 443 without user info, every address of the name public (one refused family per row, IPv4 and IPv6, IPv4 inside IPv6, the clouds' metadata), numeric hosts refused; the connection goes to the address checked, resolved once, with the real name in Host and in the certificate check (real TLS on loopback); redirects by hand, at most 3, each checked again; 512 KB counted while decompressing, 5 seconds in all on a fake clock, 4 at a time; the type read from the bytes, SVG without DOCTYPE or entities; no proxy of the environment; the log holds the reason and the site's name, never the address",
+        # PURE: fake resolver, fake sites in memory, one TLS site of the test itself on 127.0.0.1 at a free port. No lane DB, no server, no outside network.
         isolation="pure",
     )
     add_test(
