@@ -17,6 +17,8 @@
     import {onDestroy} from 'svelte';
     import {_ as t} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
+    import {logLocalError} from '$lib/api/apiErrorConsole';
+    import InfoBanner from '$lib/components/ui/feedback/InfoBanner.svelte';
     import {ChevronDown, Plus} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import SelectPopover from '$lib/components/ui/select/SelectPopover.svelte';
@@ -54,6 +56,10 @@
     let events: Array<{id: number; date: string; type: string; amount: string; code: string; notes: string | null}> = $state([]);
     let loading = $state(false);
     let fetchKey = $state('');
+    /** The last read answered with an error: the list says so, and opening it asks again. */
+    let loadFailed = $state(false);
+    /** The newest read; an older one that answers later is ignored. */
+    let latestRead = 0;
     let highlightedIndex = $state(-1);
 
     // DOM refs
@@ -124,11 +130,14 @@
         const key = `${aid}:${date}:${days}`;
         if (key === fetchKey) return;
         fetchKey = key;
+        const read = ++latestRead;
         loading = true;
         try {
             const {start, end} = computeDateRange(date, days);
             const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: aid, date_range: {start, end}}])) as any;
             const items = resp?.items?.[0]?.events ?? [];
+            if (read !== latestRead) return;
+            loadFailed = false;
             events = items.map((e: any) => ({
                 id: e.id,
                 date: e.date,
@@ -138,10 +147,13 @@
                 notes: e.notes ?? null,
             }));
         } catch (err) {
-            console.error('[AssetEventPicker] fetch failed', err);
+            logLocalError('[AssetEventPicker] fetch failed', err);
+            if (read !== latestRead) return;
             events = [];
+            fetchKey = '';
+            loadFailed = true;
         } finally {
-            loading = false;
+            if (read === latestRead) loading = false;
         }
     }
 
@@ -152,6 +164,7 @@
         if (!aid || !date) {
             events = [];
             fetchKey = '';
+            loadFailed = false;
             return;
         }
         if (fetchTimer) clearTimeout(fetchTimer);
@@ -209,10 +222,42 @@
     // Pinned event: fetched independently when value points to an event outside the slider range
     let pinnedEvent: {id: number; date: string; type: string; amount: string; code: string; notes: string | null} | null = $state(null);
 
+    /** The linked event whose own read failed: the closed field says so instead of «no linked event». */
+    let unreadId: number | null = $state(null);
+    /** The newest read of the linked event; an older one that answers later is ignored. */
+    let latestPinnedRead = 0;
+
+    // The pinned event counts only while it is the one chosen: the one linked before is never shown in its place.
     let selectedEvent = $derived.by(() => {
         if (value == null) return null;
-        return events.find((e) => e.id === value) ?? pinnedEvent ?? null;
+        return events.find((e) => e.id === value) ?? (pinnedEvent?.id === value ? pinnedEvent : null);
     });
+
+    /** Reads the linked event on its own, by querying a wide range around the transaction's date. */
+    async function fetchPinned(wanted: number, aid: number, date: string) {
+        const read = ++latestPinnedRead;
+        try {
+            const {start, end} = computeDateRange(date, 365);
+            const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: aid, date_range: {start, end}}])) as any;
+            if (read !== latestPinnedRead) return;
+            unreadId = null;
+            const items = resp?.items?.[0]?.events ?? [];
+            const found = items.find((e: any) => e.id === wanted);
+            if (found) {
+                pinnedEvent = {
+                    id: found.id,
+                    date: found.date,
+                    type: found.type,
+                    amount: found.value?.amount ?? '0',
+                    code: found.value?.code ?? '',
+                    notes: found.notes ?? null,
+                };
+            }
+        } catch (err) {
+            logLocalError('[AssetEventPicker] linked event read failed', err);
+            if (read === latestPinnedRead) unreadId = wanted;
+        }
+    }
 
     // When value changes or events load, if the selected event isn't in the list, fetch it directly
     $effect(() => {
@@ -225,27 +270,8 @@
             return;
         }
         if (loading) return;
-        // Fetch the specific event by querying a wide range around txDate
         if (!assetId || !txDate) return;
-        const fetchPinned = async () => {
-            try {
-                const {start, end} = computeDateRange(txDate, 365);
-                const resp = (await zodiosApi.query_events_bulk_api_v1_assets_events_query_post([{asset_id: assetId, date_range: {start, end}}])) as any;
-                const items = resp?.items?.[0]?.events ?? [];
-                const found = items.find((e: any) => e.id === value);
-                if (found) {
-                    pinnedEvent = {
-                        id: found.id,
-                        date: found.date,
-                        type: found.type,
-                        amount: found.value?.amount ?? '0',
-                        code: found.value?.code ?? '',
-                        notes: found.notes ?? null,
-                    };
-                }
-            } catch {}
-        };
-        fetchPinned();
+        void fetchPinned(value, assetId, txDate);
     });
 
     // Items list: "none" first, then events
@@ -264,6 +290,10 @@
         if (disabled) return;
         isOpen = true;
         highlightedIndex = -1;
+        // What could not be read is asked again: the list (the linked event follows it), or the linked event alone.
+        if (loading || !assetId || !txDate) return;
+        if (loadFailed) void fetchEvents(assetId, txDate, daysRange);
+        else if (!selectedEvent && unreadId !== null && unreadId === value) void fetchPinned(unreadId, assetId, txDate);
     }
 
     function close() {
@@ -366,6 +396,8 @@
                     {#if delta}
                         <span class="text-[10px] font-mono {delta.color} shrink-0">Δ{delta.label}</span>
                     {/if}
+                {:else if value != null && unreadId === value}
+                    <span class="text-xs text-lf-warning flex-1" data-testid="tx-form-event-picker-unread">{$t('transactions.form.eventPickerLoadFailed')}</span>
                 {:else}
                     <span class="text-xs text-lf-muted italic flex-1">{$t('transactions.form.eventPickerNone') || 'No linked event'}</span>
                 {/if}
@@ -384,8 +416,8 @@
                 <div class="min-h-0 overflow-y-auto">
                     {#if loading}
                         <div class="px-3 py-4 text-center text-xs text-lf-muted">⏳ {$t('common.loading') || 'Loading...'}</div>
-                    {:else if events.length === 0 && value == null}
-                        <!-- No events + nothing selected: show "none" as only option + empty hint -->
+                    {:else if events.length === 0 && (value == null || loadFailed)}
+                        <!-- No events + nothing selected, or a failed read: "none" as only option + the hint or the notice -->
                         <button type="button" class="w-full px-3 py-2 text-left hover:bg-lf-hover {highlightedIndex === 0 ? 'bg-lf-hover' : ''}" onclick={() => selectItem({type: 'none'})} role="option" aria-selected={value == null}>
                             <div class="flex items-center gap-2 text-lf-muted">
                                 <span class="w-6 h-6 flex items-center justify-center rounded border border-dashed border-lf-subtle text-[10px]">∅</span>
@@ -393,9 +425,15 @@
                                 {#if value == null}<span class="ml-auto text-xs text-lf-link">✓</span>{/if}
                             </div>
                         </button>
-                        <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
-                            😶 {$t('common.noResults') || 'No events found in this range'}
-                        </div>
+                        {#if loadFailed}
+                            <div class="px-3 py-2" data-testid="tx-form-event-picker-error">
+                                <InfoBanner variant="warning" message={$t('transactions.form.eventPickerLoadFailed')} />
+                            </div>
+                        {:else}
+                            <div class="px-3 py-3 text-center text-[11px] text-lf-muted">
+                                😶 {$t('common.noResults') || 'No events found in this range'}
+                            </div>
+                        {/if}
                     {:else}
                         {#each items as item, idx}
                             {#if item.type === 'none'}
