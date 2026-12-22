@@ -16328,7 +16328,7 @@
     }
   },
   "admin/email_flows/email_change.en.md": {
-    "md5": "9bc0ad4e2032b3ccc9490b744f753c6c",
+    "md5": "3c5ccce04a23eb5f893cdc411fa2e632",
     "langs_done": [
       "es",
       "fr",
@@ -16337,15 +16337,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:24.599476+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16512,7 +16512,7 @@
     }
   },
   "admin/email_troubleshooting/logs.en.md": {
-    "md5": "379aa9a00ad622af3106e3b3f8e929fa",
+    "md5": "928addeb55a99ccd7fcc5a0cf2a48a7b",
     "langs_done": [
       "es",
       "fr",
@@ -16521,15 +16521,15 @@
     "last_translated": "2026-12-11T11:55:52.588496+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:55:52.588496+00:00",
+        "stamped_at": "2026-12-22T14:20:29.232391+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18651,7 +18651,7 @@
     }
   },
   "admin/users/command_line/index.en.md": {
-    "md5": "f9137d410607c8239bf722f12ff80c45",
+    "md5": "bdbe3e24550885ae465750589f47a8a0",
     "langs_done": [
       "es",
       "fr",
@@ -18660,21 +18660,21 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:11.260247+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/users/command_line/reassign_owner.en.md": {
-    "md5": "b0fa1cfd99325c6abc416ddf97adbce3",
+    "md5": "c5d3d5dabe9b73119244b9782bedadbf",
     "langs_done": [
       "es",
       "fr",
@@ -18683,15 +18683,15 @@
     "last_translated": "2026-12-11T12:01:07.380074+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:01:07.380074+00:00",
+        "stamped_at": "2026-12-22T14:20:20.105395+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -25715,6 +25715,29 @@
         "stamped_at": "2026-12-12T22:04:32.779061+00:00",
         "stamped_by": "translate-stamp",
         "index": 0
+      }
+    }
+  },
+  "admin/users/command_line/owner_link.en.md": {
+    "md5": "53000106a84a4ee0c580790a5cb70731",
+    "langs_done": [
+      "es",
+      "fr",
+      "it"
+    ],
+    "last_translated": "2026-12-22T14:20:15.893644+00:00",
+    "langs": {
+      "it": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "fr": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
+      },
+      "es": {
+        "stamped_at": "2026-12-22T14:20:15.893644+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   }
