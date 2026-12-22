@@ -223,7 +223,7 @@ REPORT_FIELDS = frozenset(
     }
 )
 STAGE_FIELDS = frozenset({"stage_id", "status", "phase", "done_bytes", "total_bytes", "created_at", "finished_at", "error_code", "report"})
-STATUS_FIELDS = frozenset({"state", "stage_id", "confirmed_at", "confirmed_via", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "upload_limit_mb"})
+STATUS_FIELDS = frozenset({"state", "stage_id", "confirmed_at", "confirmed_via", "backup_created_at", "backup_app_version", "action", "finished_at", "reason", "waiting", "safety_backup_restored", "upload_limit_mb"})
 UPLOAD_FIELDS = frozenset({"upload_id", "size", "kind"})
 
 #: The archives' password, as the coordinator makes one (43 URL-safe characters); test values only.
@@ -1033,7 +1033,7 @@ async def test_the_panels_report_has_its_twenty_fields_and_no_data_of_the_portfo
 
 def test_the_panel_views_have_exactly_their_fields_and_forbid_any_other():
     """PR-032 (§5, R1): ``PanelRestoreStageReport`` (``extra="forbid"``) has exactly the 20 fields;
-    ``PanelRestoreStage`` its nine, the report typed as the panel's; ``PanelRestoreStatus`` its eleven, ``confirmed_via``
+    ``PanelRestoreStage`` its nine, the report typed as the panel's; ``PanelRestoreStatus`` its twelve, ``confirmed_via``
     and never ``confirmed_by``."""
     report_model = h62(SCHEMAS_MODULE, "PanelRestoreStageReport")
     stage_model = h62(SCHEMAS_MODULE, "PanelRestoreStage")
@@ -1065,7 +1065,7 @@ def test_the_router_receives_passwords_through_no_input_echo_routes():
 
 @pytest.mark.asyncio
 async def test_a_confirmation_is_pending_via_the_panel_and_carries_the_kid_in_the_log(panel, archives):
-    """PR-040 (§5): ``POST …/confirm`` → 202 ``PanelRestoreStatus`` (its eleven fields, no ``confirmed_by``),
+    """PR-040 (§5): ``POST …/confirm`` → 202 ``PanelRestoreStatus`` (its twelve fields, no ``confirmed_by``),
     ``pending``, the stage, ``confirmed_via == "panel"``; a line of the request other than the access line carries the
     ticket's ``kid``. Barrier: the capture sees a line of the access module's logger."""
     panel.state("awaiting-restore")
@@ -1149,7 +1149,7 @@ async def test_a_restart_without_any_restore_is_409_restore_not_pending(panel):
 
 @pytest.mark.asyncio
 async def test_the_status_and_the_cancel_follow_the_restore(panel, archives):
-    """PR-046 (§5): ``GET …/status`` ``none`` without a restore (its eleven fields), ``DELETE …/pending`` then 404
+    """PR-046 (§5): ``GET …/status`` ``none`` without a restore (its twelve fields), ``DELETE …/pending`` then 404
     ``restore_not_pending``; once confirmed, ``pending``; the cancel → 204, and the status ``none`` again."""
     panel.state("awaiting-restore")
     nothing = await restore_status(panel)

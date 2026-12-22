@@ -208,6 +208,9 @@ class PanelRestoreStatus(BaseModel):
     finished_at: datetime | None = None
     reason: _StatusReason = None
     waiting: _StatusWaiting = None
+    # CLD-3c: with ``rolled_back``, the data was put back from the safety backup the start made (approved by the cloud,
+    # 21/12/2026); false otherwise.
+    safety_backup_restored: bool = False
     upload_limit_mb: int | None = Field(default=None, ge=0)
 
     @classmethod
