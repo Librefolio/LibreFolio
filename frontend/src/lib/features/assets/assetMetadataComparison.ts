@@ -20,6 +20,7 @@
  * @module features/assets/assetMetadataComparison
  */
 import {IDENTIFIER_TYPES, isFamilyOnlyProposal} from '$lib/utils/assetTypes';
+import {sameIconAddress} from '$lib/utils/icons/servedIcon';
 import type {DiffItem} from './ProviderComparisonModal.svelte';
 import {proposeQuoteBase, type QuoteBaseSource, type QuoteBaseSuggestion} from './assetFormState';
 
@@ -86,7 +87,8 @@ export function compareMetadata(patchData: Record<string, any>, snapshot: Compar
         const touched = manuallyChanged(field);
         if (!currentVal && !touched) {
             actions.push({kind: 'fill', field, value: providerVal});
-        } else if (currentVal === providerVal || (field === 'asset_type' && isFamilyOnlyProposal(currentVal, providerVal))) {
+        } else if (field === 'icon_url' ? sameIconAddress(currentVal, providerVal) : currentVal === providerVal || (field === 'asset_type' && isFamilyOnlyProposal(currentVal, providerVal))) {
+            // PV-I4: an icon is the same image whether it comes served by the instance or as typed.
             // A provider that only knows the family of the stored subtype (ETF for an
             // ETF_STOCK) agrees with it: no row, the subtype stays (K step 17, item 17).
             if (!touched) actions.push({kind: 'agree', field});

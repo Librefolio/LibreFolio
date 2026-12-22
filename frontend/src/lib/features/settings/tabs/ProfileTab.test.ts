@@ -243,7 +243,8 @@ beforeEach(() => {
     user.set({username: 'alice', email: 'alice@example.com', created_at: '2024-03-05T10:00:00Z'});
     appLanguage.set('en');
     settingsGet().mockResolvedValue({avatar_url: null} as never);
-    settingsPut().mockResolvedValue({} as never);
+    // The write answers the whole settings, the avatar as the instance serves it.
+    settingsPut().mockImplementation(async (body: {avatar_url?: string | null}) => ({language: 'en', base_currency: 'EUR', avatar_url: body.avatar_url || null}));
     profilePut().mockResolvedValue({} as never);
     deleteMe().mockResolvedValue({} as never);
     previewMe().mockResolvedValue(OWN_PREVIEW as never);
@@ -2158,5 +2159,24 @@ describe('ProfileTab — a saved profile makes the user directory be read again 
 
         await directory.loadUserDirectory();
         expect(searchUsers()).toHaveBeenCalledTimes(2);
+    });
+});
+
+// =========================================================================
+
+describe('ProfileTab — a saved avatar is the one the instance serves (PV-I4)', () => {
+    it('holds what the write answered, never the address picked', async () => {
+        const served = '/api/v1/icons/c2VydmVk.e2e';
+        settingsPut().mockResolvedValue({language: 'en', base_currency: 'EUR', avatar_url: served} as never);
+        sessionSettings.held.set({language: 'en', base_currency: 'EUR', avatar_url: null});
+        render(ProfileTab);
+        await fireEvent.click(screen.getByTestId('profile-edit-toggle'));
+        await fireEvent.click(await screen.findByTestId('profile-avatar-trigger'));
+        await fireEvent.click(screen.getByTestId('stub-icon-pick'));
+
+        await waitFor(() => expect(notify).toHaveBeenCalled());
+        expect(sessionSettings.read()).toMatchObject({avatar_url: served});
+        expect(JSON.stringify(setDirect.mock.calls)).not.toContain('example.test/icons');
+        expect(within(screen.getByTestId('profile-avatar')).getByRole('img')).toHaveAttribute('src', served);
     });
 });

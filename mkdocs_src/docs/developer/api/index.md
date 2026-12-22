@@ -55,6 +55,7 @@ matches the code. `backend/app/api/v1/router.py` mounts every router under `/api
 | `/system` | Server info, probes, diagnostics and instance state ([below](#system)) |
 | `/uploads` | File uploads and media serving |
 | `/files/pdf-fonts` | The PDF viewer's CJK fonts, fetched once and served by the instance; signed-in users only, out of the OpenAPI schema |
+| `/icons` | The icons of brokers, assets and data sources, fetched by the server and served from its own copy; signed-in users only, out of the OpenAPI schema: [Icons Served by the Instance](../architecture/security/icons.md) |
 | `/assets` | Asset management (CRUD, price history): includes `/prices`, `/provider` (search, live quotes), `/events` |
 | `/transactions` | Transaction management |
 | `/brokers` | Broker management and sharing: includes `/import` (BRIM broker report import) |

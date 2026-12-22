@@ -19,8 +19,9 @@ export interface BrokerLike {
     name?: string;
     /** Custom icon URL (highest priority in icon chain) */
     icon_url?: string | null;
-    /** Portal URL for favicon fallback */
     portal_url?: string | null;
+    /** The portal site's icon, served by the instance */
+    portal_icon_url?: string | null;
     /** Default import plugin code for plugin-icon fallback */
     default_import_plugin?: string | null;
 }

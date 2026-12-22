@@ -228,6 +228,14 @@ def schemas_tools(verbose: bool = False, test_names: list = None) -> bool:
     return run_command(cmd, "Tool schemas tests", verbose=verbose)
 
 
+def schemas_icon_address(verbose: bool = False, test_names: list = None) -> bool:
+    """PV-I3: every address of an icon or an avatar in an answer is served by the instance, and is read back as the original."""
+    print_section("Schemas: Icon Address (PV-I3)")
+    print_info("Testing: schemas/common.py (IconAddress, StoredIconAddress), every icon, avatar, logo and favicon field of the models, the routes and the tools; portal_icon_url")
+    cmd = _build_pytest_cmd("backend/test_scripts/test_schemas/test_icon_address.py", test_names)
+    return run_command(cmd, "Icon address tests", verbose=verbose)
+
+
 def schemas_openapi_client_text(verbose: bool = False, test_names: list = None) -> bool:
     """Test the texts the API client generator pastes unescaped into the TypeScript client (backlog E-5)."""
     print_section("Schemas: OpenAPI Client Text")
@@ -324,6 +332,15 @@ Tests for Pydantic/SQLModel schema validation:
         name="Tool Schemas",
         desc="Strict transport, required metadata, correlation IDs, resource policies and platform outcomes",
         isolation="pure",
+    )
+    add_test(
+        cat,
+        "icon-address",
+        schemas_icon_address,
+        name="Icon Address",
+        desc="PV-I3 (Privacy): in the JSON an icon's or an avatar's address is the one the instance serves it at, signed, in the process the original; a served address read back gives the original, 500 characters counted on it; the gate: every icon, avatar, logo or favicon field of the models and the routes behaves so, or is listed with its reason; a tool's input and output hold none; no maxLength in the answers; the OpenAPI document and the tools' schemas sign nothing; portal_icon_url; an old job-log line, a new instance key",
+        # Imports backend.app.main like openapi-client-text: no isolation= on purpose, so the category's write-scoped holds.
+        # Otherwise pure: models in memory, one instance key from the environment; no row, no server, no network.
     )
     add_test(
         cat,

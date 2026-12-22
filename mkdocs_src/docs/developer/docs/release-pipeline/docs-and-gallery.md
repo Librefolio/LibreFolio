@@ -127,11 +127,26 @@ Material writes the whole navigation tree into every page (217 KB of a 258 KB pa
 - **Size.** Measured on the 1566 pages: 242 MB (minified) → 55 MB, together with the English-only developer manual.
 
 Hook order of `on_post_build`, by `event_priority`: search split (−100), the developer manual in English only (−150),
-the shared menu (−170), the minifier (−200).
+the shared menu (−170), the logos (−180), the minifier (−200).
 
 Tests: `./dev.py test utils docs-shared-nav` (the hook) and, in the browser on a built site,
 `./dev.py test front-utility docs-shared-nav` (menu put back, a group's toggle, developer links in English with a
 read-only selector, redirects; desktop and phone).
+
+### 🏦 The logos come from the guide
+
+The pages show the logos of banks, brokers and price services. A page writes the real address of each logo, and the
+guide holds its own copy in `mkdocs_src/docs/static/logos/`, committed, so that opening a page does not contact that
+site.
+
+- **Before the build**, `scripts/guide_logos.py` downloads the logos that have no copy yet. It never fails the build.
+- **After the build**, `mkdocs_src/hooks/guide_logos.py` points each `<img>` at the copy in the site. The public
+  guide's copy and then the real address are the fallbacks, tried by `javascripts/logo-fallback.js`.
+- **A site that does not give its logo** (an error, not an image, an SVG with a `DOCTYPE` or a script) is listed
+  under `refused` in `logos.json` and is not asked again.
+
+`./dev.py mkdocs logos` downloads what is missing, `--update` everything again, and `--check` lists what is missing or
+unused without the network. Test: `./dev.py test utils docs-guide-logos`.
 
 ### 🔍 Each build checks its own output
 

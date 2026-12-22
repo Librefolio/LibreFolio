@@ -266,7 +266,8 @@ describe('BrokerModal — known duplicate responses', () => {
         expect(mocks.create).toHaveBeenCalledTimes(2);
         expect(trySave).toHaveBeenCalledTimes(2);
         expect(mocks.create).toHaveBeenNthCalledWith(2, [submitted]);
-        expect(mocks.merge).toHaveBeenCalledExactlyOnceWith([{id: 8201, ...submitted}]);
+        // PV-I4: the icons are the ones the answer carries (here none), never what was typed.
+        expect(mocks.merge).toHaveBeenCalledExactlyOnceWith([{id: 8201, ...submitted, icon_url: null, portal_icon_url: null}]);
         expect(mocks.notify).toHaveBeenCalledExactlyOnceWith({
             name: 'broker.created',
             detail: {brokerId: 8201},
@@ -465,7 +466,7 @@ describe('BrokerModal — edit refusals answered with HTTP 200', () => {
         return mountModal({mode: 'edit', brokerId: BROKER_ID, initialData: EDIT_INITIAL_DATA});
     }
 
-    function updateResponse(result: {success: boolean; validation_triggered?: boolean; error?: string | null}) {
+    function updateResponse(result: {success: boolean; validation_triggered?: boolean; error?: string | null; icon_url?: string | null; portal_icon_url?: string | null}) {
         return schemas.BRBulkUpdateResponse.parse({
             results: [{id: BROKER_ID, ...result}],
             success_count: result.success ? 1 : 0,
@@ -518,6 +519,17 @@ describe('BrokerModal — edit refusals answered with HTTP 200', () => {
         expect(callbacks.onclose).not.toHaveBeenCalled();
     }
 
+    it('merges the icons the answer carries, never the addresses typed', async () => {
+        const typed = 'https://typed.example.org/logo.png';
+        const served = {icon_url: '/api/v1/icons/aHR0cHM6Ly90eXBlZC5leGFtcGxlLm9yZy9sb2dvLnBuZw.e2e', portal_icon_url: '/api/v1/icons/aHR0cHM6Ly9wb3J0YWwuZXhhbXBsZS9mYXZpY29uLmljbw.e2e'};
+        mountModal({mode: 'edit', brokerId: BROKER_ID, initialData: {...EDIT_INITIAL_DATA, icon_url: typed}});
+        await fireEvent.input(screen.getByTestId('broker-name-input'), {target: {value: NAME}});
+        await submitEdit({...UNCHANGED_PATCH, name: NAME, icon_url: typed}, updateResponse({success: true, ...served}));
+
+        expect(mocks.merge).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({id: BROKER_ID, ...served})]);
+        expect(JSON.stringify(mocks.merge.mock.calls)).not.toContain(typed);
+    });
+
     it('keeps a rename refused as a duplicate open, out of the cache, and explains it in the form', async () => {
         const {callbacks} = mountEdit();
         const name = screen.getByTestId('broker-name-input');
@@ -554,7 +566,7 @@ describe('BrokerModal — edit refusals answered with HTTP 200', () => {
         const patch = {...UNCHANGED_PATCH, name: NAME, allow_cash_overdraft: false};
         await submitEdit(patch, updateResponse({success: true, validation_triggered: true, error: null}));
 
-        expect(mocks.merge).toHaveBeenCalledExactlyOnceWith([{id: BROKER_ID, ...patch}]);
+        expect(mocks.merge).toHaveBeenCalledExactlyOnceWith([{id: BROKER_ID, ...patch, icon_url: null, portal_icon_url: null}]);
         expect(callbacks.onupdated).toHaveBeenCalledExactlyOnceWith({id: BROKER_ID});
         expect(callbacks.onclose).toHaveBeenCalledTimes(1);
         expect(mocks.merge.mock.invocationCallOrder[0]).toBeLessThan(callbacks.onupdated.mock.invocationCallOrder[0]);

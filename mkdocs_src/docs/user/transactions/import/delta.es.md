@@ -1,4 +1,4 @@
-# <img src="https://www.google.com/s2/favicons?domain=delta.app&amp;sz=64" alt=""> Delta
+# <img src="https://delta.app/favicon.ico" alt=""> Delta
 
 !!! warning "Beta — los comentarios de la comunidad son bienvenidos"
 

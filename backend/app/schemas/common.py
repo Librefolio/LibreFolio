@@ -29,6 +29,7 @@ import pycountry
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 from pydantic.functional_serializers import PlainSerializer
 
+from backend.app.services.icons.signing import original_icon_url, served_icon_url  # a leaf: configuration and instance key, no schema
 from backend.app.utils.date_range_limits import MAX_BULK_ITEMS, bulk_too_many_items_detail
 from backend.app.utils.datetime_utils import parse_ISO_date
 
@@ -66,6 +67,32 @@ Usage::
         amount: SafeDecimal
         quantity: Optional[SafeDecimal] = None
 """
+
+# =============================================================================
+# ICON ADDRESS — the browser asks the instance for the icon of another site (PV-I3)
+# =============================================================================
+
+
+def _as_original(value: Any) -> Any:
+    """A served address, as a form sends back what it was given, becomes the address it was made from. Blanks around an
+    address mean nothing to a browser, and would hide a served one."""
+    return original_icon_url(value.strip()) if isinstance(value, str) else value
+
+
+_FROM_SERVED = BeforeValidator(_as_original)
+_TO_SERVED = PlainSerializer(served_icon_url, return_type=str, when_used="json")
+
+IconAddress = Annotated[str, _FROM_SERVED, _TO_SERVED]
+"""The address of an icon or an avatar: every field of a schema that holds one takes this type.
+
+In the JSON it is the address the instance serves the icon at, signed, so the browser asks the instance and not the
+bank's site. In the process, and in what is stored, it is always the original: a value that comes back from the browser
+in its served form is turned back when it is read. A signed address works under one instance key only, so none is ever saved:
+values to store come from the model, never from ``model_dump(mode="json")``.
+"""
+
+StoredIconAddress = Annotated[str, Field(max_length=500), _FROM_SERVED, _TO_SERVED]
+"""An ``IconAddress`` a request stores where 500 characters fit: the limit counts the original, not its served form."""
 
 # =============================================================================
 # DECIMAL EXPONENT BOUND — an input never expanded (R13-SEC7-3)
