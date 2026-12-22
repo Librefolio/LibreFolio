@@ -284,6 +284,18 @@ def realized_gain[N](proceeds: N | None, cost: N | None) -> N | None:
     return proceeds - cost
 
 
+def unrealized_gain[N](value: N | None, cost: N | None) -> N | None:
+    """The gain or loss of selling today at the value, before fees and taxes: ``value - cost``, both already in one currency,
+    in the caller's number type (the planner's ``ExactRatio``).
+
+    The value is the quantity held at today's price and rate, the cost the same quantity at its average cost, so a foreign
+    holding's FX move since the purchase belongs to the gain. None when either is unknown: never the known one read alone.
+    """
+    if value is None or cost is None:
+        return None
+    return value - cost
+
+
 def price_return(start: Decimal | None, end: Decimal | None) -> Decimal | None:
     """The simple return from one price to a later one: ``end / start - 1``, unrounded.
 
