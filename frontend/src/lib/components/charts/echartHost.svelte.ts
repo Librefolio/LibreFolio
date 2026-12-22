@@ -8,6 +8,9 @@
  *   doc asks: once, right after the first full `setOption` (`afterStabilityResize` runs after each of its resizes). A
  *   drawing whose `apply` returns `false` drew nothing (an empty state, `chart.clear()`): the pass waits for the first
  *   real one (FS-C4).
+ * - **The details box** (J-5): every chart gets the pin of `echartsTooltipPin.ts`, attached after `setup`: a click or a
+ *   tap keeps the box where it is. `tooltipPin` answers `false` while the chart's clicks mean something else (the
+ *   measure mode).
  * - **Size**: one resize watcher (`createResizeWatcher`), pointed at the element of each drawing; by default it calls
  *   `chart.resize()`. A chart that cannot draw yet — its element has no size, in a tab not shown or a modal still
  *   opening — points it with {@link EChartHost.watch}: the first size reaches `onResizeBeforeChart`, which draws.
@@ -31,6 +34,7 @@ import {CHART_INIT_THEME} from './chartFont';
 import {chartInitOptions} from './chartPixelRatio';
 import {echarts, type ECharts} from './echarts';
 import {scheduleFirstRenderStabilityFix} from './echartsTooltipHelpers';
+import {attachTooltipPin, type TooltipPin} from './echartsTooltipPin';
 
 export interface EChartHostOptions {
     /** The chart's name in the `chart.rendered` event of `attachChartReady`; a function when it follows a prop. */
@@ -40,6 +44,10 @@ export interface EChartHostOptions {
      * runs when that instance is disposed.
      */
     setup?: (chart: ECharts, element: HTMLElement) => void | (() => void);
+    /** Whether a click may pin the details box now (J-5), read at each gesture. Without it, always. */
+    tooltipPin?: () => boolean;
+    /** Hit targets the chart draws in HTML over the drawing: a press there is its own, not one outside (J-5). */
+    tooltipHitTargets?: () => Element | null | undefined;
     /** The element changed size. Without it, `chart.resize()`. */
     onResize?: (chart: ECharts, entry?: ResizeObserverEntry) => void;
     /** The element watched ({@link EChartHost.watch}) changed size while there is no chart yet: the time to draw it. */
@@ -59,6 +67,8 @@ export interface EChartHost {
     readonly colorsRevision: number;
     /** The chart, once drawn; `null` before and after {@link dispose}. Not reactive. */
     readonly chart: ECharts | null;
+    /** The pin of the chart's details box, for hit targets ECharts never hears; `null` without a chart. Not reactive. */
+    readonly tooltipPin: TooltipPin | null;
     /**
      * Draws on `element`: creates the chart there if there is none (or if the element is a new one), points the resize
      * watcher at it, and hands the chart to `apply` — `first` is true for a new chart. `apply` returns `false` when it
@@ -81,6 +91,7 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
     let chart: ECharts | null = null;
     let element: HTMLElement | null = null;
     let undoSetup: (() => void) | null = null;
+    let pin: TooltipPin | null = null;
     /** The chart has not had its first-render stability pass: it waits for the first drawing that draws something. */
     let stabilityPending = false;
 
@@ -96,6 +107,8 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
         const undo = undoSetup;
         undoSetup = null;
         undo?.();
+        pin?.dispose();
+        pin = null;
         chart?.dispose();
         if (element) delete (element as unknown as Record<string, unknown>).__lfChart;
         chart = null;
@@ -130,6 +143,9 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
         get chart() {
             return chart;
         },
+        get tooltipPin() {
+            return pin;
+        },
         draw(target, apply) {
             if (!target) return null;
             // Svelte may replace the element (a keyed block, an empty state in between): a chart left on the old one
@@ -141,6 +157,8 @@ export function createEChartHost(options: EChartHostOptions): EChartHost {
                 element = target;
                 attachChartReady(chart, target, nameOf());
                 undoSetup = options.setup?.(chart, target) ?? null;
+                // After `setup`, so the chart's own capture listeners hear a finger before the pin can hold it back.
+                pin = attachTooltipPin(chart, target, {enabled: options.tooltipPin, hitTargets: options.tooltipHitTargets});
                 stabilityPending = true;
             }
             resizeWatcher.observe(target);
