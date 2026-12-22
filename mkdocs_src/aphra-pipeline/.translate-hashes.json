@@ -16886,7 +16886,7 @@
     }
   },
   "admin/settings/security_tab.en.md": {
-    "md5": "61d1db5a4057bd255272e2ecf6a6cb7b",
+    "md5": "c60e32634d57be1415445f697f07c4f3",
     "langs_done": [
       "es",
       "fr",
@@ -16895,15 +16895,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18496,7 +18496,7 @@
     }
   },
   "admin/configuration_security/frame_protection.en.md": {
-    "md5": "5244445af07ca805a96e39665a318185",
+    "md5": "3025f6327ddbc19048bee86ed45a93ef",
     "langs_done": [
       "es",
       "fr",
@@ -18505,21 +18505,21 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/configuration_security/index.en.md": {
-    "md5": "5bc0a5e0873dd5dcc9958b2ac6b6c50c",
+    "md5": "42a8c5a38a6cecc2e661176a19402e29",
     "langs_done": [
       "es",
       "fr",
@@ -18528,15 +18528,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19715,7 +19715,7 @@
     }
   },
   "admin/configuration/protections.en.md": {
-    "md5": "850c9e51782139b504f107c2bd79f580",
+    "md5": "801e9a219246f661db95609a34a7bb75",
     "langs_done": [
       "es",
       "fr",
@@ -19724,15 +19724,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
