@@ -180,6 +180,20 @@ the splash and the offline page copy a few roles too: `src/themeColorMeta.gate.t
 | `--lf-art-hill-3` | — | `color-mix(in oklab, #9caf9c 12%, transparent)` | `#0f1714` | The login illustration, third hill |
 | `--lf-art-line` | — | `color-mix(in oklab, #1b4334 30%, transparent)` | `#3b5249` | The lines of the login illustration (no dots on them, N6) |
 
+## The quadrants of the moving risk/return chart
+
+Four translucent tints behind the dots of the trajectory chart (`scatterTrajectoryOption.ts`), read through
+`chartNeutrals().trajectory`. No utility: only the chart draws them. They say where a dot stands against the centre, not
+a state: never use them elsewhere. Provisional (mockup of release 1.5, A10); in dark they are stronger than the state
+tints.
+
+| Role | Utility | Light | Dark | When to use |
+|---|---|---|---|---|
+| `--lf-quadrant-efficient` | — | `color-mix(in oklab, #e6f4ed 55%, transparent)` | `color-mix(in oklab, #1f5a41 55%, transparent)` | The quadrant of less volatility and more return than the centre (top left) |
+| `--lf-quadrant-volatile` | — | `color-mix(in oklab, #fef3c7 55%, transparent)` | `color-mix(in oklab, #5c4410 55%, transparent)` | The quadrant of more volatility and more return (top right) |
+| `--lf-quadrant-defensive` | — | `color-mix(in oklab, #deedff 55%, transparent)` | `color-mix(in oklab, #1d3f78 55%, transparent)` | The quadrant of less volatility and less return (bottom left) |
+| `--lf-quadrant-stress` | — | `color-mix(in oklab, #ffe5e5 55%, transparent)` | `color-mix(in oklab, #642631 55%, transparent)` | The quadrant of more volatility and less return (bottom right) |
+
 ## Categories: the asset types (round 3)
 
 The colour of each asset type, the one the charts draw it in (§1.2 of the designer's round 3: since DV-11
