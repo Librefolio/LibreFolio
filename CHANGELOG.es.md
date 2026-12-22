@@ -9,7 +9,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 ## [Unreleased]
 
-**LibreFolio 1.5**, por ahora, ordena y divide gran parte del código, y aporta el historial de valores de Crédit Agricole, calendarios de cupones en los perfiles de los bonos y en el Panel, cifras de riesgo comparadas con un índice de referencia, números compactos en las tablas y un contrato más ligero, sin los campos de las respuestas que ninguna pantalla lee. Los importadores ahora dejan fuera una fila que no pueden leer con seguridad y te lo dicen, con un enlace para avisar.
+**LibreFolio 1.5**, por ahora, ordena y divide gran parte del código, y aporta el historial de valores de Crédit Agricole, las ventas y la estimación de impuestos en el Reequilibrador de cartera, calendarios de cupones en los perfiles de los bonos y en el Panel, cifras de riesgo comparadas con un índice de referencia, números compactos en las tablas y un contrato más ligero, sin los campos de las respuestas que ninguna pantalla lee. Los importadores ahora dejan fuera una fila que no pueden leer con seguridad y te lo dicen, con un enlace para avisar.
 
 ### ✨ Añadido
 
@@ -44,6 +44,18 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Con un índice de referencia elegido, la pestaña Riesgo muestra cómo le fue a la cartera frente a él — la diferencia en el periodo, el tracking error y el information ratio — bajo «Comparado con», y el laboratorio de activos muestra los mismos tres como columnas, un valor por activo. La peor caída ahora dice el día en que se recuperó, y los escenarios de estrés dicen de qué tratan.
 - **Rendimiento por año en la pestaña Riesgo**: bajo la tabla «¿Me están pagando por este riesgo?», unas barras colocan el rendimiento de tu cartera en cada año natural junto al de los índices, los tres primeros encendidos y cada uno activable con su insignia. La diferencia, el tracking error y el information ratio ahora están en tres recuadros, cada uno con una frase que lo lee y el periodo que cubre. Un año se marca con asterisco cuando las cotizaciones no cubren su primera o última semana, y el año en curso se muestra como parcial.
+
+#### 🎯 Reequilibrador de cartera y Asignador PAC
+
+- **Reequilibrador de cartera: «Invertir y vender».** El plan también puede vender, para acercarse más al objetivo, y estima las comisiones y los impuestos de cada venta. Puede empezar sin dinero para invertir.
+  - Paso **Rutas**: cada ruta tiene una «Venta mínima» y una «Venta máxima»; «Permitir todo» y «Excluir todo» valen para compras y ventas.
+  - **Fiscalidad**, un paso nuevo: un tipo para cada activo con «Aplicar a todos…», cestas donde plusvalías y minusvalías se compensan, la retención extranjera y las minusvalías que ya tienes.
+  - **Las ventas en el plan:** por bróker, en el orden en que darlas, con importe obtenido, plusvalía o minusvalía e impuesto estimado. El detalle de cada venta muestra coste, comisión, retención extranjera, importe neto y por qué se vende.
+  - **«Impuestos del plan»:** lo que retienen los brókers, lo que hay que reservar, y «Plusvalías y minusvalías por tipo de activo». Las plusvalías que ninguna minusvalía puede compensar tienen una fila propia. El impuesto por reservar se queda en el bróker y en la divisa de la venta que lo genera.
+- **Reequilibrador de cartera: valor, precio medio de compra y «Plusvalía latente» en el paso Activos.** Cada posición muestra cuánto vale y cuánto ganarías vendiéndola hoy. Su «Precio medio de compra» se copia de tus transacciones y se puede cambiar. Los tipos de cambio de las posiciones en otra divisa se leen en este paso.
+- **Asignador PAC: la liquidez de un bróker puede tener un objetivo**, como un ETF: «mantener un 10 % en liquidez» es ahora uno de los pesos del plan. Un objetivo de liquidez que el plan no puede cubrir se rechaza, y el paso dice por qué.
+- **Seguir buscando, o quedarse con el plan** (Asignador PAC y Reequilibrador de cartera). Cuando se acaba el tiempo con un plan que no está demostrado como el mejor, el plan se muestra enseguida, con «Seguir buscando» y «Está bien así». El plan que ves nunca se pierde; sin respuesta en 2 minutos, se queda.
+- **Búsquedas por turnos:** en un servidor con menos de tres procesadores utilizables, el panel de espera dice en qué turno están las búsquedas.
 
 #### 📈 Gráficos
 
@@ -125,6 +137,10 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 
 - Análisis de lotes: los marcadores de ingresos se leen igual en el gráfico de precios y en el de comparación: un color por tipo (dividendo, interés, recompensa), la fecha con su año y el importe con su signo. El gráfico de custodia nombra un lote con su año y llama «Short» a un lote corto, como los demás gráficos.
 - La ventana del historial de un lote escribe sus fechas como el resto de la aplicación, con el nombre corto del mes.
+
+#### 🎯 Reequilibrador de cartera y Asignador PAC
+
+- **Planes más limpios** (Asignador PAC y Reequilibrador de cartera): con la misma puntuación, un plan deja fuera las transferencias y los cambios de divisa que no necesita, también cuando la búsqueda se para en su límite de tiempo.
 
 #### 🤖 Exportación IA
 
@@ -259,6 +275,9 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 #### 🎯 Reequilibrador de cartera y Asignador PAC
 
 - Reequilibrador de cartera: copiar tus posiciones ya no muestra un aviso fiscal sin explicación por cada una.
+- **Detener un cálculo:** el botón dice «Detener el cálculo», y la página dice que detenerlo termina el cálculo, en lugar de decir que el servidor podría terminarlo de todos modos.
+- **Reequilibrador de cartera: un «Óptimo demostrado» falso con importes grandes.** Sobre todo con «El objetivo ante todo», el plan podía pararse antes del más cercano y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; algunos planes se demuestran con menos frecuencia.
+- **Asignador PAC: un «Óptimo demostrado» falso con órdenes muy grandes.** El plan podía pararse antes del mejor y mostrar igualmente «Óptimo demostrado». Ahora se acerca más al objetivo; con estas órdenes un plan puede tardar más y se demuestra con menos frecuencia.
 
 #### 🤖 Exportación IA
 
@@ -340,6 +359,7 @@ y este proyecto se adhiere al [Versionado Semántico](https://semver.org/spec/v2
 - Las respuestas de administración, ajustes y sistema ya no llevan 27 campos que ninguna pantalla lee: `required` de la elección del titular; `backup_origin`, `backup_revision`, `head_revision`, `foreign_key_violations_before` y `foreign_key_violations_after` de la comprobación de una restauración; `confirmed_via` del estado de la restauración del administrador (el panel de hosting todavía los muestra); `completed_at` y `skipped_at` del onboarding; `updated_by` de los ajustes globales; `last_duration_s`, `last_items_ok`, `last_items_err` y `last_items_deferred` del estado de una tarea del planificador, y `asset_id` de los elementos de su registro; `available` de `email` en `GET /api/v1/system/instance` (`links` se queda); `reason`, `job`, `since` y `last_finished_at` de `GET /api/v1/system/price-refresh` (`state` y `last_refreshed` se quedan); `csv_delimiter` de la vista previa de un archivo; `language` de la lista de divisas.
 - Las herramientas Asignador PAC y Reequilibrador de cartera ahora sirven el contrato `2.1.0`: una solicitud que nombra `2.0.0` se rechaza; sus parámetros siguen siendo válidos.
 - `POST /transactions/commit` y `/validate`: en `updates`, un campo `description` o `tags` enviado como `null` o vacío ahora borra el valor guardado; antes se ignoraba. Para conservar un valor, omite el campo. En un par vinculado, vacía las dos filas en la misma petición.
+- API de las herramientas: el código de problema `pac_allocator.cash_weight_unsupported` desaparece; `pac_allocator.cash_weight_trapped` y `pac_allocator.cash_weight_unreachable` dicen qué objetivo de liquidez rechaza el PAC. En un resultado del PAC, una entrada de `cash_rows` con un peso tiene la forma de la del Reequilibrador de cartera.
 
 ## [1.4.0] - 2026-12-14
 
