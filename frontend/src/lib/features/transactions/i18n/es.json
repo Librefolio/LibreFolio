@@ -177,7 +177,8 @@
         }
       },
       "newPair": "(nuevo par)",
-      "eventCreateValueHelp": "El valor de un evento es por unidad, en el eje del precio. Si nace de un cobro, se propone como el cobro ÷ la cantidad poseída al inicio del día × la base de la cotización (las unidades a las que se refiere una cotización). Ejemplo: 12,50 cobrados sobre 2.000 de nominal cotizado por 100 → 12,50 ÷ 2.000 × 100 = 0,625. Compruébalo y corrígelo si la cantidad ha cambiado entretanto."
+      "eventCreateValueHelp": "El valor de un evento es por unidad, en el eje del precio. Si nace de un cobro, se propone como el cobro ÷ la cantidad poseída al inicio del día × la base de la cotización (las unidades a las que se refiere una cotización). Ejemplo: 12,50 cobrados sobre 2.000 de nominal cotizado por 100 → 12,50 ÷ 2.000 × 100 = 0,625. Compruébalo y corrígelo si la cantidad ha cambiado entretanto.",
+      "eventPickerLoadFailed": "No se han podido cargar los eventos del activo."
     },
     "bulk": {
       "resetRow": "Restablecer fila",
