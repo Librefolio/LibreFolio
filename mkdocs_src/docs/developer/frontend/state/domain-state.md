@@ -15,6 +15,7 @@ Registries.
 | **`allocationCache`** | `$lib/features/allocation/allocationCache.ts` | Session cache of `POST /api/v1/portfolio/allocation` (the **Allocation** tab), under the same stale-while-revalidate rule. |
 | **`dashboardViewStore`** | `$lib/features/dashboard/dashboardViewStore.ts` | The Dashboard's target currency and broker filter, per user, in `sessionStorage`. |
 | **`riskStore`** | `$lib/features/risk/riskStore.svelte.ts` | Session cache of the risk catalogs, of `POST /api/v1/risk/query`, and of the `POST /api/v1/risk/eligibility` verdicts. |
+| **`trajectoryStore`** | `$lib/features/risk/trajectoryStore.svelte.ts` | Session memory of the risk/return tracks, layer by layer: see [The Memory of the Tracks](../../backend/risk/architecture/frontend.md#trajectory-store). |
 | **`txStore`** | `$lib/features/transactions/txStore.svelte.ts` | The master ledger of user transactions. Supports infinite scrolling, complex filtering, and bulk operations. |
 | **`currencyGraphStore`** | `currencyGraphStore.ts` | Caches the multi-directed currency graph used by the DFS algorithm to find conversion routes (FX Chain Algorithm). |
 | **`fxCardInversionStore`** | `$lib/features/fx/fxCardInversionStore.ts` | UI-specific domain state tracking which FX pairs the user has "flipped" visually (e.g., viewing USD/EUR instead of EUR/USD). |
@@ -49,6 +50,7 @@ graph TD
     subgraph Caches ["Session caches: mark stale, keep the answer"]
         Report["🧠 portfolioStore (invalidate)"]
         Risk["🛡️ riskStore (markRiskStale)"]
+        Tracks["📍 trajectoryStore (markTrajectoryStale)"]
         Lots["📦 lotsAnalysisStore (own mark)"]
         Allocation["🥧 allocationCache (own mark)"]
         PriceStores["🏭 asset price and FX registries (markStale on every store)"]
@@ -68,6 +70,7 @@ graph TD
     Prices -->|"kind: prices"| Bus
     Bus --> Report
     Bus --> Risk
+    Bus --> Tracks
     Bus --> Lots
     Bus --> Allocation
     Bus -->|"kind: prices only"| PriceStores

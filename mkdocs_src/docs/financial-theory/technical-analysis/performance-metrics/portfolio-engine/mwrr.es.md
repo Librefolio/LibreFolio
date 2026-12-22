@@ -87,6 +87,11 @@ $$
 
 LibreFolio construye los flujos de efectivo de la MWRR a partir de las variaciones de la línea base de capital, no de filas de depósitos exclusivamente en efectivo. Por lo tanto, el capital de AJUSTE/TRANSFERENCIA valorado en especie se trata como capital aportado en lugar de como un rendimiento de inversión repentino. Un ajuste saliente no tiene valor: no devuelve nada al inversor y no constituye un flujo de efectivo ([Capital depositado — Ajustes salientes](deposited-capital/outgoing-adjustments.md#outgoing-adjustments)).
 
+**Un periodo que parte de cero.** El primer día de una cartera, o el día en que llenas una que estaba vacía, también cuenta:
+el periodo se abre al valor de cierre de ese día menos lo que ganaron las compras del día, la misma ganancia que lee la
+[TWRR](twrr.md#zero-start-day). Depositas 5.000 €, compras y cierras el día en 4.900 €: la MWRR parte de 5.000 € y, si
+después no se mueve nada, las dos rentabilidades marcan -2 %. Cuando ese valor de apertura es cero o menos, no hay tasa.
+
 ### 📊 MWRR acumulada {: #cumulative-mwrr }
 La MWRR acumulada representa la rentabilidad total equivalente durante el período seleccionado, obtenida al capitalizar la tasa anualizada durante la duración real de esa ventana.
 
@@ -160,7 +165,7 @@ LibreFolio muestra estas métricas de rendimiento en el panel:
     <img class="gallery-img" data-category="dashboard" data-name="main-pct" alt="Gráfico de crecimiento — Modo porcentual: las líneas MWRR, TWRR y ROI desde 0 % al inicio del período">
 </div>
 
-Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Las tres empiezan en 0 % y muestran el progreso total durante el período seleccionado, por lo que se comparan una al lado de la otra.
+Las series representadas usan la **MWRR acumulada**, la **TWRR acumulada** y el **ROI simple**. Muestran el progreso total durante el período seleccionado, por lo que se comparan una al lado de la otra. La línea de la MWRR empieza siempre en 0 %, y la de la TWRR también, salvo que el periodo se abra en un [día que parte de cero](twrr.md#zero-start-day): entonces la línea de la TWRR parte de la rentabilidad de ese día, y la de la MWRR la incluye desde el punto siguiente.
 
 ### 📐 La línea de MWRR está formada por puntos reales {: #mwrr-line }
 

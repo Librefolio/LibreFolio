@@ -95,8 +95,7 @@ the dates on which an input other than the mark changes:
 The rows and the engine give overlapping dates; both are read, so a date one of them derives on its own is never missed.
 
 **The day after.** Every change day brings the day after it, for a series that changes on the day after one of its
-inputs: a TWRR's first value is on the day after the first NAV snapshot (`calculate_twrr_series()` has no point on the
-first snapshot), as `build_performance_history()` reads it. Without that day the step would carry the row before it. A
+inputs. Without that day the step would carry the row before it. A
 day after on which nothing changes merges into the step before it, and a day that is a change day only as the day after
 another brings no day after of its own.
 

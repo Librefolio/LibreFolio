@@ -14,6 +14,9 @@ from backend.app.services.risk.base import (
     RiskSeriesInputs,
 )
 
+# The layers of the trajectory
+TRAJECTORY_ANALYTICS = frozenset({"trajectory_positions", "trajectory_ratios", "trajectory_benchmark"})
+
 
 @dataclass(frozen=True, slots=True)
 class AnalyticPlan:
@@ -34,7 +37,7 @@ def is_simulation_plan(plan: AnalyticPlan) -> bool:
 
 def is_trajectory_plan(plan: AnalyticPlan) -> bool:
     """One layer of the trajectory: it reads the prices from one window before the period, on a calendar of its own."""
-    return plan.request.analytic_code in {"trajectory_positions", "trajectory_ratios", "trajectory_benchmark"}
+    return plan.request.analytic_code in TRAJECTORY_ANALYTICS
 
 
 def is_hypothetical_plan(plan: AnalyticPlan) -> bool:

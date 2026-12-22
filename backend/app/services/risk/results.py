@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+from bisect import bisect_left, bisect_right
+from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Optional
 
 from sqlalchemy import select
@@ -13,16 +15,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.db.models import Asset
 from backend.app.schemas.common import DateRangeModel
 from backend.app.schemas.portfolio.data_quality import DataQualityReport, DataQualityStatus
-from backend.app.schemas.portfolio.report import PortfolioReportResponse
 from backend.app.schemas.risk.results import RiskAnalyticResult, RiskError, RiskExcludedAsset, RiskResultMetadata, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, RiskAnalyticRequest, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeriesSet
 from backend.app.schemas.risk.vocabulary import RiskErrorCode, RiskMode, RiskResultStatus, RiskReturnBasis, RiskScopeKind, RiskStressMethod
+from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterState, PerimeterStep
 from backend.app.services.financial_math.returns import observed_annualization
 from backend.app.services.financial_math.series_steps import value_at
+from backend.app.services.platform.data_quality_thresholds import first_stale_day
 from backend.app.services.risk.base import (
     RiskComputation,
     RiskExecutionContext,
+    RiskUnavailableError,
 )
 from backend.app.services.risk.data_quality import data_quality_warnings, merge_data_quality, plan_data_quality
 from backend.app.services.risk.metrics import (
@@ -41,15 +45,71 @@ _COMPOSITION_WARNING_CODES = frozenset({"assets_excluded", "zero_risk_residual_i
 _HISTORY_WINDOW_WARNING_CODES = frozenset({"analysis_starts_late", "short_history"})
 
 
-def held_quote_dates(prepared: PreparedAssetSeriesSet, held_asset_ids: tuple[int, ...]) -> frozenset[date]:
-    """The days on which at least one held asset has a quote of its own — a benchmark's quotes don't count."""
-    held = set(held_asset_ids)
-    return frozenset(quote_date for series in prepared.series if series.returns.asset_id in held for quote_date in series.quote_dates)
+def _portfolio_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs) -> dict[int, frozenset[date]]:
+    """The quote days of each asset the portfolio held in the period, the ones sold since included; not a benchmark's."""
+    requested = set(scope_inputs.requested_asset_ids)
+    quotes: dict[int, frozenset[date]] = {series.returns.asset_id: frozenset(series.quote_dates) for series in prepared.series if series.returns.asset_id in requested}
+    if scope_inputs.held_history is not None:
+        quotes.update(scope_inputs.held_history.sold_quote_dates)
+    return quotes
+
+
+def opening_day_is_observed(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs) -> bool:
+    """Whether the day the portfolio's history opens on from zero is an observation of its own: an asset bought that day
+    was quoted. A first day in cash, or with a purchase nobody quoted, is only where the series starts."""
+    history = scope_inputs.held_history
+    if history is None or not history.opens_from_zero or not history.series:
+        return False
+    opening = history.series[0].date
+    quotes = _portfolio_quote_dates(prepared, scope_inputs)
+    return any(opening in quotes.get(asset_id, frozenset()) and any(start <= opening <= end for start, end in held) for asset_id, held in history.spans.items())
+
+
+def observation_days(quotes: Mapping[int, AbstractSet[date]], quoted_spans: Mapping[int, tuple[date, date]], held_spans: Mapping[int, Sequence[tuple[date, date]]], *, date_from: date, date_to: date) -> frozenset[date]:
+    """The days from ``date_from`` to ``date_to`` the return of what was held is read on; for a slice, pass its assets alone.
+
+    A day on which an asset held that day has a quote of its own (``quotes``): held that day, not at the end of the period,
+    so an asset sold since counts until its sale and one bought since from its purchase. A day without a quote is held back
+    only by an asset between the first quote it has in its whole history and the day its last one is stale
+    (``quoted_spans``): it may have moved, and a zero there would be false. Read from the history, not from the period, that
+    stretch is the same wherever the reading starts. Outside it the asset stands still like cash, at its cost or its last
+    price. When every asset held stands still, a day on which any asset of ``quotes`` has a quote counts: what was held stood
+    still while the market was open.
+
+    Declared limit: that last rule reads every asset of ``quotes``. A reading that starts earlier brings the quotes of an
+    asset sold before the period, which can add days on which only cash or still assets were held.
+    """
+    quoted = frozenset(day for days in quotes.values() for day in days if date_from <= day <= date_to)
+    calendar = sorted(quoted)
+    in_hand: set[date] = set()  # the quoted days on which an asset held may have moved without a quote to say so
+    observed: set[date] = set()
+    for asset_id, held in held_spans.items():
+        own = quotes.get(asset_id, frozenset())
+        first, last = quoted_spans.get(asset_id, (None, None))
+        for start, end in held:
+            days = calendar[bisect_left(calendar, start) : bisect_right(calendar, end)]
+            observed.update(own.intersection(days))
+            if first is not None and last is not None:
+                in_hand.update(day for day in days if first <= day < first_stale_day(last))
+    return frozenset(observed | (quoted - in_hand))
+
+
+def held_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs) -> frozenset[date]:
+    """The days the portfolio's return is read on (:func:`observation_days`): a benchmark's quotes don't count.
+    Without ``held_history`` the assets held at the end count on every day."""
+    quotes = _portfolio_quote_dates(prepared, scope_inputs)
+    quoted = frozenset().union(*quotes.values())
+    history = scope_inputs.held_history
+    if history is None or not quoted:
+        return quoted
+    return observation_days(quotes, history.quoted_spans, history.spans, date_from=min(quoted), date_to=max(quoted))
 
 
 def portfolio_twrr_returns(
-    report: Optional[PortfolioReportResponse],
+    series: Sequence[PerimeterStep],
     observation_dates: AbstractSet[date] = frozenset(),
+    *,
+    opening_observed: bool = False,
 ) -> tuple[
     Optional[date],
     tuple[date, ...],
@@ -60,26 +120,39 @@ def portfolio_twrr_returns(
 ]:
     """The portfolio TWRR as period returns, read on the observation days (developer's decision of 30/09/2026).
 
-    The report gives its TWRR as steps (D-P4): a point holds from its ``date`` to its ``through``, and the cumulative TWRR of a
-    day is the point's that holds it. A day on which nothing held was quoted is a zero return that no market produced. With
-    `observation_dates` — the days a held asset was quoted — only those days are kept after the baseline, and each return is
-    chain-linked from the cumulative TWRR across the days dropped, so the TWRR stays exact; coverage is then measured against
-    those days, not against the calendar. With none (nothing held has a quote), every calendar day is kept.
+    ``series`` is the portfolio's own daily series in steps, unrounded (``financial_math.portfolio.perimeter_returns``): a step
+    holds from its ``date`` to its ``through``, and the cumulative TWRR of a day is that of the step that holds it. A day on
+    which nothing held was quoted is a zero return that no market produced. With `observation_dates` — the days a held asset
+    was quoted — only those days are kept after the baseline, and each return is chain-linked from the cumulative TWRR across
+    the days dropped, so the TWRR stays exact; coverage is then measured against those days, not against the calendar. With
+    none (nothing held has a quote), every calendar day is kept.
+
+    The baseline is the series' first day, whose level is 0: when that day started from zero its own return (the TWRR's
+    first point) is chained into the first observation. With `opening_observed` (:func:`opening_day_is_observed`) that day
+    is an observation itself, so the baseline is the day before it, when the portfolio was worth nothing.
+
+    A loss of the whole capital or more (possible with a negative cash balance) leaves nothing to compound the next day's
+    return on: the series does not exist, and the call answers `undefined_metric`. So it does when the value is not known on
+    some day of the period (a slice alone can be: `PerimeterState.UNKNOWN`): that day had a return, and nobody knows it.
     """
-    if report is None or not report.history:
-        return None, (), (), 0, None, 0.0
-    with_twrr = [step for step in report.history if step.twrr is not None]
+    if (unknown := next((step for step in series if step.state is PerimeterState.UNKNOWN), None)) is not None:
+        raise RiskUnavailableError("The value of what was held is not known on some days of the period: its returns are undefined", code=RiskErrorCode.UNDEFINED_METRIC, details={"first_unknown_day": unknown.date.isoformat()})
+    with_twrr = [step for step in series if step.cumulative is not None]
     if not with_twrr:
         return None, (), (), 0, None, 0.0
     baseline_day, last_day = with_twrr[0].date, with_twrr[-1].through
     if observation_dates:
-        kept_days = [baseline_day, *(day for day in sorted(observation_dates) if baseline_day < day <= last_day and (step := value_at(report.history, day)) is not None and step.twrr is not None)]
-        points = [(day, value_at(report.history, day).twrr) for day in kept_days]
+        kept_days = [baseline_day, *(day for day in sorted(observation_dates) if baseline_day < day <= last_day and (step := value_at(series, day)) is not None and step.cumulative is not None)]
+        points = [(day, value_at(series, day).cumulative) for day in kept_days]
     else:
-        points = [(day, step.twrr) for step in with_twrr for day in days_through(max(step.date, baseline_day), step.through)]
+        points = [(day, step.cumulative) for step in with_twrr for day in days_through(max(step.date, baseline_day), step.through)]
+    if opening_observed:
+        points = [(baseline_day - timedelta(days=1), 0), *points]
     if len(points) < 2:
         return None, (), (), 0, None, 0.0
-    cumulative = [float(twrr) for _day, twrr in points]
+    cumulative = [0.0, *(float(twrr) for _day, twrr in points[1:])]
+    if min(cumulative) <= -1.0:
+        raise RiskUnavailableError("The portfolio's return reached -100% or less: the returns after it are undefined", code=RiskErrorCode.UNDEFINED_METRIC)
     returns = tuple(period_returns_from_cumulative(cumulative))
     return_dates = tuple(day for day, _twrr in points[1:])
     baseline = points[0][0]
@@ -266,23 +339,20 @@ def build_execution_context(
     annualization_factor = prepared.annualization_factor
     calendar_days = prepared.calendar_days
     coverage = prepared.calendar_coverage
+    primary_series_error: Optional[RiskUnavailableError] = None
 
     # Q-C1: a portfolio TWRR series cannot be sliced — the portfolio report filters by
     # broker only. A sliced scope therefore takes the weighted-composition branch even
     # in historical mode, which answers a different question and says so through
     # return_basis: not "what the portfolio did" but "what today's slice would have done".
     if request.scope.kind == RiskScopeKind.PORTFOLIO and request.mode == RiskMode.HISTORICAL and not scope_inputs.slice_asset_ids:
-        (
-            primary_baseline_date,
-            primary_return_dates,
-            primary_returns,
-            calendar_days,
-            annualization_factor,
-            coverage,
-        ) = portfolio_twrr_returns(
-            scope_inputs.portfolio_report,
-            observation_dates=held_quote_dates(prepared, scope_inputs.requested_asset_ids),
-        )
+        try:
+            twrr = portfolio_twrr_returns(scope_inputs.held_history.series if scope_inputs.held_history is not None else (), observation_dates=held_quote_dates(prepared, scope_inputs), opening_observed=opening_day_is_observed(prepared, scope_inputs))
+        except RiskUnavailableError as exc:
+            # Only the analytics that read this series pay for it (the service answers them with this error)
+            primary_series_error = exc
+            twrr = (None, (), (), 0, None, 0.0)
+        primary_baseline_date, primary_return_dates, primary_returns, calendar_days, annualization_factor, coverage = twrr
         primary_return_basis = RiskReturnBasis.TWRR
     elif request.scope.kind == RiskScopeKind.PORTFOLIO:
         rows = {asset_id: tuple(float(point.value) for point in prepared_by_asset[asset_id].returns.points) for asset_id in usable_scope_asset_ids}
@@ -348,6 +418,7 @@ def build_execution_context(
         scope_value=scope_inputs.scope_value,
         broker_ids=scope_inputs.broker_ids,
         composition_as_of=scope_inputs.composition_as_of,
+        primary_series_error=primary_series_error,
         sliced_asset_ids=scope_inputs.slice_asset_ids,
     )
 

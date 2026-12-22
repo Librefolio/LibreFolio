@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Optional
@@ -22,15 +22,21 @@ from backend.app.schemas.prices import FAPriceQueryItem
 from backend.app.schemas.risk.results import RiskExcludedAsset, RiskWarning
 from backend.app.schemas.risk.scope import AssetRiskScope, AssetSetRiskScope, PortfolioRiskScope, RiskQueryRequest
 from backend.app.schemas.risk.series import PreparedAssetSeriesSet
+from backend.app.schemas.risk.vocabulary import RiskMode
 from backend.app.services.assets import price_query
+from backend.app.services.assets.market_calendar import ensure_market_holidays
 from backend.app.services.assets.observed_prices import ObservedPrices
 from backend.app.services.assets.price_query import PriceQueryOperations
 from backend.app.services.assets.profile.freshness import voice_freshness
 from backend.app.services.assets.profile.store import ProfileStep, profile_today, read_steps
+from backend.app.services.financial_math.portfolio.held_spans import asset_held_spans
+from backend.app.services.financial_math.portfolio.perimeter_returns import PerimeterStep, perimeter_returns
 from backend.app.services.financial_math.weights import share_of
 from backend.app.services.market_series import prepare_asset_series_set, prepare_asset_series_set_from_readings
 from backend.app.services.portfolio.portfolio_service import PortfolioService
 from backend.app.services.risk.base import RiskAssetClassification, resource_limit_error
+from backend.app.services.risk.eligibility import first_useful_day, load_price_window_facts
+from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
 from backend.app.services.risk.scenario_catalog import get_loaded_risk_scenario_catalog
 from backend.app.utils.date_range_limits import range_span_floor
 from backend.app.utils.datetime_utils import latest_range_end
@@ -47,6 +53,19 @@ class RiskScopeAccessError(PermissionError):
 
 
 @dataclass(frozen=True, slots=True)
+class HeldHistory:
+    """When the portfolio, or a slice of it, held each asset, the ones sold since included, the quote days of those, whether
+    its history in the range opens from zero, on a day that brought money in, and its daily returns (`load_held_history`)."""
+
+    spans: Mapping[int, tuple[tuple[date, date], ...]]
+    sold_quote_dates: Mapping[int, frozenset[date]] = field(default_factory=dict)
+    # The first and the last quote of each asset held in the range, in its whole history up to the range's end
+    quoted_spans: Mapping[int, tuple[date, date]] = field(default_factory=dict)
+    opens_from_zero: bool = False
+    series: tuple[PerimeterStep, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class ScopeInputs:
     requested_asset_ids: tuple[int, ...]
     weights: dict[int, float]
@@ -60,6 +79,8 @@ class ScopeInputs:
     broker_ids: tuple[int, ...] = ()
     composition_as_of: Optional[date] = None
     slice_asset_ids: tuple[int, ...] = ()
+    # The portfolio's past, for the days its TWRR is read on (historical mode). None: only today's holdings are known
+    held_history: Optional[HeldHistory] = None
 
 
 def bounded_range(date_range: DateRangeModel) -> DateRangeModel:
@@ -252,6 +273,12 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
             )
         )
 
+    held_history: Optional[HeldHistory] = None
+    # The trajectory's layers read the prices of the assets, never the portfolio's own returns
+    only_trajectory = all(analytic.analytic_code in TRAJECTORY_ANALYTICS for analytic in request.analytics)
+    if request.mode == RiskMode.HISTORICAL and not slice_asset_ids and not only_trajectory:
+        held_history = await load_held_history(db, user_id=user_id, broker_ids=report_broker_ids, apply_ownership_share=scope.apply_ownership_share, request=request, held_at_end=requested_asset_ids)
+
     return ScopeInputs(
         requested_asset_ids=requested_asset_ids,
         weights=weights,
@@ -265,6 +292,7 @@ async def load_scope_inputs(  # noqa: C901 — scope-variant dispatch + sequenti
         broker_ids=effective_broker_ids,
         composition_as_of=date_end,
         slice_asset_ids=slice_asset_ids,
+        held_history=held_history,
     )
 
 
@@ -444,3 +472,38 @@ async def read_observed_prices(db: AsyncSession, *, asset_ids: tuple[int, ...], 
             )
         readings.append(reading)
     return readings
+
+
+async def load_held_history(db: AsyncSession, *, user_id: int, broker_ids: Optional[list[int]], apply_ownership_share: bool, request: RiskQueryRequest, held_at_end: tuple[int, ...], slice_asset_ids: tuple[int, ...] = (), read_from: Optional[date] = None) -> HeldHistory:
+    """When the portfolio held each asset, and the quote days, inside the request's range, of those held on some day of
+    it and sold since (``held_at_end``: the others). With them, the portfolio's own daily returns (``perimeter_returns``).
+
+    The first and the last come from the engine run of the scope's report, asked with the same arguments and so read from
+    the engine's cache. The second takes no part in the scope: only the days the portfolio's return is read on need it. Each
+    asset sold is read alone, by the preparation every other asset goes through, so a quote day means the same for all.
+
+    With ``slice_asset_ids`` everything is the slice's own: its assets' spans, its first day, its returns. ``read_from`` starts
+    the reading before the request's range, on the same engine run: the run always replays from the first movement.
+    """
+    date_end = min(request.date_range.end or request.date_range.start, latest_range_end())
+    date_start = min(request.date_range.start, date_end)
+    run = await PortfolioService(db)._engine_run(user_id=user_id, broker_ids=broker_ids, date_from=date_start, date_to=date_end, target_currency=request.target_currency, apply_ownership_share=apply_ownership_share)
+    read_from = min(read_from or date_start, date_start)
+    held_spans = {asset_id: spans for asset_id, spans in asset_held_spans(run).items() if not slice_asset_ids or asset_id in slice_asset_ids}
+    held_in_range = [asset_id for asset_id, spans in held_spans.items() if any(start <= date_end and end >= read_from for start, end in spans)]
+    market_holidays = await ensure_market_holidays()
+    facts = await load_price_window_facts(db, asset_ids=held_in_range, window_start=read_from, window_end=date_end, target_currency=request.target_currency, market_holidays=market_holidays)
+    # A quote counts from the first rate that converts it: before, the asset stands at its cost
+    quoted_spans: dict[int, tuple[date, date]] = {}
+    for asset_id, fact in facts.items():
+        first = first_useful_day(fact.first_quote, fact.fx_first_rate_date)
+        if first is not None and fact.last_quote is not None and (fact.fx_available or fact.fx_first_rate_date is not None):
+            quoted_spans[asset_id] = (first, fact.last_quote)
+    sold: dict[int, frozenset[date]] = {}
+    for asset_id in held_in_range:
+        if asset_id in held_at_end:
+            continue
+        prepared = await prepare_asset_series(db, asset_ids=(asset_id,), date_range=DateRangeModel(start=read_from, end=date_end), target_currency=request.target_currency, market_holidays=market_holidays)
+        sold[asset_id] = frozenset(day for series in prepared.series for day in series.quote_dates)
+    series = perimeter_returns(run, slice_asset_ids=slice_asset_ids or None, date_from=read_from, date_to=date_end)
+    return HeldHistory(spans=held_spans, sold_quote_dates=sold, quoted_spans=quoted_spans, opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)

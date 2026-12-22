@@ -35,6 +35,59 @@ $$
 
 ---
 
+## 🛒 A Day With New Money and a Purchase {: #new-money-day }
+
+LibreFolio knows one value per day, at the close. When you deposit and buy on the same day, the price can move between
+your purchase and the close. That move belongs to all the money at stake after the purchase, the new money included.
+
+So the day is cut in two at the purchase, and the two returns are multiplied:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = the portfolio's value at yesterday's and today's close.
+* $F$ = the day's net deposit.
+* $G$ = what the day's purchases gained from the price you paid to the close, minus the day's costs: fees and
+  taxes linked to those purchases, to a deposit or to nothing, and what a currency conversion lost against the day's rate.
+
+!!! example "A large deposit beside a small balance"
+
+    You hold 50 € in cash. Today you deposit 5,000 €, buy 50 shares at 100 €, and they close at 98 €: a loss of 100 €
+    on 5,050 €. Then $V_1 = 4,950$, $G = -100$, and the day's return is $4,950 / 5,050 - 1 = -1.98\%$. Dividing the loss
+    by the 50 € of the day before would give −200 %.
+
+On a day without a net deposit, or whose purchases gained nothing by the close, $r$ is the plain
+$(V_1 - F - V_0) / V_0$.
+
+??? info "What one value per day cannot tell"
+
+    - **Which money paid.** With a deposit and a purchase on the same day, the rule reads the purchase as made after the
+      deposit, even if older cash paid for it.
+    - **The path of the day.** What you already held is measured from close to close, before the purchase is counted. If
+      you buy more of a share at yesterday's price and it closes 2 % down, the drop counts in both halves.
+    - **An old cost.** A fee with no [link](../../../../user/transactions/linked-charges/index.md) counts on all the money,
+      even when it was the old money's. You hold 1,000 €, deposit 10,000 € and pay a 10 € custody fee: the day reads
+      −0.09 %. Without the deposit it reads −1 %.
+    - **A cost linked to a sale or a dividend** counts with it, on the money that was there before the deposit.
+
+### 🌱 A Day That Starts From Zero {: #zero-start-day }
+
+The first day of a portfolio, or the day you fill an emptied one, has no «before». Only the second half counts:
+
+$$
+r = \frac{V_1}{V_1 - G} - 1
+$$
+
+!!! example "The first day"
+
+    You deposit 5,000 € and buy 50 shares at 100 €; they close at 98 €. The day's return is $4,900 / 5,000 - 1 = -2\%$,
+    and the TWRR line starts there, not at 0.
+
+A day that starts below zero, a portfolio in debt, returns 0: a percentage of a debt has no meaning.
+
+---
+
 ??? note "Example of Unfolding TWRR"
 
     ### 🧾 1. The Scenario

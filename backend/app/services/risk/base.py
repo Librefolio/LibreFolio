@@ -177,6 +177,8 @@ class RiskExecutionContext:
     geography_groups: Mapping[str, frozenset[str]] = field(default_factory=dict)
     # The tracks of the trajectory layers, on their own calendar and from before the period; None for every other analytic.
     trajectory: Optional[Trajectory] = None
+    # Why the scope has no primary series, when it cannot have one: the analytics that read it answer with this
+    primary_series_error: Optional[RiskUnavailableError] = None
 
     @property
     def n_observations(self) -> int:
