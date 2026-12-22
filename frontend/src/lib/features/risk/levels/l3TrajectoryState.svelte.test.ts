@@ -81,6 +81,16 @@ describe('what it asks', () => {
         expect(memory.query).not.toHaveBeenCalled();
     });
 
+    it('asks nothing on a single asset, even with the layers published for it: its Risk tab has no L3 over time', async () => {
+        const everywhere = {items: CATALOG.items?.map((definition) => ({...definition, supported_scopes: ['asset', ...SCOPES]}))} as unknown as RiskCatalogResponse;
+        const {state} = page({scope: {kind: 'asset', asset_id: 7}, catalog: everywhere});
+        await settle();
+
+        expect(state.available).toBe(false);
+        expect(state.drawn).toBe(false);
+        expect(memory.query).not.toHaveBeenCalled();
+    });
+
     it('waits for the benchmark to be confirmed, then asks once, with it', async () => {
         const {state, change} = page({benchmarkId: undefined});
         await settle();

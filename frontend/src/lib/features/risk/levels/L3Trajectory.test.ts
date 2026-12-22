@@ -143,3 +143,32 @@ describe('L3Trajectory — one instant of the time bar', () => {
         expect(screen.getByTestId('risk-l3-window-limits')).toBeInTheDocument();
     });
 });
+
+describe('L3Trajectory — a selection of assets, without a portfolio (the lab)', () => {
+    const {portfolio: _portfolio, ...SELECTION} = TRACKS;
+
+    function lab() {
+        const props = {trajectory: state(SELECTION), benchmarkId: null, testIdPrefix: 'risk-asset-set-l3', returnAxis: 'Average return', relative: true, order: [2, 1], note: 'Annualised.'};
+        return render(L3Trajectory, {props});
+    }
+
+    it('carries the page’s own test ids, keeps the order of the selection and writes the page’s note', () => {
+        lab();
+
+        const root = screen.getByTestId('risk-asset-set-l3');
+        expect(root).toHaveAttribute('data-trajectory', 'true');
+        expect(root).toHaveAttribute('data-benchmark', 'false');
+        expect([...document.querySelectorAll('[data-testid="risk-asset-set-l3-table"] tbody tr[data-row-id]')].map((row) => row.getAttribute('data-row-id'))).toEqual(['2', '1']);
+        expect(screen.getByTestId('risk-asset-set-l3-time-slider')).toBeInTheDocument();
+        expect(screen.getByTestId('risk-asset-set-l3-measured')).toBeInTheDocument();
+        expect(screen.getByTestId('risk-asset-set-l3-period-annualized')).toBeInTheDocument();
+        expect(screen.queryByTestId('risk-l3')).toBeNull();
+    });
+
+    it('says nothing about weights: no column, no heading that dates them', () => {
+        lab();
+
+        expect(document.querySelector('[data-testid="risk-asset-set-l3-weight"]')).toBeNull();
+        expect(screen.queryByTestId('risk-asset-set-l3-title')).toBeNull();
+    });
+});

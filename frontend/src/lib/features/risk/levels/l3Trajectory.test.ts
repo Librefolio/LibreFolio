@@ -134,6 +134,24 @@ describe('buildL3TrajectoryRows', () => {
         expect(byId(rows).get('1')?.weight).toBeUndefined();
     });
 
+    it('writes what an asset did against the benchmark, the three figures of the lab’s columns', () => {
+        const compared = {...TRACKS.subjects['asset:1'], points: {[MARCH_6]: at(0.1, {active_return: 0.01, tracking_error: 0.04, information_ratio: 0.25}), [MARCH_20]: at(0.12, {active_return: -0.02, tracking_error: 0.05, information_ratio: null})}};
+        const row = byId(buildL3TrajectoryRows(input({instant: MARCH_20, sortInstant: MARCH_6, tracks: {...TRACKS, subjects: {'asset:1': compared}}}))).get('1');
+
+        expect(row).toMatchObject({activeReturn: -0.02, trackingError: 0.05, informationRatio: null});
+        expect(row?.sortBy).toMatchObject({activeReturn: 0.01, trackingError: 0.04, informationRatio: 0.25});
+    });
+
+    it('keeps the order of a selection, with a row for every selected asset and none for one no longer selected', () => {
+        const {portfolio: _portfolio, ...without} = TRACKS;
+        // 5 is selected and in no track; 1 is in the tracks still on screen and no longer selected.
+        const rows = buildL3TrajectoryRows(input({tracks: without, order: [2, 5], assetNames: {5: 'Unquoted note'}}));
+
+        expect(rows.map(rowIdOf)).toEqual(['ref-9', '2', '5']);
+        expect(rows[2]).toMatchObject({name: 'Unquoted note', volatility: null, expectedReturn: null});
+        expect(buildL3Trajectory({tracks: without, order: [2, 5], benchmarkId: 9, assetNames: {}, portfolioLabel: 'Portfolio'}).subjects.map((subject) => subject.id)).toEqual(['benchmark', 'asset-2']);
+    });
+
     it('sorts by the figures of another instant when one is given, and shows the current ones', () => {
         const row = byId(buildL3TrajectoryRows(input({instant: MARCH_20, sortInstant: MARCH_6}))).get('1');
 

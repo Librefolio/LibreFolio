@@ -75,6 +75,9 @@
     import RiskLevelSection from './levels/RiskLevelSection.svelte';
     import RiskControllerHost from './RiskControllerHost.svelte';
     import {riskFreeRate} from './riskFreeRateStore.svelte';
+    import L3Trajectory from './levels/L3Trajectory.svelte';
+    import {createL3TrajectoryState} from './levels/l3TrajectoryState.svelte';
+    import type {RiskReturnRow} from './riskReturnLevel';
 
     interface Props {
         /** Already non-empty: the caller's `{#if}` is the guard, see above. */
@@ -140,6 +143,20 @@
     });
     let paidController = $state<RiskPanelController>();
 
+    // L3° over time (release 1.5, Trajectory), as the portfolio's L3: the moving view when the backend publishes the
+    // selection's tracks, else the whole period's figures above. It waits for the benchmark as L3° does.
+    const trajectory = createL3TrajectoryState(() => ({
+        scope: {kind: 'asset_set', asset_ids: assetIds},
+        dateStart,
+        dateEnd,
+        targetCurrency,
+        riskFreePercent: appliedRiskFreePercent,
+        benchmarkId: benchmarkPending ? undefined : benchmarkId,
+        catalog: paidController?.catalog,
+        reloadMark: paidController?.historicalResults,
+    }));
+    let assetNames = $derived(Object.fromEntries(assetLabels));
+
     let lossHistorical = $derived(lossController.historicalResults);
     let paidHistorical = $derived(paidController?.historicalResults ?? []);
 
@@ -168,7 +185,8 @@
 
     let l1Results = $derived([dailyVar, monthlyVar, drawdown]);
     let moveResults = $derived([moveKpi, monthlyVar, drawdown]);
-    let l3Results = $derived([riskReturn, kpi, comparison]);
+    // Over time, the tracks' layers stand where the whole period's three answers stood: the frame declares what it draws.
+    let l3Results = $derived(trajectory.drawn ? Object.values(trajectory.results) : [riskReturn, kpi, comparison]);
 
     // Each frame keeps only what did not come back at all; what is partial, and why, the lab's
     // one notice says above the sections, from `qualitySource()` (the developer, 05/10).
@@ -200,7 +218,7 @@
      */
     export function qualitySource(): AssetSetQualitySource {
         return {
-            results: [dailyVar, monthlyVar, drawdown, moveKpi, riskReturn, kpi, comparison],
+            results: [dailyVar, monthlyVar, drawdown, moveKpi, ...l3Results],
             labels: {...VAR_LABELS, ...MOVE_LABELS},
             issues: [...lossController.dataQualityIssues, ...(paidController?.dataQualityIssues ?? [])],
         };
@@ -227,6 +245,8 @@
     let moveTable = $state<DataTable<AssetSetMoveRow>>();
     /** L3°'s table, the same way: its toggle beside L3°'s manual, only while the table is shown. */
     let riskTable = $state<DataTable<AssetSetPaidRow>>();
+    let movingTable = $state<DataTable<RiskReturnRow>>();
+    let shownRiskTable = $derived(trajectory.drawn ? movingTable : riskTable);
 </script>
 
 <RiskLevelSection title={$t('risk.assetSet.levels.l1.title')} level={1} testId="risk-asset-set-loss" health={l1Health} errorCodes={l1Errors} metadata={l1Metadata} docsPath="financial-theory/technical-analysis/risk-metrics/" actions={lossTable ? lossActions : undefined}>
@@ -270,29 +290,51 @@
 {/snippet}
 
 {#snippet riskActions()}
-    <ColumnVisibilityToggle tableRef={riskTable} />
+    <ColumnVisibilityToggle tableRef={shownRiskTable} />
 {/snippet}
 
 {#if !benchmarkPending}
     <RiskControllerHost inputs={paidInputs} options={{includeAssetSetPaidLevels: true}} bind:controller={paidController} />
 {/if}
 
-<RiskLevelSection title={$t('risk.assetSet.levels.l3.title')} level={3} testId="risk-asset-set-paid" health={l3Health} errorCodes={l3Errors} metadata={l3Metadata} docsPath="financial-theory/technical-analysis/risk-metrics/" actions={riskTable ? riskActions : undefined}>
+<RiskLevelSection title={$t('risk.assetSet.levels.l3.title')} level={3} testId="risk-asset-set-paid" health={l3Health} errorCodes={l3Errors} metadata={l3Metadata} docsPath="financial-theory/technical-analysis/risk-metrics/" actions={shownRiskTable ? riskActions : undefined}>
     {@render benchmarkPicker?.()}
-    <AssetSetRiskReturnSection
-        bind:tableRef={riskTable}
-        {assetIds}
-        {assetLabels}
-        {assetIcons}
-        {riskReturn}
-        {kpi}
-        {comparison}
-        {benchmarkApplies}
-        {dateStart}
-        {dateEnd}
-        loading={paidController?.initialLoading ?? true}
-        failed={paidController?.loadError ?? false}
-        discarded={paidController?.loadDiscarded ?? false}
-        onretry={() => void paidController?.loadBase(true)}
-    />
+    {#if trajectory.drawn}
+        <div class="space-y-4">
+            <p class="text-xs text-lf-muted">{$t('risk.assetSet.levels.l3.description')}</p>
+            <L3Trajectory
+                {trajectory}
+                {benchmarkId}
+                {assetNames}
+                {assetIcons}
+                order={assetIds}
+                relative
+                testIdPrefix="risk-asset-set-l3"
+                cellTestIdPrefix="risk-asset-set-l3"
+                returnAxis={$t('risk.assetSet.levels.l3.axisReturn')}
+                note={$t('risk.assetSet.levels.l3.period.annualized')}
+                bind:tableRef={movingTable}
+            />
+        </div>
+    {:else}
+        {#if trajectory.available}
+            <p class="text-xs text-lf-warning" data-testid="risk-asset-set-l3-trajectory-unavailable">{$t('risk.levels.l3.trajectory.unavailable')}</p>
+        {/if}
+        <AssetSetRiskReturnSection
+            bind:tableRef={riskTable}
+            {assetIds}
+            {assetLabels}
+            {assetIcons}
+            {riskReturn}
+            {kpi}
+            {comparison}
+            {benchmarkApplies}
+            {dateStart}
+            {dateEnd}
+            loading={paidController?.initialLoading ?? true}
+            failed={paidController?.loadError ?? false}
+            discarded={paidController?.loadDiscarded ?? false}
+            onretry={() => void paidController?.loadBase(true)}
+        />
+    {/if}
 </RiskLevelSection>
