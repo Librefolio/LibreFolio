@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from backend.app.services.pac_allocator.models.budget import Checkpoint, check_budget
 from backend.app.services.pac_allocator.models.decisions import CandidateActionVector, CandidateDecision, ConstraintRef, DecisionAccess, EntityRef, ExactConflict, ExactPolicyView, ExactUnit, ObjectiveRef, TieBreakRef
-from backend.app.services.pac_allocator.models.fiscal import ExactAssetTax, ExactCostBasis, ExactSellContext, ExactWithholding
+from backend.app.services.pac_allocator.models.fiscal import ExactAssetTax, ExactBrokerTax, ExactCarriedLoss, ExactCostBasis, ExactSellContext, ExactTaxBasket
 from backend.app.services.pac_allocator.models.flows import ExactBrokerLedgerEvaluation, ExactFundingSourceEvaluation, ExactFundingTransferEvaluation, ExactFxEvaluation, ExactLedgerPosting, ExactOrderEvaluation
 from backend.app.services.pac_allocator.models.inputs import (
     ExactAsset,
@@ -82,6 +82,8 @@ __all__ = [
     "ExactAssetTax",
     "ExactBroker",
     "ExactBrokerLedgerEvaluation",
+    "ExactBrokerTax",
+    "ExactCarriedLoss",
     "ExactCashEntry",
     "ExactCashLimitOvershoot",
     "ExactCashTargetEvaluation",
@@ -122,10 +124,10 @@ __all__ = [
     "ExactSnapshot",
     "ExactTargetFidelity",
     "ExactTargetWeight",
+    "ExactTaxBasket",
     "ExactTransferLane",
     "ExactUnit",
     "ExactUnitKind",
-    "ExactWithholding",
     "IdentityKind",
     "LedgerPostingDirection",
     "LedgerPostingFamily",
