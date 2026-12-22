@@ -3,36 +3,14 @@
  *
  *   - `chargesFromRows`: the saved FEE / TAX rows of a parent as drafts (magnitude cash, id order, `original` kept for the diff).
  *   - `newCharge`, `chargeCashDirection`, `chargesTotal`, `chargeRowsMissingAmount`, `chargesKey`: the small helpers the section uses.
- *   - `buildChargesBatch`: creates / updates / deletes of the charges, with exact payloads. A new row is created linked to its
- *     parent (`parent_ref` of the same batch, or `parent_transaction_id` of a saved parent); a saved row is updated only for what
- *     changed, never re-linked; a removed row is unlinked (`parent_transaction_id: 0`) or deleted.
+ *   - what is sent for them is the Bulk editor’s: `bulk/bulkPayloads.test.ts`.
  *
  * Every expectation is a literal: the test never calculates its own answer.
  */
 import {describe, expect, it} from 'vitest';
-import type {TypeRule} from '../transactionTypeStore';
 import type {TXReadItem} from '../types';
 import * as txCharges from './txCharges';
-import {buildChargesBatch, chargeCashDirection, chargeFromPicked, chargeRowsMissingAmount, chargesFromRows, chargesKey, chargesTotal, newCharge, type ChargeDraft, type ChargesParent} from './txCharges';
-
-/** FEE and TAX as the backend declares them: cash out (negative), required; an asset is optional, no quantity; role «charge». */
-const CHARGE_RULE: TypeRule = {
-    assetField: 'optional',
-    cashField: 'required',
-    quantityMode: 'forbidden',
-    quantityRule: 'zero',
-    cashSign: 'negative',
-    eventLinkable: false,
-    requiresPair: false,
-    pairFormLayout: null,
-    costBasisMode: 'forbidden',
-    costBasisPair: null,
-    costBasisAuto: true,
-    chargeRole: 'charge',
-};
-const RULES = {FEE: CHARGE_RULE, TAX: CHARGE_RULE};
-
-const PARENT: ChargesParent = {broker_id: 1, asset_id: 7, date: '2026-03-01'};
+import {chargeCashDirection, chargeFromPicked, chargeRowsMissingAmount, chargesFromRows, chargesKey, chargesTotal, newCharge, type ChargeDraft} from './txCharges';
 
 function row(fields: Partial<TXReadItem> & {id: number; type: string}): TXReadItem {
     return {broker_id: 1, asset_id: 7, date: '2026-03-01', quantity: '0', ...fields};
@@ -187,112 +165,6 @@ describe('chargesKey', () => {
     });
 });
 
-describe('buildChargesBatch — creates', () => {
-    it('creates a new row linked by parent_ref, with the cash signed by the rule', () => {
-        const batch = buildChargesBatch([added(1)], PARENT, {parent_ref: 'p'}, RULES);
-        expect(batch).toEqual({
-            creates: [{broker_id: 1, asset_id: 7, type: 'FEE', date: '2026-03-01', cash: {code: 'EUR', amount: '-5'}, parent_ref: 'p'}],
-            updates: [],
-            deletes: [],
-        });
-    });
-
-    it('links a new row to a saved parent with parent_transaction_id', () => {
-        const batch = buildChargesBatch([added(1, {type: 'TAX', cash: {amount: '2.5', code: 'USD'}})], PARENT, {parent_transaction_id: 42}, RULES);
-        expect(batch.creates).toEqual([{broker_id: 1, asset_id: 7, type: 'TAX', date: '2026-03-01', cash: {code: 'USD', amount: '-2.5'}, parent_transaction_id: 42}]);
-    });
-
-    it('sends the description only when it is not blank', () => {
-        const batch = buildChargesBatch([added(1, {description: 'broker fee'}), added(2, {description: '   '}), added(3, {description: ''})], PARENT, {parent_ref: 'p'}, RULES);
-        expect(batch.creates[0]).toHaveProperty('description', 'broker fee');
-        expect(batch.creates[1]).not.toHaveProperty('description');
-        expect(batch.creates[2]).not.toHaveProperty('description');
-    });
-
-    it('keeps asset_id null for a parent without an asset', () => {
-        const batch = buildChargesBatch([added(1)], {broker_id: 2, asset_id: null, date: '2026-04-02'}, {parent_ref: 'p'}, RULES);
-        expect(batch.creates).toEqual([{broker_id: 2, asset_id: null, type: 'FEE', date: '2026-04-02', cash: {code: 'EUR', amount: '-5'}, parent_ref: 'p'}]);
-    });
-
-    it('creates in row order', () => {
-        const batch = buildChargesBatch([added(2, {cash: {amount: '2', code: 'EUR'}}), added(1, {cash: {amount: '1', code: 'EUR'}})], PARENT, {parent_ref: 'p'}, RULES);
-        expect(batch.creates.map((c) => (c.cash as {amount: string}).amount)).toEqual(['-2', '-1']);
-    });
-});
-
-describe('buildChargesBatch — updates of saved rows', () => {
-    const link = {parent_transaction_id: 42};
-
-    it('sends no update when nothing changed, 5 vs 5.00 included', () => {
-        const unchanged = saved(10);
-        const sameNumber = saved(11, {cash: {amount: '5.00', code: 'EUR'}});
-        expect(buildChargesBatch([unchanged, sameNumber], PARENT, link, RULES)).toEqual({creates: [], updates: [], deletes: []});
-    });
-
-    it('sends only the changed amount, signed', () => {
-        expect(buildChargesBatch([saved(10, {cash: {amount: '7', code: 'EUR'}})], PARENT, link, RULES).updates).toEqual([{id: 10, cash: {code: 'EUR', amount: '-7'}}]);
-    });
-
-    it('sends the cash when only the currency changed', () => {
-        expect(buildChargesBatch([saved(10, {cash: {amount: '5', code: 'USD'}})], PARENT, link, RULES).updates).toEqual([{id: 10, cash: {code: 'USD', amount: '-5'}}]);
-    });
-
-    it('sends only the type for a FEE turned into a TAX', () => {
-        expect(buildChargesBatch([saved(10, {type: 'TAX'})], PARENT, link, RULES).updates).toEqual([{id: 10, type: 'TAX'}]);
-    });
-
-    it('sends the new note, and an empty one when the note was cleared', () => {
-        const edited = saved(10, {description: 'new'});
-        const cleared = saved(11, {description: '', original: {type: 'FEE', cash: {amount: '5', code: 'EUR'}, description: 'old'}});
-        expect(buildChargesBatch([edited, cleared], PARENT, link, RULES).updates).toEqual([
-            {id: 10, description: 'new'},
-            {id: 11, description: ''},
-        ]);
-    });
-
-    it('sends several changed fields together, never the link fields', () => {
-        const batch = buildChargesBatch([saved(10, {type: 'TAX', cash: {amount: '9', code: 'EUR'}, description: 'x'})], PARENT, link, RULES);
-        expect(batch.updates).toEqual([{id: 10, type: 'TAX', cash: {code: 'EUR', amount: '-9'}, description: 'x'}]);
-        expect(batch.updates[0]).not.toHaveProperty('parent_transaction_id');
-        expect(batch.updates[0]).not.toHaveProperty('parent_ref');
-    });
-
-    it('does not count a padded note as a change', () => {
-        const row = saved(10, {description: ' a ', original: {type: 'FEE', cash: {amount: '5', code: 'EUR'}, description: 'a'}});
-        expect(buildChargesBatch([row], PARENT, link, RULES).updates).toEqual([]);
-    });
-});
-
-describe('buildChargesBatch — unlinked, deleted rows and order', () => {
-    const link = {parent_ref: 'p'};
-
-    it('unlinks a saved row with one update carrying parent_transaction_id 0', () => {
-        expect(buildChargesBatch([saved(11, {state: 'unlink'})], PARENT, link, RULES)).toEqual({creates: [], updates: [{id: 11, parent_transaction_id: 0}], deletes: []});
-    });
-
-    it('keeps the edits of an unlinked row in the same update', () => {
-        const row = saved(11, {state: 'unlink', type: 'TAX', cash: {amount: '9', code: 'EUR'}, description: 'x'});
-        expect(buildChargesBatch([row], PARENT, link, RULES).updates).toEqual([{id: 11, type: 'TAX', cash: {code: 'EUR', amount: '-9'}, description: 'x', parent_transaction_id: 0}]);
-    });
-
-    it('deletes a saved row by id and drops its edits', () => {
-        const row = saved(12, {state: 'delete', cash: {amount: '99', code: 'EUR'}, description: 'x'});
-        expect(buildChargesBatch([row], PARENT, link, RULES)).toEqual({creates: [], updates: [], deletes: [12]});
-    });
-
-    it('orders creates, updates (linked and unlinks interleaved) and deletes by row order', () => {
-        const rows = [saved(21, {state: 'delete'}), saved(10, {type: 'TAX'}), saved(22, {state: 'unlink'}), added(1), saved(23, {state: 'delete'}), saved(11, {cash: {amount: '8', code: 'EUR'}}), saved(24, {state: 'unlink'})];
-        const batch = buildChargesBatch(rows, PARENT, link, RULES);
-        expect(batch.creates).toHaveLength(1);
-        expect(batch.updates.map((u) => u.id)).toEqual([10, 22, 11, 24]);
-        expect(batch.deletes).toEqual([21, 23]);
-    });
-
-    it('is empty for nothing to do', () => {
-        expect(buildChargesBatch([], PARENT, link, RULES)).toEqual({creates: [], updates: [], deletes: []});
-    });
-});
-
 // ---------------------------------------------------------------------------------------------------------------
 //  F4 — a saved charge picked into a parent's section (`linkNew`). RED FIRST: `chargeFromPicked` and `linkNew` do not
 //  exist yet.
@@ -330,37 +202,6 @@ describe('chargeFromPicked', () => {
 describe('chargesKey — linkNew', () => {
     it('changes when linkNew is set on a row', () => {
         expect(chargesKey([saved(1, {linkNew: true})])).not.toBe(chargesKey([saved(1)]));
-    });
-});
-
-describe('buildChargesBatch — linkNew rows', () => {
-    it('links an untouched picked row to a parent of the same batch: {id, parent_ref}', () => {
-        expect(buildChargesBatch([saved(10, {linkNew: true})], PARENT, {parent_ref: 'p'}, RULES)).toEqual({creates: [], updates: [{id: 10, parent_ref: 'p'}], deletes: []});
-    });
-
-    it('links an untouched picked row to a saved parent: {id, parent_transaction_id}', () => {
-        expect(buildChargesBatch([saved(10, {linkNew: true})], PARENT, {parent_transaction_id: 42}, RULES).updates).toEqual([{id: 10, parent_transaction_id: 42}]);
-    });
-
-    it('sends the changed cash together with the link', () => {
-        const batch = buildChargesBatch([saved(10, {linkNew: true, cash: {amount: '7', code: 'EUR'}})], PARENT, {parent_transaction_id: 42}, RULES);
-        expect(batch.updates).toEqual([{id: 10, cash: {code: 'EUR', amount: '-7'}, parent_transaction_id: 42}]);
-    });
-
-    it('a deleted picked row goes to the deletes, with no update', () => {
-        expect(buildChargesBatch([saved(10, {linkNew: true, state: 'delete'})], PARENT, {parent_ref: 'p'}, RULES)).toEqual({creates: [], updates: [], deletes: [10]});
-    });
-
-    it('an unlinked picked row sends nothing: it was never linked', () => {
-        expect(buildChargesBatch([saved(10, {linkNew: true, state: 'unlink'})], PARENT, {parent_ref: 'p'}, RULES)).toEqual({creates: [], updates: [], deletes: []});
-    });
-
-    it('rows without linkNew are unchanged beside a linkNew one', () => {
-        const batch = buildChargesBatch([saved(10), saved(11, {linkNew: true}), saved(12, {state: 'unlink'})], PARENT, {parent_transaction_id: 42}, RULES);
-        expect(batch.updates).toEqual([
-            {id: 11, parent_transaction_id: 42},
-            {id: 12, parent_transaction_id: 0},
-        ]);
     });
 });
 

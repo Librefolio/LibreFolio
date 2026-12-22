@@ -8,7 +8,7 @@ panel's stage report (``PanelRestoreStageReport``) is a closed list of fields bu
 
 1. A real check of a sealed backup of the example (five active accounts, limit 3): the panel's report carries the warning
    code ``users_over_limit`` in ``warnings`` (before ``credentials_from_backup``), NO number (``users_active``, ``users_limit``
-   and ``users_over_limit`` are not fields of the panel's view: its keys are still the twenty of before) and nothing that
+   and ``users_over_limit`` are not fields of the panel's view: its keys are still those of ``REPORT_FIELDS``) and nothing that
    names an account.
 2. The panel's confirmation of that backup is accepted (202, ``pending`` via the panel): there is nobody to ask, and nothing to
    refuse.

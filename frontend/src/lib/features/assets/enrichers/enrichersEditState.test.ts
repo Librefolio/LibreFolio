@@ -67,10 +67,6 @@ describe('an untouched window', () => {
         expect(config).toEqual(CONFIG);
         expect(config.borsa_italiana).toEqual({identifier_type: 'ISIN', identifier: 'IE00BK5BQT80', mic: 'ETFP', platform: 'eurotlx'});
     });
-
-    it('is not changed', () => {
-        expect(state.isChanged(state.draftFrom(CONFIG), CONFIG)).toBe(false);
-    });
 });
 
 describe('the rows chosen', () => {
@@ -117,7 +113,6 @@ describe('removing, putting back, reordering', () => {
         const config = state.resultConfig(draft);
         expect(Object.keys(config)).toEqual(['switched_off', 'justetf', 'borsa_italiana']);
         expect(config.borsa_italiana).toEqual(CONFIG.borsa_italiana);
-        expect(state.isChanged(draft, CONFIG)).toBe(true);
     });
 
     it('one removed and put back finds its own last read', () => {

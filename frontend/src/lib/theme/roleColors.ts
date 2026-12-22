@@ -60,6 +60,10 @@ export type ChartRole =
     | '--lf-danger'
     | '--lf-info'
     | '--lf-mark-bg'
+    | '--lf-quadrant-efficient'
+    | '--lf-quadrant-volatile'
+    | '--lf-quadrant-defensive'
+    | '--lf-quadrant-stress'
     | '--lf-cat-stock'
     | '--lf-cat-etf'
     | '--lf-cat-bond'
@@ -98,6 +102,11 @@ const STAND_INS: Readonly<Record<ChartRole, ThemePair>> = {
     '--lf-danger': {light: '#c82838', dark: '#ff7a86'},
     '--lf-info': {light: '#155eef', dark: '#3f86fa'},
     '--lf-mark-bg': {light: '#fde68a', dark: '#78350f'},
+    /** The quadrants of the moving risk/return chart: translucent tints, so rgba(). */
+    '--lf-quadrant-efficient': {light: 'rgba(230,244,237,0.55)', dark: 'rgba(31,90,65,0.55)'},
+    '--lf-quadrant-volatile': {light: 'rgba(254,243,199,0.55)', dark: 'rgba(92,68,16,0.55)'},
+    '--lf-quadrant-defensive': {light: 'rgba(222,237,255,0.55)', dark: 'rgba(29,63,120,0.55)'},
+    '--lf-quadrant-stress': {light: 'rgba(255,229,229,0.55)', dark: 'rgba(100,38,49,0.55)'},
     /** The asset types' colours and the cash's (round 3, §1.2 and §1.9), the charts' one source since DV-11. */
     '--lf-cat-stock': {light: '#7041c6', dark: '#b69af0'},
     '--lf-cat-etf': {light: '#2459b8', dark: '#82acf8'},

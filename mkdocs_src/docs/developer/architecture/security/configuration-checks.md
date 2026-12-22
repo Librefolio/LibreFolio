@@ -56,7 +56,8 @@ four (`BACKUP_CONFIG_CHECKS`), then the accounts' two (`ACCOUNTS_CONFIG_CHECKS`)
 | `platform.session_cookie` | `SESSION_COOKIE_SECURE=never` | `warning` |
 | `platform.client_address` | Since the start, forwarding headers came from an untrusted local peer ([Behind a Proxy Nobody Trusts](deployment.md#untrusted-proxy)) | `warning` |
 | `platform.client_address` | Since the start, they came from untrusted public peers only | `info` |
-| `platform.frame_protection` | `LIBREFOLIO_FRAME_PROTECTION` is off with `LIBREFOLIO_PROFILE=managed` | `warning` |
+| `platform.frame_protection` | `LIBREFOLIO_FRAME_PROTECTION` is off with `LIBREFOLIO_PROFILE=managed`, or off while `LIBREFOLIO_FRAME_ANCESTORS` lists origins | `warning` |
+| `platform.frame_protection` | `LIBREFOLIO_FRAME_PROTECTION` is off, self-hosted, with no list | `info` |
 | `platform.csp_report_only` | `LIBREFOLIO_CSP_REPORT_ONLY` is off with `LIBREFOLIO_PROFILE=managed` | `info` |
 | `platform.log_level` | `LOG_LEVEL`, after the `LIBREFOLIO_LOG_LEVEL` override, is `DEBUG` or `TRACE` | `info` |
 | `platform.hosting_panel` | `LIBREFOLIO_WAKE_TOKEN` or `LIBREFOLIO_PANEL_STATUS_TOKEN`, or its `_FILE`, is set but cannot be used | `error` |
@@ -92,23 +93,28 @@ The backup's four checks, with each state, key and `detail`, are in
 ## 🛡️ The Managed Profile's Switches {: #managed-profile-switches }
 
 `check_frame_protection()` and `check_csp_report_only()` read `get_settings()` and give no `detail`. In the managed
-profile, `PROFILE_DEFAULTS` turns both switches on
-([The Content-Security-Policy and Frame Protection](response-headers.md#managed-headers)). A check is not `ok` when its
-switch is off there: a value set in the environment or in `.env`, or the entry lost from the table.
+profile both switches are on ([The Content-Security-Policy and Frame Protection](response-headers.md#managed-headers)):
+frame protection is on in the code too. A check is not `ok` when its switch is off there: a value set in the
+environment or in `.env`, or, for the report-only policy, the entry lost from the table.
 
 | Check | Off in `managed` | `ok` states |
 |-------|------------------|-------------|
-| `platform.frame_protection` | `instance.checks.frameProtection.offManaged`, summary `LIBREFOLIO_FRAME_PROTECTION is off in the managed profile: any site can show LibreFolio in a frame; the managed profile turns it on` | `instance.checks.frameProtection.on`; `instance.checks.frameProtection.offSelfHosted` |
+| `platform.frame_protection` | `instance.checks.frameProtection.offManaged`, summary `LIBREFOLIO_FRAME_PROTECTION is off in the managed profile: any site can show LibreFolio in a frame; the managed profile turns it on` | `instance.checks.frameProtection.on` |
 | `platform.csp_report_only` | `instance.checks.cspReportOnly.offManaged`, summary `LIBREFOLIO_CSP_REPORT_ONLY is off in the managed profile: browsers list no Content-Security-Policy violation; the managed profile turns it on` | `instance.checks.cspReportOnly.on`; `instance.checks.cspReportOnly.offSelfHosted` |
 
-- `on` means the switch is on, in any profile; `offSelfHosted`, off outside `managed`, the self-hosted default.
+- `on` means the switch is on, in any profile.
+- `platform.frame_protection` off outside `managed` is an `info` (`instance.checks.frameProtection.offSelfHosted`,
+  summary `LIBREFOLIO_FRAME_PROTECTION is off: any site can show LibreFolio in a frame`): the owner's choice.
+- Off while `LIBREFOLIO_FRAME_ANCESTORS` lists origins is a `warning` in every profile
+  (`instance.checks.frameProtection.offWithList`): the list has no effect.
+- For `platform.csp_report_only`, `offSelfHosted` is off outside `managed`, the self-hosted default, and `ok`.
 - `platform.csp_report_only` is only an `info`: the wider policy it adds only reports and never blocks, and the
   enforced policy is on in every profile.
 - The managed expectation is written in the check, never read from `PROFILE_DEFAULTS`. Read there, an entry lost from
   the table would change the expectation along with the value, and nothing would show.
-- No value is refused at run time: a provider may turn a switch off on purpose (frame protection, for a hosting panel
-  that shows the app in a frame). The checks only show it, in the startup log and in
-  [the checks on demand](#security-checks-endpoint).
+- No value is refused at run time: a provider may turn a switch off on purpose. The checks only show it, in the
+  startup log and in [the checks on demand](#security-checks-endpoint). To let a hosting panel frame the app, list its
+  origin in `LIBREFOLIO_FRAME_ANCESTORS` instead.
 
 ## 🧪 Test Mode Outside a Test Lane {: #test-mode-check }
 

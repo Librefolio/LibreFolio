@@ -40,6 +40,6 @@
 </script>
 
 {#if text !== undefined && form === 'exact'}{@html formatExactCurrencyAmountHtml(text, code, options)}{:else if text !== undefined}{@html formatCompactCurrencyAmountHtml(text, code, options)}{:else if tweened}<span class="currency-amount"
-        ><TweenedValue value={amount} format={(v) => formatCurrencyAmountNumber(v, options)} /></span
+        ><TweenedValue value={amount} format={(v) => formatCurrencyAmountNumber(v, {...options, currency: code})} /></span
     >
     {@html formatCurrencyCodeHtml(code)}{:else}{@html formatCurrencyAmountHtml(amount, code, options)}{/if}

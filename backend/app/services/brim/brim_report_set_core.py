@@ -33,7 +33,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
-from itertools import permutations
+from itertools import islice, permutations
 from pathlib import Path
 from typing import Any, Callable, ClassVar, Collection, Dict, Hashable, Iterable, List, Optional, Sequence, Set, Tuple
 
@@ -145,27 +145,40 @@ def read_combined_lines(path: Path, headers: Sequence[str], *, message: str, cod
 
 
 def xlsx_rows(path: Path, limit: Optional[int] = None) -> List[List[Any]]:
-    """Rows of the first worksheet with data, from row 1 (values only)."""
+    """Rows of the first worksheet with data, from row 1 (values only); with ``limit``, its first ``limit`` rows.
+
+    The sheet is the same with and without ``limit``: a sheet whose data start further down is still the first with data.
+    """
     with warnings.catch_warnings():
         # openpyxl warns about harmless things in bank exports (default styles, print areas).
         warnings.simplefilter("ignore")
         workbook = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
         for sheet in workbook.worksheets:
-            rows = _sheet_rows(sheet, limit)
-            if any(cell not in (None, "") for row in rows for cell in row):
+            rows = sheet_rows(sheet, limit)
+            if _has_data(rows) or (limit is not None and _has_data(sheet.iter_rows(min_row=limit + 1, values_only=True))):
                 return rows
         return []
     finally:
         workbook.close()
 
 
-def _sheet_rows(sheet: Any, limit: Optional[int]) -> List[List[Any]]:
-    rows: List[List[Any]] = []
-    for row in sheet.iter_rows(min_row=1, values_only=True):
-        rows.append(list(row))
-        if limit is not None and len(rows) >= limit:
-            break
+def _has_data(rows: Iterable[Sequence[Any]]) -> bool:
+    return any(cell not in (None, "") for row in rows for cell in row)
+
+
+def sheet_rows(sheet: Any, limit: Optional[int] = None) -> List[List[Any]]:
+    """The rows of a sheet opened with ``read_only=True``, from row 1, all as wide as the widest one read.
+
+    The size the sheet declares is ignored: some programs write ``A1`` on a full sheet, and openpyxl would read that cell
+    alone. Without a size it ends each row at its last cell, so the rows are filled up here: a column with no header is
+    still in the header row.
+    """
+    sheet.reset_dimensions()
+    rows = [list(row) for row in islice(sheet.iter_rows(min_row=1, values_only=True), limit)]
+    width = max(map(len, rows), default=0)
+    for row in rows:
+        row.extend([None] * (width - len(row)))
     return rows
 
 

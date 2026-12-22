@@ -51,7 +51,6 @@ import {
     thicknessForQuantity,
     segmentIntersectsRange,
     transferPairId,
-    isTransferFragment,
     laneKeyForFragmentId,
     laneKeyForSegment,
     branchDepthForLaneKey,
@@ -495,20 +494,6 @@ describe('transferPairId', () => {
     it('is null for a non-transfer fragment', () => {
         expect(transferPairId('plain-fragment')).toBeNull();
         expect(transferPairId('lot:1')).toBeNull();
-    });
-});
-
-describe('isTransferFragment', () => {
-    it('is true when the fragment id embeds a transfer', () => {
-        expect(isTransferFragment({fragmentId: 'lot:1/transfer:x', custodyType: 'BROKER'})).toBe(true);
-    });
-
-    it('is true when custody is in transit', () => {
-        expect(isTransferFragment({fragmentId: 'plain', custodyType: 'IN_TRANSIT'})).toBe(true);
-    });
-
-    it('is false for a plain broker fragment', () => {
-        expect(isTransferFragment({fragmentId: 'plain', custodyType: 'BROKER'})).toBe(false);
     });
 });
 

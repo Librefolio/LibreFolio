@@ -246,6 +246,7 @@ import type {UpdateCheckResult} from '$lib/features/update-check/updateCheck';
 const api = zodiosApi as any;
 const SEARCH = 'search_users_endpoint_api_v1_users_search_get';
 const GET_INFO = 'get_system_info_api_v1_system_info_get';
+const GET_INSTANCE = 'get_instance_config_api_v1_system_instance_get';
 
 /** The release the probe reports when "newer" is the programmed answer. */
 const RELEASE = {version: '1.2.4', tag: 'v1.2.4', url: 'https://example.com/release-1.2.4', name: 'Test release'};
@@ -645,6 +646,37 @@ describe('ChangelogModal — manual update check (round 5)', () => {
             toast,
         });
     }
+
+    // PV-U1: the switch `update_check_enabled`. Off, only an administrator may still check by hand.
+    it.each([
+        {who: 'an administrator', is_superuser: true, offered: true},
+        {who: 'another user', is_superuser: false, offered: false},
+    ])('with the check switched off, offers «check now» to $who: $offered', async ({is_superuser, offered}) => {
+        authStore.set({user: {id: 7, username: 'someone', is_superuser}});
+        await instanceConfig.load({force: true, fetchConfig: () => Promise.resolve({...SELFHOSTED, update_check_enabled: false})});
+        render(ChangelogModal, {open: true, onClose: vi.fn(), currentVersion: '9.9.9'});
+        await waitFor(() => expect(screen.getByTestId('changelog-modal')).toBeInTheDocument());
+
+        expect(screen.queryByTestId('changelog-check-update') !== null).toBe(offered);
+    });
+
+    it('a disabled answer says nothing, reads the configuration again and takes the button away from a user', async () => {
+        authStore.set({user: {id: 5, username: 'carol', is_superuser: false}});
+        api[GET_INSTANCE].mockReset();
+        api[GET_INSTANCE].mockResolvedValue({...SELFHOSTED, update_check_enabled: false});
+        checkForUpdatesMock.mockResolvedValue({status: 'disabled', latest: null, source: 'network', checkedAt: null});
+        render(ChangelogModal, {open: true, onClose: vi.fn(), currentVersion: '9.9.9'});
+        await waitFor(() => expect(screen.getByTestId('changelog-modal')).toBeInTheDocument());
+
+        await fireEvent.click(checkBtn());
+
+        await waitFor(() => expect(screen.queryByTestId('changelog-check-update')).not.toBeInTheDocument());
+        expect(api[GET_INSTANCE]).toHaveBeenCalledTimes(1);
+        expect(notifyMock).not.toHaveBeenCalled();
+        expect(updateAvailableMock.show).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('ask-admin-modal')).not.toBeInTheDocument();
+        expectNoResultPanel();
+    });
 
     it('probes with the backend app version and reports the metadata without a result panel or toast', async () => {
         authStore.set({user: {id: 1, username: 'root', is_superuser: true}});
