@@ -455,7 +455,8 @@
           "carriedLossNegative": "Una minus che hai già è un importo da 0 in su.",
           "costBasisNegative": "Il prezzo medio di carico è un importo da 0 in su.",
           "basketIncomplete": "Ogni paniere vuole un nome e un'aliquota.",
-          "saleLimitInvalid": "Un limite di vendita non è un numero."
+          "saleLimitInvalid": "Un limite di vendita non è un numero.",
+          "noLiquidityInvestOnly": "Con «Investi soltanto» serve denaro da investire: aggiungilo al passo Cassa, oppure scegli «Investi e vendi»."
         },
         "removal": {
           "cash": "Riga di cassa {broker} · {currency}",

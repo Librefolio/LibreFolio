@@ -455,7 +455,8 @@
           "carriedLossNegative": "A loss you already have is an amount from 0.",
           "costBasisNegative": "The average cost is an amount from 0.",
           "basketIncomplete": "Each basket needs a name and a rate.",
-          "saleLimitInvalid": "A sale limit is not a number."
+          "saleLimitInvalid": "A sale limit is not a number.",
+          "noLiquidityInvestOnly": "With «Invest only» you need money to invest: add it in the Cash step, or choose «Invest and sell»."
         },
         "removal": {
           "cash": "Cash row {broker} · {currency}",

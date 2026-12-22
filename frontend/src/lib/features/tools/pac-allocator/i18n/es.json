@@ -455,7 +455,8 @@
           "carriedLossNegative": "Una minusvalía ya existente es un importe desde 0.",
           "costBasisNegative": "El precio medio de compra es un importe desde 0.",
           "basketIncomplete": "Cada cesta necesita nombre y tipo.",
-          "saleLimitInvalid": "Un límite de venta no es un número."
+          "saleLimitInvalid": "Un límite de venta no es un número.",
+          "noLiquidityInvestOnly": "Con «Solo invertir» se necesita dinero para invertir: añádelo en el paso Liquidez, o elige «Invertir y vender»."
         },
         "removal": {
           "cash": "Fila de liquidez {broker} · {currency}",

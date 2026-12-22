@@ -284,6 +284,9 @@
           "carriedHelp": "Losses from earlier years you can still offset.",
           "carriedDeclared": "Brokers you declare yourself (together)",
           "noSaleRoutes": "No sale route: the plan will not sell."
+        },
+        "liquidity": {
+          "noMoney": "With no money to invest, the plan can only sell in order to buy: it needs the «Invest and sell» strategy (Strategy step)."
         }
       }
     }
