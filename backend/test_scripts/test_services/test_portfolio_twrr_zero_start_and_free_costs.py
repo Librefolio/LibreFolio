@@ -16,6 +16,7 @@
 5. A slice of the assets has a held history of its own (``risk.scope.load_held_history``): the days its assets were held,
    the quotes of those sold since, its first day and its returns; read on its own quote days alone; it has no returns
    to read when its value is not known on some day.
+6. Whether a day is an observation does not depend on the day the reading starts from, but for days in cash.
 
 Invented numbers: V1, F and G are worked out in the comments, and each expected value is both the formula on them and its
 literal. The books, their private SQLite files and the emptied caches are those of ``test_portfolio_twrr_new_money.py``.
@@ -42,6 +43,7 @@ from backend.app.schemas.risk.scope import RiskAnalyticRequest, RiskQueryRequest
 from backend.app.schemas.risk.vocabulary import RiskErrorCode
 from backend.app.services.ai_export.components.payloads.portfolio_broker import build_performance_bucket_rows
 from backend.app.services.ai_export.temporal.uniform import uniform_calendar_buckets
+from backend.app.services.financial_math.portfolio.daily_state import DailyStateBuilder
 from backend.app.services.financial_math.portfolio.derived_views import DerivedViewsBuilder
 from backend.app.services.financial_math.portfolio.engine import PortfolioCalculationEngine
 from backend.app.services.financial_math.portfolio.perimeter_returns import perimeter_returns
@@ -674,3 +676,88 @@ async def test_a_slice_bought_on_the_first_day_of_the_period_opens_from_zero(tmp
         _days, read = await _slice_observations(stored, 3, 5, ("A",), held_at_end=("A",))
         assert read[:2] == (_day(baseline), tuple(_day(day) for day in days))
         assert read[2] == pytest.approx(returns, abs=1e-12)
+
+
+# =============================================================================
+# 7. THE SAME DAYS, READ FROM THE START OF THE PERIOD OR FROM A WINDOW BEFORE IT
+# =============================================================================
+
+PERIOD_START, WINDOW_START, PERIOD_END = 40, 10, 70
+
+
+async def _days_of_the_period(stored: _Stored, held_at_end: tuple[str, ...], read_from: int | None) -> tuple[HeldHistory, frozenset[date]]:
+    """The held history read from ``read_from``, and which days of the period it calls observations."""
+    history = await _held_history(stored, PERIOD_START, PERIOD_END, held_at_end=held_at_end, read_from=read_from)
+    date_range = DateRangeModel(start=_day(PERIOD_START if read_from is None else read_from), end=_day(PERIOD_END))
+    prepared = await prepare_asset_series(stored.db, asset_ids=_ids(stored, *held_at_end), date_range=date_range, target_currency="EUR")
+    return history, frozenset(day for day in held_quote_dates(prepared, _inputs(stored, history, held_at_end)) if day >= _day(PERIOD_START))
+
+
+@pytest.fixture
+def replays(monkeypatch) -> list[DailyStateBuilder]:
+    """The replays of the portfolio, one entry each."""
+    seen: list[DailyStateBuilder] = []
+    build = DailyStateBuilder.build
+
+    def counting(self, *args, **kwargs):
+        seen.append(self)
+        return build(self, *args, **kwargs)
+
+    monkeypatch.setattr(DailyStateBuilder, "build", counting)
+    return seen
+
+
+@pytest.mark.asyncio
+async def test_a_day_has_the_same_status_read_from_the_period_or_from_a_window_before_it(tmp_path, prices_read, replays):
+    """DAILY, quoted every day, is bought on day 50. Before it MONTHLY and GONE, sold on day 45, are held, both quoted before the
+    period and again after days 40 and 41: only the quote of GONE on day 42 is an observation. PAST, sold on day 20, is
+    of the window alone. The portfolio is replayed once for the two readings."""
+    rows = [
+        _deposit(0, "9000"),
+        *(_buy(0, name, "10", "1000", name=name) for name in ("MONTHLY", "GONE", "PAST")),
+        _Row(T.SELL, 20, "-10", "1000", "PAST"),
+        _Row(T.SELL, 45, "-10", "1000", "GONE"),
+        _buy(50, "DAILY", "10", "1500", name="daily"),
+    ]
+    closes = {"MONTHLY": {5: 100, 35: 101, 65: 102}, "GONE": {8: 100, 12: 101, 42: 103}, "PAST": {0: 100, 15: 101}, "DAILY": _climbing(0, 70)}
+    async with _stored(tmp_path, _Book(rows, closes)) as stored:
+        monthly, gone, past, daily = _ids(stored, "MONTHLY", "GONE", "PAST", "DAILY")
+        near, near_days = await _days_of_the_period(stored, ("MONTHLY", "DAILY"), None)
+        far, far_days = await _days_of_the_period(stored, ("MONTHLY", "DAILY"), WINDOW_START)
+    assert near_days == far_days == _dates(42, *range(50, 71))
+    assert len(replays) == 1
+    assert near.sold_quote_dates == {gone: _dates(42)}
+    assert far.sold_quote_dates == {gone: _dates(12, 42), past: _dates(15)}
+    held_in_period = {monthly: (_day(5), _day(65)), gone: (_day(8), _day(42)), daily: (_day(0), _day(70))}
+    assert near.quoted_spans == held_in_period and far.quoted_spans == {**held_in_period, past: (_day(0), _day(15))}
+    assert (near.series[0].date, far.series[0].date) == (_day(PERIOD_START), _day(WINDOW_START))
+    assert (near.opens_from_zero, far.opens_from_zero) == (False, False)
+
+
+@pytest.mark.asyncio
+async def test_a_rate_that_starts_in_the_window_before_the_period_is_seen_from_the_window(tmp_path, prices_read):
+    """U, in dollars, is quoted from day 12 and has its first rate on day 20: read from day 10 it can move from day 20, at its
+    cost until then."""
+    rows = [_deposit(0, "9000"), _buy(0, "U", "10", "500", name="u")]
+    async with _stored(tmp_path, _Book(rows, {"U": {12: 100, 60: 104}}, currencies={"U": "USD"})) as stored:
+        stored.db.add(FxRate(date=_day(20), base="EUR", quote="USD", rate=D("2"), source="TEST"))
+        await stored.db.commit()
+        far = await _held_history(stored, PERIOD_START, PERIOD_END, held_at_end=("U",), read_from=WINDOW_START)
+        assert far.quoted_spans == {stored.assets["U"]: (_day(20), _day(60))}
+
+
+@pytest.mark.asyncio
+async def test_an_asset_sold_before_the_period_can_only_add_days_in_cash(tmp_path, prices_read):
+    """The declared limit of the rule. PAST, sold on day 20, is quoted every day to the end, DAILY, bought on day 50, on
+    weekdays. Read from the period, only DAILY says when the market was open; read from the window, PAST does too, and
+    the weekends in cash become days at 0. From day 50 its quotes add nothing."""
+    weekdays = [day for day in range(71) if _day(day).weekday() < 5]
+    rows = [_deposit(0, "9000"), _buy(0, "PAST", "10", "1000", name="past"), _Row(T.SELL, 20, "-10", "1000", "PAST"), _buy(50, "DAILY", "10", "1500", name="daily")]
+    async with _stored(tmp_path, _Book(rows, {"PAST": _climbing(0, 70), "DAILY": {day: 100 + day for day in weekdays}})) as stored:
+        near, near_days = await _days_of_the_period(stored, ("DAILY",), None)
+        _far, far_days = await _days_of_the_period(stored, ("DAILY",), WINDOW_START)
+    in_cash = _dates(*(day for day in range(PERIOD_START, 50) if day not in weekdays))
+    assert in_cash and near_days == _dates(*(day for day in weekdays if day >= PERIOD_START))
+    assert far_days - near_days == in_cash and near_days <= far_days
+    baseline, dates, returns, *_rest = portfolio_twrr_returns(near.series, observation_dates=far_days)
+    assert {day: value for day, value in zip(dates, returns, strict=True) if day in in_cash} == dict.fromkeys(in_cash - {baseline}, 0)

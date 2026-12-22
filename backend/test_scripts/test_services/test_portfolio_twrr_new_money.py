@@ -10,7 +10,8 @@ Three rules, through the real services (``PortfolioService.get_report``, ``RiskS
    ``test_portfolio_twrr_zero_start_and_free_costs.py``;
 2. the risk page reads the series on the days on which an asset held THAT day (at its start, at its end, or in transit
    between two brokers of the scope) had a quote, not on the quote days of what is held at the end of the period. An asset
-   holds the days without a quote back from its first quote in the period until its last one is stale
+   holds the days without a quote back from the first quote of its whole history (from the first rate, when it needs one)
+   until its last one, up to the end of the period, is stale
    (``STALE_PRICE_THRESHOLD_DAYS``), however far apart its quotes are: it may have moved, and a 0 there would be false.
    Outside that stretch it stands still like cash. On a day with cash and such assets alone, any asset held at some time in
    the period stands in for the market's calendar;
@@ -509,11 +510,9 @@ A_LOAN_THEN_A = (_deposit(0, "2000"), _buy(0, "LOAN", "10", "1000", name="loan")
         pytest.param((), {}, id="held-to-the-end"),
         pytest.param((_Row(T.SELL, 45, "-10", "1000", "LOAN"),), {}, id="repaid-since"),
         pytest.param((), {-10: 100}, id="last-quoted-before-the-period"),
-        # Not stale on day 0, but the rule knows only the quotes of the period
-        pytest.param((), {-1: 100}, id="last-quoted-the-day-before-the-period"),
     ],
 )
-async def test_an_asset_never_quoted_in_the_period_does_not_hold_the_days_back(tmp_path, contexts, more, loan_quotes):
+async def test_an_asset_with_no_fresh_quote_in_the_period_does_not_hold_the_days_back(tmp_path, contexts, more, loan_quotes):
     """On days 0 to 29 only the loan is held: it stands still at its cost, so those days are read as days in cash, on the
     quotes of A. Dropped, they would be one return of 30 days next to returns of one."""
     days = [day for day in A_ON_WEEKDAYS if day > 0]
@@ -521,6 +520,42 @@ async def test_an_asset_never_quoted_in_the_period_does_not_hold_the_days_back(t
         await _assert_observations(stored, contexts, 60, days)
     own = list(A_ON_WEEKDAYS)
     assert _longest_gap(contexts[-1]) <= max(after - before for before, after in zip(own, own[1:], strict=False)) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_quote_of_the_day_before_the_period_holds_the_first_days_back(tmp_path, contexts):
+    """The same loan, quoted the day before the period: until that quote is stale, on day 7, it may have moved."""
+    days = [day for day in A_ON_WEEKDAYS if day >= STALE_PRICE_THRESHOLD_DAYS]
+    async with _stored(tmp_path, _Book(A_LOAN_THEN_A, {"A": A_ON_WEEKDAYS, "LOAN": {-1: 100}})) as stored:
+        await _assert_observations(stored, contexts, 60, days)
+
+
+@pytest.mark.asyncio
+async def test_an_asset_quoted_once_a_month_since_before_the_period_holds_its_first_days_back(tmp_path, contexts):
+    """MONTHLY, quoted on days -12, 18 and 48, is held alone until DAILY is bought on day 10. What it did on days 1 to 9 is not
+    known until day 18: they are not days at 0, although its first quote of the period comes after them."""
+    rows = [_deposit(0, "3000"), _buy(0, "MONTHLY", "10", "1000", name="monthly"), _buy(10, "DAILY", "10", "1100", name="daily")]
+    async with _stored(tmp_path, _Book(rows, {"MONTHLY": {-12: 100, 18: 103, 48: 101}, "DAILY": _climbing(-20, 50)})) as stored:
+        await _assert_observations(stored, contexts, 50, range(10, 51))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("first_rate", "days"),
+    [
+        # At its cost until the rate of day 10; after it, not known until day 30
+        pytest.param(10, [*range(1, 10), *range(20, 41)], id="a-rate-after-the-first-quote"),
+        pytest.param(None, range(1, 41), id="never-a-rate"),
+    ],
+)
+async def test_an_asset_in_another_currency_holds_the_days_back_from_its_first_rate(tmp_path, contexts, first_rate, days):
+    """U, in dollars and quoted on days 2 and 30, is held alone until A is bought on day 20."""
+    rows = [_deposit(0, "4000"), _buy(0, "U", "10", "500", name="u"), _buy(20, "A", "10", "1200")]
+    async with _stored(tmp_path, _Book(rows, {"U": {2: 100, 30: 104}, "A": _climbing(-3, 40)}, currencies={"U": "USD"})) as stored:
+        if first_rate is not None:
+            stored.db.add(FxRate(date=_day(first_rate), base="EUR", quote="USD", rate=D("2"), source="TEST"))
+            await stored.db.commit()
+        await _assert_observations(stored, contexts, 40, days)
 
 
 @pytest.mark.asyncio

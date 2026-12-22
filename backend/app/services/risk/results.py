@@ -70,9 +70,14 @@ def observation_days(quotes: Mapping[int, AbstractSet[date]], quoted_spans: Mapp
 
     A day on which an asset held that day has a quote of its own (``quotes``): held that day, not at the end of the period,
     so an asset sold since counts until its sale and one bought since from its purchase. A day without a quote is held back
-    only by an asset between its first quote and the day its last one is stale (``quoted_spans``): it may have moved, and a
-    zero there would be false. Outside that stretch it stands still like cash, at its cost or its last price. When every asset held stands still, a day on which any asset of ``quotes`` has a quote counts: what was held stood
+    only by an asset between the first quote it has in its whole history and the day its last one is stale
+    (``quoted_spans``): it may have moved, and a zero there would be false. Read from the history, not from the period, that
+    stretch is the same wherever the reading starts. Outside it the asset stands still like cash, at its cost or its last
+    price. When every asset held stands still, a day on which any asset of ``quotes`` has a quote counts: what was held stood
     still while the market was open.
+
+    Declared limit: that last rule reads every asset of ``quotes``. A reading that starts earlier brings the quotes of an
+    asset sold before the period, which can add days on which only cash or still assets were held.
     """
     quoted = frozenset(day for days in quotes.values() for day in days if date_from <= day <= date_to)
     calendar = sorted(quoted)
@@ -97,8 +102,7 @@ def held_quote_dates(prepared: PreparedAssetSeriesSet, scope_inputs: ScopeInputs
     history = scope_inputs.held_history
     if history is None or not quoted:
         return quoted
-    quoted_spans = {asset_id: (min(own), max(own)) for asset_id, own in quotes.items() if own}
-    return observation_days(quotes, quoted_spans, history.spans, date_from=min(quoted), date_to=max(quoted))
+    return observation_days(quotes, history.quoted_spans, history.spans, date_from=min(quoted), date_to=max(quoted))
 
 
 def portfolio_twrr_returns(

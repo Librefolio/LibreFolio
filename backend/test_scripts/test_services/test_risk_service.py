@@ -55,7 +55,7 @@ from backend.app.services.risk.base import (
     RiskUnavailableError,
 )
 from backend.app.services.risk.data_quality import data_quality_warnings
-from backend.app.services.risk.eligibility import PriceWindowFacts
+from backend.app.services.risk.eligibility import PriceWindowFacts, first_useful_day
 from backend.app.services.risk.metrics import annualized_sharpe, annualized_sortino, beta, pearson_correlation
 from backend.app.services.risk.plan import TRAJECTORY_ANALYTICS
 from backend.app.services.risk.registry import RiskAnalyticRegistry
@@ -68,7 +68,7 @@ from backend.app.services.risk.scope import (
     scope_reference,
 )
 from backend.app.services.risk.service import RiskService
-from backend.app.services.risk.simulation_window import first_useful_day, simulation_participants, simulation_window
+from backend.app.services.risk.simulation_window import simulation_participants, simulation_window
 from backend.app.services.risk_plugins.simulation.plugin import SimulationAnalytic
 from backend.app.utils.date_range_limits import MAX_BULK_ITEM_DAYS
 from backend.app.utils.datetime_utils import latest_range_end
@@ -886,7 +886,7 @@ def twrr_series(points: list[tuple[date, Decimal]]) -> tuple[PerimeterStep, ...]
 
 def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = ()) -> list[dict[str, object]]:
     """The portfolio's past these tests tell: each asset of the report held for the whole period, none sold since, and the
-    portfolio's own returns.
+    portfolio's own returns. Each is quoted from one end of the period to the other, as the prepared series these tests serve.
 
     Returns the calls, each with what was asked. Only an unsliced historical scope asks.
     """
@@ -896,7 +896,7 @@ def install_held_history(monkeypatch, series: tuple[PerimeterStep, ...] = ()) ->
         calls.append(asked)
         period = (request.date_range.start, request.date_range.end)
         held = asked["held_at_end"]
-        return risk_scope_module.HeldHistory(spans=dict.fromkeys(held, (period,)), opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)
+        return risk_scope_module.HeldHistory(spans=dict.fromkeys(held, (period,)), quoted_spans=dict.fromkeys(held, period), opens_from_zero=bool(series) and series[0].opens_from_zero, series=series)
 
     monkeypatch.setattr(risk_scope_module, "load_held_history", fake_load_held_history)
     return calls
