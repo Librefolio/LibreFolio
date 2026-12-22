@@ -17,10 +17,10 @@
     import {Button} from '$lib/components/ui/button';
     import Tooltip from '$lib/components/ui/feedback/Tooltip.svelte';
     import {uiLocale} from '$lib/stores/app/uiLocale';
-    import {formatDay, parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+    import {formatDay} from '$lib/utils/core/formatAxisDate';
     import {todayIso} from '$lib/utils/dateOnly';
     import {prefersReducedMotion} from '$lib/utils/reducedMotion';
-    import {clampPosition, playPosition, positionOfDate, stepPosition, timeTicks, TIME_BAR_PLAY_MS, type TimeBarMark} from './timeBarPosition';
+    import {clampPosition, playPosition, positionOfDate, stepPosition, timeMonthLabel, timeTicks, TIME_BAR_PLAY_MS, type TimeBarMark} from './timeBarPosition';
 
     interface Props {
         /** The instants, `YYYY-MM-DD`, ascending. */
@@ -51,11 +51,6 @@
 
     function percentAt(index: number): string {
         return `${count > 1 ? (index / (count - 1)) * 100 : 0}%`;
-    }
-
-    function monthLabel(date: string): string {
-        const parsed = parseDisplayDate(date);
-        return parsed ? parsed.toLocaleDateString(uiLocale(), {month: 'short', year: '2-digit'}) : date;
     }
 
     /** Where the head is drawn: any position, or a whole instant when the system asks for less motion. */
@@ -174,7 +169,7 @@
                 </div>
                 <div class="relative mx-2 h-4 text-xs text-lf-muted" aria-hidden="true">
                     {#each ticks as tick (tick.date)}
-                        <span class="absolute -translate-x-1/2 whitespace-nowrap {tick.narrow ? '' : '@max-md:hidden'}" style:left={percentAt(tick.index)} data-testid="{testId}-tick" data-narrow={tick.narrow}>{monthLabel(tick.date)}</span>
+                        <span class="absolute -translate-x-1/2 whitespace-nowrap {tick.narrow ? '' : '@max-md:hidden'}" style:left={percentAt(tick.index)} data-testid="{testId}-tick" data-narrow={tick.narrow}>{timeMonthLabel(tick.date, uiLocale())}</span>
                     {/each}
                 </div>
             </div>

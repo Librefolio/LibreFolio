@@ -3,6 +3,8 @@
  * a tick sit. A **position** is an index into the list of dates, fractional between two of them.
  */
 
+import {parseDisplayDate} from '$lib/utils/core/formatAxisDate';
+
 /** An event drawn on the bar. */
 export interface TimeBarMark {
     id: string;
@@ -81,4 +83,10 @@ export function timeTicks(dates: readonly string[]): TimeTick[] {
     const wide = stepFrom(TICK_STEPS[0], MAX_WIDE_TICKS);
     const narrow = stepFrom(Math.max(wide, TICK_STEPS[1]), MAX_NARROW_TICKS);
     return every(wide).map(({index, date, month}) => ({index, date, narrow: month % narrow === 0}));
+}
+
+/** A month as the bar's ticks and the chart's path marks write it: `gen 26`. Anything else comes back unchanged. */
+export function timeMonthLabel(date: string, locale: string): string {
+    const parsed = parseDisplayDate(date);
+    return parsed ? parsed.toLocaleDateString(locale, {month: 'short', year: '2-digit'}) : date;
 }
