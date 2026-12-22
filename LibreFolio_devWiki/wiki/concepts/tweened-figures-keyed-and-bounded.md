@@ -44,6 +44,9 @@ percentages in brackets, the net deposited capital, the cash balances, the «no 
    duration becomes 0, which Svelte's `tweened` applies at once.
 5. **A new format is drawn at once** (the privacy toggle, the language): no movement for a change that is not a value.
 6. **Keep the grid still**: `tabular-nums` on the moving figures (86 ANIM 1c), so the digits do not shake the layout.
+7. **A copy never takes a frame.** «Copy cell» and «Copy row» read the screen, so while a figure moves `TweenedCell`
+   writes the figure it is moving to in `data-copy-text`, masked where the formatter masks (release 1.5, COPY-TW).
+   The last frames already read like the arrival figure: a test waits for the attribute to go, not for the text.
 
 ## Traps met
 
@@ -59,8 +62,9 @@ percentages in brackets, the net deposited capital, the cash balances, the «no 
 
 Dashboard summary cards (brackets, net deposited via `KpiDivergingFlowBar numericValue`, cash balances, allocation
 list), the Allocation tab's base tiles, pie centre and map caption, the Exposure / Contribution / Other effects tables
-and the allocation table and matrix (`TweenedCell`), the risk figures (`RiskFigureCell`, the same idea with its own
-key, a candidate to become `TweenedCell`). Charts animate through ECharts on their own.
+and the allocation table and matrix (`TweenedCell`), and since 22/12/2026 the risk/return figures too (`TweenedCell`
+with `jumpKey` = row and column, its `data-measured` passed through `attributes`; the risk feature's own cell is gone).
+Charts animate through ECharts on their own.
 
 ## Source files
 
@@ -71,7 +75,8 @@ key, a candidate to become `TweenedCell`). Charts animate through ECharts on the
 | Table cell and motion bound | `frontend/src/lib/components/table/TweenedCell.svelte` |
 | Row keys | `frontend/src/lib/components/table/dataTableLogic.ts`, `frontend/src/lib/components/table/DataTable.svelte` |
 | Reduced motion | `frontend/src/lib/utils/reducedMotion.ts` |
-| Risk variant | `frontend/src/lib/features/risk/RiskFigureCell.svelte` |
+| Risk table's use | `frontend/src/lib/features/risk/RiskReturnLevel.svelte` |
+| What a copy reads | `frontend/src/lib/components/table/rowCopyText.ts` |
 | Tests | `frontend/src/lib/components/table/TweenedCell.test.ts`, `frontend/src/lib/components/table/DataTable.tween.test.ts` |
 
 Journal: `LibreFolio_developer_journal/librefolio/Release_2/Phase_1.4/86_allocationUx/notes/anim-analisi.md`.

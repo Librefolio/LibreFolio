@@ -15,13 +15,14 @@ flowchart LR
     EP --> EM["services/email/links.py"]
     EP --> IL["services/platform/instance_links.py"]
     EP --> RG["restore state"]
+    EP --> GS["global_settings_service.py"]
 ```
 
 ---
 
 ## 📋 The fields
 
-The response is `InstanceConfigResponse` (`backend/app/schemas/system.py`), with nine fields. Every field but `profile`
+The response is `InstanceConfigResponse` (`backend/app/schemas/system.py`), with ten fields. Every field but `profile`
 and `accounts` is optional in the schema, with the default shown.
 
 | Field | Values | Default |
@@ -34,6 +35,7 @@ and `accounts` is optional in the schema, with the default shown.
 | `email` | `{available, links}` | both `false` |
 | `support_url` | an `http(s)` page, `mailto:` and one address, or `null` | `null` |
 | `legal` | `{terms_url, privacy_url}` | both `null` |
+| `update_check_enabled` | Whether the check for a new release runs on its own | `true` |
 | `client_log_level` | `error` or `debug` | `error` |
 
 ### 🏷️ `profile`
@@ -109,6 +111,15 @@ service and privacy policy, each an `http(s)` page or `null`.
   `consequence`, and published as `null`, as an unset one is.
 - **Readers:** the two components of the legal notice, `LegalNotice` and `LegalLinks`
   ([Settings Components](../../frontend/components/features/settings/about.md#legal-notice)).
+
+### 🔔 `update_check_enabled`
+
+The global setting of the same name, always `false` on a managed instance (`get_update_check_enabled()`,
+`services/accounts/global_settings_service.py`).
+
+- **Readers:** `checkForNewerRelease()`, which asks nothing while it is `false`, and the changelog, which then
+  offers **Check for updates** to administrators only. See
+  [When the Update Check Runs](../security/deployment.md#update-check-gate).
 
 ### 🖥️ `client_log_level`
 

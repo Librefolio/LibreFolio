@@ -31,9 +31,9 @@ export function mapEntryWeight(percent: string | null, locale: string): string {
     return percent === null ? '—' : formatPercent(Number(percent), {signed: false, digits: 2, trim: true, locale});
 }
 
-/** A difference in percentage points, with its sign and without the percent sign: the legend says «points». */
+/** The size of a difference in percentage points, without its sign (an arrow says the direction) or the percent sign: the legend says «points». */
 export function mapEntryDelta(points: string, locale: string): string {
-    return formatPercent(Number(points), {signed: true, digits: 2, trim: true, suffix: '', locale});
+    return formatPercent(Math.abs(Number(points)), {signed: false, digits: 2, trim: true, suffix: '', locale});
 }
 
 /** One line of «Prima» or «Dopo»: the entry and its weight. */

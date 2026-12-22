@@ -4,6 +4,8 @@
   Adds the FX direction bar (currency badges + swap ⇄ + InfoBanner)
   via the headerSlot. The CSV format is 2-column: date;rate with the
   header label driven by the current direction (e.g., "AUD>EUR").
+  The file of the pair's own export (`date;base;quote;rate;…`) is read too: its
+  lines state the direction.
 
   Uses Svelte 5 runes.
 -->
@@ -15,6 +17,7 @@
     import {ArrowLeftRight, ArrowRight} from 'lucide-svelte';
     import Button from '$lib/components/ui/button/Button.svelte';
     import {t} from '$lib/i18n';
+    import {exportedFxPairs} from './fxEditorRows';
 
     // =========================================================================
     // Types
@@ -51,6 +54,8 @@
     let directionFrom = $state('');
     let directionTo = $state('');
     let headerMismatchError = $state(false);
+    /** The text is a file of the pair's own export: its lines state the direction, so there is nothing to swap. */
+    let fromExport = $state(false);
     let modalRef: DataImportModal;
 
     // Initialize direction on open
@@ -62,6 +67,7 @@
             directionFrom = '';
             directionTo = '';
             headerMismatchError = false;
+            fromExport = false;
         }
     });
 
@@ -73,11 +79,14 @@
     let displayTo = $derived(directionTo || displayQuote);
     let headerMismatchMessage = $derived($t('csvImport.headerMismatch'));
 
-    /** CSV column: single rate column with direction in label */
+    /**
+     * CSV column: single rate column with direction in label. The export names it `rate`; an export of the wrong pair
+     * keeps the direction label, so its lines are refused as any header of another pair.
+     */
     let fxColumns: CsvColumnDef[] = $derived([
         {
             key: 'rate',
-            label: `${displayFrom}>${displayTo}`,
+            label: fromExport && !headerMismatchError ? 'rate' : `${displayFrom}>${displayTo}`,
             type: 'number' as const,
             required: true,
         },
@@ -134,16 +143,16 @@
      * - `A>B` means "from A to B" (e.g., `EUR>USD` → from=EUR, to=USD)
      * Does NOT rewrite the CSV text — the user should see the original content
      * for verification. Only the swap ⇄ button rewrites with `>`.
+     * With no direction in the header, the export's `base`/`quote` columns give it.
      */
     function handleCsvTextChange(text: string) {
         headerMismatchError = false;
+        fromExport = false;
         const lineArray = text.split('\n');
         const headerIdx = lineArray.findIndex((l) => l.trim() !== '');
         if (headerIdx < 0) return;
 
         const headerParts = lineArray[headerIdx].split(';');
-        if (headerParts.length < 2) return;
-
         for (let i = 1; i < headerParts.length; i++) {
             const trimmed = headerParts[i].trim();
             // Detect < syntax: A<B means "from B to A"
@@ -173,6 +182,22 @@
                 return;
             }
         }
+        readExport(text);
+    }
+
+    /** The direction of an export's file: one pair on every line, and this page's. */
+    function readExport(text: string) {
+        const pairs = exportedFxPairs(text);
+        if (!pairs) return;
+        fromExport = true;
+        if (pairs.length === 0) return;
+        const [from, to] = pairs[0].split('>');
+        if (pairs.length > 1 || !isPairDirectionAllowed(from, to)) {
+            headerMismatchError = true;
+            return;
+        }
+        directionFrom = from;
+        directionTo = to;
     }
 
     function isPairDirectionAllowed(from: string, to: string): boolean {
@@ -197,7 +222,7 @@
 
         <!-- Swap ⇄ + InfoBanner on the same row -->
         <div class="flex items-center gap-2">
-            <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" onclick={handleSwap} data-testid="fx-import-swap" />
+            <Button label={$t('common.swapDirection')} icon={ArrowLeftRight} display="icon" disabled={fromExport} onclick={handleSwap} data-testid="fx-import-swap" />
             <div class="flex-1">
                 <InfoBanner variant="info">
                     <span>{$t('csvImport.ratesInterpretedAs', {values: {from: displayFrom, to: displayTo}})}</span>

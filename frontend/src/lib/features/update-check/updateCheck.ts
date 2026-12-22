@@ -1,10 +1,14 @@
 /**
- * Update check (F14) — client-side "new stable release available" probe.
+ * Update check (F14) — «a new stable release is available».
  *
- * After login, an admin's browser fetches the latest *stable* release from the
- * GitHub Releases API (`/releases/latest` never returns drafts or prereleases)
- * and compares it against the running app version. Self-hosted installs that
- * are offline simply fail the fetch and nothing is shown.
+ * After login, an admin's app asks its own server for the latest *stable*
+ * release (`GET /system/latest-release`): the server asks GitHub, the browser
+ * never does (PV-U1). It compares the answer with the running version. An
+ * install that cannot reach GitHub answers an error and nothing is shown.
+ *
+ * The administrator can switch the check off (`update_check_enabled`): then
+ * nothing is asked at login, and only an administrator's explicit check reaches
+ * GitHub. A managed instance has no check at all.
  *
  * Automatic release metadata probes are cached in localStorage for 1h.
  * Explicit checks bypass that cache. Dismissal suppresses automatic prompts
@@ -45,8 +49,19 @@ export interface ImageProbeResult {
 
 export type ImageProbe = (version: string) => Promise<ImageProbeResult>;
 
+/** What `GET /system/latest-release` answers. */
+export interface ReleaseAnswer {
+    status: 'released' | 'none' | 'disabled' | 'error';
+    version?: string | null;
+    tag?: string | null;
+    url?: string | null;
+    name?: string | null;
+}
+
+export type ReleaseProbe = (options: {manual: boolean}) => Promise<ReleaseAnswer>;
+
 export interface UpdateCheckResult {
-    status: 'up-to-date' | 'update-available' | 'dismissed' | 'image-pending' | 'no-release' | 'error';
+    status: 'up-to-date' | 'update-available' | 'dismissed' | 'image-pending' | 'no-release' | 'disabled' | 'error';
     latest: NewerRelease | null;
     source: 'network' | 'cache' | 'none';
     checkedAt: number | null;
@@ -63,8 +78,6 @@ interface UpdateCheckCache {
 
 const STORAGE_KEY = 'librefolio-update-check';
 export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 5000;
-const LATEST_RELEASE_URL = 'https://api.github.com/repos/Librefolio/LibreFolio/releases/latest';
 
 function parseVersion(value: string): number[] | null {
     const match = value.trim().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-[0-9a-z-]+(?:\.[0-9a-z-]+)*)?(?:\+[0-9a-z-]+(?:\.[0-9a-z-]+)*)?$/i);
@@ -147,34 +160,23 @@ export function isProbeDue(cache: UpdateCheckCache | null, now = Date.now()): bo
     return !cache || !Number.isFinite(cache.checkedAt) || cache.checkedAt <= 0 || cache.checkedAt > now || now - cache.checkedAt >= CHECK_INTERVAL_MS;
 }
 
-async function probeRelease(fetchFn: typeof fetch = fetch): Promise<Pick<UpdateCheckCache, 'latest' | 'probeStatus' | 'reason'>> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+async function probeReleaseWithApi({manual}: {manual: boolean}): Promise<ReleaseAnswer> {
+    return zodiosApi.get_latest_release_api_v1_system_latest_release_get({queries: {manual}});
+}
+
+/** The server's answer as the cache keeps it; `disabled` is returned as is, and never kept. */
+async function probeRelease(manual: boolean, releaseProbe: ReleaseProbe = probeReleaseWithApi): Promise<Pick<UpdateCheckCache, 'latest' | 'probeStatus' | 'reason'> | 'disabled'> {
     try {
-        const res = await fetchFn(LATEST_RELEASE_URL, {
-            headers: {Accept: 'application/vnd.github+json'},
-            signal: controller.signal,
-            cache: 'no-store',
-        });
-        if (res.status === 404) return {latest: null, probeStatus: 'no-release'};
-        if (!res.ok) return {latest: null, probeStatus: 'error', reason: 'release-request-failed'};
-        const data = (await res.json()) as {tag_name?: unknown; html_url?: unknown; name?: unknown; draft?: unknown; prerelease?: unknown} | null;
-        if (!data || typeof data.tag_name !== 'string' || (data.draft !== undefined && data.draft !== false) || (data.prerelease !== undefined && data.prerelease !== false)) {
-            return {latest: null, probeStatus: 'error', reason: 'invalid-release'};
-        }
-        const latest = {version: data.tag_name.replace(/^v/i, ''), tag: data.tag_name, url: data.html_url, name: data.name ?? ''};
+        const answer = await releaseProbe({manual});
+        if (answer.status === 'disabled') return 'disabled';
+        if (answer.status === 'none') return {latest: null, probeStatus: 'no-release'};
+        if (answer.status !== 'released') return {latest: null, probeStatus: 'error', reason: 'release-request-failed'};
+        const latest = {version: answer.version, tag: answer.tag ?? undefined, url: answer.url, name: answer.name ?? ''};
         if (!isRelease(latest)) return {latest: null, probeStatus: 'error', reason: 'invalid-release'};
         return {latest, probeStatus: 'success'};
     } catch {
         return {latest: null, probeStatus: 'error', reason: 'release-request-failed'};
-    } finally {
-        clearTimeout(timer);
     }
-}
-
-/** Compatibility seam for callers that only need a successfully detected release. */
-export async function probeLatestRelease(fetchFn: typeof fetch = fetch): Promise<NewerRelease | null> {
-    return (await probeRelease(fetchFn)).latest;
 }
 
 /**
@@ -201,14 +203,15 @@ async function probeImage(version: string, imageProbe: ImageProbe = probeImageWi
  * Shared automatic/manual flow. Manual checks force a fresh probe and may
  * ignore prompt dismissal, without changing the stable channel or image gate.
  */
-export async function checkForUpdates(currentVersion: string, options: {force?: boolean; ignoreDismissed?: boolean} = {}, fetchFn?: typeof fetch, imageProbe?: ImageProbe): Promise<UpdateCheckResult> {
+export async function checkForUpdates(currentVersion: string, options: {force?: boolean; ignoreDismissed?: boolean} = {}, releaseProbe?: ReleaseProbe, imageProbe?: ImageProbe): Promise<UpdateCheckResult> {
     if (!parseVersion(currentVersion)) {
         return {status: 'error', latest: null, source: 'none', checkedAt: null, reason: 'invalid-current-version'};
     }
     let cache = readCache();
     let source: UpdateCheckResult['source'] = 'cache';
     if (!cache || options.force || isProbeDue(cache)) {
-        const probe = await probeRelease(fetchFn);
+        const probe = await probeRelease(Boolean(options.force), releaseProbe);
+        if (probe === 'disabled') return {status: 'disabled', latest: null, source: 'network', checkedAt: null};
         cache = {checkedAt: Date.now(), ...probe, dismissedVersion: cache?.dismissedVersion};
         writeCache(cache);
         source = 'network';
@@ -229,14 +232,15 @@ export async function checkForUpdates(currentVersion: string, options: {force?: 
 }
 
 /**
- * Automatic login checks stay silent unless an undismissed, pullable update exists. Only a self-hosted instance, as
- * the server says it, is probed: a managed one is updated by its operator (F05), so nothing is asked of GitHub or of
- * the image registry and nothing is cached; and the configuration is awaited first, so a managed instance is never
- * probed while its answer is in flight, nor when the request failed.
+ * Automatic login checks stay silent unless an undismissed, pullable update exists. Only a self-hosted instance with
+ * the check switched on, as the server says it, is probed: a managed one is updated by its operator (F05), and a switch
+ * turned off means nothing is asked of the server, of GitHub or of the image registry, and nothing is cached. The
+ * configuration is read again and awaited first, so a switch turned off since the page loaded is honoured, and a managed
+ * instance is never probed while its answer is in flight, nor when the request failed.
  */
-export async function checkForNewerRelease(currentVersion: string, fetchFn?: typeof fetch, imageProbe?: ImageProbe): Promise<NewerRelease | null> {
-    await instanceConfig.load();
-    if (!selfHostedConfirmed()) return null;
-    const result = await checkForUpdates(currentVersion, {}, fetchFn, imageProbe);
+export async function checkForNewerRelease(currentVersion: string, releaseProbe?: ReleaseProbe, imageProbe?: ImageProbe): Promise<NewerRelease | null> {
+    await instanceConfig.load({force: true});
+    if (!selfHostedConfirmed() || instanceConfig.config.update_check_enabled === false) return null;
+    const result = await checkForUpdates(currentVersion, {}, releaseProbe, imageProbe);
     return result.status === 'update-available' ? result.latest : null;
 }

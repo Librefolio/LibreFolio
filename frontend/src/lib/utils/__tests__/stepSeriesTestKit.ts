@@ -2,7 +2,7 @@
  * Test support for the step series (`stepSeries.ts`): turns a day-by-day array into steps and back, so a fixture written
  * one point per day can feed a chart that now reads steps, and so a test can prove an expansion gives the days back.
  *
- * Tests only: production code never builds a day-by-day array (`stepSeries.ts`, `expandDays`, is the one capped exception).
+ * Tests only: production code never builds a day-by-day array (`stepSeries.ts`).
  */
 import {addDays} from '$lib/utils/dateOnly';
 import type {StepSpan} from '../stepSeries';

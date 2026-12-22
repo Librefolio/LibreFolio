@@ -2,15 +2,21 @@
 
 ## `LIBREFOLIO_FRAME_PROTECTION` {: #librefolio-frame-protection }
 
-Lascialo non impostato su un'installazione propria. `true` consente solo alle pagine di LibreFolio di mostrarlo in un frame. Vedi [Protezione dei frame](../configuration_security/frame_protection.md#frame-protection).
+Lascialo non impostato: solo le pagine di LibreFolio, e quelle che elenchi qui sotto, possono mostrarlo in un frame. Vedi [Protezione dei frame](../configuration_security/frame_protection.md#frame-protection).
 
-**Predefinito**: `false`.
+**Predefinito**: `true`.
 
-**`LIBREFOLIO_FRAME_PROTECTION`** non impostata: le dashboard a un altro indirizzo, come i pannelli di Home Assistant, possono mostrare LibreFolio in un frame. `true` aggiunge a ogni risposta `X-Frame-Options: SAMEORIGIN` e `Content-Security-Policy: frame-ancestors 'self'`.
-
-Le tre regole `object-src 'none'; base-uri 'self'; form-action 'self'` non dipendono da questa opzione: le pagine di LibreFolio le includono sempre ([La Content-Security-Policy](../configuration_security/csp.md#csp)).
+Ogni risposta porta `X-Frame-Options: SAMEORIGIN` e `Content-Security-Policy: frame-ancestors 'self'`. `false` li rimuove entrambi, e allora qualunque pagina può mostrare LibreFolio in un frame.
 
 Valori validi: `true` o `false`; anche `1`/`0`, `yes`/`no` e `on`/`off`, senza distinzione tra maiuscole e minuscole; qualsiasi altro valore arresta il server all'avvio.
+
+## `LIBREFOLIO_FRAME_ANCESTORS` {: #librefolio-frame-ancestors }
+
+Gli indirizzi delle altre pagine autorizzate a mostrare LibreFolio in un frame, come il tuo Home Assistant: separati da virgole, `http(s)://name[:port]`. Vedi [Mostrare LibreFolio in Home Assistant](../configuration_security/frame_protection.md#frame-home-assistant).
+
+**Predefinito**: nessuno.
+
+Con un elenco, `frame-ancestors` li nomina dopo `'self'` e `X-Frame-Options` non viene inviato. Un valore che non è un indirizzo arresta il server all'avvio.
 
 ## `LIBREFOLIO_CSP_REPORT_ONLY` {: #librefolio-csp-report-only }
 

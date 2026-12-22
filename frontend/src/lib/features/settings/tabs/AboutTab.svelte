@@ -1,6 +1,6 @@
 <script lang="ts">
     import {_} from '$lib/i18n';
-    import {LOCALE_NAMES, type SupportedLocale} from '$lib/i18n';
+    import {LOCALE_NAMES} from '$lib/i18n';
     import {zodiosApi} from '$lib/api';
     import {onMount} from 'svelte';
     import {AppWindow, Check, ChevronDown, Container, Copy, ExternalLink, Github, Globe, HardDrive, Heart, Languages, Layers, Maximize2, Monitor, Scale, SunMoon, Tag} from 'lucide-svelte';
@@ -128,13 +128,11 @@
     let userAgent = $state('');
     let themePreference = $state<ThemePreference>('auto');
     let themeResolved = $state<'light' | 'dark'>('light');
-    let currentLocale = $state<SupportedLocale>('en');
 
     onMount(async () => {
         userAgent = navigator.userAgent;
         themePreference = getStoredThemePreference();
         themeResolved = getCurrentResolvedTheme();
-        currentLocale = (localStorage.getItem('librefolio-locale') as SupportedLocale) || 'en';
 
         try {
             // The report's own reads (system, discovery failures) are asked at every opening; the inventories are the
@@ -213,7 +211,7 @@
 
         const deploymentModeLabel = systemInfo.deployment_mode === 'docker' ? 'Docker' : 'Local';
         const themeLabel = THEME_LABELS[themePreference].en + (themePreference === 'auto' ? ` (${THEME_LABELS[themeResolved].en})` : '');
-        const languageLabel = `${LOCALE_NAMES[currentLocale]} (${currentLocale})`;
+        const languageLabel = `${LOCALE_NAMES[$currentLanguage]} (${$currentLanguage})`;
 
         const info = `LibreFolio System Info
 ========================
@@ -426,7 +424,7 @@ Generated: ${new Date().toISOString()}
                     <Languages size={18} class="text-lf-link mt-0.5 shrink-0" />
                     <div>
                         <p class="text-lf-muted text-xs">{$_('settings.language')}</p>
-                        <p class="font-medium text-lf-secondary">{LOCALE_NAMES[currentLocale]}</p>
+                        <p class="font-medium text-lf-secondary">{LOCALE_NAMES[$currentLanguage]}</p>
                     </div>
                 </div>
             </div>

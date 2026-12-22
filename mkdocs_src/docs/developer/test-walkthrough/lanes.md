@@ -69,10 +69,11 @@ lane identity (`LIBREFOLIO_TEST_LANE_ID`).
 
 ## ⚙️ Lane Settings {: #lane-settings }
 
-A lane may set three settings of its own instance with `--lane-setting NAME=VALUE`: `LIBREFOLIO_PROFILE`,
-`LIBREFOLIO_FRAME_PROTECTION` and `LIBREFOLIO_CSP_REPORT_ONLY` (`TEST_LANE_SETTABLE` in `scripts/cli_base.py`).
-They are what a hosting provider's instance runs with, so the suite can meet the managed profile, its frame
-protection and its report-only content security policy for real.
+A lane may set four settings of its own instance with `--lane-setting NAME=VALUE`: `LIBREFOLIO_PROFILE`,
+`LIBREFOLIO_FRAME_PROTECTION`, `LIBREFOLIO_FRAME_ANCESTORS` and `LIBREFOLIO_CSP_REPORT_ONLY` (`TEST_LANE_SETTABLE` in
+`scripts/cli_base.py`). They are what a hosting provider's instance runs with, or a self-hosted owner's dashboard
+needs, so the suite can meet the managed profile, frame protection and the report-only content security policy for
+real.
 
 Nothing else can be set this way: never a secret, a port, a data directory or one of the runner's own names.
 
@@ -81,6 +82,10 @@ Run these from the checkout root:
 ```bash
 # The cloud smoke on a lane of its own, in the managed profile (on any lane, it runs only when named)
 ./dev.py test --test-port 6181 --data-dir /tmp/lane-h --lane-setting LIBREFOLIO_PROFILE=managed front-utility cloud-smoke
+
+# A page of another port that frames the app (page-policy): refused on a plain lane, framed and signed in once listed.
+# The host name of the listed origin is the one the suite uses, localhost
+./dev.py test --lane-setting LIBREFOLIO_FRAME_ANCESTORS=http://localhost:8123 front-utility page-policy
 
 # Repeatable: the managed profile with its frame protection off
 ./dev.py test --lane-setting LIBREFOLIO_PROFILE=managed --lane-setting LIBREFOLIO_FRAME_PROTECTION=false front-utility auth

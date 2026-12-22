@@ -8,6 +8,7 @@
  */
 import {formatExactDecimal} from '$lib/utils/core/formatFixed';
 import {NO_DECIMAL_CAP} from '$lib/utils/core/parseDecimalInput';
+import {cldrCurrencyDigits} from '$lib/utils/currency/currencyDigits';
 
 /** An event already on the date and type a create item wanted, as `EVENT_EXISTS` lists it. */
 export interface ExistingEvent {
@@ -73,12 +74,14 @@ function text(value: unknown): string {
 }
 
 /**
- * A stored event amount as the form and the panel show it: as written, with at least two decimals — a
- * per-share dividend can need more (`1.500000` → `1.50`, `0.123456` stays, `1` → `1.00`).
+ * A stored event amount as the form and the panel show it: as written, with at least the currency's decimals (two
+ * without a currency) — a per-share dividend can need more (`1.500000` → `1.50`, `0.123456` stays, `1` → `1.00`;
+ * in JPY `50.000000` → `50`).
  */
-export function existingAmountText(amount: string): string {
+export function existingAmountText(amount: string, currency?: string): string {
     const [whole, fraction = ''] = amount.split('.');
-    return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
+    const shown = fraction.replace(/0+$/, '').padEnd(currency ? cldrCurrencyDigits(currency) : 2, '0');
+    return shown ? `${whole}.${shown}` : whole;
 }
 
 /**

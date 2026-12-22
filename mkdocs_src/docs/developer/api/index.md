@@ -110,7 +110,8 @@ router.
 | `GET /system/health` | Anyone | Health check |
 | `GET /system/ready` | Anyone | `200` when the database answers and its schema is at the head revision; `503` otherwise, with `migrations` `behind` or `ahead`, the database's `database_revision` and the running `app_version` |
 | `GET /system/plugin-diagnostics` | Signed in | Plugin diagnostics |
-| `GET /system/connection`, `GET /system/container-image-status` | Signed in | The connection and container-image checks |
+| `GET /system/connection` | Signed in | The connection check |
+| `GET /system/latest-release`, `GET /system/container-image-status` | Signed in | The [update check](../architecture/security/deployment.md#container-image-check); `404` on a managed instance |
 | `GET /system/instance` | Anyone | The public instance configuration ([Public instance configuration](../architecture/settings/public_instance.md#public-instance-configuration)) |
 | `GET /system/block` | Signed in | Whether the hosting provider blocked the instance, its deletion date and, for an administrator, where the subscription is managed and whether a backup can still be downloaded ([Instance Block](../architecture/security/instance-block.md#instance-block)) |
 | `GET /system/price-refresh` | Signed in | Whether the scheduler is catching up on prices now, for the notice **Updating prices…** ([Catch-up Progress](../backend/scheduler/catch_up_progress.md#price-refresh)) |

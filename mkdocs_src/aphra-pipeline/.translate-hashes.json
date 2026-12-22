@@ -52,7 +52,7 @@
     "last_translated": "2026-12-04T15:09:27.145861+00:00"
   },
   "user/fx/detail/data-editor.en.md": {
-    "md5": "6ba45f8fc80cb249863a82a0a7fb7be1",
+    "md5": "8e89122be20f65315c2df19957338d98",
     "langs_done": [
       "es",
       "fr",
@@ -70,7 +70,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 900.9,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -83,7 +83,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 728.9,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -96,7 +96,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 398.2,
-        "stamped_at": "2026-12-15T19:17:32.430175+00:00",
+        "stamped_at": "2026-12-22T11:43:15.726029+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -156,11 +156,11 @@
     "analysis_model": "deepseek-ai/DeepSeek-V4.1-Flash"
   },
   "user/fx/detail/measures.en.md": {
-    "md5": "e2f097e42ab9990fad3c80c43aa67750",
+    "md5": "f55872f052fa8263d07914a3f5394e30",
     "langs_done": [
-      "it",
+      "es",
       "fr",
-      "es"
+      "it"
     ],
     "last_translated": "2026-12-04T15:59:43.973839+00:00",
     "langs": {
@@ -173,7 +173,9 @@
         "critique": "<translation_critique>\n<improvements>\nNo structural issues found: headings, HTML block, admonition, formula, inline code, links, and emoji are preserved.\n\n- **Terminology — “measure mode”**: The translation uses “modalità misurazione” in Step 1 and Step 3, but the source term is “measure mode”, and the glossary mandates `measure → misura`. Keep “misurazione” for “measurement”; render “measure mode” as “modalità di misura” (or “modalità misura”). For example: “Attivare la modalità di misura” and “la modalità di misura si disattiva”.\n\n- **Terminology — “the pair”**: In “per la coppia e per ogni overlay sullo stesso asse”, “la coppia” should be “la coppia FX” to match the glossary mapping `FX pair → coppia FX` and the FX context. Correct to: “per la coppia FX e per ogni overlay sullo stesso asse”.\n\n- **Semantic accuracy — “over the chart”**: “sopra il grafico il puntatore diventa una croce” changes the meaning to “above the chart”. The source means when the pointer is over the chart. Correct to: “sul grafico il puntatore diventa un mirino” (also more natural for “crosshair”).\n\n- **UI label — “Δ Abs”**: “Δ Ass” is an unclear and nonstandard abbreviation in Italian. Use “Δ assoluto”; alternatively, if the application UI keeps the English label, preserve “Δ Abs” consistently. Do not leave “Δ Ass” as is.\n\n- **Grammar/naturalness — formula introduction**: “con $d$ i giorni di calendario tra le due date” is a calque. Correct to: “dove $d$ è il numero di giorni di calendario tra le due date”.\n\n- **Clarity — overlay line condition**: In “e lo stesso vale per una linea overlay il cui valore cambia segno tra le due date per **Δ%/anno**”, the final “per Δ%/anno” is syntactically ambiguous. Rewrite as: “e lo stesso vale per **Δ%/anno** quando una linea overlay cambia segno tra le due date”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 103.6
+        "elapsed_s": 103.6,
+        "stamped_at": "2026-12-22T12:03:51.330674+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-04T15:59:43.973812+00:00",
@@ -184,7 +186,9 @@
         "critique": "<translation_critique>\n<improvements>\n1. **Grammaire et exactitude — correction requise :** « Cliquez sur un point situé à un autre jour » n’est pas idiomatique : un point n’est pas « situé à un jour ». Remplacer par « Cliquez sur un point d’un autre jour » ou, plus explicitement, « Cliquez sur un point correspondant à un autre jour ».\n\n2. **Clarté du comportement du pointeur :** « lorsque vous revenez sur le jour de départ » peut laisser croire que l’utilisateur clique à nouveau sur la date de départ, alors que la source décrit le pointeur qui revient sur ce jour. Préférer « lorsque le pointeur revient sur le jour de départ ». De même, « lorsque le pointeur survole le graphique, il devient un réticule » peut être resserré en « au-dessus du graphique, le pointeur devient un réticule ».\n\n3. **Formulation mathématique :** « avec $d$ le nombre de jours calendaires entre les deux dates » est compréhensible mais peu idiomatique. Préférer « où $d$ est le nombre de jours calendaires entre les deux dates ».\n\n4. **Terminologie graphique — amélioration optionnelle :** si « overlay » désigne une courbe superposée dans l’interface, « chaque superposition » et « une ligne de superposition » restent vagues. Préférer une formulation cohérente comme « chaque courbe superposée » et « une courbe superposée dont la valeur change de signe… ». Il ne s’agit pas d’une violation du glossaire, mais d’une clarification technique.\n\nAucune divergence obligatoire avec le glossaire n’a été relevée. La structure Markdown, les attributs HTML, le chemin du lien, la formule, les emojis et les mappings principaux (« measure » → « mesure », « event » → « événement », « card » → « carte ») sont bien préservés.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 123.6
+        "elapsed_s": 123.6,
+        "stamped_at": "2026-12-22T12:03:51.330674+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-04T15:59:43.973839+00:00",
@@ -195,7 +199,9 @@
         "critique": "<translation_critique>\n<improvements>\n\n**1. Inconsistent heading style across the steps (structural / consistency)**\n\nThe source uses the imperative in all three step headings: \"Turn on measure mode\", \"Click the start point\", \"Click the end point\". The translation mixes styles:\n\n- `### 📏 Paso 1: Activar el modo de medición` (infinitive)\n- `### 📍 Paso 2: Haz clic en el punto inicial` (imperative)\n- `### 🏁 Paso 3: Haz clic en el punto final` (imperative)\n\nCorrect to `### 📏 Paso 1: Activa el modo de medición` so all three steps read the same way and match the imperative used in the body (\"Haz clic en 📏…\").\n\n**2. Two different translations of \"returns\" in the same sentence (terminology consistency)**\n\n> \"Consulta [Rentabilidades y tasas de crecimiento — Teoría financiera](…) para los rendimientos logarítmicos y la capitalización.\"\n\n\"Returns\" is rendered as \"Rentabilidades\" in the link text and as \"rendimientos\" right after (\"rendimientos logarítmicos\"). The project's glossary uses \"rendimiento\" for \"return\" (cf. \"active return → rendimiento activo\"), so the link text should be `Rendimientos y tasas de crecimiento — Teoría financiera`. Also verify that the link text exactly mirrors the title of the target page (`financial-theory/fundamentals/returns.md`) in the Spanish docs, since link text should match the destination heading.\n\n**3. Redundant \"por ti\" after \"automáticamente\"**\n\n> \"Las dos fechas se ordenan automáticamente por ti.\"\n\nThis is a literal calque of \"for you\" and is redundant with \"automáticamente\". Use: `Las dos fechas se ordenan automáticamente.`\n\n**4. Awkward word order in the overlay-line sentence**\n\n> \"…y lo mismo ocurre con una línea de superposición cuyo valor cambia de signo entre las dos fechas en el caso de **Δ%/yr**.\"\n\nThe final \"en el caso de **Δ%/yr**\" is left dangling far from what it modifies. Recast: `…y lo mismo ocurre, para **Δ%/yr**, con una línea superpuesta cuyo valor cambia de signo entre las dos fechas.`\n\n**5. Verify the gender/person of the UI state string \"Activa\"**\n\n> \"se abre y muestra **Activa — haz clic en el gráfico**\"\n\nIf this string refers to the mode (\"el modo de medición\"), it must be **Activo** — haz clic en el gráfico; if it refers to the measurement (\"la medición\"), \"Activa\" is correct. Confirm it matches the actual Spanish UI string of the application and reproduce it verbatim, since this is a quoted interface label.\n\n**6. \"tasa\" vs. the mandatory glossary mapping \"exchange rate → tipo de cambio\"**\n\nThis page is FX-specific (`data-category=\"fx\"`, alt \"FX Measures Panel\"), so \"the rate\" is the exchange rate. The translation uses \"tasa\" throughout:\n\n> \"cómo se movió la tasa entre dos puntos del gráfico\"; \"la fecha y la tasa que has elegido\"; \"desde su primera tasa hasta la última\".\n\nPer the glossary, the exchange rate must be \"tipo de cambio\". Keep \"tasa\" only for genuine rates (\"tasa anual\", \"tasa libre de riesgo\"-type expressions). Verify against the rest of the Spanish FX documentation and align, e.g. `cómo se movió el tipo de cambio entre dos puntos del gráfico`.\n\n**7. Literal \"sobre\" for \"back over the start's day\"**\n\n> \"al volver sobre el día de inicio\"\n\n\"Volver sobre\" is a calque of \"over\". More natural: `al volver al día de inicio`.\n\n**8. \"como en todo LibreFolio\" is slightly over-broad**\n\n> \"…muestra `—`, como en todo LibreFolio.\"\n\n\"As everywhere in LibreFolio\" means \"as elsewhere in the application\", i.e. `como en el resto de LibreFolio`.\n\n**9. Verify \"Δ%/yr\" against the Spanish UI label**\n\n`**Δ%/yr**` is a quoted interface label appearing five times (consistently bolded, which is good). \"yr\" is an English abbreviation, not an acronym that must be preserved. If the application's Spanish UI shows \"Δ %/año\", use that form in every occurrence; if the UI genuinely keeps \"Δ%/yr\", leave it as is. Either way, keep it identical across all five occurrences.\n\n**10. alt text clarity (optional)**\n\n`alt=\"Panel de medidas FX\"` is correctly translated, but for terminological consistency with item 6 it could read `alt=\"Panel de medidas del tipo de cambio\"`. This is a minor clarity improvement, not an error.\n\n*(Everything else checks out: all headings, emoji, the `---` rules, the HTML `<div>`/`<img>` block with untouched `class`, `style`, `data-category` and `data-name` attributes, the `??? tip` admonition, the LaTeX block, inline code spans `—`, bold/italic markup, and the relative `.md` link path are preserved exactly as in the source; \"medida\", \"tarjeta\" and \"evento\" follow the glossary correctly.)*\n\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 81.2
+        "elapsed_s": 81.2,
+        "stamped_at": "2026-12-22T12:03:51.330674+00:00",
+        "stamped_by": "translate-stamp"
       }
     },
     "analysis": "[{\"name\": \"Measures panel\", \"keywords\": [\"LibreFolio UI panel feature label Measures chart panel translation consistency\"]}, {\"name\": \"rate\", \"keywords\": [\"FX exchange rate quote price financial chart rate translation ambiguity interest rate vs exchange rate\"]}, {\"name\": \"change\", \"keywords\": [\"financial change absolute move price difference chart measurement\"]}, {\"name\": \"change in %\", \"keywords\": [\"percentage change financial return chart measurement UI label\"]}, {\"name\": \"yearly rate\", \"keywords\": [\"annualized rate CAGR yearly return not simple interest financial chart\"]}, {\"name\": \"FX\", \"keywords\": [\"foreign exchange acronym FX currency pair financial chart keep acronym\"]}, {\"name\": \"Take a measurement\", \"keywords\": [\"chart measurement action perform measurement UI heading\"]}, {\"name\": \"measurement\", \"keywords\": [\"chart measurement object two dates rate change CAGR UI card\"]}, {\"name\": \"measure mode\", \"keywords\": [\"chart interaction state measure mode UI toggle translation\"]}, {\"name\": \"Add measurement\", \"keywords\": [\"UI button label chart measurement add measurement translation consistency\"]}, {\"name\": \"Active — click chart\", \"keywords\": [\"UI status string active state click chart instruction label\"]}, {\"name\": \"pointer becomes a crosshair\", \"keywords\": [\"chart cursor pointer crosshair UI interaction translation\"]}, {\"name\": \"hint\", \"keywords\": [\"UI hint transient message tooltip chart interaction\"]}, {\"name\": \"not allowed sign (🚫)\", \"keywords\": [\"prohibited cursor sign not allowed icon chart measurement invalid click\"]}, {\"name\": \"start point\", \"keywords\": [\"chart measurement start point endpoint UI date selection\"]}, {\"name\": \"end point\", \"keywords\": [\"chart measurement end point endpoint UI date selection\"]}, {\"name\": \"back over the start's day\", \"keywords\": [\"pointer hover same start date invalid measurement UI phrasing\"]}, {\"name\": \"put in order for you\", \"keywords\": [\"auto-sort chronological dates measurement UI wording\"]}, {\"name\": \"Measures bar\", \"keywords\": [\"UI toolbar bar Measures chart controls translation\"]}, {\"name\": \"selected period\", \"keywords\": [\"user-selected date range period chart measurement financial UI\"]}, {\"name\": \"from its first rate to its last\", \"keywords\": [\"first rate last rate selected period measurement range financial chart\"]}, {\"name\": \"in one click — handy on a phone\", \"keywords\": [\"idiom in one click handy convenient mobile phone UI one-click measurement\"]}, {\"name\": \"card\", \"keywords\": [\"UI card component measurement display translation\"]}, {\"name\": \"calendar days\", \"keywords\": [\"calendar days vs trading days annualization exponent financial chart days count\"]}, {\"name\": \"line's colour and style\", \"keywords\": [\"chart line color style dashed solid UI measurement customization\"]}, {\"name\": \"Start\", \"keywords\": [\"chart measurement label start date endpoint UI translation consistency\"]}, {\"name\": \"End\", \"keywords\": [\"chart measurement label end date endpoint UI translation consistency\"]}, {\"name\": \"Δ Abs\", \"keywords\": [\"absolute delta change price units chart measurement label not absolute value\"]}, {\"name\": \"Δ %\", \"keywords\": [\"percentage change delta percent chart measurement label\"]}, {\"name\": \"Δ%/yr\", \"keywords\": [\"annualized percentage change CAGR chart measurement label keep symbols\"]}, {\"name\": \"overlay\", \"keywords\": [\"chart overlay extra series metric same axis financial chart not visual overlay\"]}, {\"name\": \"same axis\", \"keywords\": [\"chart axis scaling overlay series translation\"]}, {\"name\": \"CAGR\", \"keywords\": [\"compound annual growth rate acronym CAGR financial chart keep acronym\"]}, {\"name\": \"log returns\", \"keywords\": [\"logarithmic returns financial theory returns calculation\"]}, {\"name\": \"compounding\", \"keywords\": [\"compound growth annualization financial returns theory\"]}, {\"name\": \"Returns &amp; Growth Rates\", \"keywords\": [\"financial theory documentation section returns growth rates translation consistency\"]}, {\"name\": \"Financial Theory\", \"keywords\": [\"documentation section title financial theory translation consistency\"]}, {\"name\": \"shorter span\", \"keywords\": [\"time span interval shorter period threshold chart measurement\"]}, {\"name\": \"shows —\", \"keywords\": [\"em dash placeholder unavailable not applicable UI value display\"]}, {\"name\": \"value changes sign\", \"keywords\": [\"sign change zero crossing negative positive annualized percent invalid financial chart\"]}, {\"name\": \"compounding inflates short moves\", \"keywords\": [\"annualization exaggerates short-term returns compounding financial explanation\"]}, {\"name\": \"removes one\", \"keywords\": [\"delete measurement trash icon UI action pronoun one\"]}, {\"name\": \"They stay until you leave the page\", \"keywords\": [\"persist UI state page navigation measurement temporary persistence\"]}, {\"name\": \"Zoom in\", \"keywords\": [\"chart zoom UI action before clicking precision\"]}, {\"name\": \"hit the exact points\", \"keywords\": [\"idiom click precise chart data points hit exact points\"]}, {\"name\": \"before and after an event\", \"keywords\": [\"market event comparison before after financial chart analysis\"]}, {\"name\": \"central bank announcement\", \"keywords\": [\"monetary policy central bank announcement market event example\"]}, {\"name\": \"from 30 days on\", \"keywords\": [\"threshold starting at 30 days minimum span annualized return UI\"]}, {\"name\": \"waits for 30 days\", \"keywords\": [\"UI delay threshold anthropomorphic wording annualized return 30 days\"]}, {\"name\": \"would read as about 68 % a year\", \"keywords\": [\"annualized display interpretation read as UI financial percentage\"]}, {\"name\": \"LibreFolio\", \"keywords\": [\"product brand name self-hosted financial portfolio tracker keep untranslated\"]}]",
@@ -984,7 +990,7 @@
     "last_translated": "2026-10-10T00:06:38.634108+00:00"
   },
   "admin/index.en.md": {
-    "md5": "fa5137cc8a08c25e967094c7d1f53ff4",
+    "md5": "239b8573944c627d4448cbb9911f2553",
     "langs_done": [
       "es",
       "fr",
@@ -1003,7 +1009,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 1077.6,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -1016,7 +1022,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 886.8,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -1029,7 +1035,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 872.5,
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       }
     },
@@ -5471,7 +5477,7 @@
     }
   },
   "user/transactions/index.en.md": {
-    "md5": "b90c8e5b26a90990d111fb0763301c9c",
+    "md5": "ead5991002d2428a6db0c1a0965f8e75",
     "langs_done": [
       "es",
       "fr",
@@ -5491,7 +5497,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 265.6,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
@@ -5504,7 +5510,7 @@
         "structural_diff": "",
         "structural_issues": 0,
         "elapsed_s": 242.0,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
@@ -5517,7 +5523,7 @@
         "structural_diff": "## STRUCTURAL DIFF REPORT (source vs translation)\n\nIssues found: 1\n\n1. BOLD_MARKERS: source=59, translated=60 (Δ+1)\n  L11: src=1 trn=0\n    EN: The **Transactions** page lists the transactions of all the brokers you can access, newest first. Each broker also\n    TR: \n  L12: src=0 trn=1\n    EN: shows its own in its [Transactions tab](../brokers/import.md).\n    TR: La página **Transacciones** enumera las transacciones de todos los brókers a los que puedes acceder, de la más reciente \n  L18: src=1 trn=0\n    EN: - **Sort**: click a column header.\n    TR: \n  L20: src=0 trn=1\n    EN: the page address, so a bookmark reopens the same view.\n    TR: - **Filtrar**: abre el filtro de una columna (fecha, tipo, activo, bróker, etiquetas, descripción…). Tus filtros se cons\n  L21: src=2 trn=0\n    EN: - **Open**: double-click a row (on a phone, press and hold it and choose **View**) to see it read-only; the pencil\n    TR: la dirección de la página, así que un marcador reabre la misma vista.\n  L22: src=0 trn=2\n    EN: switches to editing.\n    TR: - **Abrir**: haz doble clic en una fila (en un teléfono, mantén pulsada y elige **Ver**) para verla en solo lectura; el \n  L24: src=2 trn=0\n    EN: In the date filter, a date in **From** only shows the transactions from that day on, and a date in **To** only those\n    TR: \n  L25: src=0 trn=2\n    EN: up to that day. The two ends of a range must be different days.\n    TR: En el filtro de fecha, una fecha en **Desde** solo muestra las transacciones desde ese día en adelante, y una fecha en *\n  … and more (showing first 8 mismatches)\n\nSOURCE_OUTLINE (for reference):\n  # 💸 Transactions\n    ## 🔎 Find and open a transaction\n    ## ➕ Add or import transactions\n    ## ✏️ Edit, clone or delete transactions\n      ### 📋 Copy rows\n    ## 🔗 Link or unlink a pair {: #link-pairs }\n    ## 📎 Linked charges {: #linked-charges }\n    ## 🔁 Relink events {: #relink-events }\n    ## 🧰 The bulk workspace {: #bulk-workspace }\n    ## 🧭 Contextual guides\n    ## 🔗 Related",
         "structural_issues": 1,
         "elapsed_s": 269.9,
-        "stamped_at": "2026-12-15T12:40:35.732424+00:00",
+        "stamped_at": "2026-12-22T11:26:28.046217+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16880,7 +16886,7 @@
     }
   },
   "admin/settings/security_tab.en.md": {
-    "md5": "61d1db5a4057bd255272e2ecf6a6cb7b",
+    "md5": "c60e32634d57be1415445f697f07c4f3",
     "langs_done": [
       "es",
       "fr",
@@ -16889,15 +16895,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -16926,7 +16932,7 @@
     }
   },
   "admin/settings/what_each_setting.en.md": {
-    "md5": "16fe47985f6574e3d59af1eb2fdcb823",
+    "md5": "85b7bc49b8fc43a95512daea13bd579d",
     "langs_done": [
       "es",
       "fr",
@@ -16935,15 +16941,15 @@
     "last_translated": "2026-12-11T11:59:15.242476+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T11:59:15.242476+00:00",
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -18490,7 +18496,7 @@
     }
   },
   "admin/configuration_security/frame_protection.en.md": {
-    "md5": "5244445af07ca805a96e39665a318185",
+    "md5": "3025f6327ddbc19048bee86ed45a93ef",
     "langs_done": [
       "es",
       "fr",
@@ -18499,21 +18505,21 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:00:37.512629+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
   },
   "admin/configuration_security/index.en.md": {
-    "md5": "5bc0a5e0873dd5dcc9958b2ac6b6c50c",
+    "md5": "42a8c5a38a6cecc2e661176a19402e29",
     "langs_done": [
       "es",
       "fr",
@@ -18522,15 +18528,15 @@
     "last_translated": "2026-12-11T12:00:37.512629+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-15T19:19:01.333365+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -19709,7 +19715,7 @@
     }
   },
   "admin/configuration/protections.en.md": {
-    "md5": "850c9e51782139b504f107c2bd79f580",
+    "md5": "801e9a219246f661db95609a34a7bb75",
     "langs_done": [
       "es",
       "fr",
@@ -19718,15 +19724,15 @@
     "last_translated": "2026-12-11T12:05:13.005605+00:00",
     "langs": {
       "it": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "fr": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       },
       "es": {
-        "stamped_at": "2026-12-11T12:05:13.005605+00:00",
+        "stamped_at": "2026-12-22T14:08:49.230089+00:00",
         "stamped_by": "translate-stamp"
       }
     }
@@ -21088,11 +21094,11 @@
     }
   },
   "user/settings/about/changelog.en.md": {
-    "md5": "87b5d4e45d3559157352dcf2a961e268",
+    "md5": "6a0a4fb7014ccec2e273925d5bb8f1b4",
     "langs_done": [
       "es",
-      "it",
-      "fr"
+      "fr",
+      "it"
     ],
     "last_translated": "2026-12-11T14:58:47.484890+00:00",
     "analysis": "[{\"name\": \"changelog modal\", \"keywords\": [\"UI \\\"modal\\\" definition overlay dialog; changelog UI component; translate \\\"modal\\\" vs \\\"dialog\\\" vs \\\"popup\\\"\"]}, {\"name\": \"modal / dialog / window / popup (four distinct overlay terms used in the same text)\", \"keywords\": [\"UI terminology difference modal dialog popup window; localization glossary overlay components\"]}, {\"name\": \"release (most recent release, stable release, that release)\", \"keywords\": [\"software release definition versioning; \\\"release\\\" translation software lifecycle; GitHub release vs version\"]}, {\"name\": \"changelog\", \"keywords\": [\"changelog definition release notes; keep English \\\"changelog\\\" localization convention\"]}, {\"name\": \"interface language\", \"keywords\": [\"UI language locale settings; \\\"interface language\\\" translation software\"]}, {\"name\": \"version number at the bottom of the sidebar\", \"keywords\": [\"sidebar UI component definition; app version display sidebar footer\"]}, {\"name\": \"version label under the title\", \"keywords\": [\"UI label definition; version badge under page title\"]}, {\"name\": \"About tab\", \"keywords\": [\"About page UI tab; application about section version license\"]}, {\"name\": \"tab (the About tab) vs. new tab (browser)\", \"keywords\": [\"UI tab vs browser tab different words; tab localization ambiguity\"]}, {\"name\": \"screenshot carousel\", \"keywords\": [\"carousel UI component definition; image carousel slider localization\"]}, {\"name\": \"foldable releases / its sections and sub-sections fold too\", \"keywords\": [\"collapsible accordion UI pattern; fold unfold expand collapse translation\"]}, {\"name\": \"Expand all / Collapse all\", \"keywords\": [\"accordion \\\"expand all\\\" \\\"collapse all\\\" button localization standard wording\"]}, {\"name\": \"version chip\", \"keywords\": [\"chip UI component material design; chip vs badge vs tag translation\"]}, {\"name\": \"scrolls to it / jumps to the exact spot\", \"keywords\": [\"scroll to element UI behavior; anchor scroll translation\"]}, {\"name\": \"Not translated yet\", \"keywords\": [\"translation status badge UI string; fallback to English label\"]}, {\"name\": \"Check for updates\", \"keywords\": [\"check for updates button UI string standard localization\"]}, {\"name\": \"stable release\", \"keywords\": [\"stable release vs beta prerelease channel; software release channel terminology\"]}, {\"name\": \"Docker image is on the registry\", \"keywords\": [\"Docker image container registry publish; registry translation \\\"registro\\\" \\\"registre\\\"\"]}, {\"name\": \"Update Notifications\", \"keywords\": [\"update notification feature docs; admin update alerts\"]}, {\"name\": \"up to date (LibreFolio is up to date)\", \"keywords\": [\"\\\"up to date\\\" software version status idiom; already latest version message\"]}, {\"name\": \"confirmation toast\", \"keywords\": [\"toast notification UI pattern definition; toast snackbar localization\"]}, {\"name\": \"warning / error (severity of messages)\", \"keywords\": [\"UI message severity levels info warning error; toast severity translation\"]}, {\"name\": \"admin / administrator / administrators of the instance\", \"keywords\": [\"admin role definition self-hosted app; administrator translation user roles\"]}, {\"name\": \"instance (the instance's administrators)\", \"keywords\": [\"software instance definition self-hosted deployment; \\\"instance\\\" translation server install\"]}, {\"name\": \"self-hosted (implied product context: \\\"running here\\\", \\\"on your own server\\\")\", \"keywords\": [\"self-hosted definition software deployment; self-hosted translation \\\"auto-hébergé\\\" \\\"self-hosted\\\"\"]}, {\"name\": \"New version available modal\", \"keywords\": [\"update available dialog UI; modal title localization\"]}, {\"name\": \"How to update\", \"keywords\": [\"how to update link label; upgrade vs update distinction in software\"]}, {\"name\": \"Release notes on GitHub\", \"keywords\": [\"release notes definition GitHub; release notes vs changelog difference\"]}, {\"name\": \"Skip this version\", \"keywords\": [\"skip this version update dialog button; standard localization wording\"]}, {\"name\": \"Remind me later\", \"keywords\": [\"remind me later dialog button standard UI string localization\"]}, {\"name\": \"prompting again for that release\", \"keywords\": [\"to prompt verb UI notification; prompt translation reminder dialog\"]}, {\"name\": \"sign-in (at sign-in, next sign-in)\", \"keywords\": [\"sign in vs log in terminology; sign-in translation authentication\"]}, {\"name\": \"Update available — contact an administrator\", \"keywords\": [\"non-admin update dialog string; contact administrator message\"]}, {\"name\": \"mailto link and a copy button\", \"keywords\": [\"mailto link HTML; copy to clipboard button UI string\"]}, {\"name\": \"Users who are not admins are never checked automatically\", \"keywords\": [\"automatic update check permissions non-admin users\"]}, {\"name\": \"What's new in LibreFolio (window)\", \"keywords\": [\"\\\"what's new\\\" dialog release highlights UI; what's new translation\"]}, {\"name\": \"Full changelog\", \"keywords\": [\"full changelog link label GitHub; complete changelog button\"]}, {\"name\": \"Got it\", \"keywords\": [\"\\\"Got it\\\" button idiom localization; acknowledge dismiss button wording\"]}, {\"name\": \"Esc and a click outside it\", \"keywords\": [\"click outside modal dismiss; escape key close dialog UI convention\"]}, {\"name\": \"If LibreFolio cannot record that you closed it, for example because the connection dropped\", \"keywords\": [\"connection dropped idiom network failure; persist dismissal state client-side\"]}, {\"name\": \"donation popup\", \"keywords\": [\"donation popup prompt open source project; popup vs modal distinction\"]}, {\"name\": \"update notice\", \"keywords\": [\"update notice banner vs modal; notification ordering UI\"]}, {\"name\": \"It waits until no guide and no other window is open\", \"keywords\": [\"guide meaning documentation page MkDocs; modal queue ordering UI\"]}, {\"name\": \"A new account never sees it: it starts with the version it was created on\", \"keywords\": [\"new account first login baseline version; \\\"starts with\\\" meaning initializes at\"]}, {\"name\": \"Data from an earlier version (MkDocs admonition title)\", \"keywords\": [\"MkDocs admonition info block title; legacy account no last seen version\"]}, {\"name\": \"no last version seen\", \"keywords\": [\"last seen version state tracking per user; \\\"version seen\\\" concept naming\"]}, {\"name\": \"read again at once rather than from the automatic check's hourly memory\", \"keywords\": [\"\\\"at once\\\" meaning immediately idiom; in-memory cache hourly refresh; cache vs memory translation\"]}, {\"name\": \"hourly memory\", \"keywords\": [\"cached result TTL refresh interval; literal translation pitfall \\\"memory\\\"\"]}, {\"name\": \"A release counts only once its Docker image is on the registry\", \"keywords\": [\"\\\"counts\\\" meaning is considered/valid; release availability gating condition\"]}, {\"name\": \"a warning says so / an error asks you to try again / A failed check never reports that you are up to date\", \"keywords\": [\"check failed messaging; never claim up to date on failure semantics\"]}, {\"name\": \"marked **Not translated yet**\", \"keywords\": [\"marked meaning labelled with badge; UI marker translation\"]}, {\"name\": \"Only the most recent release starts open\", \"keywords\": [\"default expanded state accordion; \\\"starts open\\\" initial state wording\"]}, {\"name\": \"version (running version vs new version side by side)\", \"keywords\": [\"current version vs latest version UI; version translation consistent with release\"]}, {\"name\": \"license and system information (About page)\", \"keywords\": [\"software license vs licence spelling; about page system info\"]}, {\"name\": \"Related (section heading)\", \"keywords\": [\"related links section docs heading; \\\"Related\\\" vs \\\"See also\\\" heading convention\"]}, {\"name\": \"GitHub (brand, and changelog file on GitHub)\", \"keywords\": [\"GitHub brand name keep untranslated; file on GitHub repository link\"]}]",
@@ -21107,7 +21113,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Pronoun agreement:** In “**Ricordamelo più tardi** la fa ricomparire al prossimo accesso”, “la” does not agree with “il modale **Nuova versione disponibile**” used immediately before. Replace with “**Ricordamelo più tardi** lo fa ricomparire al prossimo accesso” or, more explicitly, “**Ricordamelo più tardi** fa ricomparire il modale al prossimo accesso”.\n- **Unnatural syntax:** “Un chip di versione in alto espande quella release e vi scorre fino” is not idiomatic Italian. Use “Un chip di versione in alto espande quella release e scorre fino a essa” or “e porta a quella release”.\n- **Grammar/agreement:** “Attende che non ci siano guide e nessun'altra finestra aperta” mixes plural and singular and is ungrammatical. Correct to “Attende che non ci sia aperta nessuna guida né nessun'altra finestra” or “Attende che non ci siano né guide né altre finestre aperte”.\n- **Semantic clarity in the admonition:** “Un account più vecchio di questa finestra non ha un'ultima versione vista: la finestra mostra la parte della versione in esecuzione” is too literal and confusing. “An account older than this window” means an account created before this feature/window existed. Use: “Un account creato prima dell'introduzione di questa finestra non ha una versione vista l'ultima volta: la finestra mostra la parte relativa alla versione in esecuzione.”\n- **Semantic accuracy for update checks:** “Gli amministratori vengono controllati automaticamente anche all'accesso” and “Gli utenti che non sono amministratori non vengono mai controllati automaticamente” sound as if the users themselves are checked/screened. Rephrase so the object is the update check: “Anche per gli amministratori viene eseguito automaticamente un controllo all'accesso” and “Per gli utenti non amministratori non viene mai eseguito automaticamente il controllo”.\n- **Standard spelling:** “sotto-sezioni” should be “sottosezioni” in Italian.\n- **UI naturalness:** “release pieghevoli” / “sezioni e sotto-sezioni sono pieghevoli” is a literal rendering of “foldable”; in UI Italian it is clearer to say “release espandibili/comprimibili” and “anche le sue sezioni e sottosezioni si possono comprimere”. Also “una ancora in fase di build” is clearer as “una release ancora in fase di build”.\n- **Minor clarity:** In “e così fanno anche <kbd>Esc</kbd> e un clic all'esterno”, expand “all'esterno” to “all'esterno della finestra” to preserve the source’s “outside it”.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 230.0
+        "elapsed_s": 230.0,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       },
       "fr": {
         "translated_at": "2026-12-11T14:58:47.484890+00:00",
@@ -21118,7 +21126,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term `modal` → `modale`.** The translation consistently uses bare `fenêtre` for “modal”, which violates the glossary. Replace: `# 📜 Fenêtre Changelog` → `# 📜 Modale Changelog`; `La **fenêtre Changelog** affiche...` → `La **modale Changelog** affiche...`; `Fenêtre Changelog avec...` → `Modale Changelog avec...`; `Recherche de la fenêtre Changelog...` → `Recherche de la modale Changelog...`; `L'en-tête de la fenêtre comporte...` → `L'en-tête de la modale comporte...`; `la fenêtre **Nouvelle version disponible** s'ouvre...` → `la modale **Nouvelle version disponible** s'ouvre...`. Keep `fenêtre` for source “window” and `boîte de dialogue` for source “dialog”.\n- **Grammar/readability:** `Seule la version la plus récente est ouverte au départ ; ses sections et sous-sections se replient aussi. **Tout déplier** et **Tout replier** les ouvrent ou les ferment toutes.` The final clause is clumsy. Suggest: `... **Tout déplier** et **Tout replier** permettent de toutes les ouvrir ou de toutes les fermer.`\n- **Semantic accuracy:** `Une version ne compte qu'une fois son image Docker présente sur le registre` is ambiguous and less natural. Suggest: `Une version n'est prise en compte que lorsque son image Docker est disponible sur le registre ; une version encore en cours de construction n'est donc pas encore proposée.`\n- **Idiomatic accuracy:** `relue immédiatement plutôt que depuis la mémoire horaire de la vérification automatique` — “mémoire horaire” is not idiomatic. Suggest: `relue immédiatement plutôt que depuis le cache horaire de la vérification automatique` or `... plutôt que de reprendre le résultat mémorisé pendant une heure par la vérification automatique.`\n- **Admonition accuracy:** `Un compte plus ancien que cette fenêtre n'a pas de dernière version vue : la fenêtre affiche la partie de la version en cours d'exécution.` This is too literal and omits “changelog”. Suggest: `Un compte qui existait avant cette fenêtre n'a pas de dernière version consultée : la fenêtre affiche la partie du changelog correspondant à la version en cours d'exécution.`\n- **Naturalness:** `passe avant la [fenêtre de don]...` is less natural than `apparaît avant la [fenêtre de don]...`. Also, `la fois suivante où vous l'ouvrez` could read more naturally as `la prochaine fois que vous l'ouvrez`.\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 230.0
+        "elapsed_s": 230.0,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       },
       "es": {
         "translated_at": "2026-12-11T14:09:22.902969+00:00",
@@ -21129,7 +21139,9 @@
         "critique": "<translation_critique>\n<improvements>\n- **Mandatory glossary term: `modal` → `modal`.** The translation repeatedly uses “ventana modal,” which is not the required term. Replace it with “modal” and adjust articles/pronouns consistently: title “# 📜 Ventana modal del registro de cambios” → “# 📜 Modal del registro de cambios”; “La **ventana modal del registro de cambios**” → “El **modal del registro de cambios**”; “Ábrela” → “Ábrelo”; “El encabezado de la ventana modal” → “El encabezado del modal”; “la ventana modal **Nueva versión disponible**” → “el modal **Nueva versión disponible**”. Apply the same correction to the alt text: “Ventana modal...” → “Modal...” and “Búsqueda en la ventana modal...” → “Búsqueda en el modal...”. As written, “ventana modal... nunca lo ve” is also a gender mismatch; using masculine “modal” makes “lo ve” correct. Do not change genuine “window” occurrences, such as the “What’s new in LibreFolio” window.\n- **Mandatory glossary term: `dashboard` → `panel`.** In the screenshot alt text, “sobre el panel de control” must be “sobre el panel.” Correct phrase: “El diálogo Nueva versión disponible sobre el panel, como al iniciar sesión...”.\n- **Redundant “todavía … todavía.”** The sentence “así que una que todavía se está compilando todavía no se ofrece” is awkward and repetitive. Correct to “así que una que todavía se está compilando aún no se ofrece” or “así que una que aún se está compilando no se ofrece todavía.”\n- **Ambiguous scroll subject.** “Un chip de versión en la parte superior despliega esa versión y se desplaza hasta ella” says the chip scrolls itself. The source means the page/view scrolls to the release. Correct to “Un chip de versión en la parte superior despliega esa versión y desplaza la vista hasta ella” or “...y hace que la página se desplace hasta ella.”\n</improvements>\n</translation_critique>",
         "structural_diff": "",
         "structural_issues": 0,
-        "elapsed_s": 575.8
+        "elapsed_s": 575.8,
+        "stamped_at": "2026-12-22T12:53:34.399976+00:00",
+        "stamped_by": "translate-stamp"
       }
     }
   },

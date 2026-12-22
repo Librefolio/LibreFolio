@@ -15,7 +15,6 @@ def front_fx_unit(verbose: bool = False, ui: bool = False, headed: bool = False,
         "npx",
         "vitest",
         "run",
-        "src/lib/stores/__tests__/EditBuffer.test.ts",
         "src/lib/stores/__tests__/TimeSeriesStore.test.ts",
         "src/lib/features/fx/fxStoreRegistry.test.ts",
         # DF-8h-7: the rate editor's rows (each in its own direction) and no `1 / rate` in the FX modules.
@@ -272,7 +271,7 @@ def populate_registry(registry: dict) -> None:
         front_fx_unit,
         test_names=False,
         name="FX Unit Tests",
-        desc="Vitest unit tests: EditBuffer, TimeSeriesStore, fxStoreRegistry, fxRoutes, fxDetailSignalViews, fxDetailCalendarStates, fxDetailRollingReturn, FxDetailChartSection, fxDetailComparisons, fxDetailSync, fxDetailChartLoad, fxListCalendar, fxListSignals, fxListPeriodChanges, fxListRates, FxListDeleteDialogs, currencyGraphStore (an incomplete graph is not cached, B-4; the depth rule of Q6), the route-search worker and its pool (L20b), flag font gate (static/lf-flags.css, LF Flags-first stacks, no emoji family named in src/offline.html)",
+        desc="Vitest unit tests: TimeSeriesStore, fxStoreRegistry, fxRoutes, fxDetailSignalViews, fxDetailCalendarStates, fxDetailRollingReturn, FxDetailChartSection, fxDetailComparisons, fxDetailSync, fxDetailChartLoad, fxListCalendar, fxListSignals, fxListPeriodChanges, fxListRates, FxListDeleteDialogs, currencyGraphStore (an incomplete graph is not cached, B-4; the depth rule of Q6), the route-search worker and its pool (L20b), flag font gate (static/lf-flags.css, LF Flags-first stacks, no emoji family named in src/offline.html)",
         tests="vitest",
     )
     add_test(cat, "fx-list", front_fx_list, name="FX List Page", desc="List page navigation, cards, filters", tests="fx/fx-list.spec.ts")

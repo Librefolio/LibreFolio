@@ -15,8 +15,9 @@
  * What is read, per page:
  *   - the document as the browser received it: 200, `text/html`, exactly one `Content-Security-Policy` field, with
  *     `script-src 'self' https://cdn.jsdelivr.net`, `worker-src 'self' blob:`, `connect-src 'self'`, the trio
- *     (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`) and `frame-ancestors 'self'` exactly when the response
- *     says frame protection is on (`X-Frame-Options: SAMEORIGIN`), as page-policy.spec.ts reads a lane's header;
+ *     (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`) and `frame-ancestors` as page-policy.spec.ts reads
+ *     a lane's header: `'self'` with `X-Frame-Options: SAMEORIGIN`, `'self'` and more origins without it on a lane that
+ *     lists them, absent with frame protection off;
  *   - every request of the browser context, recorded from before the first navigation: the only ones leaving the lane's
  *     origin are GETs to exactly the pinned URLs of that page, each answered 200 — nothing for `fonts.googleapis.com`,
  *     nothing for `validator.swagger.io`;
@@ -228,14 +229,16 @@ function fieldsOf(headers: ReadonlyArray<{name: string; value: string}>, wanted:
 /**
  * What is wrong with the policy the documentation page reached the browser with (`api_docs_policy`): exactly one
  * Content-Security-Policy field, the scripts of the instance and of jsDelivr only, a worker from a blob, connections to
- * the instance, the document trio, and `frame-ancestors 'self'` exactly when frame protection is on. Empty when nothing is wrong.
+ * the instance, the document trio, and the lane's `frame-ancestors` when frame protection is on. Empty when nothing is wrong.
  */
 async function policyProblems(response: Response): Promise<string[]> {
     const headers = await response.headersArray();
     const policies = fieldsOf(headers, 'content-security-policy');
     if (policies.length !== 1) return [`${policies.length} Content-Security-Policy fields, one expected: ${JSON.stringify(policies)}`];
     const directives = parsePolicy(policies[0]);
-    const frameProtection = fieldsOf(headers, 'x-frame-options')[0]?.trim().toUpperCase() === 'SAMEORIGIN';
+    const sameOriginOnly = fieldsOf(headers, 'x-frame-options')[0]?.trim().toUpperCase() === 'SAMEORIGIN';
+    const ancestors = directives.get('frame-ancestors');
+    const listed = fieldsOf(headers, 'x-frame-options').length === 0 && ancestors?.startsWith("'self' ") ? ancestors : undefined;
     const expected: Array<[string, string | undefined]> = [
         ['script-src', `'self' ${LIBRARY_ORIGIN}`],
         ['worker-src', "'self' blob:"],
@@ -243,9 +246,9 @@ async function policyProblems(response: Response): Promise<string[]> {
         ['object-src', "'none'"],
         ['base-uri', "'self'"],
         ['form-action', "'self'"],
-        ['frame-ancestors', frameProtection ? "'self'" : undefined],
+        ['frame-ancestors', sameOriginOnly ? "'self'" : listed],
     ];
-    return expected.filter(([name, sources]) => directives.get(name) !== sources).map(([name, sources]) => `${name}: ${sources === undefined ? 'absent (frame protection is off)' : sources} expected, got ${directives.get(name) ?? 'absent'}`);
+    return expected.filter(([name, sources]) => directives.get(name) !== sources).map(([name, sources]) => `${name}: ${sources === undefined ? 'absent (no X-Frame-Options, no listed origin)' : sources} expected, got ${directives.get(name) ?? 'absent'}`);
 }
 
 /** The violations the H-43 collector saw that were enforced: a report-only policy reports without blocking. */

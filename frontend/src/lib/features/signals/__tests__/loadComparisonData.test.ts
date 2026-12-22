@@ -6,7 +6,7 @@
  */
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import type {SignalConfig} from '$lib/features/signals';
-import {getAssetPriceStore, removeAssetPriceStore, type AssetPricePoint} from '$lib/stores/assetPriceStoreRegistry';
+import {getAssetPriceStore, invalidateAssetPriceStore, type AssetPricePoint} from '$lib/stores/assetPriceStoreRegistry';
 import {canonicalCacheKey} from '$lib/stores/signalResultCache';
 import {
     applyComparisonAssetsData,
@@ -772,7 +772,7 @@ function storePoint(date: string): AssetPricePoint {
 }
 
 afterEach(() => {
-    for (const id of N64B_IDS) removeAssetPriceStore(id);
+    for (const id of N64B_IDS) invalidateAssetPriceStore(id);
 });
 
 describe('comparisonAnswerKey: the canonical text of the request, blind to the order and the repeats of the ids', () => {

@@ -643,7 +643,7 @@ async def test_rebalancer_compute_rejects_a_pac_request_and_invest_and_sell(test
         result = results[item["correlation_id"]]
         assert result["status"] == "error" and "result" not in result, result
         assert result["error"]["code"] == "invalid_parameters"
-    assert {"code": "literal_error", "path": ["policy"]} in results[selling["correlation_id"]]["error"]["issues"]
+    assert {"code": "value_error", "path": ["policy"]} in results[selling["correlation_id"]]["error"]["issues"]
 
 
 @pytest.mark.asyncio

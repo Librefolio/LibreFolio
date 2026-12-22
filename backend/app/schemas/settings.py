@@ -413,6 +413,12 @@ GLOBAL_SETTINGS_DEFAULTS = {
         "type": "int",
         "description": "Most megabytes the instance may take, for the space bar of the Files page (0 = no limit)",
     },
+    # The check for a newer release (PV-U1): off and locked on a managed instance
+    "update_check_enabled": {
+        "value": "true",
+        "type": "bool",
+        "description": "The server asks GitHub for the latest release once an hour, when an administrator opens LibreFolio; off, only an administrator's explicit check asks",
+    },
     # Market Data Scheduler
     "scheduler_enabled": {
         "value": "true",
@@ -688,6 +694,7 @@ class SETTINGS_REGISTRY:
         BACKUP_CLEANUP_MAX_DAYS = _global_spec("backup_cleanup_max_days")
         # Space of the instance
         STORAGE_LIMIT_MB = _global_spec("storage_limit_mb")
+        UPDATE_CHECK_ENABLED = _global_spec("update_check_enabled")
         # Market Data Scheduler
         SCHEDULER_ENABLED = _global_spec("scheduler_enabled")
         SCHEDULER_CURRENT_PRICE_FREQUENCY_MINUTES = _global_spec("scheduler_current_price_frequency_minutes")

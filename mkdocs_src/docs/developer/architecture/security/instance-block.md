@@ -236,7 +236,7 @@ them, except the one a running check reads.
 
 | View | Holds |
 |------|-------|
-| `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes |
+| `PanelRestoreStageReport` | The administrators as `administrators_count`, the control totals as a verdict and `control_totals_differences_count`; no tables, files or sizes. With the blocker `storage_limit`: `storage_reason` (`limit` or `disk`), `storage_required_bytes`, `storage_disk_missing_bytes`, as in the administrator's report |
 | `PanelRestoreStatus` | `confirmed_via` instead of the username: a panel confirmation records `confirmed_via: panel` and the ticket's `kid` as `confirmed_by` |
 | `PanelRestoreSummary` (in `/panel/status`) | `state`, `reason`, `waiting`, `backup_created_at`, `stage_id` (1) |
 

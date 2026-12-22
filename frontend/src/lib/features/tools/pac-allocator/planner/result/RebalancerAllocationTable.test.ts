@@ -33,7 +33,7 @@ beforeAll(async () => {
     await setupI18n();
 });
 
-const contract = toolContractMap.portfolio_rebalancer['2.0.0'];
+const contract = toolContractMap.portfolio_rebalancer['2.1.0'];
 
 function mounted(fixture: {result: unknown}): RebalancerSolution {
     const result = contract.output.parse(fixture.result) as unknown as PlannerReadyResult;
