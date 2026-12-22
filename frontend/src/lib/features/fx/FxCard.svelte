@@ -26,7 +26,7 @@
     import type {RenderedSignal} from '$lib/features/signals';
     import {normalizeToPercentage} from '$lib/utils/chartUtils';
     import {formatPrice} from '$lib/utils/core/formatFixed';
-    import {formatPercent} from '$lib/utils/core/formatPercent';
+    import {formatPercent, roundPercent} from '$lib/utils/core/formatPercent';
     import {signTone} from '$lib/theme/toneClasses';
 
     // =========================================================================
@@ -239,7 +239,8 @@
                     {formatPrice(lastRate, {minDecimals: 4})}
                 </span>
                 {#if deltaPercent !== null}
-                    <TrendFigure value={deltaPercent} text={formatPercent(Math.abs(deltaPercent), {signed: false})} class="text-sm font-medium {signTone(deltaPercent, 'market')}" data-testid="fx-range-delta" />
+                    {@const shown = roundPercent(deltaPercent)}
+                    <TrendFigure value={shown} text={formatPercent(Math.abs(shown), {signed: false})} class="text-sm font-medium {signTone(shown, 'market')}" data-testid="fx-range-delta" />
                 {/if}
             </div>
         {:else if loading}
