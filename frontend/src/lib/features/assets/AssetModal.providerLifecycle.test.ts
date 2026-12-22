@@ -149,6 +149,7 @@ const mocks = vi.hoisted(() => ({
     sectors: {ensureSectorsLoaded: vi.fn(), getSectorKeys: vi.fn(), getSectorEmoji: vi.fn()},
     assets: {
         mergeAssets: vi.fn(),
+        ensureAssetsLoaded: vi.fn(),
         invalidateAfterMutation: vi.fn(),
         loadAssetCatalogue: vi.fn(),
     },
@@ -1331,7 +1332,7 @@ describe('AssetModal provider lifecycle', () => {
                 display_name: 'Saved owned security',
                 currency: 'USD',
                 asset_type: 'STOCK',
-                icon_url: null,
+                // PV-I4: no icon_url — the cache takes the icon back from the catalogue's next read.
                 quote_base_quantity: 1,
                 active: true,
                 is_benchmark: false,

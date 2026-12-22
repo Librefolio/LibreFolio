@@ -10,7 +10,7 @@
  * @module features/assets/assetModalSave
  */
 import {zodiosApi} from '$lib/api';
-import {mergeAssets} from '$lib/stores/reference/assetStore';
+import {ensureAssetsLoaded, mergeAssets} from '$lib/stores/reference/assetStore';
 import {todayIso} from '$lib/utils/dateOnly';
 import {formatDay} from '$lib/utils/core/formatAxisDate';
 import {ensureAssetProvidersCached, isParametricProvider} from '$lib/utils/providerHelpers';
@@ -24,10 +24,15 @@ import {loadProviderImpact, type ProviderImpact} from './providerImpact';
 
 type Translate = Parameters<typeof assertPatchCommitted>[1];
 
-/** Keeps the shared asset cache in step with what was just sent: the asset's own fields, not its enrichers or its profile. */
-function cacheSavedFields(assetId: number, item: object): void {
-    const {enrichers: _enrichers, profile: _profile, ...cached} = item as Record<string, unknown>;
+/**
+ * Keeps the shared asset cache in step with what was just sent: the asset's own fields, not its enrichers or its profile.
+ * PV-I4: not its icon either. What was typed is an address of another site; the save turned the catalogue old, so it is
+ * read again and gives the address the instance serves.
+ */
+export function cacheSavedFields(assetId: number, item: object): void {
+    const {enrichers: _enrichers, profile: _profile, icon_url: _icon, ...cached} = item as Record<string, unknown>;
     mergeAssets([{id: assetId, ...cached}]);
+    void ensureAssetsLoaded();
 }
 
 // ── Create ────────────────────────────────────────────────────────────────────
