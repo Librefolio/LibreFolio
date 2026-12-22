@@ -241,7 +241,9 @@ an async engine:
 inside the stage for a check an earlier version left there.
 
 - **Free space** on the copy's disk, before anything is unpacked (`_check_space`): every entry, twice the database for
-  the upgrade, and a margin (`space_needed`); otherwise `no_space`.
+  the upgrade, and a margin (`space_needed`); otherwise `no_space`, with `missing_bytes` in the check's state (the
+  bytes the work folder lacked). A disk that fills while the copy is written ends `no_space` with `missing_bytes`
+  `null`. Either way the hosting panel reads the need in [`space_needed`](endpoints.md#space-needed).
 - **The space limit and the disk at the restore's peak**, after the copy is up to date (`with_storage_limit`):
   [How Much Room](backup-restore-apply.md#backup-restore-measures). The report also carries `safety_backup_bytes`.
 - **Not past a start.** The start's `sweep_work_folder()` keeps the copy of the restore not finished yet (every copy
