@@ -35,6 +35,43 @@ $$
 
 ---
 
+## 🛒 Un día con dinero nuevo y una compra {: #new-money-day }
+
+LibreFolio conoce un solo valor por día, el del cierre. Cuando depositas y compras el mismo día, el precio puede moverse
+entre tu compra y el cierre. Ese movimiento corresponde a todo el dinero en juego después de la compra, incluido el
+dinero nuevo.
+
+Por eso el día se corta en dos en la compra, y las dos rentabilidades se multiplican:
+
+$$
+r = \left(1 + \frac{V_1 - F - G - V_0}{V_0}\right) \times \frac{V_1}{V_1 - G} - 1
+$$
+
+* $V_0$, $V_1$ = el valor de la cartera al cierre de ayer y de hoy.
+* $F$ = el depósito neto del día.
+* $G$ = lo que ganaron las compras del día desde el precio que pagaste hasta el cierre, menos las comisiones y los
+  impuestos enlazados a ellas.
+
+!!! example "Un depósito grande junto a un saldo pequeño"
+
+    Tienes 50 € en efectivo. Hoy depositas 5.000 €, compras 50 participaciones a 100 €, y cierran a 98 €: una pérdida de
+    100 € sobre 5.050 €. Entonces $V_1 = 4\,950$, $G = -100$, y la rentabilidad del día es
+    $4\,950 / 5\,050 - 1 = -1{,}98\,\%$. Dividir la pérdida entre los 50 € del día anterior daría -200 %.
+
+En un día sin depósito neto, o cuyas compras no ganaron nada al cierre, $r$ es el simple
+$(V_1 - F - V_0) / V_0$.
+
+??? info "Lo que un solo valor por día no puede decir"
+
+    - **Qué dinero pagó.** Con un depósito y una compra el mismo día, la regla considera que la compra se hizo después del
+      depósito, aunque la haya pagado efectivo más antiguo.
+    - **El recorrido del día.** Lo que ya tenías se mide de cierre a cierre, antes de contar la compra. Si compras más de
+      una acción al precio de ayer y cierra un 2 % a la baja, la caída cuenta en las dos mitades.
+    - **Un coste sin enlace.** Una comisión o un impuesto que no está [enlazado](../../../../user/transactions/linked-charges/index.md) a su compra cuenta sobre el dinero
+      que había antes del depósito. Enlázalo, y cuenta con la compra.
+
+---
+
 ??? note "Ejemplo de desarrollo del TWRR"
 
     ### 🧾 1. El escenario

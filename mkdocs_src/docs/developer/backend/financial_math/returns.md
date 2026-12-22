@@ -62,6 +62,16 @@ zero or less: an emptied portfolio has no time-weighted return, as it has no MWR
 - `period_twrr()` is the series' last point, the card.
 - The series is empty without two snapshots or without flows.
 
+**A day with new money and purchases.** `_sub_period_return()` holds the one formula of a sub-period, for the Dashboard,
+the risk page and the lots history ([the theory](../../../financial-theory/technical-analysis/performance-metrics/portfolio-engine/twrr.md#new-money-day)).
+
+- Each snapshot carries `NAVSnapshot.purchase_gain`: what the day's purchases gained by the close, linked fees and taxes
+  included. The replay computes it (`portfolio/purchase_gain.py`, `DailyPortfolioState.purchase_gain`).
+- It counts only with a net inflow. Without one, or with a gain of 0, the plain expression runs unchanged.
+- Units bought and sold the same day count at the sale's price. An asset valued at its cost has a gain of 0. A purchase
+  that closes a short leaves its units out.
+- Unlinked charges stay out of the gain. A sub-period that starts from 0 returns 0.
+
 ### 💶 The Simple ROI's Capital {: #roi-cash-flows }
 
 `period_roi_cash_flows(nav_snapshots, cash_flows, date_from)` gives the flows the period's simple ROI counts its

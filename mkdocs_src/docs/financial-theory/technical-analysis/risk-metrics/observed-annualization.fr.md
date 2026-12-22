@@ -80,7 +80,7 @@ L'instrument conserve ses jours de bourse, et $f$ reste proche de 252. La règle
 
     La série de rendements d'un **portefeuille** parvient à la première ligne par une autre voie. Son [rendement pondéré dans le temps](../performance-metrics/portfolio-engine/twrr.md) est calculé jour calendaire par jour calendaire, week-ends et jours fériés inclus, en reportant le dernier prix connu là où rien n'a été coté.
 
-    L'analyse des risques ne le lit que sur ses **jours d'observation** — les jours où au moins une des positions détenues à la fin de la période analysée avait une cotation qui lui soit propre. Elle enchaîne le rendement de chaque autre jour dans le jour d'observation suivant, de sorte que le rendement cumulé est inchangé : seul l'échantillonnage change.
+    L'analyse des risques ne le lit que sur ses **jours d'observation** — les jours où au moins un des actifs détenus ce jour-là avait une cotation qui lui soit propre. Un actif que vous avez vendu compte jusqu'à sa vente, un actif que vous avez acheté à partir de son achat. Sur une période passée uniquement en liquidités, ou en actifs pas encore cotés ou qui ne le sont plus depuis plus d'une semaine, les jours où un actif détenu pendant l'intervalle était coté comptent. Elle enchaîne le rendement de chaque autre jour dans le jour d'observation suivant, de sorte que le rendement cumulé est inchangé : seul l'échantillonnage change.
 
     - Un portefeuille d'actions et de fonds cotés les jours de bourse contribue à environ 252 rendements par an, comme la première ligne, bien que son historique ait un point pour chaque jour calendaire.
     - Un portefeuille qui détient un instrument coté chaque jour calendaire, comme un crypto-actif, est observé chaque jour, comme la deuxième.

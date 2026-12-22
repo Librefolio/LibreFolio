@@ -93,9 +93,11 @@ is under [Data Quality](data-quality/freshness.md#stored-carries).
     [time-weighted return](../performance-metrics/portfolio-engine/twrr.md) is computed one calendar day at a time,
     weekends and holidays included, carrying the last known price forward where nothing was quoted.
 
-    The risk analysis reads it only on its **observation days** — the days on which at least one of the positions held
-    at the end of the analysed period had a quote of its own. It chain-links the return of every other day into the
-    next observation day, so the cumulative return is unchanged: only the sampling changes.
+    The risk analysis reads it only on its **observation days** — the days on which at least one of the assets
+    held that day had a quote of its own. An asset you sold counts until its sale, one you bought from its purchase.
+    In a stretch in cash, or in assets not quoted yet or not quoted any more for over a week, the days on which an asset
+    held in the period was quoted count. It chain-links the return of every other day into the next observation day,
+    so the cumulative return is unchanged: only the sampling changes.
 
     - A portfolio of stocks and funds quoted on trading days contributes roughly 252 returns a year, like the first
       row, although its history has a point for every calendar day.
