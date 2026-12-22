@@ -13,7 +13,7 @@ from typing import Annotated, List, Literal, Optional
 
 from pydantic import Field, StringConstraints
 
-from backend.app.schemas.common import OpenDateRangeModel, SafeDecimal, StrictModel
+from backend.app.schemas.common import IconAddress, OpenDateRangeModel, SafeDecimal, StrictModel
 from backend.app.schemas.portfolio.summary import AllocationHistoryPoint, AllocationItem
 
 AllocationDimensionName = Literal["sector", "geography", "type", "asset"]
@@ -118,7 +118,7 @@ class AllocationScopeAsset(StrictModel):
     name: str
     ticker: Optional[str] = None
     asset_type: Optional[str] = Field(None, description="The asset type as stored (its icon when it has none of its own)")
-    icon_url: Optional[str] = None
+    icon_url: Optional[IconAddress] = None
 
 
 class AllocationMatrixCell(StrictModel):

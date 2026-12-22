@@ -44,6 +44,10 @@ from backend.app.services.pac_allocator.source import portfolio_allocation_sourc
 from backend.app.services.pac_allocator.source import wac as source_wac
 from backend.app.services.portfolio import engine_facts
 from backend.app.services.portfolio import wac as wac_module
+from backend.test_scripts.icon_addresses import icon_key_of_the_test, stored_icon  # noqa: F401 - the fixture is used by name
+
+#: The icons in the answers' JSON are signed (PV-I3), with a key of the test.
+pytestmark = pytest.mark.usefixtures("icon_key_of_the_test")
 
 AS_OF = date(2026, 9, 15)
 CAPTURED_AT = datetime(2026, 9, 15, 12, 30, tzinfo=UTC)
@@ -965,13 +969,16 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
     assert session.pending_results == 0
     assert session.write_calls == []
     brokers_by_id = {row["broker_id"]: row for row in dumped["brokers"]}
-    assert brokers_by_id == {
+    # PV-I3 (Privacy): the two icons come served, and stand for these originals; the portal is a link, not an image.
+    served = {broker_id: {**row, "icon_url": stored_icon(row["icon_url"]), "portal_icon_url": stored_icon(row.get("portal_icon_url", "<no such field>"))} for broker_id, row in brokers_by_id.items()}
+    assert served == {
         "broker:7": {
             "broker_id": "broker:7",
             "source_broker_id": 7,
             "name": "Inactive Custodian",
             "icon_url": "https://example.test/brokers/7.svg",
             "portal_url": "https://example.test/brokers/7",
+            "portal_icon_url": "https://example.test/favicon.ico",
             "default_import_plugin": "broker-7",
             "access_role": "OWNER",
             "ownership_share": "0.125000",
@@ -1061,6 +1068,42 @@ async def test_w2_inactive_broker_keeps_holdings_cash_and_typed_warning(
         }
     ]
     assert inactive_broker_issues[0] != execution_profile_issues[0]
+
+
+@pytest.mark.asyncio
+async def test_the_icons_are_served_and_nothing_else_depends_on_them(monkeypatch):
+    """PV-I3 (Privacy): in the JSON the icons of the assets and of the brokers are served; the answer read back, with the served
+    addresses, is the answer: same ids, same issues, same everything. Another icon changes the icon, and no other field."""
+    monkeypatch.setattr(source, "utcnow", lambda: CAPTURED_AT)
+
+    async def answer(suffix: str = "") -> PortfolioPlannerSourceResponse:
+        broker, asset = _broker(7), _asset(11)
+        broker.icon_url += suffix
+        asset.icon_url += suffix
+        session = _QueuedReadSession(
+            _Rows([(_access(7), broker)]),
+            _Rows([_holding_ledger_row(7, 11, "2.5000")]),
+            _Rows(scalar_values=[asset]),
+            _Rows([_cash_ledger_row(1, 7, "EUR", "9.8700")]),
+        )
+        request = _request(broker_ids=[7], asset_ids=[11], requested_sections=["assets", "brokers", "holdings", "cash_balances"], fx_pairs=[])
+        return await source.build_portfolio_planner_source(session, user_id=41, request=request)
+
+    response = await answer()
+    dumped = response.model_dump(mode="json")
+    (asset_row,), (broker_row,) = dumped["assets"], dumped["brokers"]
+    assert (stored_icon(asset_row["icon_url"]), stored_icon(broker_row["icon_url"])) == ("https://example.test/assets/11.svg", "https://example.test/brokers/7.svg")
+    assert ".svg" not in json.dumps(dumped), "an original is still in the answer"
+
+    again = PortfolioPlannerSourceResponse.model_validate(dumped)
+    assert again == response
+    assert again.model_dump(mode="json") == dumped
+
+    other = (await answer("?v=2")).model_dump(mode="json")
+    (other_asset,), (other_broker,) = other["assets"], other["brokers"]
+    assert (stored_icon(other_asset.pop("icon_url")), stored_icon(other_broker.pop("icon_url"))) == ("https://example.test/assets/11.svg?v=2", "https://example.test/brokers/7.svg?v=2")
+    del asset_row["icon_url"], broker_row["icon_url"]
+    assert other == dumped
 
 
 def test_holdings_preserve_exact_custody_economic_share_and_provenance():
