@@ -201,6 +201,18 @@ def front_portfolio_broker_icons(verbose: bool = False, ui: bool = False, headed
     return _run_playwright("portfolio/broker-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
 
 
+def front_portfolio_instance_icons(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
+    """Run the E2E tests of the icons served by the instance."""
+    print_section("Frontend Instance Icon Tests")
+    if not _ensure_frontend_build():
+        return False
+    if not _ensure_db_populated():
+        return False
+    if not _ensure_test_users():
+        return False
+    return _run_playwright("portfolio/instance-icons.spec.ts", ui=ui, headed=headed, debug=debug, test_names=test_names, coverage=coverage)
+
+
 def front_portfolio_dashboard_grouping(verbose: bool = False, ui: bool = False, headed: bool = False, debug: bool = False, test_names: list = None, coverage: bool = False) -> bool:
     """Run the «Globale / Broker» switch E2E tests of Dashboard › Positions (project 74)."""
     print_section("Frontend Portfolio Dashboard Grouping Tests")
@@ -692,6 +704,14 @@ def populate_registry(registry: dict) -> None:
         tests="portfolio/dashboard-live-prices.spec.ts",
     )
     add_test(cat, "broker-icons", front_portfolio_broker_icons, name="Broker Icon Tests", desc="Dashboard positions broker fallback chain", tests="portfolio/broker-icons.spec.ts")
+    add_test(
+        cat,
+        "instance-icons",
+        front_portfolio_instance_icons,
+        name="Instance Icon Tests",
+        desc="A signed icon draws and its form shows the original address, an unreadable one gives way to the briefcase, and pages that only show things ask no other site for an image",
+        tests="portfolio/instance-icons.spec.ts",
+    )
     add_test(cat, "dashboard-cache", front_portfolio_dashboard_cache, name="Dashboard Page Cache", desc="Return to the Dashboard reuses cached data, shows it while refreshing, owned-broker scope, restored filters, Refresh", tests="portfolio/dashboard-cache.spec.ts")
     add_test(
         cat,
