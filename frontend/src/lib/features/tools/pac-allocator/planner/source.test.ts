@@ -198,6 +198,41 @@ describe('fetchPlannerSource — positions (F3a of project 67, step 4)', () => {
         expect(source.holdings[0].quantity).toEqual({custody: '17.5', ownershipShare: '0.4', economic: '7'});
     });
 
+    /** One served WAC row: the average cost of the position, in the currency asked for. */
+    function wacRow(unitCost: string | null) {
+        return {
+            wac_id: 'wac:asset:11:broker:7:2026-09-15:EUR',
+            holding_id: 'holding:asset:11:broker:7',
+            asset_id: 'asset:11',
+            broker_id: 'broker:7',
+            method: 'runtime_wac',
+            unit_cost: unitCost,
+            fiscal_currency: null,
+            target_currency: 'EUR',
+            as_of: '2026-09-15',
+            fx_evidence: [],
+            provenance_id: 'source:portfolio-wac',
+        };
+    }
+
+    it('holdings map the cost basis for the rebalancer', async () => {
+        allocationSource.mockResolvedValue({...sourceResponse([]), current_distribution: null, holdings: [holdingRow()], wac_contexts: [wacRow('12.5000000000')]});
+
+        const source = await fetchPlannerSource({...QUERY, sections: ['holdings', 'wac_contexts']}, getClientSessionGeneration(), undefined, {positions: true});
+
+        expect(source.wacContexts).toEqual([{holding_id: 'holding:asset:11:broker:7', unit_cost: '12.5', currency: 'EUR', provenance_id: 'source:portfolio-wac'}]);
+    });
+
+    it('a position without an average cost stays without one; the PAC reads none', async () => {
+        allocationSource.mockResolvedValue({...sourceResponse([]), current_distribution: null, holdings: [holdingRow()], wac_contexts: [wacRow(null)]});
+
+        const rebalancer = await fetchPlannerSource({...QUERY, sections: ['holdings', 'wac_contexts']}, getClientSessionGeneration(), undefined, {positions: true});
+        const pac = await fetchPlannerSource({...QUERY, sections: ['holdings']}, getClientSessionGeneration());
+
+        expect(rebalancer.wacContexts?.map((row) => row.unit_cost)).toEqual([null]);
+        expect(pac.wacContexts).toEqual([]);
+    });
+
     it('the PAC source mapping still drops quantities', async () => {
         allocationSource.mockResolvedValue({...sourceResponse([]), current_distribution: null, holdings: [holdingRow()]});
 
